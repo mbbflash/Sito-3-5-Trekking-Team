@@ -1,0 +1,17 @@
+name = "tre-quinti-trekking"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tre-quinti-db"
+database_id = "INCOLLA-QUI-L-ID-DEL-DATABASE"
+
+# logo e foto: metti i file in public/img (logo.png, home.jpg, associazione.jpg)
+[assets]
+directory = "./public"

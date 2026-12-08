@@ -1,0 +1,96 @@
+-- Tre Quinti Trekking - schema database (Cloudflare D1)
+CREATE TABLE IF NOT EXISTS utenti (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT UNIQUE NOT NULL,
+  nome TEXT NOT NULL,
+  cognome TEXT NOT NULL,
+  telefono TEXT,
+  hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  ruolo TEXT NOT NULL DEFAULT 'socio',      -- 'socio' | 'direttivo'
+  cambio_password INTEGER NOT NULL DEFAULT 1,
+  quota_anno INTEGER,                        -- ultimo anno di quota pagata
+  tessera TEXT NOT NULL DEFAULT 'partecipante',
+  attivo INTEGER NOT NULL DEFAULT 1,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS richieste (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome TEXT NOT NULL,
+  cognome TEXT NOT NULL,
+  email TEXT NOT NULL,
+  telefono TEXT,
+  tessera TEXT NOT NULL DEFAULT 'partecipante', -- 'partecipante' | 'sostenitore'
+  note TEXT,
+  privacy INTEGER NOT NULL,
+  stato TEXT NOT NULL DEFAULT 'nuova',       -- 'nuova' | 'approvata' | 'rifiutata'
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS eventi (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  titolo TEXT NOT NULL,
+  tipo TEXT NOT NULL DEFAULT 'escursione',   -- 'escursione' | 'evento'
+  data TEXT NOT NULL,                        -- YYYY-MM-DD
+  prezzo REAL,
+  scadenza TEXT,                             -- ultimo giorno per iscriversi
+  ora TEXT,                                  -- HH:MM ritrovo
+  ritrovo TEXT,
+  difficolta TEXT,                           -- T / E / EE
+  km REAL,
+  dislivello INTEGER,
+  descrizione TEXT,
+  posti INTEGER,
+  aperto_non_soci INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS iscrizioni (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
+  utente_id INTEGER REFERENCES utenti(id) ON DELETE CASCADE,
+  nome_ospite TEXT,                          -- per uscite aperte ai non soci
+  email_ospite TEXT,
+  telefono_ospite TEXT,
+  auto INTEGER NOT NULL DEFAULT 0,           -- 1 = viene con la propria auto
+  posti_auto INTEGER NOT NULL DEFAULT 0,
+  note TEXT,
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(evento_id, utente_id)
+);
+
+CREATE TABLE IF NOT EXISTS sessioni (
+  token TEXT PRIMARY KEY,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  scadenza INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS documenti (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  titolo TEXT NOT NULL,
+  url TEXT NOT NULL,
+  categoria TEXT,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS avvisi (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  titolo TEXT NOT NULL,
+  testo TEXT NOT NULL,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS tentativi_login (
+  chiave TEXT PRIMARY KEY,
+  conteggio INTEGER NOT NULL,
+  dal INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS proposte (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  titolo TEXT NOT NULL,
+  periodo TEXT,
+  descrizione TEXT NOT NULL,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);

@@ -1,0 +1,59 @@
+# Tre Quinti Trekking – DESIGN.md
+
+Colori e caratteri presi dal **logo** (bordeaux #730B2D su bianco, lettering squadrato tipo DIN).
+Sensazione: **all'aperto, caldo, tra amici**. Un gruppo vero, non un'agenzia di viaggi.
+Le foto delle persone in cammino fanno il lavoro; la grafica resta sobria e non le copre.
+Nessuna modalità scura (sito di consultazione rapida, soprattutto di giorno e all'aperto).
+
+## Colore
+| Nome | Valore | Ruolo |
+|---|---|---|
+| `--primario` | #730b2d | Bordeaux del logo: intestazione, pulsanti, blocco in alto, titoli in evidenza (10,9:1 su sfondo) |
+| `--primario2` | #8f1a3f | Hover dei pulsanti, link |
+| `--tenue` | #f6e7ec | Sfondi tenui: etichette, riquadri data |
+| `--sfondo` | #ffffff | Sfondo pagina: bianco, come lo sfondo del logo |
+| `--pietra` | #efebe9 | Fondo del piè di pagina e superfici neutre |
+| `--lichene` | #5e6b4f | Solo "posti liberi" |
+| `#ffffff` | bianco | Schede e moduli; il logo sta sempre su bianco o in bianco su bordeaux |
+| `--testo` | #33292c | Testo principale |
+| `--grigio` | #6b5f63 | Testo secondario (5,7:1) |
+| `--bordo` | #e6dcdf | Bordi e divisori |
+| `--accento` / `--accento-bg` | #7a4f0c / #f6ecd9 | Solo etichette informative ("solo soci", "evento", scadenze) – 6,1:1 |
+| `--rosso` | #b3261e | Errori ed eliminazioni |
+
+Regole: il bordeaux è l'unico colore forte. Niente sfumature decorative: l'unica velatura è sopra le foto, per leggere il testo.
+Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo-bianco.png` e `marchio-bianco.png` (su bordeaux), `logo.png` (icona quadrata).
+
+## Tipografia
+- Una sola famiglia: **Barlow Semi Condensed** (600, 700) per titoli e interfaccia, vicino al lettering DIN del logo; **Barlow** (400, 500, 600, corpo 17 px) per il testo. Titoli in maiuscolo/minuscolo normale: il maiuscolo è riservato al nome nel logo. Riserva: Arial Narrow / system-ui.
+- Scala (variabili `--fs-*`): 36 / 28 / 22 / 18 / 16 corpo / 14 meta / 12 etichette; titolo principale fluido 35–58 px.
+- Interlinea: 1.15 titoli, 1.55 corpo. Righe di testo massimo ~68 caratteri (`max-width: 38rem`).
+
+## Spaziatura (variabili `--sp-1`…`--sp-8`)
+- Base 4 px: 4, 8, 12, 16, 24, 32, 48, 64, 96.
+- Sezioni: 64 px da telefono, 96 px da computer. Larghezza contenuto 1080 px, margini laterali 16 px (telefono) / 24 px.
+
+## Forme e profondità
+- Raggi: `--r-s` 8 (campi, pulsanti), `--r-m` 14 (schede, finestre), `--r-pill` 999 (etichette, schede di navigazione).
+- Nessuna ombra sulle schede: solo bordo 1 px `--bordo`. Un'ombra leggera solo per le finestre in primo piano.
+
+## Componenti
+- **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: opacità 50%.
+- **Pulsante secondario**: bianco con bordo bordeaux. **Discreto**: solo testo bordeaux sottolineato.
+- **Link**: `--primario2`, sottolineati nel testo.
+- **Campi**: bordo `--bordo`, raggio 8, altezza ≥44 px, etichetta sopra; errore sotto il campo in `--rosso`.
+- **Scheda uscita**: blocco data (tenue) a sinistra + titolo, meta, etichette, azione.
+- **Navigazione**: barra bordeaux con il marchio bianco fissa; da telefono menu ☰.
+- **Piè di pagina**: dati legali APS, contatti, social; link a statuto e privacy.
+
+## Immagini e icone
+- Foto reali del gruppo in cammino (mai foto da archivio). Orizzontali, velatura scura a sinistra per il testo.
+- Icone: un solo set a tratto disegnato nel codice (funzione `ico()`, tratto 1,75 px, colore del testo o bordeaux). **Niente emoji come icone.**
+- I tre punti della home sono una riga di icona + testo, non tre schede uguali.
+- Il profilo delle montagne in SVG è il segno grafico del sito: si usa solo come chiusura del blocco in alto.
+
+## Segno distintivo: il segnavia
+L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in bordeaux.
+- In alto nella home la prossima uscita è un **cartello**: bande bianco/bordeaux/bianco in testa, meta in grande, dati in elenco (quando, ritrovo, difficoltà, percorso, posti) e un solo pulsante.
+- Ogni scheda uscita ha il segnavia verticale sul bordo sinistro: significa "questa è un'uscita".
+- Niente altro di decorativo: niente animazioni d'ingresso, niente sfumature, niente righe di dati separate da "·".

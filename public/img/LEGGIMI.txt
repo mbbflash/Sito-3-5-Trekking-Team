@@ -1,0 +1,6 @@
+Metti qui le immagini del sito (scaricale dal vecchio Google Sites con tasto destro > Salva immagine):
+- logo, marchio e versioni bianche: GIÀ PRESENTI (ricavati dal logo bordeaux)
+- home.jpg          foto grande della home (orizzontale, circa 1600x900)
+- associazione.jpg  foto per la pagina Associazione
+- ultima.jpg        (facoltativa) foto dell'ultima escursione
+Se un file manca, il sito usa una grafica di riserva.

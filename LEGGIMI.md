@@ -44,11 +44,11 @@ Direttivo, convenzioni e FAQ sono in cima a src/pagina.html (costanti DIRETTIVO,
 
 ## Pagine delle uscite
 Area soci → ⚙ Gestisci uscite → **Crea pagina** su un'uscita.
-- La pagina parte già dal **modello** (stesso schema delle pagine del vecchio sito: foto, dati tecnici, difficoltà, necessario, percorso, auto e ritrovi, com'è andata): si sostituiscono solo testi e foto.
+- **Editor grafico**: la pagina si modifica direttamente com'è: clic su un testo per scriverci (barra in alto: grassetto, corsivo, elenco, link), clic su "Cambia foto", "+" tra due blocchi per aggiungerne uno, maniglia ⠿ per trascinarli, ⧉ per duplicare, ✕ per eliminare.
+- La pagina parte già dal **modello** (stesso schema delle pagine del vecchio sito: foto, dati tecnici, difficoltà, necessario, percorso, auto e ritrovi, com'è andata).
 - Difficoltà, km e dislivello si prendono dai dati dell'uscita; durata e quote si scrivono nel blocco "Dati tecnici".
 - **Riusa una pagina già fatta**: copia testi e foto di un'uscita precedente (utile per i percorsi che si ripetono).
 - Le foto si caricano dal telefono o dal PC e vengono rimpicciolite in automatico (max 1600 px).
-- "Modifica la struttura" sblocca aggiunta, spostamento ed eliminazione dei blocchi.
 - Spunta "Pubblicata" e salva: la pagina compare nel calendario e nell'archivio.
 - Per una pagina già esistente nel database (schema vecchio) aggiungere le colonne:
   `ALTER TABLE eventi ADD COLUMN pagina TEXT; ALTER TABLE eventi ADD COLUMN pagina_pubblicata INTEGER NOT NULL DEFAULT 0;`

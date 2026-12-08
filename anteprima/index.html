@@ -234,6 +234,13 @@ footer .dati{max-width:1000px;margin:auto;display:flex;justify-content:space-bet
 footer{background:var(--pietra);margin-top:var(--sp-7);text-align:center;color:var(--grigio);font-size:.85rem;padding:2rem 1rem}
 @media(max-width:600px){.mese .g{min-height:48px}.mese .g .ev{font-size:0;height:8px;padding:0}}
 /* ===== Aspetto moderno ===== */
+.numeri{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin:3rem 0 0}
+.numeri:empty{display:none}
+.numeri div{padding:1rem 0;border-top:3px solid var(--primario)}
+.numeri b{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-size:clamp(2.2rem,4vw,3rem);line-height:1;color:var(--primario)}
+.numeri span{color:var(--grigio)}
+button,[data-vai],[data-luce],summary,label.check,select,.ve-maniglia{cursor:pointer}
+.ve-maniglia{cursor:grab}
 body{font-size:1.0625rem}
 header{position:fixed;top:0;left:0;right:0;background:transparent;border-bottom:1px solid transparent;transition:background .25s,box-shadow .25s,border-color .25s}
 header.pieno,body:not(.con-hero) header{background:rgba(115,11,45,.96);backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(40,4,16,.18);border-color:rgba(255,255,255,.08)}
@@ -371,6 +378,7 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
     if (x = p.match(/^\/api\/eventi\/(\d+)\/pagina$/)) { const e = S.eventi.find(e => e.id == x[1]); if (!e || (!e.pagina_pubblicata && !(S.io && S.io.ruolo === 'direttivo'))) return err('Pagina non trovata.', 404); return ris({ evento: { ...pub(e), pagina_pubblicata: e.pagina_pubblicata || 0 }, blocchi: e.pagina || [] }); }
     if (p === '/api/richiesta') { S.richieste.unshift({ id: ++S.nid, ...b, stato: 'nuova', creato: ora() }); return ris({ ok: true }); }
     if (x = p.match(/^\/api\/eventi\/(\d+)\/ospite$/)) { S.iscrizioni.push({ id: ++S.nid, evento_id: +x[1], utente_id: null, nome_ospite: b.nome, email_ospite: b.email, telefono_ospite: b.telefono, auto: 0, posti_auto: 0, note: b.note }); return ris({ ok: true }); }
+    if (p === '/api/numeri') return ris({ soci: S.utenti.filter(u => u.attivo).length, uscite: S.eventi.filter(e => e.tipo === 'escursione' && e.data < oggiS()).length, presenze: S.iscrizioni.filter(i => (S.eventi.find(e => e.id === i.evento_id) || {}).data < oggiS()).length });
     if (p === '/api/setup') return ris({ serve: false });
     if (p === '/api/login') { const u = S.utenti.find(u => u.email === String(b.email || '').toLowerCase()); if (!u || b.password !== 'sentieri') return err('Email o password non corretti. Nell\'anteprima usa demo@trequinti.it / sentieri', 401); S.io = u; return ris({ ok: true }); }
     if (p === '/api/logout') { S.io = null; return ris({ ok: true }); }
@@ -617,9 +625,15 @@ async function pagHome() {
       <div class="punto">${ico('calendario')}<div><h3>Escursioni gratuite</h3><p>Ogni fine mese pubblichiamo il programma del mese dopo. Per i soci le uscite sono gratuite: serve solo la tessera annuale con assicurazione.</p></div></div>
       <div class="punto">${ico('idea')}<div><h3>Proponi un percorso</h3><p>I soci possono proporre un'escursione dall'<a href="#area">area soci</a>. Il direttivo la valuta e la mette in calendario.</p></div></div>
     </div>
+    <div class="numeri" id="numeri"></div>
     <div class="sezione"><h2>Le uscite successive</h2><div id="prossima"><p class="meta">Caricamento…</p></div></div>
     <div class="sezione"><h2>Ultima escursione</h2><div id="ultima"></div></div>`;
   try {
+    api('/api/numeri').then(n => {
+      const anni = new Date().getFullYear() - 2018;
+      const v = [[anni, 'anni sui sentieri'], [n.uscite, 'escursioni nel nostro archivio'], [n.soci, 'soci'], [n.presenze, 'presenze alle uscite']].filter(([x], k) => k === 0 ? x > 0 : x >= 10);
+      const el = $('#numeri'); if (el) el.innerHTML = v.map(([x, t]) => `<div><b>${esc(x)}</b><span>${esc(t)}</span></div>`).join('');
+    }).catch(() => {});
     const [ev, arc] = [prossime, await api('/api/archivio')];
     eventi = ev;
     $('#prossima').innerHTML = ev.length > 1 ? '<div class="fila">' + ev.slice(1, 7).map(e => cardEvento(e)).join('') + '</div>' + (ev.length > 3 ? `<button class="btn sec" data-vai="uscite">Vedi tutte le ${ev.length} uscite in programma</button>` : '') : ev.length ? '<div class="card vuoto-msg">Le altre uscite del mese arrivano a fine mese.</div>' : '<div class="card vuoto-msg">Il programma del prossimo mese arriva a fine mese: seguici sul canale Telegram per non perderlo.</div>';

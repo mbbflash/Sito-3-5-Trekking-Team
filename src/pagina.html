@@ -233,6 +233,13 @@ footer .dati{max-width:1000px;margin:auto;display:flex;justify-content:space-bet
 footer{background:var(--pietra);margin-top:var(--sp-7);text-align:center;color:var(--grigio);font-size:.85rem;padding:2rem 1rem}
 @media(max-width:600px){.mese .g{min-height:48px}.mese .g .ev{font-size:0;height:8px;padding:0}}
 /* ===== Aspetto moderno ===== */
+.numeri{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin:3rem 0 0}
+.numeri:empty{display:none}
+.numeri div{padding:1rem 0;border-top:3px solid var(--primario)}
+.numeri b{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-size:clamp(2.2rem,4vw,3rem);line-height:1;color:var(--primario)}
+.numeri span{color:var(--grigio)}
+button,[data-vai],[data-luce],summary,label.check,select,.ve-maniglia{cursor:pointer}
+.ve-maniglia{cursor:grab}
 body{font-size:1.0625rem}
 header{position:fixed;top:0;left:0;right:0;background:transparent;border-bottom:1px solid transparent;transition:background .25s,box-shadow .25s,border-color .25s}
 header.pieno,body:not(.con-hero) header{background:rgba(115,11,45,.96);backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(40,4,16,.18);border-color:rgba(255,255,255,.08)}
@@ -515,9 +522,15 @@ async function pagHome() {
       <div class="punto">${ico('calendario')}<div><h3>Escursioni gratuite</h3><p>Ogni fine mese pubblichiamo il programma del mese dopo. Per i soci le uscite sono gratuite: serve solo la tessera annuale con assicurazione.</p></div></div>
       <div class="punto">${ico('idea')}<div><h3>Proponi un percorso</h3><p>I soci possono proporre un'escursione dall'<a href="#area">area soci</a>. Il direttivo la valuta e la mette in calendario.</p></div></div>
     </div>
+    <div class="numeri" id="numeri"></div>
     <div class="sezione"><h2>Le uscite successive</h2><div id="prossima"><p class="meta">Caricamento…</p></div></div>
     <div class="sezione"><h2>Ultima escursione</h2><div id="ultima"></div></div>`;
   try {
+    api('/api/numeri').then(n => {
+      const anni = new Date().getFullYear() - 2018;
+      const v = [[anni, 'anni sui sentieri'], [n.uscite, 'escursioni nel nostro archivio'], [n.soci, 'soci'], [n.presenze, 'presenze alle uscite']].filter(([x], k) => k === 0 ? x > 0 : x >= 10);
+      const el = $('#numeri'); if (el) el.innerHTML = v.map(([x, t]) => `<div><b>${esc(x)}</b><span>${esc(t)}</span></div>`).join('');
+    }).catch(() => {});
     const [ev, arc] = [prossime, await api('/api/archivio')];
     eventi = ev;
     $('#prossima').innerHTML = ev.length > 1 ? '<div class="fila">' + ev.slice(1, 7).map(e => cardEvento(e)).join('') + '</div>' + (ev.length > 3 ? `<button class="btn sec" data-vai="uscite">Vedi tutte le ${ev.length} uscite in programma</button>` : '') : ev.length ? '<div class="card vuoto-msg">Le altre uscite del mese arrivano a fine mese.</div>' : '<div class="card vuoto-msg">Il programma del prossimo mese arriva a fine mese: seguici sul canale Telegram per non perderlo.</div>';

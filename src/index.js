@@ -180,6 +180,13 @@ export default {
         return json(results);
       }
 
+      if (p === '/api/numeri' && m === 'GET') {
+        const s = await env.DB.prepare(`SELECT
+          (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
+          (SELECT COUNT(*) FROM eventi WHERE tipo = 'escursione' AND data < date('now')) AS uscite,
+          (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE e.data < date('now')) AS presenze`).first();
+        return json(s, 200, { 'cache-control': 'public, max-age=600' });
+      }
       if (p === '/api/archivio' && m === 'GET') {
         const { results } = await env.DB.prepare(
           `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS partecipanti

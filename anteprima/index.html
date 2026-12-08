@@ -181,6 +181,25 @@ figure{position:relative}.ve-cambia{position:absolute;top:10px;left:10px;cursor:
 .ve-menu{position:absolute;top:24px;z-index:6;background:#fff;border:1px solid var(--bordo);border-radius:var(--r-s);box-shadow:0 10px 24px rgba(40,4,16,.15);display:flex;flex-wrap:wrap;gap:4px;padding:6px;width:max-content;max-width:90vw}
 .ve-menu button{border:1px solid var(--bordo);background:#fff;border-radius:6px;padding:.4rem .7rem;font:inherit;cursor:pointer}.ve-menu button:hover{background:var(--tenue)}
 @media(hover:none){.ve-strumenti{display:flex;position:static;justify-content:flex-end;border:0}.ve-piu{opacity:1}}
+.blocchi h2 .ico{width:1.05em;height:1.05em;color:var(--primario);margin-right:.35em;vertical-align:-.12em}
+.riq{display:flex;gap:.8rem;align-items:flex-start;border-radius:var(--r-s);padding:.9rem 1rem;margin:var(--sp-4) 0;border:1px solid}
+.riq>.ico{width:26px;height:26px;flex:none;margin-top:2px}
+.riq p:last-child,.riq ul:last-child{margin-bottom:0}.riq>div{flex:1;min-width:0}
+.riq-info{background:var(--tenue);border-color:#ecd1da}.riq-info>.ico{color:var(--primario)}
+.riq-attenzione{background:#fdf1e2;border-color:#f0d2a8}.riq-attenzione>.ico{color:#9a4f00}
+.riq-consiglio{background:#eef2ea;border-color:#cfdac6}.riq-consiglio>.ico{color:var(--lichene)}
+.grafica{margin:var(--sp-5) 0;display:flex;justify-content:center}.grafica svg{width:100%;height:auto;max-height:90px}
+.grafica-segnavia svg{width:120px}
+.al-centro{text-align:center}.al-destra{text-align:right}.dim-grande{font-size:1.25rem}.dim-piccolo{font-size:.9rem;color:var(--grigio)}
+.al-centro ul,.al-destra ul{display:inline-block;text-align:left}
+.blocchi mark{background:#fbe7a6;padding:0 .15em;border-radius:3px;color:inherit}.blocchi .rosso{color:var(--primario);font-weight:600}
+.ve-ico-btn{border:1px dashed var(--bordo);background:#fff;border-radius:6px;width:34px;height:34px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:.4rem;color:var(--primario);flex:none}
+.ve-ico-btn .ico{width:20px!important;height:20px!important;margin:0!important;stroke-width:2}
+.ve-picker{position:absolute;z-index:9;background:#fff;border:1px solid var(--bordo);border-radius:var(--r-s);box-shadow:0 10px 24px rgba(40,4,16,.15);padding:8px;display:grid;grid-template-columns:repeat(7,36px);gap:4px}
+.ve-picker button{width:36px;height:36px;border:1px solid var(--bordo);background:#fff;border-radius:6px;cursor:pointer;color:var(--primario);display:flex;align-items:center;justify-content:center}
+.ve-picker button:hover{background:var(--tenue)}.ve-picker .ico{width:20px;height:20px}
+.ve-scelte{display:flex;gap:.4rem;flex-wrap:wrap;margin:.3rem 0}.ve-scelte button{border:1px solid var(--bordo);background:#fff;border-radius:6px;padding:.25rem .6rem;font:inherit;font-size:var(--fs-s);cursor:pointer}.ve-scelte button.on{border-color:var(--primario);background:var(--tenue)}
+.ve-f.on{background:var(--tenue)}
 .tessera{border:2px solid var(--primario2);border-radius:var(--r-m);padding:1.2rem;background:#fff}
 .tessera .prezzo{font-family:'Barlow Semi Condensed','Arial Narrow',sans-serif;font-size:2.2rem;color:var(--primario)}
 .faq details{background:#fff;border:1px solid var(--bordo);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:.6rem}
@@ -365,6 +384,27 @@ const ICONE = {
   auto: '<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r=".5"/><circle cx="16.5" cy="13" r=".5"/>',
   ingranaggio: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   posta: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  zaino: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4.5V3h6v1.5M7 13h10M10 13v3h4v-3"/>',
+  acqua: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/>',
+  attenzione: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h0"/>',
+  orologio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  sole: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+  pioggia: '<path d="M7 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17.5 15z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/>',
+  neve: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/><path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2"/>',
+  montagna: '<path d="m2 20 7-12 4 6 3-4 6 10z"/><path d="m8 10 1 1.5 1-1"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h0"/>',
+  cibo: '<path d="M6 3v8a2 2 0 0 0 4 0V3M8 11v10M15 21V3c2.5 0 4 2 4 6s-1.5 5-4 5"/>',
+  bussola: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  sentiero: '<path d="M7 21c0-4 10-5 10-9s-6-3-6-6 3-3 3-3"/><circle cx="17" cy="20" r="1"/><circle cx="7" cy="4" r="1"/>',
+  cuore: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+  stella: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+};
+const ICONE_SCELTA = ['scarpone', 'zaino', 'acqua', 'attenzione', 'orologio', 'sole', 'pioggia', 'neve', 'montagna', 'info', 'cibo', 'bussola', 'sentiero', 'auto', 'luogo', 'calendario', 'foto', 'persone', 'idea', 'cuore', 'stella'];
+const GRAFICHE = {
+  montagne: '<svg viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 120 30l70 35 120-60 110 70 90-40 130 50 160-60v65z" fill="var(--tenue)"/><path d="M0 90 160 55l120 25 150-45 140 45 110-25 120 35v0z" fill="var(--primario)" opacity=".85"/></svg>',
+  sentiero: '<svg viewBox="0 0 800 60" aria-hidden="true"><path d="M10 40c90-30 160 20 250 0s150-30 250-5 170 15 280-10" fill="none" stroke="var(--primario)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/><g fill="var(--primario)"><path d="M260 40l9-16 9 16z"/><path d="M540 36l9-16 9 16z"/></g></svg>',
+  bosco: '<svg viewBox="0 0 800 70" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="var(--primario)">' + [40, 95, 150, 300, 340, 520, 560, 610, 740].map((x, i) => `<path d="M${x} 68l${14 + i % 3 * 4}-${40 + i % 4 * 6} ${14 + i % 3 * 4} ${40 + i % 4 * 6}z" opacity="${.55 + i % 3 * .15}"/>`).join('') + '</g><path d="M0 68h800" stroke="var(--bordo)" stroke-width="2"/></svg>',
+  segnavia: '<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="20" y="10" width="80" height="40" rx="4" fill="#fff" stroke="var(--bordo)"/><rect x="20" y="10" width="80" height="13" fill="var(--primario)"/><rect x="20" y="37" width="80" height="13" fill="var(--primario)"/></svg>',
 };
 const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONE[n]}</svg>`;
 const TELEGRAM_CHAT = 'https://t.me/+UYGcBGLzDH_jbrRc';
@@ -599,10 +639,12 @@ function pagContatti() {
 
 // ---------------- PAGINE DELLE USCITE ----------------
 const inLinea = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
+  .replace(/__(.+?)__/g, '<u>$1</u>').replace(/==(.+?)==/g, '<mark>$1</mark>').replace(/\^\^(.+?)\^\^/g, '<span class="rosso">$1</span>')
   .replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40)}</a>`);
 const formatta = (t) => esc(t).split(/\n{2,}/).map(par => /^\s*- /.test(par) ? '<ul>' + par.split('\n').filter(r => r.trim()).map(r => '<li>' + inLinea(r.replace(/^\s*- /, '')) + '</li>').join('') + '</ul>' : '<p>' + par
   .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
   .replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40)}</a>`)
+  .replace(/__(.+?)__/g, '<u>$1</u>').replace(/==(.+?)==/g, '<mark>$1</mark>').replace(/\^\^(.+?)\^\^/g, '<span class="rosso">$1</span>')
   .replace(/\n/g, '<br>') + '</p>').join('');
 const urlFoto = (u) => (/^(https:\/\/|\/foto\/|blob:|data:image\/)/.test(u || '') ? esc(u) : '');
 let fotoLuce = [];
@@ -611,7 +653,7 @@ function renderBlocchi(bl, ev = {}) {
   // un titolo senza contenuto fino al titolo/separatore successivo non si mostra
   return pezzi.map((x, i) => {
     if ((bl[i] || {}).tipo !== 'titolo') return x;
-    for (let k = i + 1; k < bl.length && !['titolo', 'separatore'].includes(bl[k].tipo); k++) if (pezzi[k]) return x;
+    for (let k = i + 1; k < bl.length && !['titolo', 'separatore', 'grafica'].includes(bl[k].tipo); k++) if (pezzi[k]) return x;
     return '';
   }).filter((x, i, a) => !(x === '<hr class="sep">' && !a.slice(i + 1).some(Boolean))).join('');
 }
@@ -620,8 +662,11 @@ function renderPezzi(bl, ev) {
   return (bl || []).map(b => {
     if (b.tipo === 'dati') { const r = [['Difficoltà', ev.difficolta], ['Lunghezza', ev.km && ev.km + ' km'], ['Durata', b.durata], ['Dislivello', ev.dislivello && ev.dislivello + ' m'], ['Quota massima', b.quota_max && b.quota_max + ' m'], ['Quota minima', b.quota_min && b.quota_min + ' m']].filter(x => x[1]);
       return r.length ? `<dl class="scheda-dati">${r.map(([a, v]) => `<div><dt>${a}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; }
-    if (b.tipo === 'titolo') return b.testo ? `<h2>${esc(b.testo)}</h2>` : '';
-    if (b.tipo === 'testo') return b.testo ? formatta(b.testo) : '';
+    const cl = (b.allinea ? ' al-' + b.allinea : '') + (b.dim ? ' dim-' + b.dim : '');
+    if (b.tipo === 'titolo') return b.testo ? `<h2 class="${cl}">${b.icona && ICONE[b.icona] ? ico(b.icona) : ''}${esc(b.testo)}</h2>` : '';
+    if (b.tipo === 'testo') return b.testo ? (cl ? `<div class="${cl}">${formatta(b.testo)}</div>` : formatta(b.testo)) : '';
+    if (b.tipo === 'riquadro') return b.testo ? `<div class="riq riq-${esc(b.stile || 'info')}">${ICONE[b.icona] ? ico(b.icona) : ''}<div>${formatta(b.testo)}</div></div>` : '';
+    if (b.tipo === 'grafica') return GRAFICHE[b.nome] ? `<div class="grafica grafica-${esc(b.nome)}">${GRAFICHE[b.nome]}</div>` : '';
     if (b.tipo === 'foto') { if (!urlFoto(b.url)) return ''; const i = fotoLuce.push(b) - 1; return `<figure><img src="${urlFoto(b.url)}" alt="${esc(b.didascalia || '')}" loading="lazy" data-luce="${i}" style="cursor:zoom-in">${b.didascalia ? `<figcaption>${esc(b.didascalia)}</figcaption>` : ''}</figure>`; }
     if (b.tipo === 'galleria') return (b.foto || []).length ? `<div class="galleria">${b.foto.filter(f => urlFoto(f.url)).map(f => { const i = fotoLuce.push(f) - 1; return `<button type="button" data-luce="${i}" aria-label="Ingrandisci foto"><img src="${urlFoto(f.url)}" alt="${esc(f.didascalia || '')}" loading="lazy"></button>`; }).join('')}</div>` : '';
     if (b.tipo === 'pulsante') return b.url ? `<p><a class="btn" href="${urlFoto(b.url) || esc(b.url)}" ${/^https:/.test(b.url) ? 'target="_blank" rel="noopener"' : ''}>${esc(b.testo || 'Apri')}</a></p>` : '';
@@ -697,17 +742,18 @@ function modello(tipo) {
   return [
     { tipo: 'foto', nome: 'Foto di copertina', url: '', didascalia: '' },
     { tipo: 'dati', nome: 'Dati tecnici', durata: '', quota_max: '', quota_min: '' },
-    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Difficoltà lungo il sentiero' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Difficoltà lungo il sentiero', icona: 'attenzione' },
     { tipo: 'testo', nome: 'Difficoltà lungo il sentiero', testo: 'Percorso di media lunghezza con dislivello modesto. Nessun tratto esposto, alcuni brevi tratti con buona pendenza.\n\nConsigliate scarpe o scarponcini da trekking con suola antiscivolo.' },
-    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Necessario' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Necessario', icona: 'zaino' },
     { tipo: 'testo', nome: 'Necessario', testo: '- Scarpe o scarponcini da trekking (**obbligatorio**)\n- Almeno 2 litri d\'acqua\n- Pranzo al sacco e spuntini\n- Abbigliamento a strati\n- K-way per vento o pioggia\n- Crema solare, cappello e occhiali da sole' },
-    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Descrizione del percorso' },
-    { tipo: 'testo', nome: 'Descrizione del percorso', testo: 'Partenza e arrivo: …\n\nDal paese saliamo fino a …, poi …\n\nIn caso di meteo incerto gli organizzatori possono annullare l\'escursione o farla comunque con chi se la sente.' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Descrizione del percorso', icona: 'sentiero' },
+    { tipo: 'testo', nome: 'Descrizione del percorso', testo: 'Partenza e arrivo: …\n\nDal paese saliamo fino a …, poi …' },
+    { tipo: 'riquadro', nome: 'Avviso meteo', stile: 'attenzione', icona: 'pioggia', testo: 'In caso di meteo incerto gli organizzatori possono annullare l\'escursione o farla comunque con chi se la sente.' },
     { tipo: 'pulsante', nome: 'Pulsante traccia (facoltativo)', testo: 'Apri la traccia del percorso', url: '' },
-    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Auto e punti di ritrovo' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Auto e punti di ritrovo', icona: 'auto' },
     { tipo: 'testo', nome: 'Auto e punti di ritrovo', testo: '- Ritrovo principale: … alle ore … (link Google Maps)\n- Partenza dell\'escursione: … alle ore …\n- Rientro previsto: ore …\n- Punti di ritrovo secondari per chi non ha l\'auto: da concordare nelle chat' },
-    { tipo: 'separatore' },
-    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Com\'è andata' },
+    { tipo: 'grafica', nome: 'montagne' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Com\'è andata', icona: 'foto' },
     { tipo: 'testo', nome: 'Racconto (dopo l\'uscita)', testo: '' },
     { tipo: 'galleria', nome: 'Foto dell\'uscita', foto: [] },
   ];
@@ -722,6 +768,10 @@ function inMd(el) {
     if (t === 'BR') return '\n';
     if ((t === 'B' || t === 'STRONG') && dentro.trim()) return '**' + dentro + '**';
     if ((t === 'I' || t === 'EM') && dentro.trim()) return '*' + dentro + '*';
+    if (t === 'U' && dentro.trim()) return '__' + dentro + '__';
+    const sty = (x.getAttribute('style') || '').toLowerCase();
+    if (dentro.trim() && (t === 'MARK' || /background/.test(sty))) return '==' + dentro + '==';
+    if (dentro.trim() && ((t === 'SPAN' && x.classList.contains('rosso')) || t === 'FONT' || /(^|;)\s*color/.test(sty))) return '^^' + dentro + '^^';
     if (t === 'A') { const u = x.getAttribute('href') || ''; return /^https:\/\//.test(u) ? u : dentro; }
     if (['P', 'DIV', 'UL', 'OL', 'LI'].includes(t)) return '\n\n' + blocchiMd(x) + '\n\n';
     return dentro;
@@ -733,8 +783,8 @@ function inMd(el) {
   return linea(el).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-const TIPI_AGG = [['testo', 'Testo'], ['titolo', 'Titolo'], ['foto', 'Foto'], ['galleria', 'Galleria'], ['pulsante', 'Pulsante'], ['dati', 'Dati tecnici'], ['separatore', 'Separatore']];
-const nuovoBlocco = (t) => ({ titolo: { tipo: t, testo: '' }, testo: { tipo: t, testo: '' }, foto: { tipo: t, url: '', didascalia: '' }, galleria: { tipo: t, foto: [] }, pulsante: { tipo: t, testo: 'Apri', url: '' }, dati: { tipo: t, durata: '', quota_max: '', quota_min: '' }, separatore: { tipo: t } })[t];
+const TIPI_AGG = [['testo', 'Testo'], ['titolo', 'Titolo'], ['riquadro', 'Riquadro'], ['foto', 'Foto'], ['galleria', 'Galleria'], ['pulsante', 'Pulsante'], ['dati', 'Dati tecnici'], ['grafica', 'Grafica'], ['separatore', 'Separatore']];
+const nuovoBlocco = (t) => ({ titolo: { tipo: t, testo: '' }, testo: { tipo: t, testo: '' }, foto: { tipo: t, url: '', didascalia: '' }, galleria: { tipo: t, foto: [] }, pulsante: { tipo: t, testo: 'Apri', url: '' }, dati: { tipo: t, durata: '', quota_max: '', quota_min: '' }, separatore: { tipo: t }, riquadro: { tipo: t, stile: 'attenzione', icona: 'attenzione', testo: '' }, grafica: { tipo: t, nome: 'montagne' } })[t];
 
 async function editorPagina(e, c) {
   const st = await api(`/api/admin/eventi/${e.id}/bozza`);
@@ -745,8 +795,9 @@ async function editorPagina(e, c) {
     <div class="ve-barra" id="veBarra">
       <button class="btn sec pic" id="edTorna" title="Torna alle uscite">←</button>
       <span class="ve-gruppo" aria-label="Formattazione del testo">
-        <button class="ve-f" data-cmd="bold" title="Grassetto"><b>G</b></button><button class="ve-f" data-cmd="italic" title="Corsivo"><i>C</i></button><button class="ve-f" data-cmd="insertUnorderedList" title="Elenco puntato">• Elenco</button><button class="ve-f" id="veLink" title="Collega il testo selezionato a un indirizzo">Link</button>
+        <button class="ve-f" data-cmd="bold" title="Grassetto"><b>G</b></button><button class="ve-f" data-cmd="italic" title="Corsivo"><i>C</i></button><button class="ve-f" data-cmd="underline" title="Sottolineato"><u>S</u></button><button class="ve-f" data-cmd="hilite" title="Evidenzia"><mark style="background:#fbe7a6;padding:0 3px">ab</mark></button><button class="ve-f" data-cmd="rosso" title="Testo bordeaux"><span style="color:var(--primario);font-weight:700">A</span></button><button class="ve-f" data-cmd="removeFormat" title="Togli la formattazione">⌫</button><button class="ve-f" data-cmd="insertUnorderedList" title="Elenco puntato">• Elenco</button><button class="ve-f" id="veLink" title="Collega il testo selezionato a un indirizzo">Link</button>
       </span>
+      <span class="ve-gruppo" aria-label="Paragrafo"><button class="ve-f" data-blk="allinea:" title="Allinea a sinistra">⇤</button><button class="ve-f" data-blk="allinea:centro" title="Centra">↔</button><button class="ve-f" data-blk="allinea:destra" title="Allinea a destra">⇥</button><button class="ve-f" data-blk="dim:piccolo" title="Testo piccolo" style="font-size:.8em">A</button><button class="ve-f" data-blk="dim:" title="Testo normale">A</button><button class="ve-f" data-blk="dim:grande" title="Testo grande" style="font-size:1.2em">A</button></span>
       <select id="edRiusa" title="Copia una pagina già fatta"><option value="">Riusa una pagina (${archivio.length})…</option>${archivio.map(x => `<option value="${x.id}">${esc(x.titolo)} – ${esc(dataIt(x.data))}</option>`).join('')}</select>
       <button class="btn sec pic" id="edModelloBtn">Modello</button>
       <span class="ve-spazio"></span>
@@ -765,8 +816,12 @@ async function editorPagina(e, c) {
   const strumenti = (i) => `<div class="ve-strumenti"><span class="ve-maniglia" draggable="true" data-trascina="${i}" title="Trascina per spostare">⠿</span><button data-su="${i}" title="Sposta su" ${i === 0 ? 'disabled' : ''}>↑</button><button data-giu="${i}" title="Sposta giù" ${i === bl.length - 1 ? 'disabled' : ''}>↓</button><button data-copia="${i}" title="Duplica">⧉</button><button data-via="${i}" title="Elimina">✕</button></div>`;
   function blocco(b, i) {
     let dentro = '';
-    if (b.tipo === 'titolo') dentro = `<h2 contenteditable="plaintext-only" data-ed="${i}" data-campo="testo" data-vuoto="Titolo">${esc(b.testo || '')}</h2>`;
-    else if (b.tipo === 'testo') dentro = `<div class="ve-testo" contenteditable="true" data-ed="${i}" data-md="1" data-vuoto="Scrivi qui…">${b.testo ? formatta(b.testo) : ''}</div>`;
+    const cl = (b.allinea ? ' al-' + b.allinea : '') + (b.dim ? ' dim-' + b.dim : '');
+    if (b.tipo === 'titolo') dentro = `<h2 class="${cl}" style="display:flex;align-items:center;${b.allinea === 'centro' ? 'justify-content:center' : b.allinea === 'destra' ? 'justify-content:flex-end' : ''}"><button class="ve-ico-btn" data-icona="${i}" title="Scegli un'icona">${b.icona ? ico(b.icona) : '+'}</button><span contenteditable="plaintext-only" data-ed="${i}" data-campo="testo" data-vuoto="Titolo">${esc(b.testo || '')}</span></h2>`;
+    else if (b.tipo === 'testo') dentro = `<div class="ve-testo${cl}" contenteditable="true" data-ed="${i}" data-md="1" data-vuoto="Scrivi qui…">${b.testo ? formatta(b.testo) : ''}</div>`;
+    else if (b.tipo === 'riquadro') dentro = `<div class="ve-scelte">${[['info', 'Informazione'], ['attenzione', 'Attenzione'], ['consiglio', 'Consiglio']].map(([k, n]) => `<button data-stile="${i}:${k}" class="${(b.stile || 'info') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="riq riq-${esc(b.stile || 'info')}"><button class="ve-ico-btn" data-icona="${i}" title="Scegli un'icona" style="background:transparent">${b.icona ? ico(b.icona) : '+'}</button><div class="ve-testo" contenteditable="true" data-ed="${i}" data-md="1" data-vuoto="Scrivi il testo del riquadro…">${b.testo ? formatta(b.testo) : ''}</div></div>`;
+    else if (b.tipo === 'grafica') dentro = `<div class="ve-scelte">${[['montagne', 'Montagne'], ['sentiero', 'Sentiero'], ['bosco', 'Bosco'], ['segnavia', 'Segnavia']].map(([k, n]) => `<button data-graf="${i}:${k}" class="${b.nome === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="grafica grafica-${esc(b.nome)}">${GRAFICHE[b.nome] || ''}</div>`;
     else if (b.tipo === 'foto') dentro = `<figure>${b.url ? `<img src="${urlFoto(b.url)}" alt="">` : `<div class="ve-vuota">Nessuna foto</div>`}<label class="btn sec pic ve-cambia">${b.url ? 'Cambia foto' : 'Scegli la foto'}<input type="file" accept="image/*" data-file="${i}" hidden></label>
         <figcaption contenteditable="plaintext-only" data-ed="${i}" data-campo="didascalia" data-vuoto="Aggiungi una didascalia (facoltativa)">${esc(b.didascalia || '')}</figcaption></figure>`;
     else if (b.tipo === 'galleria') dentro = `<div class="galleria">${(b.foto || []).map((f, j) => `<div class="ve-g"><img src="${urlFoto(f.url)}" alt=""><button data-togli="${i}:${j}" title="Togli foto">✕</button></div>`).join('')}<label class="ve-g ve-g-agg">+ Aggiungi foto<input type="file" accept="image/*" multiple data-file="${i}" hidden></label></div>`;
@@ -790,6 +845,17 @@ async function editorPagina(e, c) {
     tela.querySelectorAll('[data-giu]').forEach(x => x.onclick = () => sposta(+x.dataset.giu, +x.dataset.giu + 1));
     tela.querySelectorAll('[data-copia]').forEach(x => x.onclick = () => { const i = +x.dataset.copia; bl.splice(i + 1, 0, JSON.parse(JSON.stringify(bl[i]))); segna(); disegna(); });
     tela.querySelectorAll('[data-via]').forEach(x => x.onclick = () => { if (confirm('Eliminare questo blocco?')) { bl.splice(+x.dataset.via, 1); segna(); disegna(); } });
+    tela.querySelectorAll('[data-stile]').forEach(x => x.onclick = () => { const [i, s] = x.dataset.stile.split(':'); const b = bl[i]; b.stile = s; if (!b.icona || ['info', 'attenzione', 'idea'].includes(b.icona)) b.icona = { info: 'info', attenzione: 'attenzione', consiglio: 'idea' }[s]; segna(); disegna(); });
+    tela.querySelectorAll('[data-graf]').forEach(x => x.onclick = () => { const [i, s] = x.dataset.graf.split(':'); bl[i].nome = s; segna(); disegna(); });
+    tela.querySelectorAll('[data-icona]').forEach(x => x.onclick = (ev) => {
+      ev.stopPropagation(); document.querySelectorAll('.ve-picker').forEach(z => z.remove());
+      const i = +x.dataset.icona, pk = document.createElement('div'); pk.className = 've-picker';
+      pk.innerHTML = `<button data-sc="" title="Nessuna icona">✕</button>` + ICONE_SCELTA.map(n => `<button data-sc="${n}" title="${n}">${ico(n)}</button>`).join('');
+      const r = x.getBoundingClientRect(); pk.style.left = Math.min(r.left + scrollX, innerWidth - 300) + 'px'; pk.style.top = (r.bottom + scrollY + 4) + 'px';
+      document.body.appendChild(pk);
+      pk.querySelectorAll('[data-sc]').forEach(z => z.onclick = () => { bl[i].icona = z.dataset.sc; pk.remove(); segna(); disegna(); });
+      setTimeout(() => document.addEventListener('click', function via(e2) { if (!pk.contains(e2.target)) { pk.remove(); document.removeEventListener('click', via); } }), 0);
+    });
     tela.querySelectorAll('[data-togli]').forEach(x => x.onclick = () => { const [i, j] = x.dataset.togli.split(':').map(Number); bl[i].foto.splice(j, 1); segna(); disegna(); });
     tela.querySelectorAll('[data-file]').forEach(x => x.onchange = async () => {
       const b = bl[x.dataset.file], files = [...x.files]; if (!files.length) return;
@@ -815,7 +881,20 @@ async function editorPagina(e, c) {
   document.addEventListener('selectionchange', function salva() { if (!document.body.contains(tela)) return document.removeEventListener('selectionchange', salva); const s = getSelection(); if (s.rangeCount && tela.contains(s.anchorNode)) selezione = s.getRangeAt(0).cloneRange(); });
   const ripristina = () => { if (!selezione) return false; const s = getSelection(); s.removeAllRanges(); s.addRange(selezione); return true; };
   const aggiorna = () => { const n = selezione && selezione.startContainer; const el = n && (n.nodeType === 1 ? n : n.parentElement).closest('[data-md]'); if (el) el.dispatchEvent(new Event('input')); };
-  c.querySelectorAll('.ve-f[data-cmd]').forEach(x => { x.onmousedown = ev => ev.preventDefault(); x.onclick = () => { if (!ripristina()) return; document.execCommand(x.dataset.cmd); aggiorna(); }; });
+  c.querySelectorAll('.ve-f[data-cmd]').forEach(x => { x.onmousedown = ev => ev.preventDefault(); x.onclick = () => { if (!ripristina()) return; const cmd = x.dataset.cmd;
+    if (cmd === 'hilite') { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#fbe7a6'); document.execCommand('styleWithCSS', false, false); }
+    else if (cmd === 'rosso') { document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, '#730b2d'); document.execCommand('styleWithCSS', false, false); }
+    else if (cmd === 'removeFormat') { document.execCommand('removeFormat'); document.execCommand('unlink'); }
+    else document.execCommand(cmd);
+    aggiorna(); }; });
+  // allineamento e dimensione: valgono per il blocco in cui si trova il cursore
+  let bloccoAttivo = null;
+  tela.addEventListener('focusin', ev => { const b = ev.target.closest('[data-b]'); if (b) bloccoAttivo = +b.dataset.b; });
+  c.querySelectorAll('[data-blk]').forEach(x => { x.onmousedown = ev => ev.preventDefault(); x.onclick = () => {
+    if (bloccoAttivo === null || !bl[bloccoAttivo]) { stato.textContent = 'Clicca prima dentro un testo o un titolo.'; return; }
+    const b = bl[bloccoAttivo], [k, v] = x.dataset.blk.split(':');
+    if (!['testo', 'titolo'].includes(b.tipo) || (k === 'dim' && b.tipo !== 'testo')) { stato.textContent = k === 'dim' ? 'La dimensione vale per i blocchi di testo.' : 'L\'allineamento vale per testi e titoli.'; return; }
+    b[k] = v; segna(); const i = bloccoAttivo; disegna(); const el = tela.querySelector(`[data-b="${i}"] [data-ed]`); if (el) el.focus(); }; });
   $('#veLink').onmousedown = ev => ev.preventDefault();
   $('#veLink').onclick = () => { if (!selezione || selezione.collapsed) { stato.textContent = 'Seleziona prima le parole da collegare.'; return; } $('#veLinkBox').classList.remove('nascosto'); $('#veLinkUrl').value = ''; $('#veLinkUrl').focus(); };
   $('#veLinkOk').onclick = () => { const u = $('#veLinkUrl').value.trim(); if (!/^https:\/\//.test(u)) { stato.textContent = 'Il link deve iniziare con https://'; return; } ripristina(); document.execCommand('createLink', false, u); aggiorna(); $('#veLinkBox').classList.add('nascosto'); };

@@ -44,7 +44,7 @@ Direttivo, convenzioni e FAQ sono in cima a src/pagina.html (costanti DIRETTIVO,
 
 ## Pagine delle uscite
 Area soci → ⚙ Gestisci uscite → **Crea pagina** su un'uscita.
-- **Editor grafico**: la pagina si modifica direttamente com'è: clic su un testo per scriverci (barra in alto: grassetto, corsivo, elenco, link), clic su "Cambia foto", "+" tra due blocchi per aggiungerne uno, maniglia ⠿ per trascinarli, ⧉ per duplicare, ✕ per eliminare.
+- **Editor grafico**: la pagina si modifica direttamente com'è: clic su un testo per scriverci (barra in alto: grassetto, corsivo, sottolineato, evidenziatore, testo bordeaux, elenco, link, allineamento e dimensione del testo); clic sul quadratino accanto a un titolo per scegliere un'icona; blocchi "Riquadro" (informazione, attenzione, consiglio) e "Grafica" (montagne, sentiero, bosco, segnavia), clic su "Cambia foto", "+" tra due blocchi per aggiungerne uno, maniglia ⠿ per trascinarli, ⧉ per duplicare, ✕ per eliminare.
 - La pagina parte già dal **modello** (stesso schema delle pagine del vecchio sito: foto, dati tecnici, difficoltà, necessario, percorso, auto e ritrovi, com'è andata).
 - Difficoltà, km e dislivello si prendono dai dati dell'uscita; durata e quote si scrivono nel blocco "Dati tecnici".
 - **Riusa una pagina già fatta**: copia testi e foto di un'uscita precedente (utile per i percorsi che si ripetono).

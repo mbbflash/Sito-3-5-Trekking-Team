@@ -40,18 +40,23 @@ function passwordTemporanea() {
 
 const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 // ---------- pagine delle uscite (blocchi) ----------
-const TIPI_BLOCCO = ['titolo', 'testo', 'foto', 'galleria', 'pulsante', 'separatore', 'dati'];
+const TIPI_BLOCCO = ['titolo', 'testo', 'foto', 'galleria', 'pulsante', 'separatore', 'dati', 'riquadro', 'grafica'];
+const ICONE_OK = ['', 'scarpone', 'zaino', 'acqua', 'attenzione', 'orologio', 'sole', 'pioggia', 'neve', 'montagna', 'info', 'cibo', 'bussola', 'sentiero', 'auto', 'luogo', 'calendario', 'foto', 'persone', 'idea', 'cuore', 'stella'];
+const STILI_OK = ['info', 'attenzione', 'consiglio'];
+const GRAFICHE_OK = ['montagne', 'sentiero', 'bosco', 'segnavia'];
 const urlSicuro = (u) => typeof u === 'string' && (/^https:\/\/[^\s"'<>]+$/.test(u) || /^\/foto\/[a-z0-9-]+\.(jpg|png|webp)$/.test(u)) && u.length < 600;
 function pulisciBlocchi(arr) {
   if (!Array.isArray(arr)) return [];
   return arr.slice(0, 80).filter((b) => b && TIPI_BLOCCO.includes(b.tipo)).map((b) => {
-    const r = pulisciUno(b); if (r && b.nome) r.nome = testo(b.nome, 60); return r;
+    const r = pulisciUno(b); if (r && b.nome && b.tipo !== 'grafica') r.nome = testo(b.nome, 60); return r;
   }).filter(Boolean);
 }
 function pulisciUno(b) {
   {
-    if (b.tipo === 'titolo') return { tipo: 'titolo', testo: testo(b.testo, 150) };
-    if (b.tipo === 'testo') return { tipo: 'testo', testo: testo(b.testo, 6000) };
+    if (b.tipo === 'titolo') return { tipo: 'titolo', testo: testo(b.testo, 150), icona: ICONE_OK.includes(b.icona) ? b.icona : '', allinea: ['centro', 'destra'].includes(b.allinea) ? b.allinea : '' };
+    if (b.tipo === 'riquadro') return { tipo: 'riquadro', testo: testo(b.testo, 3000), icona: ICONE_OK.includes(b.icona) ? b.icona : 'info', stile: STILI_OK.includes(b.stile) ? b.stile : 'info' };
+    if (b.tipo === 'grafica') return { tipo: 'grafica', nome: GRAFICHE_OK.includes(b.nome) ? b.nome : 'montagne' };
+    if (b.tipo === 'testo') return { tipo: 'testo', testo: testo(b.testo, 6000), allinea: ['centro', 'destra'].includes(b.allinea) ? b.allinea : '', dim: ['grande', 'piccolo'].includes(b.dim) ? b.dim : '' };
     if (b.tipo === 'foto') return { tipo: 'foto', url: urlSicuro(b.url) ? b.url : '', didascalia: testo(b.didascalia, 200) };
     if (b.tipo === 'galleria') return { tipo: 'galleria', foto: (Array.isArray(b.foto) ? b.foto : []).filter((f) => f && urlSicuro(f.url)).slice(0, 40).map((f) => ({ url: f.url, didascalia: testo(f.didascalia, 200) })) };
     if (b.tipo === 'pulsante') return { tipo: 'pulsante', testo: testo(b.testo, 60) || 'Apri', url: urlSicuro(b.url) ? b.url : '' };

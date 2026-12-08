@@ -148,18 +148,37 @@ header{border-bottom:1px solid rgba(255,255,255,.12)}
 .ve-gruppo{display:inline-flex;border:1px solid var(--bordo);border-radius:var(--r-s);overflow:hidden}
 .ve-f{border:0;border-right:1px solid var(--bordo);background:#fff;min-width:40px;height:36px;padding:0 .6rem;font:inherit;cursor:pointer}
 .ve-f:last-child{border-right:0}.ve-f:hover{background:var(--tenue)}
-.ve-spazio{flex:1}.ve-stato{flex-basis:100%;font-size:var(--fs-s)}
+.ve-stato{flex-basis:100%;font-size:var(--fs-s);min-height:1.2em}
 .ve-link{display:flex;gap:.5rem;margin:.5rem 0;max-width:520px}
 .ve-pagina{border:1px solid var(--bordo);border-radius:var(--r-m);overflow:hidden;margin-top:var(--sp-4);background:#fff}
 .ve-hero{background:var(--primario);color:#fff;padding:var(--sp-6) var(--sp-5) var(--sp-5)}
 .ve-hero h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:0 0 .3rem}.ve-hero p{margin:0;color:#f3dde4}
 .ve-nota{font-size:var(--fs-xs);opacity:.75;margin-bottom:.4rem}
 .ve-blocchi{padding:var(--sp-4) var(--sp-5) var(--sp-6);max-width:none}
-.ve-b{position:relative;border:1px dashed transparent;border-radius:var(--r-s);padding:2px 8px;margin:0 -9px}
-.ve-b:hover,.ve-b:focus-within{border-color:var(--bordo)}
+.ve-b{position:relative;border:2px solid transparent;border-radius:var(--r-s);padding:4px 10px;margin:0 -12px 4px;cursor:text}
+.ve-b:hover{border-color:#f0e4e8}
+.ve-b.scelto{border-color:var(--primario);background:#fffafb}
+.ve-b:not(.scelto) .ve-scelte,.ve-b:not(.scelto) .ve-url,.ve-b:not(.scelto) .ve-cambia,.ve-b:not(.scelto) .ve-g button,.ve-b:not(.scelto) .ve-g-agg{display:none}
+.ve-b:not(.scelto) .ve-ico-btn{border-color:transparent;background:transparent}
+.ve-b:not(.scelto) .ve-ico-btn:empty,.ve-b:not(.scelto) .ve-ico-btn.vuoto{visibility:hidden;width:0;margin:0}
+.ve-b:not(.scelto) .ve-dato{border-color:transparent}
+.ve-titolo{font-family:'Barlow Semi Condensed',sans-serif;font-size:1.1rem;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.ve-pub{margin:0;white-space:nowrap}
+.ve-formato{display:flex;flex-wrap:wrap;gap:2px;align-items:center;background:#fff;border:1px solid var(--bordo);border-radius:var(--r-s);padding:3px;margin:0 0 .5rem;box-shadow:0 4px 12px rgba(40,4,16,.08);width:max-content;max-width:100%}
+.ve-formato .ve-f{border:0;border-radius:6px;height:34px;min-width:34px}
+.ve-formato.solo-titolo [data-cmd],.ve-formato.solo-titolo #veLink,.ve-formato.solo-titolo [data-blk^="dim"],.ve-formato.solo-titolo .ve-sep{display:none}
+.ve-sep{width:1px;height:22px;background:var(--bordo);margin:0 4px}
+.ve-formato .ve-link{flex-basis:100%;margin:.3rem 0 0}
+.ve-nome{font-size:var(--fs-xs);color:var(--grigio);padding:0 .5rem 0 .3rem;align-self:center;font-weight:600}
+.ve-fine{margin-top:var(--sp-5);display:flex;justify-content:center;position:relative}
+.ve-fine .ve-agg{height:auto}.ve-fine .ve-agg::before{display:none}
+.ve-piu-grande{border-style:dashed}
+.ve-agg-sotto .ve-agg{height:auto;display:inline-block}.ve-agg-sotto .ve-agg::before{display:none}
+.ve-agg-sotto .ve-piu{opacity:1;width:auto;height:28px;border-radius:4px;border:0;padding:0 .5rem;font-weight:600;font-size:var(--fs-s)}
+.ve-agg-sotto .ve-menu{right:0;top:32px}
 .ve-b.ve-sopra{box-shadow:0 -3px 0 var(--primario)}.ve-b.ve-sotto{box-shadow:0 3px 0 var(--primario)}.ve-b.ve-sposto{opacity:.4}
-.ve-strumenti{position:absolute;right:6px;top:-16px;display:none;gap:2px;background:#fff;border:1px solid var(--bordo);border-radius:6px;padding:2px;z-index:3}
-.ve-b:hover .ve-strumenti,.ve-b:focus-within .ve-strumenti{display:flex}
+.ve-strumenti{position:absolute;right:8px;top:-18px;display:none;gap:2px;background:#fff;border:1px solid var(--primario);border-radius:6px;padding:2px;z-index:3}
+.ve-b.scelto .ve-strumenti{display:flex}
 .ve-strumenti button,.ve-maniglia{border:0;background:#fff;width:30px;height:28px;border-radius:4px;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center}
 .ve-strumenti button:hover{background:var(--tenue)}.ve-maniglia{cursor:grab}
 [contenteditable]{outline:none;border-radius:4px}[contenteditable]:focus{background:#fdf7f9;box-shadow:0 0 0 2px var(--tenue)}
@@ -179,7 +198,7 @@ figure{position:relative}.ve-cambia{position:absolute;top:10px;left:10px;cursor:
 .ve-agg::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed transparent}.ve-agg:hover::before{border-color:var(--bordo)}
 .ve-menu{position:absolute;top:24px;z-index:6;background:#fff;border:1px solid var(--bordo);border-radius:var(--r-s);box-shadow:0 10px 24px rgba(40,4,16,.15);display:flex;flex-wrap:wrap;gap:4px;padding:6px;width:max-content;max-width:90vw}
 .ve-menu button{border:1px solid var(--bordo);background:#fff;border-radius:6px;padding:.4rem .7rem;font:inherit;cursor:pointer}.ve-menu button:hover{background:var(--tenue)}
-@media(hover:none){.ve-strumenti{display:flex;position:static;justify-content:flex-end;border:0}.ve-piu{opacity:1}}
+@media(max-width:700px){.ve-strumenti{position:static;flex-wrap:wrap;margin-bottom:.4rem}.ve-titolo{display:none}}
 .blocchi h2 .ico{width:1.05em;height:1.05em;color:var(--primario);margin-right:.35em;vertical-align:-.12em}
 .riq{display:flex;gap:.8rem;align-items:flex-start;border-radius:var(--r-s);padding:.9rem 1rem;margin:var(--sp-4) 0;border:1px solid}
 .riq>.ico{width:26px;height:26px;flex:none;margin-top:2px}
@@ -691,31 +710,31 @@ async function editorPagina(e, c) {
   let archivio = []; try { archivio = (await api('/api/admin/pagine')).filter(x => x.id !== e.id); } catch {}
   c.innerHTML = `
     <div class="ve-barra" id="veBarra">
-      <button class="btn sec pic" id="edTorna" title="Torna alle uscite">←</button>
-      <span class="ve-gruppo" aria-label="Formattazione del testo">
-        <button class="ve-f" data-cmd="bold" title="Grassetto"><b>G</b></button><button class="ve-f" data-cmd="italic" title="Corsivo"><i>C</i></button><button class="ve-f" data-cmd="underline" title="Sottolineato"><u>S</u></button><button class="ve-f" data-cmd="hilite" title="Evidenzia"><mark style="background:#fbe7a6;padding:0 3px">ab</mark></button><button class="ve-f" data-cmd="rosso" title="Testo bordeaux"><span style="color:var(--primario);font-weight:700">A</span></button><button class="ve-f" data-cmd="removeFormat" title="Togli la formattazione">⌫</button><button class="ve-f" data-cmd="insertUnorderedList" title="Elenco puntato">• Elenco</button><button class="ve-f" id="veLink" title="Collega il testo selezionato a un indirizzo">Link</button>
-      </span>
-      <span class="ve-gruppo" aria-label="Paragrafo"><button class="ve-f" data-blk="allinea:" title="Allinea a sinistra">⇤</button><button class="ve-f" data-blk="allinea:centro" title="Centra">↔</button><button class="ve-f" data-blk="allinea:destra" title="Allinea a destra">⇥</button><button class="ve-f" data-blk="dim:piccolo" title="Testo piccolo" style="font-size:.8em">A</button><button class="ve-f" data-blk="dim:" title="Testo normale">A</button><button class="ve-f" data-blk="dim:grande" title="Testo grande" style="font-size:1.2em">A</button></span>
-      <select id="edRiusa" title="Copia una pagina già fatta"><option value="">Riusa una pagina (${archivio.length})…</option>${archivio.map(x => `<option value="${x.id}">${esc(x.titolo)} – ${esc(dataIt(x.data))}</option>`).join('')}</select>
-      <button class="btn sec pic" id="edModelloBtn">Modello</button>
-      <span class="ve-spazio"></span>
-      <label class="check" style="margin:0"><input type="checkbox" id="edPub" ${st.pubblicata ? 'checked' : ''}> Pubblicata</label>
+      <button class="btn sec pic" id="edTorna">← Uscite</button>
+      <b class="ve-titolo">${esc(e.titolo)}</b>
+      <select id="edRiusa" title="Copia testi e foto da una pagina già fatta"><option value="">Copia da un'altra pagina…</option>${archivio.map(x => `<option value="${x.id}">${esc(x.titolo)} – ${esc(dataIt(x.data))}</option>`).join('')}<option value="__modello">Ricomincia dal modello vuoto</option></select>
+      <label class="check ve-pub"><input type="checkbox" id="edPub" ${st.pubblicata ? 'checked' : ''}> Visibile sul sito</label>
       <button class="btn pic" id="edSalva">Salva</button>
       <span id="edStato" class="meta ve-stato"></span>
     </div>
-    <div class="ve-link nascosto" id="veLinkBox"><input id="veLinkUrl" type="url" placeholder="https://…"><button class="btn pic" id="veLinkOk">Collega</button><button class="btn sec pic" id="veLinkNo">Annulla</button></div>
+    <div class="ve-formato nascosto" id="veFormato" aria-label="Formattazione del testo">
+      <button class="ve-f" data-cmd="bold" title="Grassetto"><b>G</b></button><button class="ve-f" data-cmd="italic" title="Corsivo"><i>C</i></button><button class="ve-f" data-cmd="underline" title="Sottolineato"><u>S</u></button><button class="ve-f" data-cmd="hilite" title="Evidenzia"><mark style="background:#fbe7a6;padding:0 3px">ab</mark></button><button class="ve-f" data-cmd="rosso" title="Testo bordeaux"><span style="color:var(--primario);font-weight:700">A</span></button><button class="ve-f" data-cmd="insertUnorderedList" title="Elenco puntato">•≡</button><button class="ve-f" id="veLink" title="Collega le parole selezionate a un indirizzo">Link</button><button class="ve-f" data-cmd="removeFormat" title="Togli la formattazione">⌫</button>
+      <span class="ve-sep"></span>
+      <button class="ve-f" data-blk="allinea:" title="Allinea a sinistra">⇤</button><button class="ve-f" data-blk="allinea:centro" title="Centra">↔</button><button class="ve-f" data-blk="dim:piccolo" title="Testo piccolo" style="font-size:.8em">A</button><button class="ve-f" data-blk="dim:" title="Testo normale">A</button><button class="ve-f" data-blk="dim:grande" title="Testo grande" style="font-size:1.2em">A</button>
+      <div class="ve-link nascosto" id="veLinkBox"><input id="veLinkUrl" type="url" placeholder="https://…"><button class="btn pic" id="veLinkOk">Collega</button><button class="btn sec pic" id="veLinkNo">Annulla</button></div>
+    </div>
     <div class="ve-pagina">
-      <div class="ve-hero"><div class="ve-nota">Titolo, data e ritrovo arrivano dai dati dell'uscita (pulsante "Modifica dati")</div><h1>${esc(e.titolo)}</h1><p>${esc(dataIt(e.data))}${e.ora ? ', ore ' + esc(e.ora) : ''}${e.ritrovo ? ' — ritrovo: ' + esc(e.ritrovo) : ''}</p></div>
+      <div class="ve-hero"><h1>${esc(e.titolo)}</h1><p>${esc(dataIt(e.data))}${e.ora ? ', ore ' + esc(e.ora) : ''}${e.ritrovo ? ' — ritrovo: ' + esc(e.ritrovo) : ''}</p></div>
       <div class="blocchi ve-blocchi" id="veBlocchi"></div>
     </div>`;
   const tela = $('#veBlocchi'), stato = $('#edStato');
   const segna = () => { modificato = true; stato.textContent = 'Modifiche non salvate'; };
   const aggiunta = (i) => `<div class="ve-agg"><button class="ve-piu" data-piu="${i}" aria-label="Aggiungi un blocco qui">+</button><div class="ve-menu nascosto" data-menu="${i}">${TIPI_AGG.map(([t, n]) => `<button data-nuovo="${t}" data-pos="${i}">${n}</button>`).join('')}</div></div>`;
-  const strumenti = (i) => `<div class="ve-strumenti"><span class="ve-maniglia" draggable="true" data-trascina="${i}" title="Trascina per spostare">⠿</span><button data-su="${i}" title="Sposta su" ${i === 0 ? 'disabled' : ''}>↑</button><button data-giu="${i}" title="Sposta giù" ${i === bl.length - 1 ? 'disabled' : ''}>↓</button><button data-copia="${i}" title="Duplica">⧉</button><button data-via="${i}" title="Elimina">✕</button></div>`;
+  const strumenti = (i) => `<div class="ve-strumenti"><span class="ve-nome">${esc(NOMI_BLOCCO[bl[i].tipo] || '')}</span><span class="ve-maniglia" draggable="true" data-trascina="${i}" title="Trascina per spostare">⠿</span><button data-su="${i}" title="Sposta su" ${i === 0 ? 'disabled' : ''}>↑</button><button data-giu="${i}" title="Sposta giù" ${i === bl.length - 1 ? 'disabled' : ''}>↓</button><button data-copia="${i}" title="Duplica">⧉</button><button data-via="${i}" title="Elimina">✕</button><span class="ve-agg-sotto">${aggiunta(i + 1).replace('>+</button>', ' title="Aggiungi un blocco qui sotto">+ sotto</button>')}</span></div>`;
   function blocco(b, i) {
     let dentro = '';
     const cl = (b.allinea ? ' al-' + b.allinea : '') + (b.dim ? ' dim-' + b.dim : '');
-    if (b.tipo === 'titolo') dentro = `<h2 class="${cl}" style="display:flex;align-items:center;${b.allinea === 'centro' ? 'justify-content:center' : b.allinea === 'destra' ? 'justify-content:flex-end' : ''}"><button class="ve-ico-btn" data-icona="${i}" title="Scegli un'icona">${b.icona ? ico(b.icona) : '+'}</button><span contenteditable="plaintext-only" data-ed="${i}" data-campo="testo" data-vuoto="Titolo">${esc(b.testo || '')}</span></h2>`;
+    if (b.tipo === 'titolo') dentro = `<h2 class="${cl}" style="display:flex;align-items:center;${b.allinea === 'centro' ? 'justify-content:center' : b.allinea === 'destra' ? 'justify-content:flex-end' : ''}"><button data-icona="${i}" title="Scegli un'icona" class="ve-ico-btn${b.icona ? '' : ' vuoto'}">${b.icona ? ico(b.icona) : '+'}</button><span contenteditable="plaintext-only" data-ed="${i}" data-campo="testo" data-vuoto="Titolo">${esc(b.testo || '')}</span></h2>`;
     else if (b.tipo === 'testo') dentro = `<div class="ve-testo${cl}" contenteditable="true" data-ed="${i}" data-md="1" data-vuoto="Scrivi qui…">${b.testo ? formatta(b.testo) : ''}</div>`;
     else if (b.tipo === 'riquadro') dentro = `<div class="ve-scelte">${[['info', 'Informazione'], ['attenzione', 'Attenzione'], ['consiglio', 'Consiglio']].map(([k, n]) => `<button data-stile="${i}:${k}" class="${(b.stile || 'info') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
         <div class="riq riq-${esc(b.stile || 'info')}"><button class="ve-ico-btn" data-icona="${i}" title="Scegli un'icona" style="background:transparent">${b.icona ? ico(b.icona) : '+'}</button><div class="ve-testo" contenteditable="true" data-ed="${i}" data-md="1" data-vuoto="Scrivi il testo del riquadro…">${b.testo ? formatta(b.testo) : ''}</div></div>`;
@@ -730,7 +749,9 @@ async function editorPagina(e, c) {
     return `<div class="ve-b" data-b="${i}">${strumenti(i)}${dentro}</div>`;
   }
   function disegna() {
-    tela.innerHTML = aggiunta(0) + bl.map((b, i) => blocco(b, i) + aggiunta(i + 1)).join('');
+    const fb = $('#veFormato'); if (fb && tela.contains(fb)) { fb.classList.add('nascosto'); c.appendChild(fb); }
+    tela.innerHTML = bl.map((b, i) => blocco(b, i)).join('') + `<div class="ve-fine">${aggiunta(bl.length).replace('class="ve-piu"', 'class="btn sec ve-piu-grande"').replace('>+</button>', '>+ Aggiungi un blocco</button>')}</div>`;
+    if (scelto !== null && tela.querySelector(`[data-b="${scelto}"]`)) seleziona(scelto);
     tela.querySelectorAll('[data-ed]').forEach(x => x.addEventListener('input', () => {
       const b = bl[x.dataset.ed];
       if (x.dataset.md) b.testo = inMd(x); else b[x.dataset.campo || 'testo'] = x.tagName === 'INPUT' ? x.value : x.innerText.replace(/\n+/g, ' ').trim();
@@ -738,7 +759,7 @@ async function editorPagina(e, c) {
     }));
     tela.querySelectorAll('[contenteditable]').forEach(x => x.addEventListener('paste', ev => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); }));
     tela.querySelectorAll('[data-piu]').forEach(x => x.onclick = () => { const m = tela.querySelector(`[data-menu="${x.dataset.piu}"]`); const aperto = !m.classList.contains('nascosto'); tela.querySelectorAll('.ve-menu').forEach(z => z.classList.add('nascosto')); if (!aperto) m.classList.remove('nascosto'); });
-    tela.querySelectorAll('[data-nuovo]').forEach(x => x.onclick = () => { bl.splice(+x.dataset.pos, 0, nuovoBlocco(x.dataset.nuovo)); segna(); disegna(); const n = tela.querySelector(`[data-b="${x.dataset.pos}"] [data-ed]`); if (n) n.focus(); });
+    tela.querySelectorAll('[data-nuovo]').forEach(x => x.onclick = () => { bl.splice(+x.dataset.pos, 0, nuovoBlocco(x.dataset.nuovo)); scelto = +x.dataset.pos; segna(); disegna(); const n = tela.querySelector(`[data-b="${x.dataset.pos}"] [data-ed]`); if (n) n.focus(); });
     tela.querySelectorAll('[data-su]').forEach(x => x.onclick = () => sposta(+x.dataset.su, +x.dataset.su - 1));
     tela.querySelectorAll('[data-giu]').forEach(x => x.onclick = () => sposta(+x.dataset.giu, +x.dataset.giu + 1));
     tela.querySelectorAll('[data-copia]').forEach(x => x.onclick = () => { const i = +x.dataset.copia; bl.splice(i + 1, 0, JSON.parse(JSON.stringify(bl[i]))); segna(); disegna(); });
@@ -772,6 +793,13 @@ async function editorPagina(e, c) {
     tela.addEventListener('dragend', () => { trascinato = null; tela.querySelectorAll('.ve-sopra,.ve-sotto,.ve-sposto').forEach(z => z.classList.remove('ve-sopra', 've-sotto', 've-sposto')); });
     attivaLuce(tela);
   }
+  let scelto = null;
+  function seleziona(i) {
+    scelto = i; tela.querySelectorAll('.ve-b').forEach(x => x.classList.toggle('scelto', +x.dataset.b === i));
+    const b = bl[i], f = $('#veFormato'), el = tela.querySelector(`[data-b="${i}"]`);
+    if (b && el && ['testo', 'titolo', 'riquadro'].includes(b.tipo)) { el.insertBefore(f, el.children[1] || null); f.classList.remove('nascosto'); f.classList.toggle('solo-titolo', b.tipo === 'titolo'); }
+    else { f.classList.add('nascosto'); c.appendChild(f); }
+  }
   function sposta(da, a) { if (a < 0 || a >= bl.length) return; const [b] = bl.splice(da, 1); bl.splice(a, 0, b); segna(); disegna(); }
 
   // barra di formattazione (agisce sul testo selezionato)
@@ -787,7 +815,8 @@ async function editorPagina(e, c) {
     aggiorna(); }; });
   // allineamento e dimensione: valgono per il blocco in cui si trova il cursore
   let bloccoAttivo = null;
-  tela.addEventListener('focusin', ev => { const b = ev.target.closest('[data-b]'); if (b) bloccoAttivo = +b.dataset.b; });
+  tela.addEventListener('focusin', ev => { const b = ev.target.closest('[data-b]'); if (b) { bloccoAttivo = +b.dataset.b; if (scelto !== bloccoAttivo) seleziona(bloccoAttivo); } });
+  tela.addEventListener('mousedown', ev => { const b = ev.target.closest('[data-b]'); if (b && +b.dataset.b !== scelto) seleziona(+b.dataset.b); });
   c.querySelectorAll('[data-blk]').forEach(x => { x.onmousedown = ev => ev.preventDefault(); x.onclick = () => {
     if (bloccoAttivo === null || !bl[bloccoAttivo]) { stato.textContent = 'Clicca prima dentro un testo o un titolo.'; return; }
     const b = bl[bloccoAttivo], [k, v] = x.dataset.blk.split(':');
@@ -799,9 +828,10 @@ async function editorPagina(e, c) {
   $('#veLinkNo').onclick = () => $('#veLinkBox').classList.add('nascosto');
 
   $('#edPub').onchange = segna;
-  $('#edModelloBtn').onclick = () => { if (confirm('Sostituire il contenuto con il modello vuoto?')) { bl = modello(e.tipo); segna(); disegna(); } };
+
   $('#edRiusa').onchange = async (x) => {
     const id = x.target.value; if (!id) return;
+    if (id === '__modello') { if (confirm('Ricominciare dal modello vuoto? Il contenuto attuale verrà sostituito.')) { bl = modello(e.tipo); scelto = null; segna(); disegna(); } x.target.value = ''; return; }
     if (confirm('Copiare qui testi e foto della pagina scelta? Il contenuto attuale verrà sostituito.')) {
       try { bl = (await api(`/api/admin/eventi/${id}/bozza`)).blocchi; segna(); disegna(); stato.textContent = 'Pagina copiata: aggiorna i dettagli e salva.'; } catch (err) { stato.textContent = err.message; }
     }
@@ -813,7 +843,7 @@ async function editorPagina(e, c) {
   };
   $('#edTorna').onclick = () => { if (!modificato || confirm('Ci sono modifiche non salvate. Uscire lo stesso?')) sGestUscite(c); };
   disegna();
-  if (modificato) stato.textContent = 'Modello pronto: clicca sui testi per scriverci, sulle foto per cambiarle.';
+  stato.textContent = modificato ? 'Modello pronto: clicca su un testo per scriverci, su una foto per cambiarla.' : 'Clicca su un blocco per modificarlo.';
 }
 
 // ---------------- AREA SOCI ----------------

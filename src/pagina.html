@@ -143,7 +143,7 @@ header{border-bottom:1px solid rgba(255,255,255,.12)}
 .ed-mini img{width:100%;height:100%;object-fit:cover;border-radius:4px}
 .ed-mini button{position:absolute;top:2px;right:2px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;width:22px;height:22px;cursor:pointer;line-height:1}
 .aiuto{font-size:var(--fs-s);color:var(--grigio);margin:.3rem 0 0}
-.ve-barra{position:sticky;top:58px;z-index:8;background:#fff;border:1px solid var(--bordo);border-radius:var(--r-m);padding:.5rem .7rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;box-shadow:0 6px 18px rgba(40,4,16,.08)}
+.ve-barra{position:sticky;top:72px;z-index:8;background:#fff;border:1px solid var(--bordo);border-radius:var(--r-m);padding:.5rem .7rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;box-shadow:0 6px 18px rgba(40,4,16,.08)}
 .ve-barra select{width:auto;max-width:220px;padding:.35rem .5rem;font-size:var(--fs-s)}
 .ve-gruppo{display:inline-flex;border:1px solid var(--bordo);border-radius:var(--r-s);overflow:hidden}
 .ve-f{border:0;border-right:1px solid var(--bordo);background:#fff;min-width:40px;height:36px;padding:0 .6rem;font:inherit;cursor:pointer}
@@ -232,6 +232,54 @@ footer .dati{max-width:1000px;margin:auto;display:flex;justify-content:space-bet
 .vuoto-msg{color:var(--grigio);font-style:italic}
 footer{background:var(--pietra);margin-top:var(--sp-7);text-align:center;color:var(--grigio);font-size:.85rem;padding:2rem 1rem}
 @media(max-width:600px){.mese .g{min-height:48px}.mese .g .ev{font-size:0;height:8px;padding:0}}
+/* ===== Aspetto moderno ===== */
+body{font-size:1.0625rem}
+header{position:fixed;top:0;left:0;right:0;background:transparent;border-bottom:1px solid transparent;transition:background .25s,box-shadow .25s,border-color .25s}
+header.pieno,body:not(.con-hero) header{background:rgba(115,11,45,.96);backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(40,4,16,.18);border-color:rgba(255,255,255,.08)}
+.barra{max-width:1240px;padding:.75rem 1.25rem}
+nav button{border-radius:var(--r-pill);padding:.5rem .9rem}
+nav .cta-nav{background:#fff;color:var(--primario);font-weight:600;margin-left:.4rem}
+nav .cta-nav:hover{background:var(--tenue);color:var(--primario)}
+body:not(.con-hero) main{padding-top:96px}
+.hero{padding:9rem 1.25rem 9rem;overflow:hidden}
+.hero .dentro{max-width:1240px}
+.hero h1{font-size:clamp(2.6rem,7vw,5.2rem);line-height:.98;letter-spacing:-.02em;max-width:13ch;margin-bottom:1.2rem}
+.hero p{font-size:1.15rem;line-height:1.55;max-width:36rem}
+.hero .filigrana{position:absolute;right:-6%;bottom:8%;width:min(62vw,760px);opacity:.07;pointer-events:none}
+.hero .btn{padding:.85rem 1.4rem;font-size:1.02rem}
+.btn{border-radius:var(--r-pill);padding:.7rem 1.2rem;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:not(.pic):hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(115,11,45,.22)}
+.btn.pic{border-radius:var(--r-pill)}
+main{max-width:1240px;padding:2.5rem 1.25rem 5rem}
+h2{font-size:clamp(1.6rem,3vw,2.3rem);letter-spacing:-.01em;font-weight:700}
+.sezione{margin:4.5rem 0}
+.card{border:0;border-radius:20px;box-shadow:0 1px 2px rgba(40,4,16,.06),0 10px 30px rgba(40,4,16,.07);padding:1.5rem}
+.evento{transition:transform .2s,box-shadow .2s}
+.evento:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(40,4,16,.06),0 16px 40px rgba(40,4,16,.12)}
+.data{border-radius:14px;width:70px;padding:.55rem 0}.data b{font-size:1.9rem}
+.cartello{border-radius:20px;box-shadow:0 30px 60px rgba(30,2,12,.4)}
+.cartello .meta-c{font-size:1.9rem}
+.punti{gap:2rem}.punto .ico{width:44px;height:44px;padding:9px;background:var(--tenue);border-radius:14px;margin-top:0}
+.fila{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.5rem .25rem 1.25rem;margin:0 -.25rem}
+.fila>.card{flex:0 0 min(440px,86%);scroll-snap-align:start;margin:0}
+.tessera{border-radius:20px;border-width:0;box-shadow:0 1px 2px rgba(40,4,16,.06),0 10px 30px rgba(40,4,16,.07);padding:1.6rem}
+.tessera:first-child{background:var(--primario);color:#fff}.tessera:first-child h3,.tessera:first-child .prezzo{color:#fff}
+.tessera .prezzo{font-size:3rem;font-weight:700}
+.faq details{border:0;border-radius:16px;box-shadow:0 1px 2px rgba(40,4,16,.05),0 6px 18px rgba(40,4,16,.06);padding:1.1rem 1.3rem}
+.schede button{padding:.5rem 1rem}
+.banda-socio{background:var(--primario);color:#fff;position:relative;overflow:hidden}
+.banda-socio .dentro{max-width:1240px;margin:auto;padding:4.5rem 1.25rem;display:flex;gap:2rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banda-socio h2{color:#fff;margin:0 0 .4rem;font-size:clamp(1.8rem,4vw,2.8rem)}
+.banda-socio p{margin:0;color:#f3dde4;max-width:34rem}
+.banda-socio .btn{background:#fff;color:var(--primario);padding:.9rem 1.5rem}
+.banda-socio .filigrana{position:absolute;right:-4%;top:-20%;width:420px;opacity:.07;pointer-events:none}
+body.area .banda-socio,body.pag-associazione .banda-socio{display:none}
+footer{background:#2b1d22;color:#cdbfc4;margin-top:0;padding:3.5rem 1.25rem}
+footer .dati{max-width:1240px;align-items:flex-start}
+footer a{color:#fff}footer b{color:#fff}
+footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
+@media(max-width:760px){.hero{padding:7rem 1.1rem 7.5rem}header{background:rgba(115,11,45,.96)}nav .cta-nav{margin:.3rem 0 0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -246,14 +294,19 @@ footer{background:var(--pietra);margin-top:var(--sp-7);text-align:center;color:v
     <button data-vai="faq">FAQ</button>
     <button data-vai="contatti">Contatti</button>
     <button data-vai="area" id="navArea">Area soci</button>
+    <button data-vai="associazione" class="cta-nav">Diventa socio</button>
   </nav>
 </div></header>
 
 <div id="hero"></div>
 
 <main id="app"></main>
+<section class="banda-socio"><img class="filigrana" src="/img/marchio-bianco.png" alt=""><div class="dentro">
+  <div><h2>Cammina con noi tutto l'anno</h2><p>La tessera costa 15 € e comprende l'assicurazione: con quella partecipi a tutte le escursioni, gratis.</p></div>
+  <button class="btn" data-vai="associazione">Diventa socio</button>
+</div></section>
 <footer><div class="dati">
-  <div><b>Tre Quinti Trekking APS</b><br>55100 Lucca<br>C.F. 92073950468</div>
+  <div><img class="logo-piede" src="/img/marchio-bianco.png" alt="Tre Quinti Trekking"><b>Tre Quinti Trekking APS</b><br>55100 Lucca<br>C.F. 92073950468</div>
   <div><a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a><br><a href="tel:+393336717844">+39 333 671 7844</a></div>
   <div><a href="https://www.instagram.com/trequintitrek/" target="_blank" rel="noopener">Instagram</a><br><a href="https://www.facebook.com/trequintitrek/" target="_blank" rel="noopener">Facebook</a><br><a href="https://t.me/trequintitrek" target="_blank" rel="noopener">Telegram</a></div>
 </div></footer>
@@ -286,6 +339,7 @@ document.addEventListener('click', e => {
   const v = e.target.closest('[data-vai]');
   if (v) { location.hash = v.dataset.vai; $('#menu').classList.remove('aperto'); }
 });
+addEventListener('scroll', () => document.querySelector('header').classList.toggle('pieno', scrollY > 30), { passive: true });
 $('#menuBtn').onclick = () => $('#menu').classList.toggle('aperto');
 const ICONE = {
   scarpone: '<path d="M4 4h6v7l7 2a3 3 0 0 1 3 3v2H4z"/><path d="M4 18v2h16"/><path d="M10 8h2M10 11h3"/>',
@@ -333,6 +387,9 @@ async function mostra() {
   if (pag === 'associati') pag = 'associazione';
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('attivo', b.dataset.vai === pag));
   $('#hero').innerHTML = '';
+  document.body.classList.remove('con-hero');
+  document.body.classList.toggle('area', pag === 'area');
+  document.body.classList.toggle('pag-associazione', pag === 'associazione');
   window.scrollTo(0, 0);
   const mu = pag.match(/^uscita-(\d+)$/);
   if (mu) { document.querySelectorAll('nav button').forEach(b => b.classList.toggle('attivo', b.dataset.vai === 'uscite')); return pagUscita(mu[1]); }
@@ -427,7 +484,8 @@ function formOspite(e) {
 
 // ---------------- PAGINE PUBBLICHE ----------------
 function hero(titolo, testo, foto, pulsanti = '') {
-  $('#hero').innerHTML = `<section class="hero" id="heroSez"><div class="dentro"><h1>${titolo}</h1><p>${testo}</p>${pulsanti}</div>
+  document.body.classList.add('con-hero');
+  $('#hero').innerHTML = `<section class="hero" id="heroSez"><img class="filigrana" src="/img/marchio-bianco.png" alt=""><div class="dentro"><h1>${titolo}</h1><p>${testo}</p>${pulsanti}</div>
   <svg class="monti" viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="M0 120V70l120-50 90 40 130-55 110 60 90-35 140 55 120-45 200 80v0z" fill="#ffffff" opacity=".3"/><path d="M0 120V95l150-40 120 35 160-50 140 50 130-25 300 55z" fill="#ffffff"/></svg></section>`;
   if (foto) { const img = new Image(); img.onload = () => { const s = $('#heroSez'); if (s) { s.classList.add('foto'); s.style.backgroundImage = `url(${foto})`; } }; img.src = foto; }
 }
@@ -462,7 +520,7 @@ async function pagHome() {
   try {
     const [ev, arc] = [prossime, await api('/api/archivio')];
     eventi = ev;
-    $('#prossima').innerHTML = ev.length > 1 ? ev.slice(1, 3).map(e => cardEvento(e)).join('') + (ev.length > 3 ? `<button class="btn sec" data-vai="uscite">Vedi tutte le ${ev.length} uscite in programma</button>` : '') : ev.length ? '<div class="card vuoto-msg">Le altre uscite del mese arrivano a fine mese.</div>' : '<div class="card vuoto-msg">Il programma del prossimo mese arriva a fine mese: seguici sul canale Telegram per non perderlo.</div>';
+    $('#prossima').innerHTML = ev.length > 1 ? '<div class="fila">' + ev.slice(1, 7).map(e => cardEvento(e)).join('') + '</div>' + (ev.length > 3 ? `<button class="btn sec" data-vai="uscite">Vedi tutte le ${ev.length} uscite in programma</button>` : '') : ev.length ? '<div class="card vuoto-msg">Le altre uscite del mese arrivano a fine mese.</div>' : '<div class="card vuoto-msg">Il programma del prossimo mese arriva a fine mese: seguici sul canale Telegram per non perderlo.</div>';
     const u = arc.find(x => x.tipo !== 'evento');
     $('#ultima').innerHTML = u ? `<div class="card evento"><div class="data"><b>${new Date(u.data + 'T12:00').getDate()}</b><span>${MESI[new Date(u.data + 'T12:00').getMonth()]}</span></div><div style="flex:1"><h3>${esc(u.titolo)}</h3><div class="meta">${esc(dataIt(u.data))}</div><img src="/img/ultima.jpg" alt="" style="width:100%;max-height:340px;object-fit:cover;border-radius:var(--r-s);margin-top:.6rem" onerror="this.remove()"><div style="margin-top:.6rem"><button class="btn sec pic" data-vai="uscite" onclick="vistaCal='archivio'">Archivio escursioni</button></div></div></div>` : '';
   } catch (err) { $('#prossima').innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }

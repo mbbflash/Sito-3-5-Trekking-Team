@@ -57,3 +57,10 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - In alto nella home la prossima uscita è un **cartello**: bande bianco/bordeaux/bianco in testa, meta in grande, dati in elenco (quando, ritrovo, difficoltà, percorso, posti) e un solo pulsante.
 - Ogni scheda uscita ha il segnavia verticale sul bordo sinistro: significa "questa è un'uscita".
 - Niente altro di decorativo: niente animazioni d'ingresso, niente sfumature, niente righe di dati separate da "·".
+
+## Aggiornamento "moderno" (dic 2026)
+- Intestazione trasparente sopra il blocco in alto, piena (bordeaux con sfocatura) quando si scorre; pulsante "Diventa socio" bianco nel menu.
+- Titolo in alto 42–83 px, interlinea 0.98, spaziatura stretta; marchio delle montagne in filigrana al 7%.
+- Pulsanti a pillola; schede senza bordo con ombra morbida (raggio 20 px); leggero sollevamento al passaggio del mouse (spento con "riduci movimento").
+- Uscite successive in una fila scorrevole.
+- Fascia bordeaux "Diventa socio" prima del piè di pagina (nascosta in Associazione e Area soci); piè di pagina scuro #2b1d22 con il marchio bianco.

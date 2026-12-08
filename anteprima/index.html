@@ -365,7 +365,7 @@ function formOspite(e) {
   $('#fOsp').onsubmit = async ev => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(ev.target)); f.privacy = !!f.privacy;
-    try { await api(`/api/eventi/${e.id}/ospite`, { method: 'POST', body: f }); $('#modale').innerHTML = '<h2>Iscrizione ricevuta</h2><p>Sei nella lista. Se serve, gli organizzatori ti scrivono all'email che hai indicato.</p><button class="btn" data-chiudi>Chiudi</button>'; pagUscite(); }
+    try { await api(`/api/eventi/${e.id}/ospite`, { method: 'POST', body: f }); $('#modale').innerHTML = '<h2>Iscrizione ricevuta</h2><p>Sei nella lista. Se serve, gli organizzatori ti scrivono all\'email che hai indicato.</p><button class="btn" data-chiudi>Chiudi</button>'; pagUscite(); }
     catch (err) { messaggio($('#oMsg'), err.message); }
   };
 }

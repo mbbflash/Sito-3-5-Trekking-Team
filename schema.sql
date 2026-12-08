@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   data TEXT NOT NULL,                        -- YYYY-MM-DD
   prezzo REAL,
   scadenza TEXT,                             -- ultimo giorno per iscriversi
+  pagina TEXT,                               -- blocchi della pagina dell'uscita (JSON)
+  pagina_pubblicata INTEGER NOT NULL DEFAULT 0,
   ora TEXT,                                  -- HH:MM ritrovo
   ritrovo TEXT,
   difficolta TEXT,                           -- T / E / EE

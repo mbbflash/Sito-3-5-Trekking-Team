@@ -109,6 +109,40 @@ header{border-bottom:1px solid rgba(255,255,255,.12)}
 .punto .ico{width:28px;height:28px;color:var(--primario);margin-top:2px}
 .punto h3{font-size:var(--fs-l);margin-bottom:var(--sp-1)}
 .punto p{margin:0;color:var(--grigio)}
+.blocchi{max-width:46rem}
+.blocchi h2{margin-top:var(--sp-6)}
+.blocchi p{margin:0 0 var(--sp-4);line-height:1.65}
+.blocchi ul{margin:0 0 var(--sp-4);padding-left:1.2rem;line-height:1.65}
+.scheda-dati{display:flex;flex-wrap:wrap;border:1px solid var(--bordo);border-radius:var(--r-s);overflow:hidden;margin:var(--sp-5) 0}
+.scheda-dati div{flex:1 1 140px;padding:.7rem .9rem;border-right:1px solid var(--bordo);border-bottom:1px solid var(--bordo);margin:0 -1px -1px 0;background:#fff}
+.scheda-dati dt{font-size:var(--fs-s);color:var(--grigio)}
+.scheda-dati dd{margin:0;font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:1.35rem;color:var(--primario)}
+.avviso{border-left:4px solid var(--primario);background:var(--tenue);padding:.8rem 1rem;border-radius:0 var(--r-s) var(--r-s) 0;margin:0 0 var(--sp-5)}
+.blocchi figure{margin:var(--sp-5) 0}
+.blocchi figure img{width:100%;border-radius:var(--r-s);display:block;background:var(--pietra)}
+.blocchi figcaption{color:var(--grigio);font-size:var(--fs-s);margin-top:var(--sp-2)}
+.galleria{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:var(--sp-5) 0}
+.galleria button{padding:0;border:0;background:var(--pietra);border-radius:6px;overflow:hidden;cursor:zoom-in;aspect-ratio:4/3}
+.galleria img{width:100%;height:100%;object-fit:cover;display:block}
+.sep{border:0;height:18px;margin:var(--sp-6) 0;background:linear-gradient(var(--primario) 0 33%,#fff 33% 66%,var(--primario) 66%) center/48px 100% no-repeat}
+.luce{position:fixed;inset:0;background:rgba(20,8,12,.92);z-index:30;display:flex;align-items:center;justify-content:center;padding:1rem}
+.luce img{max-width:100%;max-height:85vh;border-radius:6px}
+.luce .chiudi-l{position:absolute;top:12px;right:12px}
+.luce .nav-l{position:absolute;top:50%;transform:translateY(-50%)}
+.ed{display:grid;gap:var(--sp-5);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.ed{grid-template-columns:1fr}}
+.ed-blocco{background:#fff;border:1px solid var(--bordo);border-radius:var(--r-s);padding:var(--sp-3);margin-bottom:var(--sp-3)}
+.ed-testa{display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem}
+.ed-testa b{flex:1;font-size:var(--fs-s);color:var(--grigio);font-weight:600}
+.ed-testa button{border:1px solid var(--bordo);background:#fff;border-radius:6px;min-width:36px;height:36px;cursor:pointer;font:inherit}
+.ed-agg{display:flex;flex-wrap:wrap;gap:.4rem;margin:var(--sp-3) 0}
+.ed-barra{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--bordo);padding:var(--sp-3) 0;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;z-index:4}
+.ed-anteprima{border:1px dashed var(--bordo);border-radius:var(--r-m);padding:var(--sp-5);background:#fff;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto}
+.ed-mini{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0}
+.ed-mini div{position:relative;width:76px;height:58px}
+.ed-mini img{width:100%;height:100%;object-fit:cover;border-radius:4px}
+.ed-mini button{position:absolute;top:2px;right:2px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;width:22px;height:22px;cursor:pointer;line-height:1}
+.aiuto{font-size:var(--fs-s);color:var(--grigio);margin:.3rem 0 0}
 .tessera{border:2px solid var(--primario2);border-radius:var(--r-m);padding:1.2rem;background:#fff}
 .tessera .prezzo{font-family:'Barlow Semi Condensed','Arial Narrow',sans-serif;font-size:2.2rem;color:var(--primario)}
 .faq details{background:#fff;border:1px solid var(--bordo);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:.6rem}
@@ -204,6 +238,8 @@ async function mostra() {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('attivo', b.dataset.vai === pag));
   $('#hero').innerHTML = '';
   window.scrollTo(0, 0);
+  const mu = pag.match(/^uscita-(\d+)$/);
+  if (mu) { document.querySelectorAll('nav button').forEach(b => b.classList.toggle('attivo', b.dataset.vai === 'uscite')); return pagUscita(mu[1]); }
   const pagine = { home: pagHome, uscite: pagUscite, associazione: pagAssociazione, convenzioni: pagConvenzioni, faq: pagFaq, contatti: pagContatti, area: pagArea };
   return (pagine[pag] || pagHome)();
 }
@@ -215,10 +251,11 @@ function cardEvento(e, conAzioni) {
   return `<div class="card evento">
     <div class="data"><b>${d.getDate()}</b><span>${MESI[d.getMonth()]}</span></div>
     <div style="flex:1">
-      <h3>${esc(e.titolo)}</h3>
+      <h3>${e.ha_pagina ? `<a href="#uscita-${e.id}" style="color:inherit">${esc(e.titolo)}</a>` : esc(e.titolo)}</h3>
       <div class="dati-ev"><span>${ico('calendario')}${esc(dataIt(e.data))}${e.ora ? ', ore ' + esc(e.ora) : ''}</span>${e.ritrovo ? `<span>${ico('luogo')}${esc(e.ritrovo)}</span>` : ''}</div>
       <div>${e.tipo === 'evento' ? '<span class="tag terra">evento</span>' : ''}${e.prezzo ? `<span class="tag">${esc(e.prezzo)} €</span>` : ''}${e.scadenza ? `<span class="tag">iscrizioni entro ${esc(dataIt(e.scadenza))}</span>` : ''}${e.difficolta ? `<span class="tag">${esc(e.difficolta)}</span>` : ''}${e.km ? `<span class="tag">${esc(e.km)} km</span>` : ''}${e.dislivello ? `<span class="tag">${esc(e.dislivello)} m D+</span>` : ''}${e.aperto_non_soci ? '<span class="tag terra">aperta a tutti</span>' : '<span class="tag terra">solo soci</span>'}${e.posti ? (pieno ? '<span class="tag">completo</span>' : `<span class="tag liberi">${e.posti - e.iscritti} posti liberi</span>`) : ''}</div>
       ${e.descrizione ? `<p style="margin:.5rem 0 0;white-space:pre-line">${linkifica(e.descrizione)}</p>` : ''}
+      ${e.ha_pagina ? `<div style="margin-top:.5rem"><a href="#uscita-${e.id}">Leggi la pagina dell'uscita</a></div>` : ''}
       ${conAzioni ? conAzioni(e, pieno) : ''}
     </div></div>`;
 }
@@ -246,7 +283,7 @@ async function pagUscite() {
   if (vistaCal === 'mese') { disegnaMese(cal); }
   else if (vistaCal === 'archivio') {
     const a = await api('/api/archivio');
-    cal.innerHTML = `<div class="card scorri"><table><tr><th>Data</th><th>Uscita</th><th>Dettagli</th></tr>${a.map(x => `<tr><td>${esc(dataIt(x.data))}</td><td>${esc(x.titolo)}</td><td class="meta">${[x.difficolta, x.km && x.km + ' km', x.dislivello && x.dislivello + ' m D+', x.partecipanti && x.partecipanti + ' partecipanti'].filter(Boolean).map(esc).join(' · ')}</td></tr>`).join('') || '<tr><td colspan="3" class="vuoto-msg">Archivio vuoto.</td></tr>'}</table></div>`;
+    cal.innerHTML = `<div class="card scorri"><table><tr><th>Data</th><th>Uscita</th><th>Dettagli</th></tr>${a.map(x => `<tr><td>${esc(dataIt(x.data))}</td><td>${x.ha_pagina ? `<a href="#uscita-${x.id}">${esc(x.titolo)}</a>` : esc(x.titolo)}</td><td class="meta">${[x.difficolta, x.km && x.km + ' km', x.dislivello && x.dislivello + ' m D+', x.partecipanti && x.partecipanti + ' partecipanti'].filter(Boolean).map(esc).join(' · ')}</td></tr>`).join('') || '<tr><td colspan="3" class="vuoto-msg">Archivio vuoto.</td></tr>'}</table></div>`;
   }
   else cal.innerHTML = eventi.length ? eventi.map(e => cardEvento(e, azioni)).join('') : '<div class="card vuoto-msg">Nessuna uscita in programma. Il calendario del mese prossimo esce a fine mese.</div>';
   cal.querySelectorAll('[data-ospite]').forEach(b => b.onclick = () => formOspite(eventi.find(x => x.id == b.dataset.ospite)));
@@ -419,6 +456,191 @@ function pagContatti() {
     <a class="card canale" href="https://www.instagram.com/trequintitrek/" target="_blank" rel="noopener">${ico('foto')}<div><h3 style="margin:0">Instagram</h3><div class="meta">@trequintitrek</div></div></a>
     <a class="card canale" href="https://www.facebook.com/trequintitrek/" target="_blank" rel="noopener">${ico('persone')}<div><h3 style="margin:0">Facebook</h3><div class="meta">Tre Quinti Trek</div></div></a>
   </div>`;
+}
+
+// ---------------- PAGINE DELLE USCITE ----------------
+const inLinea = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
+  .replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40)}</a>`);
+const formatta = (t) => esc(t).split(/\n{2,}/).map(par => /^\s*- /.test(par) ? '<ul>' + par.split('\n').filter(r => r.trim()).map(r => '<li>' + inLinea(r.replace(/^\s*- /, '')) + '</li>').join('') + '</ul>' : '<p>' + par
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
+  .replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40)}</a>`)
+  .replace(/\n/g, '<br>') + '</p>').join('');
+const urlFoto = (u) => (/^(https:\/\/|\/foto\/|blob:|data:image\/)/.test(u || '') ? esc(u) : '');
+let fotoLuce = [];
+function renderBlocchi(bl, ev = {}) {
+  const pezzi = renderPezzi(bl, ev);
+  // un titolo senza contenuto fino al titolo/separatore successivo non si mostra
+  return pezzi.map((x, i) => {
+    if ((bl[i] || {}).tipo !== 'titolo') return x;
+    for (let k = i + 1; k < bl.length && !['titolo', 'separatore'].includes(bl[k].tipo); k++) if (pezzi[k]) return x;
+    return '';
+  }).filter((x, i, a) => !(x === '<hr class="sep">' && !a.slice(i + 1).some(Boolean))).join('');
+}
+function renderPezzi(bl, ev) {
+  fotoLuce = [];
+  return (bl || []).map(b => {
+    if (b.tipo === 'dati') { const r = [['Difficoltà', ev.difficolta], ['Lunghezza', ev.km && ev.km + ' km'], ['Durata', b.durata], ['Dislivello', ev.dislivello && ev.dislivello + ' m'], ['Quota massima', b.quota_max && b.quota_max + ' m'], ['Quota minima', b.quota_min && b.quota_min + ' m']].filter(x => x[1]);
+      return r.length ? `<dl class="scheda-dati">${r.map(([a, v]) => `<div><dt>${a}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; }
+    if (b.tipo === 'titolo') return b.testo ? `<h2>${esc(b.testo)}</h2>` : '';
+    if (b.tipo === 'testo') return b.testo ? formatta(b.testo) : '';
+    if (b.tipo === 'foto') { if (!urlFoto(b.url)) return ''; const i = fotoLuce.push(b) - 1; return `<figure><img src="${urlFoto(b.url)}" alt="${esc(b.didascalia || '')}" loading="lazy" data-luce="${i}" style="cursor:zoom-in">${b.didascalia ? `<figcaption>${esc(b.didascalia)}</figcaption>` : ''}</figure>`; }
+    if (b.tipo === 'galleria') return (b.foto || []).length ? `<div class="galleria">${b.foto.filter(f => urlFoto(f.url)).map(f => { const i = fotoLuce.push(f) - 1; return `<button type="button" data-luce="${i}" aria-label="Ingrandisci foto"><img src="${urlFoto(f.url)}" alt="${esc(f.didascalia || '')}" loading="lazy"></button>`; }).join('')}</div>` : '';
+    if (b.tipo === 'pulsante') return b.url ? `<p><a class="btn" href="${urlFoto(b.url) || esc(b.url)}" ${/^https:/.test(b.url) ? 'target="_blank" rel="noopener"' : ''}>${esc(b.testo || 'Apri')}</a></p>` : '';
+    if (b.tipo === 'separatore') return '<hr class="sep">';
+    return '';
+  });
+}
+function attivaLuce(el) {
+  el.querySelectorAll('[data-luce]').forEach(x => x.onclick = () => apriLuce(+x.dataset.luce));
+}
+function apriLuce(i) {
+  const lista = fotoLuce; if (!lista.length) return;
+  const d = document.createElement('div'); d.className = 'luce'; d.setAttribute('role', 'dialog');
+  const mostra = () => { const f = lista[i]; d.innerHTML = `<img src="${urlFoto(f.url)}" alt="${esc(f.didascalia || '')}"><button class="btn sec pic chiudi-l">Chiudi</button>${lista.length > 1 ? `<button class="btn sec pic nav-l" style="left:12px" aria-label="Foto precedente">‹</button><button class="btn sec pic nav-l" style="right:12px" aria-label="Foto successiva">›</button>` : ''}`;
+    d.querySelector('.chiudi-l').onclick = chiudiL; const n = d.querySelectorAll('.nav-l'); if (n.length) { n[0].onclick = () => { i = (i - 1 + lista.length) % lista.length; mostra(); }; n[1].onclick = () => { i = (i + 1) % lista.length; mostra(); }; } };
+  const tasti = (e) => { if (e.key === 'Escape') chiudiL(); if (e.key === 'ArrowLeft' && lista.length > 1) { i = (i - 1 + lista.length) % lista.length; mostra(); } if (e.key === 'ArrowRight' && lista.length > 1) { i = (i + 1) % lista.length; mostra(); } };
+  const chiudiL = () => { d.remove(); document.removeEventListener('keydown', tasti); };
+  d.onclick = (e) => { if (e.target === d) chiudiL(); };
+  document.addEventListener('keydown', tasti); mostra(); document.body.appendChild(d);
+}
+
+async function pagUscita(id) {
+  const app = $('#app');
+  app.innerHTML = '<p class="meta">Caricamento…</p>';
+  let d;
+  try { d = await api(`/api/eventi/${id}/pagina`); } catch (err) { app.innerHTML = `<div class="card"><h2>Pagina non trovata</h2><p>Questa uscita non ha ancora una pagina. <a href="#uscite">Torna alle uscite</a>.</p></div>`; return; }
+  const e = d.evento, futura = e.data >= new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  hero(esc(e.titolo), esc(dataIt(e.data)) + (e.ritrovo ? ' · ' + esc(e.ritrovo) : ''), '');
+  const s = $('#heroSez .dentro'); s.querySelector('p').textContent = dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '') + (e.ritrovo ? ' — ritrovo: ' + e.ritrovo : '');
+  if (futura) s.insertAdjacentHTML('beforeend', `<div class="pulsanti"><button class="btn" data-vai="${e.aperto_non_soci ? 'uscite' : 'area'}">Iscriviti</button></div>`);
+  const dati = [e.difficolta && ['Difficoltà', e.difficolta], e.km && ['Distanza', e.km + ' km'], e.dislivello && ['Dislivello', e.dislivello + ' m'], e.prezzo && ['Costo', e.prezzo + ' €']].filter(Boolean);
+  app.innerHTML = `<p><a href="#uscite">← Tutte le uscite</a></p>
+    ${d.evento.pagina_pubblicata ? '' : '<div class="msg err">Bozza: questa pagina è visibile solo al direttivo.</div>'}
+    ${futura ? `<div class="avviso">${e.aperto_non_soci ? 'Aperta a tutti, anche a chi non è socio.' : 'Riservata ai soci con tessera valida. Non sei ancora socio? <a href="#associazione">Associati qui</a>.'}${e.scadenza ? ` Iscrizioni entro <b>${esc(dataIt(e.scadenza))}</b>.` : ''} In fondo alla pagina trovi il pulsante per iscriverti.</div>` : ''}
+    ${dati.length && !(d.blocchi || []).some(b => b.tipo === 'dati') ? `<div class="dati-ev" style="margin-bottom:var(--sp-5)">${dati.map(([a, b]) => `<span><b style="color:var(--testo)">${esc(a)}</b> ${esc(b)}</span>`).join('')}</div>` : ''}
+    <div class="blocchi">${renderBlocchi(d.blocchi, e) || '<p class="vuoto-msg">Pagina in preparazione.</p>'}
+    ${futura ? `<div class="card" style="margin-top:var(--sp-6)"><h2 style="margin-top:0">Iscriviti</h2><p>${e.aperto_non_soci ? 'Compila il modulo dalla pagina delle uscite.' : 'Entra nell\'area soci e premi "Iscriviti": puoi anche dire se porti l\'auto.'}</p><button class="btn" data-vai="${e.aperto_non_soci ? 'uscite' : 'area'}">${e.aperto_non_soci ? 'Vai al modulo di iscrizione' : 'Entra e iscriviti'}</button></div>` : ''}
+    <p class="meta" style="margin-top:var(--sp-5)">Dubbi? Scrivici a trequintitrekking@gmail.com o sui nostri <a href="#contatti">canali social</a>.</p></div>`;
+  attivaLuce(app);
+}
+
+// ----- editor a blocchi (direttivo) -----
+const NOMI_BLOCCO = { titolo: 'Titolo', testo: 'Testo', foto: 'Foto', galleria: 'Galleria', pulsante: 'Pulsante', dati: 'Dati tecnici', separatore: 'Separatore' };
+async function ridimensiona(file) {
+  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
+  const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+  return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+}
+async function caricaFoto(file) {
+  const blob = await ridimensiona(file);
+  const r = await fetch('/api/admin/foto', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob, credentials: 'same-origin' });
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) throw new Error(d.errore || 'Caricamento non riuscito');
+  return d.url;
+}
+
+// Modello predefinito: la struttura è fissa, si sostituiscono solo testi, foto e link.
+function modello(tipo) {
+  if (tipo === 'evento') return [
+    { tipo: 'foto', nome: 'Foto di copertina', url: '', didascalia: '' },
+    { tipo: 'testo', nome: 'Presentazione', testo: 'Di cosa si tratta, per chi è, perché venire.' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Programma' },
+    { tipo: 'testo', nome: 'Programma', testo: 'Orari e momenti della serata.' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Come partecipare' },
+    { tipo: 'testo', nome: 'Come partecipare', testo: 'Come iscriversi, entro quando, quanto costa, cosa indicare nelle note.' },
+    { tipo: 'pulsante', nome: 'Pulsante mappa', testo: 'Apri la mappa', url: '' },
+    { tipo: 'separatore' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Le foto' },
+    { tipo: 'galleria', nome: 'Foto dell\'evento', foto: [] },
+  ];
+  return [
+    { tipo: 'foto', nome: 'Foto di copertina', url: '', didascalia: '' },
+    { tipo: 'dati', nome: 'Dati tecnici', durata: '', quota_max: '', quota_min: '' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Difficoltà lungo il sentiero' },
+    { tipo: 'testo', nome: 'Difficoltà lungo il sentiero', testo: 'Percorso di media lunghezza con dislivello modesto. Nessun tratto esposto, alcuni brevi tratti con buona pendenza.\n\nConsigliate scarpe o scarponcini da trekking con suola antiscivolo.' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Necessario' },
+    { tipo: 'testo', nome: 'Necessario', testo: '- Scarpe o scarponcini da trekking (**obbligatorio**)\n- Almeno 2 litri d\'acqua\n- Pranzo al sacco e spuntini\n- Abbigliamento a strati\n- K-way per vento o pioggia\n- Crema solare, cappello e occhiali da sole' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Descrizione del percorso' },
+    { tipo: 'testo', nome: 'Descrizione del percorso', testo: 'Partenza e arrivo: …\n\nDal paese saliamo fino a …, poi …\n\nIn caso di meteo incerto gli organizzatori possono annullare l\'escursione o farla comunque con chi se la sente.' },
+    { tipo: 'pulsante', nome: 'Pulsante traccia (facoltativo)', testo: 'Apri la traccia del percorso', url: '' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Auto e punti di ritrovo' },
+    { tipo: 'testo', nome: 'Auto e punti di ritrovo', testo: '- Ritrovo principale: … alle ore … (link Google Maps)\n- Partenza dell\'escursione: … alle ore …\n- Rientro previsto: ore …\n- Punti di ritrovo secondari per chi non ha l\'auto: da concordare nelle chat' },
+    { tipo: 'separatore' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Com\'è andata' },
+    { tipo: 'testo', nome: 'Racconto (dopo l\'uscita)', testo: '' },
+    { tipo: 'galleria', nome: 'Foto dell\'uscita', foto: [] },
+  ];
+}
+
+async function editorPagina(e, c) {
+  const st = await api(`/api/admin/eventi/${e.id}/bozza`);
+  let bl = st.blocchi, pubblicata = st.pubblicata, modificato = false, libera = false;
+  if (!bl.length) { bl = modello(e.tipo); modificato = true; }
+  let archivio = []; try { archivio = (await api('/api/admin/pagine')).filter(x => x.id !== e.id); } catch {}
+  c.innerHTML = `<p><button class="btn sec pic" id="edTorna">← Torna alle uscite</button></p>
+    <h2>Pagina: ${esc(e.titolo)}</h2><p class="meta">${esc(dataIt(e.data))}. Sostituisci testi e foto del modello: a destra vedi la pagina come la vedranno tutti.</p>
+    <div class="card" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:end">
+      <div style="flex:1;min-width:220px"><label style="margin-top:0">Riusa una pagina già fatta</label><select id="edRiusa"><option value="">Scegli dall'archivio delle pagine (${archivio.length})…</option>${archivio.map(x => `<option value="${x.id}">${esc(x.titolo)} – ${esc(dataIt(x.data))}</option>`).join('')}</select></div>
+      <button class="btn sec pic" id="edModelloBtn">Ricomincia dal modello</button>
+      <button class="btn sec pic" id="edStruttura">Modifica la struttura</button>
+    </div>
+    <div class="ed"><div><div id="edLista"></div>
+      <div class="ed-agg nascosto" id="edAgg">${Object.entries(NOMI_BLOCCO).map(([k, n]) => `<button class="btn sec pic" data-agg="${k}">+ ${n}</button>`).join('')}</div>
+      <div class="ed-barra"><label class="check" style="margin:0"><input type="checkbox" id="edPub" ${pubblicata ? 'checked' : ''}> Pubblicata</label>
+        <button class="btn" id="edSalva">Salva</button><a class="btn sec" href="#uscita-${e.id}" target="_blank" id="edVedi">Apri la pagina</a><span id="edStato" class="meta"></span></div></div>
+      <div class="ed-anteprima blocchi" id="edAnt"></div></div>`;
+  const lista = $('#edLista'), ant = $('#edAnt'), stato = $('#edStato');
+  const segna = () => { modificato = true; stato.textContent = 'Modifiche non salvate'; };
+  const anteprima = () => { ant.innerHTML = `<h2 style="margin-top:0">${esc(e.titolo)}</h2>` + (renderBlocchi(bl, e) || '<p class="vuoto-msg">La pagina è vuota: aggiungi un blocco a sinistra.</p>'); attivaLuce(ant); };
+  const campo = (i, k, etichetta, tipo = 'input', extra = '') => `<label>${etichetta}</label>${tipo === 'textarea' ? `<textarea data-i="${i}" data-k="${k}" ${extra}>${esc(bl[i][k] || '')}</textarea>` : `<input data-i="${i}" data-k="${k}" value="${esc(bl[i][k] || '')}" ${extra}>`}`;
+  function disegna() {
+    $('#edAgg').classList.toggle('nascosto', !libera);
+    $('#edStruttura').textContent = libera ? 'Blocca la struttura' : 'Modifica la struttura';
+    lista.innerHTML = bl.length ? bl.map((b, i) => (!libera && (b.tipo === 'separatore' || b.tipo === 'titolo')) ? (b.tipo === 'titolo' ? `<h3 style="margin:1.2rem 0 .5rem;color:var(--primario)">${esc(b.testo || '')}</h3>` : '') : `<div class="ed-blocco"><div class="ed-testa"><b>${esc(b.nome || NOMI_BLOCCO[b.tipo])}</b>
+        ${libera ? `<button data-su="${i}" aria-label="Sposta su" ${i === 0 ? 'disabled' : ''}>↑</button><button data-giu="${i}" aria-label="Sposta giù" ${i === bl.length - 1 ? 'disabled' : ''}>↓</button><button data-via="${i}" aria-label="Elimina blocco">✕</button>` : ''}</div>
+      ${b.tipo === 'titolo' ? campo(i, 'testo', 'Testo del titolo', 'input', 'maxlength="150"') : ''}
+      ${b.tipo === 'testo' ? campo(i, 'testo', 'Testo', 'textarea', 'rows="6" maxlength="6000"') + '<p class="aiuto">Riga vuota = nuovo paragrafo. Righe che iniziano con "- " = elenco puntato. **grassetto**, *corsivo*. I link https diventano cliccabili.</p>' : ''}
+      ${b.tipo === 'foto' ? `${b.url ? `<div class="ed-mini"><div><img src="${urlFoto(b.url)}" alt=""></div></div>` : ''}<label>${b.url ? 'Cambia foto' : 'Scegli la foto'}</label><input type="file" accept="image/*" data-file="${i}">${campo(i, 'didascalia', 'Didascalia (facoltativa)', 'input', 'maxlength="200"')}` : ''}
+      ${b.tipo === 'galleria' ? `<div class="ed-mini">${(b.foto || []).map((f, j) => `<div><img src="${urlFoto(f.url)}" alt=""><button data-togli="${i}:${j}" aria-label="Togli foto">✕</button></div>`).join('')}</div><label>Aggiungi foto (anche più di una)</label><input type="file" accept="image/*" multiple data-file="${i}">` : ''}
+      ${b.tipo === 'pulsante' ? campo(i, 'testo', 'Scritta del pulsante', 'input', 'maxlength="60"') + campo(i, 'url', 'Link (https://…)', 'input', 'type="url" placeholder="https://maps.app.goo.gl/…"') : ''}
+      ${b.tipo === 'dati' ? `<p class="aiuto" style="margin-top:0">Difficoltà, lunghezza e dislivello arrivano dai dati dell'uscita (${esc(e.difficolta || '—')}, ${esc(e.km || '—')} km, ${esc(e.dislivello || '—')} m). Qui aggiungi il resto.</p><div class="riga"><div>${campo(i, 'durata', 'Durata', 'input', 'placeholder="4,30 h"')}</div><div>${campo(i, 'quota_max', 'Altezza massima (m)', 'input', 'placeholder="1335"')}</div><div>${campo(i, 'quota_min', 'Altezza minima (m)', 'input', 'placeholder="1040"')}</div></div>` : ''}
+      ${b.tipo === 'separatore' ? '<p class="aiuto" style="margin:0">Il segnavia bianco-rosso che separa le parti della pagina.</p>' : ''}</div>`).join('')
+      : `<div class="ed-blocco"><p style="margin:0">La pagina è vuota: usa "Ricomincia dal modello".</p></div>`;
+    lista.querySelectorAll('[data-k]').forEach(x => x.oninput = () => { bl[x.dataset.i][x.dataset.k] = x.value; segna(); anteprima(); });
+    lista.querySelectorAll('[data-su]').forEach(x => x.onclick = () => { const i = +x.dataset.su; [bl[i - 1], bl[i]] = [bl[i], bl[i - 1]]; segna(); disegna(); });
+    lista.querySelectorAll('[data-giu]').forEach(x => x.onclick = () => { const i = +x.dataset.giu; [bl[i + 1], bl[i]] = [bl[i], bl[i + 1]]; segna(); disegna(); });
+    lista.querySelectorAll('[data-via]').forEach(x => x.onclick = () => { if (confirm('Eliminare questo blocco?')) { bl.splice(+x.dataset.via, 1); segna(); disegna(); } });
+    lista.querySelectorAll('[data-togli]').forEach(x => x.onclick = () => { const [i, j] = x.dataset.togli.split(':').map(Number); bl[i].foto.splice(j, 1); segna(); disegna(); });
+    lista.querySelectorAll('[data-file]').forEach(x => x.onchange = async () => {
+      const b = bl[x.dataset.file], files = [...x.files]; if (!files.length) return;
+      x.disabled = true; stato.textContent = `Carico ${files.length} foto…`;
+      try {
+        for (const f of files) { const url = await caricaFoto(f); if (b.tipo === 'foto') b.url = url; else (b.foto ||= []).push({ url, didascalia: '' }); }
+        segna(); stato.textContent = 'Foto caricate. Ricordati di salvare.';
+      } catch (err) { stato.textContent = err.message; }
+      disegna();
+    });
+    anteprima();
+  }
+  c.querySelectorAll('[data-agg]').forEach(x => x.onclick = () => { const t = x.dataset.agg; bl.push(t === 'galleria' ? { tipo: t, foto: [] } : { tipo: t }); segna(); disegna(); lista.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  $('#edPub').onchange = segna;
+  $('#edStruttura').onclick = () => { libera = !libera; disegna(); };
+  $('#edModelloBtn').onclick = () => { if (confirm('Sostituire il contenuto con il modello vuoto?')) { bl = modello(e.tipo); segna(); disegna(); } };
+  $('#edRiusa').onchange = async (x) => {
+    const id = x.target.value; if (!id) return;
+    if (!confirm('Copiare qui testi e foto della pagina scelta? Il contenuto attuale verrà sostituito.')) { x.target.value = ''; return; }
+    try { bl = (await api(`/api/admin/eventi/${id}/bozza`)).blocchi; segna(); disegna(); stato.textContent = 'Pagina copiata: aggiorna date e dettagli, poi salva.'; } catch (err) { stato.textContent = err.message; }
+    x.target.value = '';
+  };
+  $('#edSalva').onclick = async () => {
+    try { const r = await api(`/api/admin/eventi/${e.id}/pagina`, { method: 'POST', body: { blocchi: bl, pubblicata: $('#edPub').checked } }); bl = r.blocchi; modificato = false; stato.textContent = $('#edPub').checked ? 'Salvato e pubblicato.' : 'Salvato come bozza.'; disegna(); }
+    catch (err) { stato.textContent = err.message; }
+  };
+  $('#edTorna').onclick = () => { if (!modificato || confirm('Ci sono modifiche non salvate. Uscire lo stesso?')) sGestUscite(c); };
+  disegna();
+  if (modificato) stato.textContent = 'Modello pronto: sostituisci testi e foto, poi salva.';
 }
 
 // ---------------- AREA SOCI ----------------
@@ -623,11 +845,14 @@ async function sSoci(c) {
   c.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => { if (!confirm('Generare una nuova password temporanea? Quella attuale smetterà di funzionare.')) return; try { mostraCredenziali(await api(`/api/admin/soci/${b.dataset.reset}/reset`, { method: 'POST' })); } catch (err) { alert(err.message); } });
 }
 
+let mostraPassate = false;
 async function sGestUscite(c) {
-  const ev = await api('/api/eventi');
-  c.innerHTML = `<div style="margin-bottom:1rem"><button class="btn" id="nuovaUscita">+ Nuova uscita</button></div>` +
-    (ev.map(e => cardEvento(e, () => `<div style="margin-top:.7rem;display:flex;gap:.4rem;flex-wrap:wrap"><button class="btn pic" data-iscritti="${e.id}">Iscritti (${e.iscritti})</button><button class="btn sec pic" data-mod="${e.id}">Modifica</button><button class="btn rosso pic" data-del="${e.id}">Elimina</button></div>`)).join('') || '<div class="card vuoto-msg">Nessuna uscita futura.</div>');
+  const ev = mostraPassate ? await api('/api/admin/eventi-tutti') : await api('/api/eventi');
+  c.innerHTML = `<div style="margin-bottom:1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap"><button class="btn" id="nuovaUscita">+ Nuova uscita</button><label class="check" style="margin:0"><input type="checkbox" id="passate" ${mostraPassate ? 'checked' : ''}> Mostra anche le uscite passate (per scrivere il racconto)</label></div>` +
+    (ev.map(e => cardEvento(e, () => `<div style="margin-top:.7rem;display:flex;gap:.4rem;flex-wrap:wrap"><button class="btn pic" data-iscritti="${e.id}">Iscritti (${e.iscritti})</button><button class="btn sec pic" data-pag="${e.id}">${e.ha_pagina ? 'Modifica pagina' : 'Crea pagina'}</button><button class="btn sec pic" data-mod="${e.id}">Modifica dati</button><button class="btn rosso pic" data-del="${e.id}">Elimina</button></div>`)).join('') || '<div class="card vuoto-msg">Nessuna uscita futura.</div>');
   $('#nuovaUscita').onclick = () => formUscita({}, c);
+  $('#passate').onchange = (x) => { mostraPassate = x.target.checked; sGestUscite(c); };
+  c.querySelectorAll('[data-pag]').forEach(b => b.onclick = () => editorPagina(ev.find(x => x.id == b.dataset.pag), c));
   c.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => formUscita(ev.find(x => x.id == b.dataset.mod), c));
   c.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Eliminare l\'uscita e tutte le iscrizioni?')) { await api(`/api/admin/eventi/${b.dataset.del}`, { method: 'DELETE' }); sGestUscite(c); } });
   c.querySelectorAll('[data-iscritti]').forEach(b => b.onclick = () => mostraIscritti(ev.find(x => x.id == b.dataset.iscritti), c));

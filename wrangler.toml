@@ -12,6 +12,11 @@ binding = "DB"
 database_name = "tre-quinti-db"
 database_id = "INCOLLA-QUI-L-ID-DEL-DATABASE"
 
+# foto caricate dall'editor delle pagine (crea il bucket con: npx wrangler r2 bucket create tre-quinti-foto)
+[[r2_buckets]]
+binding = "FOTO"
+bucket_name = "tre-quinti-foto"
+
 # logo e foto: metti i file in public/img (logo.png, home.jpg, associazione.jpg)
 [assets]
 directory = "./public"

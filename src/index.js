@@ -39,6 +39,27 @@ function passwordTemporanea() {
 }
 
 const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+// ---------- pagine delle uscite (blocchi) ----------
+const TIPI_BLOCCO = ['titolo', 'testo', 'foto', 'galleria', 'pulsante', 'separatore', 'dati'];
+const urlSicuro = (u) => typeof u === 'string' && (/^https:\/\/[^\s"'<>]+$/.test(u) || /^\/foto\/[a-z0-9-]+\.(jpg|png|webp)$/.test(u)) && u.length < 600;
+function pulisciBlocchi(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, 80).filter((b) => b && TIPI_BLOCCO.includes(b.tipo)).map((b) => {
+    const r = pulisciUno(b); if (r && b.nome) r.nome = testo(b.nome, 60); return r;
+  }).filter(Boolean);
+}
+function pulisciUno(b) {
+  {
+    if (b.tipo === 'titolo') return { tipo: 'titolo', testo: testo(b.testo, 150) };
+    if (b.tipo === 'testo') return { tipo: 'testo', testo: testo(b.testo, 6000) };
+    if (b.tipo === 'foto') return { tipo: 'foto', url: urlSicuro(b.url) ? b.url : '', didascalia: testo(b.didascalia, 200) };
+    if (b.tipo === 'galleria') return { tipo: 'galleria', foto: (Array.isArray(b.foto) ? b.foto : []).filter((f) => f && urlSicuro(f.url)).slice(0, 40).map((f) => ({ url: f.url, didascalia: testo(f.didascalia, 200) })) };
+    if (b.tipo === 'pulsante') return { tipo: 'pulsante', testo: testo(b.testo, 60) || 'Apri', url: urlSicuro(b.url) ? b.url : '' };
+    if (b.tipo === 'dati') return { tipo: 'dati', durata: testo(b.durata, 30), quota_max: testo(b.quota_max, 20), quota_min: testo(b.quota_min, 20) };
+    return { tipo: 'separatore' };
+  }
+}
+
 const emailValida = (e) => typeof e === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length < 200;
 const testo = (v, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -116,10 +137,18 @@ export default {
         return new Response(PAGINA, {
           headers: {
             'content-type': 'text/html; charset=utf-8',
-            'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:",
+            'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:",
             'x-frame-options': 'DENY',
           },
         });
+      }
+
+      let mf = p.match(/^\/foto\/([a-z0-9-]+\.(jpg|png|webp))$/);
+      if (mf && m === 'GET') {
+        if (!env.FOTO) return new Response('Archivio foto non configurato', { status: 404 });
+        const o = await env.FOTO.get('foto/' + mf[1]);
+        if (!o) return new Response('Foto non trovata', { status: 404 });
+        return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } });
       }
 
       if (p === '/calendario.ics') {
@@ -138,7 +167,9 @@ export default {
       // ===== PUBBLICO =====
       if (p === '/api/eventi' && m === 'GET') {
         const { results } = await env.DB.prepare(
-          `SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
+          `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
+                  e.aperto_non_soci, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina,
+                  (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
            FROM eventi e WHERE e.data >= date('now') ORDER BY e.data, e.ora`
         ).all();
         return json(results);
@@ -146,7 +177,7 @@ export default {
 
       if (p === '/api/archivio' && m === 'GET') {
         const { results } = await env.DB.prepare(
-          `SELECT id, titolo, tipo, data, difficolta, km, dislivello, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS partecipanti
+          `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS partecipanti
            FROM eventi e WHERE data < date('now') ORDER BY data DESC LIMIT 300`
         ).all();
         return json(results);
@@ -182,6 +213,19 @@ export default {
         await env.DB.prepare('INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note) VALUES (?,?,?,?,?)')
           .bind(ev.id, nome, email, testo(b.telefono, 30), testo(b.note, 500)).run();
         return json({ ok: true });
+      }
+
+      let mp = p.match(/^\/api\/eventi\/(\d+)\/pagina$/);
+      if (mp && m === 'GET') {
+        const e = await env.DB.prepare(`SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti FROM eventi e WHERE e.id = ?`).bind(mp[1]).first();
+        if (!e) return errore('Pagina non trovata.', 404);
+        if (!e.pagina_pubblicata) {
+          const chi = await utenteCorrente(req, env);
+          if (!chi || chi.ruolo !== 'direttivo') return errore('Pagina non trovata.', 404);
+        }
+        let blocchi = []; try { blocchi = JSON.parse(e.pagina || '[]'); } catch {}
+        delete e.pagina;
+        return json({ evento: e, blocchi });
       }
 
       // primo avvio: crea il primo account del direttivo (solo se non esiste nessun utente)
@@ -412,6 +456,47 @@ export default {
       if (mm && m === 'DELETE') {
         await env.DB.prepare('DELETE FROM iscrizioni WHERE id = ?').bind(mm[1]).run();
         return json({ ok: true });
+      }
+
+      mm = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina$/);
+      if (mm && m === 'POST') {
+        const b = await corpo(req);
+        const blocchi = pulisciBlocchi(b.blocchi);
+        await env.DB.prepare('UPDATE eventi SET pagina = ?, pagina_pubblicata = ? WHERE id = ?')
+          .bind(JSON.stringify(blocchi), b.pubblicata ? 1 : 0, mm[1]).run();
+        return json({ ok: true, blocchi });
+      }
+      if (p === '/api/admin/foto' && m === 'POST') {
+        if (!env.FOTO) return errore("Archivio foto non configurato: crea il bucket R2 (vedi LEGGIMI).", 500);
+        const tipo = (req.headers.get('content-type') || '').split(';')[0];
+        const est = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[tipo];
+        if (!est) return errore('Formato non supportato: usa JPG, PNG o WebP.');
+        const dati = await req.arrayBuffer();
+        if (dati.byteLength > 5 * 1024 * 1024) return errore('Foto troppo grande (max 5 MB).');
+        const nome = crypto.randomUUID() + '.' + est;
+        await env.FOTO.put('foto/' + nome, dati, { httpMetadata: { contentType: tipo } });
+        return json({ ok: true, url: '/foto/' + nome });
+      }
+      if (p === '/api/admin/pagine' && m === 'GET') {
+        const { results } = await env.DB.prepare(
+          `SELECT id, titolo, tipo, data, pagina_pubblicata FROM eventi WHERE pagina IS NOT NULL AND pagina != '[]' ORDER BY data DESC LIMIT 300`
+        ).all();
+        return json(results);
+      }
+      if (p === '/api/admin/eventi-tutti' && m === 'GET') {
+        const { results } = await env.DB.prepare(
+          `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti, e.aperto_non_soci, e.prezzo, e.scadenza,
+                  e.pagina_pubblicata AS ha_pagina, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
+           FROM eventi e ORDER BY e.data DESC LIMIT 300`
+        ).all();
+        return json(results);
+      }
+      mm = p.match(/^\/api\/admin\/eventi\/(\d+)\/bozza$/);
+      if (mm && m === 'GET') {
+        const e = await env.DB.prepare('SELECT pagina, pagina_pubblicata FROM eventi WHERE id = ?').bind(mm[1]).first();
+        if (!e) return errore('Uscita non trovata.', 404);
+        let blocchi = []; try { blocchi = JSON.parse(e.pagina || '[]'); } catch {}
+        return json({ blocchi, pubblicata: !!e.pagina_pubblicata });
       }
 
       if (p === '/api/admin/proposte' && m === 'GET') {

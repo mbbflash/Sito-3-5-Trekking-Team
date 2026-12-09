@@ -1,5 +1,6 @@
 import { img } from '../img';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useHref } from 'react-router';
 
 /** Blocco in alto con titolo, testo, pulsanti e foto facoltativa (grafica di riserva se la foto manca). */
 export function Hero({
@@ -85,5 +86,14 @@ export function Modale({ children, chiudi }: { children: ReactNode; chiudi: () =
         {children}
       </div>
     </div>
+  );
+}
+
+/** Link a una pagina del sito che si apre in una nuova scheda, per non perdere i dati di un modulo. */
+export function LinkScheda({ a, children }: { a: string; children: ReactNode }) {
+  return (
+    <a href={useHref(a)} target="_blank" rel="noopener">
+      {children}
+    </a>
   );
 }

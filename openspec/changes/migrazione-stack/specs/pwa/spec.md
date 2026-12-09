@@ -9,6 +9,10 @@ Il service worker SHALL conservare solo risposte che il server ha esplicitamente
 - **WHEN** un membro del direttivo apre l'anteprima di una pagina non pubblicata
 - **THEN** la pagina non viene salvata sul dispositivo
 
+#### Scenario: Area soci senza rete
+- **WHEN** una persona che non ha fatto l'accesso su quel dispositivo apre l'area soci senza connessione
+- **THEN** vede un messaggio che l'area soci richiede la connessione, senza dati personali mostrati da una copia
+
 #### Scenario: Elenco iscritti
 - **WHEN** un membro del direttivo apre l'elenco iscritti di un'uscita
 - **THEN** l'elenco non viene salvato sul dispositivo e senza rete non è consultabile

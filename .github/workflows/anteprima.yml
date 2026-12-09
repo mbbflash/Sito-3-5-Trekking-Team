@@ -91,12 +91,25 @@ jobs:
           NUMERO: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          npx wrangler versions upload --preview-alias "pr-$NUMERO" --message "PR #$NUMERO ${SHA::7}" 2>&1 | tee uscita.txt
+          set +e
+          npx wrangler versions upload --preview-alias "pr-$NUMERO" --message "PR #$NUMERO ${SHA::7}" > uscita.txt 2>&1
+          ESITO=$?
+          set -e
+          cat uscita.txt
+          if [ $ESITO -ne 0 ]; then
+            if grep -q "does not yet exist" uscita.txt; then
+              echo "::notice title=Anteprima non ancora creata::Il Worker di anteprima nasce al primo push su main (o con Actions > Anteprima > Run workflow). Poi rilancia questo job."
+              echo "pubblicata=no" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit $ESITO
+          fi
           URL=$(grep -oE "https://pr-$NUMERO-[a-z0-9.-]+\.workers\.dev" uscita.txt | head -n 1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "pubblicata=si" >> "$GITHUB_OUTPUT"
 
       - name: Scrivi il link nella PR
-        if: steps.pubblica.outcome == 'success'
+        if: steps.pubblica.outputs.pubblicata == 'si'
         uses: actions/github-script@v7
         env:
           URL: ${{ steps.pubblica.outputs.url }}

@@ -68,7 +68,7 @@ for (const p of PAGINE) {
       ultimaImg = { src, file };
       immagini.push(ultimaImg);
     } else {
-      const testo = decodifica(t[4]);
+      const testo = decodifica(t[3]);
       if (!testo) continue;
       testi.push(testo);
       if (

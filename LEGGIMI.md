@@ -20,6 +20,11 @@ Una volta sola:
 A ogni pubblicazione:
 5. GitHub > **Actions > Pubblica in produzione > Run workflow**, scrivi `PUBBLICA` e conferma. Il workflow esegue i
    controlli, aggiorna lo schema del database (`schema.sql`, mai dati finti), pubblica e imposta `SETUP_CODE`.
+   In alternativa chiedi a un assistente AI che lavora sulla repo di pubblicare: lo lancia lui, solo su tua richiesta.
+   Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9
+   dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.
+   Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
+   dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
 6. La prima volta: apri `https://beta.trequintitrekking.it/nuovo/area`, compare "Primo avvio", crea il tuo account del
    direttivo con il codice del punto 4. Dopo il primo account il codice non serve più.
 

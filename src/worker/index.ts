@@ -1,4 +1,5 @@
-import PAGINA from '../pagina.html?raw';
+import PAGINA_GREZZA from '../pagina.html?raw';
+import { VERSIONE_SITO } from '../shared/versione';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { errore } from './lib/risposte';
@@ -19,6 +20,9 @@ const CSP =
 
 // Il nuovo frontend non ha script inline; solo `vite dev` ne aggiunge uno per il ricaricamento a caldo.
 const CSP_NUOVO = import.meta.env.DEV ? CSP : CSP.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'");
+
+// versione e data di pubblicazione nel piè di pagina del sito storico (change versione-pubblicazione)
+const PAGINA = PAGINA_GREZZA.replace('<!--VERSIONE-->', VERSIONE_SITO);
 
 const app = nuovaApp();
 

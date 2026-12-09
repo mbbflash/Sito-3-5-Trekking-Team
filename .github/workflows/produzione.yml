@@ -1,5 +1,7 @@
 # Pubblicazione del sito vero su beta.trequintitrekking.it (change pubblicazione-beta).
 # Solo manuale: Actions > Pubblica in produzione > Run workflow, scrivendo PUBBLICA. Passi in LEGGIMI.md.
+# Un assistente AI può lanciarlo solo se una persona glielo chiede nella sessione (AGENTS.md, change versione-pubblicazione).
+# A ogni pubblicazione: versione nel piè di pagina e release GitHub, che avvisa chi segue la repo.
 # Non carica mai dati finti nel database di produzione.
 name: Pubblica in produzione
 
@@ -12,7 +14,8 @@ on:
         type: string
 
 permissions:
-  contents: read
+  # write: serve solo a creare la release della versione pubblicata
+  contents: write
 
 concurrency:
   group: produzione
@@ -70,6 +73,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler d1 execute tre-quinti-db --remote --yes --file=schema.sql
 
+      - name: Versione
+        run: |
+          echo "VITE_VERSIONE_SITO=$(TZ=Europe/Rome date +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "VITE_DATA_SITO=$(TZ=Europe/Rome date +%F)" >> "$GITHUB_ENV"
+
       - name: Costruisci
         run: npx vite build
 
@@ -91,3 +99,12 @@ jobs:
             exit 0
           fi
           printf '%s' "$SETUP" | npx wrangler secret put SETUP_CODE --name tre-quinti-trekking
+
+      # Release con le note generate dai commit: chi ha Watch > Custom > Releases sulla repo riceve l'avviso.
+      - name: Release della versione pubblicata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${VITE_VERSIONE_SITO}" --target "$GITHUB_SHA" \
+            --title "Sito pubblicato: versione ${VITE_VERSIONE_SITO}" --generate-notes --latest \
+            || echo "::warning title=Release non creata::Il sito è pubblicato, ma la release non è stata creata."

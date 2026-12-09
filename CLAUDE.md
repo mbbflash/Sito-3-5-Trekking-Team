@@ -14,7 +14,9 @@ In sintesi:
 - `npm run check` deve passare prima della PR; mai saltare o disattivare test;
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;
 - Node 24 con npm 11, installazione con `npm ci`; `package-lock.json` cambia solo se cambiano le dipendenze;
-- mai segreti o dati reali dei soci nel codice.
+- mai segreti o dati reali dei soci nel codice;
+- la pubblicazione su beta (workflow "Pubblica in produzione") si lancia solo se la persona lo chiede esplicitamente, con
+  `main` verde, mai dopo un merge di propria iniziativa (AGENTS.md, sezione "Pubblicazione").
 
 Le spec del comportamento attuale sono in `openspec/specs/`. La guida per chi inizia è [CONTRIBUTING.md](CONTRIBUTING.md).
 

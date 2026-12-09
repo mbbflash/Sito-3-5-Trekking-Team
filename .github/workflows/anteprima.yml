@@ -51,11 +51,29 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Installa e costruisci
+      - name: Installa
         if: steps.config.outputs.pronto == 'si'
+        run: npm ci
+
+      # Solo su main: schema.sql è idempotente (CREATE ... IF NOT EXISTS); seed.sql solo se il database è vuoto.
+      # Le colonne nuove su tabelle esistenti vanno aggiunte con l'ALTER TABLE scritto nella change.
+      - name: Database di anteprima, schema e dati finti
+        if: steps.config.outputs.pronto == 'si' && github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npm ci
-          CLOUDFLARE_ENV=anteprima npx vite build
+          npx wrangler d1 execute tre-quinti-db-anteprima --env anteprima --remote --yes --file=schema.sql
+          N=$(npx wrangler d1 execute tre-quinti-db-anteprima --env anteprima --remote --json --command "SELECT COUNT(*) AS n FROM eventi" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s)[0].results[0].n))")
+          if [ "$N" = "0" ]; then
+            npx wrangler d1 execute tre-quinti-db-anteprima --env anteprima --remote --yes --file=seed.sql
+          else
+            echo "Database di anteprima già popolato ($N uscite): seed saltato."
+          fi
+
+      - name: Costruisci
+        if: steps.config.outputs.pronto == 'si'
+        run: CLOUDFLARE_ENV=anteprima npx vite build
 
       - name: Pubblica la versione principale (main)
         if: steps.config.outputs.pronto == 'si' && github.event_name != 'pull_request'

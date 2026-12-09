@@ -61,14 +61,13 @@ di produzione o dati dei soci. Se una PR cambia lo schema, l'`ALTER TABLE` scrit
    npx wrangler d1 create tre-quinti-db-anteprima
    npx wrangler r2 bucket create tre-quinti-foto-anteprima
    ```
-2. Copiare il `database_id` stampato al punto 1 in `wrangler.jsonc`, sezione `env.anteprima`, al posto di
-   `INCOLLA-QUI-L-ID-DEL-DATABASE-ANTEPRIMA`, e aprire una PR. L'id non è un segreto.
-3. Schema e dati finti:
-   ```bash
-   npx wrangler d1 execute tre-quinti-db-anteprima --remote --file=schema.sql
-   npx wrangler d1 execute tre-quinti-db-anteprima --remote --file=seed.sql
-   ```
+   (Si possono creare anche dalla dashboard: Storage & Databases > D1 > Create, e R2 > Create bucket.)
+2. Copiare il `database_id` in `wrangler.jsonc`, sezione `env.anteprima`, e aprire una PR. L'id non è un segreto.
+   Fatto il 9 dicembre 2026.
+3. Schema e dati finti: non serve fare niente a mano. A ogni push su `main` il workflow Anteprima applica
+   `schema.sql` (idempotente) e, se il database è vuoto, carica `seed.sql`.
 4. Token Cloudflare: dashboard > My Profile > API Tokens > **Create Token** > modello **Edit Cloudflare Workers**.
+   Aggiungere il permesso **Account > D1 > Edit** (serve per schema e dati finti dell'anteprima).
    In *Account Resources* scegliere solo l'account dell'associazione, in *Zone Resources* nessuna zona
    (oppure "All zones from an account" se il modello lo richiede), e impostare una scadenza (per esempio 12 mesi).
 5. Segreti GitHub: Settings > Secrets and variables > Actions > **New repository secret**:
@@ -105,7 +104,7 @@ In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in
 devcontainer, commit, issue, PR o chat con l'AI.
 
 **Permessi minimi**
-- Token Cloudflare solo con i permessi Workers, solo sull'account dell'associazione, con scadenza.
+- Token Cloudflare solo con i permessi Workers e D1, solo sull'account dell'associazione, con scadenza.
 - Cloudflare non permette di limitare un token a un solo Worker: in teoria chi ha accesso in scrittura alla repo
   può usarlo anche sul Worker di produzione. Per questo l'accesso Write va solo a persone fidate.
 - Chi contribuisce non ha bisogno di un account Cloudflare: lavora con l'anteprima. L'accesso a Cloudflare

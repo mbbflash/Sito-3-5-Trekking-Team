@@ -30,7 +30,7 @@
           "binding": "DB",
           "database_name": "tre-quinti-db-anteprima",
           // npx wrangler d1 create tre-quinti-db-anteprima
-          "database_id": "INCOLLA-QUI-L-ID-DEL-DATABASE-ANTEPRIMA",
+          "database_id": "0620ef41-7ad0-4e6e-8012-3afc169203ca",
         },
       ],
       "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto-anteprima" }],

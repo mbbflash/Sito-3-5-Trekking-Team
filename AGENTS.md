@@ -22,7 +22,8 @@ Le PR servono per avere lo storico, non per chiedere permesso.
    nella sezione [Merge in autonomia](#merge-in-autonomia).
 8. **Archiviazione**: se la PR completa una change, `/openspec-archive-change` nella stessa PR o in una successiva.
 
-Il deploy in produzione resta manuale (`npm run deploy`) e lo fa chi ha accesso a Cloudflare.
+La pubblicazione in produzione (`beta.trequintitrekking.it`) resta manuale: Actions > **Pubblica in produzione** > Run workflow,
+scrivendo `PUBBLICA`. Le anteprime si pubblicano da sole.
 
 ## Merge in autonomia
 
@@ -138,5 +139,5 @@ npm run build:anteprima  # anteprima del frontend React con dati di esempio (fil
 npm run spec:list        # change aperte
 npm run spec:validate    # valida spec e change (strict)
 npx openspec show <nome> # mostra una change o una spec
-npm run deploy           # pubblica in produzione su Cloudflare (solo chi gestisce il sito)
+npm run deploy           # pubblica in produzione dal terminale (di norma si usa il workflow "Pubblica in produzione")
 ```

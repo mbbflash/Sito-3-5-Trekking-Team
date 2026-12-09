@@ -92,6 +92,40 @@ export function Principale({ children, classe }: { children: ReactNode; classe?:
   return <main id="app">{children}</main>;
 }
 
+/**
+ * Segnaposto mentre arrivano i dati: schede grigie che ricordano la forma del contenuto (uscite o righe di testo)
+ * al posto della sola scritta. Il testo resta per i lettori di schermo; l'animazione si spegne con "riduci movimento".
+ */
+export function Segnaposto({
+  testo = 'Caricamento…',
+  forma = 'uscite',
+  quante = 3,
+}: {
+  testo?: string;
+  forma?: 'uscite' | 'testo';
+  quante?: number;
+}) {
+  return (
+    <div className={`segnaposto ${forma}`} role="status" aria-busy="true">
+      <span className="solo-lettori">{testo}</span>
+      {Array.from({ length: quante }, (_, k) =>
+        forma === 'uscite' ? (
+          <div key={k} className="card evento sp-scheda" aria-hidden="true">
+            <div className="sp sp-data" />
+            <div style={{ flex: 1 }}>
+              <div className="sp sp-titolo" />
+              <div className="sp sp-riga" />
+              <div className="sp sp-riga corta" />
+            </div>
+          </div>
+        ) : (
+          <div key={k} className="sp sp-riga" aria-hidden="true" />
+        ),
+      )}
+    </div>
+  );
+}
+
 export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
   return <div className={`msg ${ok ? 'ok' : 'err'}`}>{testo}</div>;
 }

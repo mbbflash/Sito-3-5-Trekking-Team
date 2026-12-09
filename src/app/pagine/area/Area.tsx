@@ -6,7 +6,7 @@ import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
-import { apiMe, dimenticaSocio } from '../../pwa/area-offline';
+import { dimenticaSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 
 // Area soci (change migrazione-stack, fase 2), come pagArea in src/pagina.html.

@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { apiMe } from '../pwa/area-offline';
 import { useSearchParams } from 'react-router';
 import type { RispostaMe } from '../../shared/tipi';
-import { api } from '../api';
 
 // Accesso con Google (change accesso-google): pulsante disegnato nel sito secondo le linee guida di Google,
 // logo "G" in SVG locale, nessuno script esterno. Il flusso è una navigazione completa, così funziona anche

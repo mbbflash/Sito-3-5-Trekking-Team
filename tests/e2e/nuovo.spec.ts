@@ -101,3 +101,49 @@ test("il modulo d'iscrizione React guida in 3 passaggi e mostra IBAN e causale",
   await expect(modulo).toContainText('RSSMRA85T10A562S');
   expect(errori).toEqual([]);
 });
+
+test('Diventa socio nel menu apre il modulo React già in vista', async ({ page, isMobile }) => {
+  await page.goto('/nuovo/faq');
+  if (isMobile) await page.locator('#menuBtn').click();
+  await page.locator('nav .cta-nav').click();
+  await expect(page).toHaveURL(/\/nuovo\/associazione#adesione$/);
+  await expect(page.getByRole('heading', { name: 'Iscriviti a Tre Quinti Trekking' })).toBeVisible();
+  await expect(page.locator('#adesione')).toBeInViewport();
+});
+
+test('il riquadro della ricevuta React mostra il file scelto, lo toglie e rifiuta i file troppo grandi', async ({
+  page,
+}) => {
+  await page.goto('/nuovo/associazione');
+  const modulo = page.locator('.modulo-isc');
+  await page.locator('#i-email').fill('prova@example.com');
+  await page.locator('[name=maggiorenne]').check();
+  await modulo.getByRole('button', { name: 'Avanti' }).click();
+  for (const [nome, valore] of [
+    ['nome', 'Mario'],
+    ['cognome', 'Rossi'],
+    ['luogo_nascita', 'Lucca'],
+    ['data_nascita', '1985-12-10'],
+    ['indirizzo', 'Via Roma 1'],
+    ['cap', '55100'],
+    ['comune', 'Lucca'],
+    ['provincia', 'LU'],
+    ['codice_fiscale', 'RSSMRA85T10A562S'],
+    ['telefono', '3331234567'],
+  ] as const)
+    await page.locator(`[name=${nome}]`).fill(valore);
+  await modulo.getByRole('button', { name: 'Avanti' }).click();
+
+  await page
+    .locator('#i-ric')
+    .setInputFiles({ name: 'ricevuta.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 prova') });
+  await expect(page.locator('.drop-nome')).toContainText('ricevuta.pdf');
+  await page.getByRole('button', { name: 'Togli', exact: true }).click();
+  await expect(page.locator('.drop-vuoto')).toBeVisible();
+
+  await page
+    .locator('#i-ric')
+    .setInputFiles({ name: 'grande.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(6 * 1024 * 1024) });
+  await expect(modulo.getByRole('alert')).toContainText('5 MB');
+  await expect(page.locator('.drop-vuoto')).toBeVisible();
+});

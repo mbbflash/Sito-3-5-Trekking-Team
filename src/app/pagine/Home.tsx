@@ -35,7 +35,7 @@ export function Home() {
         laterale={prima ? <Cartello e={prima} /> : undefined}
       >
         <div className="pulsanti">
-          <Link className="btn" to="/associazione">
+          <Link className="btn" to="/associazione#adesione">
             Diventa socio
           </Link>
           <Link className="btn sec" to="/uscite">

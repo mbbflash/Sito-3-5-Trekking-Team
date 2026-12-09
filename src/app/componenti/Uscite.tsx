@@ -1,0 +1,185 @@
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { linkifica } from '../../shared/formatta';
+import { api, ErroreApi } from '../api';
+import { MESI, dataIt, giorno } from '../date';
+import type { EventoPubblico } from '../tipi';
+import { Icona } from './Icona';
+import { Messaggio, Modale } from './Pagina';
+
+const pieno = (e: EventoPubblico) => !!e.posti && e.iscritti >= e.posti;
+
+/** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito attuale). */
+export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNode }) {
+  const d = giorno(e.data);
+  const titolo = e.ha_pagina ? (
+    <Link to={`/uscite/${e.id}`} style={{ color: 'inherit' }}>
+      {e.titolo}
+    </Link>
+  ) : (
+    e.titolo
+  );
+  return (
+    <div className="card evento">
+      <div className="data">
+        <b>{d.getDate()}</b>
+        <span>{MESI[d.getMonth()]}</span>
+      </div>
+      <div style={{ flex: 1 }}>
+        <h3>{titolo}</h3>
+        <div className="dati-ev">
+          <span>
+            <Icona nome="calendario" />
+            {dataIt(e.data)}
+            {e.ora ? ', ore ' + e.ora : ''}
+          </span>
+          {e.ritrovo && (
+            <span>
+              <Icona nome="luogo" />
+              {e.ritrovo}
+            </span>
+          )}
+        </div>
+        <div>
+          {e.tipo === 'evento' && <span className="tag terra">evento</span>}
+          {!!e.prezzo && <span className="tag">{e.prezzo} €</span>}
+          {e.scadenza && <span className="tag">iscrizioni entro {dataIt(e.scadenza)}</span>}
+          {e.difficolta && <span className="tag">{e.difficolta}</span>}
+          {!!e.km && <span className="tag">{e.km} km</span>}
+          {!!e.dislivello && <span className="tag">{e.dislivello} m D+</span>}
+          {e.aperto_non_soci ? (
+            <span className="tag terra">aperta a tutti</span>
+          ) : (
+            <span className="tag terra">solo soci</span>
+          )}
+          {!!e.posti &&
+            (pieno(e) ? (
+              <span className="tag">completo</span>
+            ) : (
+              <span className="tag liberi">{e.posti - e.iscritti} posti liberi</span>
+            ))}
+        </div>
+        {e.descrizione && (
+          <p
+            style={{ margin: '.5rem 0 0', whiteSpace: 'pre-line' }}
+            dangerouslySetInnerHTML={{ __html: linkifica(e.descrizione) }}
+          />
+        )}
+        {!!e.ha_pagina && (
+          <div style={{ marginTop: '.5rem' }}>
+            <Link to={`/uscite/${e.id}`}>Leggi la pagina dell&apos;uscita</Link>
+          </div>
+        )}
+        {azioni}
+      </div>
+    </div>
+  );
+}
+
+/** Cartello della prossima uscita nel blocco in alto della home. */
+export function Cartello({ e }: { e: EventoPubblico }) {
+  const righe: [string, ReactNode][] = [
+    ['Quando', dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '')],
+    ['Ritrovo', e.ritrovo || '—'],
+  ];
+  if (e.difficolta) righe.push(['Difficoltà', e.difficolta]);
+  if (e.km || e.dislivello)
+    righe.push([
+      'Percorso',
+      [e.km && e.km + ' km', e.dislivello && e.dislivello + ' m di dislivello'].filter(Boolean).join(', '),
+    ]);
+  if (e.prezzo) righe.push(['Costo', e.prezzo + ' €']);
+  if (e.posti)
+    righe.push([
+      'Posti',
+      e.posti - e.iscritti > 0 ? <span className="liberi">{e.posti - e.iscritti} liberi</span> : 'completo',
+    ]);
+  return (
+    <div className="cartello">
+      <div className="bande" />
+      <div className="corpo">
+        <div className="meta">Prossima uscita</div>
+        <div className="meta-c">{e.titolo}</div>
+        <dl>
+          {righe.map(([a, b]) => (
+            <div key={a} style={{ display: 'contents' }}>
+              <dt>{a}</dt>
+              <dd>{b}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link className="btn" to="/uscite">
+          {e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Modulo d'iscrizione per chi non è socio, nelle uscite aperte a tutti. */
+export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: () => void; fatto: () => void }) {
+  const [errore, setErrore] = useState('');
+  const [inviato, setInviato] = useState(false);
+  const invia = async (ev: React.FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const f = Object.fromEntries(new FormData(ev.currentTarget)) as Record<string, unknown>;
+    f.privacy = !!f.privacy;
+    try {
+      await api(`/api/eventi/${e.id}/ospite`, { method: 'POST', body: f });
+      setInviato(true);
+      fatto();
+    } catch (err) {
+      setErrore(err instanceof ErroreApi ? err.message : 'Errore di rete');
+    }
+  };
+  return (
+    <Modale chiudi={chiudi}>
+      {inviato ? (
+        <>
+          <h2>Iscrizione ricevuta</h2>
+          <p>Sei nella lista. Se serve, gli organizzatori ti scrivono all&apos;email che hai indicato.</p>
+          <button className="btn" onClick={chiudi}>
+            Chiudi
+          </button>
+        </>
+      ) : (
+        <>
+          <h2>Iscrizione: {e.titolo}</h2>
+          <p className="meta">{dataIt(e.data)}</p>
+          <form onSubmit={invia}>
+            <label htmlFor="o-nome">Nome e cognome *</label>
+            <input id="o-nome" name="nome" required maxLength={160} />
+            <div className="riga">
+              <div>
+                <label htmlFor="o-email">Email *</label>
+                <input id="o-email" name="email" type="email" required />
+              </div>
+              <div>
+                <label htmlFor="o-tel">Telefono</label>
+                <input id="o-tel" name="telefono" type="tel" />
+              </div>
+            </div>
+            <label htmlFor="o-note">
+              {e.tipo === 'evento' ? 'Note (es. esigenze alimentari)' : 'Note (es. esperienza, punto di partenza)'}
+            </label>
+            <textarea id="o-note" name="note" maxLength={500} />
+            <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+            <label className="check">
+              <input type="checkbox" name="privacy" required /> Acconsento al trattamento dei dati per
+              l&apos;organizzazione dell&apos;uscita, come da informativa privacy.
+            </label>
+            {errore && <Messaggio testo={errore} />}
+            <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
+              <button className="btn">Invia iscrizione</button>
+              <button type="button" className="btn sec" onClick={chiudi}>
+                Annulla
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+    </Modale>
+  );
+}
+
+export const puoIscriversiOspite = (e: EventoPubblico): boolean => !!e.aperto_non_soci && !pieno(e);

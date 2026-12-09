@@ -1,0 +1,154 @@
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { suDatiSalvati } from '../api';
+import { MESI } from '../date';
+
+const VOCI: [string, string][] = [
+  ['/uscite', 'Uscite'],
+  ['/associazione', 'Associazione'],
+  ['/convenzioni', 'Convenzioni'],
+  ['/faq', 'FAQ'],
+  ['/contatti', 'Contatti'],
+  ['/area', 'Area soci'],
+];
+
+interface EventoInstallazione extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<unknown>;
+}
+
+const inApp = () =>
+  matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+
+export function Layout() {
+  const [aperto, setAperto] = useState(false);
+  const [pieno, setPieno] = useState(false);
+  const [installa, setInstalla] = useState<EventoInstallazione | null>(null);
+  const [offline, setOffline] = useState<string | null | undefined>(undefined);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setAperto(false);
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  useEffect(() => {
+    const scorri = () => setPieno(window.scrollY > 30);
+    const prima = (e: Event) => {
+      e.preventDefault();
+      if (!inApp()) setInstalla(e as EventoInstallazione);
+    };
+    const fatto = () => setInstalla(null);
+    const online = () => setOffline(undefined);
+    addEventListener('scroll', scorri, { passive: true });
+    addEventListener('beforeinstallprompt', prima);
+    addEventListener('appinstalled', fatto);
+    addEventListener('online', online);
+    const via = suDatiSalvati((q) => setOffline(q));
+    return () => {
+      removeEventListener('scroll', scorri);
+      removeEventListener('beforeinstallprompt', prima);
+      removeEventListener('appinstalled', fatto);
+      removeEventListener('online', online);
+      via();
+    };
+  }, []);
+
+  const installaApp = async () => {
+    if (!installa) return;
+    await installa.prompt();
+    await installa.userChoice.catch(() => undefined);
+    setInstalla(null);
+  };
+
+  return (
+    <>
+      <header className={pieno ? 'pieno' : ''}>
+        <div className="barra">
+          <Link className="logo" to="/">
+            <img src="/img/marchio-bianco.png" alt="Tre Quinti Trekking" />
+            <span>Tre Quinti Trekking</span>
+          </Link>
+          <button id="menuBtn" aria-label="Menu" aria-expanded={aperto} onClick={() => setAperto((x) => !x)}>
+            ☰
+          </button>
+          <nav id="menu" className={aperto ? 'aperto' : ''}>
+            {VOCI.map(([a, t]) => (
+              <NavLink key={a} to={a} className={({ isActive }) => (isActive ? 'attivo' : '')}>
+                {t}
+              </NavLink>
+            ))}
+            {installa && (
+              <a href="#installa" onClick={(e) => (e.preventDefault(), void installaApp())}>
+                Installa l&apos;app
+              </a>
+            )}
+            <Link to="/associazione" className="cta-nav">
+              Diventa socio
+            </Link>
+          </nav>
+        </div>
+      </header>
+
+      <Outlet />
+
+      <section className="banda-socio">
+        <img className="filigrana" src="/img/marchio-bianco.png" alt="" />
+        <div className="dentro">
+          <div>
+            <h2>Cammina con noi tutto l&apos;anno</h2>
+            <p>
+              La tessera costa 15 € e comprende l&apos;assicurazione: con quella partecipi a tutte le escursioni,
+              gratis.
+            </p>
+          </div>
+          <Link className="btn" to="/associazione">
+            Diventa socio
+          </Link>
+        </div>
+      </section>
+      <footer>
+        <div className="dati">
+          <div>
+            <img className="logo-piede" src="/img/marchio-bianco.png" alt="Tre Quinti Trekking" />
+            <b>Tre Quinti Trekking APS</b>
+            <br />
+            55100 Lucca
+            <br />
+            C.F. 92073950468
+          </div>
+          <div>
+            <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a>
+            <br />
+            <a href="tel:+393336717844">+39 333 671 7844</a>
+          </div>
+          <div>
+            <a href="https://www.instagram.com/trequintitrek/" target="_blank" rel="noopener">
+              Instagram
+            </a>
+            <br />
+            <a href="https://www.facebook.com/trequintitrek/" target="_blank" rel="noopener">
+              Facebook
+            </a>
+            <br />
+            <a href="https://t.me/trequintitrek" target="_blank" rel="noopener">
+              Telegram
+            </a>
+          </div>
+        </div>
+      </footer>
+      <div id="avvisiApp" aria-live="polite">
+        {offline !== undefined && <div className="avviso-app offline">{testoOffline(offline)}</div>}
+      </div>
+    </>
+  );
+}
+
+function testoOffline(quando: string | null): string {
+  const d = quando ? new Date(quando) : null;
+  const q =
+    d && !isNaN(d.getTime())
+      ? ` del ${d.getDate()} ${MESI[d.getMonth()]} alle ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+      : '';
+  return `Sei offline. Stai vedendo i dati salvati${q}, potrebbero non essere aggiornati.`;
+}

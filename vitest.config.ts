@@ -13,7 +13,7 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ['tests/api/**/*.test.ts'],
+    include: ['tests/api/**/*.test.ts', 'tests/unit/**/*.test.ts'],
     setupFiles: ['./tests/setup.ts'],
   },
 });

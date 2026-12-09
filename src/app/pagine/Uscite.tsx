@@ -1,0 +1,222 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Icona } from '../componenti/Icona';
+import { Messaggio, Modale, Principale } from '../componenti/Pagina';
+import { CardEvento, FormOspite, puoIscriversiOspite } from '../componenti/Uscite';
+import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
+import { useArchivio, useEventi } from '../query';
+import type { EventoPubblico } from '../tipi';
+
+type Vista = 'lista' | 'mese' | 'archivio';
+const VISTE: [Vista, string][] = [
+  ['lista', 'Elenco'],
+  ['mese', 'Mese'],
+  ['archivio', 'Archivio'],
+];
+
+/** Uscite: elenco, mese e archivio, come pagUscite in src/pagina.html. La vista sta nell'indirizzo (?vista=). */
+export function Uscite() {
+  const [parametri, setParametri] = useSearchParams();
+  const v = parametri.get('vista');
+  const vista: Vista = v === 'mese' || v === 'archivio' ? v : 'lista';
+  const eventi = useEventi();
+  const qc = useQueryClient();
+  const [ospite, setOspite] = useState<EventoPubblico | null>(null);
+  const fatto = () => void qc.invalidateQueries({ queryKey: ['eventi'] });
+
+  const azioni = (e: EventoPubblico) =>
+    chiuso(e) ? (
+      <div style={{ marginTop: '.7rem' }} className="meta">
+        Iscrizioni chiuse.
+      </div>
+    ) : puoIscriversiOspite(e) ? (
+      <div style={{ marginTop: '.7rem' }}>
+        <button className="btn pic" onClick={() => setOspite(e)}>
+          Iscriviti a questa uscita
+        </button>
+      </div>
+    ) : !e.aperto_non_soci ? (
+      <div style={{ marginTop: '.7rem' }} className="meta">
+        I soci si iscrivono dall&apos;<Link to="/area">area soci</Link>.
+      </div>
+    ) : null;
+
+  let corpo;
+  if (eventi.isPending) corpo = <p className="meta">Caricamento uscite…</p>;
+  else if (eventi.isError) corpo = <Messaggio testo={eventi.error.message} />;
+  else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} />;
+  else if (vista === 'archivio') corpo = <Archivio />;
+  else
+    corpo = eventi.data.length ? (
+      eventi.data.map((e) => <CardEvento key={e.id} e={e} azioni={azioni(e)} />)
+    ) : (
+      <div className="card vuoto-msg">
+        Nessuna uscita in programma. Il calendario del mese prossimo esce a fine mese.
+      </div>
+    );
+
+  return (
+    <Principale>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '.5rem',
+          marginBottom: '1rem',
+        }}
+      >
+        <h2 style={{ margin: 0 }}>Prossime uscite</h2>
+        <div className="schede" style={{ margin: 0 }}>
+          {VISTE.map(([id, nome]) => (
+            <button
+              key={id}
+              className={vista === id ? 'attivo' : ''}
+              onClick={() => setParametri(id === 'lista' ? {} : { vista: id })}
+            >
+              {nome}
+            </button>
+          ))}
+          <a className="btn sec pic" href="/calendario.ics" title="Aggiungi al tuo calendario (Google, Apple, Outlook)">
+            <Icona nome="calendario" /> Aggiungi al calendario
+          </a>
+        </div>
+      </div>
+      <div id="cal">{corpo}</div>
+      {ospite && <FormOspite e={ospite} chiudi={() => setOspite(null)} fatto={fatto} />}
+    </Principale>
+  );
+}
+
+function Archivio() {
+  const a = useArchivio();
+  if (a.isPending) return <p className="meta">Caricamento…</p>;
+  if (a.isError) return <Messaggio testo={a.error.message} />;
+  return (
+    <div className="card scorri">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Uscita</th>
+            <th>Dettagli</th>
+          </tr>
+        </thead>
+        <tbody>
+          {a.data.length ? (
+            a.data.map((x) => (
+              <tr key={x.id}>
+                <td>{dataIt(x.data)}</td>
+                <td>{x.ha_pagina ? <Link to={`/uscite/${x.id}`}>{x.titolo}</Link> : x.titolo}</td>
+                <td className="meta">
+                  {[
+                    x.difficolta,
+                    x.km && x.km + ' km',
+                    x.dislivello && x.dislivello + ' m D+',
+                    x.partecipanti && x.partecipanti + ' partecipanti',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={3} className="vuoto-msg">
+                Archivio vuoto.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const due = (n: number) => String(n).padStart(2, '0');
+
+function Mese({ eventi, iscrivi }: { eventi: EventoPubblico[]; iscrivi: (e: EventoPubblico) => void }) {
+  const [mese, setMese] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const [aperto, setAperto] = useState<EventoPubblico | null>(null);
+  const y = mese.getFullYear();
+  const m = mese.getMonth();
+  const primo = (new Date(y, m, 1).getDay() + 6) % 7;
+  const giorni = new Date(y, m + 1, 0).getDate();
+  const oggi = oggiRoma();
+  return (
+    <>
+      <div className="navmese">
+        <button className="btn sec pic" aria-label="Mese precedente" onClick={() => setMese(new Date(y, m - 1, 1))}>
+          ‹
+        </button>
+        <h3 style={{ margin: 0 }}>
+          {MESI_L[m]} {y}
+        </h3>
+        <button className="btn sec pic" aria-label="Mese successivo" onClick={() => setMese(new Date(y, m + 1, 1))}>
+          ›
+        </button>
+      </div>
+      <div className="mese">
+        {['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map((g) => (
+          <div key={g} className="int">
+            {g}
+          </div>
+        ))}
+        {Array.from({ length: primo }, (_, i) => (
+          <div key={'v' + i} className="g vuoto" />
+        ))}
+        {Array.from({ length: giorni }, (_, i) => {
+          const ds = `${y}-${due(m + 1)}-${due(i + 1)}`;
+          return (
+            <div key={ds} className={'g' + (ds === oggi ? ' oggi' : '')}>
+              {i + 1}
+              {eventi
+                .filter((e) => e.data === ds)
+                .map((e) => (
+                  <span
+                    key={e.id}
+                    className="ev"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setAperto(e)}
+                    onKeyDown={(k) => k.key === 'Enter' && setAperto(e)}
+                  >
+                    {e.titolo}
+                  </span>
+                ))}
+            </div>
+          );
+        })}
+      </div>
+      {aperto && (
+        <Modale chiudi={() => setAperto(null)}>
+          <CardEvento
+            e={aperto}
+            azioni={
+              puoIscriversiOspite(aperto) ? (
+                <button
+                  className="btn pic"
+                  style={{ marginTop: '.6rem' }}
+                  onClick={() => {
+                    setAperto(null);
+                    iscrivi(aperto);
+                  }}
+                >
+                  Iscriviti
+                </button>
+              ) : null
+            }
+          />
+          <button className="btn sec" onClick={() => setAperto(null)}>
+            Chiudi
+          </button>
+        </Modale>
+      )}
+    </>
+  );
+}

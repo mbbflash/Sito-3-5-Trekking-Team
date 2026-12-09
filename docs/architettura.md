@@ -18,13 +18,19 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
 - **Build** con Vite e `@cloudflare/vite-plugin` (v1, legge `wrangler.jsonc`): `npm run dev` avvia Worker, D1 e R2 locali, `npm run build` produce `dist/`, poi `wrangler deploy`.
 - **Frontend**: `src/pagina.html` viene importato come testo (`import ... from './pagina.html?raw'`) e servito su `/`.
   È una single page app in JavaScript vanilla; la navigazione usa l'hash dell'URL (`#uscite`, `#area`, `#uscita-12`).
+- **Nuovo frontend (fase 2, in beta)**: React 19 + React Router + TanStack Query + Tailwind 4 in `src/app/`, servito su `/nuovo/`.
+  - entrata `nuovo/index.html` e `src/app/main.tsx` (router con basename `/nuovo`); schermate in `src/app/pagine/`, pezzi comuni in `src/app/componenti/`;
+  - lo stile è il CSS del sito attuale copiato in `src/app/stili-storici.css`, più i token di `DESIGN.md` in Tailwind (senza il reset di base, per non cambiare l'aspetto);
+  - la formattazione dei testi delle pagine (`src/shared/formatta.ts`) è condivisa e ha test in `tests/unit/`;
+  - il build mette il frontend in `dist/client/nuovo/` e `assets/`; gli indirizzi `/nuovo/...` che non sono file li gestisce il Worker, che risponde con `nuovo/index.html` (binding `ASSETS`) e una CSP senza script inline;
+  - finché la migrazione non è finita, modulo di adesione e area soci rimandano al sito attuale.
 - **Assets**: i file in `public/` sono serviti direttamente da Cloudflare (`[assets]`), senza passare dal codice.
 - **Database**: D1, cioè SQLite gestito da Cloudflare. Schema in `schema.sql`, nessun ORM.
 - **Foto**: R2, caricate dall'editor delle pagine, salvate come `foto/<uuid>.<ext>` e servite su `/foto/<uuid>.<ext>`.
 
 ## Flusso di una richiesta
 
-1. `/` e `/index.html` restituiscono la SPA con CSP e `X-Frame-Options: DENY`.
+1. `/` e `/index.html` restituiscono la SPA con CSP e `X-Frame-Options: DENY`; `/nuovo/...` restituisce il nuovo frontend React.
 2. `/foto/*` legge da R2; `/calendario.ics` genera il feed.
 3. `/api/*`:
    - richieste non GET con `Origin` diverso dal sito: 403;

@@ -1,0 +1,86 @@
+import { useEffect, useState, type ReactNode } from 'react';
+
+/** Blocco in alto con titolo, testo, pulsanti e foto facoltativa (grafica di riserva se la foto manca). */
+export function Hero({
+  titolo,
+  testo,
+  foto,
+  children,
+  laterale,
+}: {
+  titolo: string;
+  testo: ReactNode;
+  foto?: string;
+  children?: ReactNode;
+  laterale?: ReactNode;
+}) {
+  const [conFoto, setConFoto] = useState(false);
+  useEffect(() => {
+    document.body.classList.add('con-hero');
+    return () => document.body.classList.remove('con-hero');
+  }, []);
+  useEffect(() => {
+    if (!foto) return;
+    const img = new Image();
+    img.onload = () => setConFoto(true);
+    img.src = foto;
+  }, [foto]);
+  const testa = (
+    <>
+      <h1>{titolo}</h1>
+      <p>{testo}</p>
+      {children}
+    </>
+  );
+  return (
+    <section
+      className={'hero' + (conFoto ? ' foto' : '')}
+      style={conFoto ? { backgroundImage: `url(${foto})` } : undefined}
+    >
+      <img className="filigrana" src="/img/marchio-bianco.png" alt="" />
+      <div className="dentro">
+        {laterale ? (
+          <div className="griglia-hero">
+            <div>{testa}</div>
+            {laterale}
+          </div>
+        ) : (
+          testa
+        )}
+      </div>
+      <svg className="monti" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 120V70l120-50 90 40 130-55 110 60 90-35 140 55 120-45 200 80v0z" fill="#ffffff" opacity=".3" />
+        <path d="M0 120V95l150-40 120 35 160-50 140 50 130-25 300 55z" fill="#ffffff" />
+      </svg>
+    </section>
+  );
+}
+
+/** Contenuto principale; `classe` va sul body come nel sito attuale (area, pag-associazione). */
+export function Principale({ children, classe }: { children: ReactNode; classe?: string }) {
+  useEffect(() => {
+    if (!classe) return;
+    document.body.classList.add(classe);
+    return () => document.body.classList.remove(classe);
+  }, [classe]);
+  return <main id="app">{children}</main>;
+}
+
+export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
+  return <div className={`msg ${ok ? 'ok' : 'err'}`}>{testo}</div>;
+}
+
+export function Modale({ children, chiudi }: { children: ReactNode; chiudi: () => void }) {
+  useEffect(() => {
+    const tasti = (e: KeyboardEvent) => e.key === 'Escape' && chiudi();
+    document.addEventListener('keydown', tasti);
+    return () => document.removeEventListener('keydown', tasti);
+  }, [chiudi]);
+  return (
+    <div className="velo" onClick={(e) => e.target === e.currentTarget && chiudi()}>
+      <div className="modale" role="dialog" aria-modal="true">
+        {children}
+      </div>
+    </div>
+  );
+}

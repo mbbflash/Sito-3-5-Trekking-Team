@@ -1,0 +1,59 @@
+/* Tailwind 4 senza il reset di base (preflight): la grafica arriva da stili-storici.css, identica al sito attuale.
+   I token di DESIGN.md sono disponibili come classi Tailwind (bg-primario, text-grigio, rounded-m...). */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './stili-storici.css';
+
+@theme {
+  --color-primario: #730b2d;
+  --color-primario2: #8f1a3f;
+  --color-tenue: #f6e7ec;
+  --color-sfondo: #ffffff;
+  --color-pietra: #efebe9;
+  --color-lichene: #5e6b4f;
+  --color-accento: #7a4f0c;
+  --color-accento-bg: #f6ecd9;
+  --color-testo: #33292c;
+  --color-grigio: #6b5f63;
+  --color-bordo: #e3dcdc;
+  --color-rosso: #b3261e;
+  --font-titoli: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --font-testo: Barlow, system-ui, sans-serif;
+  --radius-s: 8px;
+  --radius-m: 14px;
+}
+
+/* Nella nuova interfaccia il menu usa link veri invece di pulsanti: stessi stili. */
+nav a {
+  background: none;
+  border: 0;
+  color: #f3dde4;
+  font: inherit;
+  font-weight: 500;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  text-decoration: none;
+}
+nav a.attivo,
+nav a:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+nav a.cta-nav {
+  background: #fff;
+  color: var(--primario);
+  font-weight: 600;
+  margin-left: 0.4rem;
+}
+.logo {
+  color: #fff;
+  text-decoration: none;
+}
+.beta {
+  background: var(--accento-bg);
+  color: var(--accento);
+  text-align: center;
+  font-size: var(--fs-s);
+  padding: 0.4rem 1rem;
+}

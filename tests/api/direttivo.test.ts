@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { chiama } from './helpers';
-import { creaDirettivo, creaSocio, entra, nuovoEvento, svuota, traGiorni } from './utenti';
+import { creaDirettivo, creaSocio, entra, nuovoEvento, richiestaValida, svuota, traGiorni } from './utenti';
 
 // Scenari dalle spec gestione-direttivo e adesione-soci.
 
@@ -14,7 +14,7 @@ beforeEach(async () => {
 async function richiesta(email = 'nuovo@esempio.it'): Promise<number> {
   const r = await chiama('/api/richiesta', {
     method: 'POST',
-    body: { nome: 'Luca', cognome: 'Bianchi', email, telefono: '333', tessera: 'sostenitore', privacy: true },
+    body: richiestaValida({ nome: 'Luca', cognome: 'Bianchi', email, tessera: 'sostenitore' }),
   });
   expect(r.status).toBe(200);
   const x = await env.DB.prepare('SELECT id FROM richieste WHERE email = ?').bind(email).first<{ id: number }>();

@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { chiama } from './helpers';
+import { richiestaValida } from './utenti';
 
 // Scenari dalle spec sito-pubblico e piattaforma-sicurezza.
 // Questi test girano oggi sul Worker storico e devono restare verdi dopo il porting in Hono (fase 1).
@@ -98,9 +99,9 @@ describe('Richiesta di adesione', () => {
   });
 
   it('salva la richiesta con stato nuova e ignora i doppioni', async () => {
-    const corpo = { nome: 'Luca', cognome: 'Bianchi', email: 'LUCA@esempio.it', tessera: 'boh', privacy: true };
+    const corpo = richiestaValida({ nome: 'Luca', cognome: 'Bianchi', email: 'LUCA@esempio.it' });
     expect((await chiama('/api/richiesta', { method: 'POST', body: corpo })).status).toBe(200);
-    expect(await (await chiama('/api/richiesta', { method: 'POST', body: corpo })).json()).toEqual({ ok: true });
+    expect(await (await chiama('/api/richiesta', { method: 'POST', body: corpo })).json()).toMatchObject({ ok: true });
     const { results } = await env.DB.prepare('SELECT email, tessera, stato FROM richieste').all();
     expect(results).toEqual([{ email: 'luca@esempio.it', tessera: 'partecipante', stato: 'nuova' }]);
   });

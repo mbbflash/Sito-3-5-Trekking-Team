@@ -4,8 +4,8 @@
 
 - [x] 1.1 Generare `icona-192.png`, `icona-512.png`, `icona-maskable-512.png` e `apple-touch-icon.png` da `public/img/logo.png` e verificare dimensioni e margine della maskable con maskable.app
 - [x] 1.2 Creare `public/manifest.webmanifest` secondo la spec e verificare con il pannello Application di Chrome DevTools che non ci siano errori
-- [ ] 1.3 Aggiungere in `src/pagina.html` il link al manifest, `apple-touch-icon` e i meta `apple-mobile-web-app-*`, e verificare l'aggiunta alla schermata Home su un iPhone
-  - metadati presenti in `src/pagina.html` e in `nuovo/index.html`; manca solo la prova su un iPhone vero
+- [x] 1.3 Aggiungere in `src/pagina.html` il link al manifest, `apple-touch-icon` e i meta `apple-mobile-web-app-*`, e verificare l'aggiunta alla schermata Home su un iPhone
+  - metadati presenti in `src/pagina.html` e in `nuovo/index.html`; provato da Matteo su iPhone sulla beta il 9 dicembre (icona e apertura senza barra di Safari)
 
 ## 2. Allow-list lato server
 
@@ -22,14 +22,14 @@
 
 - [x] 4.1 Registrare il service worker in `src/pagina.html` e mostrare l'avviso "Nuova versione disponibile" con pulsante Aggiorna; verificare con due deploy locali successivi
 - [x] 4.2 Mostrare l'avviso offline con data dell'ultimo aggiornamento quando una risposta arriva con `X-Da-Cache: si`, e i messaggi "serve la connessione" su login, moduli e area soci; verificare in modalità offline
-- [ ] 4.3 Aggiungere il pulsante "Installa l'app" nel menu e la voce FAQ per iPhone, seguendo DESIGN.md; verificare su Chrome Android e desktop che compaia e sparisca dopo l'installazione
-  - pulsante e voce FAQ presenti nel sito storico e su `/nuovo/`; installabilità senza errori in Chromium (build di produzione, anche dietro la password della beta); manca la prova su Chrome Android e desktop veri
+- [x] 4.3 Aggiungere il pulsante "Installa l'app" nel menu e la voce FAQ per iPhone, seguendo DESIGN.md; verificare su Chrome Android e desktop che compaia e sparisca dopo l'installazione
+  - pulsante e voce FAQ presenti nel sito storico e su `/nuovo/`; installabilità senza errori in Chromium (build di produzione, anche dietro la password della beta); provato da Matteo su Chrome Android sulla beta il 9 dicembre, insieme a offline e uscita dall'area soci
 - [x] 4.4 Riportare in `anteprima/index.html` gli stessi elementi di interfaccia senza registrare il service worker, e verificare che l'anteprima si apra da file senza errori in console
 
 ## 5. Verifica finale e documentazione
 
-- [ ] 5.1 Eseguire Lighthouse (categoria PWA/installabilità) sulla versione deployata e allegare il risultato alla PR
-  - dal service worker scritto a mano si è passati a quello generato dal build (change `migrazione-stack`, task 4.1): la verifica va fatta su quello
+- [x] 5.1 Eseguire Lighthouse (categoria PWA/installabilità) sulla versione deployata e allegare il risultato alla PR
+  - dal service worker scritto a mano si è passati a quello generato dal build (change `migrazione-stack`, task 4.1): Lighthouse (mobile) di Matteo su beta.trequintitrekking.it/nuovo/ il 9 dicembre: prestazioni 98, accessibilità 93, buone pratiche 100, SEO 58. La SEO bassa dipende soprattutto dal `noindex` voluto sulla beta (change beta-protetta); mancava la meta description, aggiunta. Lighthouse 12 non ha più la categoria PWA; l'installabilità è verificata in Chromium e sui telefoni
 - [x] 5.2 Aggiornare README.md (funzionalità), `docs/architettura.md` (service worker e cache) e LEGGIMI.md (cambiare `VERSIONE` a ogni deploy, procedura di rollback), e verificare i link
 
 ## Workflow follow-up

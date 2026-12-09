@@ -239,6 +239,13 @@ footer .dati{max-width:1000px;margin:auto;display:flex;justify-content:space-bet
 footer{background:var(--pietra);margin-top:var(--sp-7);text-align:center;color:var(--grigio);font-size:.85rem;padding:2rem 1rem}
 @media(max-width:600px){.mese .g{min-height:48px}.mese .g .ev{font-size:0;height:8px;padding:0}}
 /* ===== Aspetto moderno ===== */
+.area-testa{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem}
+.area-azioni{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.attivo-pic{background:var(--primario);color:#fff}
+.interruttore{display:inline-flex;background:var(--pietra);border-radius:var(--r-pill);padding:4px;margin-top:1.2rem}
+.interruttore button{border:0;background:transparent;border-radius:var(--r-pill);padding:.5rem 1.1rem;font:inherit;font-weight:600;color:var(--grigio);display:inline-flex;gap:.4rem;align-items:center}
+.interruttore button.on{background:#fff;color:var(--primario);box-shadow:0 1px 4px rgba(40,4,16,.12)}
+.interruttore + .schede{margin-top:.8rem!important}
 .numeri{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin:3rem 0 0}
 .numeri:empty{display:none}
 .numeri div{padding:1rem 0;border-top:3px solid var(--primario)}
@@ -304,7 +311,6 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
   <div class="logo" data-vai="home"><img src="/img/marchio-bianco.png" alt="Tre Quinti Trekking"><span>Tre Quinti Trekking</span></div>
   <button id="menuBtn" aria-label="Menu">☰</button>
   <nav id="menu">
-    <button data-vai="home">Home</button>
     <button data-vai="uscite">Uscite</button>
     <button data-vai="associazione">Associazione</button>
     <button data-vai="convenzioni">Convenzioni</button>
@@ -998,18 +1004,27 @@ async function pagArea() {
   }
   if (io.cambio_password) return formCambioPw(true);
 
-  const schede = [['avvisi','Bacheca'],['uscite','Uscite'],['mie','Le mie uscite'],['proponi','Proponi un\'uscita'],['documenti','Documenti'],['profilo','Profilo']];
-  if (io.ruolo === 'direttivo') schede.push(['richieste','Richieste'],['proposte','Proposte'],['soci','Soci'],['gestUscite','Gestisci uscite'],['gestContenuti','Avvisi e documenti']);
+  // Schede visibili: poche e per gruppo. Proponi, Documenti e Profilo stanno dentro altre schede.
+  const SOCI = [['avvisi', 'Bacheca'], ['uscite', 'Uscite'], ['mie', 'Le mie uscite']];
+  const DIRETTIVO = [['richieste', 'Richieste'], ['soci', 'Soci'], ['gestUscite', 'Uscite e pagine'], ['gestContenuti', 'Bacheca e documenti']];
+  const NASCOSTE = { proponi: 'uscite', documenti: 'avvisi', profilo: null, proposte: 'richieste' };
+  const dir = io.ruolo === 'direttivo';
+  if (!dir && DIRETTIVO.some(s => s[0] === schedaArea)) schedaArea = 'avvisi';
+  if (![...SOCI, ...(dir ? DIRETTIVO : [])].some(s => s[0] === schedaArea) && !(schedaArea in NASCOSTE)) schedaArea = 'avvisi';
+  const inDirettivo = DIRETTIVO.some(s => s[0] === schedaArea) || schedaArea === 'proposte';
+  const gruppo = inDirettivo ? DIRETTIVO : SOCI;
+  const attiva = NASCOSTE[schedaArea] !== undefined ? NASCOSTE[schedaArea] : schedaArea;
   const anno = new Date().getFullYear();
-  app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
-      <h2 style="margin:0">Area soci di ${esc(io.nome)}</h2>
-      <div><span class="tag">socio ${esc(io.tessera || 'partecipante')}</span> ${io.quota_anno >= anno ? `<span class="tag">quota ${anno} ✓</span>` : `<span class="tag terra">quota ${anno} da rinnovare</span>`} <button class="btn sec pic" id="esci">Esci</button></div>
+  app.innerHTML = `<div class="area-testa">
+      <h2 style="margin:0">Ciao ${esc(io.nome)}</h2>
+      <div class="area-azioni">${io.quota_anno >= anno ? `<span class="tag">quota ${anno} ✓</span>` : `<span class="tag terra">quota ${anno} da rinnovare</span>`}
+        <button class="btn sec pic ${schedaArea === 'profilo' ? 'attivo-pic' : ''}" data-s="profilo">Profilo</button><button class="btn sec pic" id="esci">Esci</button></div>
     </div>
-    <div class="schede" style="margin-top:1rem">${schede.map(([k, n], i) => `<button data-s="${k}" class="${schedaArea === k ? 'attivo' : ''}">${i >= 6 ? ico('ingranaggio') + ' ' : ''}${n}</button>`).join('')}</div>
+    ${dir ? `<div class="interruttore" role="tablist" aria-label="Sezione"><button data-s="avvisi" class="${inDirettivo ? '' : 'on'}">Area soci</button><button data-s="richieste" class="${inDirettivo ? 'on' : ''}">${ico('ingranaggio')} Direttivo</button></div>` : ''}
+    <div class="schede" style="margin-top:1rem">${gruppo.map(([k, n]) => `<button data-s="${k}" class="${attiva === k ? 'attivo' : ''}">${n}</button>`).join('')}</div>
     <div id="corpo"></div>`;
   $('#esci').onclick = async () => { await api('/api/logout', { method: 'POST' }); io = null; pagArea(); };
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { schedaArea = b.dataset.s; pagArea(); });
-  if (!schede.find(s => s[0] === schedaArea)) schedaArea = 'avvisi';
   const c = $('#corpo');
   c.innerHTML = '<p class="meta">Caricamento…</p>';
   try { await ({ proponi: sProponi, proposte: sProposte, avvisi: sAvvisi, uscite: sUscite, mie: sMie, documenti: sDocumenti, profilo: sProfilo, richieste: sRichieste, soci: sSoci, gestUscite: sGestUscite, gestContenuti: sGestContenuti })[schedaArea](c); }
@@ -1050,6 +1065,7 @@ function formCambioPw(obbligatorio, dove) {
 }
 
 async function sProponi(c) {
+  setTimeout(() => c.insertAdjacentHTML('afterbegin', '<p><a href="#area" id="tornaUscite">← Torna alle uscite</a></p>') || ($('#tornaUscite').onclick = (e) => { e.preventDefault(); schedaArea = 'uscite'; pagArea(); }), 0);
   c.innerHTML = `<div class="card" style="max-width:620px"><h3>Proponi un'escursione o un'attività</h3><p class="meta">Il direttivo legge tutte le proposte e ti ricontatta.</p>
     <form id="fProp"><label>Dove / che cosa *</label><input name="titolo" required maxlength="150" placeholder="Es. Anello del Monte Forato">
     <label>Periodo indicativo</label><input name="periodo" maxlength="100" placeholder="Es. primavera, un sabato di maggio">
@@ -1067,11 +1083,21 @@ async function sProposte(c) {
 }
 
 async function sAvvisi(c) {
+  await sAvvisiSolo(c);
+  const d = document.createElement('div'); d.innerHTML = '<h3 style="margin:2rem 0 .8rem">Documenti</h3><div id="docBacheca"></div>'; c.appendChild(d);
+  await sDocumenti($('#docBacheca'));
+}
+async function sAvvisiSolo(c) {
   const a = await api('/api/avvisi');
   c.innerHTML = `<a class="card canale" href="${TELEGRAM_CHAT}" target="_blank" rel="noopener" style="background:var(--tenue);border:0">${ico('chat')}<div><b>Gruppo chat dei soci su Telegram</b><div class="meta">Foto, passaggi in auto e ritrovi.</div></div></a>` + (a.length ? a.map(x => `<div class="card"><h3>${esc(x.titolo)}</h3><div class="meta">${esc(dataIt(x.creato.slice(0, 10)))}</div><p style="white-space:pre-line;margin-bottom:0">${esc(x.testo)}</p></div>`).join('') : '<div class="card vuoto-msg">Nessun avviso in bacheca.</div>');
 }
 
 async function sUscite(c) {
+  await sUsciteSolo(c);
+  c.insertAdjacentHTML('afterbegin', `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem"><div><b>Hai in mente un percorso?</b><div class="meta">Proponilo al direttivo: lo valuta e lo mette in calendario.</div></div><button class="btn sec pic" data-s2="proponi">Proponi un'uscita</button></div>`);
+  c.querySelector('[data-s2]').onclick = () => { schedaArea = 'proponi'; pagArea(); };
+}
+async function sUsciteSolo(c) {
   const [ev, mie] = await Promise.all([api('/api/eventi'), api('/api/mie')]);
   const mappa = Object.fromEntries(mie.map(x => [x.id, x]));
   c.innerHTML = ev.length ? ev.map(e => cardEvento(e, (e, pieno) => {
@@ -1143,6 +1169,11 @@ function mostraCredenziali(d) {
 }
 
 async function sRichieste(c) {
+  await sRichiesteSolo(c);
+  const d = document.createElement('div'); d.innerHTML = '<h3 style="margin:2rem 0 .8rem">Proposte di uscita dei soci</h3><div id="propRich"></div>'; c.appendChild(d);
+  await sProposte($('#propRich'));
+}
+async function sRichiesteSolo(c) {
   const r = await api('/api/admin/richieste');
   c.innerHTML = `<div class="card scorri"><h3>Richieste di adesione</h3><table><tr><th>Data</th><th>Nome</th><th>Contatti</th><th>Note</th><th>Stato</th></tr>
     ${r.map(x => `<tr><td>${esc(x.creato.slice(0, 10))}</td><td>${esc(x.nome)} ${esc(x.cognome)}</td><td>${esc(x.email)}<br>${esc(x.telefono || '')}</td><td>${esc(x.note || '')}</td>

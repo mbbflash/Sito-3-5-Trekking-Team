@@ -47,10 +47,10 @@ indirizzo, data di nascita) non vengono mai lette nel database. Se mancano colon
 ferma e il pannello lo dice.
 
 ### 4. Account creati dal foglio
-`hash` e `salt` casuali non derivati da nessuna password (nessuno può entrare con la password), `cambio_password = 1`,
-ruolo `socio`. Accesso con Google (se `accesso-google` è attivo, email verificata uguale) oppure link di attivazione:
-token casuale di 32 byte, salvato solo come SHA-256 in `attivazioni (utente_id, hash_token, scade)`, monouso, 7 giorni.
-Il direttivo lo copia dal pannello e lo manda al socio come preferisce.
+`hash` e `salt` casuali non derivati da nessuna password (nessuno può entrare), `cambio_password = 1`, ruolo `socio`.
+Per il primo accesso il direttivo usa "Nuova password" (rotta esistente `/api/admin/soci/:id/reset`), che mostra la
+password temporanea una sola volta. Un link di attivazione monouso è stato valutato e rimandato: non aggiunge sicurezza
+rispetto a questo flusso finché il server non manda email.
 
 ### 5. Quando gira
 Cron `0 * * * *` (ogni ora) accanto a quello della pulizia, più `POST /api/admin/soci/sincronizza` dal pannello. Lo
@@ -65,3 +65,9 @@ fogli condivisi con lui. In anteprima i secret non ci sono: niente dati veri nel
 - Una modifica sbagliata nel foglio (riga cancellata per errore) disattiva un socio entro un'ora → reversibile
   rimettendo la riga; il riepilogo mostra i disattivati.
 - Limiti di Sheets API (60 letture al minuto per utente) → una lettura all'ora più quelle a richiesta.
+
+## Migrazione
+
+Solo tabelle nuove (`sincronizzazioni`, `modifiche_foglio`) con `CREATE TABLE IF NOT EXISTS` in `schema.sql`: nessun
+`ALTER TABLE`. In produzione le crea il workflow Pubblica in produzione (applica `schema.sql`), in anteprima il workflow
+dell'anteprima allo stesso modo. Il cron orario in più è nel limite del piano gratuito.

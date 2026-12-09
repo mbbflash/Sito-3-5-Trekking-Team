@@ -65,6 +65,9 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
 | POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB; sospeso oltre il 90% della quota R2) |
 | GET | `/api/admin/consumi` | Uso dell'account Cloudflare rispetto ai limiti gratuiti (cache 15 minuti) |
+| GET | `/api/admin/foglio-soci` | Stato del collegamento al foglio soci, ultima sincronizzazione e modifiche da approvare ([foglio-soci.md](foglio-soci.md)) |
+| POST | `/api/admin/foglio-soci/sincronizza` | Sincronizza subito con il foglio soci e restituisce il riepilogo |
+| POST | `/api/admin/modifiche-foglio/:id/approva` · `/rifiuta` | Decide una modifica nata sul sito (telefono dal Profilo) |
 | GET | `/api/admin/proposte` | Proposte dei soci |
 | DELETE | `/api/admin/proposte/:id` | Archivia una proposta |
 | POST | `/api/admin/documenti` | Aggiunge un documento (link https) |

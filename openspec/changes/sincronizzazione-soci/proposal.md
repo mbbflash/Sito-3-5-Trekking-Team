@@ -21,9 +21,10 @@ chat, dai log o da git.
   telefono, tessera e quota; il sito comanda su password, ruolo, sessioni e iscrizioni alle uscite.
 - **Soci tolti dal foglio**: l'utente viene disattivato (non cancellato, così restano storico e iscrizioni); il
   direttivo non viene mai disattivato dalla sincronizzazione.
-- **Primo accesso dei soci creati dal foglio**: l'account nasce senza password utilizzabile. Il socio entra con
-  "Continua con Google" (change `accesso-google`) oppure con un link di attivazione monouso che il direttivo copia dal
-  pannello e manda al socio (scade dopo 7 giorni). Nessuna password temporanea in chiaro da nessuna parte.
+- **Primo accesso dei soci creati dal foglio**: l'account nasce senza password utilizzabile. Il direttivo usa il
+  pulsante già esistente "Nuova password" nella scheda del socio, che mostra una volta sola una password temporanea da
+  consegnare (cambio obbligatorio al primo accesso); quando arriverà `accesso-google` il socio potrà entrare anche con
+  Google. Nessuna password viene salvata in chiaro.
 - **Riepilogo** dell'ultima sincronizzazione nel pannello del direttivo: righe lette, create, aggiornate, disattivate,
   scartate con il motivo (numero di riga, mai i dati).
 - Sostituisce la parte "soci da `.xlsx`" di `import-vecchio-sito` (task 3.x), che non verrà implementata.
@@ -31,8 +32,7 @@ chat, dai log o da git.
 Nuovi secret del Worker: `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA`; si riusano `GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` del
 modulo d'iscrizione. Il foglio soci va condiviso con l'account di servizio come Editor.
 
-Impatto: tocca utenti e login (zona sensibile), lo schema (tabella dei link di attivazione e stato della
-sincronizzazione) e `wrangler.jsonc` (un cron in più). Resta nel piano gratuito: 24 letture all'ora del foglio sono
+Impatto: tocca utenti e login (zona sensibile), lo schema (stato della sincronizzazione e modifiche da approvare) e `wrangler.jsonc` (un cron in più). Resta nel piano gratuito: 24 letture all'ora del foglio sono
 molto sotto le quote delle Google Sheets API, il cron in più è nei limiti di Workers.
 
 ## Capabilities
@@ -43,10 +43,10 @@ molto sotto le quote delle Google Sheets API, il cron in più è nei limiti di W
 
 ### Modified Capabilities
 
-- Nessuna modifica alle spec esistenti: attivazione e pannello sono requisiti della nuova capability.
+- Nessuna modifica alle spec esistenti: profilo e pannello sono coperti dai requisiti della nuova capability.
 
 ## Impact
 
 `src/worker/soci-foglio.ts` (nuovo), `src/worker/foglio.ts` (token Google in comune), `src/worker/index.ts`
-(scheduled), rotte del direttivo e di accesso, `schema.sql` con `ALTER`/`CREATE` per produzione e anteprima,
-`wrangler.jsonc`, pannello del direttivo (React e storico), `docs/foglio-soci.md`, `LEGGIMI.md`.
+(scheduled), rotte del direttivo e del profilo, `schema.sql` con `ALTER`/`CREATE` per produzione e anteprima,
+`wrangler.jsonc`, pannello del direttivo (React; il sito storico resta com'è fino alla fase 4), `docs/foglio-soci.md`, `LEGGIMI.md`.

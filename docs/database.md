@@ -14,10 +14,12 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `documenti` | Link a documenti | titolo, url, categoria |
 | `avvisi` | Bacheca | titolo, testo |
 | `proposte` | Proposte dei soci | utente_id, titolo, periodo, descrizione |
+| `sincronizzazioni` | Esito di ogni sincronizzazione col foglio soci (solo conteggi e numeri di riga) | quando, letti, creati, aggiornati, disattivati, scritti, scartate, errore |
+| `modifiche_foglio` | Modifiche nate sul sito da scrivere nel foglio soci dopo l'approvazione | utente_id, campo, valore, precedente, stato |
 
 ## Dati personali
 
-Contengono dati personali: `utenti`, `richieste`, `iscrizioni` (ospiti), `proposte`.
+Contengono dati personali: `utenti`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono).
 Oggi non c'è una cancellazione automatica: vedi [punti-aperti.md](punti-aperti.md).
 
 ## Migrazioni

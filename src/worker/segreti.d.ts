@@ -18,6 +18,10 @@ declare namespace Cloudflare {
     BETA_UTENTE?: string;
     /** Password della protezione del sito in prova. */
     BETA_PASSWORD?: string;
+    /** ID del foglio Google dei soci (change sincronizzazione-soci). */
+    FOGLIO_SOCI_ID?: string;
+    /** Nome della scheda dei soci nel foglio. */
+    FOGLIO_SOCI_SCHEDA?: string;
   }
 }
 
@@ -39,4 +43,8 @@ interface Env {
   BETA_UTENTE?: string;
   /** Password della protezione del sito in prova. */
   BETA_PASSWORD?: string;
+  /** ID del foglio Google dei soci (change sincronizzazione-soci). */
+  FOGLIO_SOCI_ID?: string;
+  /** Nome della scheda dei soci nel foglio. */
+  FOGLIO_SOCI_SCHEDA?: string;
 }

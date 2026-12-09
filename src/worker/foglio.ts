@@ -121,7 +121,7 @@ const b64url = (b: ArrayBuffer | Uint8Array | string) => {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-async function tokenGoogle(cfg: ConfigFoglio, f: typeof fetch): Promise<string> {
+export async function tokenGoogle(cfg: Pick<ConfigFoglio, 'email' | 'chiave'>, f: typeof fetch): Promise<string> {
   const pem = cfg.chiave
     .replace(/\\n/g, '\n')
     .replace(/-----[^-]+-----/g, '')

@@ -52,15 +52,3 @@ aggiornati, disattivati e scartati.
 - **WHEN** il direttivo preme "Sincronizza ora"
 - **THEN** vede subito il riepilogo aggiornato
 
-### Requirement: Attivazione degli account creati dal foglio
-Un socio creato dalla sincronizzazione SHALL poter entrare la prima volta con un link di attivazione monouso, generato
-dal direttivo nel pannello e valido 7 giorni, che gli fa scegliere la password; oppure con l'accesso Google quando è
-disponibile. Il token del link MUST essere salvato solo come hash.
-
-#### Scenario: Link valido
-- **WHEN** il socio apre il link entro 7 giorni e sceglie una password
-- **THEN** il socio entra e il link non funziona più
-
-#### Scenario: Link scaduto
-- **WHEN** il socio apre il link dopo 7 giorni
-- **THEN** il sito gli dice di chiedere un link nuovo al direttivo

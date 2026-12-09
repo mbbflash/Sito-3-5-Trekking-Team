@@ -55,8 +55,25 @@ Le regole complete sono in [AGENTS.md](AGENTS.md). In breve:
 - branch nuovo da `main` aggiornato, mai lavorare su `main`;
 - change OpenSpec prima del codice per ogni nuova feature (`/openspec-propose`), approvata da chi la scrive;
 - zone sensibili (database, login, segreti, workflow, configurazione Cloudflare, dipendenze) solo se la change lo dice;
-- `npm run check` verde prima della PR, poi anteprima e "Squash and merge" in autonomia a CI verde;
+- `npm run check` verde prima della PR, poi merge in autonomia a CI verde (sotto);
 - mai segreti o dati reali dei soci nel codice.
+
+## Chiudere una PR
+
+Chi apre la PR fa anche il merge, senza aspettare nessuno. Serve la GitHub CLI (`gh`, già presente in Codespaces
+e in Claude Code sul web; altrimenti <https://cli.github.com>, poi `gh auth login`).
+
+```bash
+gh pr checks --watch --fail-fast           # aspetta i controlli; se uno è rosso, correggere e ripetere
+git fetch origin main
+git merge-base --is-ancestor origin/main HEAD || {
+  git merge origin/main                    # main è cambiato: aggiornare il branch
+  npm ci && npm run check                  # riverificare
+  git push                                 # la CI riparte: tornare al primo comando
+}
+gh pr merge --squash --delete-branch       # squash merge e branch cancellato
+git switch main && git pull                # pronti per la modifica successiva
+```
 
 ## Verifica
 
@@ -68,6 +85,7 @@ npm -v                           # deve iniziare con 11
 git fetch origin && git status   # branch giusto, nessuna modifica inattesa
 npm ci                           # se fallisce con EBADENGINE, sistemare le versioni
 npm run check                    # tipi, lint, test API, spec: verde prima di iniziare
+gh auth status                   # gh collegato, serve per aprire e chiudere le PR
 ```
 
 Se `npm run check` è rosso già su `main` appena aggiornato, il problema non è tuo: segnalalo con una issue

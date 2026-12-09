@@ -17,10 +17,33 @@ Le PR servono per avere lo storico, non per chiedere permesso.
 4. **Controlli in locale**: `npm run check` deve passare. Se si tocca l'interfaccia anche `npm run test:e2e`.
 5. **Pull request** compilando il template: la sezione **"Cosa cambia"** finisce nel [registro](docs/contributi-e-segreti.md#registro-dei-cambiamenti), quindi va scritta in italiano chiaro, una o due frasi sul concetto.
 6. **Anteprima**: dopo qualche minuto nella PR compare un commento con il link all'anteprima su Cloudflare. Si controlla lì che tutto funzioni.
-7. **Merge** con "Squash and merge" appena la CI è verde. Mai fare merge con un controllo rosso.
+7. **Merge** fatto da chi ha aperto la PR (persona o assistente AI) appena la CI è verde, senza aspettare
+   nessuno: squash merge e cancellazione del branch. Mai fare merge con un controllo rosso. Procedura e comandi
+   nella sezione [Merge in autonomia](#merge-in-autonomia).
 8. **Archiviazione**: se la PR completa una change, `/openspec-archive-change` nella stessa PR o in una successiva.
 
 Il deploy in produzione resta manuale (`npm run deploy`) e lo fa chi ha accesso a Cloudflare.
+
+## Merge in autonomia
+
+Chi apre una PR la porta fino in fondo da solo. Un assistente AI fa il merge senza chiedere conferma, a meno che
+la persona con cui lavora non gli abbia detto di aspettare (per esempio per guardare prima l'anteprima).
+
+```bash
+gh pr checks --watch --fail-fast           # aspetta la fine dei controlli; se uno è rosso, correggere e ripetere
+git fetch origin main
+git merge-base --is-ancestor origin/main HEAD || {
+  git merge origin/main                    # main è cambiato: aggiornare il branch (mai rebase o force push)
+  npm ci && npm run check                  # riverificare in locale
+  git push                                 # la CI riparte: tornare al primo comando
+}
+gh pr merge --squash --delete-branch       # quando i controlli sono verdi e il branch contiene main
+```
+
+- Se il merge di `main` dà conflitti, risolverli tenendo le modifiche di entrambi; se non è chiaro come, chiedere.
+- Se GitHub rifiuta il merge perché nel frattempo `main` è cambiato, ripetere la procedura dall'inizio.
+- Senza `gh`: pulsante **Squash and merge** nella PR, poi **Delete branch**.
+- Dopo il merge: `git switch main && git pull`, e per la modifica successiva un branch nuovo.
 
 ## Regola obbligatoria: ogni nuova feature passa da OpenSpec
 
@@ -62,6 +85,7 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 - Eseguire `npm run check` prima di aprire la PR e correggere ogni errore. Mai disattivare, saltare o
   cancellare un test o una regola di lint per farli passare.
 - Compilare il template della PR, sezione "Cosa cambia" compresa.
+- Portare la PR fino al merge come in [Merge in autonomia](#merge-in-autonomia): controlli verdi, branch aggiornato a `main`, squash merge e branch cancellato.
 - Se qualcosa non è chiaro, chiedere invece di indovinare.
 
 **Mai senza una change OpenSpec che lo dica in modo esplicito** (zone sensibili)

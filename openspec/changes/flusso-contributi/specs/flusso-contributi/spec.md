@@ -16,6 +16,17 @@ Ogni modifica a `main` SHALL arrivare da una pull request unita con squash merge
 - **WHEN** uno dei controlli della CI fallisce
 - **THEN** la PR non va unita finché il problema non è corretto
 
+### Requirement: Merge fatto dall'autore
+Chi apre una PR, persona o assistente AI, SHALL farne il merge senza attendere nessuno appena la CI è verde, dopo aver aggiornato il branch da `main` e riverificato se `main` è cambiato, e SHALL cancellare il branch dopo il merge. AGENTS.md, CLAUDE.md, CONTRIBUTING.md e PREREQUISITI.md SHALL riportare la procedura con i comandi `gh`.
+
+#### Scenario: Assistente AI con CI verde
+- **WHEN** un assistente AI ha aperto una PR e tutti i controlli sono verdi
+- **THEN** fa squash merge e cancella il branch, salvo che la persona gli abbia chiesto di aspettare
+
+#### Scenario: Main cambiato mentre la PR era aperta
+- **WHEN** i controlli sono verdi ma `main` ha ricevuto altri commit
+- **THEN** l'autore unisce `main` nel branch, rilancia `npm run check`, fa push e fa il merge solo quando la nuova CI è verde
+
 ### Requirement: Proposta OpenSpec auto-approvata
 Ogni nuova feature o modifica di comportamento SHALL avere una change OpenSpec prima del codice. La change SHALL essere considerata approvata dal suo autore e SHALL NOT richiedere l'approvazione del direttivo o di altri.
 

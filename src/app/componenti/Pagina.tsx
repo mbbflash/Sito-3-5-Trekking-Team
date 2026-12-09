@@ -1,4 +1,4 @@
-import { img } from '../img';
+import { img, inquadratura } from '../img';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useHref } from 'react-router';
 
@@ -39,7 +39,7 @@ export function Hero({
   return (
     <section
       className={'hero' + (conFoto ? ' foto' : '') + (classe ? ' ' + classe : '')}
-      style={conFoto ? { backgroundImage: `url(${foto})` } : undefined}
+      style={conFoto && foto ? { backgroundImage: `url(${foto})`, backgroundPosition: inquadratura(foto) } : undefined}
     >
       <img className="filigrana" src={img('marchio-bianco.png')} alt="" />
       <div className="dentro">
@@ -72,6 +72,7 @@ export function Fascia({ nome }: { nome: string }) {
           srcSet={`${img(nome + '-800.jpg')} 800w, ${img(nome + '.jpg')} 1600w`}
           sizes="100vw"
           alt=""
+          style={{ objectPosition: inquadratura(nome + '.jpg') }}
           loading="lazy"
           decoding="async"
           onError={() => setErrore(true)}

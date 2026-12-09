@@ -587,15 +587,19 @@ function formOspite(e) {
 }
 
 // ---------------- PAGINE PUBBLICHE ----------------
+// Punto da tenere al centro nel ritaglio delle foto (change inquadratura-foto); stessa tabella di src/app/img.ts.
+const INQ = { 'home.jpg': '72% 40%', 'associazione.jpg': '62% 45%', 'fascia-crinale.jpg': '40% 45%', 'fascia-valle.jpg': '45% 62%', 'fascia-pianoro.jpg': '75% 55%', 'ultima.jpg': '50% 35%' };
+const inq = (f) => INQ[String(f).split('/').pop()] || 'center';
+
 function hero(titolo, testo, foto, pulsanti = '') {
   document.body.classList.add('con-hero');
   $('#hero').innerHTML = `<section class="hero" id="heroSez"><img class="filigrana" src="/img/marchio-bianco.png" alt=""><div class="dentro"><h1>${titolo}</h1><p>${testo}</p>${pulsanti}</div>
   <svg class="monti" viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="M0 120V70l120-50 90 40 130-55 110 60 90-35 140 55 120-45 200 80v0z" fill="#ffffff" opacity=".3"/><path d="M0 120V95l150-40 120 35 160-50 140 50 130-25 300 55z" fill="#ffffff"/></svg></section>`;
-  if (foto) { const img = new Image(); img.onload = () => { const s = $('#heroSez'); if (s) { s.classList.add('foto'); s.style.backgroundImage = `url(${foto})`; } }; img.src = foto; }
+  if (foto) { const img = new Image(); img.onload = () => { const s = $('#heroSez'); if (s) { s.classList.add('foto'); s.style.backgroundImage = `url(${foto})`; s.style.backgroundPosition = inq(foto); } }; img.src = foto; }
 }
 
 // Fascia fotografica a tutta larghezza (change fasce-fotografiche): foto 800/1600 px, caricata solo quando serve.
-const fascia = (nome) => `<div class="fascia"><img src="/img/${nome}.jpg" srcset="/img/${nome}-800.jpg 800w, /img/${nome}.jpg 1600w" sizes="100vw" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div>`;
+const fascia = (nome) => `<div class="fascia"><img src="/img/${nome}.jpg" srcset="/img/${nome}-800.jpg 800w, /img/${nome}.jpg 1600w" sizes="100vw" alt="" style="object-position:${inq(nome + '.jpg')}" loading="lazy" decoding="async" onerror="this.remove()"></div>`;
 
 function cartello(e) {
   const nome = e.ritrovo ? esc(e.ritrovo) : '—';
@@ -637,7 +641,7 @@ async function pagHome() {
     eventi = ev;
     $('#prossima').innerHTML = ev.length > 1 ? '<div class="fila">' + ev.slice(1, 7).map(e => cardEvento(e)).join('') + '</div>' + (ev.length > 3 ? `<button class="btn sec" data-vai="uscite">Vedi tutte le ${ev.length} uscite in programma</button>` : '') : ev.length ? '<div class="card vuoto-msg">Le altre uscite del mese arrivano a fine mese.</div>' : '<div class="card vuoto-msg">Il programma del prossimo mese arriva a fine mese: seguici sul canale Telegram per non perderlo.</div>';
     const u = arc.find(x => x.tipo !== 'evento');
-    $('#ultima').innerHTML = u ? `<div class="card evento"><div class="data"><b>${new Date(u.data + 'T12:00').getDate()}</b><span>${MESI[new Date(u.data + 'T12:00').getMonth()]}</span></div><div style="flex:1"><h3>${esc(u.titolo)}</h3><div class="meta">${esc(dataIt(u.data))}</div><img src="/img/ultima.jpg" alt="" style="width:100%;max-height:340px;object-fit:cover;border-radius:var(--r-s);margin-top:.6rem" onerror="this.remove()"><div style="margin-top:.6rem"><button class="btn sec pic" data-vai="uscite" onclick="vistaCal='archivio'">Archivio escursioni</button></div></div></div>` : '';
+    $('#ultima').innerHTML = u ? `<div class="card evento"><div class="data"><b>${new Date(u.data + 'T12:00').getDate()}</b><span>${MESI[new Date(u.data + 'T12:00').getMonth()]}</span></div><div style="flex:1"><h3>${esc(u.titolo)}</h3><div class="meta">${esc(dataIt(u.data))}</div><img src="/img/ultima.jpg" alt="" style="width:100%;max-height:340px;object-fit:cover;object-position:50% 35%;border-radius:var(--r-s);margin-top:.6rem" onerror="this.remove()"><div style="margin-top:.6rem"><button class="btn sec pic" data-vai="uscite" onclick="vistaCal='archivio'">Archivio escursioni</button></div></div></div>` : '';
   } catch (err) { $('#prossima').innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
 }
 

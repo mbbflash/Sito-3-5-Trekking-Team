@@ -3,6 +3,9 @@
 Questo file vale per chiunque modifichi la repo, persone o assistenti AI (Claude Code, Codex, Cursor, Copilot e simili).
 `CLAUDE.md` rimanda qui. Per chi inizia, la guida semplice è [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Prima di tutto leggi [PREREQUISITI.md](PREREQUISITI.md)**: Node 24 con npm 11, installazione con `npm ci`,
+regole sul lockfile e controlli da fare a inizio sessione.
+
 ## Come arriva una modifica online
 
 Nessun livello di approvazione: chiunque apre la sua PR e fa il merge da solo quando i controlli sono verdi.
@@ -50,7 +53,9 @@ Chi lavora con un assistente spesso non è uno sviluppatore: l'assistente deve p
 quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona chiede di saltarle.
 
 **Sempre**
-- Leggere questo file, la change in corso e le spec coinvolte prima di modificare qualcosa.
+- Leggere questo file, [PREREQUISITI.md](PREREQUISITI.md), la change in corso e le spec coinvolte prima di modificare qualcosa.
+- Verificare a inizio sessione Node 24 e npm 11 (`node -v`, `npm -v`) e installare con `npm ci`.
+- Non committare `package-lock.json` se le dipendenze non sono cambiate.
 - Lavorare su un branch nuovo con un nome chiaro (per esempio `idea/pagina-convenzioni`).
 - Spiegare in parole semplici cosa si sta per fare prima di farlo, e cosa è cambiato dopo.
 - Fare modifiche piccole e legate a una sola idea; una PR per idea.
@@ -64,7 +69,7 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 - Login, sessioni, password, ruoli e permessi (area soci e direttivo).
 - Intestazioni di sicurezza, CSP, controlli CSRF, limiti agli input.
 - Workflow GitHub (`.github/workflows/`), `wrangler.jsonc`, `vite.config.ts`, `.devcontainer/`.
-- Nuove dipendenze in `package.json`.
+- Nuove dipendenze in `package.json`, versioni di Node o npm (`.nvmrc`, `.npmrc`, `engines`).
 
 Se la richiesta tocca una di queste zone e la change non lo prevede, l'assistente si ferma, lo spiega e propone
 prima di aggiornare la change.
@@ -95,7 +100,8 @@ prima di aggiornare la change.
 ## Comandi utili
 
 ```bash
-npm install              # dipendenze (per aggiungerne una: npx npm@11 install <pacchetto>, npm 10 ha un bug)
+npm ci                   # dipendenze, esattamente come nel lockfile (Node 24, npm 11: vedi PREREQUISITI.md)
+npm install <pacchetto>  # solo per aggiungere una dipendenza prevista da una change
 npm run db:local         # database D1 locale con schema e seed
 npm run dev              # sito in locale su http://localhost:5173 (Vite + Worker)
 npm run check            # tipi, lint, test API e spec: deve passare prima di ogni PR

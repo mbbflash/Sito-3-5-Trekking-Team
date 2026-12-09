@@ -2,7 +2,7 @@
 // Nessun segreto qui: .dev.vars contiene solo un codice di prova per il database locale.
 {
   "name": "Sito Tre Quinti Trekking",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
   "postCreateCommand": "npm ci && npm run db:local && ([ -f .dev.vars ] || echo 'SETUP_CODE=\"prova-locale\"' > .dev.vars)",
   "forwardPorts": [5173],
   "portsAttributes": {

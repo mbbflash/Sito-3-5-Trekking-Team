@@ -1,6 +1,6 @@
 // Service worker di Tre Quinti Trekking (change OpenSpec "pwa-installabile").
 // Cambiare VERSIONE a ogni deploy che modifica src/pagina.html o questo file.
-const VERSIONE = '2026-12-09.7';
+const VERSIONE = '2026-12-09.11';
 const SHELL = 'tq-shell-' + VERSIONE;
 const DATI = 'tq-dati-' + VERSIONE;
 const STATICI = 'tq-statici';

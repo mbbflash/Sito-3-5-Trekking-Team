@@ -7,6 +7,7 @@ import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password'
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiBlocchi } from './pubbliche';
+import { accodaNuovoSocio, configSoci, sincronizzaSoci } from '../soci-foglio';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -60,6 +61,7 @@ export function rotteDirettivo(app: App): void {
         ).bind(r.google_sub, r.google_email ?? r.email, r.email),
         c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
       ]);
+      await accodaNuovoSocio(c.env, r.email);
       return json({ ok: true, email: r.email, nome: r.nome, google: true } satisfies CredenzialiGoogle);
     }
     const { password, hash, salt } = await credenzialiNuove();
@@ -69,13 +71,58 @@ export function rotteDirettivo(app: App): void {
       ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, anno, r.tessera || 'partecipante'),
       c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
     ]);
+    // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci)
+    await accodaNuovoSocio(c.env, r.email);
     return json({ ok: true, email: r.email, nome: r.nome, password } satisfies Credenziali);
+  });
+
+  // ----- foglio soci (change sincronizzazione-soci) -----
+  app.get('/api/admin/foglio-soci', async (c) => {
+    const ultima = await c.env.DB.prepare('SELECT * FROM sincronizzazioni ORDER BY id DESC LIMIT 1').first<
+      Record<string, unknown> & { scartate: string }
+    >();
+    const { results: modifiche } = await c.env.DB.prepare(
+      `SELECT m.id, m.campo, m.valore, m.precedente, m.stato, m.errore, m.creato, u.nome, u.cognome, u.email
+       FROM modifiche_foglio m JOIN utenti u ON u.id = m.utente_id
+       WHERE m.stato = 'in_attesa' OR (m.stato = 'approvata' AND m.errore IS NOT NULL) ORDER BY m.id`,
+    ).all();
+    return json({
+      configurato: !!configSoci(c.env),
+      ultima: ultima ? { ...ultima, scartate: JSON.parse(ultima.scartate) as unknown } : null,
+      modifiche,
+    });
+  });
+
+  app.post('/api/admin/foglio-soci/sincronizza', async (c) => {
+    const r = await sincronizzaSoci(c.env);
+    if (!r) return errore('Foglio soci non configurato: mancano i secret.');
+    return json(r);
+  });
+
+  app.post(`/api/admin/modifiche-foglio/${ID}/:azione{approva|rifiuta}`, async (c) => {
+    const m = await c.env.DB.prepare("SELECT * FROM modifiche_foglio WHERE id = ? AND stato = 'in_attesa'")
+      .bind(idDa(c))
+      .first<{ id: number; utente_id: number; campo: string; valore: string | null }>();
+    if (!m) return errore('Modifica non trovata o già decisa.', 404);
+    const approva = c.req.param('azione') === 'approva';
+    const istr = [
+      c.env.DB.prepare("UPDATE modifiche_foglio SET stato = ?, deciso = datetime('now') WHERE id = ?").bind(
+        approva ? 'approvata' : 'rifiutata',
+        m.id,
+      ),
+    ];
+    // approvata: il sito usa subito il valore nuovo; nel foglio lo scrive la prossima sincronizzazione
+    if (approva && m.campo === 'telefono')
+      istr.push(c.env.DB.prepare('UPDATE utenti SET telefono = ? WHERE id = ?').bind(m.valore, m.utente_id));
+    await c.env.DB.batch(istr);
+    return json({ ok: true });
   });
 
   // ----- soci -----
   app.get('/api/admin/soci', async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.quota_anno, u.tessera, u.attivo, u.cambio_password,
+              EXISTS (SELECT 1 FROM volontari v WHERE v.utente_id = u.id) AS volontario,
               u.ha_password, a.email AS google_email, a.id IS NOT NULL AS google
        FROM utenti u LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
        ORDER BY u.cognome, u.nome`,
@@ -95,6 +142,7 @@ export function rotteDirettivo(app: App): void {
     )
       .bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, new Date().getFullYear())
       .run();
+    await accodaNuovoSocio(c.env, b.email);
     return json({ ok: true, email: b.email, nome: b.nome, password } satisfies Credenziali);
   });
 

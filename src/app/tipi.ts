@@ -117,6 +117,8 @@ export interface Socio {
   ha_password?: number;
   google?: number;
   google_email?: string | null;
+  /** Presente nella scheda dei volontari del foglio soci (change sincronizzazione-soci). */
+  volontario?: number;
 }
 
 export interface Proposta {

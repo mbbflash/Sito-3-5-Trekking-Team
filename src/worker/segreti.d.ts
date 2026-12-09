@@ -24,6 +24,12 @@ declare namespace Cloudflare {
     GOOGLE_CLIENT_SECRET?: string;
     /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
     SESSION_SECRET?: string;
+    /** ID del foglio Google dei soci (change sincronizzazione-soci). */
+    FOGLIO_SOCI_ID?: string;
+    /** Nome della scheda dei soci nel foglio. */
+    FOGLIO_SOCI_SCHEDA?: string;
+    /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
+    FOGLIO_VOLONTARI_SCHEDA?: string;
   }
 }
 
@@ -51,4 +57,10 @@ interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
   SESSION_SECRET?: string;
+  /** ID del foglio Google dei soci (change sincronizzazione-soci). */
+  FOGLIO_SOCI_ID?: string;
+  /** Nome della scheda dei soci nel foglio. */
+  FOGLIO_SOCI_SCHEDA?: string;
+  /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
+  FOGLIO_VOLONTARI_SCHEDA?: string;
 }

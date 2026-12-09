@@ -2,6 +2,7 @@ import PAGINA_GREZZA from '../pagina.html?raw';
 import { VERSIONE_SITO } from '../shared/versione';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
+import { sincronizzaSoci } from './soci-foglio';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
@@ -85,10 +86,15 @@ function paginaHtml(): Response {
   });
 }
 
+/** Deve coincidere con il secondo cron di triggers.crons in wrangler.jsonc. */
+const CRON_SOCI = '0 * * * *';
+
 export default {
   fetch: app.fetch,
   // pulizia giornaliera dei dati scaduti (triggers.crons in wrangler.jsonc, change privacy-e-statuto)
-  scheduled(_controllo, env, ctx) {
-    ctx.waitUntil(pulisciDatiScaduti(env).then((n) => console.log('Pulizia dati scaduti', JSON.stringify(n))));
+  // sincronizzazione oraria con il foglio soci (change sincronizzazione-soci): non fa nulla senza i secret
+  scheduled(controllo, env, ctx) {
+    if (controllo.cron === CRON_SOCI) ctx.waitUntil(sincronizzaSoci(env));
+    else ctx.waitUntil(pulisciDatiScaduti(env).then((n) => console.log('Pulizia dati scaduti', JSON.stringify(n))));
   },
 } satisfies ExportedHandler<Env>;

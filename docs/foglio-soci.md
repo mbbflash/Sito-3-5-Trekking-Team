@@ -1,0 +1,49 @@
+# Foglio soci collegato al sito
+
+Change `sincronizzazione-soci`. Il foglio Google dei soci resta lo strumento del direttivo e **comanda** sui dati del
+socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'iscrizione
+([foglio-iscrizioni.md](foglio-iscrizioni.md)). Nessun dato passa da chat, log o git.
+
+## Chi comanda su cosa
+
+| Dato | Comanda | Cosa succede |
+|---|---|---|
+| nome, cognome, email, tessera, quota | foglio | si cambiano nel foglio, il sito li riprende entro un'ora |
+| telefono | foglio | il socio può chiederne il cambio dal Profilo; vale solo dopo l'approvazione del direttivo |
+| presenza nel foglio | foglio | chi viene tolto non può più entrare (resta lo storico); rimesso nel foglio torna attivo |
+| password, ruolo, iscrizioni | sito | mai nel foglio |
+
+- Nuovo socio approvato sul sito (richiesta di adesione o aggiunta dal pannello): finisce in fondo al foglio alla
+  sincronizzazione successiva. L'approvazione dell'adesione vale anche per la riga nel foglio.
+- Il direttivo non viene mai disattivato dalla sincronizzazione.
+- Se il foglio risulta vuoto o mancano le colonne obbligatorie, la sincronizzazione si ferma senza toccare nulla.
+- Soci creati dal foglio: l'account non ha password. Per il primo accesso il direttivo preme **Nuova password** nella
+  scheda Soci e consegna la password temporanea, che il socio cambia al primo accesso.
+
+## Volontari
+
+Se nel Worker c'è anche il secret `FOGLIO_VOLONTARI_SCHEDA` (per esempio `Libro Volontari`, nello stesso file), a ogni
+sincronizzazione il sito legge anche quella scheda: i soci la cui email è lì compaiono come **volontario** nella scheda
+Soci del pannello; chi viene tolto dalla scheda perde il segno. Il sito non scrive mai nella scheda dei volontari e non
+crea account da lì: un'email che non è tra i soci viene segnalata nel riepilogo.
+
+## Colonne riconosciute
+
+Dal titolo, senza badare a maiuscole e accenti: **Nome**, **Cognome**, **Email** (anche E-mail, Mail, Indirizzo email)
+obbligatorie; **Telefono** (o Cellulare, Numero di telefono), **Tessera** (o Tipo tessera: "Sostenitore" se contiene
+quella parola, altrimenti partecipante), **Quota** (o Anno, Ultimo anno pagato: si legge l'anno a quattro cifre)
+facoltative. Le altre colonne non vengono mai lette nel database.
+
+## Collegare il foglio (dalla dashboard)
+
+1. Nel foglio soci: **Condividi** → email dell'account di servizio (`client_email` del file JSON) → **Editor** → togli
+   "Invia notifica".
+2. Cloudflare > Workers & Pages > `tre-quinti-trekking` > Settings > Variables and Secrets > *Add*, tipo **Secret**:
+   - `FOGLIO_SOCI_ID`: nell'indirizzo del foglio, la parte tra `/d/` e `/edit`;
+   - `FOGLIO_SOCI_SCHEDA`: il nome della scheda dei soci, scritto esattamente come in basso nel foglio;
+   - `FOGLIO_VOLONTARI_SCHEDA` (facoltativo): il nome della scheda dei volontari.
+   `GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` sono gli stessi del modulo d'iscrizione.
+3. Area soci > Direttivo > **Foglio soci** > *Sincronizza ora*, e controlla il riepilogo (righe lette, nuovi,
+   aggiornati, disattivati, righe non lette con il numero di riga).
+
+Per scollegare: cancella `FOGLIO_SOCI_ID`. Il Profilo torna a salvare il telefono subito.

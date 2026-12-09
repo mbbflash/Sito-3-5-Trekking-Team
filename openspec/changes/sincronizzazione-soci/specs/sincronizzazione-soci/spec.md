@@ -1,0 +1,67 @@
+## ADDED Requirements
+
+### Requirement: Sincronizzazione dal foglio soci
+Quando i secret `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA`, `GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` sono impostati, il Worker
+SHALL leggere ogni ora, e quando il direttivo lo chiede, la scheda dei soci con l'account di servizio e SHALL
+allineare il database: per ogni riga valida crea l'utente con quell'email se manca, altrimenti aggiorna nome, cognome,
+telefono, tessera e quota. Le colonne non previste MUST NOT essere salvate.
+
+#### Scenario: Socio nuovo nel foglio
+- **WHEN** nel foglio c'è una riga con un'email che il sito non conosce
+- **THEN** dopo la sincronizzazione esiste un utente attivo con ruolo `socio` e senza password utilizzabile
+
+#### Scenario: Dati cambiati nel foglio
+- **WHEN** il direttivo cambia la quota di un socio nel foglio
+- **THEN** dopo la sincronizzazione il sito mostra la quota nuova
+
+#### Scenario: Riga non valida
+- **WHEN** una riga ha un'email non valida
+- **THEN** la riga viene saltata e il riepilogo indica il suo numero e il motivo, senza riportarne i dati
+
+### Requirement: Soci tolti dal foglio
+Un utente con ruolo `socio` la cui email non compare più nel foglio SHALL essere disattivato, non cancellato. Un utente
+del direttivo MUST NOT essere disattivato dalla sincronizzazione.
+
+#### Scenario: Riga cancellata
+- **WHEN** la riga di un socio sparisce dal foglio
+- **THEN** il socio non può più entrare, ma le sue iscrizioni passate restano
+
+### Requirement: Scrittura dal sito al foglio solo dopo approvazione
+Ogni modifica fatta sul sito ai dati che comanda il foglio SHALL diventare una proposta che il direttivo approva o
+rifiuta, e MUST essere scritta nel foglio solo dopo l'approvazione. L'approvazione di una richiesta di adesione vale come
+approvazione della riga nuova. Il sito MUST NOT cancellare righe del foglio. Se la scrittura di una modifica approvata
+fallisce, SHALL essere ritentata prima della lettura successiva.
+
+#### Scenario: Telefono cambiato dal Profilo
+- **WHEN** un socio cambia il telefono dal Profilo
+- **THEN** il foglio non cambia finché il direttivo non approva la modifica, e il socio vede che è in attesa
+
+#### Scenario: Modifica rifiutata
+- **WHEN** il direttivo rifiuta la modifica
+- **THEN** il foglio resta com'era e la sincronizzazione successiva riporta sul sito il valore del foglio
+
+#### Scenario: Approvazione sul sito
+- **WHEN** il direttivo approva una richiesta di adesione
+- **THEN** il foglio soci ha una riga nuova con nome, cognome, email, telefono e tessera
+
+### Requirement: Riepilogo della sincronizzazione
+Il pannello del direttivo SHALL mostrare l'ora dell'ultima sincronizzazione e quanti soci sono stati creati,
+aggiornati, disattivati e scartati.
+
+#### Scenario: Controllo dopo una modifica
+- **WHEN** il direttivo preme "Sincronizza ora"
+- **THEN** vede subito il riepilogo aggiornato
+
+
+### Requirement: Volontari dalla scheda dedicata
+Quando il secret `FOGLIO_VOLONTARI_SCHEDA` è impostato, ogni sincronizzazione SHALL leggere quella scheda dello stesso
+foglio e SHALL segnare come volontari i soci con la stessa email, togliendo il segno a chi non c'è più. Il sito MUST NOT
+scrivere nella scheda dei volontari né creare account da essa.
+
+#### Scenario: Volontario aggiunto nel foglio
+- **WHEN** il direttivo aggiunge l'email di un socio nella scheda dei volontari
+- **THEN** dopo la sincronizzazione il pannello Soci mostra quel socio come volontario
+
+#### Scenario: Volontario che non è socio
+- **WHEN** nella scheda dei volontari c'è un'email che non corrisponde a nessun socio
+- **THEN** la riga viene segnalata nel riepilogo e nessun account viene creato

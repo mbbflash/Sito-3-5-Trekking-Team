@@ -108,3 +108,30 @@ export type Consumi =
   | { configurato: false }
   | { configurato: true; errore: string }
   | { configurato: true; aggiornato: string; voci: VoceConsumo[] };
+
+/** Scheda "Foglio soci" del direttivo (change sincronizzazione-soci), da GET /api/admin/foglio-soci. */
+export interface StatoFoglioSoci {
+  configurato: boolean;
+  ultima: {
+    quando: string;
+    letti: number;
+    creati: number;
+    aggiornati: number;
+    disattivati: number;
+    scritti: number;
+    volontari: number;
+    scartate: { riga: number; motivo: string }[];
+    errore: string | null;
+  } | null;
+  modifiche: {
+    id: number;
+    campo: 'nuovo' | 'telefono';
+    valore: string | null;
+    precedente: string | null;
+    stato: 'in_attesa' | 'approvata';
+    errore: string | null;
+    nome: string;
+    cognome: string;
+    email: string;
+  }[];
+}

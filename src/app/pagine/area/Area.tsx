@@ -33,6 +33,7 @@ const DIRETTIVO: [string, string][] = [
   ['/area/direttivo/soci', 'Soci'],
   ['/area/direttivo/uscite', 'Uscite e pagine'],
   ['/area/direttivo/contenuti', 'Bacheca e documenti'],
+  ['/area/direttivo/foglio-soci', 'Foglio soci'],
   ['/area/direttivo/consumi', 'Consumi'],
 ];
 

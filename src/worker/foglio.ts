@@ -1,0 +1,218 @@
+// Copia delle richieste di adesione nel foglio Google delle iscrizioni (change modulo-iscrizione-integrato).
+// Il sito scrive solo le colonne F–W (le risposte del modulo); le colonne A–E sono del direttivo.
+// Autenticazione con un account di servizio Google: JWT RS256 firmato con WebCrypto, nessuna dipendenza.
+
+export interface ConfigFoglio {
+  email: string;
+  chiave: string;
+  foglioId: string;
+  gid: string;
+}
+
+export interface RichiestaFoglio {
+  creato: string; // "AAAA-MM-GG HH:MM:SS" in UTC (datetime('now') di SQLite)
+  email: string;
+  tessera: string;
+  nome: string;
+  cognome: string;
+  luogo_nascita: string | null;
+  data_nascita: string | null; // AAAA-MM-GG
+  indirizzo: string | null;
+  cap: string | null;
+  comune: string | null;
+  provincia: string | null;
+  codice_fiscale: string | null;
+  telefono: string | null;
+  foto_riprese: number | null;
+  pubblicazione: number | null;
+}
+
+/** Inizio dell'intestazione attesa per le colonne F–W (confronto senza maiuscole). */
+export const INTESTAZIONE_ATTESA = [
+  'informazioni cronologiche',
+  'indirizzo email',
+  'quale tipo di tessera',
+  'nome',
+  'cognome',
+  'città di nascita',
+  'data di nascita',
+  'indirizzo di residenza',
+  'cap',
+  'comune di residenza',
+  'provincia di residenza',
+  'codice fiscale',
+  'numero di telefono',
+  'dichiara',
+  'la fotografia',
+  'il trattamento e la pubblicazione',
+  'fondamentale',
+  'sei maggiorenne',
+];
+
+export const TESTI = {
+  tessera: {
+    partecipante: 'Tessera Partecipante (per escursioni)',
+    sostenitore: 'Tessera Sostenitore (per sostenerci)',
+  } as Record<string, string>,
+  condizioni: 'Ho letto e accetto le condizioni.',
+  autorizzo: 'Autorizzo',
+  nonAutorizzo: 'Non autorizzo',
+  bonifico: 'Confermo',
+  maggiorenne: 'Dichiaro di essere maggiorenne o di aver seguito la procedura prevista per i minorenni',
+};
+
+export function configDaEnv(env: Env): ConfigFoglio | null {
+  const { GOOGLE_SA_EMAIL, GOOGLE_SA_KEY, FOGLIO_ISCRIZIONI_ID, FOGLIO_ISCRIZIONI_GID } = env;
+  if (!GOOGLE_SA_EMAIL || !GOOGLE_SA_KEY || !FOGLIO_ISCRIZIONI_ID || !FOGLIO_ISCRIZIONI_GID) return null;
+  return { email: GOOGLE_SA_EMAIL, chiave: GOOGLE_SA_KEY, foglioId: FOGLIO_ISCRIZIONI_ID, gid: FOGLIO_ISCRIZIONI_GID };
+}
+
+/** Ora italiana nel formato del modulo Google: "gg/mm/aaaa h.mm.ss". */
+export function dataOraFoglio(utc: string): string {
+  const d = new Date(utc.replace(' ', 'T') + 'Z');
+  const p = new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(d);
+  const v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
+  return `${v('day')}/${v('month')}/${v('year')} ${Number(v('hour'))}.${v('minute')}.${v('second')}`;
+}
+
+const dataFoglio = (iso: string | null) =>
+  iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '';
+
+/** Testo scritto così com'è: l'apostrofo iniziale impedisce a Fogli di leggerlo come formula o numero. */
+const comeTesto = (s: string | null) => "'" + (s ?? '');
+
+/** Riga da scrivere nelle colonne F–W, con gli stessi testi del modulo Google. */
+export function rigaFoglio(r: RichiestaFoglio): string[] {
+  return [
+    dataOraFoglio(r.creato),
+    comeTesto(r.email),
+    TESTI.tessera[r.tessera] ?? 'Tessera Partecipante (per escursioni)',
+    comeTesto(r.nome),
+    comeTesto(r.cognome),
+    comeTesto(r.luogo_nascita),
+    dataFoglio(r.data_nascita),
+    comeTesto(r.indirizzo),
+    comeTesto(r.cap),
+    comeTesto(r.comune),
+    comeTesto(r.provincia),
+    comeTesto(r.codice_fiscale),
+    comeTesto(r.telefono),
+    TESTI.condizioni,
+    r.foto_riprese ? TESTI.autorizzo : TESTI.nonAutorizzo,
+    r.pubblicazione ? TESTI.autorizzo : TESTI.nonAutorizzo,
+    TESTI.bonifico,
+    TESTI.maggiorenne,
+  ];
+}
+
+const b64url = (b: ArrayBuffer | Uint8Array | string) => {
+  const bytes = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b);
+  let s = '';
+  for (const x of bytes) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
+async function tokenGoogle(cfg: ConfigFoglio, f: typeof fetch): Promise<string> {
+  const pem = cfg.chiave
+    .replace(/\\n/g, '\n')
+    .replace(/-----[^-]+-----/g, '')
+    .replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const chiave = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, [
+    'sign',
+  ]);
+  const ora = Math.floor(Date.now() / 1000);
+  const corpo =
+    b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) +
+    '.' +
+    b64url(
+      JSON.stringify({
+        iss: cfg.email,
+        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        aud: 'https://oauth2.googleapis.com/token',
+        iat: ora,
+        exp: ora + 3600,
+      }),
+    );
+  const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', chiave, new TextEncoder().encode(corpo));
+  const r = await f('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: corpo + '.' + b64url(firma),
+    }),
+  });
+  if (!r.ok) throw new Error('accesso a Google non riuscito');
+  return (await r.json<{ access_token: string }>()).access_token;
+}
+
+/** Scrive la riga nel foglio. Lancia un errore con un messaggio comprensibile se qualcosa non va. */
+export async function scriviNelFoglio(cfg: ConfigFoglio, r: RichiestaFoglio, f: typeof fetch = fetch): Promise<void> {
+  const token = await tokenGoogle(cfg, f);
+  const h = { authorization: 'Bearer ' + token };
+  const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(cfg.foglioId)}`;
+
+  const meta = await f(`${base}?fields=sheets.properties(sheetId,title)`, { headers: h });
+  if (!meta.ok) throw new Error('foglio non raggiungibile');
+  const schede = (await meta.json<{ sheets: { properties: { sheetId: number; title: string } }[] }>()).sheets;
+  const scheda = schede.find((s) => String(s.properties.sheetId) === cfg.gid);
+  if (!scheda) throw new Error('scheda del foglio non trovata');
+  const nome = "'" + scheda.properties.title.replace(/'/g, "''") + "'";
+
+  const int = await f(`${base}/values/${encodeURIComponent(nome + '!F1:W1')}`, { headers: h });
+  if (!int.ok) throw new Error('foglio non raggiungibile');
+  const trovata = ((await int.json<{ values?: string[][] }>()).values?.[0] ?? []).map((x) => x.trim().toLowerCase());
+  const uguale =
+    trovata.length === INTESTAZIONE_ATTESA.length && INTESTAZIONE_ATTESA.every((a, i) => trovata[i]?.startsWith(a));
+  if (!uguale) throw new Error('intestazione del foglio cambiata');
+
+  const app = await f(
+    `${base}/values/${encodeURIComponent(nome + '!F:W')}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    {
+      method: 'POST',
+      headers: { ...h, 'content-type': 'application/json' },
+      body: JSON.stringify({ majorDimension: 'ROWS', values: [rigaFoglio(r)] }),
+    },
+  );
+  if (!app.ok) throw new Error('scrittura nel foglio non riuscita');
+}
+
+/**
+ * Copia la richiesta `id` nel foglio e ne aggiorna lo stato.
+ * Non scrive mai due volte la stessa richiesta (foglio_stato = 'ok').
+ */
+export async function copiaRichiesta(
+  env: Env,
+  id: number,
+  f: typeof fetch = fetch,
+): Promise<{ ok: boolean; errore?: string }> {
+  const r = await env.DB.prepare('SELECT * FROM richieste WHERE id = ?')
+    .bind(id)
+    .first<RichiestaFoglio & { foglio_stato: string }>();
+  if (!r) return { ok: false, errore: 'richiesta non trovata' };
+  if (r.foglio_stato === 'ok') return { ok: true };
+  const cfg = configDaEnv(env);
+  let errore: string | undefined;
+  if (!cfg) errore = 'foglio non configurato';
+  else {
+    try {
+      await scriviNelFoglio(cfg, r, f);
+    } catch (e) {
+      errore = e instanceof Error ? e.message : 'errore sconosciuto';
+    }
+  }
+  await env.DB.prepare('UPDATE richieste SET foglio_stato = ?, foglio_errore = ? WHERE id = ?')
+    .bind(errore ? 'errore' : 'ok', errore ?? null, id)
+    .run();
+  return errore ? { ok: false, errore } : { ok: true };
+}

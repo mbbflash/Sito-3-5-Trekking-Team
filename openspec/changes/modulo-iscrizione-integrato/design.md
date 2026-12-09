@@ -14,7 +14,7 @@ Il sito oggi salva le richieste nella tabella `richieste` (D1) e il direttivo le
 
 ### Domande e campi
 Si riproducono le 17 domande nell'ordine del modulo Google. Nuove colonne in `richieste`:
-`maggiorenne INTEGER`, `luogo_nascita TEXT`, `data_nascita TEXT` (AAAA-MM-GG), `indirizzo TEXT`, `cap TEXT`, `comune TEXT`, `provincia TEXT`, `codice_fiscale TEXT`, `accetta_condizioni INTEGER`, `foto_riprese INTEGER` (0/1), `pubblicazione INTEGER` (0/1), `bonifico_confermato INTEGER`, `ricevuta TEXT` (chiave R2, facoltativa), `foglio_stato TEXT` (`ok` | `errore` | `in_attesa`), `foglio_errore TEXT`.
+`maggiorenne INTEGER`, `luogo_nascita TEXT`, `data_nascita TEXT` (AAAA-MM-GG), `indirizzo TEXT`, `cap TEXT`, `comune TEXT`, `provincia TEXT`, `codice_fiscale TEXT`, `accetta_condizioni INTEGER`, `foto_riprese INTEGER` (0/1), `pubblicazione INTEGER` (0/1), `bonifico_confermato INTEGER`, `ricevuta TEXT` (chiave R2, facoltativa), `foglio_stato TEXT` (`ok` | `errore` | `in_attesa`), `foglio_errore TEXT`, `deciso TEXT` (data di approvazione o rifiuto, per la conservazione).
 
 ALTER per la produzione:
 ```sql
@@ -33,7 +33,9 @@ ALTER TABLE richieste ADD COLUMN bonifico_confermato INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE richieste ADD COLUMN ricevuta TEXT;
 ALTER TABLE richieste ADD COLUMN foglio_stato TEXT NOT NULL DEFAULT 'in_attesa';
 ALTER TABLE richieste ADD COLUMN foglio_errore TEXT;
+ALTER TABLE richieste ADD COLUMN deciso TEXT;
 ```
+Gli stessi ALTER vanno eseguiti sul database di anteprima `tre-quinti-db-anteprima`. Il Worker storico imposta `deciso` quando approva o rifiuta.
 Il campo `note` resta ma non è più nel modulo (le richieste vecchie lo conservano).
 
 ### Scrittura nel foglio

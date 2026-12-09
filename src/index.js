@@ -197,19 +197,7 @@ export default {
         return json(results, 200, OFFLINE);
       }
 
-      if (p === '/api/richiesta' && m === 'POST') {
-        const b = await corpo(req);
-        const nome = testo(b.nome, 80), cognome = testo(b.cognome, 80), email = testo(b.email, 200).toLowerCase();
-        if (!nome || !cognome || !emailValida(email)) return errore('Compila nome, cognome e una email valida.');
-        if (!b.privacy) return errore("Serve il consenso all'informativa privacy.");
-        if (testo(b.sito)) return json({ ok: true }); // campo trappola anti-spam
-        const gia = await env.DB.prepare("SELECT id FROM richieste WHERE email = ? AND stato = 'nuova'").bind(email).first();
-        if (gia) return json({ ok: true });
-        const tessera = b.tessera === 'sostenitore' ? 'sostenitore' : 'partecipante';
-        await env.DB.prepare('INSERT INTO richieste (nome, cognome, email, telefono, tessera, note, privacy) VALUES (?,?,?,?,?,?,1)')
-          .bind(nome, cognome, email, testo(b.telefono, 30), tessera, testo(b.note, 1000)).run();
-        return json({ ok: true });
-      }
+      // POST /api/richiesta è servita da src/worker/iscrizione.ts (Hono).
 
       let mm = p.match(/^\/api\/eventi\/(\d+)\/ospite$/);
       if (mm && m === 'POST') {
@@ -378,7 +366,7 @@ export default {
         const r = await env.DB.prepare('SELECT * FROM richieste WHERE id = ?').bind(mm[1]).first();
         if (!r) return errore('Richiesta non trovata.', 404);
         if (mm[2] === 'rifiuta') {
-          await env.DB.prepare("UPDATE richieste SET stato = 'rifiutata' WHERE id = ?").bind(r.id).run();
+          await env.DB.prepare("UPDATE richieste SET stato = 'rifiutata', deciso = datetime('now') WHERE id = ?").bind(r.id).run();
           return json({ ok: true });
         }
         const esiste = await env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first();
@@ -387,7 +375,7 @@ export default {
         const { hash, salt } = await hashPassword(pw);
         await env.DB.prepare('INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera) VALUES (?,?,?,?,?,?,?,?)')
           .bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, new Date().getFullYear(), r.tessera || 'partecipante').run();
-        await env.DB.prepare("UPDATE richieste SET stato = 'approvata' WHERE id = ?").bind(r.id).run();
+        await env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id).run();
         return json({ ok: true, email: r.email, nome: r.nome, password: pw });
       }
 

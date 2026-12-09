@@ -327,6 +327,11 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
 .riepilogo{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;margin:.5rem 0}.riepilogo dt{color:var(--grigio)}.riepilogo dd{margin:0}
 .testo-legale { max-width: 760px; }
 .testo-legale h3 { margin: 1.6rem 0 .4rem; }
+/* Fasce fotografiche (change fasce-fotografiche) */
+.fascia{width:100vw;margin:2.5rem calc(50% - 50vw);height:clamp(220px,45vh,480px);background:var(--primario);overflow:hidden}
+.fascia img{display:block;width:100%;height:100%;object-fit:cover}
+html{overflow-x:clip}
+.hero p a{color:#fff;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -603,6 +608,8 @@ function cardEvento(e, conAzioni) {
 }
 
 async function pagUscite() {
+  hero('Le nostre uscite', 'Escursioni ogni mese, dal facile al difficile, per scoprire le nostre montagne in compagnia.', '');
+  $('#heroSez').classList.add('hero-corto');
   const app = $('#app');
   app.innerHTML = '<p class="meta">Caricamento uscite…</p>';
   try { eventi = await api('/api/eventi'); } catch (err) { app.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; return; }
@@ -679,6 +686,9 @@ function hero(titolo, testo, foto, pulsanti = '') {
   if (foto) { const img = new Image(); img.onload = () => { const s = $('#heroSez'); if (s) { s.classList.add('foto'); s.style.backgroundImage = `url(${foto})`; } }; img.src = foto; }
 }
 
+// Fascia fotografica (change fasce-fotografiche). Nell'anteprima non ci sono le foto: resta la fascia di riserva.
+const fascia = () => '<div class="fascia"></div>';
+
 function cartello(e) {
   const nome = e.ritrovo ? esc(e.ritrovo) : '—';
   const righe = [['Quando', esc(dataIt(e.data)) + (e.ora ? ', ore ' + esc(e.ora) : '')], ['Ritrovo', nome]];
@@ -705,7 +715,9 @@ async function pagHome() {
       <div class="punto">${ico('idea')}<div><h3>Proponi un percorso</h3><p>I soci possono proporre un'escursione dall'<a href="#area">area soci</a>. Il direttivo la valuta e la mette in calendario.</p></div></div>
     </div>
     <div class="numeri" id="numeri"></div>
+    ${fascia('fascia-valle')}
     <div class="sezione"><h2>Le uscite successive</h2><div id="prossima"><p class="meta">Caricamento…</p></div></div>
+    ${fascia('fascia-crinale')}
     <div class="sezione"><h2>Ultima escursione</h2><div id="ultima"></div></div>`;
   try {
     api('/api/numeri').then(n => {
@@ -911,8 +923,9 @@ const CONVENZIONI = [
   { nome: 'Mediavalle Carni', tipo: 'Alimentari e macelleria · Borgo a Mozzano', offerta: '10% su panini e focaccine farcite: il pranzo da portare in escursione.', come: 'Mostra la tessera alla cassa.', indirizzo: 'Via Provinciale, 55023 Borgo a Mozzano (LU), accanto al Penny Market', tel: '0583 836213', link: [['Instagram', 'https://www.instagram.com/ilcarnivoro.it'], ['Facebook', 'https://www.facebook.com/ilcarnivoro.it']] },
 ];
 function pagConvenzioni() {
-  $('#app').innerHTML = `<h2>Convenzioni</h2><p class="meta">Riservate ai soci con tessera valida. Sei un'attività e vuoi diventare partner? <a href="#contatti">Scrivici</a>.</p>
-    <div class="griglia">${CONVENZIONI.map(c => `<div class="card"><h3>${c.nome}</h3><div class="meta">${c.tipo}</div>
+  hero('Convenzioni', 'Riservate ai soci con tessera valida. Sei un\'attività e vuoi diventare partner? <a href="#contatti">Scrivici</a>.', '');
+  $('#heroSez').classList.add('hero-corto');
+  $('#app').innerHTML = `<div class="griglia">${CONVENZIONI.map(c => `<div class="card"><h3>${c.nome}</h3><div class="meta">${c.tipo}</div>
       <p style="margin:.7rem 0"><span class="tag terra">offerta</span> ${c.offerta}</p><p class="meta" style="margin:.3rem 0">Come: ${c.come}</p>
       ${c.indirizzo ? `<p class="meta" style="margin:.3rem 0">${ico('luogo')} ${c.indirizzo}</p>` : ''}${c.tel ? `<p class="meta" style="margin:.3rem 0">${ico('telefono')} <a href="tel:${c.tel.replace(/ /g, '')}">${c.tel}</a></p>` : ''}
       <div>${c.link.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener" style="margin-right:.7rem">${n}</a>`).join('')}</div></div>`).join('')}</div>`;
@@ -928,7 +941,9 @@ const FAQ = [
   ['Posso installare il sito come app?', 'Sì, e funziona anche senza rete per calendario e pagine delle uscite già aperte. Su Android o computer usa il pulsante <b>Installa l\'app</b> nel menu, oppure il menu del browser. Su iPhone apri il sito con Safari, tocca il pulsante Condividi e scegli <b>Aggiungi alla schermata Home</b>. L\'area soci richiede sempre la connessione.'],
 ];
 function pagFaq() {
-  $('#app').innerHTML = `<h2>Domande frequenti</h2><div class="faq">${FAQ.map(([d, r], i) => `<details ${i === 0 ? 'open' : ''}><summary>${d}</summary><p style="margin:.6rem 0 0">${r}</p></details>`).join('')}</div>
+  hero('Domande frequenti', 'Come funzionano uscite, tessera e iscrizioni: le risposte alle domande che ci fanno più spesso.', '');
+  $('#heroSez').classList.add('hero-corto');
+  $('#app').innerHTML = `<div class="faq">${FAQ.map(([d, r], i) => `<details ${i === 0 ? 'open' : ''}><summary>${d}</summary><p style="margin:.6rem 0 0">${r}</p></details>`).join('')}</div>
     <p class="meta">Non trovi la risposta? <a href="#contatti">Contattaci</a>.</p>`;
 }
 
@@ -949,7 +964,9 @@ function pagStatuto() {
 }
 
 function pagContatti() {
-  $('#app').innerHTML = `<h2>Contatti e social</h2><div class="griglia">
+  hero('Contatti e social', 'Scrivici o seguici sui canali: lì arrivano il programma del mese e le foto delle uscite.', '');
+  $('#heroSez').classList.add('hero-corto');
+  $('#app').innerHTML = `<div class="griglia">
     <div class="card"><h3>Scrivici</h3>
       <p>${ico('posta')} <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a><br>${ico('telefono')} <a href="tel:+393336717844">+39 333 671 7844</a><br>PEC: trequintitrekking@pec.it</p>
       <p class="meta" style="margin:0">Tre Quinti Trekking APS, 55100 Lucca<br>C.F. 92073950468</p></div>

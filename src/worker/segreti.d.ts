@@ -10,6 +10,10 @@ declare namespace Cloudflare {
     FOGLIO_ISCRIZIONI_ID?: string;
     /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
     FOGLIO_ISCRIZIONI_GID?: string;
+    /** ID dell'account Cloudflare, per la scheda Consumi (change controllo-consumi). */
+    CF_ACCOUNT_ID?: string;
+    /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
+    CF_ANALYTICS_TOKEN?: string;
   }
 }
 
@@ -23,4 +27,8 @@ interface Env {
   FOGLIO_ISCRIZIONI_ID?: string;
   /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
   FOGLIO_ISCRIZIONI_GID?: string;
+  /** ID dell'account Cloudflare, per la scheda Consumi (change controllo-consumi). */
+  CF_ACCOUNT_ID?: string;
+  /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
+  CF_ANALYTICS_TOKEN?: string;
 }

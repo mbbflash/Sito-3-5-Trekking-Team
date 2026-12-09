@@ -5,6 +5,7 @@ import type { Credenziali, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App } from '../app';
 import { hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
+import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiBlocchi } from './pubbliche';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
@@ -211,10 +212,15 @@ export function rotteDirettivo(app: App): void {
     if (!est) return errore('Formato non supportato: usa JPG, PNG o WebP.');
     const dati = await c.req.arrayBuffer();
     if (dati.byteLength > 5 * 1024 * 1024) return errore('Foto troppo grande (max 5 MB).');
+    if (await frenoR2(c.env, c.req.url))
+      return errore('Caricamento foto sospeso: quota gratuita di Cloudflare quasi esaurita.', 503);
     const nome = crypto.randomUUID() + '.' + est;
     await c.env.FOTO.put('foto/' + nome, dati, { httpMetadata: { contentType: tipo } });
     return json({ ok: true, url: '/foto/' + nome });
   });
+
+  // ----- consumi dell'account Cloudflare (change controllo-consumi) -----
+  app.get('/api/admin/consumi', async (c) => json(await leggiConsumi(c.env, c.req.url)));
 
   // ----- proposte, documenti, avvisi -----
   app.get('/api/admin/proposte', async (c) => {

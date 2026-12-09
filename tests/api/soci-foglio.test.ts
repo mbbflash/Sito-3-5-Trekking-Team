@@ -75,7 +75,7 @@ describe('lettura del foglio soci', () => {
     expect(colonne(['NOME ', 'Cognome', 'Indirizzo email']).email).toBe(2);
   });
 
-  it('scarta righe senza email valida, senza cognome o doppie, ignora le vuote, non legge altre colonne', () => {
+  it('scarta righe senza email valida o senza cognome, ignora le vuote, non legge altre colonne', () => {
     const { soci, scartate } = leggiRighe([
       INTESTAZIONE,
       ['Rossi', 'Mario', 'Mario@Esempio.it', "'333 1", 'RSSMRA00A00A000A', 'Sostenitore', '2026'],
@@ -95,8 +95,23 @@ describe('lettura del foglio soci', () => {
         quota: 2026,
       },
     ]);
-    expect(scartate.map((s) => s.riga)).toEqual([4, 5, 6]);
+    expect(scartate.map((s) => s.riga)).toEqual([4, 5]);
     expect(JSON.stringify(soci)).not.toContain('RSSMRA');
+  });
+
+  it('rinnovo sulla stessa email: vale la riga più recente; email condivisa da due persone: segnalata', () => {
+    const { soci, scartate } = leggiRighe([
+      INTESTAZIONE,
+      ['Rossi', 'Mario', 'mario@esempio.it', '333', '', 'Partecipante', '2024'],
+      ['Verdi', 'Anna', 'famiglia@esempio.it', '', '', 'Partecipante', '2025'],
+      ['ROSSI', 'MARIO', 'MARIO@esempio.it', '444', '', 'Sostenitore', '2026'],
+      ['Verdi', 'Luca', 'famiglia@esempio.it', '', '', 'Partecipante', '2025'],
+    ]);
+    expect(soci.map((x) => [x.email, x.riga, x.quota, x.telefono, x.tessera])).toEqual([
+      ['mario@esempio.it', 4, 2026, '444', 'sostenitore'],
+      ['famiglia@esempio.it', 3, 2025, null, 'partecipante'],
+    ]);
+    expect(scartate).toEqual([{ riga: 5, motivo: "email già usata da un'altra persona in una riga precedente" }]);
   });
 
   it('lettere delle colonne', () => {

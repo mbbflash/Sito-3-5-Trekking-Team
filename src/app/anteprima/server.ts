@@ -403,6 +403,14 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
+  // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
+  if (p === '/api/admin/foglio-soci') return ris({ configurato: true, ultima: ultimaSincro(), modifiche: modificheFoglio });
+  if (p === '/api/admin/foglio-soci/sincronizza') return ris(ultimaSincro());
+  if ((x = p.match(/^\/api\/admin\/modifiche-foglio\/(\d+)\/(approva|rifiuta)$/))) {
+    const id = Number(x[1]);
+    modificheFoglio = modificheFoglio.filter((mf) => mf.id !== id);
+    return ris({ ok: true });
+  }
   if (p === '/api/admin/pagine')
     return ris(
       S.eventi
@@ -539,6 +547,35 @@ export function avviaAnteprima() {
   avviso.innerHTML = `Anteprima con dati di esempio: nulla viene salvato. Area soci: <b>${EMAIL_DEMO}</b> / <b>${PASSWORD_DEMO}</b> (account del direttivo)`;
   document.body.append(avviso);
 }
+
+/** Esito inventato dell'ultima sincronizzazione con il foglio soci. */
+function ultimaSincro() {
+  return {
+    quando: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    letti: 42,
+    creati: 0,
+    aggiornati: 1,
+    disattivati: 0,
+    scritti: 0,
+    volontari: 1,
+    scartate: [{ riga: 17, motivo: 'email mancante o non valida' }],
+    errore: null,
+  };
+}
+
+let modificheFoglio = [
+  {
+    id: 1,
+    campo: 'telefono' as const,
+    valore: '333 000 0000',
+    precedente: '333 111 1111',
+    stato: 'in_attesa' as const,
+    errore: null,
+    nome: 'Giulia',
+    cognome: 'Esempio',
+    email: 'giulia@esempio.it',
+  },
+];
 
 /** Consumi inventati per la scheda Consumi (change controllo-consumi), con una voce oltre l'80%. */
 function consumiFinti(): Consumi {

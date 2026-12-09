@@ -96,6 +96,7 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/database.md](docs/database.md): tabelle e campi
 - [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
 - [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md): collegare il modulo d'iscrizione al foglio Google (account di servizio e segreti)
+- [docs/foglio-soci.md](docs/foglio-soci.md): foglio soci collegato al sito, sincronizzato ogni ora (comanda il foglio)
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [DESIGN.md](DESIGN.md): colori, caratteri, componenti
 

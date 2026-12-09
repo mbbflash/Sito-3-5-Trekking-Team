@@ -8,6 +8,7 @@ import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto 
 import { Area } from './pagine/area/Area';
 import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Direttivo';
 import { Consumi } from './pagine/area/Consumi';
+import { FoglioSoci } from './pagine/area/FoglioSoci';
 import { Bacheca, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
@@ -43,6 +44,7 @@ const rotte: RouteObject[] = [
           { path: 'direttivo/soci', element: <Soci /> },
           { path: 'direttivo/uscite', element: <GestioneUscite /> },
           { path: 'direttivo/contenuti', element: <Contenuti /> },
+          { path: 'direttivo/foglio-soci', element: <FoglioSoci /> },
           { path: 'direttivo/consumi', element: <Consumi /> },
           {
             // l'editor delle pagine si scarica a parte, solo quando il direttivo lo apre

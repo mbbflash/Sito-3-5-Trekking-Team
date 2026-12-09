@@ -47,7 +47,14 @@ test('accesso, schede dei soci, iscrizione con auto e interruttore del direttivo
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
-  await expect(schede).toHaveText(['Richieste', 'Soci', 'Uscite e pagine', 'Bacheca e documenti', 'Consumi']);
+  await expect(schede).toHaveText([
+    'Richieste',
+    'Soci',
+    'Uscite e pagine',
+    'Bacheca e documenti',
+    'Foglio soci',
+    'Consumi',
+  ]);
   await expect(page.locator('#corpo')).toContainText('Richieste di iscrizione');
 
   // in locale i secret delle analitiche non ci sono: la scheda spiega come collegarla (change controllo-consumi)
@@ -118,7 +125,7 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
   await page.getByRole('button', { name: 'Chiudi' }).click();
   await expect(riga).toContainText('approvata');
 
-  await page.locator('.schede').getByRole('link', { name: 'Soci' }).click();
+  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
   await page.getByLabel('Cerca socio').fill(email);
   await expect(page.locator('tbody tr')).toHaveCount(1);
 
@@ -130,4 +137,15 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
   await page.getByRole('button', { name: 'Salva' }).click();
   await expect(page.locator('.card.evento', { hasText: titolo })).toBeVisible();
   expect(errori).toEqual([]);
+});
+
+test('scheda Foglio soci: senza foglio collegato spiega cosa serve', async ({ page }) => {
+  await page.goto('/nuovo/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await expect(page.locator('.schede a').first()).toBeVisible();
+  await page.goto('/nuovo/area/direttivo/foglio-soci');
+  await expect(page.locator('.schede a', { hasText: 'Foglio soci' })).toHaveClass(/attivo/);
+  await expect(page.locator('#corpo')).toContainText('non è ancora collegato al foglio Google dei soci');
 });

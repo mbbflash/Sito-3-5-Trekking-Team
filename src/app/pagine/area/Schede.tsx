@@ -349,9 +349,14 @@ export function Profilo() {
     ev.preventDefault();
     const telefono = String(new FormData(ev.currentTarget).get('telefono') ?? '');
     try {
-      await api('/api/profilo', { method: 'POST', body: { telefono } });
+      const r = await api<{ ok: boolean; in_attesa?: boolean }>('/api/profilo', { method: 'POST', body: { telefono } });
       await qc.invalidateQueries({ queryKey: ['me'] });
-      setMsg({ testo: 'Salvato.', ok: true });
+      // con il foglio soci collegato il cambio aspetta l'approvazione del direttivo (change sincronizzazione-soci)
+      setMsg(
+        r.in_attesa
+          ? { testo: "Richiesta inviata: il nuovo numero vale dopo l'approvazione del direttivo.", ok: true }
+          : { testo: 'Salvato.', ok: true },
+      );
     } catch (e) {
       setMsg({ testo: messaggioDi(e) });
     }

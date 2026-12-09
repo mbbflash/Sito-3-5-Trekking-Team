@@ -367,6 +367,12 @@ export function Soci() {
                   <tr key={x.id} style={x.attivo ? undefined : { opacity: 0.5 }}>
                     <td>
                       {x.cognome} {x.nome}
+                      {!!x.volontario && (
+                        <>
+                          {' '}
+                          <span className="tag">volontario</span>
+                        </>
+                      )}
                       {!!x.cambio_password && (
                         <>
                           <br />

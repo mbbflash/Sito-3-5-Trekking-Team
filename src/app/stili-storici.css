@@ -1832,6 +1832,10 @@ footer a {
 footer b {
   color: #fff;
 }
+footer .versione {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
 footer .logo-piede {
   height: 56px;
   width: auto;

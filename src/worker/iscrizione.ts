@@ -1,0 +1,252 @@
+// Richiesta di adesione all'associazione (change modulo-iscrizione-integrato).
+// Stesse domande del modulo Google "Modulo Iscrizione Tre Quinti Trekking APS"; la richiesta viene salvata nel
+// database e copiata nel foglio Google delle iscrizioni.
+import { Hono } from 'hono';
+import { direttivo, emailValida, errore, stessaOrigine, testo } from './comuni';
+import { copiaRichiesta } from './foglio';
+import type { AppEnv } from './index';
+
+export const PAGAMENTO = {
+  intestatario: 'Tre Quinti Trekking APS',
+  iban: 'IT28D0503470110000000001860',
+  emailRicevute: 'trequintitrekking@gmail.com',
+};
+
+/** Mesi dopo i quali, a richiesta decisa, i dati anagrafici e la ricevuta vengono tolti dal sito. */
+export const MESI_CONSERVAZIONE = 12;
+
+const MAX_RICEVUTA = 5 * 1024 * 1024;
+const TIPI_RICEVUTA: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+
+/** Codice fiscale: formato (con omocodie) e carattere di controllo. */
+export function codiceFiscaleValido(cf: string): boolean {
+  if (!/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/.test(cf))
+    return false;
+  const dispari = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23];
+  let somma = 0;
+  for (let i = 0; i < 15; i++) {
+    const c = cf.charCodeAt(i);
+    const n = c >= 48 && c <= 57 ? c - 48 : c - 65;
+    somma += i % 2 === 0 ? (dispari[n] ?? 0) : n;
+  }
+  return String.fromCharCode(65 + (somma % 26)) === cf[15];
+}
+
+const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+
+/** Età compiuta alla data di oggi (ora italiana), da una data AAAA-MM-GG. */
+export function eta(nascita: string, oggi = oggiRoma()): number {
+  const [a, m, g] = nascita.split('-').map(Number) as [number, number, number];
+  const [oa, om, og] = oggi.split('-').map(Number) as [number, number, number];
+  return oa - a - (om < m || (om === m && og < g) ? 1 : 0);
+}
+
+function dataValida(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T12:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s && s >= '1900-01-01';
+}
+
+type Campi = Record<string, unknown>;
+const vero = (v: unknown) => v === true || v === 'true' || v === 'on' || v === '1' || v === 1;
+
+interface Controllo {
+  dati?: Record<string, string | number>;
+  errore?: string;
+  campo?: string;
+}
+
+/** Controlla le risposte al modulo; restituisce i dati puliti oppure il primo errore con il campo da correggere. */
+export function controllaRichiesta(b: Campi): Controllo {
+  const t = (k: string, max = 120) => testo(b[k], max);
+  const email = t('email', 200).toLowerCase();
+  const tessera = t('tessera', 20);
+  const nome = t('nome', 80);
+  const cognome = t('cognome', 80);
+  const luogo = t('luogo_nascita', 80);
+  const nascita = t('data_nascita', 10);
+  const indirizzo = t('indirizzo', 150);
+  const cap = t('cap', 10);
+  const comune = t('comune', 80);
+  const provincia = t('provincia', 5).toUpperCase();
+  const cf = t('codice_fiscale', 20).toUpperCase().replace(/\s+/g, '');
+  const telefono = t('telefono', 30);
+  const scelta = (k: string) => (b[k] === 'si' ? 1 : b[k] === 'no' ? 0 : null);
+
+  if (!emailValida(email)) return { errore: 'Scrivi un indirizzo email valido.', campo: 'email' };
+  if (!['partecipante', 'sostenitore'].includes(tessera))
+    return { errore: 'Scegli il tipo di tessera.', campo: 'tessera' };
+  if (!vero(b.maggiorenne))
+    return {
+      errore: 'Conferma di essere maggiorenne. Se sei minorenne scrivici a ' + PAGAMENTO.emailRicevute + '.',
+      campo: 'maggiorenne',
+    };
+  if (!nome) return { errore: 'Scrivi il nome.', campo: 'nome' };
+  if (!cognome) return { errore: 'Scrivi il cognome.', campo: 'cognome' };
+  if (!luogo) return { errore: 'Scrivi la città di nascita.', campo: 'luogo_nascita' };
+  if (!dataValida(nascita)) return { errore: 'Scrivi una data di nascita valida.', campo: 'data_nascita' };
+  if (eta(nascita) < 18)
+    return {
+      errore: "Per i minorenni l'iscrizione segue una procedura diversa: scrivici a " + PAGAMENTO.emailRicevute + '.',
+      campo: 'data_nascita',
+    };
+  if (!indirizzo) return { errore: "Scrivi l'indirizzo di residenza.", campo: 'indirizzo' };
+  if (!/^\d{5}$/.test(cap)) return { errore: 'Il CAP deve avere 5 cifre.', campo: 'cap' };
+  if (!comune) return { errore: 'Scrivi il comune di residenza.', campo: 'comune' };
+  if (!/^[A-Z]{2}$/.test(provincia))
+    return { errore: 'Scrivi la sigla della provincia (2 lettere, es. LU).', campo: 'provincia' };
+  if (!codiceFiscaleValido(cf))
+    return { errore: 'Il codice fiscale non è valido: controlla le 16 lettere e cifre.', campo: 'codice_fiscale' };
+  if (!/^\+?[\d\s]{6,20}$/.test(telefono)) return { errore: 'Scrivi un numero di telefono valido.', campo: 'telefono' };
+  if (!vero(b.accetta_condizioni))
+    return {
+      errore: 'Per iscriverti devi accettare statuto, regolamento e trattamento dei dati.',
+      campo: 'accetta_condizioni',
+    };
+  const foto = scelta('foto_riprese');
+  const pubbl = scelta('pubblicazione');
+  if (foto === null) return { errore: 'Indica se autorizzi foto e riprese.', campo: 'foto_riprese' };
+  if (pubbl === null)
+    return { errore: 'Indica se autorizzi la pubblicazione su sito e social.', campo: 'pubblicazione' };
+  if (!vero(b.bonifico_confermato))
+    return { errore: 'Conferma il bonifico della quota.', campo: 'bonifico_confermato' };
+
+  return {
+    dati: {
+      email,
+      tessera,
+      nome,
+      cognome,
+      luogo_nascita: luogo,
+      data_nascita: nascita,
+      indirizzo,
+      cap,
+      comune,
+      provincia,
+      codice_fiscale: cf,
+      telefono: telefono.replace(/\s+/g, ''),
+      foto_riprese: foto,
+      pubblicazione: pubbl,
+    },
+  };
+}
+
+/** Toglie dal sito dati anagrafici e ricevute delle richieste decise da più di MESI_CONSERVAZIONE mesi. */
+export async function pulisciDatiVecchi(env: Env): Promise<void> {
+  const limite = `-${MESI_CONSERVAZIONE} months`;
+  const { results } = await env.DB.prepare(
+    `SELECT id, ricevuta FROM richieste WHERE stato != 'nuova' AND deciso IS NOT NULL AND deciso < datetime('now', ?)
+     AND (codice_fiscale IS NOT NULL OR ricevuta IS NOT NULL)`,
+  )
+    .bind(limite)
+    .all<{ id: number; ricevuta: string | null }>();
+  for (const r of results) {
+    if (r.ricevuta) await env.FOTO.delete(r.ricevuta);
+    await env.DB.prepare(
+      `UPDATE richieste SET luogo_nascita = NULL, data_nascita = NULL, indirizzo = NULL, cap = NULL, comune = NULL,
+       provincia = NULL, codice_fiscale = NULL, ricevuta = NULL WHERE id = ?`,
+    )
+      .bind(r.id)
+      .run();
+  }
+}
+
+export const iscrizione = new Hono<AppEnv>();
+
+iscrizione.post('/api/richiesta', async (c) => {
+  if (!stessaOrigine(c)) return errore(c, 'Origine non valida', 403);
+  const tipo = c.req.header('content-type') ?? '';
+  let b: Campi = {};
+  let file: File | null = null;
+  try {
+    if (tipo.startsWith('multipart/form-data')) {
+      const fd = await c.req.formData();
+      for (const [k, v] of fd.entries()) {
+        if (typeof v === 'string') b[k] = v;
+        else if (k === 'ricevuta' && v.size > 0) file = v;
+      }
+    } else b = await c.req.json<Campi>();
+  } catch {
+    return errore(c, 'Richiesta non leggibile.');
+  }
+  if (testo(b.sito)) return c.json({ ok: true }); // campo trappola anti-spam
+
+  const ctl = controllaRichiesta(b);
+  if (!ctl.dati) return errore(c, ctl.errore ?? 'Dati non validi.', 400, ctl.campo);
+  const d = ctl.dati;
+  if (file && (!TIPI_RICEVUTA[file.type] || file.size > MAX_RICEVUTA))
+    return errore(c, 'La ricevuta deve essere un PDF, JPG o PNG fino a 5 MB.', 400, 'ricevuta');
+
+  const causale = `${d.tessera === 'sostenitore' ? 'Sostenitore' : 'Partecipante'} - ${d.nome} ${d.cognome}`;
+  const risposta = { ok: true, causale, ...PAGAMENTO, ricevuta_caricata: !!file };
+
+  const gia = await c.env.DB.prepare("SELECT id FROM richieste WHERE email = ? AND stato = 'nuova'")
+    .bind(d.email)
+    .first();
+  if (gia) return c.json(risposta);
+
+  let chiaveRicevuta: string | null = null;
+  if (file) {
+    chiaveRicevuta = `ricevute/${crypto.randomUUID()}.${TIPI_RICEVUTA[file.type]}`;
+    await c.env.FOTO.put(chiaveRicevuta, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  }
+  const ins = await c.env.DB.prepare(
+    `INSERT INTO richieste (nome, cognome, email, telefono, tessera, privacy, maggiorenne, luogo_nascita, data_nascita,
+      indirizzo, cap, comune, provincia, codice_fiscale, accetta_condizioni, foto_riprese, pubblicazione,
+      bonifico_confermato, ricevuta) VALUES (?,?,?,?,?,1,1,?,?,?,?,?,?,?,1,?,?,1,?)`,
+  )
+    .bind(
+      d.nome,
+      d.cognome,
+      d.email,
+      d.telefono,
+      d.tessera,
+      d.luogo_nascita,
+      d.data_nascita,
+      d.indirizzo,
+      d.cap,
+      d.comune,
+      d.provincia,
+      d.codice_fiscale,
+      d.foto_riprese,
+      d.pubblicazione,
+      chiaveRicevuta,
+    )
+    .run();
+  // La copia nel foglio non blocca la conferma: se fallisce, la richiesta resta "da copiare".
+  await copiaRichiesta(c.env, Number(ins.meta.last_row_id));
+  return c.json(risposta);
+});
+
+// Nuovo tentativo di copia nel foglio, dal pannello del direttivo.
+iscrizione.post('/api/admin/richieste/:id/foglio', async (c) => {
+  if (!stessaOrigine(c)) return errore(c, 'Origine non valida', 403);
+  if (!(await direttivo(c))) return errore(c, 'Riservato al direttivo.', 403);
+  const r = await copiaRichiesta(c.env, Number(c.req.param('id')));
+  if (!r.ok && r.errore === 'richiesta non trovata') return errore(c, 'Richiesta non trovata.', 404);
+  return c.json(r);
+});
+
+// Ricevuta del bonifico: solo per il direttivo, mai con un indirizzo pubblico.
+iscrizione.get('/api/admin/richieste/:id/ricevuta', async (c) => {
+  if (!(await direttivo(c))) return errore(c, 'Riservato al direttivo.', 403);
+  const r = await c.env.DB.prepare('SELECT ricevuta FROM richieste WHERE id = ?')
+    .bind(Number(c.req.param('id')))
+    .first<{ ricevuta: string | null }>();
+  if (!r?.ricevuta) return errore(c, 'Nessuna ricevuta.', 404);
+  const o = await c.env.FOTO.get(r.ricevuta);
+  if (!o) return errore(c, 'Ricevuta non trovata.', 404);
+  return new Response(o.body, {
+    headers: {
+      'content-type': o.httpMetadata?.contentType ?? 'application/octet-stream',
+      'cache-control': 'private, no-store',
+      'content-disposition': 'inline',
+    },
+  });
+});
+
+// Elenco richieste (rotta storica): prima toglie i dati scaduti, poi passa al Worker storico.
+iscrizione.get('/api/admin/richieste', async (c, next) => {
+  if (await direttivo(c)) await pulisciDatiVecchi(c.env);
+  await next();
+});

@@ -19,7 +19,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze (cache 10 min) |
 | GET | `/api/archivio` | Uscite passate (max 300) |
 | GET | `/api/eventi/:id/pagina` | Pagina dell'uscita; le bozze solo per il direttivo |
-| POST | `/api/richiesta` | Richiesta di adesione |
+| POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
 | POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta |
 | GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
 | POST | `/api/setup` | Crea il primo account del direttivo |
@@ -49,6 +49,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/richieste` | Richieste di adesione (prima le nuove) |
 | POST | `/api/admin/richieste/:id/approva` | Crea il socio, restituisce la password temporanea |
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
+| POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
+| GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
 | GET | `/api/admin/soci` | Elenco soci |
 | POST | `/api/admin/soci` | Aggiunge un socio a mano |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |

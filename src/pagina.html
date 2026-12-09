@@ -304,6 +304,22 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
 .avviso-app{pointer-events:auto;width:100%;max-width:560px;background:#2b1d22;color:#fff;border-radius:14px;padding:.75rem 1rem;display:flex;gap:.75rem;align-items:center;justify-content:space-between;font-size:var(--fs-s);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .avviso-app .btn{background:#fff;color:var(--primario);padding:.45rem .9rem;white-space:nowrap}
 .avviso-app.offline{background:var(--accento-bg);color:var(--accento);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.passi{display:flex;gap:.5rem;list-style:none;padding:0;margin:1rem 0 1.5rem;counter-reset:p;flex-wrap:wrap}
+.passi li{flex:1;min-width:120px;padding:.5rem .7rem;border-top:3px solid var(--bordo);color:var(--grigio);font-size:var(--fs-s);counter-increment:p}
+.passi li::before{content:counter(p) ". "}
+.passi li.on{border-color:var(--primario);color:var(--primario);font-weight:600}.passi li.fatto{border-color:var(--primario)}
+#adesione{scroll-margin-top:84px}
+.modulo-isc fieldset{border:0;padding:0;margin:0}
+.modulo-isc .etichetta{font-weight:500;margin:1rem 0 .4rem;font-size:.92rem}
+.scelte-tessera{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.scelta{display:flex;gap:.6rem;align-items:flex-start;border:1px solid var(--bordo);border-radius:var(--r-m);padding:.8rem 1rem;font-weight:400;margin:0;cursor:pointer}
+.scelta input{width:auto;margin-top:.3rem}.scelta:has(input:checked){border-color:var(--primario);background:var(--tenue)}
+.si-no{display:flex;gap:1.5rem}.si-no label{display:flex;gap:.4rem;align-items:center;font-weight:400;margin:0}.si-no input{width:auto}
+.pagamento{background:var(--pietra);border-radius:var(--r-m);padding:1rem 1.2rem;margin:1.2rem 0}.pagamento h3{margin-top:0}
+.iban{font-family:ui-monospace,monospace;letter-spacing:.03em;word-break:break-all}
+.passi-nav{display:flex;gap:.6rem;justify-content:space-between;margin-top:1.2rem}.passi-nav #adAvanti,.passi-nav #adInvia{margin-left:auto}
+[aria-invalid=true]{border-color:var(--rosso);box-shadow:0 0 0 2px #f7e0dc}
+.riepilogo{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;margin:.5rem 0}.riepilogo dt{color:var(--grigio)}.riepilogo dd{margin:0}
 </style>
 </head>
 <body>
@@ -626,25 +642,129 @@ function pagAssociazione() {
       <p style="margin:0">Oggi siamo un'associazione di promozione sociale riconosciuta, iscritta al RUNTS.</p></div></div>
     <div class="sezione"><h2>Comitato direttivo</h2><div class="griglia">${DIRETTIVO.map(([n, r]) => `<div class="card persona"><div class="iniz">${iniziali(n)}</div><div><b>${n}</b><div class="meta">${r}</div></div></div>`).join('')}</div>
       <p class="meta">Soci fondatori: i membri del direttivo e ${FONDATORI.join(' e ')}.</p></div>
-    <div class="sezione" id="adesione"><div class="card">
-      <h2>Richiesta di adesione</h2>
-      <p class="meta">Il direttivo ti scrive per la quota; con l'email di benvenuto ricevi le credenziali dell'area soci, da cui ti iscrivi alle escursioni.</p>
-      <form id="fAd">
-        <div class="riga"><div><label>Nome *</label><input name="nome" required maxlength="80"></div><div><label>Cognome *</label><input name="cognome" required maxlength="80"></div></div>
-        <div class="riga"><div><label>Email *</label><input name="email" type="email" required></div><div><label>Telefono</label><input name="telefono" type="tel"></div></div>
-        <label>Tessera</label><select name="tessera"><option value="partecipante">Socio partecipante – 15 € (con assicurazione)</option><option value="sostenitore">Socio sostenitore – 10 €</option></select>
-        <label>Qualcosa su di te (facoltativo)</label><textarea name="note" maxlength="1000" placeholder="Esperienza in montagna, come ci hai conosciuto…"></textarea>
-        <input name="sito" class="nascosto" tabindex="-1" autocomplete="off">
-        <label class="check"><input type="checkbox" name="privacy" required> Ho letto l'informativa privacy e acconsento al trattamento dei dati per la gestione dell'adesione.</label>
-        <div id="adMsg"></div>
-        <button class="btn" style="margin-top:.8rem">Invia richiesta</button>
+    <div class="sezione" id="adesione"><div class="card modulo-isc">
+      <h2>Richiesta di iscrizione</h2>
+      <p class="meta">Prima di inviare leggi lo Statuto e il Regolamento escursioni: se non li hai, chiedili a trequintitrekking@gmail.com. Servono circa 3 minuti.</p>
+      <ol class="passi" aria-label="Avanzamento"><li data-p="1" class="on">Tessera</li><li data-p="2">Dati personali</li><li data-p="3">Dichiarazioni e pagamento</li></ol>
+      <form id="fAd" novalidate>
+        <fieldset data-passo="1">
+          <legend class="nascosto">Tessera</legend>
+          <label for="i-email">Email *</label><input id="i-email" name="email" type="email" required autocomplete="email">
+          <p class="etichetta">Quale tessera vuoi? *</p>
+          <div class="scelte-tessera">
+            <label class="scelta"><input type="radio" name="tessera" value="partecipante" required checked><span><b>Partecipante – 15 €</b><br>Per le escursioni. Dura 365 giorni e comprende l'assicurazione RCT e infortuni AICS.</span></label>
+            <label class="scelta"><input type="radio" name="tessera" value="sostenitore"><span><b>Sostenitore – 10 €</b><br>Per sostenerci, senza assicurazione. Diventa partecipante aggiungendo 5,50 €.</span></label>
+          </div>
+          <p class="meta">Per un'escursione che parte tra meno di 4 giorni l'assicurazione potrebbe non attivarsi in tempo: in quel caso si firma una liberatoria.</p>
+          <label class="check"><input type="checkbox" name="maggiorenne" required> Dichiaro di essere maggiorenne. Se sei minorenne scrivici a trequintitrekking@gmail.com: ti spieghiamo come fare.</label>
+        </fieldset>
+        <fieldset data-passo="2" class="nascosto">
+          <legend class="nascosto">Dati personali</legend>
+          <div class="riga"><div><label for="i-nome">Nome *</label><input id="i-nome" name="nome" required maxlength="80" autocomplete="given-name"></div><div><label for="i-cognome">Cognome *</label><input id="i-cognome" name="cognome" required maxlength="80" autocomplete="family-name"></div></div>
+          <div class="riga"><div><label for="i-luogo">Città di nascita *</label><input id="i-luogo" name="luogo_nascita" required maxlength="80"></div><div><label for="i-nascita">Data di nascita *</label><input id="i-nascita" name="data_nascita" type="date" required autocomplete="bday"></div></div>
+          <label for="i-ind">Indirizzo di residenza (via e numero civico) *</label><input id="i-ind" name="indirizzo" required maxlength="150" autocomplete="street-address">
+          <div class="riga"><div><label for="i-cap">CAP *</label><input id="i-cap" name="cap" required inputmode="numeric" maxlength="5" pattern="\d{5}" autocomplete="postal-code"></div><div><label for="i-comune">Comune *</label><input id="i-comune" name="comune" required maxlength="80" autocomplete="address-level2"></div><div><label for="i-prov">Provincia (sigla) *</label><input id="i-prov" name="provincia" required maxlength="2" placeholder="LU" style="text-transform:uppercase"></div></div>
+          <div class="riga"><div><label for="i-cf">Codice fiscale *</label><input id="i-cf" name="codice_fiscale" required maxlength="16" style="text-transform:uppercase" autocomplete="off"></div><div><label for="i-tel">Telefono *</label><input id="i-tel" name="telefono" type="tel" required maxlength="20" autocomplete="tel"></div></div>
+        </fieldset>
+        <fieldset data-passo="3" class="nascosto">
+          <legend class="nascosto">Dichiarazioni e pagamento</legend>
+          <div class="riq riq-info"><div><p>Chiedo di iscrivermi a Tre Quinti Trekking APS e dichiaro di aver letto lo Statuto e il Regolamento interno, di accettarli e rispettarli e di impegnarmi a versare la quota annuale.</p>
+            <details><summary>Informativa sul trattamento dei dati personali</summary>
+              <p>Titolare del trattamento è Tre Quinti Trekking APS, 55100 Lucca, C.F. 92073950468 (trequintitrekking@gmail.com). I dati del modulo servono a gestire l'iscrizione e il rapporto associativo: libro soci, assicurazione AICS, comunicazioni sulle attività. La base giuridica è l'adesione all'associazione e gli obblighi di legge per gli enti del Terzo settore (art. 6, par. 1, lett. b e c del Regolamento UE 2016/679). I dati sono letti solo dal direttivo, sono trascritti nel registro dei soci e non vengono ceduti a terzi, salvo l'ente assicurativo per la copertura. Sul sito i dati anagrafici restano al massimo 12 mesi dopo l'esame della richiesta; nel registro dei soci per il tempo richiesto dalla legge. Puoi chiedere accesso, rettifica o cancellazione scrivendo all'indirizzo sopra e puoi presentare reclamo al Garante per la protezione dei dati personali.</p>
+              <p>Il consenso a foto e riprese e quello alla pubblicazione sono facoltativi, non influiscono sull'iscrizione e si possono revocare in ogni momento.</p></details></div></div>
+          <label class="check"><input type="checkbox" name="accetta_condizioni" required> Ho letto e accetto le condizioni e l'informativa. *</label>
+          <p class="etichetta">Foto e riprese durante le attività, per i soli fini dello Statuto *</p>
+          <div class="si-no"><label><input type="radio" name="foto_riprese" value="si" required> Autorizzo</label><label><input type="radio" name="foto_riprese" value="no"> Non autorizzo</label></div>
+          <p class="etichetta">Pubblicazione di foto e video in cui sono riconoscibile, sul sito e sui social *</p>
+          <div class="si-no"><label><input type="radio" name="pubblicazione" value="si" required> Autorizzo</label><label><input type="radio" name="pubblicazione" value="no"> Non autorizzo</label></div>
+          <div class="pagamento">
+            <h3>Pagamento della quota</h3>
+            <p>Bonifico a <b>Tre Quinti Trekking APS</b><br>IBAN <b class="iban">IT28D0503470110000000001860</b> <button type="button" class="btn sec pic" data-copia="IT28D0503470110000000001860">Copia</button></p>
+            <p class="meta">Causale: "Partecipante - Nome Cognome" oppure "Sostenitore - Nome Cognome", con il nome di chi paga. Un bonifico può coprire più tessere, ma ogni persona compila il proprio modulo.</p>
+            <label for="i-ric">Ricevuta del bonifico (facoltativa: PDF, JPG o PNG, max 5 MB)</label><input id="i-ric" name="ricevuta" type="file" accept="application/pdf,image/jpeg,image/png">
+            <p class="meta">Se non la carichi ora, mandala a trequintitrekking@gmail.com con oggetto "Ricevuta pagamento - Nome Cognome".</p>
+          </div>
+          <label class="check"><input type="checkbox" name="bonifico_confermato" required> Confermo di aver fatto il bonifico (o che lo faccio ora): senza pagamento la richiesta non viene accolta. *</label>
+        </fieldset>
+        <input name="sito" class="nascosto" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div id="adMsg" role="alert"></div>
+        <div class="passi-nav"><button type="button" class="btn sec nascosto" id="adIndietro">Indietro</button><button type="button" class="btn" id="adAvanti">Avanti</button><button class="btn nascosto" id="adInvia">Invia la richiesta</button></div>
       </form></div></div>`;
-  $('#fAd').onsubmit = async ev => {
-    ev.preventDefault();
-    const f = Object.fromEntries(new FormData(ev.target)); f.privacy = !!f.privacy;
-    try { await api('/api/richiesta', { method: 'POST', body: f }); ev.target.reset(); messaggio($('#adMsg'), 'Richiesta inviata. Il direttivo ti scrive per la quota e poi ti manda le credenziali.', true); }
-    catch (err) { messaggio($('#adMsg'), err.message); }
+  attivaModuloIscrizione();
+}
+
+// Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato): stesse domande del modulo Google.
+function attivaModuloIscrizione() {
+  const f = $('#fAd'), msg = $('#adMsg');
+  let passo = 1;
+  const PASSO_DI = { email: 1, tessera: 1, maggiorenne: 1, nome: 2, cognome: 2, luogo_nascita: 2, data_nascita: 2, indirizzo: 2, cap: 2, comune: 2, provincia: 2, codice_fiscale: 2, telefono: 2, accetta_condizioni: 3, foto_riprese: 3, pubblicazione: 3, bonifico_confermato: 3, ricevuta: 3 };
+  const mostra = (n, scorri = true) => {
+    passo = n;
+    f.querySelectorAll('fieldset').forEach(x => x.classList.toggle('nascosto', +x.dataset.passo !== n));
+    document.querySelectorAll('.passi li').forEach(x => { x.classList.toggle('on', +x.dataset.p === n); x.classList.toggle('fatto', +x.dataset.p < n); });
+    $('#adIndietro').classList.toggle('nascosto', n === 1); $('#adAvanti').classList.toggle('nascosto', n === 3); $('#adInvia').classList.toggle('nascosto', n !== 3);
+    msg.innerHTML = '';
+    if (scorri) document.getElementById('adesione').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  mostra(1, false);
+  const evidenzia = (campo, testoErr) => {
+    if (PASSO_DI[campo] && PASSO_DI[campo] !== passo) mostra(PASSO_DI[campo]);
+    messaggio(msg, testoErr);
+    const el = f.querySelector(`[name="${campo}"]`);
+    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true }); }
+  };
+  // Controlli del passaggio, gli stessi del server (che resta l'ultima parola).
+  const controlla = (n) => {
+    const v = (k) => (f.elements[k]?.value || '').trim();
+    if (n === 1) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return ['email', 'Scrivi un indirizzo email valido.'];
+      if (!f.elements.maggiorenne.checked) return ['maggiorenne', 'Conferma di essere maggiorenne (se sei minorenne scrivici).'];
+    }
+    if (n === 2) {
+      for (const [k, t] of [['nome', 'il nome'], ['cognome', 'il cognome'], ['luogo_nascita', 'la città di nascita'], ['data_nascita', 'la data di nascita'], ['indirizzo', "l'indirizzo"], ['comune', 'il comune']]) if (!v(k)) return [k, 'Scrivi ' + t + '.'];
+      if (!/^\d{5}$/.test(v('cap'))) return ['cap', 'Il CAP deve avere 5 cifre.'];
+      if (!/^[A-Za-z]{2}$/.test(v('provincia'))) return ['provincia', 'Scrivi la sigla della provincia (2 lettere, es. LU).'];
+      if (!/^[A-Za-z]{6}[0-9LMNPQRSTUVlmnpqrstuv]{2}[A-Za-z][0-9LMNPQRSTUVlmnpqrstuv]{2}[A-Za-z][0-9LMNPQRSTUVlmnpqrstuv]{3}[A-Za-z]$/.test(v('codice_fiscale').replace(/\s/g, ''))) return ['codice_fiscale', 'Il codice fiscale deve avere 16 lettere e cifre.'];
+      if (!/^\+?[\d\s]{6,20}$/.test(v('telefono'))) return ['telefono', 'Scrivi un numero di telefono valido.'];
+    }
+    if (n === 3) {
+      if (!f.elements.accetta_condizioni.checked) return ['accetta_condizioni', "Per iscriverti devi accettare le condizioni e l'informativa."];
+      if (!f.querySelector('[name=foto_riprese]:checked')) return ['foto_riprese', 'Indica se autorizzi foto e riprese.'];
+      if (!f.querySelector('[name=pubblicazione]:checked')) return ['pubblicazione', 'Indica se autorizzi la pubblicazione.'];
+      const r = f.elements.ricevuta.files[0];
+      if (r && (r.size > 5 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(r.type))) return ['ricevuta', 'La ricevuta deve essere un PDF, JPG o PNG fino a 5 MB.'];
+      if (!f.elements.bonifico_confermato.checked) return ['bonifico_confermato', 'Conferma il bonifico della quota.'];
+    }
+    return null;
+  };
+  $('#adAvanti').onclick = () => { const e = controlla(passo); if (e) return evidenzia(...e); mostra(passo + 1); };
+  $('#adIndietro').onclick = () => mostra(passo - 1);
+  f.querySelectorAll('[data-copia]').forEach(b => b.onclick = () => navigator.clipboard?.writeText(b.dataset.copia).then(() => { b.textContent = 'Copiato'; }).catch(() => {}));
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    for (const n of [1, 2, 3]) { const e = controlla(n); if (e) return evidenzia(...e); }
+    const invia = $('#adInvia'); invia.disabled = true; invia.textContent = 'Invio in corso…';
+    try {
+      const r = await fetch('/api/richiesta', { method: 'POST', body: new FormData(f), credentials: 'same-origin' });
+      let d = {}; try { d = await r.json(); } catch {}
+      if (!r.ok) { if (d.campo) evidenzia(d.campo, d.errore || 'Controlla i dati.'); else messaggio(msg, d.errore || 'Invio non riuscito, riprova.'); return; }
+      conferma(d, Object.fromEntries(new FormData(f)));
+    } catch { messaggio(msg, 'Connessione assente: la richiesta non è partita. Riprova quando sei online.'); }
+    finally { invia.disabled = false; invia.textContent = 'Invia la richiesta'; }
+  };
+  function conferma(d, v) {
+    const card = $('.modulo-isc');
+    card.innerHTML = `<h2>Richiesta inviata</h2>
+      <p>Grazie ${esc(v.nome)}! Il direttivo controlla il pagamento e ti manda via email le credenziali dell'area soci.</p>
+      <div class="pagamento"><h3>Se non hai ancora pagato</h3>
+        <p>Bonifico a <b>${esc(d.intestatario)}</b><br>IBAN <b class="iban">${esc(d.iban)}</b> <button type="button" class="btn sec pic" data-copia="${esc(d.iban)}">Copia IBAN</button></p>
+        <p>Causale <b>${esc(d.causale)}</b> <button type="button" class="btn sec pic" data-copia="${esc(d.causale)}">Copia causale</button></p>
+        ${d.ricevuta_caricata ? '<p class="meta">Ricevuta caricata: non serve mandarla per email.</p>' : `<p class="meta">Manda la ricevuta a ${esc(d.emailRicevute)} con oggetto "Ricevuta pagamento - ${esc(v.nome)} ${esc(v.cognome)}".</p>`}</div>
+      <h3>Riepilogo</h3>
+      <dl class="riepilogo">${[['Tessera', v.tessera === 'sostenitore' ? 'Sostenitore – 10 €' : 'Partecipante – 15 €'], ['Nome', v.nome + ' ' + v.cognome], ['Email', v.email], ['Nascita', v.luogo_nascita + ', ' + dataIt(v.data_nascita)], ['Residenza', `${v.indirizzo}, ${v.cap} ${v.comune} (${String(v.provincia).toUpperCase()})`], ['Codice fiscale', String(v.codice_fiscale).toUpperCase()], ['Telefono', v.telefono], ['Foto e riprese', v.foto_riprese === 'si' ? 'Autorizzo' : 'Non autorizzo'], ['Pubblicazione', v.pubblicazione === 'si' ? 'Autorizzo' : 'Non autorizzo']].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
+    card.querySelectorAll('[data-copia]').forEach(b => b.onclick = () => navigator.clipboard?.writeText(b.dataset.copia).then(() => { b.textContent = 'Copiato'; }).catch(() => {}));
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 const CONVENZIONI = [
@@ -1175,12 +1295,17 @@ async function sRichieste(c) {
 }
 async function sRichiesteSolo(c) {
   const r = await api('/api/admin/richieste');
-  c.innerHTML = `<div class="card scorri"><h3>Richieste di adesione</h3><table><tr><th>Data</th><th>Nome</th><th>Contatti</th><th>Note</th><th>Stato</th></tr>
-    ${r.map(x => `<tr><td>${esc(x.creato.slice(0, 10))}</td><td>${esc(x.nome)} ${esc(x.cognome)}</td><td>${esc(x.email)}<br>${esc(x.telefono || '')}</td><td>${esc(x.note || '')}</td>
-    <td>${esc(x.tessera || 'partecipante')}<br>${x.stato === 'nuova' ? `<button class="btn pic" data-ok="${x.id}">Approva</button> <button class="btn sec pic" data-no="${x.id}">Rifiuta</button>` : `<span class="tag ${x.stato === 'rifiutata' ? 'terra' : ''}">${esc(x.stato)}</span>`}</td></tr>`).join('') || '<tr><td colspan="5" class="vuoto-msg">Nessuna richiesta.</td></tr>'}</table>
-    <p class="meta">Approvando crei l'account del socio e ottieni la password temporanea da inviare nell'email di benvenuto. Approva dopo aver ricevuto la quota.</p></div>`;
+  const nuove = r.filter(x => x.stato === 'nuova');
+  const doppie = new Set(nuove.map(x => x.email).filter((e, i, a) => a.indexOf(e) !== i));
+  const foglio = (x) => x.foglio_stato === 'ok' ? '<span class="tag">nel foglio ✓</span>' : (x.codice_fiscale !== undefined && x.foglio_stato ? `<span class="tag terra" title="${esc(x.foglio_errore || '')}">da copiare</span> <button class="btn sec pic" data-foglio="${x.id}">Copia nel foglio</button>` : '');
+  const dett = (x) => x.codice_fiscale ? `<details><summary>Dati</summary><dl class="riepilogo">${[['Nascita', (x.luogo_nascita || '') + (x.data_nascita ? ', ' + dataIt(x.data_nascita) : '')], ['Residenza', `${x.indirizzo || ''}, ${x.cap || ''} ${x.comune || ''} (${x.provincia || ''})`], ['Codice fiscale', x.codice_fiscale], ['Foto e riprese', x.foto_riprese ? 'Autorizzo' : 'Non autorizzo'], ['Pubblicazione', x.pubblicazione ? 'Autorizzo' : 'Non autorizzo']].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></details>` : (x.note ? esc(x.note) : '');
+  c.innerHTML = `<div class="card scorri"><h3>Richieste di iscrizione</h3><table><tr><th>Data</th><th>Nome</th><th>Contatti</th><th>Dettagli</th><th>Foglio</th><th>Stato</th></tr>
+    ${r.map(x => `<tr><td>${esc(x.creato.slice(0, 10))}</td><td>${esc(x.nome)} ${esc(x.cognome)}${doppie.has(x.email) ? '<br><span class="tag terra">email ripetuta</span>' : ''}</td><td>${esc(x.email)}<br>${esc(x.telefono || '')}</td><td>${dett(x)}${x.ricevuta ? `<br><a href="/api/admin/richieste/${x.id}/ricevuta" target="_blank" rel="noopener">Ricevuta</a>` : ''}</td><td>${foglio(x)}</td>
+    <td>${esc(x.tessera || 'partecipante')}<br>${x.stato === 'nuova' ? `<button class="btn pic" data-ok="${x.id}">Approva</button> <button class="btn sec pic" data-no="${x.id}">Rifiuta</button>` : `<span class="tag ${x.stato === 'rifiutata' ? 'terra' : ''}">${esc(x.stato)}</span>`}</td></tr>`).join('') || '<tr><td colspan="6" class="vuoto-msg">Nessuna richiesta.</td></tr>'}</table>
+    <p class="meta">Le richieste arrivano dal modulo d'iscrizione del sito e vengono copiate anche nel foglio Google delle iscrizioni. Approva dopo aver ricevuto la quota: crei l'account del socio e ottieni la password temporanea da mandare nell'email di benvenuto. I dati anagrafici restano sul sito 12 mesi dopo la decisione.</p></div>`;
   c.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { if (!confirm('Approvare e creare le credenziali?')) return; try { const d = await api(`/api/admin/richieste/${b.dataset.ok}/approva`, { method: 'POST' }); mostraCredenziali(d); sRichieste(c); } catch (err) { alert(err.message); } });
   c.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { if (confirm('Rifiutare la richiesta?')) { await api(`/api/admin/richieste/${b.dataset.no}/rifiuta`, { method: 'POST' }); sRichieste(c); } });
+  c.querySelectorAll('[data-foglio]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Copio…'; try { const d = await api(`/api/admin/richieste/${b.dataset.foglio}/foglio`, { method: 'POST' }); if (!d.ok) alert('Non riuscito: ' + d.errore); } catch (err) { alert(err.message); } sRichieste(c); });
 }
 
 async function sSoci(c) {

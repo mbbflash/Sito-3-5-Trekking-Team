@@ -25,7 +25,24 @@ CREATE TABLE IF NOT EXISTS richieste (
   note TEXT,
   privacy INTEGER NOT NULL,
   stato TEXT NOT NULL DEFAULT 'nuova',       -- 'nuova' | 'approvata' | 'rifiutata'
-  creato TEXT NOT NULL DEFAULT (datetime('now'))
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  -- domande del modulo d'iscrizione (change modulo-iscrizione-integrato)
+  maggiorenne INTEGER NOT NULL DEFAULT 0,
+  luogo_nascita TEXT,
+  data_nascita TEXT,                         -- AAAA-MM-GG
+  indirizzo TEXT,
+  cap TEXT,
+  comune TEXT,
+  provincia TEXT,
+  codice_fiscale TEXT,
+  accetta_condizioni INTEGER NOT NULL DEFAULT 0,
+  foto_riprese INTEGER,                      -- 1 autorizzo, 0 non autorizzo
+  pubblicazione INTEGER,                     -- 1 autorizzo, 0 non autorizzo
+  bonifico_confermato INTEGER NOT NULL DEFAULT 0,
+  ricevuta TEXT,                             -- chiave R2 (ricevute/...), mai pubblica
+  foglio_stato TEXT NOT NULL DEFAULT 'in_attesa', -- 'ok' | 'errore' | 'in_attesa'
+  foglio_errore TEXT,
+  deciso TEXT                                -- quando è stata approvata o rifiutata
 );
 
 CREATE TABLE IF NOT EXISTS eventi (

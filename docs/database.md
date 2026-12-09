@@ -6,7 +6,7 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | Tabella | Contenuto | Campi principali |
 |---|---|---|
 | `utenti` | Soci e direttivo | email (unica), nome, cognome, telefono, hash, salt, ruolo (`socio`/`direttivo`), cambio_password, quota_anno, tessera (`partecipante`/`sostenitore`), attivo |
-| `richieste` | Richieste di adesione dal sito | dati anagrafici, tessera, note, privacy, stato (`nuova`/`approvata`/`rifiutata`) |
+| `richieste` | Richieste di iscrizione dal modulo del sito | domande del modulo d'iscrizione (anagrafica, residenza, codice fiscale, consensi), ricevuta (chiave R2), stato (`nuova`/`approvata`/`rifiutata`), `deciso`, stato della copia nel foglio (`foglio_stato`, `foglio_errore`). Anagrafica e ricevuta cancellate 12 mesi dopo `deciso` |
 | `eventi` | Uscite ed eventi | titolo, tipo (`escursione`/`evento`), data, ora, ritrovo, difficoltà, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza, pagina (JSON), pagina_pubblicata |
 | `iscrizioni` | Iscrizioni a un'uscita | evento_id, utente_id **oppure** nome/email/telefono ospite, auto, posti_auto, note. Unica per (evento, utente) |
 | `sessioni` | Sessioni attive | token, utente_id, scadenza |

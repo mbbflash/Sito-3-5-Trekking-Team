@@ -1,0 +1,26 @@
+// Segreti e variabili impostati con `wrangler secret put` (non compaiono in wrangler.jsonc).
+// Vedi docs/contributi-e-segreti.md e la change modulo-iscrizione-integrato.
+declare namespace Cloudflare {
+  interface Env {
+    /** Email dell'account di servizio Google che può scrivere nel foglio delle iscrizioni. */
+    GOOGLE_SA_EMAIL?: string;
+    /** Chiave privata (PEM, PKCS#8) dell'account di servizio. */
+    GOOGLE_SA_KEY?: string;
+    /** ID del foglio Google delle iscrizioni (la parte dell'indirizzo dopo /d/). */
+    FOGLIO_ISCRIZIONI_ID?: string;
+    /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
+    FOGLIO_ISCRIZIONI_GID?: string;
+  }
+}
+
+// Anche sull'Env globale usato dal Worker.
+interface Env {
+  /** Email dell'account di servizio Google che può scrivere nel foglio delle iscrizioni. */
+  GOOGLE_SA_EMAIL?: string;
+  /** Chiave privata (PEM, PKCS#8) dell'account di servizio. */
+  GOOGLE_SA_KEY?: string;
+  /** ID del foglio Google delle iscrizioni (la parte dell'indirizzo dopo /d/). */
+  FOGLIO_ISCRIZIONI_ID?: string;
+  /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
+  FOGLIO_ISCRIZIONI_GID?: string;
+}

@@ -8,13 +8,14 @@ JWT firmato con WebCrypto, token OAuth, Sheets API v4). La tabella `utenti` ha `
 
 ## Decisioni
 
-### 1. Fonte di verità per campo (scelta da confermare con Matteo)
-Raccomandata: **il foglio comanda sui dati del socio, il sito sull'accesso**.
+### 1. Fonte di verità per campo (decisa da Matteo il 9 dicembre 2026)
+**Il foglio comanda sui dati del socio, il sito sull'accesso.** Ogni modifica che parte dal sito arriva al foglio
+solo dopo l'approvazione del direttivo.
 
 | Campo | Comanda | Note |
 |---|---|---|
 | email | foglio | chiave di abbinamento, confronto senza maiuscole e spazi |
-| nome, cognome, telefono | foglio | il Profilo del sito scrive la modifica anche nel foglio |
+| nome, cognome, telefono | foglio | il cambio dal Profilo diventa una proposta da approvare |
 | tessera, quota (anno) | foglio | sul sito solo lettura |
 | presenza nel foglio | foglio | riga tolta: utente disattivato |
 | password, sessioni, ruolo | sito | mai nel foglio |
@@ -26,9 +27,15 @@ per cella, si rischiano sovrascritture silenziose).
 
 ### 2. Conflitti
 - Stessa email su due righe del foglio: si usa la prima, la seconda è scartata e segnalata nel riepilogo.
-- Il socio cambia telefono sul sito: il Worker aggiorna subito la cella; se la scrittura fallisce, la modifica resta
-  in coda (`soci_da_scrivere`) e si riprova al giro successivo prima di leggere il foglio, così la lettura non la
-  sovrascrive.
+- Il socio cambia telefono sul sito: nasce una proposta in `modifiche_foglio` (utente, campo, valore nuovo, valore
+  vecchio, stato `in_attesa`). Finché è in attesa il sito mostra al socio "in attesa di approvazione" e la
+  sincronizzazione continua a usare il valore del foglio. Approvata: il Worker scrive la cella e, se riesce, segna
+  `scritta`; se la scrittura fallisce resta `approvata` e si riprova prima della lettura successiva. Rifiutata: non
+  succede nulla nel foglio.
+- Nuovo socio approvato sul sito: la stessa approvazione della richiesta di adesione vale anche come approvazione della
+  riga nuova nel foglio (una sola azione del direttivo).
+- Il foglio cambia lo stesso campo mentre una proposta è in attesa: al momento dell'approvazione il pannello mostra il
+  valore attuale del foglio accanto a quello proposto, così il direttivo decide sapendo del conflitto.
 - Email cambiata nel foglio: per il sito è un socio nuovo e quello vecchio viene disattivato; il riepilogo lo segnala
   come "possibile cambio email" e il direttivo può unire i due dal pannello (fuori da questa change se non serve).
 - Righe con email non valida o senza cognome: scartate, segnalate con il numero di riga.

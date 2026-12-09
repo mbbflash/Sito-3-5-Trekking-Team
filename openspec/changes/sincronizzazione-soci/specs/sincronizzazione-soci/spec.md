@@ -26,10 +26,19 @@ del direttivo MUST NOT essere disattivato dalla sincronizzazione.
 - **WHEN** la riga di un socio sparisce dal foglio
 - **THEN** il socio non può più entrare, ma le sue iscrizioni passate restano
 
-### Requirement: Scrittura dal sito al foglio
-Il sito SHALL aggiungere in fondo al foglio ogni socio approvato dal direttivo e SHALL aggiornare la cella del telefono
-quando un socio lo cambia dal Profilo. Il sito MUST NOT cancellare righe del foglio. Se la scrittura fallisce, la
-modifica SHALL essere ritentata prima della lettura successiva.
+### Requirement: Scrittura dal sito al foglio solo dopo approvazione
+Ogni modifica fatta sul sito ai dati che comanda il foglio SHALL diventare una proposta che il direttivo approva o
+rifiuta, e MUST essere scritta nel foglio solo dopo l'approvazione. L'approvazione di una richiesta di adesione vale come
+approvazione della riga nuova. Il sito MUST NOT cancellare righe del foglio. Se la scrittura di una modifica approvata
+fallisce, SHALL essere ritentata prima della lettura successiva.
+
+#### Scenario: Telefono cambiato dal Profilo
+- **WHEN** un socio cambia il telefono dal Profilo
+- **THEN** il foglio non cambia finché il direttivo non approva la modifica, e il socio vede che è in attesa
+
+#### Scenario: Modifica rifiutata
+- **WHEN** il direttivo rifiuta la modifica
+- **THEN** il foglio resta com'era e la sincronizzazione successiva riporta sul sito il valore del foglio
 
 #### Scenario: Approvazione sul sito
 - **WHEN** il direttivo approva una richiesta di adesione

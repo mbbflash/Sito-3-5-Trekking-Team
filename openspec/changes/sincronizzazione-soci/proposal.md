@@ -13,9 +13,11 @@ chat, dai log o da git.
 - **Sincronizzazione foglio → database** ogni ora (cron del Worker) e a richiesta dal pannello del direttivo
   ("Sincronizza ora"). Il Worker legge la scheda dei soci con l'account di servizio, riconosce le colonne dal titolo e
   per ogni riga valida crea o aggiorna l'utente con la stessa email.
-- **Sito → foglio**: un socio approvato sul sito viene aggiunto in fondo al foglio; se un socio cambia telefono dal
-  Profilo, la cella del foglio viene aggiornata subito. Il sito non cancella mai righe del foglio.
-- **Fonte di verità per campo** (da confermare con Matteo, vedi design): il foglio comanda su nome, cognome, email,
+- **Sito → foglio solo con approvazione** (decisione di Matteo, 9 dicembre 2026): ogni modifica fatta sul sito che
+  riguarda i dati del foglio (nuovo socio approvato, telefono cambiato dal Profilo) diventa una **proposta di modifica**
+  che il direttivo approva o rifiuta dal pannello. Solo dopo l'approvazione il Worker la scrive nel foglio. Il sito non
+  cancella mai righe del foglio.
+- **Fonte di verità** (decisione di Matteo, 9 dicembre 2026): comanda il foglio Google su nome, cognome, email,
   telefono, tessera e quota; il sito comanda su password, ruolo, sessioni e iscrizioni alle uscite.
 - **Soci tolti dal foglio**: l'utente viene disattivato (non cancellato, così restano storico e iscrizioni); il
   direttivo non viene mai disattivato dalla sincronizzazione.

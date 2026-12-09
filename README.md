@@ -80,9 +80,9 @@ Per vedere il sito senza installare nulla basta aprire `anteprima/index.html` ne
 
 ## Pubblicazione
 
-Passi completi in [LEGGIMI.md](LEGGIMI.md). In breve: creare il database D1 e copiarne l'id in
-`wrangler.jsonc`, caricare `schema.sql` e `seed.sql`, creare il bucket R2 `tre-quinti-foto`,
-impostare il secret `SETUP_CODE`, poi `npm run deploy` (esegue i controlli, il build con Vite e `wrangler deploy`).
+Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
+**Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA`. Passi della prima configurazione (database, bucket,
+token, codice del primo avvio) in [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard.
 
 Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 

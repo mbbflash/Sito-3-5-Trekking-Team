@@ -23,3 +23,10 @@ export const dataIt = (s: string): string => {
 };
 export const oggiRoma = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 export const chiuso = (e: { scadenza: string | null }): boolean => !!e.scadenza && e.scadenza < oggiRoma();
+
+/** Data e ora UTC salvata da SQLite ("2026-12-10 18:00:00") mostrata in ora di Roma: "gio 10 dic, ore 19:00". */
+export const quandoRoma = (utc: string): string => {
+  const d = new Date(utc.replace(' ', 'T') + 'Z');
+  const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', ...o });
+  return `${f({ weekday: 'short' })} ${f({ day: 'numeric' })} ${f({ month: 'short' })}, ore ${f({ hour: '2-digit', minute: '2-digit' })}`;
+};

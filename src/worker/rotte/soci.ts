@@ -4,6 +4,7 @@ import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
 import { errore, json } from '../lib/risposte';
 import { configSoci } from '../soci-foglio';
+import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
@@ -35,36 +36,69 @@ export function rotteSoci(app: App): void {
     if (ev.data < oggiRoma()) return errore('Uscita già passata.');
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
     const b = await leggi(c, iscrizioneZ);
-    const gia = await c.env.DB.prepare('SELECT id FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
+    const coda = ev.lista_attesa !== 'no';
+    if (coda) {
+      await scadiConferme(c.env.DB);
+      await promuoviDaCoda(c.env.DB, ev.id);
+    }
+    const gia = await c.env.DB.prepare('SELECT id, in_attesa FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
       .bind(ev.id, io.id)
-      .first();
+      .first<{ id: number; in_attesa: number }>();
+    let attesa = gia?.in_attesa === 1;
     if (!gia) {
-      const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ?')
+      const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0')
         .bind(ev.id)
         .first<{ n: number }>();
-      if (ev.posti && (n?.n ?? 0) >= ev.posti) return errore('Posti esauriti.');
+      if (ev.posti && (n?.n ?? 0) >= ev.posti) {
+        if (!(coda && b.attesa)) return errore('Posti esauriti.');
+        attesa = true;
+      }
     }
     const auto = b.auto ? 1 : 0;
     const posti = auto ? Math.max(0, Math.min(8, b.posti_auto ?? 0)) : 0;
+    // chi è già in coda aggiorna auto e note senza perdere la posizione
     await c.env.DB.prepare(
-      `INSERT INTO iscrizioni (evento_id, utente_id, auto, posti_auto, note) VALUES (?,?,?,?,?)
+      `INSERT INTO iscrizioni (evento_id, utente_id, auto, posti_auto, note, in_attesa) VALUES (?,?,?,?,?,?)
        ON CONFLICT(evento_id, utente_id) DO UPDATE SET auto = excluded.auto, posti_auto = excluded.posti_auto, note = excluded.note`,
     )
-      .bind(ev.id, io.id, auto, posti, b.note)
+      .bind(ev.id, io.id, auto, posti, b.note, attesa ? 1 : 0)
       .run();
+    if (attesa) {
+      const p = await c.env.DB.prepare(`SELECT ${POSIZIONE_SQL} AS posizione FROM iscrizioni i WHERE i.id = ?`)
+        .bind(gia?.id ?? 0)
+        .first<{ posizione: number }>();
+      return json({ ok: true, in_attesa: true, posizione: p?.posizione ?? (await lunghezzaCoda(c.env.DB, ev.id)) });
+    }
     return json({ ok: true });
   });
 
   app.delete('/api/eventi/:id{[0-9]+}/iscrivi', async (c) => {
-    await c.env.DB.prepare('DELETE FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
+    const tolta = await c.env.DB.prepare(
+      'DELETE FROM iscrizioni WHERE evento_id = ? AND utente_id = ? RETURNING in_attesa',
+    )
+      .bind(idDa(c), c.var.io.id)
+      .first<{ in_attesa: number }>();
+    // un posto valido che si libera passa al primo della lista d'attesa (change lista-attesa)
+    if (tolta && !tolta.in_attesa) await promuoviDaCoda(c.env.DB, idDa(c));
+    return json({ ok: true });
+  });
+
+  app.post('/api/eventi/:id{[0-9]+}/conferma', async (c) => {
+    await scadiConferme(c.env.DB);
+    const r = await c.env.DB.prepare(
+      'UPDATE iscrizioni SET conferma_entro = NULL WHERE evento_id = ? AND utente_id = ? AND conferma_entro IS NOT NULL',
+    )
       .bind(idDa(c), c.var.io.id)
       .run();
+    if (!r.meta.changes) return errore('Non hai un posto da confermare per questa uscita.');
     return json({ ok: true });
   });
 
   app.get('/api/mie', async (c) => {
+    await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
-      `SELECT e.id, e.titolo, e.data, e.ora, e.ritrovo, i.auto, i.posti_auto, i.note
+      `SELECT e.id, e.titolo, e.data, e.ora, e.ritrovo, i.auto, i.posti_auto, i.note,
+              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
        WHERE i.utente_id = ? ORDER BY e.data DESC`,
     )

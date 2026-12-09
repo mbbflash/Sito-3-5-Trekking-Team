@@ -7,7 +7,10 @@ import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } fr
 // senza Worker, database o service worker. Ricaricando la pagina i dati tornano quelli iniziali.
 // Stessi dati dell'anteprima storica (anteprima/index.html), con nomi inventati.
 
-type Ev = Omit<EventoPubblico, 'ha_pagina' | 'iscritti'> & { pagina?: Blocco[]; pagina_pubblicata?: number };
+type Ev = Omit<EventoPubblico, 'ha_pagina' | 'iscritti' | 'in_attesa'> & {
+  pagina?: Blocco[];
+  pagina_pubblicata?: number;
+};
 type Iscrizione = {
   id: number;
   evento_id: number;
@@ -18,6 +21,11 @@ type Iscrizione = {
   nome_ospite?: string;
   email_ospite?: string;
   telefono_ospite?: string;
+  /** change lista-attesa */
+  in_attesa?: number;
+  subentrato?: string | null;
+  conferma_entro?: string | null;
+  creato?: string;
 };
 type Corpo = Record<string, unknown>;
 
@@ -59,6 +67,8 @@ const evento = (e: Partial<Ev> & Pick<Ev, 'id' | 'titolo' | 'tipo' | 'data'>): E
   aperto_non_soci: 0,
   prezzo: null,
   scadenza: null,
+  lista_attesa: 'no',
+  conferma_subentro: 0,
   ...e,
 });
 
@@ -164,6 +174,9 @@ const S = {
       dislivello: 400,
       descrizione: 'Da San Pellegrino in Alpe lungo il crinale tra Toscana ed Emilia.',
       scadenza: giorno(10),
+      posti: 2,
+      lista_attesa: 'soci',
+      conferma_subentro: 1,
       pagina_pubblicata: 1,
       pagina: PAGINA_ESEMPIO,
     }),
@@ -228,12 +241,35 @@ const S = {
   proposte: [] as Proposta[],
 };
 
-const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id).length;
+const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa).length;
+const coda = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && i.in_attesa);
 const pub = (e: Ev) => {
   const r: Omit<Ev, 'pagina'> & { pagina?: unknown } = { ...e };
   delete r.pagina;
-  return { ...r, ha_pagina: e.pagina_pubblicata ? 1 : 0, iscritti: nIsc(e.id), partecipanti: nIsc(e.id) };
+  return {
+    ...r,
+    ha_pagina: e.pagina_pubblicata ? 1 : 0,
+    iscritti: nIsc(e.id),
+    partecipanti: nIsc(e.id),
+    in_attesa: coda(e.id).length,
+  };
 };
+/** Coda come nel Worker (src/worker/lista-attesa.ts), semplificata: conferma entro 24 ore senza il limite serale. */
+const piena = (e: Ev | undefined) => !!e?.posti && nIsc(e.id) >= e.posti;
+const promuovi = (id: number) => {
+  const e = S.eventi.find((x) => x.id === id);
+  if (!e || e.lista_attesa === 'no' || !e.lista_attesa) return;
+  for (const i of coda(id)) {
+    if (piena(e)) break;
+    i.in_attesa = 0;
+    i.subentrato = ora();
+    i.conferma_entro =
+      e.conferma_subentro && i.utente_id
+        ? new Date(Date.now() + 864e5).toISOString().replace('T', ' ').slice(0, 19)
+        : null;
+  }
+};
+const posizione = (i: Iscrizione) => (i.in_attesa ? coda(i.evento_id).indexOf(i) + 1 : null);
 const ris = (d: unknown, stato = 200) =>
   new Response(JSON.stringify(d), { status: stato, headers: { 'content-type': 'application/json' } });
 const err = (m: string, stato = 400) => ris({ errore: m }, stato);
@@ -300,7 +336,12 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     });
   }
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/ospite$/))) {
+    const e = S.eventi.find((e) => e.id === Number(x?.[1]));
+    const attesa = piena(e) && e?.lista_attesa === 'tutti' && !!b.attesa;
+    if (piena(e) && !attesa) return err('Posti esauriti.');
     S.iscrizioni.push({
+      in_attesa: attesa ? 1 : 0,
+      creato: ora(),
       id: ++S.nid,
       evento_id: Number(x[1]),
       utente_id: null,
@@ -311,14 +352,14 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       posti_auto: 0,
       note: s(b.note),
     });
-    return ris({ ok: true });
+    return attesa ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length }) : ris({ ok: true });
   }
   if (p === '/api/numeri') {
     const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
     return ris({
       soci: S.utenti.filter((u) => u.attivo).length,
       uscite: S.eventi.filter((e) => e.tipo === 'escursione' && passati.has(e.id)).length,
-      presenze: S.iscrizioni.filter((i) => passati.has(i.evento_id)).length,
+      presenze: S.iscrizioni.filter((i) => passati.has(i.evento_id) && !i.in_attesa).length,
     });
   }
   if (p === '/api/setup') return m === 'GET' ? ris({ serve: false }) : err('Configurazione già fatta.', 403);
@@ -358,19 +399,37 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     io.telefono = s(b.telefono);
     return ris({ ok: true });
   }
+  if ((x = p.match(/^\/api\/eventi\/(\d+)\/conferma$/))) {
+    const i = S.iscrizioni.find((i) => i.evento_id === Number(x?.[1]) && i.utente_id === io.id);
+    if (!i?.conferma_entro) return err('Non hai un posto da confermare per questa uscita.');
+    i.conferma_entro = null;
+    return ris({ ok: true });
+  }
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/iscrivi$/))) {
     const id = Number(x[1]);
-    S.iscrizioni = S.iscrizioni.filter((i) => !(i.evento_id === id && i.utente_id === io.id));
-    if (m === 'POST')
+    const e = S.eventi.find((e) => e.id === id);
+    const gia = S.iscrizioni.find((i) => i.evento_id === id && i.utente_id === io.id);
+    if (m === 'DELETE') {
+      S.iscrizioni = S.iscrizioni.filter((i) => i !== gia);
+      if (gia && !gia.in_attesa) promuovi(id);
+      return ris({ ok: true });
+    }
+    const dati = { auto: b.auto ? 1 : 0, posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0, note: s(b.note) };
+    if (gia) Object.assign(gia, dati);
+    else {
+      const attesa = piena(e) && e?.lista_attesa !== 'no' && !!b.attesa;
+      if (piena(e) && !attesa) return err('Posti esauriti.');
       S.iscrizioni.push({
         id: ++S.nid,
         evento_id: id,
         utente_id: io.id,
-        auto: b.auto ? 1 : 0,
-        posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0,
-        note: s(b.note),
+        in_attesa: attesa ? 1 : 0,
+        creato: ora(),
+        ...dati,
       });
-    return ris({ ok: true });
+    }
+    const mia = S.iscrizioni.find((i) => i.evento_id === id && i.utente_id === io.id);
+    return mia?.in_attesa ? ris({ ok: true, in_attesa: true, posizione: posizione(mia) }) : ris({ ok: true });
   }
   if (p === '/api/mie')
     return ris(
@@ -378,7 +437,20 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         .filter((i) => i.utente_id === io.id)
         .flatMap((i) => {
           const e = S.eventi.find((e) => e.id === i.evento_id);
-          return e ? [{ ...pub(e), auto: i.auto, posti_auto: i.posti_auto, note: i.note }] : [];
+          return e
+            ? [
+                {
+                  ...pub(e),
+                  auto: i.auto,
+                  posti_auto: i.posti_auto,
+                  note: i.note,
+                  in_attesa: i.in_attesa ?? 0,
+                  posizione: posizione(i),
+                  subentrato: i.subentrato ?? null,
+                  conferma_entro: i.conferma_entro ?? null,
+                },
+              ]
+            : [];
         })
         .sort((a, c) => c.data.localeCompare(a.data)),
     );
@@ -470,8 +542,14 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
             auto: i.auto,
             posti_auto: i.posti_auto,
             note: i.note,
+            in_attesa: i.in_attesa ?? 0,
+            posizione: posizione(i),
+            subentrato: i.subentrato ?? null,
+            conferma_entro: i.conferma_entro ?? null,
+            creato: i.creato ?? ora(),
           };
-        }),
+        })
+        .sort((a, c) => a.in_attesa - c.in_attesa),
     );
   }
   if (p === '/api/admin/eventi') {
@@ -490,18 +568,28 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       prezzo: n(b.prezzo),
       aperto_non_soci: b.aperto_non_soci ? 1 : 0,
       scadenza: s(b.scadenza) || null,
+      lista_attesa: b.lista_attesa === 'tutti' || b.lista_attesa === 'soci' ? b.lista_attesa : 'no',
+      conferma_subentro: b.conferma_subentro ? 1 : 0,
     });
     const vecchio = S.eventi.find((x) => x.id === e.id);
     if (vecchio) Object.assign(vecchio, { ...e, pagina: vecchio.pagina, pagina_pubblicata: vecchio.pagina_pubblicata });
     else S.eventi.push(e);
+    promuovi(e.id);
     return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)$/))) {
     S.eventi = S.eventi.filter((e) => String(e.id) !== x?.[1]);
     return ris({ ok: true });
   }
+  if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/conferma$/))) {
+    const i = trova(S.iscrizioni, x[1]);
+    if (i) i.conferma_entro = null;
+    return ris({ ok: true });
+  }
   if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)$/))) {
-    S.iscrizioni = S.iscrizioni.filter((i) => String(i.id) !== x?.[1]);
+    const tolta = S.iscrizioni.find((i) => String(i.id) === x?.[1]);
+    S.iscrizioni = S.iscrizioni.filter((i) => i !== tolta);
+    if (tolta && !tolta.in_attesa) promuovi(tolta.evento_id);
     return ris({ ok: true });
   }
   if (p === '/api/admin/soci' && m === 'GET') return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));

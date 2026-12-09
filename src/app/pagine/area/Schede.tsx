@@ -5,8 +5,8 @@ import { api, ErroreApi } from '../../api';
 import { LogoGoogle, PulsanteGoogle, useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
-import { CardEvento } from '../../componenti/Uscite';
-import { chiuso, dataIt, oggiRoma } from '../../date';
+import { CardEvento, conCoda, pieno as uscitaPiena } from '../../componenti/Uscite';
+import { chiuso, dataIt, oggiRoma, quandoRoma } from '../../date';
 import { TELEGRAM_CHAT } from '../../dati';
 import { useEventi } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
@@ -98,9 +98,13 @@ export function UsciteSoci() {
   const inLinea = useInLinea();
   const aggiorna = () =>
     Promise.all([qc.invalidateQueries({ queryKey: ['eventi'] }), qc.invalidateQueries({ queryKey: ['mie'] })]);
-  const annulla = async (id: number) => {
-    if (!confirm("Annullare l'iscrizione?")) return;
+  const annulla = async (id: number, coda = false) => {
+    if (!confirm(coda ? "Uscire dalla lista d'attesa?" : "Annullare l'iscrizione?")) return;
     await api(`/api/eventi/${id}/iscrivi`, { method: 'DELETE' });
+    await aggiorna();
+  };
+  const confermaPosto = async (id: number) => {
+    await api(`/api/eventi/${id}/conferma`, { method: 'POST' }).catch((e: unknown) => alert(messaggioDi(e)));
     await aggiorna();
   };
   const mappa = new Map((mie.data ?? []).map((x) => [x.id, x]));
@@ -130,36 +134,55 @@ export function UsciteSoci() {
       ) : eventi.data.length ? (
         eventi.data.map((e) => {
           const i = mappa.get(e.id);
-          const pieno = !!e.posti && e.iscritti >= e.posti;
+          const pieno = uscitaPiena(e);
+          const inCoda = !!i?.in_attesa;
           return (
             <CardEvento
               key={e.id}
               e={e}
               azioni={
                 <div style={{ marginTop: '.8rem', paddingTop: '.8rem', borderTop: '1px dashed var(--bordo)' }}>
-                  {i && (
+                  {i && inCoda && (
+                    <>
+                      <span className="tag">in lista d&apos;attesa, posizione {i.posizione ?? '—'}</span>
+                      <br />
+                    </>
+                  )}
+                  {i && !inCoda && (
                     <>
                       <span className="tag">
                         ✓ sei iscritto{i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}
                       </span>
+                      {i.subentrato && !i.conferma_entro && (
+                        <span className="tag">posto confermato dalla lista d&apos;attesa</span>
+                      )}
                       <br />
                     </>
                   )}
+                  {i?.conferma_entro && (
+                    <div className="msg ok">
+                      Si è liberato un posto per te: confermalo entro {quandoRoma(i.conferma_entro)}, altrimenti passa
+                      al prossimo in lista.{' '}
+                      <button className="btn pic" disabled={!inLinea} onClick={() => void confermaPosto(e.id)}>
+                        Confermo il posto
+                      </button>
+                    </div>
+                  )}
                   {chiuso(e) ? (
                     <span className="meta">Iscrizioni chiuse.</span>
-                  ) : pieno && !i ? (
+                  ) : pieno && !i && !conCoda(e) ? (
                     <span className="meta">Posti esauriti.</span>
                   ) : (
                     <button className="btn pic" disabled={!inLinea} onClick={() => setAperta({ e, i })}>
-                      {i ? 'Modifica' : 'Iscriviti'}
+                      {i ? 'Modifica' : pieno ? 'Mettiti in lista d’attesa' : 'Iscriviti'}
                     </button>
                   )}
                   {!inLinea && !chiuso(e) && <SenzaRete cosa="iscriversi o modificare l'iscrizione" />}
                   {i && (
                     <>
                       {' '}
-                      <button className="btn sec pic" disabled={!inLinea} onClick={() => void annulla(e.id)}>
-                        Annulla iscrizione
+                      <button className="btn sec pic" disabled={!inLinea} onClick={() => void annulla(e.id, inCoda)}>
+                        {inCoda ? 'Esci dalla lista d’attesa' : 'Annulla iscrizione'}
                       </button>
                     </>
                   )}
@@ -190,13 +213,15 @@ function FormIscrizione({
   const [auto, setAuto] = useState(!!i?.auto);
   const [msg, setMsg] = useState('');
   const inLinea = useInLinea();
+  // uscita piena con lista attiva: chi non è ancora iscritto entra in coda (change lista-attesa)
+  const attesa = !i && uscitaPiena(e) && conCoda(e);
   const conferma = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
     try {
       await api(`/api/eventi/${e.id}/iscrivi`, {
         method: 'POST',
-        body: { auto, posti_auto: f.get('posti_auto') ?? '0', note: f.get('note') ?? '' },
+        body: { attesa, auto, posti_auto: f.get('posti_auto') ?? '0', note: f.get('note') ?? '' },
       });
       await fatto();
       chiudi();
@@ -208,6 +233,12 @@ function FormIscrizione({
     <Modale chiudi={chiudi}>
       <h2>{e.titolo}</h2>
       <p className="meta">{dataIt(e.data)}</p>
+      {attesa && (
+        <p>
+          L&apos;uscita è al completo: ti mettiamo in lista d&apos;attesa. Se qualcuno rinuncia subentri in automatico
+          {e.conferma_subentro ? ' e avrai 24 ore per confermare il posto da qui' : ''}.
+        </p>
+      )}
       <form onSubmit={conferma}>
         <label className="check">
           <input type="checkbox" checked={auto} onChange={(x) => setAuto(x.target.checked)} /> Vengo con la mia auto e
@@ -231,7 +262,7 @@ function FormIscrizione({
         {!inLinea && <SenzaRete cosa="confermare l'iscrizione" />}
         <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
           <button className="btn" disabled={!inLinea}>
-            Conferma
+            {attesa ? 'Mettimi in lista d’attesa' : 'Conferma'}
           </button>
           <button type="button" className="btn sec" onClick={chiudi}>
             Annulla
@@ -246,8 +277,10 @@ export function MieUscite() {
   const m = useMie();
   if (!m.data) return <Stato q={m} />;
   const oggi = oggiRoma();
-  const fatte = m.data.filter((x) => x.data < oggi).length;
-  const future = m.data.length - fatte;
+  // chi è rimasto in coda non ha partecipato né è iscritto (change lista-attesa)
+  const valide = m.data.filter((x) => !x.in_attesa);
+  const fatte = valide.filter((x) => x.data < oggi).length;
+  const future = valide.length - fatte;
   return (
     <>
       <div className="card">
@@ -279,11 +312,30 @@ export function MieUscite() {
                   <td>{dataIt(x.data)}</td>
                   <td>
                     {x.titolo}
-                    {x.data >= oggi && (
+                    {x.data >= oggi && !x.in_attesa && (
                       <>
                         {' '}
                         <span className="tag">in programma</span>
                       </>
+                    )}
+                    {!!x.in_attesa && (
+                      <>
+                        {' '}
+                        <span className="tag">in lista d&apos;attesa, posizione {x.posizione ?? '—'}</span>
+                      </>
+                    )}
+                    {x.conferma_entro ? (
+                      <>
+                        {' '}
+                        <span className="tag">da confermare entro {quandoRoma(x.conferma_entro)}</span>
+                      </>
+                    ) : (
+                      x.subentrato && (
+                        <>
+                          {' '}
+                          <span className="tag">posto confermato dalla lista d&apos;attesa</span>
+                        </>
+                      )
                     )}
                   </td>
                   <td>

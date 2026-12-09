@@ -5,6 +5,7 @@ import { idDa, leggi, type App } from '../app';
 import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { utenteCorrente } from '../lib/sessione';
+import { lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 
 // Spec sito-pubblico, adesione-soci (richiesta), iscrizioni-uscite (ospite), pagine-uscite (lettura), calendario-ics.
 
@@ -31,10 +32,12 @@ export function rottePubbliche(app: App): void {
   });
 
   app.get('/api/eventi', async (c) => {
+    await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
-              e.aperto_non_soci, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
+              e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS iscritti,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi e WHERE e.data >= date('now') ORDER BY e.data, e.ora`,
     ).all();
     return json(results, 200, OFFLINE);
@@ -45,7 +48,7 @@ export function rottePubbliche(app: App): void {
       `SELECT
         (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
         (SELECT COUNT(*) FROM eventi WHERE tipo = 'escursione' AND data < date('now')) AS uscite,
-        (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE e.data < date('now')) AS presenze`,
+        (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE e.data < date('now') AND i.in_attesa = 0) AS presenze`,
     ).first();
     return json(s, 200, { 'cache-control': 'public, max-age=600', ...OFFLINE });
   });
@@ -53,7 +56,7 @@ export function rottePubbliche(app: App): void {
   app.get('/api/archivio', async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS partecipanti
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS partecipanti
        FROM eventi e WHERE data < date('now') ORDER BY data DESC LIMIT 300`,
     ).all();
     return json(results, 200, OFFLINE);
@@ -68,28 +71,35 @@ export function rottePubbliche(app: App): void {
     const b = await leggi(c, ospiteZ);
     if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
     if (b.sito) return json({ ok: true });
-    const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ?')
+    const coda = ev.lista_attesa === 'tutti';
+    if (coda) await promuoviDaCoda(c.env.DB, ev.id);
+    const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0')
       .bind(ev.id)
       .first<{ n: number }>();
-    if (ev.posti && (n?.n ?? 0) >= ev.posti) return errore('Posti esauriti.');
+    const piena = !!ev.posti && (n?.n ?? 0) >= ev.posti;
+    if (piena && !(coda && b.attesa)) return errore('Posti esauriti.');
     const doppia = await c.env.DB.prepare('SELECT id FROM iscrizioni WHERE evento_id = ? AND email_ospite = ?')
       .bind(ev.id, b.email)
       .first();
     if (doppia) return errore('Risulti già iscritto a questa uscita.');
     await c.env.DB.prepare(
-      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note) VALUES (?,?,?,?,?)',
+      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa) VALUES (?,?,?,?,?,?)',
     )
-      .bind(ev.id, b.nome, b.email, b.telefono, b.note)
+      .bind(ev.id, b.nome, b.email, b.telefono, b.note, piena ? 1 : 0)
       .run();
+    if (piena) return json({ ok: true, in_attesa: true, posizione: await lunghezzaCoda(c.env.DB, ev.id) });
     return json({ ok: true });
   });
 
   app.get('/api/eventi/:id{[0-9]+}/pagina', async (c) => {
+    await scadiConferme(c.env.DB);
     const e = await c.env.DB.prepare(
-      'SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti FROM eventi e WHERE e.id = ?',
+      `SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS iscritti,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
+       FROM eventi e WHERE e.id = ?`,
     )
       .bind(idDa(c))
-      .first<RigaEvento & { iscritti: number }>();
+      .first<RigaEvento & { iscritti: number; in_attesa: number }>();
     if (!e) return errore('Pagina non trovata.', 404);
     if (!e.pagina_pubblicata) {
       const chi = await utenteCorrente(c.req.raw, c.env);

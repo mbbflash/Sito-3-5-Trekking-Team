@@ -500,6 +500,11 @@ async function mostra() {
 }
 
 // ---------------- USCITE (pubblico) ----------------
+// Lista d'attesa (change lista-attesa): stessa logica di src/app/componenti/Uscite.tsx.
+const conCoda = (e) => !!e.lista_attesa && e.lista_attesa !== 'no';
+const completo = (e) => !conCoda(e) ? 'completo' : e.in_attesa ? `completa, ${e.in_attesa} in lista d'attesa` : "completa, lista d'attesa aperta";
+const attendeOspite = (e) => e.aperto_non_soci && e.posti && e.iscritti >= e.posti && e.lista_attesa === 'tutti';
+const quandoRoma = (utc) => { const d = new Date(String(utc).replace(' ', 'T') + 'Z'), f = (o) => d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', ...o }); return `${f({ weekday: 'short' })} ${f({ day: 'numeric' })} ${f({ month: 'short' })}, ore ${f({ hour: '2-digit', minute: '2-digit' })}`; };
 function cardEvento(e, conAzioni) {
   const d = new Date(e.data + 'T12:00');
   const pieno = e.posti && e.iscritti >= e.posti;
@@ -508,7 +513,7 @@ function cardEvento(e, conAzioni) {
     <div style="flex:1">
       <h3>${e.ha_pagina ? `<a href="#uscita-${e.id}" style="color:inherit">${esc(e.titolo)}</a>` : esc(e.titolo)}</h3>
       <div class="dati-ev"><span>${ico('calendario')}${esc(dataIt(e.data))}${e.ora ? ', ore ' + esc(e.ora) : ''}</span>${e.ritrovo ? `<span>${ico('luogo')}${esc(e.ritrovo)}</span>` : ''}</div>
-      <div>${e.tipo === 'evento' ? '<span class="tag terra">evento</span>' : ''}${e.prezzo ? `<span class="tag">${esc(e.prezzo)} €</span>` : ''}${e.scadenza ? `<span class="tag">iscrizioni entro ${esc(dataIt(e.scadenza))}</span>` : ''}${e.difficolta ? `<span class="tag">${esc(e.difficolta)}</span>` : ''}${e.km ? `<span class="tag">${esc(e.km)} km</span>` : ''}${e.dislivello ? `<span class="tag">${esc(e.dislivello)} m D+</span>` : ''}${e.aperto_non_soci ? '<span class="tag terra">aperta a tutti</span>' : '<span class="tag terra">solo soci</span>'}${e.posti ? (pieno ? '<span class="tag">completo</span>' : `<span class="tag liberi">${e.posti - e.iscritti} posti liberi</span>`) : ''}</div>
+      <div>${e.tipo === 'evento' ? '<span class="tag terra">evento</span>' : ''}${e.prezzo ? `<span class="tag">${esc(e.prezzo)} €</span>` : ''}${e.scadenza ? `<span class="tag">iscrizioni entro ${esc(dataIt(e.scadenza))}</span>` : ''}${e.difficolta ? `<span class="tag">${esc(e.difficolta)}</span>` : ''}${e.km ? `<span class="tag">${esc(e.km)} km</span>` : ''}${e.dislivello ? `<span class="tag">${esc(e.dislivello)} m D+</span>` : ''}${e.aperto_non_soci ? '<span class="tag terra">aperta a tutti</span>' : '<span class="tag terra">solo soci</span>'}${e.posti ? (pieno ? `<span class="tag">${completo(e)}</span>` : `<span class="tag liberi">${e.posti - e.iscritti} posti liberi</span>`) : ''}</div>
       ${e.descrizione ? `<p style="margin:.5rem 0 0;white-space:pre-line">${linkifica(e.descrizione)}</p>` : ''}
       ${e.ha_pagina ? `<div style="margin-top:.5rem"><a href="#uscita-${e.id}">Leggi la pagina dell'uscita</a></div>` : ''}
       ${conAzioni ? conAzioni(e, pieno) : ''}
@@ -521,8 +526,8 @@ async function pagUscite() {
   const app = $('#app');
   app.innerHTML = '<p class="meta">Caricamento uscite…</p>';
   try { eventi = await api('/api/eventi'); } catch (err) { app.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; return; }
-  const azioni = (e, pieno) => chiuso(e) ? '<div style="margin-top:.7rem" class="meta">Iscrizioni chiuse.</div>' : e.aperto_non_soci && !pieno
-    ? `<div style="margin-top:.7rem"><button class="btn pic" data-ospite="${e.id}">Iscriviti a questa uscita</button></div>`
+  const azioni = (e, pieno) => chiuso(e) ? '<div style="margin-top:.7rem" class="meta">Iscrizioni chiuse.</div>' : e.aperto_non_soci && (!pieno || attendeOspite(e))
+    ? `<div style="margin-top:.7rem"><button class="btn pic" data-ospite="${e.id}">${pieno ? 'Mettiti in lista d’attesa' : 'Iscriviti a questa uscita'}</button></div>`
     : (!e.aperto_non_soci ? `<div style="margin-top:.7rem" class="meta">I soci si iscrivono dall'<a href="#area">area soci</a>.</div>` : '');
   app.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
@@ -562,13 +567,14 @@ function disegnaMese(el) {
   $('#mSucc').onclick = () => { meseCal = new Date(y, m + 1, 1); disegnaMese(el); };
   el.querySelectorAll('[data-ev]').forEach(s => s.onclick = () => {
     const e = eventi.find(x => x.id == s.dataset.ev);
-    modale(cardEvento(e, (e, pieno) => e.aperto_non_soci && !pieno ? `<button class="btn pic" style="margin-top:.6rem" id="mOsp">Iscriviti</button>` : '') + '<button class="btn sec" data-chiudi>Chiudi</button>');
+    modale(cardEvento(e, (e, pieno) => e.aperto_non_soci && (!pieno || attendeOspite(e)) ? `<button class="btn pic" style="margin-top:.6rem" id="mOsp">${pieno ? 'Mettiti in lista d’attesa' : 'Iscriviti'}</button>` : '') + '<button class="btn sec" data-chiudi>Chiudi</button>');
     const b = $('#mOsp'); if (b) b.onclick = () => formOspite(e);
   });
 }
 
 function formOspite(e) {
-  modale(`<h2>Iscrizione: ${esc(e.titolo)}</h2><p class="meta">${esc(dataIt(e.data))}</p>
+  const attesa = attendeOspite(e);
+  modale(`<h2>${attesa ? 'Lista d’attesa' : 'Iscrizione'}: ${esc(e.titolo)}</h2><p class="meta">${esc(dataIt(e.data))}</p>${attesa ? '<p>L\'uscita è al completo. Ti mettiamo in coda: se qualcuno rinuncia, il primo della fila subentra.</p>' : ''}
     <form id="fOsp">
       <label>Nome e cognome *</label><input name="nome" required maxlength="160">
       <div class="riga"><div><label>Email *</label><input name="email" type="email" required></div><div><label>Telefono</label><input name="telefono" type="tel"></div></div>
@@ -576,12 +582,18 @@ function formOspite(e) {
       <input name="sito" class="nascosto" tabindex="-1" autocomplete="off">
       <label class="check"><input type="checkbox" name="privacy" required> Acconsento al trattamento dei dati per l'organizzazione dell'uscita, come da <a href="#privacy" target="_blank" rel="noopener">informativa privacy</a>.</label>
       <div id="oMsg"></div>
-      <div style="display:flex;gap:.5rem;margin-top:1rem"><button class="btn">Invia iscrizione</button><button type="button" class="btn sec" data-chiudi>Annulla</button></div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem"><button class="btn">${attesa ? 'Mettimi in lista d’attesa' : 'Invia iscrizione'}</button><button type="button" class="btn sec" data-chiudi>Annulla</button></div>
     </form>`);
   $('#fOsp').onsubmit = async ev => {
     ev.preventDefault();
-    const f = Object.fromEntries(new FormData(ev.target)); f.privacy = !!f.privacy;
-    try { await api(`/api/eventi/${e.id}/ospite`, { method: 'POST', body: f }); $('#modale').innerHTML = '<h2>Iscrizione ricevuta</h2><p>Sei nella lista. Se serve, gli organizzatori ti scrivono all\'email che hai indicato.</p><button class="btn" data-chiudi>Chiudi</button>'; pagUscite(); }
+    const f = Object.fromEntries(new FormData(ev.target)); f.privacy = !!f.privacy; f.attesa = attesa;
+    try {
+      const r = await api(`/api/eventi/${e.id}/ospite`, { method: 'POST', body: f });
+      $('#modale').innerHTML = r && r.in_attesa
+        ? `<h2>Sei in lista d'attesa</h2><p>Sei in posizione <b>${esc(r.posizione)}</b>. Se si libera un posto subentri in automatico e il direttivo ti contatta all'email o al telefono che hai indicato.</p><button class="btn" data-chiudi>Chiudi</button>`
+        : '<h2>Iscrizione ricevuta</h2><p>Sei nella lista. Se serve, gli organizzatori ti scrivono all\'email che hai indicato.</p><button class="btn" data-chiudi>Chiudi</button>';
+      pagUscite();
+    }
     catch (err) { messaggio($('#oMsg'), err.message); }
   };
 }
@@ -607,7 +619,7 @@ function cartello(e) {
   if (e.difficolta) righe.push(['Difficoltà', esc(e.difficolta)]);
   if (e.km || e.dislivello) righe.push(['Percorso', [e.km && esc(e.km) + ' km', e.dislivello && esc(e.dislivello) + ' m di dislivello'].filter(Boolean).join(', ')]);
   if (e.prezzo) righe.push(['Costo', esc(e.prezzo) + ' €']);
-  if (e.posti) righe.push(['Posti', e.posti - e.iscritti > 0 ? `<span class="liberi">${e.posti - e.iscritti} liberi</span>` : 'completo']);
+  if (e.posti) righe.push(['Posti', e.posti - e.iscritti > 0 ? `<span class="liberi">${e.posti - e.iscritti} liberi</span>` : completo(e)]);
   return `<div class="cartello"><div class="bande"></div><div class="corpo"><div class="meta">Prossima uscita</div><div class="meta-c">${esc(e.titolo)}</div>
     <dl>${righe.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
     <button class="btn" data-vai="uscite">${e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}</button></div></div>`;
@@ -1304,30 +1316,33 @@ async function sUsciteSolo(c) {
   const [ev, mie] = await Promise.all([api('/api/eventi'), api('/api/mie')]);
   const mappa = Object.fromEntries(mie.map(x => [x.id, x]));
   c.innerHTML = ev.length ? ev.map(e => cardEvento(e, (e, pieno) => {
-    const i = mappa[e.id];
+    const i = mappa[e.id], coda = i && i.in_attesa;
     return `<div style="margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--bordo)">
-      ${i ? `<span class="tag">✓ sei iscritto${i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}</span><br>` : ''}
-      ${chiuso(e) ? '<span class="meta">Iscrizioni chiuse.</span>' : pieno && !i ? '<span class="meta">Posti esauriti.</span>' : `<button class="btn pic" data-isc="${e.id}">${i ? 'Modifica' : 'Iscriviti'}</button>`}
-      ${i ? ` <button class="btn sec pic" data-annulla="${e.id}">Annulla iscrizione</button>` : ''}</div>`;
+      ${coda ? `<span class="tag">in lista d'attesa, posizione ${esc(i.posizione ?? '—')}</span><br>` : i ? `<span class="tag">✓ sei iscritto${i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}</span>${i.subentrato && !i.conferma_entro ? `<span class="tag">posto confermato dalla lista d'attesa</span>` : ''}<br>` : ''}
+      ${i && i.conferma_entro ? `<div class="msg ok">Si è liberato un posto per te: confermalo entro ${esc(quandoRoma(i.conferma_entro))}, altrimenti passa al prossimo in lista. <button class="btn pic" data-conferma="${e.id}">Confermo il posto</button></div>` : ''}
+      ${chiuso(e) ? '<span class="meta">Iscrizioni chiuse.</span>' : pieno && !i && !conCoda(e) ? '<span class="meta">Posti esauriti.</span>' : `<button class="btn pic" data-isc="${e.id}">${i ? 'Modifica' : pieno ? 'Mettiti in lista d’attesa' : 'Iscriviti'}</button>`}
+      ${i ? ` <button class="btn sec pic" data-annulla="${e.id}" data-coda="${coda ? 1 : ''}">${coda ? 'Esci dalla lista d’attesa' : 'Annulla iscrizione'}</button>` : ''}</div>`;
   })).join('') : '<div class="card vuoto-msg">Nessuna uscita in programma.</div>';
   c.querySelectorAll('[data-isc]').forEach(b => b.onclick = () => formIscrizione(ev.find(x => x.id == b.dataset.isc), mappa[b.dataset.isc]));
-  c.querySelectorAll('[data-annulla]').forEach(b => b.onclick = async () => { if (confirm('Annullare l\'iscrizione?')) { await api(`/api/eventi/${b.dataset.annulla}/iscrivi`, { method: 'DELETE' }); pagArea(); } });
+  c.querySelectorAll('[data-annulla]').forEach(b => b.onclick = async () => { if (confirm(b.dataset.coda ? 'Uscire dalla lista d\'attesa?' : 'Annullare l\'iscrizione?')) { await api(`/api/eventi/${b.dataset.annulla}/iscrivi`, { method: 'DELETE' }); pagArea(); } });
+  c.querySelectorAll('[data-conferma]').forEach(b => b.onclick = async () => { try { await api(`/api/eventi/${b.dataset.conferma}/conferma`, { method: 'POST' }); } catch (err) { alert(err.message); } pagArea(); });
 }
 
 function formIscrizione(e, i) {
-  modale(`<h2>${esc(e.titolo)}</h2><p class="meta">${esc(dataIt(e.data))}</p>
+  const attesa = !i && e.posti && e.iscritti >= e.posti && conCoda(e);
+  modale(`<h2>${esc(e.titolo)}</h2><p class="meta">${esc(dataIt(e.data))}</p>${attesa ? `<p>L'uscita è al completo: ti mettiamo in lista d'attesa. Se qualcuno rinuncia subentri in automatico${e.conferma_subentro ? ' e avrai 24 ore per confermare il posto da qui' : ''}.</p>` : ''}
     <form id="fIsc">
       <label class="check"><input type="checkbox" name="auto" ${i && i.auto ? 'checked' : ''}> Vengo con la mia auto e posso dare passaggi</label>
       <div id="bloccoPosti"><label>Posti liberi in auto (oltre a te)</label><input name="posti_auto" type="number" min="0" max="8" value="${i ? i.posti_auto : 3}"></div>
       <label>Note per gli organizzatori</label><textarea name="note" maxlength="500" placeholder="Es. parto da…, ho bisogno di un passaggio">${esc(i ? i.note : '')}</textarea>
       <div id="iMsg"></div>
-      <div style="display:flex;gap:.5rem;margin-top:1rem"><button class="btn">Conferma</button><button type="button" class="btn sec" data-chiudi>Annulla</button></div>
+      <div style="display:flex;gap:.5rem;margin-top:1rem"><button class="btn">${attesa ? 'Mettimi in lista d’attesa' : 'Conferma'}</button><button type="button" class="btn sec" data-chiudi>Annulla</button></div>
     </form>`);
   const f = $('#fIsc'), agg = () => $('#bloccoPosti').classList.toggle('nascosto', !f.auto.checked);
   f.auto.onchange = agg; agg();
   f.onsubmit = async ev => {
     ev.preventDefault();
-    try { await api(`/api/eventi/${e.id}/iscrivi`, { method: 'POST', body: { auto: f.auto.checked, posti_auto: f.posti_auto.value, note: f.note.value } }); chiudi(); pagArea(); }
+    try { await api(`/api/eventi/${e.id}/iscrivi`, { method: 'POST', body: { attesa, auto: f.auto.checked, posti_auto: f.posti_auto.value, note: f.note.value } }); chiudi(); pagArea(); }
     catch (err) { messaggio($('#iMsg'), err.message); }
   };
 }
@@ -1335,10 +1350,11 @@ function formIscrizione(e, i) {
 async function sMie(c) {
   const m = await api('/api/mie');
   const oggi = new Date().toISOString().slice(0, 10);
-  const fatte = m.filter(x => x.data < oggi);
-  c.innerHTML = `<div class="card"><h3>Riepilogo</h3><p>Hai partecipato a <b>${fatte.length}</b> uscite${m.length - fatte.length ? ` e sei iscritto a <b>${m.length - fatte.length}</b> in programma` : ''}.</p></div>
+  const valide = m.filter(x => !x.in_attesa), fatte = valide.filter(x => x.data < oggi);
+  const stato = (x) => (x.in_attesa ? ` <span class="tag">in lista d'attesa, posizione ${esc(x.posizione ?? '—')}</span>` : '') + (x.conferma_entro ? ` <span class="tag">da confermare entro ${esc(quandoRoma(x.conferma_entro))}</span>` : x.subentrato ? ` <span class="tag">posto confermato dalla lista d'attesa</span>` : '');
+  c.innerHTML = `<div class="card"><h3>Riepilogo</h3><p>Hai partecipato a <b>${fatte.length}</b> uscite${valide.length - fatte.length ? ` e sei iscritto a <b>${valide.length - fatte.length}</b> in programma` : ''}.</p></div>
     <div class="card scorri"><table><tr><th>Data</th><th>Uscita</th><th>Auto</th></tr>
-    ${m.map(x => `<tr><td>${esc(dataIt(x.data))}</td><td>${esc(x.titolo)}${x.data >= oggi ? ' <span class="tag">in programma</span>' : ''}</td><td>${x.auto ? ico('auto') + ' ' + x.posti_auto + ' posti' : '—'}</td></tr>`).join('') || '<tr><td colspan="3" class="vuoto-msg">Ancora nessuna uscita.</td></tr>'}</table></div>`;
+    ${m.map(x => `<tr><td>${esc(dataIt(x.data))}</td><td>${esc(x.titolo)}${x.data >= oggi && !x.in_attesa ? ' <span class="tag">in programma</span>' : ''}${stato(x)}</td><td>${x.auto ? ico('auto') + ' ' + x.posti_auto + ' posti' : '—'}</td></tr>`).join('') || '<tr><td colspan="3" class="vuoto-msg">Ancora nessuna uscita.</td></tr>'}</table></div>`;
 }
 
 async function sDocumenti(c) {
@@ -1464,23 +1480,29 @@ function formUscita(e, c) {
     <div><label>Km</label><input name="km" type="number" step="0.1" value="${esc(e.km || '')}"></div><div><label>Dislivello (m)</label><input name="dislivello" type="number" value="${esc(e.dislivello || '')}"></div><div><label>Posti max</label><input name="posti" type="number" value="${esc(e.posti || '')}"></div><div><label>Prezzo € (eventi)</label><input name="prezzo" type="number" step="0.5" value="${esc(e.prezzo || '')}"></div></div>
     <label>Descrizione</label><textarea name="descrizione">${esc(e.descrizione || '')}</textarea>
     <label class="check"><input type="checkbox" name="aperto_non_soci" ${e.aperto_non_soci ? 'checked' : ''}> Aperta anche ai non soci (iscrizione dal sito pubblico)</label>
+    <div class="riga"><div><label>Lista d'attesa quando è piena</label><select name="lista_attesa">${[['no', 'Disattivata'], ['tutti', 'Per tutti (soci e, se aperta, ospiti)'], ['soci', 'Solo soci']].map(([v, t]) => `<option value="${v}" ${(e.lista_attesa || 'no') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <label class="check"><input type="checkbox" name="conferma_subentro" ${e.conferma_subentro ? 'checked' : ''}> Chi subentra dalla lista deve confermare entro 24 ore (i soci, dall'area soci)</label>
     <div id="uMsg"></div><div style="display:flex;gap:.5rem;margin-top:1rem"><button class="btn">Salva</button><button type="button" class="btn sec" data-chiudi>Annulla</button></div></form>`);
   $('#fUsc').onsubmit = async ev => {
     ev.preventDefault();
-    const f = Object.fromEntries(new FormData(ev.target)); f.aperto_non_soci = !!f.aperto_non_soci; if (e.id) f.id = e.id;
+    const f = Object.fromEntries(new FormData(ev.target)); f.aperto_non_soci = !!f.aperto_non_soci; f.conferma_subentro = !!f.conferma_subentro; if (e.id) f.id = e.id;
     try { await api('/api/admin/eventi', { method: 'POST', body: f }); chiudi(); sGestUscite(c); } catch (err) { messaggio($('#uMsg'), err.message); }
   };
 }
 
 async function mostraIscritti(e, c) {
-  const l = await api(`/api/admin/eventi/${e.id}/iscritti`);
+  const tutti = await api(`/api/admin/eventi/${e.id}/iscritti`);
+  const l = tutti.filter(x => !x.in_attesa), coda = tutti.filter(x => x.in_attesa);
+  const statoDi = (x) => x.in_attesa ? `in attesa (${x.posizione ?? ''})` : x.conferma_entro ? 'da confermare' : x.subentrato ? 'subentrato' : 'iscritto';
   const auto = l.filter(x => x.auto), postiAuto = auto.reduce((s, x) => s + x.posti_auto + 1, 0);
-  const csv = 'Nome;Email;Telefono;Ospite;Auto;Posti auto;Note\n' + l.map(x => [x.nome, x.email, x.telefono, x.ospite ? 'sì' : 'no', x.auto ? 'sì' : 'no', x.posti_auto, (x.note || '').replace(/\n/g, ' ')].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+  const csv = 'Nome;Email;Telefono;Ospite;Auto;Posti auto;Note;Stato\n' + tutti.map(x => [x.nome, x.email, x.telefono, x.ospite ? 'sì' : 'no', x.auto ? 'sì' : 'no', x.posti_auto, (x.note || '').replace(/\n/g, ' '), statoDi(x)].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
   modale(`<h2>${esc(e.titolo)}</h2><p class="meta">${esc(dataIt(e.data))} · ${l.length} iscritti</p>
     <div class="msg ${postiAuto >= l.length ? 'ok' : 'err'}">${ico('auto')} ${auto.length} auto · ${postiAuto} posti totali per ${l.length} persone${postiAuto < l.length ? ` · mancano ${l.length - postiAuto} posti` : ''}</div>
     <div class="scorri"><table><tr><th>Nome</th><th>Telefono</th><th>Auto</th><th></th></tr>
-    ${l.map(x => `<tr><td>${esc(x.nome)}${x.ospite ? ' <span class="tag terra">ospite</span>' : ''}${x.note ? `<br><span class="meta">${esc(x.note)}</span>` : ''}</td><td>${esc(x.telefono || '')}</td><td>${x.auto ? ico('auto') + ' +' + x.posti_auto : ''}</td><td><button class="btn sec pic" data-togli="${x.id}">✕</button></td></tr>`).join('') || '<tr><td colspan="4" class="vuoto-msg">Nessun iscritto.</td></tr>'}</table></div>
+    ${l.map(x => `<tr><td>${esc(x.nome)}${x.ospite ? ' <span class="tag terra">ospite</span>' : ''}${x.subentrato ? ` <span class="tag">${x.conferma_entro ? 'subentrato, conferma entro ' + esc(quandoRoma(x.conferma_entro)) : 'subentrato dalla lista'}</span>` : ''}${x.note ? `<br><span class="meta">${esc(x.note)}</span>` : ''}</td><td>${esc(x.telefono || '')}</td><td>${x.auto ? ico('auto') + ' +' + x.posti_auto : ''}</td><td>${x.conferma_entro ? `<button class="btn pic" data-conf="${x.id}">Conferma</button> ` : ''}<button class="btn sec pic" data-togli="${x.id}">✕</button></td></tr>`).join('') || '<tr><td colspan="4" class="vuoto-msg">Nessun iscritto.</td></tr>'}</table></div>
+    ${coda.length ? `<h3 style="margin-top:1.2rem">Lista d'attesa (${coda.length})</h3><div class="scorri"><table><tr><th>#</th><th>Nome</th><th>Telefono</th><th>Richiesta</th><th></th></tr>${coda.map(x => `<tr><td>${esc(x.posizione)}</td><td>${esc(x.nome)}${x.ospite ? ' <span class="tag terra">ospite</span>' : ''}${x.email ? `<br><span class="meta">${esc(x.email)}</span>` : ''}</td><td>${esc(x.telefono || '')}</td><td>${x.creato ? esc(quandoRoma(x.creato)) : ''}</td><td><button class="btn sec pic" data-togli="${x.id}">✕</button></td></tr>`).join('')}</table></div>` : ''}
     <div style="display:flex;gap:.5rem;margin-top:1rem"><a class="btn sec" download="iscritti-${esc(e.data)}.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent('﻿' + csv)}">Scarica CSV</a><button class="btn" data-chiudi>Chiudi</button></div>`);
+  document.querySelectorAll('[data-conf]').forEach(b => b.onclick = async () => { await api(`/api/admin/iscrizioni/${b.dataset.conf}/conferma`, { method: 'POST' }); mostraIscritti(e, c); });
   document.querySelectorAll('[data-togli]').forEach(b => b.onclick = async () => { if (confirm('Togliere questa iscrizione?')) { await api(`/api/admin/iscrizioni/${b.dataset.togli}`, { method: 'DELETE' }); mostraIscritti(e, c); sGestUscite(c); } });
 }
 

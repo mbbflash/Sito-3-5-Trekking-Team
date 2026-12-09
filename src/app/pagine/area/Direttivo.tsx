@@ -5,7 +5,7 @@ import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
-import { dataIt } from '../../date';
+import { dataIt, quandoRoma } from '../../date';
 import type { Avviso, Credenziali, Documento, EventoPubblico, Iscritto, Proposta, Richiesta, Socio } from '../../tipi';
 
 // Pannello del direttivo (change migrazione-stack, fase 2, task 3.5), come sRichieste, sSoci, sGestUscite e
@@ -559,6 +559,7 @@ function FormUscita({
     ev.preventDefault();
     const f: Record<string, unknown> = Object.fromEntries(new FormData(ev.currentTarget));
     f.aperto_non_soci = !!f.aperto_non_soci;
+    f.conferma_subentro = !!f.conferma_subentro;
     if (e.id) f.id = e.id;
     try {
       await api('/api/admin/eventi', { method: 'POST', body: f });
@@ -632,6 +633,20 @@ function FormUscita({
           <input type="checkbox" name="aperto_non_soci" defaultChecked={!!e.aperto_non_soci} /> Aperta anche ai non soci
           (iscrizione dal sito pubblico)
         </label>
+        <div className="riga">
+          <div>
+            <label htmlFor="u-coda">Lista d&apos;attesa quando è piena</label>
+            <select id="u-coda" name="lista_attesa" defaultValue={e.lista_attesa ?? 'no'}>
+              <option value="no">Disattivata</option>
+              <option value="tutti">Per tutti (soci e, se aperta, ospiti)</option>
+              <option value="soci">Solo soci</option>
+            </select>
+          </div>
+        </div>
+        <label className="check">
+          <input type="checkbox" name="conferma_subentro" defaultChecked={!!e.conferma_subentro} /> Chi subentra dalla
+          lista deve confermare entro 24 ore (i soci, dall&apos;area soci)
+        </label>
         {msg && <Messaggio testo={msg} />}
         <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
           <button className="btn">Salva</button>
@@ -665,12 +680,26 @@ function ElencoIscritti({
     await api(`/api/admin/iscrizioni/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
     await Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }), cambiato()]);
   };
-  const l = q.data ?? [];
+  const tutti = q.data ?? [];
+  const l = tutti.filter((x) => !x.in_attesa);
+  const coda = tutti.filter((x) => x.in_attesa);
+  const confermaPosto = async (id: number) => {
+    await api(`/api/admin/iscrizioni/${id}/conferma`, { method: 'POST' }).catch(avvisaErrore);
+    await qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] });
+  };
+  const statoDi = (x: Iscritto) =>
+    x.in_attesa
+      ? `in attesa (${x.posizione ?? ''})`
+      : x.conferma_entro
+        ? 'da confermare'
+        : x.subentrato
+          ? 'subentrato'
+          : 'iscritto';
   const auto = l.filter((x) => x.auto);
   const postiAuto = auto.reduce((s, x) => s + x.posti_auto + 1, 0);
   const csv =
-    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Note\n' +
-    l
+    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Note;Stato\n' +
+    tutti
       .map((x) =>
         [
           x.nome,
@@ -680,6 +709,7 @@ function ElencoIscritti({
           x.auto ? 'sì' : 'no',
           x.posti_auto,
           (x.note ?? '').replace(/\n/g, ' '),
+          statoDi(x),
         ]
           .map(cella)
           .join(';'),
@@ -721,6 +751,16 @@ function ElencoIscritti({
                             <span className="tag terra">ospite</span>
                           </>
                         )}
+                        {x.subentrato && (
+                          <>
+                            {' '}
+                            <span className="tag">
+                              {x.conferma_entro
+                                ? `subentrato, conferma entro ${quandoRoma(x.conferma_entro)}`
+                                : 'subentrato dalla lista'}
+                            </span>
+                          </>
+                        )}
                         {x.note && (
                           <>
                             <br />
@@ -737,6 +777,11 @@ function ElencoIscritti({
                         )}
                       </td>
                       <td>
+                        {x.conferma_entro && (
+                          <button className="btn pic" onClick={() => void confermaPosto(x.id)}>
+                            Conferma
+                          </button>
+                        )}{' '}
                         <button className="btn sec pic" aria-label="Togli iscrizione" onClick={() => void togli(x.id)}>
                           ✕
                         </button>
@@ -753,6 +798,57 @@ function ElencoIscritti({
               </tbody>
             </table>
           </div>
+          {coda.length > 0 && (
+            <>
+              <h3 style={{ marginTop: '1.2rem' }}>Lista d&apos;attesa ({coda.length})</h3>
+              <div className="scorri">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Nome</th>
+                      <th>Telefono</th>
+                      <th>Richiesta</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {coda.map((x) => (
+                      <tr key={x.id}>
+                        <td>{x.posizione}</td>
+                        <td>
+                          {x.nome}
+                          {!!x.ospite && (
+                            <>
+                              {' '}
+                              <span className="tag terra">ospite</span>
+                            </>
+                          )}
+                          {x.email && (
+                            <>
+                              <br />
+                              <span className="meta">{x.email}</span>
+                            </>
+                          )}
+                        </td>
+                        <td>{x.telefono ?? ''}</td>
+                        <td>{x.creato ? quandoRoma(x.creato) : ''}</td>
+                        <td>
+                          <button
+                            className="btn sec pic"
+                            aria-label="Togli dalla lista d'attesa"
+                            onClick={() => void togli(x.id)}
+                          >
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </>
       )}
       <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>

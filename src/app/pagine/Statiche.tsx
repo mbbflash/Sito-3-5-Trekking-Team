@@ -1,4 +1,5 @@
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router';
 import { Icona } from '../componenti/Icona';
 import { ModuloAdesione } from '../componenti/ModuloAdesione';
 import { Hero, Principale } from '../componenti/Pagina';
@@ -14,12 +15,21 @@ const iniziali = (n: string) =>
     .join('');
 
 export function Associazione() {
+  const { hash, key } = useLocation();
+  // "Diventa socio" (menu, home, fascia in fondo) porta qui con #adesione: il modulo deve essere già in vista.
+  // Il ritardo lascia passare lo scorrimento in cima che il layout fa a ogni cambio di pagina.
+  useEffect(() => {
+    if (hash !== '#adesione') return;
+    const t = setTimeout(() => document.getElementById('adesione')?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [hash, key]);
   return (
     <>
       <Hero
         titolo="Diventa socio e cammina con noi"
         testo="La tessera dura un anno: copre l'assicurazione per le uscite e ti dà accesso agli sconti dei partner e all'area soci."
         foto="/img/associazione.jpg"
+        classe="hero-corto"
       >
         <div className="pulsanti">
           <a
@@ -30,54 +40,37 @@ export function Associazione() {
               document.getElementById('adesione')?.scrollIntoView({ behavior: 'smooth' });
             }}
           >
-            Diventa socio
+            Vai al modulo
           </a>
         </div>
       </Hero>
       <Principale classe="pag-associazione">
-        <div className="sezione">
-          <h2>Le tessere</h2>
-          <p className="meta">
-            Valide 365 giorni. Includono l&apos;affiliazione ad{' '}
-            <a href="https://www.aics.it/" target="_blank" rel="noopener">
-              AICS
-            </a>
-            .
-          </p>
-          <div className="griglia">
-            <div className="tessera">
-              <h3>Socio partecipante</h3>
-              <div className="prezzo">15 €</div>
-              <p>
-                Per chi viene alle escursioni. <b>Include l&apos;assicurazione RC e infortuni</b>, obbligatoria per
-                partecipare alle uscite, più tutti i vantaggi dei soci.
+        <div className="sezione iscr-griglia">
+          <ModuloAdesione />
+          <aside className="iscr-lato">
+            <div className="card">
+              <h3>Cosa comprende la tessera</h3>
+              <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
+                <li>Partecipazione a tutte le escursioni, gratuite</li>
+                <li>Assicurazione RC e infortuni (tessera partecipante)</li>
+                <li>Sconti AICS su viaggi e negozi</li>
+                <li>
+                  Prezzi speciali dai nostri <Link to="/convenzioni">partner convenzionati</Link>
+                </li>
+                <li>Possibilità di proporre escursioni</li>
+                <li>Consulenza gratuita sul trekking</li>
+                <li>Eventi riservati ai soci e accesso all&apos;area soci</li>
+              </ul>
+            </div>
+            <div className="card">
+              <h3>Dubbi?</h3>
+              <p style={{ margin: 0 }}>
+                Leggi le <Link to="/faq">domande frequenti</Link> oppure scrivici a trequintitrekking@gmail.com.
               </p>
             </div>
-            <div className="tessera" style={{ borderColor: 'var(--bordo)' }}>
-              <h3>Socio sostenitore</h3>
-              <div className="prezzo">10 €</div>
-              <p>
-                Per chi vuole sostenerci e avere i vantaggi dei soci, <b>senza assicurazione</b>. Si può trasformare in
-                tessera partecipante aggiungendo l&apos;assicurazione (5,50 €).
-              </p>
-            </div>
-          </div>
+          </aside>
         </div>
         <div className="sezione griglia">
-          <div className="card">
-            <h3>Cosa comprende</h3>
-            <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
-              <li>Partecipazione a tutte le escursioni, gratuite</li>
-              <li>Assicurazione RC e infortuni (tessera partecipante)</li>
-              <li>Sconti AICS su viaggi e negozi</li>
-              <li>
-                Prezzi speciali dai nostri <Link to="/convenzioni">partner convenzionati</Link>
-              </li>
-              <li>Possibilità di proporre escursioni</li>
-              <li>Consulenza gratuita sul trekking</li>
-              <li>Eventi riservati ai soci e accesso all&apos;area soci</li>
-            </ul>
-          </div>
           <div className="card">
             <h3>Perché in gruppo</h3>
             <p>
@@ -124,9 +117,6 @@ export function Associazione() {
             ))}
           </div>
           <p className="meta">Soci fondatori: i membri del direttivo e {FONDATORI.join(' e ')}.</p>
-        </div>
-        <div className="sezione" id="adesione">
-          <ModuloAdesione />
         </div>
       </Principale>
     </>

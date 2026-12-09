@@ -1,5 +1,6 @@
 /* Stili del frontend storico (src/pagina.html), copiati così come sono per avere la stessa grafica.
    Nella fase 4 della migrazione, quando pagina.html sparisce, restano solo qui. */
+
 :root {
   --r-s: 8px;
   --r-m: 14px;
@@ -1890,4 +1891,200 @@ footer .logo-piede {
   background: var(--accento-bg);
   color: var(--accento);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+.hero.hero-corto {
+  padding-top: 7.5rem;
+  padding-bottom: 5.5rem;
+}
+.iscr-griglia {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1.5rem;
+}
+.iscr-lato {
+  display: grid;
+  gap: 1rem;
+  position: sticky;
+  top: 88px;
+}
+@media (max-width: 900px) {
+  .iscr-griglia {
+    grid-template-columns: 1fr;
+  }
+  .iscr-lato {
+    position: static;
+  }
+}
+.drop {
+  display: block;
+  border: 2px dashed var(--bordo);
+  border-radius: var(--r-m);
+  padding: 1.1rem;
+  text-align: center;
+  background: #fff;
+  cursor: pointer;
+  margin: 0 0 0.5rem;
+  font-weight: 400;
+}
+.drop:hover,
+.drop.sopra,
+.drop:focus-within {
+  border-color: var(--primario);
+  background: var(--tenue);
+}
+.drop.pieno {
+  border-style: solid;
+  border-color: var(--primario);
+  text-align: left;
+}
+.drop-pieno {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.drop-pieno.nascosto,
+.drop-vuoto.nascosto,
+.drop-img.nascosto {
+  display: none;
+}
+.drop-img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.drop-nome {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file-nascosto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.passi {
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 1.5rem;
+  counter-reset: p;
+  flex-wrap: wrap;
+}
+.passi li {
+  flex: 1;
+  min-width: 120px;
+  padding: 0.5rem 0.7rem;
+  border-top: 3px solid var(--bordo);
+  color: var(--grigio);
+  font-size: var(--fs-s);
+  counter-increment: p;
+}
+.passi li::before {
+  content: counter(p) '. ';
+}
+.passi li.on {
+  border-color: var(--primario);
+  color: var(--primario);
+  font-weight: 600;
+}
+.passi li.fatto {
+  border-color: var(--primario);
+}
+#adesione {
+  scroll-margin-top: 84px;
+}
+.modulo-isc fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.modulo-isc .etichetta {
+  font-weight: 500;
+  margin: 1rem 0 0.4rem;
+  font-size: 0.92rem;
+}
+.scelte-tessera {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.scelta {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+  padding: 0.8rem 1rem;
+  font-weight: 400;
+  margin: 0;
+  cursor: pointer;
+}
+.scelta input {
+  width: auto;
+  margin-top: 0.3rem;
+}
+.scelta:has(input:checked) {
+  border-color: var(--primario);
+  background: var(--tenue);
+}
+.si-no {
+  display: flex;
+  gap: 1.5rem;
+}
+.si-no label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-weight: 400;
+  margin: 0;
+}
+.si-no input {
+  width: auto;
+}
+.pagamento {
+  background: var(--pietra);
+  border-radius: var(--r-m);
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+}
+.pagamento h3 {
+  margin-top: 0;
+}
+.iban {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.03em;
+  word-break: break-all;
+}
+.passi-nav {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+  margin-top: 1.2rem;
+}
+.passi-nav #adAvanti,
+.passi-nav #adInvia {
+  margin-left: auto;
+}
+[aria-invalid='true'] {
+  border-color: var(--rosso);
+  box-shadow: 0 0 0 2px #f7e0dc;
+}
+.riepilogo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0.5rem 0;
+}
+.riepilogo dt {
+  color: var(--grigio);
+}
+.riepilogo dd {
+  margin: 0;
 }

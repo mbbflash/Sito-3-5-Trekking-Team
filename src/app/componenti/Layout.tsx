@@ -83,7 +83,7 @@ export function Layout() {
                 Installa l&apos;app
               </a>
             )}
-            <Link to="/associazione" className="cta-nav">
+            <Link to="/associazione#adesione" className="cta-nav">
               Diventa socio
             </Link>
           </nav>
@@ -102,7 +102,7 @@ export function Layout() {
               gratis.
             </p>
           </div>
-          <Link className="btn" to="/associazione">
+          <Link className="btn" to="/associazione#adesione">
             Diventa socio
           </Link>
         </div>

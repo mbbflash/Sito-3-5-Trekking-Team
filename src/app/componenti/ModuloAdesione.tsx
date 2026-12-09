@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { dataIt } from '../date';
 
 // Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione in src/pagina.html.
@@ -167,8 +167,8 @@ export function ModuloAdesione() {
   if (fatto) return <Conferma {...fatto} radice={radice} />;
 
   return (
-    <div className="card modulo-isc" ref={radice}>
-      <h2>Richiesta di iscrizione</h2>
+    <div className="card modulo-isc" id="adesione" ref={radice}>
+      <h2>Iscriviti a Tre Quinti Trekking</h2>
       <p className="meta">
         Prima di inviare leggi lo Statuto e il Regolamento escursioni: se non li hai, chiedili a
         trequintitrekking@gmail.com. Servono circa 3 minuti.
@@ -350,8 +350,8 @@ export function ModuloAdesione() {
               Causale: &quot;Partecipante - Nome Cognome&quot; oppure &quot;Sostenitore - Nome Cognome&quot;, con il
               nome di chi paga. Un bonifico può coprire più tessere, ma ogni persona compila il proprio modulo.
             </p>
-            <label htmlFor="i-ric">Ricevuta del bonifico (facoltativa: PDF, JPG o PNG, max 5 MB)</label>
-            <input id="i-ric" name="ricevuta" type="file" accept="application/pdf,image/jpeg,image/png" />
+            <p className="etichetta">Ricevuta del bonifico (facoltativa)</p>
+            <Ricevuta avvisa={setMsg} />
             <p className="meta">
               Se non la carichi ora, mandala a trequintitrekking@gmail.com con oggetto &quot;Ricevuta pagamento - Nome
               Cognome&quot;.
@@ -371,11 +371,11 @@ export function ModuloAdesione() {
             </button>
           )}
           {passo < 3 ? (
-            <button type="button" className="btn" onClick={avanti}>
+            <button type="button" className="btn" id="adAvanti" onClick={avanti}>
               Avanti
             </button>
           ) : (
-            <button className="btn" disabled={invio}>
+            <button className="btn" id="adInvia" disabled={invio}>
               {invio ? 'Invio in corso…' : 'Invia la richiesta'}
             </button>
           )}
@@ -439,5 +439,97 @@ function Conferma({
         ))}
       </dl>
     </div>
+  );
+}
+
+const TIPI_RICEVUTA = ['application/pdf', 'image/jpeg', 'image/png'];
+const peso = (n: number) =>
+  n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+
+/** Riquadro della ricevuta: scelta, trascinamento, anteprima, Togli e controlli immediati (change modulo-iscrizione-in-evidenza). */
+function Ricevuta({ avvisa }: { avvisa: (testo: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [sopra, setSopra] = useState(false);
+  const [anteprima, setAnteprima] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file?.type.startsWith('image/')) return setAnteprima(null);
+    const url = URL.createObjectURL(file);
+    setAnteprima(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const scegli = (f: File | undefined) => {
+    const el = input.current;
+    if (!el) return;
+    if (f && (f.size > 5 * 1024 * 1024 || !TIPI_RICEVUTA.includes(f.type))) {
+      el.value = '';
+      setFile(null);
+      avvisa(
+        f.size > 5 * 1024 * 1024
+          ? 'La ricevuta supera 5 MB: prova con una foto più piccola o un PDF.'
+          : 'La ricevuta deve essere un PDF, JPG o PNG.',
+      );
+      return;
+    }
+    setFile(f ?? null);
+    if (f) avvisa('');
+  };
+  const trascinato = (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setSopra(false);
+    const f = e.dataTransfer.files[0];
+    if (!f || !input.current) return;
+    const dt = new DataTransfer();
+    dt.items.add(f);
+    input.current.files = dt.files;
+    scegli(f);
+  };
+  return (
+    <label
+      className={'drop' + (sopra ? ' sopra' : '') + (file ? ' pieno' : '')}
+      htmlFor="i-ric"
+      onDragEnter={(e) => (e.preventDefault(), setSopra(true))}
+      onDragOver={(e) => (e.preventDefault(), setSopra(true))}
+      onDragLeave={() => setSopra(false)}
+      onDrop={trascinato}
+    >
+      <input
+        ref={input}
+        id="i-ric"
+        name="ricevuta"
+        type="file"
+        accept={TIPI_RICEVUTA.join(',')}
+        className="file-nascosto"
+        onChange={(e: ChangeEvent<HTMLInputElement>) => scegli(e.target.files?.[0])}
+      />
+      {file ? (
+        <span className="drop-pieno">
+          {anteprima && <img alt="" className="drop-img" src={anteprima} />}
+          <span className="drop-nome">
+            {file.name} ({peso(file.size)})
+          </span>
+          <button
+            type="button"
+            className="btn sec pic"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (input.current) input.current.value = '';
+              setFile(null);
+            }}
+          >
+            Togli
+          </button>
+        </span>
+      ) : (
+        <span className="drop-vuoto">
+          <b>Carica la ricevuta</b>
+          <br />
+          <span className="meta">
+            Tocca per scegliere un file o una foto, oppure trascinalo qui. PDF, JPG o PNG fino a 5 MB.
+          </span>
+        </span>
+      )}
+    </label>
   );
 }

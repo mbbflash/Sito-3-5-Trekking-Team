@@ -8,7 +8,9 @@ Prima di iniziare leggi [PREREQUISITI.md](PREREQUISITI.md) ed esegui i controlli
 In sintesi:
 - **ogni nuova feature richiede una change OpenSpec prima del codice**, approvata da chi la scrive
   (`/openspec-propose`, poi `/openspec-apply-change`, poi `/openspec-archive-change`);
-- si lavora su un branch, mai su `main`; si apre una PR, si controlla l'anteprima e si fa "Squash and merge" da soli a CI verde;
+- si lavora su un branch, mai su `main`; si apre una PR e, appena la CI è verde, si fa da soli squash merge e si cancella il branch
+  (`gh pr checks --watch`, aggiornare da `main` e riverificare se è cambiato, poi `gh pr merge --squash --delete-branch`;
+  dettagli in AGENTS.md, sezione "Merge in autonomia");
 - `npm run check` deve passare prima della PR; mai saltare o disattivare test;
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;
 - Node 24 con npm 11, installazione con `npm ci`; `package-lock.json` cambia solo se cambiano le dipendenze;

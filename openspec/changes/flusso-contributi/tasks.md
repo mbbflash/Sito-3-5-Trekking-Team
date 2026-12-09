@@ -31,6 +31,8 @@
 - [x] 5.2 Controllo "Lockfile coerente" in `ci.yml`
 - [x] 5.3 Scrivere `PREREQUISITI.md` e collegarlo da AGENTS.md, CLAUDE.md, CONTRIBUTING.md e README.md
 
+- [x] 5.4 Procedura "Merge in autonomia" con comandi `gh` in AGENTS.md, CLAUDE.md, CONTRIBUTING.md e PREREQUISITI.md
+
 ## 6. Verifica
 
 - [x] 6.1 `npm run check` verde

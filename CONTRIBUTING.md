@@ -55,8 +55,12 @@ Se qualcosa non va, dillo all'AI: aggiorna la stessa PR e l'anteprima si aggiorn
 
 ### 6. Fai il merge
 
-Quando tutti i controlli in fondo alla PR sono verdi e l'anteprima ti convince, premi **Squash and merge**
-(oppure chiedi all'AI di farlo). Fatto: la modifica è nello storico e nel registro.
+Il merge lo fa chi ha aperto la PR, senza aspettare nessuno. Di solito ci pensa l'AI: aspetta che i controlli
+siano verdi, aggiorna la PR se nel frattempo `main` è cambiato, poi fa lo squash merge e cancella il branch.
+Se vuoi guardare prima l'anteprima, diglielo all'inizio ("aspetta il mio ok prima del merge").
+
+Se lo fai a mano: quando tutti i controlli in fondo alla PR sono verdi premi **Squash and merge**, poi
+**Delete branch**. Fatto: la modifica è nello storico e nel registro.
 La pubblicazione sul sito vero la fa chi gestisce Cloudflare, con un comando.
 
 **Se un controllo è rosso non fare il merge.** Chiedi all'AI di leggere l'errore e correggerlo.
@@ -81,7 +85,14 @@ senza disattivare test. Alla fine spiegami cosa hai cambiato.
 **Aprire la PR**
 ```
 Apri la pull request compilando il template. Nella sezione "Cosa cambia" scrivi in una o due frasi semplici
-il concetto della modifica, senza termini tecnici.
+il concetto della modifica, senza termini tecnici. Poi portala fino al merge come dice AGENTS.md
+("Merge in autonomia"): aspetta i controlli, aggiorna da main se serve, squash merge e cancella il branch.
+```
+
+**Aprire la PR ma aspettare prima del merge**
+```
+Apri la pull request compilando il template e fermati prima del merge: voglio guardare l'anteprima.
+Quando ti dico ok, fai il merge come dice AGENTS.md.
 ```
 
 **L'anteprima ha un problema**

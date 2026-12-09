@@ -1,3 +1,4 @@
+import { img } from '../img';
 import { useEffect, useState, type ReactNode } from 'react';
 
 /** Blocco in alto con titolo, testo, pulsanti e foto facoltativa (grafica di riserva se la foto manca). */
@@ -39,7 +40,7 @@ export function Hero({
       className={'hero' + (conFoto ? ' foto' : '') + (classe ? ' ' + classe : '')}
       style={conFoto ? { backgroundImage: `url(${foto})` } : undefined}
     >
-      <img className="filigrana" src="/img/marchio-bianco.png" alt="" />
+      <img className="filigrana" src={img('marchio-bianco.png')} alt="" />
       <div className="dentro">
         {laterale ? (
           <div className="griglia-hero">

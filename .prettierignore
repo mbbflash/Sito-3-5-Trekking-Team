@@ -1,4 +1,5 @@
 dist/
+dist-anteprima/
 node_modules/
 .wrangler/
 src/index.js

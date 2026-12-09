@@ -21,7 +21,8 @@
 ## 3. Fase 2: frontend React in beta su /nuovo/
 
 - [x] 3.1 Creare la SPA in `src/app/` con React Router (basename `/nuovo`), TanStack Query e Tailwind 4 con i token di DESIGN.md; componente `<Icona>` con gli SVG attuali; verificare che `/nuovo/` si apra in `vite dev`
-- [ ] 3.2 Creare l'anteprima MSW (`npm run build:anteprima`) con i dati di esempio attuali e account demo; verificare che si apra come file statici senza backend e senza service worker
+- [x] 3.2 Creare l'anteprima (`npm run build:anteprima`) con i dati di esempio attuali e account demo; verificare che si apra come file statici senza backend e senza service worker
+  - fatto: server finto in `src/app/anteprima/server.ts` al posto di MSW (che richiede un service worker, vietato dalla spec); `vite.anteprima.config.ts` e `anteprima.html` producono `dist-anteprima/`; test in `tests/e2e/anteprima.spec.ts` serviti da una sottocartella
 - [x] 3.3 Schermate pubbliche: layout, menu, home con cartello, uscite e archivio, associazione con modulo adesione, convenzioni, FAQ, contatti, pagina uscita con galleria, pagina non trovata; test Playwright per ciascuna
   - fatto: schermate in PR 18, modulo di adesione in 3 passaggi nella PR successiva
 - [x] 3.4 Area soci: login, primo avvio, cambio password obbligatorio, bacheca, uscite con iscrizione e auto, le mie uscite, proposte, documenti, profilo; test Playwright su login e iscrizione

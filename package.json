@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "build:anteprima": "vite build --config vite.anteprima.config.ts",
     "bundle:check": "node scripts/peso-bundle.mjs",
     "preview": "vite preview",
     "deploy": "npm run check && vite build && wrangler deploy",

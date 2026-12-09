@@ -41,7 +41,7 @@ Vincoli: piano gratuito Cloudflare (Worker sotto 3 MB compressi, D1, R2), sito i
 
 **8. PWA con `vite-plugin-pwa` in modalità `injectManifest`.** Il service worker resta nostro (Workbox per le strategie), con lo stesso nome `/sw.js` della change `pwa-installabile` così sostituisce quello installato senza passaggi. Si mantengono allow-list `X-Offline`, avviso offline e avviso di aggiornamento. Per l'area soci: TanStack Query persiste in IndexedDB solo le query marcate `offline: 'socio'`, con chiave che include l'id utente; logout e risposte 401 cancellano il database IndexedDB e le query. Le query del direttivo non sono mai persistite.
 
-**9. Anteprima con MSW.** `npm run build:anteprima` produce la stessa SPA con Mock Service Worker che intercetta `/api/*` usando dati di esempio in memoria (gli stessi dell'attuale anteprima). Non registra il service worker della PWA. Si pubblica come file statici; sostituisce `anteprima/index.html`.
+**9. Anteprima con server finto in memoria.** `npm run build:anteprima` produce la stessa SPA in cui un piccolo server finto (`src/app/anteprima/server.ts`) sostituisce `fetch` per le chiamate a `/api/*` e risponde con dati di esempio in memoria (gli stessi dell'attuale anteprima, con nomi inventati). In origine era previsto MSW, ma MSW funziona registrando un service worker e la spec `anteprima` vieta qualsiasi service worker: il server finto rispetta la spec e non aggiunge dipendenze. Gli indirizzi usano il `#` (router hash) e i percorsi sono relativi, così i file statici funzionano da qualsiasi cartella. Sostituisce `anteprima/index.html` nella fase 4.
 
 **10. Qualità e CI.** TypeScript `strict: true` (con `noUncheckedIndexedAccess`), ESLint con `typescript-eslint`, Prettier. GitHub Actions su ogni PR: typecheck, lint, test API, build, Playwright sulle schermate principali, `openspec validate`. Tipi pragmatici: niente generici elaborati, `unknown` + Zod ai confini invece di `any`.
 
@@ -71,7 +71,7 @@ public/       icone, manifest, immagini
 
 1. **Fase 0, fondamenta.** Tooling, CI, Worker Hono che delega tutto al vecchio codice. Deploy: comportamento invariato.
 2. **Fase 1, backend.** Test di contratto, poi porting di un gruppo di rotte per PR. Deploy dopo ogni gruppo.
-3. **Fase 2, frontend in beta su `/nuovo/`** con anteprima MSW. Schermate pubbliche, poi area soci, poi pannello direttivo, poi editor.
+3. **Fase 2, frontend in beta su `/nuovo/`** con anteprima generata dal codice. Schermate pubbliche, poi area soci, poi pannello direttivo, poi editor.
 4. **Fase 3, PWA** con area soci offline (dopo l'archiviazione di `pwa-installabile`).
 5. **Fase 4, passaggio.** Checklist di parità firmata dal direttivo, SPA su `/`, reindirizzamenti, rimozione dei file vecchi, documentazione.
 

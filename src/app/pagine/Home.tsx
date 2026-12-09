@@ -1,3 +1,4 @@
+import { img } from '../img';
 import { Link } from 'react-router';
 import { Icona } from '../componenti/Icona';
 import { Hero, Messaggio, Principale } from '../componenti/Pagina';
@@ -31,7 +32,7 @@ export function Home() {
       <Hero
         titolo="Camminiamo insieme dal 2018. Vieni anche tu."
         testo="Siamo un gruppo di appassionati di montagna di Lucca e dintorni. Non siamo guide: siamo compagni di sentiero, e chi inizia da zero è il benvenuto."
-        foto="/img/home.jpg"
+        foto={img('home.jpg')}
         laterale={prima ? <Cartello e={prima} /> : undefined}
       >
         <div className="pulsanti">
@@ -123,7 +124,7 @@ export function Home() {
                 <h3>{ultima.titolo}</h3>
                 <div className="meta">{dataIt(ultima.data)}</div>
                 <img
-                  src="/img/ultima.jpg"
+                  src={img('ultima.jpg')}
                   alt=""
                   style={{
                     width: '100%',

@@ -299,6 +299,16 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
 .avviso-app{pointer-events:auto;width:100%;max-width:560px;background:#2b1d22;color:#fff;border-radius:14px;padding:.75rem 1rem;display:flex;gap:.75rem;align-items:center;justify-content:space-between;font-size:var(--fs-s);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .avviso-app .btn{background:#fff;color:var(--primario);padding:.45rem .9rem;white-space:nowrap}
 .avviso-app.offline{background:var(--accento-bg);color:var(--accento);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.hero.hero-corto{padding-top:7.5rem;padding-bottom:5.5rem}
+.iscr-griglia{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:1.5rem;align-items:start;margin-top:1.5rem}
+.iscr-lato{display:grid;gap:1rem;position:sticky;top:88px}
+@media(max-width:900px){.iscr-griglia{grid-template-columns:1fr}.iscr-lato{position:static}}
+.drop{display:block;border:2px dashed var(--bordo);border-radius:var(--r-m);padding:1.1rem;text-align:center;background:#fff;cursor:pointer;margin:0 0 .5rem;font-weight:400}
+.drop:hover,.drop.sopra,.drop:focus-within{border-color:var(--primario);background:var(--tenue)}
+.drop.pieno{border-style:solid;border-color:var(--primario);text-align:left}
+.drop-pieno{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}.drop-pieno.nascosto,.drop-vuoto.nascosto,.drop-img.nascosto{display:none}
+.drop-img{width:64px;height:64px;object-fit:cover;border-radius:8px}.drop-nome{flex:1;min-width:0;overflow-wrap:anywhere}
+.file-nascosto{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .passi{display:flex;gap:.5rem;list-style:none;padding:0;margin:1rem 0 1.5rem;counter-reset:p;flex-wrap:wrap}
 .passi li{flex:1;min-width:120px;padding:.5rem .7rem;border-top:3px solid var(--bordo);color:var(--grigio);font-size:var(--fs-s);counter-increment:p}
 .passi li::before{content:counter(p) ". "}
@@ -330,7 +340,7 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
     <button data-vai="contatti">Contatti</button>
     <button data-vai="area" id="navArea">Area soci</button>
     <button id="navInstalla" class="nascosto">Installa l'app</button>
-    <button data-vai="associazione" class="cta-nav">Diventa socio</button>
+    <button data-vai="associazione" data-modulo class="cta-nav">Diventa socio</button>
   </nav>
 </div></header>
 
@@ -339,7 +349,7 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
 <main id="app"></main>
 <section class="banda-socio"><img class="filigrana" src="data:image/png;base64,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" alt=""><div class="dentro">
   <div><h2>Cammina con noi tutto l'anno</h2><p>La tessera costa 15 € e comprende l'assicurazione: con quella partecipi a tutte le escursioni, gratis.</p></div>
-  <button class="btn" data-vai="associazione">Diventa socio</button>
+  <button class="btn" data-vai="associazione" data-modulo>Diventa socio</button>
 </div></section>
 <footer><div class="dati">
   <div><img class="logo-piede" src="data:image/png;base64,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" alt="Tre Quinti Trekking"><b>Tre Quinti Trekking APS</b><br>55100 Lucca<br>C.F. 92073950468</div>
@@ -510,9 +520,11 @@ function modale(html) { $('#modale').innerHTML = html; $('#velo').classList.remo
 function chiudi() { $('#velo').classList.add('nascosto'); }
 $('#velo').addEventListener('click', e => { if (e.target.id === 'velo' || e.target.dataset.chiudi !== undefined) chiudi(); });
 
+let vaiAlModulo = false;
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-vai]');
-  if (v) { location.hash = v.dataset.vai; $('#menu').classList.remove('aperto'); }
+  if (v) {
+    if (v.hasAttribute('data-modulo')) { vaiAlModulo = true; if (location.hash === '#associazione' && document.getElementById('adesione')) { vaiAlModulo = false; document.getElementById('adesione').scrollIntoView({ behavior: 'smooth', block: 'start' }); } } location.hash = v.dataset.vai; $('#menu').classList.remove('aperto'); }
 });
 addEventListener('scroll', () => document.querySelector('header').classList.toggle('pieno', scrollY > 30), { passive: true });
 $('#menuBtn').onclick = () => $('#menu').classList.toggle('aperto');
@@ -682,7 +694,7 @@ async function pagHome() {
   try { prossime = await api('/api/eventi'); } catch {}
   const p = prossime[0];
   hero('Camminiamo insieme dal 2018. Vieni anche tu.', 'Siamo un gruppo di appassionati di montagna di Lucca e dintorni. Non siamo guide: siamo compagni di sentiero, e chi inizia da zero è il benvenuto.', '',
-    `<div class="pulsanti"><button class="btn" data-vai="associazione">Diventa socio</button><button class="btn sec" data-vai="uscite">Tutte le uscite</button></div>`);
+    `<div class="pulsanti"><button class="btn" data-vai="associazione" data-modulo>Diventa socio</button><button class="btn sec" data-vai="uscite">Tutte le uscite</button></div>`);
   if (p) { const d = $('#heroSez .dentro'); d.innerHTML = `<div class="griglia-hero"><div>${d.innerHTML}</div>${cartello(p)}</div>`; }
   const app = $('#app');
   app.innerHTML = `<div class="sezione punti">
@@ -713,29 +725,12 @@ const iniziali = n => n.split(' ').map(x => x[0]).slice(0, 2).join('');
 
 function pagAssociazione() {
   hero('Diventa socio e cammina con noi', 'La tessera dura un anno: copre l\'assicurazione per le uscite e ti dà accesso agli sconti dei partner e all\'area soci.', '',
-    `<div class="pulsanti"><a class="btn" href="#adesione" onclick="event.preventDefault();document.getElementById('adesione').scrollIntoView({behavior:'smooth'})">Diventa socio</a></div>`);
+    `<div class="pulsanti"><a class="btn" href="#adesione" onclick="event.preventDefault();document.getElementById('adesione').scrollIntoView({behavior:'smooth'})">Vai al modulo</a></div>`);
+  $('#heroSez').classList.add('hero-corto');
   $('#app').innerHTML = `
-    <div class="sezione"><h2>Le tessere</h2><p class="meta">Valide 365 giorni. Includono l'affiliazione ad <a href="https://www.aics.it/" target="_blank" rel="noopener">AICS</a>.</p>
-      <div class="griglia">
-        <div class="tessera"><h3>Socio partecipante</h3><div class="prezzo">15 €</div><p>Per chi viene alle escursioni. <b>Include l'assicurazione RC e infortuni</b>, obbligatoria per partecipare alle uscite, più tutti i vantaggi dei soci.</p></div>
-        <div class="tessera" style="border-color:var(--bordo)"><h3>Socio sostenitore</h3><div class="prezzo">10 €</div><p>Per chi vuole sostenerci e avere i vantaggi dei soci, <b>senza assicurazione</b>. Si può trasformare in tessera partecipante aggiungendo l'assicurazione (5,50 €).</p></div>
-      </div></div>
-    <div class="sezione griglia">
-      <div class="card"><h3>Cosa comprende</h3><ul style="padding-left:1.1rem;margin:0">
-        <li>Partecipazione a tutte le escursioni, gratuite</li><li>Assicurazione RC e infortuni (tessera partecipante)</li>
-        <li>Sconti AICS su viaggi e negozi</li><li>Prezzi speciali dai nostri <a href="#convenzioni">partner convenzionati</a></li>
-        <li>Possibilità di proporre escursioni</li><li>Consulenza gratuita sul trekking</li><li>Eventi riservati ai soci e accesso all'area soci</li></ul></div>
-      <div class="card"><h3>Perché in gruppo</h3><p>Chi conosce il sentiero lo spiega a chi non c'è mai stato, ci si aspetta sulle salite e si organizzano i passaggi in auto.</p>
-        <h3>La nostra missione</h3><p style="margin:0">Valorizzare il territorio toscano e non solo, promuovere l'educazione ambientale e l'escursionismo come strada per il benessere. In futuro vogliamo recuperare vecchi sentieri insieme a enti pubblici e privati. Siamo accompagnatori, non guide ambientali o alpine.</p></div>
-    </div>
-    <div class="sezione"><h2>La nostra storia</h2><div class="card">
-      <p>Tutto comincia il <b>21 aprile 2018</b>: Edo, Delpi e Busi salgono sul Monte Corchia, 1200 metri di dislivello. Seguono altre uscite; gli amici vedono le foto e chiedono di venire, poi arrivano gli amici degli amici.</p>
-      <p>Da lì nasce l'idea: un gruppo per chi non sa da dove iniziare o con chi camminare. Negli anni abbiamo percorso la Via degli Dei, la Via Francigena, le Alpi Apuane e l'Appennino, di giorno e di notte, con il sole e con la pioggia.</p>
-      <p style="margin:0">Oggi siamo un'associazione di promozione sociale riconosciuta, iscritta al RUNTS.</p></div></div>
-    <div class="sezione"><h2>Comitato direttivo</h2><div class="griglia">${DIRETTIVO.map(([n, r]) => `<div class="card persona"><div class="iniz">${iniziali(n)}</div><div><b>${n}</b><div class="meta">${r}</div></div></div>`).join('')}</div>
-      <p class="meta">Soci fondatori: i membri del direttivo e ${FONDATORI.join(' e ')}.</p></div>
-    <div class="sezione" id="adesione"><div class="card modulo-isc">
-      <h2>Richiesta di iscrizione</h2>
+    <div class="sezione iscr-griglia">
+    <div class="card modulo-isc" id="adesione">
+      <h2>Iscriviti a Tre Quinti Trekking</h2>
       <p class="meta">Prima di inviare leggi lo Statuto e il Regolamento escursioni: se non li hai, chiedili a trequintitrekking@gmail.com. Servono circa 3 minuti.</p>
       <ol class="passi" aria-label="Avanzamento"><li data-p="1" class="on">Tessera</li><li data-p="2">Dati personali</li><li data-p="3">Dichiarazioni e pagamento</li></ol>
       <form id="fAd" novalidate>
@@ -773,7 +768,12 @@ function pagAssociazione() {
             <h3>Pagamento della quota</h3>
             <p>Bonifico a <b>Tre Quinti Trekking APS</b><br>IBAN <b class="iban">IT28D0503470110000000001860</b> <button type="button" class="btn sec pic" data-copia="IT28D0503470110000000001860">Copia</button></p>
             <p class="meta">Causale: "Partecipante - Nome Cognome" oppure "Sostenitore - Nome Cognome", con il nome di chi paga. Un bonifico può coprire più tessere, ma ogni persona compila il proprio modulo.</p>
-            <label for="i-ric">Ricevuta del bonifico (facoltativa: PDF, JPG o PNG, max 5 MB)</label><input id="i-ric" name="ricevuta" type="file" accept="application/pdf,image/jpeg,image/png">
+            <p class="etichetta">Ricevuta del bonifico (facoltativa)</p>
+            <label class="drop" id="dropRic" for="i-ric">
+              <input id="i-ric" name="ricevuta" type="file" accept="application/pdf,image/jpeg,image/png" class="file-nascosto">
+              <span class="drop-vuoto"><b>Carica la ricevuta</b><br><span class="meta">Tocca per scegliere un file o una foto, oppure trascinalo qui. PDF, JPG o PNG fino a 5 MB.</span></span>
+              <span class="drop-pieno nascosto"><img alt="" class="drop-img nascosto"><span class="drop-nome"></span><button type="button" class="btn sec pic" id="ricTogli">Togli</button></span>
+            </label>
             <p class="meta">Se non la carichi ora, mandala a trequintitrekking@gmail.com con oggetto "Ricevuta pagamento - Nome Cognome".</p>
           </div>
           <label class="check"><input type="checkbox" name="bonifico_confermato" required> Confermo di aver fatto il bonifico (o che lo faccio ora): senza pagamento la richiesta non viene accolta. *</label>
@@ -781,8 +781,27 @@ function pagAssociazione() {
         <input name="sito" class="nascosto" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div id="adMsg" role="alert"></div>
         <div class="passi-nav"><button type="button" class="btn sec nascosto" id="adIndietro">Indietro</button><button type="button" class="btn" id="adAvanti">Avanti</button><button class="btn nascosto" id="adInvia">Invia la richiesta</button></div>
-      </form></div></div>`;
+      </form></div>
+      <aside class="iscr-lato">
+      <div class="card"><h3>Cosa comprende la tessera</h3><ul style="padding-left:1.1rem;margin:0">
+        <li>Partecipazione a tutte le escursioni, gratuite</li><li>Assicurazione RC e infortuni (tessera partecipante)</li>
+        <li>Sconti AICS su viaggi e negozi</li><li>Prezzi speciali dai nostri <a href="#convenzioni">partner convenzionati</a></li>
+        <li>Possibilità di proporre escursioni</li><li>Consulenza gratuita sul trekking</li><li>Eventi riservati ai soci e accesso all'area soci</li></ul></div>
+        <div class="card"><h3>Dubbi?</h3><p style="margin:0">Leggi le <a href="#faq">domande frequenti</a> oppure scrivici a trequintitrekking@gmail.com.</p></div>
+      </aside>
+    </div>
+    <div class="sezione griglia">
+      <div class="card"><h3>Perché in gruppo</h3><p>Chi conosce il sentiero lo spiega a chi non c'è mai stato, ci si aspetta sulle salite e si organizzano i passaggi in auto.</p>
+        <h3>La nostra missione</h3><p style="margin:0">Valorizzare il territorio toscano e non solo, promuovere l'educazione ambientale e l'escursionismo come strada per il benessere. In futuro vogliamo recuperare vecchi sentieri insieme a enti pubblici e privati. Siamo accompagnatori, non guide ambientali o alpine.</p></div>
+    </div>
+    <div class="sezione"><h2>La nostra storia</h2><div class="card">
+      <p>Tutto comincia il <b>21 aprile 2018</b>: Edo, Delpi e Busi salgono sul Monte Corchia, 1200 metri di dislivello. Seguono altre uscite; gli amici vedono le foto e chiedono di venire, poi arrivano gli amici degli amici.</p>
+      <p>Da lì nasce l'idea: un gruppo per chi non sa da dove iniziare o con chi camminare. Negli anni abbiamo percorso la Via degli Dei, la Via Francigena, le Alpi Apuane e l'Appennino, di giorno e di notte, con il sole e con la pioggia.</p>
+      <p style="margin:0">Oggi siamo un'associazione di promozione sociale riconosciuta, iscritta al RUNTS.</p></div></div>
+    <div class="sezione"><h2>Comitato direttivo</h2><div class="griglia">${DIRETTIVO.map(([n, r]) => `<div class="card persona"><div class="iniz">${iniziali(n)}</div><div><b>${n}</b><div class="meta">${r}</div></div></div>`).join('')}</div>
+      <p class="meta">Soci fondatori: i membri del direttivo e ${FONDATORI.join(' e ')}.</p></div>`;
   attivaModuloIscrizione();
+  if (vaiAlModulo) { vaiAlModulo = false; setTimeout(() => document.getElementById('adesione')?.scrollIntoView({ block: 'start' }), 60); }
 }
 
 // Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato): stesse domande del modulo Google.
@@ -829,6 +848,31 @@ function attivaModuloIscrizione() {
     }
     return null;
   };
+  // Riquadro della ricevuta: scelta, trascinamento, anteprima, Togli e controlli immediati.
+  const ric = f.elements.ricevuta, drop = $('#dropRic');
+  let anteprimaUrl = null;
+  const aggiornaRic = () => {
+    const file = ric.files[0];
+    if (anteprimaUrl) { URL.revokeObjectURL(anteprimaUrl); anteprimaUrl = null; }
+    if (file && (file.size > 5 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type))) {
+      ric.value = ''; messaggio(msg, file.size > 5 * 1024 * 1024 ? 'La ricevuta supera 5 MB: prova con una foto più piccola o un PDF.' : 'La ricevuta deve essere un PDF, JPG o PNG.');
+      return aggiornaRic();
+    }
+    drop.querySelector('.drop-vuoto').classList.toggle('nascosto', !!file);
+    drop.querySelector('.drop-pieno').classList.toggle('nascosto', !file);
+    drop.classList.toggle('pieno', !!file);
+    const img = drop.querySelector('.drop-img');
+    if (file) {
+      drop.querySelector('.drop-nome').textContent = `${file.name} (${file.size < 1024 * 1024 ? Math.max(1, Math.round(file.size / 1024)) + ' KB' : (file.size / 1048576).toFixed(1).replace('.', ',') + ' MB'})`;
+      if (file.type.startsWith('image/')) { anteprimaUrl = URL.createObjectURL(file); img.src = anteprimaUrl; img.classList.remove('nascosto'); } else img.classList.add('nascosto');
+      msg.innerHTML = '';
+    }
+  };
+  ric.addEventListener('change', aggiornaRic);
+  $('#ricTogli').onclick = (e) => { e.preventDefault(); e.stopPropagation(); ric.value = ''; aggiornaRic(); };
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('sopra'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('sopra')));
+  drop.addEventListener('drop', e => { e.preventDefault(); const file = e.dataTransfer?.files?.[0]; if (!file) return; const dt = new DataTransfer(); dt.items.add(file); ric.files = dt.files; aggiornaRic(); });
   $('#adAvanti').onclick = () => { const e = controlla(passo); if (e) return evidenzia(...e); mostra(passo + 1); };
   $('#adIndietro').onclick = () => mostra(passo - 1);
   f.querySelectorAll('[data-copia]').forEach(b => b.onclick = () => navigator.clipboard?.writeText(b.dataset.copia).then(() => { b.textContent = 'Copiato'; }).catch(() => {}));

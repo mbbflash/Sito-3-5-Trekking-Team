@@ -10,6 +10,10 @@ declare namespace Cloudflare {
     FOGLIO_ISCRIZIONI_ID?: string;
     /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
     FOGLIO_ISCRIZIONI_GID?: string;
+    /** ID dell'account Cloudflare, per la scheda Consumi (change controllo-consumi). */
+    CF_ACCOUNT_ID?: string;
+    /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
+    CF_ANALYTICS_TOKEN?: string;
     /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
     BETA_UTENTE?: string;
     /** Password della protezione del sito in prova. */
@@ -27,6 +31,10 @@ interface Env {
   FOGLIO_ISCRIZIONI_ID?: string;
   /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
   FOGLIO_ISCRIZIONI_GID?: string;
+  /** ID dell'account Cloudflare, per la scheda Consumi (change controllo-consumi). */
+  CF_ACCOUNT_ID?: string;
+  /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
+  CF_ANALYTICS_TOKEN?: string;
   /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
   BETA_UTENTE?: string;
   /** Password della protezione del sito in prova. */

@@ -1,4 +1,5 @@
 import type { Blocco } from '../../shared/blocchi';
+import type { Consumi, VoceConsumo } from '../../shared/tipi';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
@@ -401,6 +402,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
+  if (p === '/api/admin/consumi') return ris(consumiFinti());
   if (p === '/api/admin/pagine')
     return ris(
       S.eventi
@@ -536,4 +538,29 @@ export function avviaAnteprima() {
   avviso.setAttribute('role', 'note');
   avviso.innerHTML = `Anteprima con dati di esempio: nulla viene salvato. Area soci: <b>${EMAIL_DEMO}</b> / <b>${PASSWORD_DEMO}</b> (account del direttivo)`;
   document.body.append(avviso);
+}
+
+/** Consumi inventati per la scheda Consumi (change controllo-consumi), con una voce oltre l'80%. */
+function consumiFinti(): Consumi {
+  const v = (
+    chiave: VoceConsumo['chiave'],
+    nome: string,
+    uso: number,
+    limite: number,
+    periodo: VoceConsumo['periodo'],
+    unita: VoceConsumo['unita'] = 'numero',
+  ): VoceConsumo => ({ chiave, nome, uso, limite, unita, periodo, percentuale: Math.round((uso / limite) * 1000) / 10 });
+  return {
+    configurato: true,
+    aggiornato: new Date().toISOString(),
+    voci: [
+      v('workers', 'Richieste al sito (Workers)', 3480, 100_000, 'oggi'),
+      v('d1_lette', 'Righe lette dal database (D1)', 4_250_000, 5_000_000, 'oggi'),
+      v('d1_scritte', 'Righe scritte nel database (D1)', 640, 100_000, 'oggi'),
+      v('d1_spazio', 'Spazio del database (D1)', 3_400_000, 5e9, 'totale', 'byte'),
+      v('r2_spazio', 'Spazio foto e ricevute (R2)', 1_240_000_000, 10e9, 'totale', 'byte'),
+      v('r2_classe_a', 'Caricamenti ed elenchi R2 (classe A)', 1830, 1_000_000, 'mese'),
+      v('r2_classe_b', 'Letture R2 (classe B)', 52_400, 10_000_000, 'mese'),
+    ],
+  };
 }

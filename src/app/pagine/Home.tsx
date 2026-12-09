@@ -1,7 +1,7 @@
 import { img } from '../img';
 import { Link } from 'react-router';
 import { Icona } from '../componenti/Icona';
-import { Hero, Messaggio, Principale } from '../componenti/Pagina';
+import { Fascia, Hero, Messaggio, Principale } from '../componenti/Pagina';
 import { CardEvento, Cartello } from '../componenti/Uscite';
 import { MESI, dataIt, giorno } from '../date';
 import { useArchivio, useEventi, useNumeri } from '../query';
@@ -85,6 +85,7 @@ export function Home() {
             </div>
           ))}
         </div>
+        <Fascia nome="fascia-valle" />
         <div className="sezione">
           <h2>Le uscite successive</h2>
           {eventi.isPending ? (
@@ -112,6 +113,7 @@ export function Home() {
             </div>
           )}
         </div>
+        <Fascia nome="fascia-crinale" />
         <div className="sezione">
           <h2>Ultima escursione</h2>
           {ultima && (

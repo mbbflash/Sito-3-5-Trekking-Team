@@ -13,10 +13,10 @@
 
 ## 3. Caratteri locali
 
-- [ ] 3.1 Scaricare i woff2 latini di Barlow e Barlow Semi Condensed in `public/fonts/` con la licenza OFL
-- [ ] 3.2 Sostituire il link a Google Fonts con `@font-face` locali
-- [ ] 3.3 Aggiornare la CSP in `src/worker/` e la cache dei caratteri in `public/sw.js`
-- [ ] 3.4 Test e2e: la home non fa richieste a domini Google
+- [x] 3.1 Scaricare i woff2 latini di Barlow e Barlow Semi Condensed in `public/fonts/` con la licenza OFL
+- [x] 3.2 Sostituire il link a Google Fonts con `@font-face` locali
+- [x] 3.3 Aggiornare la CSP in `src/worker/` e la cache dei caratteri in `public/sw.js`
+- [x] 3.4 Test e2e: la home non fa richieste a domini Google
 
 ## 4. Pulizia pianificata
 

@@ -248,3 +248,199 @@ describe('scheda dei volontari', () => {
     delete segreti.FOGLIO_VOLONTARI_SCHEDA;
   });
 });
+
+// Struttura del Libro Soci dell'associazione (dati inventati): colonne B–N calcolate con VLOOKUP sulle risposte
+// del modulo di iscrizione, chiave il numero di tessera in colonna A.
+const LIBRO = [
+  'TESSERA n°',
+  'TIPO TESSERA',
+  'COGNOME',
+  'NOME',
+  'CELLULARE',
+  'E-MAIL CONTATTO',
+  'LUOGO DI NASCITA',
+  'DATA DI NASCITA',
+  'ANNI',
+  'CODICE FISCALE',
+  'DATA TESSERAMENTO',
+  'DATA SCADENZA',
+  'STATO TESSERA',
+  'MAIL RINNOVO',
+  'GG',
+];
+const rigaLibro = (
+  n: string,
+  cognome: string,
+  nome: string,
+  tel: string,
+  email: string,
+  tessera = 'TESSERA PARTECIPANTE (PER ESCURSIONI)',
+) => [
+  n,
+  tessera,
+  cognome,
+  nome,
+  tel,
+  email,
+  'LUCCA',
+  '01/01/1990',
+  '36',
+  'XXXXXX90A01E715X',
+  '26/01/2026',
+  '25/01/2027',
+  '',
+  'FALSE',
+  '-47',
+];
+
+describe('Libro Soci con formule', () => {
+  it('riconosce le colonne del Libro Soci: e-mail contatto, tipo tessera, data tesseramento', () => {
+    expect(colonne(LIBRO)).toEqual({ tessera: 1, cognome: 2, nome: 3, telefono: 4, email: 5, quota: 10 });
+  });
+
+  it("nomi in maiuscolo diventano leggibili, quota dall'anno del tesseramento, righe con sole formule ignorate", () => {
+    const vuota = ['', '', '', '', '', '', '', '', '124', '', '', '', '', 'FALSE', '45999'];
+    const { soci, scartate } = leggiRighe([
+      LIBRO,
+      rigaLibro(
+        '1',
+        'DEL PRETE',
+        "GIAN-LUCA D'ANGELO",
+        '333',
+        'GIAN@ESEMPIO.IT',
+        'TESSERA SOSTENITORE (PER SOSTENERCI)',
+      ),
+      vuota,
+    ]);
+    expect(scartate).toEqual([]);
+    expect(soci).toEqual([
+      {
+        riga: 2,
+        email: 'gian@esempio.it',
+        nome: "Gian-Luca D'Angelo",
+        cognome: 'Del Prete',
+        telefono: '333',
+        tessera: 'sostenitore',
+        quota: 2026,
+      },
+    ]);
+  });
+
+  /** Due fogli finti: il Libro Soci (con formule nella riga 2) e le risposte del modulo, dove va il telefono. */
+  function fogliConFormule(libro: string[][], risposte: string[][]) {
+    const scritture: string[] = [];
+    const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = decodeURIComponent(String(input));
+      if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
+      const iscr = url.includes('/spreadsheets/ISCR');
+      if (iscr && url.includes('?fields=sheets'))
+        return Response.json({ sheets: [{ properties: { sheetId: 7, title: 'Risposte del modulo 1' } }] });
+      if (init?.method === 'PUT' || url.includes(':append')) {
+        scritture.push((iscr ? 'ISCR ' : 'LIBRO ') + url.replace(/^.*\/values\//, '').replace(/\?.*$/, ''));
+        if (iscr) {
+          const m = /!([A-Z]+)(\d+)/.exec(url);
+          const riga = risposte[Number(m?.[2]) - 1] ?? [];
+          riga[(m?.[1] ?? 'A').charCodeAt(0) - 65] =
+            (JSON.parse(String(init?.body)) as { values: string[][] }).values[0]?.[0]?.replace(/^'/, '') ?? '';
+        }
+        return Response.json({});
+      }
+      if (iscr) return Response.json({ values: risposte });
+      if (url.includes('valueRenderOption=FORMULA'))
+        return Response.json({ values: [libro[1]?.map((v, i) => (i >= 1 && i <= 9 ? '=VLOOKUP($A2;X;2;FALSE)' : v))] });
+      return Response.json({ values: libro });
+    });
+    return { f: f as unknown as typeof fetch, scritture };
+  }
+
+  it('non scrive mai sopra le formule: il telefono approvato va nelle risposte del modulo, il socio nuovo aspetta la tessera', async () => {
+    segreti.FOGLIO_ISCRIZIONI_ID = 'ISCR';
+    segreti.FOGLIO_ISCRIZIONI_GID = '7';
+    try {
+      const dir = await creaDirettivo('presidente@esempio.it');
+      const libro = [LIBRO, rigaLibro('5', 'SOCIO', 'MARIO', '333', 'SOCIO@ESEMPIO.IT')];
+      const risposte = [
+        [
+          '',
+          'Metodo',
+          'Pagamento',
+          'Consegnata',
+          'AICS',
+          'Informazioni cronologiche',
+          'Indirizzo email',
+          'Tessera',
+          'Nome',
+          'Cognome',
+          'Città',
+          'Data',
+          'Indirizzo',
+          'CAP',
+          'Comune',
+          'Provincia',
+          'Codice Fiscale',
+          'Numero di Telefono',
+        ],
+        [
+          '5',
+          'Bonifico',
+          'TRUE',
+          'TRUE',
+          '',
+          '',
+          'socio@esempio.it',
+          '',
+          'Mario',
+          'Socio',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '333',
+        ],
+      ];
+      const s = await creaSocio(dir, 'socio@esempio.it');
+      const { f, scritture } = fogliConFormule(libro, risposte);
+      await sincronizzaSoci(env, f);
+      await creaSocio(dir, 'nuovo@esempio.it', { cambia: false });
+
+      await chiama('/api/profilo', { method: 'POST', cookie: s.cookie, body: { telefono: '444' } });
+      const el = await (
+        await chiama('/api/admin/foglio-soci', { cookie: dir })
+      ).json<{ modifiche: { id: number; campo: string }[] }>();
+      for (const m of el.modifiche)
+        await chiama(`/api/admin/modifiche-foglio/${m.id}/approva`, {
+          method: 'POST',
+          cookie: dir,
+          origin: 'https://trequinti.test',
+        });
+
+      const r = await sincronizzaSoci(env, f);
+      expect(scritture).toEqual(["ISCR 'Risposte del modulo 1'!R2"]);
+      expect(risposte[1]?.[17]).toBe('444');
+      expect(r?.scritti).toBe(1);
+      const aperte = await (
+        await chiama('/api/admin/foglio-soci', { cookie: dir })
+      ).json<{ modifiche: { campo: string; stato: string; errore: string }[] }>();
+      expect(aperte.modifiche).toEqual([
+        expect.objectContaining({
+          campo: 'nuovo',
+          stato: 'approvata',
+          errore: expect.stringMatching(/numero di tessera/),
+        }),
+      ]);
+
+      // il direttivo assegna la tessera: il socio compare nel Libro Soci e la modifica si chiude da sola
+      libro.push(rigaLibro('6', 'NUOVO', 'SOCIO', '', 'NUOVO@ESEMPIO.IT'));
+      await sincronizzaSoci(env, f);
+      const fine = await (await chiama('/api/admin/foglio-soci', { cookie: dir })).json<{ modifiche: unknown[] }>();
+      expect(fine.modifiche).toEqual([]);
+      expect(scritture).toHaveLength(1);
+    } finally {
+      delete segreti.FOGLIO_ISCRIZIONI_ID;
+      delete segreti.FOGLIO_ISCRIZIONI_GID;
+    }
+  });
+});

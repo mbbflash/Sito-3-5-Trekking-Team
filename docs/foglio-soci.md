@@ -29,10 +29,27 @@ crea account da lì: un'email che non è tra i soci viene segnalata nel riepilog
 
 ## Colonne riconosciute
 
-Dal titolo, senza badare a maiuscole e accenti: **Nome**, **Cognome**, **Email** (anche E-mail, Mail, Indirizzo email)
-obbligatorie; **Telefono** (o Cellulare, Numero di telefono), **Tessera** (o Tipo tessera: "Sostenitore" se contiene
-quella parola, altrimenti partecipante), **Quota** (o Anno, Ultimo anno pagato: si legge l'anno a quattro cifre)
-facoltative. Le altre colonne non vengono mai lette nel database.
+Dal titolo, senza badare a maiuscole e accenti; vale il titolo identico e anche quello che inizia con la parola
+seguita da altro (per esempio "E-MAIL CONTATTO"). **Nome**, **Cognome**, **Email** (anche E-mail, Mail, Indirizzo
+email) obbligatorie; **Telefono** (o Cellulare, Numero di telefono), **Tessera** (o Tipo tessera: "Sostenitore" se
+contiene quella parola, altrimenti partecipante), **Quota** (o Anno, Ultimo anno pagato, Data tesseramento: si legge
+l'anno a quattro cifre) facoltative. Le altre colonne non vengono mai lette nel database. Nomi scritti tutti in
+maiuscolo diventano "Del Prete"; le righe con le sole formule (anni, giorni alla scadenza) si ignorano.
+
+## Libro Soci con formule
+
+Nel Libro Soci dell'associazione le colonne da Tipo tessera a Codice fiscale sono formule (VLOOKUP sulle risposte del
+modulo di iscrizione, con il numero di tessera della colonna A come chiave). Il sito legge i valori calcolati e **non
+scrive mai sopra una formula**:
+
+- il telefono approvato viene scritto nelle risposte del modulo (colonna "Numero di Telefono", riga con lo stesso
+  numero di tessera), che il Libro Soci rilegge da solo; serve il foglio delle iscrizioni collegato
+  (`FOGLIO_ISCRIZIONI_ID`, `FOGLIO_ISCRIZIONI_GID`);
+- un socio nuovo non viene aggiunto in fondo: la richiesta è già nelle risposte del modulo, il direttivo assegna il
+  numero di tessera e aggiunge la riga nel Libro Soci come sempre. Fino ad allora la modifica resta tra quelle da
+  approvare con la nota "da completare nel foglio" e si chiude da sola quando il socio compare.
+
+Se il foglio non ha formule, il sito scrive direttamente nel foglio soci come descritto sopra.
 
 ## Collegare il foglio (dalla dashboard)
 

@@ -65,3 +65,16 @@ scrivere nella scheda dei volontari né creare account da essa.
 #### Scenario: Volontario che non è socio
 - **WHEN** nella scheda dei volontari c'è un'email che non corrisponde a nessun socio
 - **THEN** la riga viene segnalata nel riepilogo e nessun account viene creato
+
+### Requirement: Celle calcolate del foglio
+Il sito MUST NOT scrivere in una colonna del foglio soci che nella prima riga di dati contiene una formula. Un
+telefono approvato SHALL essere scritto nelle risposte del modulo di iscrizione, nella riga con lo stesso numero di
+tessera; un socio nuovo SHALL restare in attesa con una nota finché non compare nel foglio.
+
+#### Scenario: Telefono calcolato da formula
+- **WHEN** il direttivo approva un nuovo telefono e la colonna del telefono del foglio soci è una formula
+- **THEN** il sito scrive il numero nelle risposte del modulo, nella riga con lo stesso numero di tessera, e non tocca la formula
+
+#### Scenario: Socio nuovo con foglio a formule
+- **WHEN** viene approvato un socio nuovo e la colonna email del foglio soci è una formula
+- **THEN** il sito non aggiunge righe, la modifica resta aperta con la nota "da completare nel foglio" e si chiude quando il socio compare nel foglio

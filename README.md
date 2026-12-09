@@ -19,6 +19,7 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 | Direttivo | Richieste, soci (quota, tessera, ruolo, reset password), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
+| App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione | [pwa](openspec/changes/pwa-installabile/specs/pwa/spec.md) (in corso) |
 | Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
 
 ## Struttura della repo
@@ -29,7 +30,9 @@ src/pagina.html       Tutto il frontend (HTML + CSS + JS inline), servito su /
 anteprima/index.html  Copia della SPA con server finto in memoria, si apre senza server
 schema.sql            Tabelle del database D1
 seed.sql              Contenuti iniziali presi dal vecchio sito
-public/img/           Logo e foto (servite come assets statici)
+public/img/           Logo, icone dell'app e foto (servite come assets statici)
+public/sw.js          Service worker della PWA
+public/manifest.webmanifest  Manifest dell'app installabile
 wrangler.toml         Configurazione Cloudflare (D1, R2, assets)
 openspec/             Spec del comportamento attuale e change in corso
 docs/                 Documentazione tecnica

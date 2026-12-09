@@ -23,6 +23,15 @@ mostrata una sola volta, e prepara l'email di benvenuto con il pulsante "✉ Pre
 Password dimenticata: **⚙ Soci** → *Nuova password*.
 Soci iscritti di persona: **⚙ Soci** → *Aggiungi socio a mano*.
 
+## App installabile (PWA)
+Il sito si può installare sul telefono (pulsante "Installa l'app" nel menu, su iPhone Condividi > Aggiungi alla schermata Home) e mostra calendario e pagine delle uscite anche senza rete.
+- **A ogni deploy che modifica `src/pagina.html` o `public/sw.js` cambia la costante `VERSIONE` in cima a `public/sw.js`** (per esempio la data e un numero). Così chi ha l'app installata vede "Nuova versione disponibile".
+- Se il service worker desse problemi, sostituisci il contenuto di `public/sw.js` con questo e ripubblica; si disattiva e svuota le cache su tutti i dispositivi:
+  ```js
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.map((n) => caches.delete(n)))).then(() => self.registration.unregister())));
+  ```
+
 ## Calendario
 `/calendario.ics` è un feed: incollandolo in Google Calendar ("Da URL") o sull'iPhone le uscite si aggiornano da sole.
 

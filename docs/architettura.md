@@ -31,6 +31,17 @@ Cloudflare Worker (src/index.js) ── assets statici (public/img)
    - API `/api/admin/*` solo per ruolo `direttivo`.
 4. Errori non gestiti: log del Worker e 500 generico.
 
+## App installabile (PWA)
+
+- `public/manifest.webmanifest` e le icone in `public/img/` (`icona-192.png`, `icona-512.png`, `icona-maskable-512.png`, `apple-touch-icon.png`) rendono il sito installabile.
+- `public/sw.js` è il service worker, registrato da `pagina.html` solo su https o localhost:
+  - struttura del sito (`/`): prima la rete, la copia salvata se la rete manca o non risponde entro 4 secondi;
+  - API: si salvano **solo** le risposte con `X-Offline: si`; senza rete si serve la copia con `X-Da-Cache: si` e la pagina mostra l'avviso offline con la data del salvataggio; se una risposta torna senza l'intestazione (per esempio una pagina rimessa in bozza) la copia viene cancellata;
+  - immagini `/img/` e font Google: copia subito e aggiornamento in background; foto `/foto/`: copia permanente (nomi unici); massimo 150 file;
+  - richieste diverse da GET, `/calendario.ics` e tutto il resto: solo rete.
+- Cache con prefisso `tq-` e versione (`VERSIONE` in `sw.js`); quelle vecchie si cancellano all'attivazione. Con una versione nuova compare "Nuova versione disponibile" con il pulsante Aggiorna.
+- L'area soci senza rete mostra un messaggio e nessun dato personale: nulla dell'area soci o del direttivo viene salvato sul dispositivo.
+
 ## Ruoli
 
 | Ruolo | Come si ottiene | Cosa può fare |

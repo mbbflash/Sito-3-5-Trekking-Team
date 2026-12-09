@@ -11,13 +11,13 @@ beforeEach(async () => {
   d = await creaDirettivo();
 });
 
+/** Richiesta di adesione già salvata (il modulo completo è provato in iscrizione.test.ts). */
 async function richiesta(email = 'nuovo@esempio.it'): Promise<number> {
-  const r = await chiama('/api/richiesta', {
-    method: 'POST',
-    body: { nome: 'Luca', cognome: 'Bianchi', email, telefono: '333', tessera: 'sostenitore', privacy: true },
-  });
-  expect(r.status).toBe(200);
-  const x = await env.DB.prepare('SELECT id FROM richieste WHERE email = ?').bind(email).first<{ id: number }>();
+  const x = await env.DB.prepare(
+    "INSERT INTO richieste (nome, cognome, email, telefono, tessera, privacy) VALUES ('Luca', 'Bianchi', ?, '333', 'sostenitore', 1) RETURNING id",
+  )
+    .bind(email)
+    .first<{ id: number }>();
   return x?.id ?? 0;
 }
 

@@ -38,20 +38,6 @@ const interoZ = z
 /** Corpo JSON di una richiesta: se non è un oggetto vale come oggetto vuoto. */
 export const corpoZ = z.record(z.string(), z.unknown()).catch({});
 
-export const richiestaZ = z.object({
-  nome: testoZ(80),
-  cognome: testoZ(80),
-  email: emailZ,
-  telefono: testoZ(30),
-  tessera: z
-    .unknown()
-    .optional()
-    .transform((v) => (v === 'sostenitore' ? 'sostenitore' : 'partecipante')),
-  note: testoZ(1000),
-  privacy: siNoZ,
-  sito: testoZ(),
-});
-
 export const ospiteZ = z.object({
   nome: testoZ(160),
   email: emailZ,
@@ -151,5 +137,4 @@ export const documentoZ = z.object({ titolo: testoZ(200), url: testoZ(500), cate
 export const avvisoZ = z.object({ titolo: testoZ(200), testo: testoZ(4000) });
 export const paginaZ = z.object({ blocchi: z.unknown().optional(), pubblicata: siNoZ });
 
-export type Richiesta = z.infer<typeof richiestaZ>;
 export type Evento = z.infer<typeof eventoZ>;

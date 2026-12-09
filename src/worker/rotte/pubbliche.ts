@@ -1,4 +1,4 @@
-import { ospiteZ, richiestaZ } from '../../shared/schemi';
+import { ospiteZ } from '../../shared/schemi';
 import { emailValida, oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
@@ -59,22 +59,7 @@ export function rottePubbliche(app: App): void {
     return json(results, 200, OFFLINE);
   });
 
-  app.post('/api/richiesta', async (c) => {
-    const b = await leggi(c, richiestaZ);
-    if (!b.nome || !b.cognome || !emailValida(b.email)) return errore('Compila nome, cognome e una email valida.');
-    if (!b.privacy) return errore("Serve il consenso all'informativa privacy.");
-    if (b.sito) return json({ ok: true }); // campo trappola anti-spam
-    const gia = await c.env.DB.prepare("SELECT id FROM richieste WHERE email = ? AND stato = 'nuova'")
-      .bind(b.email)
-      .first();
-    if (gia) return json({ ok: true });
-    await c.env.DB.prepare(
-      'INSERT INTO richieste (nome, cognome, email, telefono, tessera, note, privacy) VALUES (?,?,?,?,?,?,1)',
-    )
-      .bind(b.nome, b.cognome, b.email, b.telefono, b.tessera, b.note)
-      .run();
-    return json({ ok: true });
-  });
+  // POST /api/richiesta è servita da src/worker/iscrizione.ts (modulo d'iscrizione).
 
   app.post('/api/eventi/:id{[0-9]+}/ospite', async (c) => {
     const ev = await c.env.DB.prepare('SELECT * FROM eventi WHERE id = ?').bind(idDa(c)).first<RigaEvento>();

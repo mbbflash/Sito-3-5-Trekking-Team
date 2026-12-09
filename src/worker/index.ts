@@ -1,5 +1,6 @@
 import PAGINA from '../pagina.html?raw';
 import { nuovaApp } from './app';
+import { iscrizione } from './iscrizione';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
@@ -34,6 +35,10 @@ app.use('/api/*', async (c, next) => {
   }
   await next();
 });
+
+// Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
+// Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
+app.route('/', iscrizione);
 
 rottePubbliche(app);
 rotteAccesso(app);

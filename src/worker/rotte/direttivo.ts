@@ -30,7 +30,9 @@ export function rotteDirettivo(app: App): void {
     const r = await c.env.DB.prepare('SELECT * FROM richieste WHERE id = ?').bind(idDa(c)).first<RigaRichiesta>();
     if (!r) return errore('Richiesta non trovata.', 404);
     if (c.req.param('azione') === 'rifiuta') {
-      await c.env.DB.prepare("UPDATE richieste SET stato = 'rifiutata' WHERE id = ?").bind(r.id).run();
+      await c.env.DB.prepare("UPDATE richieste SET stato = 'rifiutata', deciso = datetime('now') WHERE id = ?")
+        .bind(r.id)
+        .run();
       return json({ ok: true });
     }
     const esiste = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first();
@@ -40,7 +42,7 @@ export function rotteDirettivo(app: App): void {
       c.env.DB.prepare(
         'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera) VALUES (?,?,?,?,?,?,?,?)',
       ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, new Date().getFullYear(), r.tessera || 'partecipante'),
-      c.env.DB.prepare("UPDATE richieste SET stato = 'approvata' WHERE id = ?").bind(r.id),
+      c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
     ]);
     return json({ ok: true, email: r.email, nome: r.nome, password } satisfies Credenziali);
   });

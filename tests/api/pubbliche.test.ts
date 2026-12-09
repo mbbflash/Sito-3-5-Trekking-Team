@@ -105,34 +105,7 @@ describe('Sicurezza', () => {
   });
 });
 
-describe('Richiesta di adesione', () => {
-  beforeEach(async () => {
-    await env.DB.exec('DELETE FROM richieste;');
-  });
-
-  it('salva la richiesta con stato nuova e ignora i doppioni', async () => {
-    const corpo = { nome: 'Luca', cognome: 'Bianchi', email: 'LUCA@esempio.it', tessera: 'boh', privacy: true };
-    expect((await chiama('/api/richiesta', { method: 'POST', body: corpo })).status).toBe(200);
-    expect(await (await chiama('/api/richiesta', { method: 'POST', body: corpo })).json()).toEqual({ ok: true });
-    const { results } = await env.DB.prepare('SELECT email, tessera, stato FROM richieste').all();
-    expect(results).toEqual([{ email: 'luca@esempio.it', tessera: 'partecipante', stato: 'nuova' }]);
-  });
-
-  it('senza privacy risponde errore e non salva', async () => {
-    const r = await chiama('/api/richiesta', { method: 'POST', body: { nome: 'L', cognome: 'B', email: 'l@b.it' } });
-    expect(r.status).toBe(400);
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first()).toEqual({ n: 0 });
-  });
-
-  it('il campo trappola risponde ok ma non salva', async () => {
-    const r = await chiama('/api/richiesta', {
-      method: 'POST',
-      body: { nome: 'L', cognome: 'B', email: 'l@b.it', privacy: true, sito: 'spam' },
-    });
-    expect(await r.json()).toEqual({ ok: true });
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first()).toEqual({ n: 0 });
-  });
-});
+// La richiesta di adesione (POST /api/richiesta) è coperta da tests/api/iscrizione.test.ts.
 
 describe('Iscrizione ospite', () => {
   const ospite = { nome: 'Ospite', email: 'o@esempio.it', telefono: '1', privacy: true };

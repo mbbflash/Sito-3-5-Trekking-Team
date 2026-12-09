@@ -1,0 +1,46 @@
+name: Qualcosa non funziona
+description: Un errore o un comportamento strano del sito
+title: 'Problema: '
+labels: [problema]
+body:
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Cosa succede
+      description: Cosa vedi e cosa ti aspettavi invece.
+    validations:
+      required: true
+  - type: textarea
+    id: passi
+    attributes:
+      label: Come riprodurlo
+      description: I passi per far comparire il problema, uno per riga.
+      placeholder: |
+        1. Apro la pagina ...
+        2. Premo ...
+        3. Compare ...
+    validations:
+      required: true
+  - type: dropdown
+    id: dove
+    attributes:
+      label: Dove
+      options:
+        - Sito vero
+        - Anteprima di una PR
+        - In locale
+    validations:
+      required: true
+  - type: input
+    id: dispositivo
+    attributes:
+      label: Dispositivo e browser
+      placeholder: per esempio iPhone 13 con Safari, PC con Chrome
+  - type: markdown
+    attributes:
+      value: Non incollare password, codici o dati personali di altri soci.
+  - type: textarea
+    id: altro
+    attributes:
+      label: Screenshot
+      description: Facoltativo. Trascina qui le immagini.

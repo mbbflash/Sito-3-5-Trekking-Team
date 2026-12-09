@@ -1,0 +1,120 @@
+# Contributi, anteprime e segreti
+
+Guida per chi amministra la repo e l'account Cloudflare. Per chi contribuisce basta [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Principi
+
+- Ogni modifica arriva su `main` da una PR, unita con **squash merge** dall'autore stesso a CI verde.
+- **Nessuna review o approvazione obbligatoria**, nessun CODEOWNERS. Le PR servono per lo storico.
+- La change OpenSpec resta obbligatoria per le nuove feature, ma la approva chi la scrive.
+- Gli errori li fermano i controlli automatici (CI) e l'anteprima, non una persona.
+
+## Impostazioni GitHub (da fare una volta)
+
+Le fa il proprietario della repo da **Settings**. Non si possono applicare dal codice.
+
+**Settings > General > Pull Requests**
+- Lasciare attivo solo **Allow squash merging**, con messaggio predefinito "Pull request title and description".
+- Disattivare **Allow merge commits** e **Allow rebase merging**, così ogni PR è un solo commit e il registro resta pulito.
+- Attivare **Automatically delete head branches**.
+- Attivare **Allow auto-merge** (servirà solo se un giorno si attiva la protezione di `main`).
+
+**Settings > Actions > General**
+- *Workflow permissions*: **Read repository contents and packages permissions** (i workflow chiedono da soli
+  i permessi in più che servono).
+- *Fork pull request workflows*: lasciare l'approvazione richiesta per i contributor esterni.
+
+**Collaboratori (Settings > Collaborators)**
+- Ruolo **Write** per chi contribuisce: basta per creare branch, aprire PR e fare merge. **Admin** solo a chi gestisce la repo.
+- L'accesso in scrittura permette anche di usare il token Cloudflare delle anteprime (vedi sotto): va dato solo a persone di fiducia.
+
+### Protezione di `main`
+
+Sulle repo **private** del piano gratuito GitHub non offre la protezione dei branch. Per ora (decisione del
+9 dicembre 2026) la repo resta privata e la regola "solo PR con CI verde" è scritta in AGENTS.md e CONTRIBUTING.md.
+
+Se un giorno si passa a GitHub Pro o si rende pubblica la repo, la configurazione consigliata è
+(Settings > Branches > Add rule su `main`, oppure Settings > Rules):
+- **Require a pull request before merging**, con **Required approvals: 0** e senza "Require review from Code Owners";
+- **Require status checks to pass**: `Tipi, lint, test API e spec` e `Test end-to-end`;
+- **Do not allow bypassing** disattivato, così gli amministratori possono intervenire in emergenza;
+- nessuna regola sui commit firmati o sulla storia lineare (lo squash la rende già lineare).
+
+## Anteprime delle PR su Cloudflare
+
+Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come versione del Worker
+**`tre-quinti-trekking-anteprima`**, separato dalla produzione, con database e foto propri.
+
+- Su ogni PR: indirizzo fisso `https://pr-<numero>-tre-quinti-trekking-anteprima.<tuo-sottodominio>.workers.dev`,
+  scritto in un commento nella PR e aggiornato a ogni push.
+- Su `main` (e con *Run workflow* manuale): aggiorna la versione principale dell'anteprima, che fa anche da sito di prova di `main`.
+- Finché non è configurato, il job finisce verde con un avviso e non blocca niente.
+- PR da fork: niente anteprima, GitHub non passa i segreti.
+
+Tutte le PR condividono il database di anteprima. Contiene **solo dati finti**: non copiarci mai il database
+di produzione o dati dei soci. Se una PR cambia lo schema, l'`ALTER TABLE` scritto nella change va lanciato anche qui.
+
+### Configurazione (una volta)
+
+1. Database e bucket di anteprima:
+   ```bash
+   npx wrangler d1 create tre-quinti-db-anteprima
+   npx wrangler r2 bucket create tre-quinti-foto-anteprima
+   ```
+2. Copiare il `database_id` stampato al punto 1 in `wrangler.jsonc`, sezione `env.anteprima`, al posto di
+   `INCOLLA-QUI-L-ID-DEL-DATABASE-ANTEPRIMA`, e aprire una PR. L'id non è un segreto.
+3. Schema e dati finti:
+   ```bash
+   npx wrangler d1 execute tre-quinti-db-anteprima --remote --file=schema.sql
+   npx wrangler d1 execute tre-quinti-db-anteprima --remote --file=seed.sql
+   ```
+4. Token Cloudflare: dashboard > My Profile > API Tokens > **Create Token** > modello **Edit Cloudflare Workers**.
+   In *Account Resources* scegliere solo l'account dell'associazione, in *Zone Resources* nessuna zona
+   (oppure "All zones from an account" se il modello lo richiede), e impostare una scadenza (per esempio 12 mesi).
+5. Segreti GitHub: Settings > Secrets and variables > Actions > **New repository secret**:
+   - `CLOUDFLARE_API_TOKEN`: il token del punto 4;
+   - `CLOUDFLARE_ACCOUNT_ID`: l'id dell'account (dashboard > Workers & Pages, colonna a destra).
+6. Lanciare una volta il workflow **Anteprima** da Actions > Anteprima > *Run workflow* su `main`: crea il Worker.
+7. Codice del primo avvio per l'anteprima, diverso da quello di produzione:
+   ```bash
+   npx wrangler secret put SETUP_CODE --env anteprima
+   ```
+   Poi aprire l'anteprima, Area soci > Primo avvio, e creare un account di prova.
+
+## Registro dei cambiamenti
+
+Il workflow `.github/workflows/registro.yml` rigenera
+[REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) sul branch `registro`
+a ogni push su `main` (e con *Run workflow*). Per ogni commit di `main`, dal più recente:
+data, titolo, autore, PR, concetto principale (la sezione **"Cosa cambia"** della PR), righe aggiunte e tolte e
+file toccati. `package-lock.json` non viene contato perché gonfierebbe i numeri.
+
+Sta su un branch a parte perché nessuna PR lo deve modificare (niente conflitti) e perché continua a funzionare
+anche se un giorno `main` verrà protetto. Non va modificato a mano: viene riscritto ogni volta.
+
+## Segreti
+
+**Regola**: i segreti stanno solo in due posti.
+
+| Dove | Cosa | Come |
+|---|---|---|
+| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, futuri segreti dell'app (per esempio credenziali Google) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
+| GitHub Actions (repository secrets) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Settings > Secrets and variables > Actions |
+
+In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in codice, `wrangler.jsonc`,
+devcontainer, commit, issue, PR o chat con l'AI.
+
+**Permessi minimi**
+- Token Cloudflare solo con i permessi Workers, solo sull'account dell'associazione, con scadenza.
+- Cloudflare non permette di limitare un token a un solo Worker: in teoria chi ha accesso in scrittura alla repo
+  può usarlo anche sul Worker di produzione. Per questo l'accesso Write va solo a persone fidate.
+- Chi contribuisce non ha bisogno di un account Cloudflare: lavora con l'anteprima. L'accesso a Cloudflare
+  (con ruolo minimo, per esempio *Workers Admin* solo se deve pubblicare) va solo a chi fa i deploy.
+
+**Se un segreto finisce nel posto sbagliato**
+1. Considerarlo compromesso anche se la repo è privata: revocarlo e crearne uno nuovo (Cloudflare > API Tokens >
+   Roll, oppure `wrangler secret put` con un valore nuovo).
+2. Aggiornare il secret su GitHub o Cloudflare.
+3. Chiudere la PR o togliere il valore con un nuovo commit; la storia di git lo conserva comunque, per questo il punto 1 è obbligatorio.
+
+**Quando qualcuno lascia il progetto**: togliergli l'accesso alla repo e a Cloudflare e ruotare `CLOUDFLARE_API_TOKEN`.

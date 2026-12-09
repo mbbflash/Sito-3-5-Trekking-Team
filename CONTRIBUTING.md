@@ -1,0 +1,123 @@
+# Come contribuire al sito
+
+Questa guida è per tutti, anche per chi non ha mai scritto codice. Il codice lo scrive un assistente AI
+(Claude, Codex, Cursor, Copilot...); tu dici cosa vuoi, controlli il risultato e lo pubblichi.
+
+Non devi chiedere il permesso a nessuno: apri la tua proposta, guardi l'anteprima e, se i controlli sono verdi,
+la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e l'assistente le legge da solo.
+
+## Le parole che servono
+
+| Parola | Cosa vuol dire |
+|---|---|
+| **Repo** | La cartella con tutto il codice del sito, su GitHub |
+| **Branch** | Una copia di lavoro tutta tua, dove puoi fare prove senza rompere niente |
+| **main** | La versione ufficiale del codice. Non si modifica mai direttamente |
+| **PR** (pull request) | La richiesta di portare le modifiche del tuo branch dentro `main`. Resta nello storico |
+| **CI** | I controlli automatici che GitHub fa su ogni PR. Verde = tutto ok, rosso = c'è un errore |
+| **Anteprima** | Una copia del sito con le tue modifiche, con dati finti, su un indirizzo tutto suo |
+| **Change OpenSpec** | Una breve scheda che descrive cosa vuoi cambiare, scritta prima del codice |
+| **Merge** | Il momento in cui la tua PR entra in `main` |
+
+## Il percorso in 6 passi
+
+### 1. Apri l'ambiente di lavoro
+
+Hai due strade, scegli la più comoda.
+
+- **Claude Code sul web** (la più semplice): vai su [claude.ai/code](https://claude.ai/code), collega GitHub e
+  scegli la repo `Sito-3-5-Trekking-Team`. Scrivi le richieste in italiano nella chat.
+- **GitHub Codespaces** (se usi un altro assistente): sulla pagina della repo premi **Code**, poi **Codespaces**,
+  poi **Create codespace on main**. Si apre un editor nel browser già pronto, senza installare niente.
+  Il sito di prova si avvia con `npm run dev`.
+
+### 2. Chiedi all'AI di proporre la modifica
+
+Descrivi cosa vuoi come lo spiegheresti a una persona. L'AI prima scrive la **change OpenSpec** (cosa cambia,
+perché, cosa resta fuori) e te la mostra. Leggila: se va bene, dille di andare avanti. Sei tu ad approvarla.
+
+### 3. Lascia che scriva il codice e faccia i controlli
+
+L'AI scrive il codice e lancia `npm run check`. Se qualcosa non passa, deve correggerlo lei; non accettare mai
+che "salti" un test.
+
+### 4. Apri la PR
+
+Chiedi all'AI di aprire la PR compilando il modulo. Controlla la sezione **"Cosa cambia"**: una o due frasi
+chiare, perché finiscono nel registro dei cambiamenti che legge tutto il gruppo.
+
+### 5. Guarda l'anteprima
+
+Dopo qualche minuto nella PR compare un commento **"Anteprima pronta"** con un link. Aprilo dal telefono e dal
+computer e prova la modifica. I dati sono finti, puoi fare tutte le prove che vuoi.
+Se qualcosa non va, dillo all'AI: aggiorna la stessa PR e l'anteprima si aggiorna da sola allo stesso link.
+
+### 6. Fai il merge
+
+Quando tutti i controlli in fondo alla PR sono verdi e l'anteprima ti convince, premi **Squash and merge**
+(oppure chiedi all'AI di farlo). Fatto: la modifica è nello storico e nel registro.
+La pubblicazione sul sito vero la fa chi gestisce Cloudflare, con un comando.
+
+**Se un controllo è rosso non fare il merge.** Chiedi all'AI di leggere l'errore e correggerlo.
+
+## Prompt pronti da copiare
+
+Sostituisci le parti tra parentesi quadre.
+
+**Iniziare una modifica**
+```
+Leggi AGENTS.md e CONTRIBUTING.md. Voglio [descrivi cosa vuoi, per esempio: aggiungere nella pagina Convenzioni
+il negozio X con lo sconto del 10%]. Crea un branch nuovo, scrivi la change OpenSpec e mostramela
+spiegandomela in parole semplici prima di scrivere codice.
+```
+
+**Dopo aver letto la proposta**
+```
+La proposta va bene, procedi. Implementa seguendo tasks.md, poi lancia npm run check e correggi tutti gli errori
+senza disattivare test. Alla fine spiegami cosa hai cambiato.
+```
+
+**Aprire la PR**
+```
+Apri la pull request compilando il template. Nella sezione "Cosa cambia" scrivi in una o due frasi semplici
+il concetto della modifica, senza termini tecnici.
+```
+
+**L'anteprima ha un problema**
+```
+Nell'anteprima vedo questo problema: [descrivi cosa vedi, su che pagina e da che dispositivo].
+Correggilo nella stessa PR e rilancia i controlli.
+```
+
+**Un controllo della CI è rosso**
+```
+Nella PR il controllo "[nome del controllo]" è rosso. Leggi l'errore, spiegami in breve cos'è e correggilo
+senza disattivare test o regole.
+```
+
+**Correggere un errore piccolo (refuso, testo)**
+```
+Leggi AGENTS.md. Nella pagina [nome] c'è scritto "[testo sbagliato]" invece di "[testo giusto]".
+È una correzione di refuso, non serve una change OpenSpec: crea un branch, correggi e apri la PR.
+```
+
+**Segnalare un'idea senza farla subito**
+```
+Apri una issue su GitHub con il modello "Nuova idea" per questa proposta: [descrivi l'idea].
+```
+
+## Cose da non fare mai
+
+- Lavorare o fare push direttamente su `main`.
+- Fare merge con un controllo rosso.
+- Incollare password, token o codici segreti nella chat dell'AI, nel codice o nella PR. Se succede per sbaglio,
+  avvisa subito chi gestisce il sito: il codice va cambiato.
+- Mettere nel codice o nell'anteprima dati veri dei soci (nomi, email, telefoni).
+- Chiedere all'AI di toccare database, login o permessi "al volo": prima serve una change che lo dica.
+
+## Dove guardare
+
+- **Registro dei cambiamenti**: [REGISTRO.md sul branch registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md), si aggiorna da solo a ogni merge.
+- **Idee e problemi aperti**: la scheda **Issues** della repo.
+- **Regole complete**: [AGENTS.md](AGENTS.md). **Grafica**: [DESIGN.md](DESIGN.md).
+- **Impostazioni, anteprime e segreti** (per chi gestisce la repo): [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).

@@ -10,12 +10,12 @@
 
 ## 2. Fase 1: backend Hono con contratto identico
 
-- [ ] 2.1 Scrivere gli schemi Zod in `src/shared/` per tutti gli input e le risposte di `docs/api.md`; verificare il typecheck
-- [ ] 2.2 Scrivere i test delle API pubbliche (eventi, numeri, archivio, richiesta, ospite, pagina, calendario.ics) dagli scenari delle spec e farli passare sul vecchio codice; poi portare le rotte in Hono e verificare gli stessi test verdi
-- [ ] 2.3 Come 2.2 per autenticazione (setup, login, rate limit, logout, me, password, cambio obbligatorio), con test su cookie e 429
-- [ ] 2.4 Come 2.2 per le API dei soci (profilo, iscrivi, annulla, mie, proposte, documenti, avvisi)
-- [ ] 2.5 Come 2.2 per le API del direttivo (richieste, soci, eventi, iscritti, proposte, documenti, avvisi), con test 403 per i soci
-- [ ] 2.6 Come 2.2 per pagine delle uscite, bozze e caricamento foto su R2 (formati, 5 MB, blocchi non ammessi, URL non sicure)
+- [x] 2.1 Scrivere gli schemi Zod in `src/shared/` per tutti gli input e le risposte di `docs/api.md`; verificare il typecheck
+- [x] 2.2 Scrivere i test delle API pubbliche (eventi, numeri, archivio, richiesta, ospite, pagina, calendario.ics) dagli scenari delle spec e farli passare sul vecchio codice; poi portare le rotte in Hono e verificare gli stessi test verdi
+- [x] 2.3 Come 2.2 per autenticazione (setup, login, rate limit, logout, me, password, cambio obbligatorio), con test su cookie e 429
+- [x] 2.4 Come 2.2 per le API dei soci (profilo, iscrivi, annulla, mie, proposte, documenti, avvisi)
+- [x] 2.5 Come 2.2 per le API del direttivo (richieste, soci, eventi, iscritti, proposte, documenti, avvisi), con test 403 per i soci
+- [x] 2.6 Come 2.2 per pagine delle uscite, bozze e caricamento foto su R2 (formati, 5 MB, blocchi non ammessi, URL non sicure)
 - [ ] 2.7 Portare intestazioni di sicurezza, controllo Origin e gestione errori in middleware Hono; rimuovere il fallback al vecchio Worker e verificare tutti i test verdi; aggiornare `docs/architettura.md` e deploy
 
 ## 3. Fase 2: frontend React in beta su /nuovo/

@@ -4,13 +4,12 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    // Codice storico (src/index.js, src/pagina.html, anteprima/) e file generati: fuori dal lint
+    // Codice storico (src/pagina.html, anteprima/) e file generati: fuori dal lint
     // finché non vengono riscritti nelle fasi successive della migrazione.
     ignores: [
       'dist/',
       'node_modules/',
       '.wrangler/',
-      'src/index.js',
       'anteprima/',
       'public/',
       'src/worker/worker-configuration.d.ts',

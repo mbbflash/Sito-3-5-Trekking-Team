@@ -1,18 +1,59 @@
-// Entry point del Worker (fase 0 della change OpenSpec "migrazione-stack").
-// Strategia "strangler": le rotte vengono portate in Hono un gruppo alla volta;
-// tutto ciò che non è ancora stato portato passa al Worker storico in src/index.js.
-import { Hono } from 'hono';
-import legacy from '../index.js';
+import PAGINA from '../pagina.html?raw';
+import { nuovaApp } from './app';
 import { iscrizione } from './iscrizione';
+import { errore } from './lib/risposte';
+import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
+import { rotteDirettivo } from './rotte/direttivo';
+import { rottePubbliche } from './rotte/pubbliche';
+import { rotteSoci } from './rotte/soci';
 
-export type AppEnv = { Bindings: Env };
+export type { AppEnv } from './app';
 
-const app = new Hono<AppEnv>();
+// Worker del sito: API in Hono (fase 1 della change migrazione-stack).
+// L'ordine di registrazione conta: Hono esegue rotte e middleware nell'ordine in cui sono dichiarati,
+// e la prima rotta che risponde ferma la catena. Lo schema è lo stesso del Worker storico:
+// rotte pubbliche, poi login obbligatorio, poi cambio password obbligatorio, poi soci, poi direttivo.
 
-// Rotte portate in Hono (change modulo-iscrizione-integrato).
+const CSP =
+  "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:";
+
+const app = nuovaApp();
+
+app.onError((e) => {
+  console.error(e);
+  return errore('Errore del server.', 500);
+});
+
+app.all('/', paginaHtml);
+app.all('/index.html', paginaHtml);
+
+// protezione CSRF semplice: le richieste che modificano devono venire dallo stesso sito
+app.use('/api/*', async (c, next) => {
+  if (c.req.method !== 'GET') {
+    const origine = c.req.header('origin');
+    if (origine && origine !== new URL(c.req.url).origin) return errore('Origine non valida', 403);
+  }
+  await next();
+});
+
+// Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
+// Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
 app.route('/', iscrizione);
 
-// Fallback: Worker storico, finché le rotte non vengono portate (fase 1).
-app.all('*', (c) => legacy.fetch(c.req.raw, c.env));
+rottePubbliche(app);
+rotteAccesso(app);
+richiediLogin(app);
+rotteSoci(app);
+rotteDirettivo(app);
+
+app.notFound((c) =>
+  c.req.path.startsWith('/api/') ? errore('Non trovato', 404) : new Response('Non trovato', { status: 404 }),
+);
+
+function paginaHtml(): Response {
+  return new Response(PAGINA, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'x-frame-options': 'DENY' },
+  });
+}
 
 export default app satisfies ExportedHandler<Env>;

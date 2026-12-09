@@ -6,14 +6,15 @@
 Browser (SPA in pagina.html)
    │  fetch JSON /api/*, cookie tq_sessione
    ▼
-Cloudflare Worker (src/index.js) ── assets statici (public/img)
+Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
    │                    │
    ▼                    ▼
  D1 (SQLite)        R2 (foto pagine uscite)
 ```
 
 - **Un solo Worker** gestisce tutto: pagina HTML, API, feed `.ics`, foto. Non ci sono server da mantenere.
-- **Entry point** `src/worker/index.ts` (TypeScript, Hono). Durante la migrazione le rotte vengono portate in Hono un gruppo alla volta; tutto ciò che non è ancora portato passa al Worker storico `src/index.js` (strategia "strangler").
+- **Entry point** `src/worker/index.ts` (TypeScript, Hono). Registra in ordine middleware e gruppi di rotte (`src/worker/rotte/`): in Hono la prima rotta che risponde ferma la catena, quindi l'ordine riproduce i livelli di accesso descritti sotto. Gli input passano dagli schemi Zod di `src/shared/schemi.ts`, tolleranti come il vecchio codice (un campo mancante diventa vuoto e il messaggio d'errore lo dà la rotta).
+- **Test di contratto**: `tests/api/` copre tutte le API con gli scenari delle spec. Sono stati scritti e fatti passare sul Worker storico `src/index.js` prima del porting in Hono (PR 10), poi il vecchio file è stato rimosso.
 - **Build** con Vite e `@cloudflare/vite-plugin` (v1, legge `wrangler.jsonc`): `npm run dev` avvia Worker, D1 e R2 locali, `npm run build` produce `dist/`, poi `wrangler deploy`.
 - **Frontend**: `src/pagina.html` viene importato come testo (`import ... from './pagina.html?raw'`) e servito su `/`.
   È una single page app in JavaScript vanilla; la navigazione usa l'hash dell'URL (`#uscite`, `#area`, `#uscita-12`).

@@ -1,0 +1,257 @@
+import { pulisciBlocchi } from '../../shared/blocchi';
+import { avvisoZ, documentoZ, eventoZ, modificaSocioZ, nuovoSocioZ, paginaZ } from '../../shared/schemi';
+import { emailValida } from '../../shared/testo';
+import type { Credenziali, RigaRichiesta, RigaUtente } from '../../shared/tipi';
+import { corpoGrezzo, idDa, leggi, type App } from '../app';
+import { hashPassword, passwordTemporanea } from '../lib/password';
+import { errore, json } from '../lib/risposte';
+import { leggiBlocchi } from './pubbliche';
+
+// Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
+// Il controllo del ruolo è già fatto in rotte/soci.ts.
+
+const ID = ':id{[0-9]+}';
+
+async function credenzialiNuove(): Promise<{ password: string; hash: string; salt: string }> {
+  const password = passwordTemporanea();
+  return { password, ...(await hashPassword(password)) };
+}
+
+export function rotteDirettivo(app: App): void {
+  // ----- richieste di adesione -----
+  app.get('/api/admin/richieste', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      "SELECT * FROM richieste ORDER BY stato = 'nuova' DESC, creato DESC LIMIT 200",
+    ).all();
+    return json(results);
+  });
+
+  app.post(`/api/admin/richieste/${ID}/:azione{approva|rifiuta}`, async (c) => {
+    const r = await c.env.DB.prepare('SELECT * FROM richieste WHERE id = ?').bind(idDa(c)).first<RigaRichiesta>();
+    if (!r) return errore('Richiesta non trovata.', 404);
+    if (c.req.param('azione') === 'rifiuta') {
+      await c.env.DB.prepare("UPDATE richieste SET stato = 'rifiutata', deciso = datetime('now') WHERE id = ?")
+        .bind(r.id)
+        .run();
+      return json({ ok: true });
+    }
+    const esiste = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first();
+    if (esiste) return errore('Esiste già un socio con questa email.');
+    const { password, hash, salt } = await credenzialiNuove();
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera) VALUES (?,?,?,?,?,?,?,?)',
+      ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, new Date().getFullYear(), r.tessera || 'partecipante'),
+      c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
+    ]);
+    return json({ ok: true, email: r.email, nome: r.nome, password } satisfies Credenziali);
+  });
+
+  // ----- soci -----
+  app.get('/api/admin/soci', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      'SELECT id, email, nome, cognome, telefono, ruolo, quota_anno, tessera, attivo, cambio_password FROM utenti ORDER BY cognome, nome',
+    ).all();
+    return json(results);
+  });
+
+  // aggiunta manuale di un socio (es. iscritto di persona)
+  app.post('/api/admin/soci', async (c) => {
+    const b = await leggi(c, nuovoSocioZ);
+    if (!emailValida(b.email) || !b.nome || !b.cognome) return errore('Servono nome, cognome ed email.');
+    const esiste = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(b.email).first();
+    if (esiste) return errore('Esiste già un socio con questa email.');
+    const { password, hash, salt } = await credenzialiNuove();
+    await c.env.DB.prepare(
+      'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno) VALUES (?,?,?,?,?,?,?)',
+    )
+      .bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, new Date().getFullYear())
+      .run();
+    return json({ ok: true, email: b.email, nome: b.nome, password } satisfies Credenziali);
+  });
+
+  app.post(`/api/admin/soci/${ID}/reset`, async (c) => {
+    const id = idDa(c);
+    const u = await c.env.DB.prepare('SELECT email, nome FROM utenti WHERE id = ?')
+      .bind(id)
+      .first<Pick<RigaUtente, 'email' | 'nome'>>();
+    if (!u) return errore('Socio non trovato.', 404);
+    const { password, hash, salt } = await credenzialiNuove();
+    await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1 WHERE id = ?').bind(hash, salt, id),
+      c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(id),
+    ]);
+    return json({ ok: true, email: u.email, nome: u.nome, password } satisfies Credenziali);
+  });
+
+  app.post(`/api/admin/soci/${ID}`, async (c) => {
+    const id = idDa(c);
+    const grezzo = await corpoGrezzo(c);
+    if (id === c.var.io.id && (grezzo.ruolo === 'socio' || grezzo.attivo === 0))
+      return errore('Non puoi togliere a te stesso il ruolo o disattivarti.');
+    const u = await c.env.DB.prepare('SELECT * FROM utenti WHERE id = ?').bind(id).first<RigaUtente>();
+    if (!u) return errore('Socio non trovato.', 404);
+    const b = modificaSocioZ.parse(grezzo);
+    const istruzioni = [
+      c.env.DB.prepare('UPDATE utenti SET tessera = ?, quota_anno = ?, ruolo = ?, attivo = ? WHERE id = ?').bind(
+        b.tessera ?? u.tessera,
+        b.quota_anno === undefined ? u.quota_anno : b.quota_anno,
+        b.ruolo ?? u.ruolo,
+        b.attivo ?? u.attivo,
+        u.id,
+      ),
+    ];
+    // come il Worker storico, le sessioni si chiudono quando arriva esattamente attivo: 0
+    if (grezzo.attivo === 0) istruzioni.push(c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(u.id));
+    await c.env.DB.batch(istruzioni);
+    return json({ ok: true });
+  });
+
+  // ----- uscite -----
+  app.post('/api/admin/eventi', async (c) => {
+    const b = await leggi(c, eventoZ);
+    if (!b.titolo || !b.data) return errore('Servono titolo e data.');
+    const v = [
+      b.titolo,
+      b.tipo,
+      b.data,
+      b.ora,
+      b.ritrovo,
+      b.difficolta,
+      b.km,
+      b.dislivello,
+      b.descrizione,
+      b.posti,
+      b.aperto_non_soci,
+      b.prezzo,
+      b.scadenza,
+    ];
+    if (b.id) {
+      await c.env.DB.prepare(
+        'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=? WHERE id=?',
+      )
+        .bind(...v, b.id)
+        .run();
+    } else {
+      await c.env.DB.prepare(
+        'INSERT INTO eventi (titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      )
+        .bind(...v)
+        .run();
+    }
+    return json({ ok: true });
+  });
+
+  app.delete(`/api/admin/eventi/${ID}`, async (c) => {
+    const id = idDa(c);
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM iscrizioni WHERE evento_id = ?').bind(id),
+      c.env.DB.prepare('DELETE FROM eventi WHERE id = ?').bind(id),
+    ]);
+    return json({ ok: true });
+  });
+
+  app.get(`/api/admin/eventi/${ID}/iscritti`, async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT i.id, COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome,
+              COALESCE(u.telefono, i.telefono_ospite) AS telefono, COALESCE(u.email, i.email_ospite) AS email,
+              i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note
+       FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
+       WHERE i.evento_id = ? ORDER BY i.creato`,
+    )
+      .bind(idDa(c))
+      .all();
+    return json(results);
+  });
+
+  app.delete(`/api/admin/iscrizioni/${ID}`, async (c) => {
+    await c.env.DB.prepare('DELETE FROM iscrizioni WHERE id = ?').bind(idDa(c)).run();
+    return json({ ok: true });
+  });
+
+  app.get('/api/admin/eventi-tutti', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti, e.aperto_non_soci, e.prezzo, e.scadenza,
+              e.pagina_pubblicata AS ha_pagina, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
+       FROM eventi e ORDER BY e.data DESC LIMIT 300`,
+    ).all();
+    return json(results);
+  });
+
+  // ----- pagine delle uscite e foto -----
+  app.post(`/api/admin/eventi/${ID}/pagina`, async (c) => {
+    const b = await leggi(c, paginaZ);
+    const blocchi = pulisciBlocchi(b.blocchi);
+    await c.env.DB.prepare('UPDATE eventi SET pagina = ?, pagina_pubblicata = ? WHERE id = ?')
+      .bind(JSON.stringify(blocchi), b.pubblicata ? 1 : 0, idDa(c))
+      .run();
+    return json({ ok: true, blocchi });
+  });
+
+  app.get(`/api/admin/eventi/${ID}/bozza`, async (c) => {
+    const e = await c.env.DB.prepare('SELECT pagina, pagina_pubblicata FROM eventi WHERE id = ?')
+      .bind(idDa(c))
+      .first<{ pagina: string | null; pagina_pubblicata: number }>();
+    if (!e) return errore('Uscita non trovata.', 404);
+    return json({ blocchi: leggiBlocchi(e.pagina), pubblicata: !!e.pagina_pubblicata });
+  });
+
+  app.get('/api/admin/pagine', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT id, titolo, tipo, data, pagina_pubblicata FROM eventi WHERE pagina IS NOT NULL AND pagina != '[]' ORDER BY data DESC LIMIT 300`,
+    ).all();
+    return json(results);
+  });
+
+  app.post('/api/admin/foto', async (c) => {
+    if (!c.env.FOTO) return errore('Archivio foto non configurato: crea il bucket R2 (vedi LEGGIMI).', 500);
+    const tipo = (c.req.header('content-type') || '').split(';')[0] ?? '';
+    const estensioni: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    const est = estensioni[tipo];
+    if (!est) return errore('Formato non supportato: usa JPG, PNG o WebP.');
+    const dati = await c.req.arrayBuffer();
+    if (dati.byteLength > 5 * 1024 * 1024) return errore('Foto troppo grande (max 5 MB).');
+    const nome = crypto.randomUUID() + '.' + est;
+    await c.env.FOTO.put('foto/' + nome, dati, { httpMetadata: { contentType: tipo } });
+    return json({ ok: true, url: '/foto/' + nome });
+  });
+
+  // ----- proposte, documenti, avvisi -----
+  app.get('/api/admin/proposte', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT p.*, u.nome || ' ' || u.cognome AS autore, u.email, u.telefono FROM proposte p JOIN utenti u ON u.id = p.utente_id ORDER BY p.creato DESC`,
+    ).all();
+    return json(results);
+  });
+
+  app.delete(`/api/admin/proposte/${ID}`, async (c) => {
+    await c.env.DB.prepare('DELETE FROM proposte WHERE id = ?').bind(idDa(c)).run();
+    return json({ ok: true });
+  });
+
+  app.post('/api/admin/documenti', async (c) => {
+    const b = await leggi(c, documentoZ);
+    if (!b.titolo || !/^https:\/\//.test(b.url)) return errore('Servono un titolo e un link https.');
+    await c.env.DB.prepare('INSERT INTO documenti (titolo, url, categoria) VALUES (?,?,?)')
+      .bind(b.titolo, b.url, b.categoria || 'Varie')
+      .run();
+    return json({ ok: true });
+  });
+
+  app.delete(`/api/admin/documenti/${ID}`, async (c) => {
+    await c.env.DB.prepare('DELETE FROM documenti WHERE id = ?').bind(idDa(c)).run();
+    return json({ ok: true });
+  });
+
+  app.post('/api/admin/avvisi', async (c) => {
+    const b = await leggi(c, avvisoZ);
+    if (!b.titolo || !b.testo) return errore('Servono titolo e testo.');
+    await c.env.DB.prepare('INSERT INTO avvisi (titolo, testo) VALUES (?,?)').bind(b.titolo, b.testo).run();
+    return json({ ok: true });
+  });
+
+  app.delete(`/api/admin/avvisi/${ID}`, async (c) => {
+    await c.env.DB.prepare('DELETE FROM avvisi WHERE id = ?').bind(idDa(c)).run();
+    return json({ ok: true });
+  });
+}

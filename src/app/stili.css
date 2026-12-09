@@ -163,3 +163,60 @@ nav a.cta-nav {
   align-items: center;
   gap: 0.6rem;
 }
+
+/* Segnaposto di caricamento (componente Segnaposto): forme grigie con un riflesso lento, niente scritta visibile. */
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.segnaposto.testo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+.sp {
+  border-radius: var(--r-s);
+  background: linear-gradient(90deg, var(--pietra) 0%, #f7f4f3 50%, var(--pietra) 100%) 0 0 / 200% 100%;
+  animation: sp-riflesso 1.4s ease-in-out infinite;
+}
+.sp-scheda:hover {
+  transform: none;
+}
+.sp-data {
+  width: 3.4rem;
+  height: 3.4rem;
+  flex: none;
+}
+.sp-titolo {
+  height: 1.3rem;
+  width: 60%;
+  margin-bottom: 0.7rem;
+}
+.sp-riga {
+  height: 0.85rem;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.sp-riga.corta {
+  width: 40%;
+}
+.segnaposto.testo .sp-riga:nth-child(3n) {
+  width: 75%;
+}
+@keyframes sp-riflesso {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp {
+    animation: none;
+  }
+}

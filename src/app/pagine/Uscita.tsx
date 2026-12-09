@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { Blocchi } from '../componenti/Blocchi';
-import { Hero, Principale } from '../componenti/Pagina';
+import { Hero, Principale, Segnaposto } from '../componenti/Pagina';
 import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
 import { usePagina } from '../query';
@@ -12,7 +12,7 @@ export function Uscita() {
   if (q.isPending)
     return (
       <Principale>
-        <p className="meta">Caricamento…</p>
+        <Segnaposto forma="testo" quante={5} />
       </Principale>
     );
   if (q.isError) {

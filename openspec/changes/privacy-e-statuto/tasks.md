@@ -1,7 +1,7 @@
 ## 1. Contenuti
 
 - [ ] 1.1 Scrivere la bozza dell'informativa e farla approvare dal direttivo
-- [ ] 1.2 Ricevere il PDF dello statuto e metterlo in `public/doc/statuto.pdf`
+- [ ] 1.2 Verificare che statuto e regolamento escursioni su Google Docs siano aperti a chiunque abbia il link
 
 ## 2. Pagine e link
 

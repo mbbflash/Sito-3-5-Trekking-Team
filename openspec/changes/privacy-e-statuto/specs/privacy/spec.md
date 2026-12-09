@@ -12,11 +12,11 @@ Il sito SHALL avere una pagina pubblica `#privacy` con l'informativa ai sensi de
 - **THEN** l'informativa si apre lo stesso, perché è un contenuto fisso della pagina
 
 ### Requirement: Statuto consultabile
-Il sito SHALL avere una pagina pubblica `#statuto` con una sintesi dello scopo dell'associazione e un link al PDF dello statuto vigente servito da `/doc/statuto.pdf`.
+Il sito SHALL avere una pagina pubblica `#statuto` con una sintesi dello scopo dell'associazione e i link ai documenti Google dello statuto e del regolamento escursioni, gli stessi usati dal modulo di tesseramento.
 
-#### Scenario: Statuto scaricabile
-- **WHEN** un visitatore preme "Scarica lo statuto" nella pagina `#statuto`
-- **THEN** si apre il PDF dello statuto
+#### Scenario: Apertura dello statuto
+- **WHEN** un visitatore preme "Leggi lo statuto" nella pagina `#statuto`
+- **THEN** si apre in una nuova scheda il documento Google dello statuto
 
 ### Requirement: Caratteri senza servizi terzi
 Le pagine del sito MUST caricare i caratteri tipografici solo dall'origine del sito (`/fonts/`) e MUST NOT contattare Google Fonts o altri servizi esterni per stili o caratteri.

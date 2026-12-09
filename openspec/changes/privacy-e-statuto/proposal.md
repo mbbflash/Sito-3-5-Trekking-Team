@@ -7,7 +7,7 @@ I moduli di adesione e di iscrizione degli ospiti chiedono di accettare "l'infor
 ## What Changes
 
 - **Pagina Privacy** (`#privacy`) con l'informativa dell'associazione: titolare, dati raccolti per ogni modulo, finalità e basi giuridiche, tempi di conservazione, fornitori (Cloudflare; Google se passa la change `accesso-google`), diritti dell'interessato e come esercitarli, cookie tecnico di sessione. Il testo è una bozza da far rivedere al direttivo.
-- **Pagina Statuto** (`#statuto`) con i punti principali e il link al PDF dello statuto vigente in `public/doc/statuto.pdf`.
+- **Pagina Statuto** (`#statuto`) con i punti principali e i link ai documenti Google dello statuto e del regolamento escursioni, gli stessi del modulo di tesseramento.
 - **Piè di pagina** con i link "Privacy" e "Statuto", come già previsto da `DESIGN.md`.
 - **Moduli**: nella casella del consenso le parole "informativa privacy" diventano un link alla pagina; nel modulo di adesione anche "statuto".
 - **Caratteri ospitati sul sito**: Barlow e Barlow Semi Condensed in `public/fonts/` (woff2, licenza SIL OFL) invece che da Google Fonts; la Content-Security-Policy toglie `fonts.googleapis.com` e `fonts.gstatic.com`.
@@ -16,7 +16,7 @@ I moduli di adesione e di iscrizione degli ospiti chiedono di accettare "l'infor
 Resta fuori da questo cambiamento:
 - banner dei cookie: il sito usa solo un cookie tecnico di sessione e nessun tracciamento, quindi non serve;
 - registro dei trattamenti e nomina di responsabili, che sono documenti interni del direttivo;
-- statuto modificabile dal pannello: cambia raramente e si aggiorna sostituendo il PDF.
+- statuto modificabile dal pannello: resta un documento Google che il direttivo aggiorna già oggi.
 
 ## Capabilities
 
@@ -32,7 +32,7 @@ Resta fuori da questo cambiamento:
 ## Impact
 
 - `src/pagina.html` e `anteprima/index.html`: due pagine nuove, link nel piè di pagina e nei moduli, `@font-face` locali al posto del link a Google Fonts.
-- `public/fonts/` (circa 5 file woff2, meno di 150 KB) e `public/doc/statuto.pdf` (fornito dal direttivo).
+- `public/fonts/` (circa 5 file woff2, meno di 150 KB).
 - `public/sw.js`: i caratteri locali entrano nella cache; cambio di `VERSIONE`.
 - `src/index.js`: CSP aggiornata e gestore `scheduled` per la pulizia; `wrangler.jsonc` con `triggers.crons`.
 - Nessuna modifica a `schema.sql`.

@@ -19,8 +19,11 @@ Il sito raccoglie dati personali in tre punti: richiesta di adesione (`richieste
 Informativa e sintesi dello statuto sono costanti in `src/pagina.html`, come `FAQ` e `CONVENZIONI`. Così funzionano offline nell'app installata e cambiano con un deploy, cosa accettabile per testi che cambiano una volta l'anno. Con la fase 3 della migrazione (frontend React) diventeranno file Markdown importati.
 Alternativa scartata: tabella nel database modificabile dal pannello; più codice e più rischio per un testo quasi statico.
 
-### Statuto come PDF statico
-Il PDF firmato e registrato è il documento che vale; il sito lo serve da `public/doc/statuto.pdf` e la pagina ne riassume scopo, soci e quote in poche righe. Se il direttivo preferisce, il PDF può restare anche tra i documenti dell'area soci.
+### Statuto e regolamento restano documenti Google
+Decisione di Matteo (9 dicembre 2026): statuto e regolamento restano i documenti Google già linkati nel modulo di tesseramento, così si aggiornano senza deploy. La pagina `#statuto` ne riassume scopo, soci e quote in poche righe e linka:
+- Statuto: https://docs.google.com/document/d/1W1FM-DuQcvyUgh9p5uenlS2LqenDhaz6a8hCsEzb6Lk/edit?usp=sharing
+- Regolamento escursioni: https://docs.google.com/document/d/1Aikr2rhjlsvY_1Y5bPUmxMGgahzxJuCxY3qjMxFFZPg/edit?usp=sharing
+I link stanno in due costanti (`STATUTO_URL`, `REGOLAMENTO_URL`). Il regolamento interno, che il modulo indica come in via di definizione, si aggiunge allo stesso modo quando esiste.
 
 ### Caratteri locali
 Si scaricano da Google Fonts i file woff2 di Barlow (400, 500, 600) e Barlow Semi Condensed (500, 600, 700), solo sottoinsieme latino, in `public/fonts/`, con la licenza OFL accanto. `@font-face` con `font-display: swap`. Il service worker li tratta come le immagini (stale-while-revalidate). CSP: `style-src 'self' 'unsafe-inline'; font-src 'self'`.
@@ -49,13 +52,11 @@ Le richieste approvate restano perché documentano l'adesione; le iscrizioni dei
 
 ## Migration Plan
 
-1. Il direttivo approva il testo dell'informativa e fornisce il PDF dello statuto.
+1. Il direttivo approva il testo dell'informativa; si verifica che i due documenti Google siano aperti a chiunque abbia il link.
 2. Deploy normale con cambio di `VERSIONE`.
 3. La prima esecuzione del cron cancella in un colpo i dati già scaduti: prima del deploy si fa un export del database (`wrangler d1 export`) da tenere fino al controllo.
 4. Rollback: si toglie `triggers.crons` e si ripubblica.
 
 ## Open Questions
 
-- Il periodo di 12 mesi per ospiti e richieste rifiutate va bene al direttivo?
-- Esiste un PDF dello statuto registrato da pubblicare, o va preparato?
 - Il direttivo vuole un indirizzo email ordinario, oltre alla PEC, per le richieste sulla privacy?

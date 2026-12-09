@@ -106,3 +106,60 @@ nav a.cta-nav {
   border-radius: 10px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
+
+/* Pulsante "Continua con Google" (change accesso-google), secondo le linee guida di marca di Google */
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid #747775;
+  border-radius: var(--r-s);
+  background: #ffffff;
+  color: #1f1f1f;
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn-google:hover {
+  background: #f8f9fa;
+  color: #1f1f1f;
+}
+.btn-google:focus-visible {
+  outline: 3px solid var(--primario);
+  outline-offset: 2px;
+}
+.oppure {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+  color: var(--grigio);
+  font-size: var(--fs-s);
+}
+.oppure::before,
+.oppure::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--bordo);
+}
+.metodi-accesso {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.8rem;
+}
+.metodi-accesso li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--bordo);
+}
+.metodi-accesso .con-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}

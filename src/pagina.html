@@ -1340,10 +1340,12 @@ function sProfilo(c) {
 function mostraCredenziali(d) {
   const sito = location.origin;
   const oggetto = 'Benvenuto in Tre Quinti Trekking - accesso area soci';
-  const testoMail = `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${sito}/#area\n\nEmail: ${d.email}\nPassword temporanea: ${d.password}\n\nAl primo accesso ti verrà chiesto di scegliere una password personale.\n\nA presto sui sentieri!\nIl direttivo`;
-  modale(`<h2>Credenziali create</h2><p>Per <b>${esc(d.email)}</b>. La password temporanea viene mostrata <b>solo ora</b>:</p>
+  // richiesta fatta con Google (change accesso-google): nessuna password, si entra con "Continua con Google"
+  const testoMail = d.google ? `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${sito}/nuovo/area\n\nPremi "Continua con Google" e scegli l'account Google che hai usato per la richiesta: non serve nessuna password.\n\nA presto sui sentieri!\nIl direttivo` : `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${sito}/#area\n\nEmail: ${d.email}\nPassword temporanea: ${d.password}\n\nAl primo accesso ti verrà chiesto di scegliere una password personale.\n\nA presto sui sentieri!\nIl direttivo`;
+  modale((d.google ? `<h2>Socio creato</h2><p>Per <b>${esc(d.email)}</b>. Ha fatto la richiesta con Google: l'account è già collegato e non serve nessuna password.</p>`
+    : `<h2>Credenziali create</h2><p>Per <b>${esc(d.email)}</b>. La password temporanea viene mostrata <b>solo ora</b>:</p>
     <div class="pw">${esc(d.password)}</div>
-    <p class="meta">Il socio dovrà cambiarla al primo accesso.</p>
+    <p class="meta">Il socio dovrà cambiarla al primo accesso.</p>`) + `
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem">
       <a class="btn" href="mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(oggetto)}&body=${encodeURIComponent(testoMail)}">${ico('posta')} Prepara email di benvenuto</a>
       <button class="btn sec" id="copia">Copia testo</button><button class="btn sec" data-chiudi>Chiudi</button></div>`);

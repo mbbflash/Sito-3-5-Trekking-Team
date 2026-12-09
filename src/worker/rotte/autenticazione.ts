@@ -104,9 +104,7 @@ export function richiediLogin(app: App): void {
     } else {
       // prima password di un socio solo Google: serve un accesso con Google negli ultimi 10 minuti
       const segreto = chiaveFirma(c.env);
-      const recente = segreto
-        ? await verifica<{ uid: number }>(segreto, leggiCookie(c.req.raw, COOKIE_RECENTE))
-        : null;
+      const recente = segreto ? await verifica<{ uid: number }>(segreto, leggiCookie(c.req.raw, COOKIE_RECENTE)) : null;
       if (recente?.uid !== io.id)
         return errore('Per impostare la prima password entra di nuovo con Google e riprova entro 10 minuti.', 403);
     }

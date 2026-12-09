@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Accesso con Google sul frontend React (change accesso-google). Google è simulato: le risposte di /api/me e dei
+// dati per il modulo vengono sostituite nel browser, così il test non dipende da un client OAuth reale.
+
+const PROVA = {
+  nome: 'Prova',
+  cognome: 'Direttivo',
+  email: 'prova.direttivo@example.com',
+  password: 'password-di-prova',
+};
+
+test.beforeEach(async ({ request }) => {
+  await request.post('/api/setup', { data: PROVA });
+});
+// le risposte sostituite ancora in corso a fine test non sono errori
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+/** Fa credere al frontend che Google sia configurato, lasciando al server il resto della risposta. */
+async function googleAttivo(page: Page, accesso?: { password: boolean; google: string | null }) {
+  await page.route('**/api/me', async (route) => {
+    const r = await route.fetch();
+    const d = (await r.json()) as { utente: unknown; accesso: unknown };
+    await route.fulfill({ json: { ...d, google: true, accesso: d.utente ? (accesso ?? d.accesso) : null } });
+  });
+}
+
+test('login: pulsante "Continua con Google" accanto a email e password e messaggi di esito', async ({ page }) => {
+  await googleAttivo(page);
+  await page.goto('/nuovo/area');
+  const pulsante = page.getByRole('link', { name: 'Continua con Google' });
+  await expect(pulsante).toBeVisible();
+  await expect(pulsante).toHaveAttribute('href', '/api/auth/google?scopo=login');
+  await expect(page.getByLabel('Email')).toBeVisible();
+
+  await page.goto('/nuovo/area?accesso=in-attesa');
+  await expect(page.locator('.msg.err')).toContainText('in attesa di approvazione del direttivo');
+  await page.goto('/nuovo/area?accesso=errore');
+  await expect(page.locator('.msg.err')).toContainText('Accesso con Google non riuscito');
+});
+
+test('senza configurazione Google il pulsante non compare', async ({ page }) => {
+  await page.goto('/nuovo/area');
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continua con Google' })).toHaveCount(0);
+});
+
+test('non socio: modulo di adesione precompilato con email non modificabile', async ({ page }) => {
+  await googleAttivo(page);
+  await page.route('**/api/auth/google/adesione', (route) =>
+    route.fulfill({ json: { dati: { nome: 'Lucia', cognome: 'Prova', email: 'lucia.prova@example.com' } } }),
+  );
+  await page.goto('/nuovo/associazione?accesso=non-socio#adesione');
+  await expect(page.locator('.modulo-isc')).toContainText('Non risulta un socio con questo account Google');
+  const email = page.locator('#i-email');
+  await expect(email).toHaveValue('lucia.prova@example.com');
+  await expect(email).toHaveAttribute('readonly', '');
+  await expect(page.locator('#i-nome')).toHaveValue('Lucia');
+  await expect(page.locator('#i-cognome')).toHaveValue('Prova');
+});
+
+test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"', async ({ page }) => {
+  await googleAttivo(page);
+  await page.goto('/nuovo/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('link', { name: 'Profilo' }).click();
+  await expect(page.getByRole('heading', { name: 'Metodi di accesso' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Collega Google' })).toHaveAttribute(
+    'href',
+    '/api/auth/google?scopo=collega',
+  );
+
+  // socio solo Google: niente "Password attuale", compare "Imposta una password" e "Scollega"
+  await page.unrouteAll({ behavior: 'wait' });
+  await googleAttivo(page, { password: false, google: 'prova@gmail.com' });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Imposta una password' })).toBeVisible();
+  await expect(page.getByLabel('Password attuale')).toHaveCount(0);
+  await expect(page.getByText('prova@gmail.com')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Scollega' })).toBeVisible();
+});

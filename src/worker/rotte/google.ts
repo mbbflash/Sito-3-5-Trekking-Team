@@ -126,11 +126,9 @@ async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaG
   if (gia && gia.utente_id !== io.id) return vai(c, conEsito(PROFILO, 'google-gia-usato'), [via]);
   await c.env.DB.batch([
     c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(io.id),
-    c.env.DB.prepare("INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)").bind(
-      io.id,
-      id.sub,
-      id.email,
-    ),
+    c.env.DB.prepare(
+      "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
+    ).bind(io.id, id.sub, id.email),
   ]);
   return vai(c, conEsito(PROFILO, 'google-collegato'), [via, await cookieRecente(segreto, io.id)]);
 }

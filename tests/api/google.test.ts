@@ -129,9 +129,7 @@ const destinazione = (r: Response) => {
 };
 
 async function collegaGoogle(utenteId: number, sub: string, email: string) {
-  await env.DB.prepare(
-    "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
-  )
+  await env.DB.prepare("INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)")
     .bind(utenteId, sub, email)
     .run();
 }
@@ -174,7 +172,9 @@ describe('Accesso con Google', () => {
     expect(r.headers.getSetCookie().join('\n')).toMatch(
       /tq_sessione=[A-Za-z0-9]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000/,
     );
-    const me = await (await chiama('/api/me', { cookie: sessione })).json<{
+    const me = await (
+      await chiama('/api/me', { cookie: sessione })
+    ).json<{
       utente: { email: string };
       accesso: unknown;
     }>();
@@ -363,7 +363,9 @@ describe('Adesione e approvazione con Google', () => {
     const d = await creaDirettivo();
     const { approvazione, cookie } = await socioSoloGoogle(d);
     expect(approvazione).toEqual({ ok: true, email: 'mario@gmail.com', nome: 'Mario', google: true });
-    const me = await (await chiama('/api/me', { cookie })).json<{ utente: { cambio_password: number }; accesso: unknown }>();
+    const me = await (
+      await chiama('/api/me', { cookie })
+    ).json<{ utente: { cambio_password: number }; accesso: unknown }>();
     expect(me.utente.cambio_password).toBe(0);
     expect(me.accesso).toEqual({ password: false, google: 'mario@gmail.com' });
   });
@@ -410,7 +412,11 @@ describe('Account senza password', () => {
     const d = await creaDirettivo();
     const { cookie } = await socioSoloGoogle(d);
     const soloSessione = cookie.split('; ')[0] ?? '';
-    const r = await chiama('/api/password', { method: 'POST', cookie: soloSessione, body: { nuova: 'la-mia-password' } });
+    const r = await chiama('/api/password', {
+      method: 'POST',
+      cookie: soloSessione,
+      body: { nuova: 'la-mia-password' },
+    });
     expect(r.status).toBe(403);
     // un cookie di un altro utente non vale
     const altro = await firma('segreto-di-prova', { uid: 999 }, 600);
@@ -427,7 +433,9 @@ describe('Account senza password', () => {
     const { cookie } = await socioSoloGoogle(d);
     const r = await chiama('/api/collegamenti/google', { method: 'DELETE', cookie });
     expect(r.status).toBe(400);
-    expect(await r.json<{ errore: string }>()).toMatchObject({ errore: expect.stringMatching(/imposta prima una password/) });
+    expect(await r.json<{ errore: string }>()).toMatchObject({
+      errore: expect.stringMatching(/imposta prima una password/),
+    });
   });
 });
 
@@ -436,10 +444,14 @@ describe('Metodi di accesso nel pannello del direttivo', () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
     await collegaGoogle(s.id, 'g-9', 'socio@gmail.com');
-    const lista = await (await chiama('/api/admin/soci', { cookie: d })).json<
-      { id: number; ha_password: number; google: number; google_email: string | null }[]
-    >();
-    expect(lista.find((x) => x.id === s.id)).toMatchObject({ ha_password: 1, google: 1, google_email: 'socio@gmail.com' });
+    const lista = await (
+      await chiama('/api/admin/soci', { cookie: d })
+    ).json<{ id: number; ha_password: number; google: number; google_email: string | null }[]>();
+    expect(lista.find((x) => x.id === s.id)).toMatchObject({
+      ha_password: 1,
+      google: 1,
+      google_email: 'socio@gmail.com',
+    });
   });
 
   it('telefono perso: sessioni chiuse e password temporanea se il socio non ne ha una', async () => {
@@ -451,7 +463,10 @@ describe('Metodi di accesso nel pannello del direttivo', () => {
     expect(cred.password).toMatch(/^[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}$/);
     expect(await (await chiama('/api/me', { cookie })).json()).toMatchObject({ utente: null });
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM accessi_esterni').first('n')).toBe(0);
-    const login = await chiama('/api/login', { method: 'POST', body: { email: 'mario@gmail.com', password: cred.password } });
+    const login = await chiama('/api/login', {
+      method: 'POST',
+      body: { email: 'mario@gmail.com', password: cred.password },
+    });
     expect(login.status).toBe(200);
   });
 

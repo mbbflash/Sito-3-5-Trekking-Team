@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
+import { LogoGoogle, PulsanteGoogle, useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
@@ -343,6 +344,7 @@ export function Proponi() {
 
 export function Profilo() {
   const io = useIo();
+  const me = useMe();
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const salva = async (ev: FormEvent<HTMLFormElement>) => {
@@ -379,9 +381,70 @@ export function Profilo() {
           Per cambiare nome o email, o per chiedere la cancellazione dei tuoi dati, scrivi al direttivo.
         </p>
       </div>
+      <MetodiAccesso />
       <div className="card" style={{ maxWidth: 440 }}>
-        <CambioPassword />
+        <CambioPassword
+          prima={me.data?.accesso?.password === false}
+          fatto={() => void qc.invalidateQueries({ queryKey: ['me'] })}
+        />
       </div>
     </>
+  );
+}
+
+/** Metodi di accesso del socio: password e Google, con "Collega Google" e "Scollega" (change accesso-google). */
+function MetodiAccesso() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const [msg, setMsg] = useState<string>('');
+  const accesso = me.data?.accesso;
+  if (!accesso) return null;
+  const scollega = async () => {
+    if (!confirm("Scollegare l'account Google? Potrai ancora entrare con email e password.")) return;
+    try {
+      await api('/api/collegamenti/google', { method: 'DELETE' });
+      setMsg('');
+      await qc.invalidateQueries({ queryKey: ['me'] });
+    } catch (e) {
+      setMsg(messaggioDi(e));
+    }
+  };
+  return (
+    <div className="card" style={{ maxWidth: 440 }}>
+      <h3>Metodi di accesso</h3>
+      <ul className="metodi-accesso">
+        <li>
+          <span>
+            <b>Email e password</b>
+            <br />
+            <span className="meta">{accesso.password ? 'Attiva' : 'Non impostata'}</span>
+          </span>
+        </li>
+        <li>
+          <span className="con-logo">
+            <LogoGoogle />
+            <span>
+              <b>Google</b>
+              <br />
+              <span className="meta">{accesso.google !== null ? accesso.google || 'Collegato' : 'Non collegato'}</span>
+            </span>
+          </span>
+          {accesso.google !== null && (
+            <button className="btn sec pic" onClick={() => void scollega()}>
+              Scollega
+            </button>
+          )}
+        </li>
+      </ul>
+      {accesso.google === null && me.data?.google && (
+        <>
+          <p className="meta">
+            Collega il tuo account Google, anche se usa un&apos;email diversa da quella registrata.
+          </p>
+          <PulsanteGoogle scopo="collega" testo="Collega Google" />
+        </>
+      )}
+      {msg && <Messaggio testo={msg} />}
+    </div>
   );
 }

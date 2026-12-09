@@ -48,7 +48,12 @@ export async function urlAutorizzazione(
 }
 
 /** Scambia il codice ricevuto con l'id_token; null se Google rifiuta. */
-export async function scambiaCodice(env: Env, url: string, codice: string, verificatore: string): Promise<string | null> {
+export async function scambiaCodice(
+  env: Env,
+  url: string,
+  codice: string,
+  verificatore: string,
+): Promise<string | null> {
   const r = await fetch(TOKEN, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -119,7 +124,7 @@ export async function verificaIdToken(env: Env, token: string, nonce: string): P
     false,
     ['verify'],
   );
-  let valida = false;
+  let valida: boolean;
   try {
     valida = await crypto.subtle.verify(
       'RSASSA-PKCS1-v1_5',

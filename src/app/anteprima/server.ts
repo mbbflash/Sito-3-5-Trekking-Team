@@ -43,6 +43,9 @@ const socio = (u: Partial<Socio> & Pick<Socio, 'id' | 'email' | 'nome' | 'cognom
   tessera: 'partecipante',
   attivo: 1,
   cambio_password: 0,
+  ha_password: 1,
+  google: 0,
+  google_email: null,
   ...u,
 });
 const evento = (e: Partial<Ev> & Pick<Ev, 'id' | 'titolo' | 'tipo' | 'data'>): Ev => ({
@@ -116,7 +119,15 @@ const S = {
   nid: 100,
   utenti: [
     socio({ id: 1, email: EMAIL_DEMO, nome: 'Demo', cognome: 'Direttivo', ruolo: 'direttivo' }),
-    socio({ id: 2, email: 'giulia.r@esempio.it', nome: 'Giulia', cognome: 'Esempio', telefono: '333 0000000' }),
+    socio({
+      id: 2,
+      email: 'giulia.r@esempio.it',
+      nome: 'Giulia',
+      cognome: 'Esempio',
+      telefono: '333 0000000',
+      google: 1,
+      google_email: 'giulia.esempio@gmail.com',
+    }),
     socio({
       id: 3,
       email: 'luca.b@esempio.it',
@@ -322,12 +333,25 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     S.io = null;
     return ris({ ok: true });
   }
-  if (p === '/api/me') return ris({ utente: S.io });
+  // l'accesso con Google è una navigazione verso Google: nell'anteprima statica resta spento (change accesso-google)
+  if (p === '/api/me')
+    return ris({
+      utente: S.io,
+      google: false,
+      accesso: S.io ? { password: S.io.ha_password !== 0, google: S.io.google ? (S.io.google_email ?? '') : null } : null,
+    });
 
   const io = S.io;
   if (!io) return err('Accesso richiesto.', 401);
   if (p === '/api/password') {
     io.cambio_password = 0;
+    io.ha_password = 1;
+    return ris({ ok: true });
+  }
+  if (p === '/api/collegamenti/google' && m === 'DELETE') {
+    if (io.ha_password === 0) return err('Google è il tuo unico metodo di accesso: imposta prima una password.');
+    io.google = 0;
+    io.google_email = null;
     return ris({ ok: true });
   }
   if (p === '/api/profilo') {
@@ -480,6 +504,16 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       socio({ id: ++S.nid, email, nome: s(b.nome), cognome: s(b.cognome), telefono: s(b.telefono), cambio_password: 1 }),
     );
     return ris({ ok: true, email, nome: s(b.nome), password: pw() });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/collegamenti\/google$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    u.google = 0;
+    u.google_email = null;
+    if (u.ha_password !== 0) return ris({ ok: true });
+    u.ha_password = 1;
+    u.cambio_password = 1;
+    return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
   }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/reset$/))) {
     const u = trova(S.utenti, x[1]);

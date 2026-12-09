@@ -14,6 +14,10 @@ declare namespace Cloudflare {
     CF_ACCOUNT_ID?: string;
     /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
     CF_ANALYTICS_TOKEN?: string;
+    /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
+    BETA_UTENTE?: string;
+    /** Password della protezione del sito in prova. */
+    BETA_PASSWORD?: string;
   }
 }
 
@@ -31,4 +35,8 @@ interface Env {
   CF_ACCOUNT_ID?: string;
   /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
   CF_ANALYTICS_TOKEN?: string;
+  /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
+  BETA_UTENTE?: string;
+  /** Password della protezione del sito in prova. */
+  BETA_PASSWORD?: string;
 }

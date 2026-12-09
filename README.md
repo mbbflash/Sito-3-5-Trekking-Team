@@ -82,7 +82,8 @@ Per vedere il sito senza installare nulla basta aprire `anteprima/index.html` ne
 
 Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
 **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA`. Passi della prima configurazione (database, bucket,
-token, codice del primo avvio) in [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard.
+token, codice del primo avvio) in [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito chiede
+nome utente e password se nel Worker ci sono i secret `BETA_UTENTE` e `BETA_PASSWORD` (change `beta-protetta`).
 
 Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 

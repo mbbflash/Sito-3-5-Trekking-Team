@@ -18,5 +18,5 @@
 
 ## 4. Configurazione (Matteo, dalla dashboard)
 
-- [ ] 4.1 Budget alert su Billable Usage
-- [ ] 4.2 Token Account Analytics Read e secret `CF_ACCOUNT_ID`, `CF_ANALYTICS_TOKEN` sul Worker di produzione
+- [x] 4.1 Budget alert su Billable Usage
+- [x] 4.2 Token Account Analytics Read e secret `CF_ACCOUNT_ID`, `CF_ANALYTICS_TOKEN` sul Worker di produzione

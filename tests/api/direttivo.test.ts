@@ -1,0 +1,233 @@
+import { env } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { chiama } from './helpers';
+import { creaDirettivo, creaSocio, entra, nuovoEvento, svuota, traGiorni } from './utenti';
+
+// Scenari dalle spec gestione-direttivo e adesione-soci.
+
+let d = '';
+beforeEach(async () => {
+  await svuota();
+  d = await creaDirettivo();
+});
+
+async function richiesta(email = 'nuovo@esempio.it'): Promise<number> {
+  const r = await chiama('/api/richiesta', {
+    method: 'POST',
+    body: { nome: 'Luca', cognome: 'Bianchi', email, telefono: '333', tessera: 'sostenitore', privacy: true },
+  });
+  expect(r.status).toBe(200);
+  const x = await env.DB.prepare('SELECT id FROM richieste WHERE email = ?').bind(email).first<{ id: number }>();
+  return x?.id ?? 0;
+}
+
+describe('Richieste di adesione', () => {
+  it("approvazione: crea il socio con tessera e quota dell'anno e restituisce la password una volta", async () => {
+    const id = await richiesta();
+    const r = await chiama(`/api/admin/richieste/${id}/approva`, { method: 'POST', cookie: d });
+    expect(r.status).toBe(200);
+    const b = await r.json<{ ok: boolean; email: string; nome: string; password: string }>();
+    expect(b).toMatchObject({ ok: true, email: 'nuovo@esempio.it', nome: 'Luca' });
+    const u = await env.DB.prepare('SELECT tessera, quota_anno, cambio_password, ruolo FROM utenti WHERE email = ?')
+      .bind('nuovo@esempio.it')
+      .first();
+    expect(u).toEqual({
+      tessera: 'sostenitore',
+      quota_anno: new Date().getFullYear(),
+      cambio_password: 1,
+      ruolo: 'socio',
+    });
+    await entra('nuovo@esempio.it', b.password);
+    const lista = await (await chiama('/api/admin/richieste', { cookie: d })).json<{ stato: string }[]>();
+    expect(lista[0]?.stato).toBe('approvata');
+  });
+
+  it('non approva se esiste già un socio con la stessa email', async () => {
+    await creaSocio(d, 'nuovo@esempio.it');
+    const id = await richiesta();
+    const r = await chiama(`/api/admin/richieste/${id}/approva`, { method: 'POST', cookie: d });
+    expect(await r.json()).toEqual({ errore: 'Esiste già un socio con questa email.' });
+  });
+
+  it('rifiuta una richiesta', async () => {
+    const id = await richiesta();
+    await chiama(`/api/admin/richieste/${id}/rifiuta`, { method: 'POST', cookie: d });
+    const x = await env.DB.prepare('SELECT stato FROM richieste WHERE id = ?').bind(id).first();
+    expect(x).toEqual({ stato: 'rifiutata' });
+    expect((await chiama('/api/admin/richieste/999/rifiuta', { method: 'POST', cookie: d })).status).toBe(404);
+  });
+});
+
+describe('Gestione soci', () => {
+  it('elenca i soci senza hash né sale', async () => {
+    await creaSocio(d);
+    const soci = await (await chiama('/api/admin/soci', { cookie: d })).json<Record<string, unknown>[]>();
+    expect(soci).toHaveLength(2);
+    expect(soci[0]).not.toHaveProperty('hash');
+    expect(soci[0]).not.toHaveProperty('salt');
+  });
+
+  it('aggiunta manuale: rifiuta dati mancanti o email doppia', async () => {
+    expect((await chiama('/api/admin/soci', { method: 'POST', cookie: d, body: { email: 'x@y.it' } })).status).toBe(
+      400,
+    );
+    const r = await chiama('/api/admin/soci', {
+      method: 'POST',
+      cookie: d,
+      body: { email: 'presidente@esempio.it', nome: 'A', cognome: 'B' },
+    });
+    expect(await r.json()).toEqual({ errore: 'Esiste già un socio con questa email.' });
+  });
+
+  it('modifica tessera, quota, ruolo e disattivazione con chiusura delle sessioni', async () => {
+    const s = await creaSocio(d);
+    await chiama(`/api/admin/soci/${s.id}`, {
+      method: 'POST',
+      cookie: d,
+      body: { tessera: 'sostenitore', quota_anno: 2027, ruolo: 'direttivo' },
+    });
+    const u = await env.DB.prepare('SELECT tessera, quota_anno, ruolo FROM utenti WHERE id = ?').bind(s.id).first();
+    expect(u).toEqual({ tessera: 'sostenitore', quota_anno: 2027, ruolo: 'direttivo' });
+    await chiama(`/api/admin/soci/${s.id}`, { method: 'POST', cookie: d, body: { attivo: 0 } });
+    expect((await chiama('/api/mie', { cookie: s.cookie })).status).toBe(401);
+  });
+
+  it('non permette di togliersi il ruolo o disattivarsi', async () => {
+    const me = await env.DB.prepare('SELECT id FROM utenti').first<{ id: number }>();
+    const r = await chiama(`/api/admin/soci/${me?.id ?? 0}`, { method: 'POST', cookie: d, body: { ruolo: 'socio' } });
+    expect(await r.json()).toEqual({ errore: 'Non puoi togliere a te stesso il ruolo o disattivarti.' });
+  });
+
+  it('reset password: nuova temporanea, obbligo di cambio, sessioni chiuse', async () => {
+    const s = await creaSocio(d);
+    const r = await chiama(`/api/admin/soci/${s.id}/reset`, { method: 'POST', cookie: d });
+    const b = await r.json<{ password: string }>();
+    expect(b.password).toMatch(/^\w{4}-\w{4}-\w{4}$/);
+    expect((await chiama('/api/mie', { cookie: s.cookie })).status).toBe(401);
+    const nuovo = await entra('socio@esempio.it', b.password);
+    expect((await chiama('/api/mie', { cookie: nuovo })).status).toBe(403);
+  });
+});
+
+describe('Gestione uscite', () => {
+  it("crea e modifica un'uscita normalizzando i campi", async () => {
+    const base = {
+      titolo: 'Monte Prana',
+      data: traGiorni(10),
+      tipo: 'boh',
+      ora: '07:45',
+      km: '12.5',
+      dislivello: '900',
+      posti: '20',
+      aperto_non_soci: 1,
+      prezzo: '5',
+      scadenza: 'domani',
+    };
+    expect((await chiama('/api/admin/eventi', { method: 'POST', cookie: d, body: base })).status).toBe(200);
+    const e = await env.DB.prepare(
+      'SELECT id, tipo, km, dislivello, posti, aperto_non_soci, prezzo, scadenza FROM eventi',
+    ).first<{ id: number }>();
+    expect(e).toMatchObject({
+      tipo: 'escursione',
+      km: 12.5,
+      dislivello: 900,
+      posti: 20,
+      aperto_non_soci: 1,
+      prezzo: 5,
+      scadenza: null,
+    });
+    await chiama('/api/admin/eventi', {
+      method: 'POST',
+      cookie: d,
+      body: { ...base, id: e?.id, titolo: 'Monte Prana bis', tipo: 'evento' },
+    });
+    const e2 = await env.DB.prepare('SELECT titolo, tipo FROM eventi').first();
+    expect(e2).toEqual({ titolo: 'Monte Prana bis', tipo: 'evento' });
+  });
+
+  it('chiede titolo e data validi', async () => {
+    const r = await chiama('/api/admin/eventi', {
+      method: 'POST',
+      cookie: d,
+      body: { titolo: 'X', data: '10/12/2026' },
+    });
+    expect(await r.json()).toEqual({ errore: 'Servono titolo e data.' });
+  });
+
+  it("elimina un'uscita con le sue iscrizioni", async () => {
+    const id = await nuovoEvento({ titolo: 'Da togliere', data: traGiorni(4) });
+    await env.DB.prepare("INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite) VALUES (?, 'X', 'x@x.it')")
+      .bind(id)
+      .run();
+    await chiama(`/api/admin/eventi/${id}`, { method: 'DELETE', cookie: d });
+    const n = await env.DB.prepare(
+      'SELECT (SELECT COUNT(*) FROM eventi) + (SELECT COUNT(*) FROM iscrizioni) AS n',
+    ).first();
+    expect(n).toEqual({ n: 0 });
+  });
+
+  it('elenca tutte le uscite e gli iscritti con soci e ospiti', async () => {
+    const s = await creaSocio(d);
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(4), aperto_non_soci: 1 });
+    await chiama(`/api/eventi/${id}/iscrivi`, {
+      method: 'POST',
+      cookie: s.cookie,
+      body: { auto: true, posti_auto: 2 },
+    });
+    await chiama(`/api/eventi/${id}/ospite`, {
+      method: 'POST',
+      body: { nome: 'Ospite Uno', email: 'o@x.it', telefono: '1', privacy: true },
+    });
+    const tutte = await (await chiama('/api/admin/eventi-tutti', { cookie: d })).json<{ iscritti: number }[]>();
+    expect(tutte[0]?.iscritti).toBe(2);
+    const iscritti = await (
+      await chiama(`/api/admin/eventi/${id}/iscritti`, { cookie: d })
+    ).json<{ id: number; nome: string; ospite: number; email: string }[]>();
+    // creato ha la precisione del secondo: l'ordine tra iscrizioni dello stesso secondo non è garantito
+    const righe = iscritti.map((x) => [x.nome, x.ospite, x.email]).sort((a, b) => Number(a[1]) - Number(b[1]));
+    expect(righe).toEqual([
+      ['Mario Socio', 0, 'socio@esempio.it'],
+      ['Ospite Uno', 1, 'o@x.it'],
+    ]);
+    const daTogliere = iscritti.find((x) => x.ospite === 1);
+    await chiama(`/api/admin/iscrizioni/${daTogliere?.id ?? 0}`, { method: 'DELETE', cookie: d });
+    expect(await (await chiama(`/api/admin/eventi/${id}/iscritti`, { cookie: d })).json()).toHaveLength(1);
+  });
+});
+
+describe('Proposte, avvisi e documenti', () => {
+  it('legge ed elimina le proposte con autore e contatti', async () => {
+    const s = await creaSocio(d);
+    await chiama('/api/proposte', { method: 'POST', cookie: s.cookie, body: { titolo: 'Giro', descrizione: 'Bello' } });
+    const p = await (
+      await chiama('/api/admin/proposte', { cookie: d })
+    ).json<{ id: number; autore: string; email: string }[]>();
+    expect(p[0]).toMatchObject({ autore: 'Mario Socio', email: 'socio@esempio.it' });
+    await chiama(`/api/admin/proposte/${p[0]?.id ?? 0}`, { method: 'DELETE', cookie: d });
+    expect(await (await chiama('/api/admin/proposte', { cookie: d })).json()).toEqual([]);
+  });
+
+  it('documenti: solo link https, categoria predefinita Varie', async () => {
+    expect(
+      (await chiama('/api/admin/documenti', { method: 'POST', cookie: d, body: { titolo: 'X', url: 'http://a.it' } }))
+        .status,
+    ).toBe(400);
+    await chiama('/api/admin/documenti', {
+      method: 'POST',
+      cookie: d,
+      body: { titolo: 'Verbale', url: 'https://a.it/v.pdf' },
+    });
+    const docs = await (await chiama('/api/documenti', { cookie: d })).json<{ id: number; categoria: string }[]>();
+    expect(docs[0]?.categoria).toBe('Varie');
+    await chiama(`/api/admin/documenti/${docs[0]?.id ?? 0}`, { method: 'DELETE', cookie: d });
+    expect(await (await chiama('/api/documenti', { cookie: d })).json()).toEqual([]);
+  });
+
+  it('avvisi: crea ed elimina', async () => {
+    expect((await chiama('/api/admin/avvisi', { method: 'POST', cookie: d, body: { titolo: 'X' } })).status).toBe(400);
+    await chiama('/api/admin/avvisi', { method: 'POST', cookie: d, body: { titolo: 'Quote', testo: 'Entro marzo' } });
+    const a = await (await chiama('/api/avvisi', { cookie: d })).json<{ id: number }[]>();
+    await chiama(`/api/admin/avvisi/${a[0]?.id ?? 0}`, { method: 'DELETE', cookie: d });
+    expect(await (await chiama('/api/avvisi', { cookie: d })).json()).toEqual([]);
+  });
+});

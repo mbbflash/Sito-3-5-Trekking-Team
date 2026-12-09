@@ -13,7 +13,9 @@ Cloudflare Worker (src/index.js) ── assets statici (public/img)
 ```
 
 - **Un solo Worker** gestisce tutto: pagina HTML, API, feed `.ics`, foto. Non ci sono server da mantenere.
-- **Frontend**: `src/pagina.html` viene importato come testo (regola `Text` in `wrangler.toml`) e servito su `/`.
+- **Entry point** `src/worker/index.ts` (TypeScript, Hono). Durante la migrazione le rotte vengono portate in Hono un gruppo alla volta; tutto ciò che non è ancora portato passa al Worker storico `src/index.js` (strategia "strangler").
+- **Build** con Vite e `@cloudflare/vite-plugin` (v1, legge `wrangler.jsonc`): `npm run dev` avvia Worker, D1 e R2 locali, `npm run build` produce `dist/`, poi `wrangler deploy`.
+- **Frontend**: `src/pagina.html` viene importato come testo (`import ... from './pagina.html?raw'`) e servito su `/`.
   È una single page app in JavaScript vanilla; la navigazione usa l'hash dell'URL (`#uscite`, `#area`, `#uscita-12`).
 - **Assets**: i file in `public/` sono serviti direttamente da Cloudflare (`[assets]`), senza passare dal codice.
 - **Database**: D1, cioè SQLite gestito da Cloudflare. Schema in `schema.sql`, nessun ORM.
@@ -57,8 +59,12 @@ Cloudflare Worker (src/index.js) ── assets statici (public/img)
 
 ## Deploy e ambienti
 
-Un solo ambiente di produzione, pubblicato a mano con `wrangler deploy`. Non c'è staging.
-Per lo sviluppo si usa `wrangler dev` con D1 locale. GitHub Actions valida solo le spec OpenSpec.
+Un solo ambiente di produzione, pubblicato a mano con `npm run deploy`. Non c'è staging.
+Per lo sviluppo si usa `npm run dev` (Vite) con D1 locale.
+
+GitHub Actions (`.github/workflows/ci.yml`) su ogni PR: typecheck, ESLint e Prettier, test delle API con Vitest
+nel runtime Workers (`tests/api/`, D1 locale inizializzato da `schema.sql`), validazione OpenSpec, build, e test
+end-to-end con Playwright su telefono e computer (`tests/e2e/`).
 
 ## Limiti del piano gratuito (indicativi, da verificare sulla documentazione Cloudflare)
 

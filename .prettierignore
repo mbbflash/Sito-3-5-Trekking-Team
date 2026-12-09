@@ -1,0 +1,13 @@
+dist/
+node_modules/
+.wrangler/
+src/index.js
+src/pagina.html
+anteprima/
+public/
+openspec/
+.agents/
+.claude/
+*.md
+src/worker/worker-configuration.d.ts
+package-lock.json

@@ -6,6 +6,7 @@ import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
+import { rotteGoogle } from './rotte/google';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 
@@ -70,6 +71,7 @@ app.route('/', iscrizione);
 
 rottePubbliche(app);
 rotteAccesso(app);
+rotteGoogle(app);
 richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);

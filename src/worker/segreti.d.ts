@@ -18,6 +18,12 @@ declare namespace Cloudflare {
     BETA_UTENTE?: string;
     /** Password della protezione del sito in prova. */
     BETA_PASSWORD?: string;
+    /** ID client OAuth di Google (change accesso-google). Senza, il pulsante "Continua con Google" non compare. */
+    GOOGLE_CLIENT_ID?: string;
+    /** Client secret OAuth di Google. */
+    GOOGLE_CLIENT_SECRET?: string;
+    /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
+    SESSION_SECRET?: string;
   }
 }
 
@@ -39,4 +45,10 @@ interface Env {
   BETA_UTENTE?: string;
   /** Password della protezione del sito in prova. */
   BETA_PASSWORD?: string;
+  /** ID client OAuth di Google (change accesso-google). Senza, il pulsante "Continua con Google" non compare. */
+  GOOGLE_CLIENT_ID?: string;
+  /** Client secret OAuth di Google. */
+  GOOGLE_CLIENT_SECRET?: string;
+  /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
+  SESSION_SECRET?: string;
 }

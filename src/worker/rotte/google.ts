@@ -1,0 +1,195 @@
+import type { MetodiAccesso } from '../../shared/tipi';
+import type { App, Ctx } from '../app';
+import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
+import {
+  casualeUrl,
+  googleConfigurato,
+  scambiaCodice,
+  urlAutorizzazione,
+  verificaIdToken,
+  type IdentitaGoogle,
+} from '../lib/google';
+import { json } from '../lib/risposte';
+import { cookieSessione, creaSessione, leggiCookie, utenteCorrente } from '../lib/sessione';
+
+// Spec autenticazione e adesione-soci, change accesso-google: avvio del flusso, ritorno da Google e
+// dati per precompilare il modulo di adesione. Ogni esito torna al sito con un codice nell'URL,
+// mai con dati personali.
+
+export const COOKIE_OAUTH = 'tq_oauth';
+export const COOKIE_ADESIONE = 'tq_google_adesione';
+export const COOKIE_RECENTE = 'tq_google_recente';
+const DURATA_OAUTH = 600;
+const DURATA_ADESIONE = 900;
+export const DURATA_RECENTE = 600;
+
+type Scopo = 'login' | 'adesione' | 'collega';
+interface StatoOAuth extends Record<string, unknown> {
+  state: string;
+  nonce: string;
+  verificatore: string;
+  scopo: Scopo;
+  uid?: number;
+}
+/** Dati Google per il modulo di adesione (email solo se verificata da Google). */
+export interface DatiAdesione extends Record<string, unknown> {
+  sub: string;
+  email: string | null;
+  nome: string;
+  cognome: string;
+}
+
+// indirizzi del nuovo frontend React a cui torna ogni esito
+const AREA = '/nuovo/area';
+const PROFILO = '/nuovo/area/profilo';
+const ADESIONE = '/nuovo/associazione';
+
+function vai(c: Ctx, percorso: string, cookie: string[] = []): Response {
+  const h = new Headers({ location: new URL(percorso, c.req.url).toString(), 'cache-control': 'no-store' });
+  for (const x of cookie) h.append('set-cookie', x);
+  return new Response(null, { status: 302, headers: h });
+}
+
+const conEsito = (base: string, esito: string): string => `${base}?accesso=${esito}`;
+
+/** Metodi di accesso di un utente: password sì o no, email dell'account Google collegato. */
+export async function metodiAccesso(env: Env, utenteId: number): Promise<MetodiAccesso> {
+  const r = await env.DB.prepare(
+    `SELECT u.ha_password, a.email AS google_email, a.id AS google_id FROM utenti u
+     LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google' WHERE u.id = ?`,
+  )
+    .bind(utenteId)
+    .first<{ ha_password: number; google_email: string | null; google_id: number | null }>();
+  return {
+    password: !!r?.ha_password,
+    google: r?.google_id ? (r.google_email ?? '') : null,
+  };
+}
+
+async function cookieRecente(segreto: string, uid: number): Promise<string> {
+  return cookieTemporaneo(COOKIE_RECENTE, await firma(segreto, { uid }, DURATA_RECENTE), DURATA_RECENTE);
+}
+
+export function rotteGoogle(app: App): void {
+  // avvio: stato, nonce e verificatore PKCE in un cookie firmato di 10 minuti, poi su Google
+  app.get('/api/auth/google', async (c) => {
+    const segreto = chiaveFirma(c.env);
+    const s = c.req.query('scopo');
+    const scopo: Scopo = s === 'adesione' || s === 'collega' ? s : 'login';
+    const ritorno = scopo === 'collega' ? PROFILO : scopo === 'adesione' ? ADESIONE : AREA;
+    if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(ritorno, 'non-disponibile'));
+    let uid: number | undefined;
+    if (scopo === 'collega') {
+      const io = await utenteCorrente(c.req.raw, c.env);
+      if (!io) return vai(c, conEsito(AREA, 'errore'));
+      uid = io.id;
+    }
+    const stato: StatoOAuth = { state: casualeUrl(), nonce: casualeUrl(), verificatore: casualeUrl(), scopo, uid };
+    const valore = await firma(segreto, stato, DURATA_OAUTH);
+    return vai(c, await urlAutorizzazione(c.env, c.req.url, stato), [
+      cookieTemporaneo(COOKIE_OAUTH, valore, DURATA_OAUTH),
+    ]);
+  });
+
+  app.get('/api/auth/google/callback', async (c) => {
+    const segreto = chiaveFirma(c.env);
+    const via = cookieVia(COOKIE_OAUTH);
+    if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(AREA, 'non-disponibile'), [via]);
+    const stato = await verifica<StatoOAuth>(segreto, leggiCookie(c.req.raw, COOKIE_OAUTH));
+    const ritorno = stato?.scopo === 'collega' ? PROFILO : AREA;
+    if (c.req.query('error')) return vai(c, conEsito(ritorno, 'annullato'), [via]);
+    const codice = c.req.query('code');
+    // state diverso da quello avviato da questo browser: risposta manomessa, nessuna sessione
+    if (!stato || !codice || c.req.query('state') !== stato.state) return vai(c, conEsito(AREA, 'errore'), [via]);
+    const token = await scambiaCodice(c.env, c.req.url, codice, stato.verificatore);
+    const id = token ? await verificaIdToken(c.env, token, stato.nonce) : null;
+    if (!id) return vai(c, conEsito(ritorno, 'errore'), [via]);
+
+    if (stato.scopo === 'collega') return collega(c, segreto, stato, id, via);
+    return accedi(c, segreto, stato.scopo, id, via);
+  });
+
+  // dati Google firmati per precompilare il modulo di adesione (il cookie è HttpOnly)
+  app.get('/api/auth/google/adesione', async (c) => {
+    const segreto = chiaveFirma(c.env);
+    const d = segreto ? await verifica<DatiAdesione>(segreto, leggiCookie(c.req.raw, COOKIE_ADESIONE)) : null;
+    return json({ dati: d ? { nome: d.nome, cognome: d.cognome, email: d.email } : null });
+  });
+}
+
+async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaGoogle, via: string) {
+  const io = await utenteCorrente(c.req.raw, c.env);
+  if (!io || io.id !== stato.uid) return vai(c, conEsito(AREA, 'errore'), [via]);
+  const gia = await c.env.DB.prepare("SELECT utente_id FROM accessi_esterni WHERE provider = 'google' AND soggetto = ?")
+    .bind(id.sub)
+    .first<{ utente_id: number }>();
+  if (gia && gia.utente_id !== io.id) return vai(c, conEsito(PROFILO, 'google-gia-usato'), [via]);
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(io.id),
+    c.env.DB.prepare("INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)").bind(
+      io.id,
+      id.sub,
+      id.email,
+    ),
+  ]);
+  return vai(c, conEsito(PROFILO, 'google-collegato'), [via, await cookieRecente(segreto, io.id)]);
+}
+
+async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle, via: string) {
+  const entra = async (uid: number, percorso: string, extra: D1PreparedStatement[] = []) => {
+    const token = await creaSessione(c.env, uid, extra);
+    return vai(c, percorso, [via, cookieSessione(token), await cookieRecente(segreto, uid)]);
+  };
+
+  // account Google già collegato
+  const collegato = await c.env.DB.prepare(
+    `SELECT u.id, u.attivo FROM accessi_esterni a JOIN utenti u ON u.id = a.utente_id
+     WHERE a.provider = 'google' AND a.soggetto = ?`,
+  )
+    .bind(id.sub)
+    .first<{ id: number; attivo: number }>();
+  if (collegato) {
+    if (!collegato.attivo) return vai(c, conEsito(AREA, 'negato'), [via]);
+    return entra(collegato.id, AREA);
+  }
+
+  // collegamento automatico solo con email verificata da Google uguale a quella di un socio
+  if (id.email && id.email_verificata) {
+    const u = await c.env.DB.prepare(
+      `SELECT u.id, u.attivo, a.id AS altro FROM utenti u
+       LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
+       WHERE lower(u.email) = ?`,
+    )
+      .bind(id.email)
+      .first<{ id: number; attivo: number; altro: number | null }>();
+    if (u && !u.attivo) return vai(c, conEsito(AREA, 'negato'), [via]);
+    if (u && u.altro) return vai(c, conEsito(AREA, 'altro-google'), [via]);
+    if (u)
+      return entra(u.id, conEsito(AREA, 'collegato'), [
+        c.env.DB.prepare(
+          "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
+        ).bind(u.id, id.sub, id.email),
+      ]);
+  }
+
+  // richiesta di adesione ancora da approvare
+  const attesa = await c.env.DB.prepare(
+    `SELECT id FROM richieste WHERE stato = 'nuova' AND (google_sub = ? OR (? = 1 AND lower(email) = ?))`,
+  )
+    .bind(id.sub, id.email_verificata ? 1 : 0, id.email ?? '')
+    .first();
+  if (attesa) return vai(c, conEsito(AREA, 'in-attesa'), [via]);
+
+  // non socio: modulo di adesione precompilato
+  const dati: DatiAdesione = {
+    sub: id.sub,
+    email: id.email_verificata ? id.email : null,
+    nome: id.nome,
+    cognome: id.cognome,
+  };
+  const valore = await firma(segreto, dati, DURATA_ADESIONE);
+  return vai(c, conEsito(ADESIONE, scopo === 'adesione' ? 'google' : 'non-socio') + '#adesione', [
+    via,
+    cookieTemporaneo(COOKIE_ADESIONE, valore, DURATA_ADESIONE),
+  ]);
+}

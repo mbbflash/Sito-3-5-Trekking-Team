@@ -77,6 +77,19 @@ export function rotteSoci(app: App): void {
     return json(results);
   });
 
+  // scollegamento di Google dal Profilo, solo se resta la password (change accesso-google)
+  app.delete('/api/collegamenti/google', async (c) => {
+    const u = await c.env.DB.prepare('SELECT ha_password FROM utenti WHERE id = ?')
+      .bind(c.var.io.id)
+      .first<{ ha_password: number }>();
+    if (!u?.ha_password)
+      return errore('Google è il tuo unico metodo di accesso: imposta prima una password, poi potrai scollegarlo.');
+    await c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'")
+      .bind(c.var.io.id)
+      .run();
+    return json({ ok: true });
+  });
+
   // oltre questo punto solo le API del direttivo
   app.use('/api/*', async (c, next) => {
     if (!c.req.path.startsWith('/api/admin/')) return errore('Non trovato', 404);

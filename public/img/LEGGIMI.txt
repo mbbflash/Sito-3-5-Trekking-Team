@@ -4,3 +4,6 @@ Immagini del sito:
 - associazione.jpg  foto della pagina Associazione (dal vecchio sito, 1600 px)
 - ultima.jpg        foto dell'ultima escursione in home
 Per sostituirle: JPG orizzontale, circa 1600 px di larghezza, sotto 400 KB. Se un file manca, il sito usa una grafica di riserva.
+- fascia-valle.jpg, fascia-pianoro.jpg, fascia-crinale.jpg (e le versioni -800.jpg per i telefoni)
+                    fasce fotografiche della home e foto in alto di Uscite, Convenzioni e FAQ (change fasce-fotografiche);
+                    16:9, 1600 px sotto 250 KB e 800 px sotto 90 KB

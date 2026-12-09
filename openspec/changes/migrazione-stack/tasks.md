@@ -31,7 +31,8 @@
 - [ ] 3.6 Portare in `src/shared/` la conversione del testo formattato con test unitari sui casi delle pagine esistenti; verificare che tutte le pagine attuali del database si visualizzino identiche
   - fatto: `src/shared/formatta.ts` con test in `tests/unit/`; resta il confronto sulle pagine reali, da fare sull'anteprima
 - [ ] 3.7 Editor delle pagine: blocchi, barra di formattazione, icone, riquadri, grafiche, foto con ridimensionamento, trascinamento con `@dnd-kit`, modello, riuso, bozza e pubblicazione; caricato a parte; test Playwright su creazione e pubblicazione di una pagina
-- [ ] 3.8 Controllo del peso del bundle in CI (sotto 200 KB gzip per il primo caricamento) e accessibilità di base (contrasto, focus, etichette) con axe in Playwright
+- [x] 3.8 Controllo del peso del bundle in CI (sotto 200 KB gzip per il primo caricamento) e accessibilità di base (contrasto, focus, etichette) con axe in Playwright
+  - fatto: `npm run bundle:check` in CI dopo il build (oggi circa 134 KB gzip); `tests/e2e/accessibilita.spec.ts` con axe-core sulle pagine pubbliche e sull'accesso all'area soci
 - [ ] 3.9 Sessione di prova con il direttivo su `/nuovo/` in produzione; raccogliere e correggere le differenze segnalate; aggiornare README.md e `docs/`
 
 ## 4. Fase 3: PWA

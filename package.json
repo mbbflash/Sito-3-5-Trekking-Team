@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "bundle:check": "node scripts/peso-bundle.mjs",
     "preview": "vite preview",
     "deploy": "npm run check && vite build && wrangler deploy",
     "typecheck": "npm run cf-typegen && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.app.json",
@@ -32,6 +33,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vite-plugin": "^1.72.1",
     "@cloudflare/vitest-plugin": "^1.11.1",
     "@eslint/js": "^10.0.0",

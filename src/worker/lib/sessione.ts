@@ -1,4 +1,5 @@
 import type { Utente } from '../../shared/tipi';
+import { nuovoToken } from './password';
 
 export const COOKIE = 'tq_sessione';
 export const SESSIONE_GIORNI = 30;
@@ -54,4 +55,19 @@ export async function registraFallimento(env: Env, chiave: string): Promise<void
   } else {
     await env.DB.prepare('UPDATE tentativi_login SET conteggio = conteggio + 1 WHERE chiave = ?').bind(chiave).run();
   }
+}
+
+/** Crea una sessione di 30 giorni per l'utente (login con password o con Google) e restituisce il token. */
+export async function creaSessione(env: Env, utenteId: number, extra: D1PreparedStatement[] = []): Promise<string> {
+  const token = nuovoToken();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessioni WHERE scadenza < ?').bind(Date.now()),
+    env.DB.prepare('INSERT INTO sessioni (token, utente_id, scadenza) VALUES (?,?,?)').bind(
+      token,
+      utenteId,
+      Date.now() + SESSIONE_GIORNI * 864e5,
+    ),
+    ...extra,
+  ]);
+  return token;
 }

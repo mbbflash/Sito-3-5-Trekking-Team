@@ -1,9 +1,9 @@
 import { pulisciBlocchi } from '../../shared/blocchi';
 import { avvisoZ, documentoZ, eventoZ, modificaSocioZ, nuovoSocioZ, paginaZ } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
-import type { Credenziali, RigaRichiesta, RigaUtente } from '../../shared/tipi';
+import type { Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App } from '../app';
-import { hashPassword, passwordTemporanea } from '../lib/password';
+import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiBlocchi } from './pubbliche';
@@ -39,11 +39,36 @@ export function rotteDirettivo(app: App): void {
     }
     const esiste = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first();
     if (esiste) return errore('Esiste già un socio con questa email.');
+    const anno = new Date().getFullYear();
+    if (r.google_sub) {
+      // richiesta avviata con Google: account già collegato, nessuna password temporanea (change accesso-google)
+      const usato = await c.env.DB.prepare(
+        "SELECT utente_id FROM accessi_esterni WHERE provider = 'google' AND soggetto = ?",
+      )
+        .bind(r.google_sub)
+        .first();
+      if (usato) return errore("L'account Google di questa richiesta è già collegato a un altro socio.");
+      // hash di una password casuale mai comunicata: hash resta obbligatorio, ha_password = 0 blocca il login con password
+      const { hash, salt } = await hashPassword(b64(casuale(32)));
+      await c.env.DB.batch([
+        c.env.DB.prepare(
+          `INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera, cambio_password, ha_password)
+           VALUES (?,?,?,?,?,?,?,?,0,0)`,
+        ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, anno, r.tessera || 'partecipante'),
+        c.env.DB.prepare(
+          `INSERT INTO accessi_esterni (utente_id, provider, soggetto, email)
+           SELECT id, 'google', ?, ? FROM utenti WHERE email = ?`,
+        ).bind(r.google_sub, r.google_email ?? r.email, r.email),
+        c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
+      ]);
+      await accodaNuovoSocio(c.env, r.email);
+      return json({ ok: true, email: r.email, nome: r.nome, google: true } satisfies CredenzialiGoogle);
+    }
     const { password, hash, salt } = await credenzialiNuove();
     await c.env.DB.batch([
       c.env.DB.prepare(
         'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera) VALUES (?,?,?,?,?,?,?,?)',
-      ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, new Date().getFullYear(), r.tessera || 'partecipante'),
+      ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, anno, r.tessera || 'partecipante'),
       c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
     ]);
     // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci)
@@ -96,9 +121,11 @@ export function rotteDirettivo(app: App): void {
   // ----- soci -----
   app.get('/api/admin/soci', async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT id, email, nome, cognome, telefono, ruolo, quota_anno, tessera, attivo, cambio_password,
-              EXISTS (SELECT 1 FROM volontari v WHERE v.utente_id = utenti.id) AS volontario
-       FROM utenti ORDER BY cognome, nome`,
+      `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.quota_anno, u.tessera, u.attivo, u.cambio_password,
+              EXISTS (SELECT 1 FROM volontari v WHERE v.utente_id = u.id) AS volontario,
+              u.ha_password, a.email AS google_email, a.id IS NOT NULL AS google
+       FROM utenti u LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
+       ORDER BY u.cognome, u.nome`,
     ).all();
     return json(results);
   });
@@ -127,9 +154,41 @@ export function rotteDirettivo(app: App): void {
     if (!u) return errore('Socio non trovato.', 404);
     const { password, hash, salt } = await credenzialiNuove();
     await c.env.DB.batch([
-      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1 WHERE id = ?').bind(hash, salt, id),
+      // vale anche per i soci solo Google: da ora hanno anche una password
+      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1, ha_password = 1 WHERE id = ?').bind(
+        hash,
+        salt,
+        id,
+      ),
       c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(id),
     ]);
+    return json({ ok: true, email: u.email, nome: u.nome, password } satisfies Credenziali);
+  });
+
+  // rimozione del collegamento Google (account compromesso): sessioni chiuse e, se manca la password, una temporanea
+  app.delete(`/api/admin/soci/${ID}/collegamenti/google`, async (c) => {
+    const id = idDa(c);
+    const u = await c.env.DB.prepare('SELECT email, nome, ha_password FROM utenti WHERE id = ?')
+      .bind(id)
+      .first<Pick<RigaUtente, 'email' | 'nome' | 'ha_password'>>();
+    if (!u) return errore('Socio non trovato.', 404);
+    const istruzioni = [
+      c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(id),
+      c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(id),
+    ];
+    if (u.ha_password) {
+      await c.env.DB.batch(istruzioni);
+      return json({ ok: true });
+    }
+    const { password, hash, salt } = await credenzialiNuove();
+    istruzioni.push(
+      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1, ha_password = 1 WHERE id = ?').bind(
+        hash,
+        salt,
+        id,
+      ),
+    );
+    await c.env.DB.batch(istruzioni);
     return json({ ok: true, email: u.email, nome: u.nome, password } satisfies Credenziali);
   });
 

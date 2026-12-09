@@ -21,6 +21,21 @@ export interface RigaUtente extends Utente {
   salt: string;
   attivo: number;
   creato: string;
+  ha_password: number;
+}
+
+/** Metodi di accesso di un socio (change accesso-google): google è l'email dell'account collegato, o null. */
+export interface MetodiAccesso {
+  password: boolean;
+  google: string | null;
+}
+
+/** Risposta di GET /api/me. */
+export interface RispostaMe {
+  utente: Utente | null;
+  /** true se l'accesso con Google è configurato sul sito */
+  google: boolean;
+  accesso: MetodiAccesso | null;
 }
 
 export interface RigaEvento {
@@ -53,6 +68,8 @@ export interface RigaRichiesta {
   privacy: number;
   stato: 'nuova' | 'approvata' | 'rifiutata';
   creato: string;
+  google_sub?: string | null;
+  google_email?: string | null;
 }
 
 /** Credenziali temporanee restituite una sola volta al direttivo. */
@@ -61,6 +78,14 @@ export interface Credenziali {
   email: string;
   nome: string;
   password: string;
+}
+
+/** Esito dell'approvazione di una richiesta avviata con Google: nessuna password temporanea. */
+export interface CredenzialiGoogle {
+  ok: true;
+  email: string;
+  nome: string;
+  google: true;
 }
 
 export interface Errore {

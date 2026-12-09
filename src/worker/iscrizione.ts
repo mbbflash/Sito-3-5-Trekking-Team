@@ -6,6 +6,9 @@ import { direttivo, emailValida, errore, stessaOrigine, testo } from './comuni';
 import { frenoR2 } from './consumi';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
+import { chiaveFirma, cookieVia, verifica } from './lib/firma';
+import { leggiCookie } from './lib/sessione';
+import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -204,6 +207,11 @@ iscrizione.post('/api/richiesta', async (c) => {
   }
   if (testo(b.sito)) return c.json({ ok: true }); // campo trappola anti-spam
 
+  // richiesta avviata con "Continua con Google" (change accesso-google): l'email verificata da Google non si cambia
+  const segreto = chiaveFirma(c.env);
+  const google = segreto ? await verifica<DatiAdesione>(segreto, leggiCookie(c.req.raw, COOKIE_ADESIONE)) : null;
+  if (google?.email) b.email = google.email;
+
   const ctl = controllaRichiesta(b);
   if (!ctl.dati) return errore(c, ctl.errore ?? 'Dati non validi.', 400, ctl.campo);
   const d = ctl.dati;
@@ -230,7 +238,7 @@ iscrizione.post('/api/richiesta', async (c) => {
   const ins = await c.env.DB.prepare(
     `INSERT INTO richieste (nome, cognome, email, telefono, tessera, privacy, maggiorenne, luogo_nascita, data_nascita,
       indirizzo, cap, comune, provincia, codice_fiscale, accetta_condizioni, foto_riprese, pubblicazione,
-      bonifico_confermato, ricevuta) VALUES (?,?,?,?,?,1,1,?,?,?,?,?,?,?,1,?,?,1,?)`,
+      bonifico_confermato, ricevuta, google_sub, google_email) VALUES (?,?,?,?,?,1,1,?,?,?,?,?,?,?,1,?,?,1,?,?,?)`,
   )
     .bind(
       d.nome,
@@ -248,8 +256,11 @@ iscrizione.post('/api/richiesta', async (c) => {
       d.foto_riprese,
       d.pubblicazione,
       chiaveRicevuta,
+      google?.sub ?? null,
+      google?.email ?? null,
     )
     .run();
+  if (google) c.header('set-cookie', cookieVia(COOKIE_ADESIONE));
   // La copia nel foglio non blocca la conferma: se fallisce, la richiesta resta "da copiare".
   await copiaRichiesta(c.env, Number(ins.meta.last_row_id));
   return c.json(risposta);

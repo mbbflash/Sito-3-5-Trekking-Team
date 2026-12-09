@@ -44,8 +44,42 @@ Chi usa il terminale può fare gli stessi passi con `npx wrangler` (`d1 create`,
 ## Flusso delle credenziali
 Richiesta dal sito → **⚙ Richieste** → *Approva* (dopo aver incassato la quota) → l'app genera una password temporanea,
 mostrata una sola volta, e prepara l'email di benvenuto con il pulsante "✉ Prepara email". Al primo accesso il socio deve sceglierne una sua.
-Password dimenticata: **⚙ Soci** → *Nuova password*.
+Se la richiesta è stata fatta con Google non serve nessuna password: l'account Google è già collegato e l'email di
+benvenuto invita a entrare con "Continua con Google".
+Password dimenticata: **⚙ Soci** → *Nuova password* (funziona anche per chi entra solo con Google).
+Account Google compromesso o telefono perso: **⚙ Soci** → *Rimuovi Google*; le sessioni del socio si chiudono e, se non
+aveva una password, compare una password temporanea da consegnargli.
 Soci iscritti di persona: **⚙ Soci** → *Aggiungi socio a mano*.
+
+## Accesso con Google (change `accesso-google`)
+Il pulsante "Continua con Google" compare nel login e nel modulo di adesione del nuovo sito (`/nuovo/`) solo quando
+il Worker ha i secret di Google. Tutto dalla dashboard, con l'account Google **dell'associazione**:
+
+1. **Google Cloud** (console.cloud.google.com, progetto `sito-tre-quinti`) > API e servizi > **Google Auth Platform**
+   > Inizia: nome app "Tre Quinti Trekking", email di assistenza dell'associazione, pubblico **Esterno**.
+   In *Branding* il dominio `trequintitrekking.it`; in *Pubblico* premi **Pubblica app** (si usano solo nome ed
+   email, Google non chiede verifiche).
+2. *Client* > **Crea client** > Applicazione web. URI di reindirizzamento autorizzati:
+   `https://beta.trequintitrekking.it/api/auth/google/callback`,
+   `https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev/api/auth/google/callback` e
+   `http://localhost:5173/api/auth/google/callback`. Con il dominio definitivo si aggiunge anche il suo indirizzo.
+   Il client secret si vede solo alla creazione: scaricare il JSON e conservarlo nel gestore password dell'associazione.
+3. **Cloudflare** > Workers & Pages > `tre-quinti-trekking` (e poi `tre-quinti-trekking-anteprima`) > Settings >
+   Variables and Secrets > *Add*, tipo **Secret**: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Facoltativo
+   `SESSION_SECRET` (una frase lunga a caso) per firmare i cookie temporanei del login; senza si usa il client secret.
+4. **Database**, una volta sola per `tre-quinti-db-anteprima` e per `tre-quinti-db` (Storage & Databases > D1 >
+   database > *Console*), dopo un backup. Le righe vanno lanciate una alla volta:
+   ```sql
+   CREATE TABLE IF NOT EXISTS accessi_esterni (id INTEGER PRIMARY KEY AUTOINCREMENT, utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE, provider TEXT NOT NULL, soggetto TEXT NOT NULL, email TEXT, creato TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(provider, soggetto), UNIQUE(utente_id, provider));
+   ALTER TABLE utenti ADD COLUMN ha_password INTEGER NOT NULL DEFAULT 1;
+   ALTER TABLE richieste ADD COLUMN google_sub TEXT;
+   ALTER TABLE richieste ADD COLUMN google_email TEXT;
+   ```
+   Vanno fatte **prima** di pubblicare la versione con l'accesso Google: senza le colonne nuove login e pannello soci
+   danno errore. Sul sito attuale non cambiano nulla.
+
+Per spegnere l'accesso con Google basta cancellare `GOOGLE_CLIENT_ID`: il pulsante sparisce e restano le password.
+Prova manuale da fare prima di annunciarlo ai soci: iPhone (Safari e app installata) e Android (Chrome e app installata).
 
 ## App installabile (PWA)
 Il sito si può installare sul telefono (pulsante "Installa l'app" nel menu, su iPhone Condividi > Aggiungi alla schermata Home) e mostra calendario e pagine delle uscite anche senza rete.

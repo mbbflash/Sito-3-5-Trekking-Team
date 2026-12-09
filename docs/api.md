@@ -25,13 +25,17 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/setup` | Crea il primo account del direttivo |
 | POST | `/api/login` | Login, imposta il cookie |
 | POST | `/api/logout` | Chiude la sessione |
-| GET | `/api/me` | Utente corrente oppure `{ utente: null }` |
+| GET | `/api/me` | `{ utente, google, accesso }`: utente corrente (o `null`), `google` vero se l'accesso con Google è configurato, `accesso` con i metodi del socio (`{ password: boolean, google: email \| null }`) |
+| GET | `/api/auth/google?scopo=login\|adesione\|collega` | Avvia l'accesso con Google (OpenID Connect con `state`, `nonce` e PKCE in un cookie firmato `tq_oauth` di 10 minuti) e reindirizza a Google; `collega` richiede la sessione |
+| GET | `/api/auth/google/callback` | Ritorno da Google: verifica `state` e `id_token`, poi sessione, collegamento o modulo di adesione. Torna al sito con `?accesso=<esito>` (`collegato`, `non-socio`, `in-attesa`, `negato`, `errore`, `annullato`, `google-collegato`, `google-gia-usato`...), mai con dati personali nell'URL |
+| GET | `/api/auth/google/adesione` | Nome, cognome ed email (se verificata) dell'account Google per precompilare il modulo, dal cookie firmato `tq_google_adesione` (15 minuti); `POST /api/richiesta` usa lo stesso cookie per salvare l'account Google con la richiesta |
 
 ## Soci (login richiesto)
 
 | Metodo | Percorso | Descrizione |
 |---|---|---|
-| POST | `/api/password` | Cambio password (chiude le altre sessioni) |
+| POST | `/api/password` | Cambio password (chiude le altre sessioni). Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
+| DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password |
 | POST | `/api/profilo` | Aggiorna il telefono |
 | POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note) |
 | DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione |
@@ -47,14 +51,15 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | Metodo | Percorso | Descrizione |
 |---|---|---|
 | GET | `/api/admin/richieste` | Richieste di adesione (prima le nuove) |
-| POST | `/api/admin/richieste/:id/approva` | Crea il socio, restituisce la password temporanea |
+| POST | `/api/admin/richieste/:id/approva` | Crea il socio, restituisce la password temporanea; per una richiesta fatta con Google collega l'account e restituisce `google: true` senza password |
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
 | POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
 | GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
-| GET | `/api/admin/soci` | Elenco soci |
+| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`) |
 | POST | `/api/admin/soci` | Aggiunge un socio a mano |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
-| POST | `/api/admin/soci/:id/reset` | Nuova password temporanea |
+| POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
+| DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
 | GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
 | POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica) |
 | DELETE | `/api/admin/eventi/:id` | Elimina uscita e iscrizioni |

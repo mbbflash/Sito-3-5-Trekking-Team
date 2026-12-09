@@ -13,11 +13,11 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 | Area | Cosa fa | Spec |
 |---|---|---|
 | Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio uscite, pagine Associazione, Convenzioni, FAQ, Contatti | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
-| Adesione | Modulo "Diventa socio", approvazione dal direttivo con password temporanea ed email di benvenuto precompilata | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
-| Accesso | Login, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio | [autenticazione](openspec/specs/autenticazione/spec.md) |
+| Adesione | Modulo "Diventa socio" (anche precompilato con Google), approvazione dal direttivo con password temporanea o account Google già collegato ed email di benvenuto precompilata | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
+| Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale, proposte, documenti, profilo | [area-soci](openspec/specs/area-soci/spec.md) |
-| Direttivo | Richieste, soci (quota, tessera, ruolo, reset password), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
+| Direttivo | Richieste, soci (quota, tessera, ruolo, reset password, metodi di accesso e rimozione del collegamento Google), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione | [pwa](openspec/changes/pwa-installabile/specs/pwa/spec.md) (in corso) |

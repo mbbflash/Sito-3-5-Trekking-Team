@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { MESSAGGI_ACCESSO, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
@@ -38,7 +39,9 @@ const DIRETTIVO: [string, string][] = [
 
 export function Area() {
   const qc = useQueryClient();
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ utente: Utente | null }>('/api/me'), retry: false });
+  const me = useMe();
+  const [esito] = useEsitoAccesso();
+  const avviso = esito ? MESSAGGI_ACCESSO[esito] : undefined;
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -73,7 +76,7 @@ export function Area() {
   if (!io)
     return (
       <Principale classe="area">
-        <Accesso fatto={aggiorna} />
+        <Accesso fatto={aggiorna} google={me.data.google} avviso={avviso} />
       </Principale>
     );
   if (io.cambio_password)
@@ -133,6 +136,7 @@ export function Area() {
           </NavLink>
         ))}
       </div>
+      {avviso && <Messaggio testo={avviso.testo} ok={!!avviso.ok} />}
       <div id="corpo">
         <Outlet context={io} />
       </div>
@@ -140,7 +144,15 @@ export function Area() {
   );
 }
 
-function Accesso({ fatto }: { fatto: () => void }) {
+function Accesso({
+  fatto,
+  google,
+  avviso,
+}: {
+  fatto: () => void;
+  google: boolean;
+  avviso?: { testo: string; ok?: boolean };
+}) {
   const setup = useQuery({
     queryKey: ['setup'],
     queryFn: () => api<{ serve?: boolean }>('/api/setup').catch(() => ({ serve: false })),
@@ -160,7 +172,14 @@ function Accesso({ fatto }: { fatto: () => void }) {
   return (
     <Riquadro>
       <h2>Area soci</h2>
-      <p className="meta">Usa le credenziali ricevute nell&apos;email di benvenuto.</p>
+      {avviso && <Messaggio testo={avviso.testo} ok={!!avviso.ok} />}
+      {google && (
+        <>
+          <PulsanteGoogle />
+          <p className="oppure">oppure con email e password</p>
+        </>
+      )}
+      {!google && <p className="meta">Usa le credenziali ricevute nell&apos;email di benvenuto.</p>}
       <form onSubmit={entra}>
         <label htmlFor="l-email">Email</label>
         <input id="l-email" name="email" type="email" required autoComplete="username" />
@@ -226,7 +245,16 @@ function PrimoAvvio({ fatto }: { fatto: () => void }) {
   );
 }
 
-export function CambioPassword({ obbligatorio, fatto }: { obbligatorio?: boolean; fatto?: () => void }) {
+export function CambioPassword({
+  obbligatorio,
+  prima,
+  fatto,
+}: {
+  obbligatorio?: boolean;
+  /** socio solo Google: imposta la prima password senza conoscerne una precedente */
+  prima?: boolean;
+  fatto?: () => void;
+}) {
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const salva = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
@@ -238,7 +266,11 @@ export function CambioPassword({ obbligatorio, fatto }: { obbligatorio?: boolean
       if (obbligatorio) fatto?.();
       else {
         form.reset();
-        setMsg({ testo: 'Password aggiornata.', ok: true });
+        setMsg({
+          testo: prima ? 'Password impostata: ora puoi entrare anche con email e password.' : 'Password aggiornata.',
+          ok: true,
+        });
+        if (prima) fatto?.();
       }
     } catch (e) {
       setMsg({ testo: messaggioDi(e) });
@@ -246,11 +278,21 @@ export function CambioPassword({ obbligatorio, fatto }: { obbligatorio?: boolean
   };
   return (
     <>
-      <h2>{obbligatorio ? 'Scegli la tua password' : 'Cambia password'}</h2>
+      <h2>{obbligatorio ? 'Scegli la tua password' : prima ? 'Imposta una password' : 'Cambia password'}</h2>
       {obbligatorio && <p className="meta">Stai usando una password temporanea. Scegline una tua per continuare.</p>}
+      {prima && (
+        <p className="meta">
+          Oggi entri solo con Google. Puoi aggiungere una password entro 10 minuti da un accesso con Google; se è
+          passato più tempo esci e rientra con Google.
+        </p>
+      )}
       <form onSubmit={salva}>
-        <label htmlFor="p-vecchia">Password attuale</label>
-        <input id="p-vecchia" name="vecchia" type="password" required autoComplete="current-password" />
+        {!prima && (
+          <>
+            <label htmlFor="p-vecchia">Password attuale</label>
+            <input id="p-vecchia" name="vecchia" type="password" required autoComplete="current-password" />
+          </>
+        )}
         <label htmlFor="p-nuova">Nuova password (min. 10 caratteri)</label>
         <input id="p-nuova" name="nuova" type="password" minLength={10} required autoComplete="new-password" />
         <label htmlFor="p-ripeti">Ripeti nuova password</label>

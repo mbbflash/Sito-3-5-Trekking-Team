@@ -124,20 +124,20 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'Area soci e proposte',
     [
-      'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
+      'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Se scegli di entrare con Google, Google ci comunica nome, cognome, email e un identificativo dell\'account, che usiamo solo per riconoscerti; non riceviamo la tua password Google e non conserviamo altri dati del tuo account. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
       "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono.",
     ],
   ],
   [
     'Cookie e dati sul dispositivo',
     [
-      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete.",
+      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Se entri con Google si aggiungono per pochi minuti cookie tecnici temporanei che proteggono l'accesso. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete.",
     ],
   ],
   [
     'A chi affidiamo i dati',
     [
-      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita il foglio delle iscrizioni del direttivo. I dati non vengono venduti né usati per pubblicità.",
+      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita il foglio delle iscrizioni del direttivo e, se lo scegli, verifica la tua identità quando entri con Google. I dati non vengono venduti né usati per pubblicità.",
     ],
   ],
   [

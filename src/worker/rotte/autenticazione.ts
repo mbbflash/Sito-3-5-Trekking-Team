@@ -1,14 +1,17 @@
 import { cambioPasswordZ, loginZ, setupZ } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
-import type { RigaUtente } from '../../shared/tipi';
+import type { RigaUtente, RispostaMe } from '../../shared/tipi';
 import { leggi, type App } from '../app';
-import { confrontoSicuro, hashPassword, nuovoToken } from '../lib/password';
+import { chiaveFirma, verifica } from '../lib/firma';
+import { googleConfigurato } from '../lib/google';
+import { confrontoSicuro, hashPassword } from '../lib/password';
 import { errore, json } from '../lib/risposte';
+import { COOKIE_RECENTE, metodiAccesso } from './google';
 import {
   COOKIE,
-  SESSIONE_GIORNI,
   cookieCancellato,
   cookieSessione,
+  creaSessione,
   leggiCookie,
   puoProvare,
   registraFallimento,
@@ -51,18 +54,12 @@ export function rotteAccesso(app: App): void {
       .first<RigaUtente>();
     // l'hash si calcola anche se l'utente non esiste, così il tempo di risposta non rivela quali email sono registrate
     const prova = await hashPassword(b.password, u ? u.salt : undefined);
-    if (!u || !confrontoSicuro(prova.hash, u.hash)) {
+    // un socio solo Google (ha_password = 0) non entra con la password, come per credenziali errate
+    if (!u || !u.ha_password || !confrontoSicuro(prova.hash, u.hash)) {
       await registraFallimento(c.env, chiave);
       return errore('Email o password non corretti.', 401);
     }
-    const token = nuovoToken();
-    await c.env.DB.batch([
-      c.env.DB.prepare('DELETE FROM sessioni WHERE scadenza < ?').bind(Date.now()),
-      c.env.DB.prepare('INSERT INTO sessioni (token, utente_id, scadenza) VALUES (?,?,?)').bind(
-        token,
-        u.id,
-        Date.now() + SESSIONE_GIORNI * 864e5,
-      ),
+    const token = await creaSessione(c.env, u.id, [
       c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave = ?').bind(chiave),
     ]);
     return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });
@@ -76,7 +73,12 @@ export function rotteAccesso(app: App): void {
 
   app.all('/api/me', async (c) => {
     const io = await utenteCorrente(c.req.raw, c.env);
-    return json({ utente: io });
+    const risposta: RispostaMe = {
+      utente: io,
+      google: googleConfigurato(c.env),
+      accesso: io ? await metodiAccesso(c.env, io.id) : null,
+    };
+    return json(risposta);
   });
 }
 
@@ -92,17 +94,25 @@ export function richiediLogin(app: App): void {
   app.post('/api/password', async (c) => {
     const io = c.var.io;
     const b = await leggi(c, cambioPasswordZ);
-    const u = await c.env.DB.prepare('SELECT hash, salt FROM utenti WHERE id = ?')
+    const u = await c.env.DB.prepare('SELECT hash, salt, ha_password FROM utenti WHERE id = ?')
       .bind(io.id)
-      .first<Pick<RigaUtente, 'hash' | 'salt'>>();
+      .first<Pick<RigaUtente, 'hash' | 'salt' | 'ha_password'>>();
     if (!u) return errore('Accesso richiesto.', 401);
-    const prova = await hashPassword(b.vecchia, u.salt);
-    if (!confrontoSicuro(prova.hash, u.hash)) return errore('La password attuale non è corretta.');
+    if (u.ha_password) {
+      const prova = await hashPassword(b.vecchia, u.salt);
+      if (!confrontoSicuro(prova.hash, u.hash)) return errore('La password attuale non è corretta.');
+    } else {
+      // prima password di un socio solo Google: serve un accesso con Google negli ultimi 10 minuti
+      const segreto = chiaveFirma(c.env);
+      const recente = segreto ? await verifica<{ uid: number }>(segreto, leggiCookie(c.req.raw, COOKIE_RECENTE)) : null;
+      if (recente?.uid !== io.id)
+        return errore('Per impostare la prima password entra di nuovo con Google e riprova entro 10 minuti.', 403);
+    }
     if (b.nuova.length < 10) return errore('La nuova password deve avere almeno 10 caratteri.');
     const { hash, salt } = await hashPassword(b.nuova);
     const token = leggiCookie(c.req.raw, COOKIE);
     await c.env.DB.batch([
-      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 0 WHERE id = ?').bind(
+      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 0, ha_password = 1 WHERE id = ?').bind(
         hash,
         salt,
         io.id,

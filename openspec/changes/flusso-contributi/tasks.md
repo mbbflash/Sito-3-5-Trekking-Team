@@ -18,7 +18,8 @@
 
 - [x] 3.1 Ambiente `anteprima` in `wrangler.jsonc` con D1 e R2 separati
 - [x] 3.2 Workflow `anteprima.yml` (deploy su `main`, alias `pr-<numero>` sulle PR, commento con il link, salto con avviso se non configurato)
-- [ ] 3.3 L'amministratore crea D1, R2, token e secret; verificare che una PR riceva il commento con un link funzionante
+- [x] 3.3 Id del database di anteprima in `wrangler.jsonc`; il workflow applica schema e seed su `main` (seed solo a database vuoto)
+- [ ] 3.4 L'amministratore crea R2, token (Workers + D1 Edit) e secret; verificare che una PR riceva il commento con un link funzionante
 
 ## 4. Ambiente
 

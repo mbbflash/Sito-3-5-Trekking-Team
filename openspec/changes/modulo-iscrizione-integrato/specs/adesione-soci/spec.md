@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Richiesta di adesione
-`POST /api/richiesta` SHALL accettare le informazioni del modulo di iscrizione dell'associazione: email, tessera (`partecipante` o `sostenitore`), maggiore età, nome, cognome, città e data di nascita, indirizzo, CAP, comune, provincia, codice fiscale, telefono, accettazione di statuto, regolamento e privacy, scelte su foto e pubblicazione, conferma del bonifico e, facoltativa, la ricevuta. Tutti i campi tranne la ricevuta SHALL essere obbligatori. La richiesta SHALL essere salvata con stato `nuova`; una seconda richiesta con la stessa email ancora `nuova` SHALL essere ignorata rispondendo comunque `ok`.
+`POST /api/richiesta` SHALL accettare le stesse domande del modulo di iscrizione dell'associazione (dati anagrafici, residenza, codice fiscale, contatti, tessera, dichiarazioni, consensi e conferma del bonifico) più una ricevuta facoltativa; tutte le domande SHALL essere obbligatorie. La richiesta SHALL essere salvata con stato `nuova`; una seconda richiesta con la stessa email ancora `nuova` SHALL essere ignorata rispondendo comunque `ok`.
 
 #### Scenario: Privacy non accettata
 - **WHEN** il modulo viene inviato senza accettare statuto, regolamento e trattamento dei dati

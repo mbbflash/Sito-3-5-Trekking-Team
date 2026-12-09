@@ -11,6 +11,8 @@ export interface ConfigSoci {
   chiave: string;
   foglioId: string;
   scheda: string;
+  /** Scheda dei volontari nello stesso foglio, facoltativa. */
+  schedaVolontari?: string;
 }
 
 export interface Riepilogo {
@@ -19,6 +21,7 @@ export interface Riepilogo {
   aggiornati: number;
   disattivati: number;
   scritti: number;
+  volontari: number;
   scartate: { riga: number; motivo: string }[];
   errore?: string;
 }
@@ -26,9 +29,16 @@ export interface Riepilogo {
 type Campo = 'nome' | 'cognome' | 'email' | 'telefono' | 'tessera' | 'quota';
 
 export function configSoci(env: Env): ConfigSoci | null {
-  const { GOOGLE_SA_EMAIL, GOOGLE_SA_KEY, FOGLIO_SOCI_ID, FOGLIO_SOCI_SCHEDA } = env;
+  const { GOOGLE_SA_EMAIL, GOOGLE_SA_KEY, FOGLIO_SOCI_ID, FOGLIO_SOCI_SCHEDA, FOGLIO_VOLONTARI_SCHEDA } = env;
   if (!GOOGLE_SA_EMAIL || !GOOGLE_SA_KEY || !FOGLIO_SOCI_ID || !FOGLIO_SOCI_SCHEDA) return null;
-  return { email: GOOGLE_SA_EMAIL, chiave: GOOGLE_SA_KEY, foglioId: FOGLIO_SOCI_ID, scheda: FOGLIO_SOCI_SCHEDA };
+  const cfg: ConfigSoci = {
+    email: GOOGLE_SA_EMAIL,
+    chiave: GOOGLE_SA_KEY,
+    foglioId: FOGLIO_SOCI_ID,
+    scheda: FOGLIO_SOCI_SCHEDA,
+  };
+  if (FOGLIO_VOLONTARI_SCHEDA) cfg.schedaVolontari = FOGLIO_VOLONTARI_SCHEDA;
+  return cfg;
 }
 
 /** Minuscole, senza accenti né spazi doppi: per confrontare i titoli delle colonne. */
@@ -127,10 +137,12 @@ interface Foglio {
   nome: string; // nome della scheda già tra apici, per gli intervalli A1
 }
 
+const traApici = (scheda: string) => "'" + scheda.replace(/'/g, "''") + "'";
+
 async function apri(cfg: ConfigSoci, f: typeof fetch): Promise<Foglio> {
   const token = await tokenGoogle(cfg, f);
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(cfg.foglioId)}`;
-  return { token, base, nome: "'" + cfg.scheda.replace(/'/g, "''") + "'" };
+  return { token, base, nome: traApici(cfg.scheda) };
 }
 
 async function leggiValori(fo: Foglio, f: typeof fetch): Promise<string[][]> {
@@ -230,7 +242,7 @@ interface UtenteDb {
 export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promise<Riepilogo | null> {
   const cfg = configSoci(env);
   if (!cfg) return null;
-  const rie: Riepilogo = { letti: 0, creati: 0, aggiornati: 0, disattivati: 0, scritti: 0, scartate: [] };
+  const rie: Riepilogo = { letti: 0, creati: 0, aggiornati: 0, disattivati: 0, scritti: 0, volontari: 0, scartate: [] };
   try {
     const fo = await apri(cfg, f);
     const valori = await leggiValori(fo, f);
@@ -306,11 +318,12 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
       rie.disattivati++;
     }
     if (istr.length) await env.DB.batch(istr);
+    if (cfg.schedaVolontari) await allineaVolontari(env, { ...fo, nome: traApici(cfg.schedaVolontari) }, rie, f);
   } catch (e) {
     rie.errore = e instanceof Error ? e.message : 'errore sconosciuto';
   }
   await env.DB.prepare(
-    'INSERT INTO sincronizzazioni (letti, creati, aggiornati, disattivati, scritti, scartate, errore) VALUES (?,?,?,?,?,?,?)',
+    'INSERT INTO sincronizzazioni (letti, creati, aggiornati, disattivati, scritti, volontari, scartate, errore) VALUES (?,?,?,?,?,?,?,?)',
   )
     .bind(
       rie.letti,
@@ -318,12 +331,47 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
       rie.aggiornati,
       rie.disattivati,
       rie.scritti,
+      rie.volontari,
       JSON.stringify(rie.scartate.slice(0, 200)),
       rie.errore ?? null,
     )
     .run();
   console.log('Sincronizzazione soci', JSON.stringify({ ...rie, scartate: rie.scartate.length }));
   return rie;
+}
+
+/**
+ * Scheda dei volontari: segna come volontari i soci la cui email compare nella scheda, toglie gli altri.
+ * Solo lettura: il sito non scrive mai in questa scheda. Chi non è socio viene segnalato, non creato.
+ */
+async function allineaVolontari(env: Env, fo: Foglio, rie: Riepilogo, f: typeof fetch): Promise<void> {
+  const valori = await leggiValori(fo, f).catch(() => {
+    throw new Error('scheda dei volontari non raggiungibile');
+  });
+  const col = colonne(valori[0] ?? []);
+  if (col.email === undefined) throw new Error('nella scheda dei volontari manca la colonna email');
+  const { results } = await env.DB.prepare('SELECT id, email FROM utenti').all<{ id: number; email: string }>();
+  const perEmail = new Map(results.map((u) => [u.email.toLowerCase(), u.id]));
+  const ids = new Set<number>();
+  for (let i = 1; i < valori.length; i++) {
+    const r = valori[i] ?? [];
+    if (r.every((x) => !pulito(x))) continue;
+    const email = pulito(r[col.email]).toLowerCase();
+    const id = perEmail.get(email);
+    if (!emailOk(email)) rie.scartate.push({ riga: i + 1, motivo: 'volontari: email mancante o non valida' });
+    else if (id === undefined) rie.scartate.push({ riga: i + 1, motivo: 'volontari: email non presente tra i soci' });
+    else ids.add(id);
+  }
+  const lista = [...ids];
+  await env.DB.batch([
+    lista.length
+      ? env.DB.prepare(`DELETE FROM volontari WHERE utente_id NOT IN (${lista.map(() => '?').join(',')})`).bind(
+          ...lista,
+        )
+      : env.DB.prepare('DELETE FROM volontari'),
+    ...lista.map((id) => env.DB.prepare('INSERT OR IGNORE INTO volontari (utente_id) VALUES (?)').bind(id)),
+  ]);
+  rie.volontari = lista.length;
 }
 
 /** Riga nuova da scrivere nel foglio per un socio creato sul sito (approvazione già data). */

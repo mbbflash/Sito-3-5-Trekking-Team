@@ -557,6 +557,7 @@ function ultimaSincro() {
     aggiornati: 1,
     disattivati: 0,
     scritti: 0,
+    volontari: 1,
     scartate: [{ riga: 17, motivo: 'email mancante o non valida' }],
     errore: null,
   };

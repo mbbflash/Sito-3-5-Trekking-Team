@@ -96,7 +96,9 @@ export function rotteDirettivo(app: App): void {
   // ----- soci -----
   app.get('/api/admin/soci', async (c) => {
     const { results } = await c.env.DB.prepare(
-      'SELECT id, email, nome, cognome, telefono, ruolo, quota_anno, tessera, attivo, cambio_password FROM utenti ORDER BY cognome, nome',
+      `SELECT id, email, nome, cognome, telefono, ruolo, quota_anno, tessera, attivo, cambio_password,
+              EXISTS (SELECT 1 FROM volontari v WHERE v.utente_id = utenti.id) AS volontario
+       FROM utenti ORDER BY cognome, nome`,
     ).all();
     return json(results);
   });

@@ -94,6 +94,7 @@ export interface StatoFoglioSoci {
     aggiornati: number;
     disattivati: number;
     scritti: number;
+    volontari: number;
     scartate: { riga: number; motivo: string }[];
     errore: string | null;
   } | null;

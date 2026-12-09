@@ -20,6 +20,13 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
 - Soci creati dal foglio: l'account non ha password. Per il primo accesso il direttivo preme **Nuova password** nella
   scheda Soci e consegna la password temporanea, che il socio cambia al primo accesso.
 
+## Volontari
+
+Se nel Worker c'è anche il secret `FOGLIO_VOLONTARI_SCHEDA` (per esempio `Libro Volontari`, nello stesso file), a ogni
+sincronizzazione il sito legge anche quella scheda: i soci la cui email è lì compaiono come **volontario** nella scheda
+Soci del pannello; chi viene tolto dalla scheda perde il segno. Il sito non scrive mai nella scheda dei volontari e non
+crea account da lì: un'email che non è tra i soci viene segnalata nel riepilogo.
+
 ## Colonne riconosciute
 
 Dal titolo, senza badare a maiuscole e accenti: **Nome**, **Cognome**, **Email** (anche E-mail, Mail, Indirizzo email)
@@ -33,7 +40,8 @@ facoltative. Le altre colonne non vengono mai lette nel database.
    "Invia notifica".
 2. Cloudflare > Workers & Pages > `tre-quinti-trekking` > Settings > Variables and Secrets > *Add*, tipo **Secret**:
    - `FOGLIO_SOCI_ID`: nell'indirizzo del foglio, la parte tra `/d/` e `/edit`;
-   - `FOGLIO_SOCI_SCHEDA`: il nome della scheda dei soci, scritto esattamente come in basso nel foglio.
+   - `FOGLIO_SOCI_SCHEDA`: il nome della scheda dei soci, scritto esattamente come in basso nel foglio;
+   - `FOGLIO_VOLONTARI_SCHEDA` (facoltativo): il nome della scheda dei volontari.
    `GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` sono gli stessi del modulo d'iscrizione.
 3. Area soci > Direttivo > **Foglio soci** > *Sincronizza ora*, e controlla il riepilogo (righe lette, nuovi,
    aggiornati, disattivati, righe non lette con il numero di riga).

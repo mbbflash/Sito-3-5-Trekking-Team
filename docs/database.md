@@ -15,6 +15,7 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `avvisi` | Bacheca | titolo, testo |
 | `proposte` | Proposte dei soci | utente_id, titolo, periodo, descrizione |
 | `sincronizzazioni` | Esito di ogni sincronizzazione col foglio soci (solo conteggi e numeri di riga) | quando, letti, creati, aggiornati, disattivati, scritti, scartate, errore |
+| `volontari` | Soci presenti nella scheda dei volontari del foglio soci | utente_id, dal |
 | `modifiche_foglio` | Modifiche nate sul sito da scrivere nel foglio soci dopo l'approvazione | utente_id, campo, valore, precedente, stato |
 
 ## Dati personali

@@ -99,7 +99,7 @@ anche se un giorno `main` verrà protetto. Non va modificato a mano: viene riscr
 
 | Dove | Cosa | Come |
 |---|---|---|
-| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_UTENTE` e `BETA_PASSWORD` (password della beta, solo produzione, dalla dashboard), `FOGLIO_SOCI_ID` e `FOGLIO_SOCI_SCHEDA` (foglio soci, docs/foglio-soci.md), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), futuri segreti dell'app (per esempio credenziali Google) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
+| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_UTENTE` e `BETA_PASSWORD` (password della beta, solo produzione, dalla dashboard), `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` e `FOGLIO_VOLONTARI_SCHEDA` (foglio soci, docs/foglio-soci.md), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), futuri segreti dell'app (per esempio credenziali Google) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
 | GitHub Actions (repository secrets) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione) | Settings > Secrets and variables > Actions |
 
 In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in codice, `wrangler.jsonc`,

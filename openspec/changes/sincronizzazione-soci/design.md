@@ -66,8 +66,14 @@ fogli condivisi con lui. In anteprima i secret non ci sono: niente dati veri nel
   rimettendo la riga; il riepilogo mostra i disattivati.
 - Limiti di Sheets API (60 letture al minuto per utente) → una lettura all'ora più quelle a richiesta.
 
+## Volontari
+
+Tabella `volontari (utente_id, dal)`: chi c'è è volontario. Alla fine di ogni sincronizzazione riuscita dei soci, se
+`FOGLIO_VOLONTARI_SCHEDA` è impostato, la scheda viene letta (colonna email obbligatoria, riconosciuta come per i soci)
+e la tabella allineata. Nessuna scrittura nel foglio. Il pannello Soci mostra il segno "volontario".
+
 ## Migrazione
 
-Solo tabelle nuove (`sincronizzazioni`, `modifiche_foglio`) con `CREATE TABLE IF NOT EXISTS` in `schema.sql`: nessun
+Solo tabelle nuove (`sincronizzazioni`, `modifiche_foglio`, `volontari`) con `CREATE TABLE IF NOT EXISTS` in `schema.sql`: nessun
 `ALTER TABLE`. In produzione le crea il workflow Pubblica in produzione (applica `schema.sql`), in anteprima il workflow
 dell'anteprima allo stesso modo. Il cron orario in più è nel limite del piano gratuito.

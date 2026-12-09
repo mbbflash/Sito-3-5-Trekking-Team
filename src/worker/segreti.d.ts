@@ -22,6 +22,8 @@ declare namespace Cloudflare {
     FOGLIO_SOCI_ID?: string;
     /** Nome della scheda dei soci nel foglio. */
     FOGLIO_SOCI_SCHEDA?: string;
+    /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
+    FOGLIO_VOLONTARI_SCHEDA?: string;
   }
 }
 
@@ -47,4 +49,6 @@ interface Env {
   FOGLIO_SOCI_ID?: string;
   /** Nome della scheda dei soci nel foglio. */
   FOGLIO_SOCI_SCHEDA?: string;
+  /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
+  FOGLIO_VOLONTARI_SCHEDA?: string;
 }

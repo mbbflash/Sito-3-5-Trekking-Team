@@ -25,11 +25,15 @@ chat, dai log o da git.
   pulsante già esistente "Nuova password" nella scheda del socio, che mostra una volta sola una password temporanea da
   consegnare (cambio obbligatorio al primo accesso); quando arriverà `accesso-google` il socio potrà entrare anche con
   Google. Nessuna password viene salvata in chiaro.
+- **Scheda dei volontari** (richiesta di Matteo, 9 dicembre 2026): se è impostato `FOGLIO_VOLONTARI_SCHEDA` (per
+  esempio "Libro Volontari", nello stesso file), il Worker legge anche quella scheda e segna come volontari i soci con la
+  stessa email; chi non è più nella scheda perde il segno. Solo lettura: il sito non scrive mai nella scheda dei
+  volontari e non crea account da lì (chi non è socio viene segnalato nel riepilogo).
 - **Riepilogo** dell'ultima sincronizzazione nel pannello del direttivo: righe lette, create, aggiornate, disattivate,
   scartate con il motivo (numero di riga, mai i dati).
 - Sostituisce la parte "soci da `.xlsx`" di `import-vecchio-sito` (task 3.x), che non verrà implementata.
 
-Nuovi secret del Worker: `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA`; si riusano `GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` del
+Nuovi secret del Worker: `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA`, facoltativo `FOGLIO_VOLONTARI_SCHEDA`; si riusano `GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` del
 modulo d'iscrizione. Il foglio soci va condiviso con l'account di servizio come Editor.
 
 Impatto: tocca utenti e login (zona sensibile), lo schema (stato della sincronizzazione e modifiche da approvare) e `wrangler.jsonc` (un cron in più). Resta nel piano gratuito: 24 letture all'ora del foglio sono

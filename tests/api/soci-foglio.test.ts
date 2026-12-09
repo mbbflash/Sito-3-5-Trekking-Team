@@ -220,3 +220,31 @@ describe('modifiche dal sito al foglio', () => {
     expect((await utente('socio@esempio.it'))?.telefono).toBe('444');
   });
 });
+
+describe('scheda dei volontari', () => {
+  it('segna volontari i soci presenti nella scheda, toglie gli altri, segnala chi non è socio', async () => {
+    segreti.FOGLIO_VOLONTARI_SCHEDA = 'Libro Volontari';
+    const soci = [INTESTAZIONE, ['Rossi', 'Mario', 'mario@esempio.it'], ['Verdi', 'Ugo', 'ugo@esempio.it']];
+    const volontari = [
+      ['Nome', 'Cognome', 'Email'],
+      ['Mario', 'Rossi', 'MARIO@esempio.it'],
+      ['Zoe', 'X', 'zoe@esempio.it'],
+    ];
+    const f = vi.fn(async (input: RequestInfo | URL) => {
+      const url = decodeURIComponent(String(input));
+      if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
+      if (url.includes("'Libro Volontari'!")) return Response.json({ values: volontari });
+      return Response.json({ values: soci });
+    }) as unknown as typeof fetch;
+    const r = await sincronizzaSoci(env, f);
+    expect(r).toMatchObject({ volontari: 1 });
+    expect(r?.scartate).toEqual([{ riga: 3, motivo: 'volontari: email non presente tra i soci' }]);
+    const v = await env.DB.prepare('SELECT u.email FROM volontari JOIN utenti u ON u.id = utente_id').all();
+    expect(v.results).toEqual([{ email: 'mario@esempio.it' }]);
+
+    volontari.splice(1, 1);
+    await sincronizzaSoci(env, f);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM volontari').first<{ n: number }>())?.n).toBe(0);
+    delete segreti.FOGLIO_VOLONTARI_SCHEDA;
+  });
+});

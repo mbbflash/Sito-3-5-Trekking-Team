@@ -124,6 +124,7 @@ CREATE TABLE IF NOT EXISTS sincronizzazioni (
   aggiornati INTEGER NOT NULL DEFAULT 0,
   disattivati INTEGER NOT NULL DEFAULT 0,
   scritti INTEGER NOT NULL DEFAULT 0,
+  volontari INTEGER NOT NULL DEFAULT 0,
   scartate TEXT NOT NULL DEFAULT '[]',        -- JSON [{riga, motivo}]
   errore TEXT
 );
@@ -141,3 +142,9 @@ CREATE TABLE IF NOT EXISTS modifiche_foglio (
   deciso TEXT
 );
 CREATE INDEX IF NOT EXISTS modifiche_foglio_stato ON modifiche_foglio (stato);
+
+-- Soci presenti nella scheda dei volontari dello stesso foglio (letta, mai scritta dal sito).
+CREATE TABLE IF NOT EXISTS volontari (
+  utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
+  dal TEXT NOT NULL DEFAULT (datetime('now'))
+);

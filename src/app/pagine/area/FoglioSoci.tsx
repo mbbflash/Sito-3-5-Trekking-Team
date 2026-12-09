@@ -68,7 +68,7 @@ export function FoglioSoci() {
               <>
                 <br />
                 {u.letti} soci nel foglio; {u.creati} nuovi, {u.aggiornati} aggiornati, {u.disattivati} disattivati,{' '}
-                {u.scritti} modifiche scritte nel foglio.
+                {u.scritti} modifiche scritte nel foglio, {u.volontari} volontari.
               </>
             )}
           </p>

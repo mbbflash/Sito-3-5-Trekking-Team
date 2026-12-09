@@ -109,6 +109,8 @@ export interface Socio {
   tessera: 'partecipante' | 'sostenitore';
   attivo: number;
   cambio_password: number;
+  /** Presente nella scheda dei volontari del foglio soci (change sincronizzazione-soci). */
+  volontario?: number;
 }
 
 export interface Proposta {

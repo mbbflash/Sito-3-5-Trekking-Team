@@ -52,3 +52,16 @@ aggiornati, disattivati e scartati.
 - **WHEN** il direttivo preme "Sincronizza ora"
 - **THEN** vede subito il riepilogo aggiornato
 
+
+### Requirement: Volontari dalla scheda dedicata
+Quando il secret `FOGLIO_VOLONTARI_SCHEDA` è impostato, ogni sincronizzazione SHALL leggere quella scheda dello stesso
+foglio e SHALL segnare come volontari i soci con la stessa email, togliendo il segno a chi non c'è più. Il sito MUST NOT
+scrivere nella scheda dei volontari né creare account da essa.
+
+#### Scenario: Volontario aggiunto nel foglio
+- **WHEN** il direttivo aggiunge l'email di un socio nella scheda dei volontari
+- **THEN** dopo la sincronizzazione il pannello Soci mostra quel socio come volontario
+
+#### Scenario: Volontario che non è socio
+- **WHEN** nella scheda dei volontari c'è un'email che non corrisponde a nessun socio
+- **THEN** la riga viene segnalata nel riepilogo e nessun account viene creato

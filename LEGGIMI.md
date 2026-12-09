@@ -3,19 +3,31 @@
 Sito pubblico (calendario uscite, iscrizione alle uscite aperte, richiesta di adesione) + area soci con login + pannello direttivo.
 Gira su Cloudflare Workers con database D1 (gratuito per questi volumi).
 
-## Pubblicazione (una volta sola)
-1. `npm install`
-2. `npx wrangler login`
-3. `npx wrangler d1 create tre-quinti-db` → copia il `database_id` in `wrangler.jsonc`
-4. `npx wrangler d1 execute tre-quinti-db --remote --file=schema.sql`
-   poi `npx wrangler d1 execute tre-quinti-db --remote --file=seed.sql` (cena di fine anno e ultima escursione dal vecchio sito)
-   e copia logo e foto in `public/img/` (vedi il LEGGIMI lì dentro)
-5. `npx wrangler r2 bucket create tre-quinti-foto` → spazio per le foto delle pagine delle uscite (gratis fino a 10 GB)
-   poi `npx wrangler secret put SETUP_CODE` → scegli un codice segreto (serve solo al primo avvio)
-6. `npm run deploy` (controlli, build con Vite e pubblicazione)
-7. Apri l'indirizzo, vai su **Area soci**: compare "Primo avvio". Crea il tuo account del direttivo con il codice del punto 5.
+## Pubblicazione (dalla dashboard, senza terminale)
+Il sito vero è su **https://beta.trequintitrekking.it** (change `pubblicazione-beta`). Si pubblica solo dal workflow
+manuale **Pubblica in produzione** su GitHub: nessun merge pubblica da solo.
 
-Dominio proprio (es. soci.trequinti.it): Cloudflare → Workers → tre-quinti-trekking → Settings → Domains & Routes.
+Una volta sola:
+1. Cloudflare > **Storage & Databases > D1** > *Create database*, nome `tre-quinti-db`. Copia il **Database ID** e
+   mettilo in `wrangler.jsonc` al posto di `INCOLLA-QUI-L-ID-DEL-DATABASE`, con una PR (l'id non è un segreto).
+2. Cloudflare > **R2** > *Create bucket*, nome `tre-quinti-foto` (foto delle pagine delle uscite e ricevute).
+3. Token di GitHub: Cloudflare > **My Profile > API Tokens**, modifica il token usato da GitHub e aggiungi in
+   *Permissions* **Zone > Workers Routes > Edit** e **Zone > DNS > Edit**, con *Zone Resources* = `trequintitrekking.it`.
+   Senza questi due permessi Cloudflare non può creare l'indirizzo `beta`.
+4. GitHub > Settings > Secrets and variables > Actions > *New repository secret*: `SETUP_CODE_PRODUZIONE`, un codice
+   inventato lungo (per esempio quattro parole a caso). Serve una volta sola, al primo avvio.
+
+A ogni pubblicazione:
+5. GitHub > **Actions > Pubblica in produzione > Run workflow**, scrivi `PUBBLICA` e conferma. Il workflow esegue i
+   controlli, aggiorna lo schema del database (`schema.sql`, mai dati finti), pubblica e imposta `SETUP_CODE`.
+6. La prima volta: apri `https://beta.trequintitrekking.it/nuovo/area`, compare "Primo avvio", crea il tuo account del
+   direttivo con il codice del punto 4. Dopo il primo account il codice non serve più.
+
+Tornare indietro: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deployments**, scegli la versione
+precedente e *Rollback*. Per spegnere la beta: Settings > Domains & Routes, togli `beta.trequintitrekking.it`.
+
+Chi usa il terminale può fare gli stessi passi con `npx wrangler` (`d1 create`, `r2 bucket create`, `secret put`) e
+`npm run deploy`, ma solo con il via di chi gestisce il sito.
 
 ## Flusso delle credenziali
 Richiesta dal sito → **⚙ Richieste** → *Approva* (dopo aver incassato la quota) → l'app genera una password temporanea,

@@ -78,6 +78,8 @@ di produzione o dati dei soci. Se una PR cambia lo schema, l'`ALTER TABLE` scrit
    ```bash
    npx wrangler secret put SETUP_CODE --env anteprima
    ```
+   Senza terminale: Cloudflare > Workers & Pages > `tre-quinti-trekking-anteprima` > Settings > Variables and Secrets >
+   *Add*, tipo **Secret**, nome `SETUP_CODE`.
    Poi aprire l'anteprima, Area soci > Primo avvio, e creare un account di prova.
 
 ## Registro dei cambiamenti
@@ -98,13 +100,14 @@ anche se un giorno `main` verrà protetto. Non va modificato a mano: viene riscr
 | Dove | Cosa | Come |
 |---|---|---|
 | Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, futuri segreti dell'app (per esempio credenziali Google) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
-| GitHub Actions (repository secrets) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Settings > Secrets and variables > Actions |
+| GitHub Actions (repository secrets) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione) | Settings > Secrets and variables > Actions |
 
 In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in codice, `wrangler.jsonc`,
 devcontainer, commit, issue, PR o chat con l'AI.
 
 **Permessi minimi**
-- Token Cloudflare solo con i permessi Workers e D1, solo sull'account dell'associazione, con scadenza.
+- Token Cloudflare solo con i permessi Workers e D1 sull'account dell'associazione, più Workers Routes e DNS sulla sola
+  zona `trequintitrekking.it` (servono al dominio `beta`), con scadenza.
 - Cloudflare non permette di limitare un token a un solo Worker: in teoria chi ha accesso in scrittura alla repo
   può usarlo anche sul Worker di produzione. Per questo l'accesso Write va solo a persone fidate.
 - Chi contribuisce non ha bisogno di un account Cloudflare: lavora con l'anteprima. L'accesso a Cloudflare

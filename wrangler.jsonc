@@ -5,14 +5,18 @@
   "main": "./src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // produzione solo su beta.trequintitrekking.it (change pubblicazione-beta), senza indirizzo workers.dev.
+  // Pubblicazione dal workflow manuale "Pubblica in produzione" (.github/workflows/produzione.yml).
+  "routes": [{ "pattern": "beta.trequintitrekking.it", "custom_domain": true }],
+  "workers_dev": false,
   // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto, gestore scheduled in src/worker/index.ts)
   "triggers": { "crons": ["30 3 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "tre-quinti-db",
-      // id del database di produzione: npx wrangler d1 list
-      "database_id": "INCOLLA-QUI-L-ID-DEL-DATABASE",
+      // id del database di produzione: dashboard > Storage & Databases > D1 > tre-quinti-db
+      "database_id": "1c515b6a-4438-4262-b4dc-7edfa50dbf54",
     },
   ],
   // foto caricate dall'editor delle pagine (npx wrangler r2 bucket create tre-quinti-foto)
@@ -27,6 +31,8 @@
     "anteprima": {
       "workers_dev": true,
       "preview_urls": true,
+      // routes si eredita: l'anteprima resta solo su workers.dev
+      "routes": [],
       "d1_databases": [
         {
           "binding": "DB",

@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Tre Quinti Trekking",
+  "short_name": "3/5 Trekking",
+  "description": "Calendario delle uscite, iscrizioni e area soci di Tre Quinti Trekking APS.",
+  "lang": "it",
+  "dir": "ltr",
+  "start_url": "/#home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#730b2d",
+  "background_color": "#ffffff",
+  "categories": ["sports", "lifestyle", "social"],
+  "icons": [
+    { "src": "/img/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

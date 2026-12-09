@@ -4,6 +4,10 @@ Tutte le API rispondono in JSON (`{ errore: "..." }` in caso di errore) con `cac
 salvo dove indicato. Le richieste non GET devono arrivare dallo stesso sito (controllo `Origin`).
 L'autenticazione usa il cookie `tq_sessione`.
 
+Le risposte pubbliche che il service worker può conservare per l'uso offline hanno l'intestazione
+`X-Offline: si`: `/api/eventi`, `/api/archivio`, `/api/numeri` e `/api/eventi/:id/pagina` solo se la pagina
+è pubblicata. Nessuna risposta dell'area soci o del direttivo la riceve mai.
+
 ## Pubbliche
 
 | Metodo | Percorso | Descrizione |

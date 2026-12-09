@@ -288,6 +288,10 @@ footer a{color:#fff}footer b{color:#fff}
 footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
 @media(max-width:760px){.hero{padding:7rem 1.1rem 7.5rem}header{background:rgba(115,11,45,.96)}nav .cta-nav{margin:.3rem 0 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#avvisiApp{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none}
+.avviso-app{pointer-events:auto;width:100%;max-width:560px;background:#2b1d22;color:#fff;border-radius:14px;padding:.75rem 1rem;display:flex;gap:.75rem;align-items:center;justify-content:space-between;font-size:var(--fs-s);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.avviso-app .btn{background:#fff;color:var(--primario);padding:.45rem .9rem;white-space:nowrap}
+.avviso-app.offline{background:var(--accento-bg);color:var(--accento);box-shadow:0 4px 14px rgba(0,0,0,.12)}
 </style>
 </head>
 <body>
@@ -303,6 +307,7 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
     <button data-vai="faq">FAQ</button>
     <button data-vai="contatti">Contatti</button>
     <button data-vai="area" id="navArea">Area soci</button>
+    <button id="navInstalla" class="nascosto">Installa l'app</button>
     <button data-vai="associazione" class="cta-nav">Diventa socio</button>
   </nav>
 </div></header>
@@ -320,6 +325,7 @@ footer .logo-piede{height:56px;width:auto;display:block;margin-bottom:.8rem}
   <div><a href="https://www.instagram.com/trequintitrek/" target="_blank" rel="noopener">Instagram</a><br><a href="https://www.facebook.com/trequintitrek/" target="_blank" rel="noopener">Facebook</a><br><a href="https://t.me/trequintitrek" target="_blank" rel="noopener">Telegram</a></div>
 </div></footer>
 
+<div id="avvisiApp" aria-live="polite"></div>
 <div id="velo" class="velo nascosto"><div class="modale" id="modale"></div></div>
 
 <script>
@@ -431,12 +437,41 @@ const MESI_L = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio'
 const GIORNI = ['dom','lun','mar','mer','gio','ven','sab'];
 let io = null, eventi = [], vistaCal = 'lista', meseCal = new Date(), schedaArea = 'avvisi';
 
+const SERVE_RETE = 'Serve la connessione a internet per questa operazione.';
 async function api(url, opz = {}) {
-  const r = await fetch(url, { method: opz.method || 'GET', headers: opz.body ? {'content-type':'application/json'} : {}, body: opz.body ? JSON.stringify(opz.body) : undefined, credentials: 'same-origin' });
+  let r;
+  try { r = await fetch(url, { method: opz.method || 'GET', headers: opz.body ? {'content-type':'application/json'} : {}, body: opz.body ? JSON.stringify(opz.body) : undefined, credentials: 'same-origin' }); }
+  catch { const e = new Error(SERVE_RETE); e.offline = true; throw e; }
+  if (r.headers.get('x-da-cache') === 'si') avvisoOffline(r.headers.get('x-tq-salvato'));
   let d = {}; try { d = await r.json(); } catch {}
-  if (!r.ok) throw new Error(d.errore || 'Errore di rete');
+  if (!r.ok) { const e = new Error(d.errore || 'Errore di rete'); e.offline = !!d.offline; throw e; }
   return d;
 }
+
+// ---------------- APP INSTALLABILE (PWA) ----------------
+function avvisoApp(id, html, classe = '') {
+  let el = document.getElementById(id);
+  if (!html) { if (el) el.remove(); return null; }
+  if (!el) { el = document.createElement('div'); el.id = id; $('#avvisiApp').appendChild(el); }
+  el.className = 'avviso-app ' + classe; el.innerHTML = html; return el;
+}
+function avvisoOffline(quando) {
+  const d = quando ? new Date(quando) : null;
+  const q = d && !isNaN(d) ? ` del ${d.getDate()} ${MESI[d.getMonth()]} alle ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+  avvisoApp('avvisoOffline', `<span>Sei offline. Stai vedendo i dati salvati${q}, potrebbero non essere aggiornati.</span>`, 'offline');
+}
+window.addEventListener('online', () => { if (document.getElementById('avvisoOffline')) { avvisoApp('avvisoOffline'); mostra(); } });
+const inApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let promptInstalla = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalla = e; if (!inApp()) $('#navInstalla').classList.remove('nascosto'); });
+window.addEventListener('appinstalled', () => { promptInstalla = null; $('#navInstalla').classList.add('nascosto'); });
+$('#navInstalla').addEventListener('click', async () => {
+  if (!promptInstalla) return;
+  promptInstalla.prompt();
+  await promptInstalla.userChoice.catch(() => {});
+  promptInstalla = null; $('#navInstalla').classList.add('nascosto');
+});
+// Nell'anteprima il service worker non viene registrato (vedi spec pwa).
 const linkifica = (t) => esc(t).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const chiuso = (e) => e.scadenza && e.scadenza < new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const dataIt = (s) => { const d = new Date(s + 'T12:00'); return `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()}`; };
@@ -710,6 +745,7 @@ const FAQ = [
   ['Sarò in grado di partecipare?', 'Le escursioni hanno tre livelli: facile, media e difficile. Quelle facili vanno bene per chi inizia. Per ogni percorso descriviamo le difficoltà tecniche e fisiche, ma ognuno deve valutare la propria preparazione. Nel dubbio, scrivici.'],
   ['Come funzionano i punti di ritrovo e le auto?', 'Quando le iscrizioni chiudono organizziamo ritrovi e passaggi in auto in base ai posti messi a disposizione dai partecipanti, nelle principali città di partenza. Vi contattiamo in privato o nella chat Telegram. Per chi non ha l\'auto o fa fatica a raggiungere i ritrovi principali concordiamo punti secondari.'],
   ['Posso portare un amico che non è socio?', 'Le escursioni sono riservate ai soci, perché serve l\'assicurazione. Alcuni eventi, come la cena di fine anno, sono aperti a tutti: nella pagina Uscite sono segnati come "aperta a tutti".'],
+  ['Posso installare il sito come app?', 'Sì, e funziona anche senza rete per calendario e pagine delle uscite già aperte. Su Android o computer usa il pulsante <b>Installa l\'app</b> nel menu, oppure il menu del browser. Su iPhone apri il sito con Safari, tocca il pulsante Condividi e scegli <b>Aggiungi alla schermata Home</b>. L\'area soci richiede sempre la connessione.'],
 ];
 function pagFaq() {
   $('#app').innerHTML = `<h2>Domande frequenti</h2><div class="faq">${FAQ.map(([d, r], i) => `<details ${i === 0 ? 'open' : ''}><summary>${d}</summary><p style="margin:.6rem 0 0">${r}</p></details>`).join('')}</div>
@@ -783,7 +819,7 @@ async function pagUscita(id) {
   const app = $('#app');
   app.innerHTML = '<p class="meta">Caricamento…</p>';
   let d;
-  try { d = await api(`/api/eventi/${id}/pagina`); } catch (err) { app.innerHTML = `<div class="card"><h2>Pagina non trovata</h2><p>Questa uscita non ha ancora una pagina. <a href="#uscite">Torna alle uscite</a>.</p></div>`; return; }
+  try { d = await api(`/api/eventi/${id}/pagina`); } catch (err) { if (err.offline) { app.innerHTML = `<div class="card"><h2>Sei offline</h2><p>Questa pagina non è ancora salvata sul dispositivo: aprila una volta con la connessione. <a href="#uscite">Torna alle uscite</a>.</p></div>`; return; } app.innerHTML = `<div class="card"><h2>Pagina non trovata</h2><p>Questa uscita non ha ancora una pagina. <a href="#uscite">Torna alle uscite</a>.</p></div>`; return; }
   const e = d.evento, futura = e.data >= new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
   hero(esc(e.titolo), esc(dataIt(e.data)) + (e.ritrovo ? ' · ' + esc(e.ritrovo) : ''), '');
   const s = $('#heroSez .dentro'); s.querySelector('p').textContent = dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '') + (e.ritrovo ? ' — ritrovo: ' + e.ritrovo : '');
@@ -1023,7 +1059,10 @@ async function editorPagina(e, c) {
 // ---------------- AREA SOCI ----------------
 async function pagArea() {
   const app = $('#app');
-  try { io = (await api('/api/me')).utente; } catch { io = null; }
+  try { io = (await api('/api/me')).utente; } catch (err) {
+    if (err.offline) { app.innerHTML = `<div class="card" style="max-width:480px;margin:2rem auto"><h2>Area soci</h2><p>L'area soci richiede la connessione a internet. Calendario e pagine delle uscite restano consultabili anche offline.</p><button class="btn sec" data-vai="uscite">Vai alle uscite</button></div>`; return; }
+    io = null;
+  }
   if (!io) {
     const setup = await api('/api/setup').catch(() => ({}));
     if (setup.serve) return formSetup();

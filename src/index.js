@@ -11,6 +11,8 @@ const json = (dati, status = 200, extra = {}) =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra },
   });
 const errore = (msg, status = 400) => json({ errore: msg }, status);
+// risposte pubbliche che il service worker può conservare per l'uso offline (mai dati personali)
+const OFFLINE = { 'x-offline': 'si' };
 
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const casuale = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -177,7 +179,7 @@ export default {
                   (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
            FROM eventi e WHERE e.data >= date('now') ORDER BY e.data, e.ora`
         ).all();
-        return json(results);
+        return json(results, 200, OFFLINE);
       }
 
       if (p === '/api/numeri' && m === 'GET') {
@@ -185,14 +187,14 @@ export default {
           (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
           (SELECT COUNT(*) FROM eventi WHERE tipo = 'escursione' AND data < date('now')) AS uscite,
           (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE e.data < date('now')) AS presenze`).first();
-        return json(s, 200, { 'cache-control': 'public, max-age=600' });
+        return json(s, 200, { 'cache-control': 'public, max-age=600', ...OFFLINE });
       }
       if (p === '/api/archivio' && m === 'GET') {
         const { results } = await env.DB.prepare(
           `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS partecipanti
            FROM eventi e WHERE data < date('now') ORDER BY data DESC LIMIT 300`
         ).all();
-        return json(results);
+        return json(results, 200, OFFLINE);
       }
 
       if (p === '/api/richiesta' && m === 'POST') {
@@ -237,7 +239,7 @@ export default {
         }
         let blocchi = []; try { blocchi = JSON.parse(e.pagina || '[]'); } catch {}
         delete e.pagina;
-        return json({ evento: e, blocchi });
+        return json({ evento: e, blocchi }, 200, e.pagina_pubblicata ? OFFLINE : {});
       }
 
       // primo avvio: crea il primo account del direttivo (solo se non esiste nessun utente)

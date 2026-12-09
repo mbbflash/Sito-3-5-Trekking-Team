@@ -6,7 +6,8 @@ import { Layout } from './componenti/Layout';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata } from './pagine/Statiche';
 import { Area } from './pagine/area/Area';
-import { Bacheca, DirettivoProvvisorio, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
+import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Direttivo';
+import { Bacheca, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
@@ -36,7 +37,10 @@ const router = createBrowserRouter(
             { path: 'mie', element: <MieUscite /> },
             { path: 'proponi', element: <Proponi /> },
             { path: 'profilo', element: <Profilo /> },
-            { path: 'direttivo/*', element: <DirettivoProvvisorio /> },
+            { path: 'direttivo', element: <Richieste /> },
+            { path: 'direttivo/soci', element: <Soci /> },
+            { path: 'direttivo/uscite', element: <GestioneUscite /> },
+            { path: 'direttivo/contenuti', element: <Contenuti /> },
           ],
         },
         { path: '*', element: <NonTrovata /> },

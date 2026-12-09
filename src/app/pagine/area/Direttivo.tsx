@@ -1,0 +1,834 @@
+import { useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ErroreApi } from '../../api';
+import { Icona } from '../../componenti/Icona';
+import { Messaggio, Modale } from '../../componenti/Pagina';
+import { CardEvento } from '../../componenti/Uscite';
+import { dataIt } from '../../date';
+import type { Avviso, Credenziali, Documento, EventoPubblico, Iscritto, Proposta, Richiesta, Socio } from '../../tipi';
+
+// Pannello del direttivo (change migrazione-stack, fase 2, task 3.5), come sRichieste, sSoci, sGestUscite e
+// sGestContenuti in src/pagina.html. Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
+
+const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
+const avvisaErrore = (e: unknown) => alert(messaggioDi(e));
+
+function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error | null } }) {
+  if (q.isPending) return <p className="meta">Caricamento…</p>;
+  if (q.isError) return <Messaggio testo={q.error?.message ?? 'Errore'} />;
+  return null;
+}
+
+/** Password temporanea mostrata una sola volta, con email di benvenuto già scritta. */
+function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }) {
+  const [copiato, setCopiato] = useState(false);
+  const oggetto = 'Benvenuto in Tre Quinti Trekking - accesso area soci';
+  const testoMail = `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/#area\n\nEmail: ${d.email}\nPassword temporanea: ${d.password}\n\nAl primo accesso ti verrà chiesto di scegliere una password personale.\n\nA presto sui sentieri!\nIl direttivo`;
+  return (
+    <Modale chiudi={chiudi}>
+      <h2>Credenziali create</h2>
+      <p>
+        Per <b>{d.email}</b>. La password temporanea viene mostrata <b>solo ora</b>:
+      </p>
+      <div className="pw">{d.password}</div>
+      <p className="meta">Il socio dovrà cambiarla al primo accesso.</p>
+      <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+        <a
+          className="btn"
+          href={`mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(oggetto)}&body=${encodeURIComponent(testoMail)}`}
+        >
+          <Icona nome="posta" /> Prepara email di benvenuto
+        </a>
+        <button
+          className="btn sec"
+          onClick={() =>
+            void navigator.clipboard
+              ?.writeText(testoMail)
+              .then(() => setCopiato(true))
+              .catch(() => undefined)
+          }
+        >
+          {copiato ? 'Copiato ✓' : 'Copia testo'}
+        </button>
+        <button className="btn sec" onClick={chiudi}>
+          Chiudi
+        </button>
+      </div>
+    </Modale>
+  );
+}
+
+// ---------- Richieste e proposte ----------
+
+export function Richieste() {
+  const qc = useQueryClient();
+  const r = useQuery({ queryKey: ['admin', 'richieste'], queryFn: () => api<Richiesta[]>('/api/admin/richieste') });
+  const [cred, setCred] = useState<Credenziali | null>(null);
+  const [copia, setCopia] = useState<number | null>(null);
+  const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'richieste'] });
+  const approva = async (id: number) => {
+    if (!confirm('Approvare e creare le credenziali?')) return;
+    try {
+      setCred(await api<Credenziali>(`/api/admin/richieste/${id}/approva`, { method: 'POST' }));
+      await aggiorna();
+    } catch (e) {
+      avvisaErrore(e);
+    }
+  };
+  const rifiuta = async (id: number) => {
+    if (!confirm('Rifiutare la richiesta?')) return;
+    await api(`/api/admin/richieste/${id}/rifiuta`, { method: 'POST' }).catch(avvisaErrore);
+    await aggiorna();
+  };
+  const nelFoglio = async (id: number) => {
+    setCopia(id);
+    try {
+      const d = await api<{ ok: boolean; errore?: string }>(`/api/admin/richieste/${id}/foglio`, { method: 'POST' });
+      if (!d.ok) alert('Non riuscito: ' + d.errore);
+    } catch (e) {
+      avvisaErrore(e);
+    }
+    setCopia(null);
+    await aggiorna();
+  };
+
+  const lista = r.data ?? [];
+  const nuove = lista.filter((x) => x.stato === 'nuova').map((x) => x.email);
+  const doppie = new Set(nuove.filter((e, i) => nuove.indexOf(e) !== i));
+  return (
+    <>
+      {!r.data ? (
+        <Stato q={r} />
+      ) : (
+        <div className="card scorri">
+          <h3>Richieste di iscrizione</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Nome</th>
+                <th>Contatti</th>
+                <th>Dettagli</th>
+                <th>Foglio</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.length ? (
+                lista.map((x) => (
+                  <tr key={x.id}>
+                    <td>{x.creato.slice(0, 10)}</td>
+                    <td>
+                      {x.nome} {x.cognome}
+                      {doppie.has(x.email) && (
+                        <>
+                          <br />
+                          <span className="tag terra">email ripetuta</span>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {x.email}
+                      <br />
+                      {x.telefono ?? ''}
+                    </td>
+                    <td>
+                      {x.codice_fiscale ? (
+                        <details>
+                          <summary>Dati</summary>
+                          <dl className="riepilogo">
+                            {(
+                              [
+                                [
+                                  'Nascita',
+                                  (x.luogo_nascita ?? '') + (x.data_nascita ? ', ' + dataIt(x.data_nascita) : ''),
+                                ],
+                                [
+                                  'Residenza',
+                                  `${x.indirizzo ?? ''}, ${x.cap ?? ''} ${x.comune ?? ''} (${x.provincia ?? ''})`,
+                                ],
+                                ['Codice fiscale', x.codice_fiscale],
+                                ['Foto e riprese', x.foto_riprese ? 'Autorizzo' : 'Non autorizzo'],
+                                ['Pubblicazione', x.pubblicazione ? 'Autorizzo' : 'Non autorizzo'],
+                              ] as [string, string][]
+                            ).map(([a, b]) => (
+                              <div key={a} style={{ display: 'contents' }}>
+                                <dt>{a}</dt>
+                                <dd>{b}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
+                      ) : (
+                        (x.note ?? '')
+                      )}
+                      {x.ricevuta && (
+                        <>
+                          <br />
+                          <a href={`/api/admin/richieste/${x.id}/ricevuta`} target="_blank" rel="noopener">
+                            Ricevuta
+                          </a>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {x.foglio_stato === 'ok' ? (
+                        <span className="tag">nel foglio ✓</span>
+                      ) : x.codice_fiscale !== undefined && x.foglio_stato ? (
+                        <>
+                          <span className="tag terra" title={x.foglio_errore ?? ''}>
+                            da copiare
+                          </span>{' '}
+                          <button
+                            className="btn sec pic"
+                            disabled={copia === x.id}
+                            onClick={() => void nelFoglio(x.id)}
+                          >
+                            {copia === x.id ? 'Copio…' : 'Copia nel foglio'}
+                          </button>
+                        </>
+                      ) : null}
+                    </td>
+                    <td>
+                      {x.tessera || 'partecipante'}
+                      <br />
+                      {x.stato === 'nuova' ? (
+                        <>
+                          <button className="btn pic" onClick={() => void approva(x.id)}>
+                            Approva
+                          </button>{' '}
+                          <button className="btn sec pic" onClick={() => void rifiuta(x.id)}>
+                            Rifiuta
+                          </button>
+                        </>
+                      ) : (
+                        <span className={'tag' + (x.stato === 'rifiutata' ? ' terra' : '')}>{x.stato}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="vuoto-msg">
+                    Nessuna richiesta.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          <p className="meta">
+            Le richieste arrivano dal modulo d&apos;iscrizione del sito e vengono copiate anche nel foglio Google delle
+            iscrizioni. Approva dopo aver ricevuto la quota: crei l&apos;account del socio e ottieni la password
+            temporanea da mandare nell&apos;email di benvenuto. I dati anagrafici restano sul sito 12 mesi dopo la
+            decisione.
+          </p>
+        </div>
+      )}
+      <h3 style={{ margin: '2rem 0 .8rem' }}>Proposte di uscita dei soci</h3>
+      <Proposte />
+      {cred && <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />}
+    </>
+  );
+}
+
+function Proposte() {
+  const qc = useQueryClient();
+  const p = useQuery({ queryKey: ['admin', 'proposte'], queryFn: () => api<Proposta[]>('/api/admin/proposte') });
+  const archivia = async (id: number) => {
+    if (!confirm('Archiviare la proposta?')) return;
+    await api(`/api/admin/proposte/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
+    await qc.invalidateQueries({ queryKey: ['admin', 'proposte'] });
+  };
+  if (!p.data) return <Stato q={p} />;
+  if (!p.data.length) return <div className="card vuoto-msg">Nessuna proposta.</div>;
+  return (
+    <>
+      {p.data.map((x) => (
+        <div key={x.id} className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem' }}>
+            <h3>{x.titolo}</h3>
+            <button className="btn sec pic" onClick={() => void archivia(x.id)}>
+              Archivia
+            </button>
+          </div>
+          <div className="meta">
+            {x.autore} · {x.email}
+            {x.telefono ? ' · ' + x.telefono : ''} · {x.creato.slice(0, 10)}
+            {x.periodo ? ' · periodo: ' + x.periodo : ''}
+          </div>
+          <p style={{ whiteSpace: 'pre-line', marginBottom: 0 }}>{x.descrizione}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
+// ---------- Soci ----------
+
+export function Soci() {
+  const qc = useQueryClient();
+  const s = useQuery({ queryKey: ['admin', 'soci'], queryFn: () => api<Socio[]>('/api/admin/soci') });
+  const [cred, setCred] = useState<Credenziali | null>(null);
+  const [msg, setMsg] = useState('');
+  const [cerca, setCerca] = useState('');
+  const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'soci'] });
+  const anno = new Date().getFullYear();
+  const crea = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    try {
+      setCred(
+        await api<Credenziali>('/api/admin/soci', { method: 'POST', body: Object.fromEntries(new FormData(form)) }),
+      );
+      form.reset();
+      setMsg('');
+      await aggiorna();
+    } catch (e) {
+      setMsg(messaggioDi(e));
+    }
+  };
+  const cambia = async (id: number, body: Record<string, unknown>, ricarica = false) => {
+    try {
+      await api(`/api/admin/soci/${id}`, { method: 'POST', body });
+      if (ricarica) await aggiorna();
+    } catch (e) {
+      avvisaErrore(e);
+      await aggiorna();
+    }
+  };
+  const reset = async (id: number) => {
+    if (!confirm('Generare una nuova password temporanea? Quella attuale smetterà di funzionare.')) return;
+    try {
+      setCred(await api<Credenziali>(`/api/admin/soci/${id}/reset`, { method: 'POST' }));
+    } catch (e) {
+      avvisaErrore(e);
+    }
+  };
+  const lista = s.data ?? [];
+  const testo = cerca.toLowerCase();
+  return (
+    <>
+      <div className="card">
+        <h3>Aggiungi socio a mano</h3>
+        <form className="riga" onSubmit={crea}>
+          <div>
+            <label htmlFor="n-nome">Nome</label>
+            <input id="n-nome" name="nome" required />
+          </div>
+          <div>
+            <label htmlFor="n-cognome">Cognome</label>
+            <input id="n-cognome" name="cognome" required />
+          </div>
+          <div>
+            <label htmlFor="n-email">Email</label>
+            <input id="n-email" name="email" type="email" required />
+          </div>
+          <div>
+            <label htmlFor="n-tel">Telefono</label>
+            <input id="n-tel" name="telefono" />
+          </div>
+          <div style={{ alignSelf: 'end' }}>
+            <button className="btn">Crea credenziali</button>
+          </div>
+        </form>
+        {msg && <Messaggio testo={msg} />}
+      </div>
+      {!s.data ? (
+        <Stato q={s} />
+      ) : (
+        <div className="card scorri">
+          <h3>
+            Soci ({lista.filter((x) => x.attivo).length} attivi ·{' '}
+            {lista.filter((x) => x.attivo && (x.quota_anno ?? 0) >= anno).length} in regola {anno})
+          </h3>
+          <input
+            placeholder="Cerca…"
+            aria-label="Cerca socio"
+            style={{ marginBottom: '.6rem' }}
+            value={cerca}
+            onChange={(e) => setCerca(e.target.value)}
+          />
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Contatti</th>
+                <th>Tessera</th>
+                <th>Quota (anno)</th>
+                <th>Ruolo</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {lista
+                .filter((x) => `${x.nome} ${x.cognome} ${x.email}`.toLowerCase().includes(testo))
+                .map((x) => (
+                  <tr key={x.id} style={x.attivo ? undefined : { opacity: 0.5 }}>
+                    <td>
+                      {x.cognome} {x.nome}
+                      {!!x.cambio_password && (
+                        <>
+                          <br />
+                          <span className="tag terra">mai entrato</span>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {x.email}
+                      <br />
+                      {x.telefono ?? ''}
+                    </td>
+                    <td>
+                      <select
+                        aria-label="Tessera"
+                        defaultValue={x.tessera}
+                        onChange={(e) => void cambia(x.id, { tessera: e.target.value })}
+                      >
+                        <option>partecipante</option>
+                        <option>sostenitore</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        aria-label="Quota (anno)"
+                        defaultValue={x.quota_anno ?? ''}
+                        style={{ width: 90 }}
+                        onChange={(e) => void cambia(x.id, { quota_anno: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <select
+                        aria-label="Ruolo"
+                        defaultValue={x.ruolo}
+                        onChange={(e) => void cambia(x.id, { ruolo: e.target.value })}
+                      >
+                        <option value="socio">socio</option>
+                        <option value="direttivo">direttivo</option>
+                      </select>
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button className="btn sec pic" onClick={() => void reset(x.id)}>
+                        Nuova password
+                      </button>{' '}
+                      <button
+                        className="btn sec pic"
+                        onClick={() => void cambia(x.id, { attivo: x.attivo ? 0 : 1 }, true)}
+                      >
+                        {x.attivo ? 'Disattiva' : 'Riattiva'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {cred && <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />}
+    </>
+  );
+}
+
+// ---------- Uscite ----------
+
+export function GestioneUscite() {
+  const qc = useQueryClient();
+  const [passate, setPassate] = useState(false);
+  const ev = useQuery({
+    queryKey: ['admin', 'eventi', passate],
+    queryFn: () => api<EventoPubblico[]>(passate ? '/api/admin/eventi-tutti' : '/api/eventi'),
+  });
+  const [modifica, setModifica] = useState<Partial<EventoPubblico> | null>(null);
+  const [iscritti, setIscritti] = useState<EventoPubblico | null>(null);
+  const aggiorna = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ['admin', 'eventi'] }),
+      qc.invalidateQueries({ queryKey: ['eventi'] }),
+    ]);
+  const elimina = async (id: number) => {
+    if (!confirm("Eliminare l'uscita e tutte le iscrizioni?")) return;
+    await api(`/api/admin/eventi/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
+    await aggiorna();
+  };
+  return (
+    <>
+      <div style={{ marginBottom: '1rem', display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button className="btn" onClick={() => setModifica({})}>
+          + Nuova uscita
+        </button>
+        <label className="check" style={{ margin: 0 }}>
+          <input type="checkbox" checked={passate} onChange={(e) => setPassate(e.target.checked)} /> Mostra anche le
+          uscite passate (per scrivere il racconto)
+        </label>
+      </div>
+      {!ev.data ? (
+        <Stato q={ev} />
+      ) : ev.data.length ? (
+        ev.data.map((e) => (
+          <CardEvento
+            key={e.id}
+            e={e}
+            azioni={
+              <div style={{ marginTop: '.7rem', display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
+                <button className="btn pic" onClick={() => setIscritti(e)}>
+                  Iscritti ({e.iscritti})
+                </button>
+                {/* l'editor delle pagine arriva nel frontend React con il task 3.7: fino ad allora si usa quello attuale */}
+                <a className="btn sec pic" href="/#area">
+                  {e.ha_pagina ? 'Modifica pagina' : 'Crea pagina'}
+                </a>
+                <button className="btn sec pic" onClick={() => setModifica(e)}>
+                  Modifica dati
+                </button>
+                <button className="btn rosso pic" onClick={() => void elimina(e.id)}>
+                  Elimina
+                </button>
+              </div>
+            }
+          />
+        ))
+      ) : (
+        <div className="card vuoto-msg">Nessuna uscita futura.</div>
+      )}
+      {modifica && <FormUscita e={modifica} chiudi={() => setModifica(null)} fatto={aggiorna} />}
+      {iscritti && <ElencoIscritti e={iscritti} chiudi={() => setIscritti(null)} cambiato={aggiorna} />}
+    </>
+  );
+}
+
+function FormUscita({
+  e,
+  chiudi,
+  fatto,
+}: {
+  e: Partial<EventoPubblico>;
+  chiudi: () => void;
+  fatto: () => Promise<unknown>;
+}) {
+  const [msg, setMsg] = useState('');
+  const salva = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const f: Record<string, unknown> = Object.fromEntries(new FormData(ev.currentTarget));
+    f.aperto_non_soci = !!f.aperto_non_soci;
+    if (e.id) f.id = e.id;
+    try {
+      await api('/api/admin/eventi', { method: 'POST', body: f });
+      await fatto();
+      chiudi();
+    } catch (err) {
+      setMsg(messaggioDi(err));
+    }
+  };
+  const v = (x: string | number | null | undefined) => (x === null || x === undefined || x === 0 ? '' : String(x));
+  return (
+    <Modale chiudi={chiudi}>
+      <h2>{e.id ? 'Modifica uscita' : 'Nuova uscita'}</h2>
+      <form onSubmit={salva}>
+        <div className="riga">
+          <div>
+            <label htmlFor="u-tipo">Tipo</label>
+            <select id="u-tipo" name="tipo" defaultValue={e.tipo ?? 'escursione'}>
+              <option value="escursione">Escursione</option>
+              <option value="evento">Evento (cena, serata…)</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="u-scad">Iscrizioni entro</label>
+            <input id="u-scad" name="scadenza" type="date" defaultValue={v(e.scadenza)} />
+          </div>
+        </div>
+        <label htmlFor="u-titolo">Titolo *</label>
+        <input id="u-titolo" name="titolo" required defaultValue={v(e.titolo)} />
+        <div className="riga">
+          <div>
+            <label htmlFor="u-data">Data *</label>
+            <input id="u-data" name="data" type="date" required defaultValue={v(e.data)} />
+          </div>
+          <div>
+            <label htmlFor="u-ora">Ora ritrovo</label>
+            <input id="u-ora" name="ora" type="time" defaultValue={v(e.ora)} />
+          </div>
+        </div>
+        <label htmlFor="u-ritrovo">Luogo di ritrovo</label>
+        <input id="u-ritrovo" name="ritrovo" defaultValue={v(e.ritrovo)} />
+        <div className="riga">
+          <div>
+            <label htmlFor="u-diff">Difficoltà</label>
+            <select id="u-diff" name="difficolta" defaultValue={e.difficolta ?? ''}>
+              {['', 'Facile', 'Media', 'Difficile'].map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="u-km">Km</label>
+            <input id="u-km" name="km" type="number" step="0.1" defaultValue={v(e.km)} />
+          </div>
+          <div>
+            <label htmlFor="u-disl">Dislivello (m)</label>
+            <input id="u-disl" name="dislivello" type="number" defaultValue={v(e.dislivello)} />
+          </div>
+          <div>
+            <label htmlFor="u-posti">Posti max</label>
+            <input id="u-posti" name="posti" type="number" defaultValue={v(e.posti)} />
+          </div>
+          <div>
+            <label htmlFor="u-prezzo">Prezzo € (eventi)</label>
+            <input id="u-prezzo" name="prezzo" type="number" step="0.5" defaultValue={v(e.prezzo)} />
+          </div>
+        </div>
+        <label htmlFor="u-desc">Descrizione</label>
+        <textarea id="u-desc" name="descrizione" defaultValue={v(e.descrizione)} />
+        <label className="check">
+          <input type="checkbox" name="aperto_non_soci" defaultChecked={!!e.aperto_non_soci} /> Aperta anche ai non soci
+          (iscrizione dal sito pubblico)
+        </label>
+        {msg && <Messaggio testo={msg} />}
+        <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
+          <button className="btn">Salva</button>
+          <button type="button" className="btn sec" onClick={chiudi}>
+            Annulla
+          </button>
+        </div>
+      </form>
+    </Modale>
+  );
+}
+
+const cella = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+function ElencoIscritti({
+  e,
+  chiudi,
+  cambiato,
+}: {
+  e: EventoPubblico;
+  chiudi: () => void;
+  cambiato: () => Promise<unknown>;
+}) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['admin', 'iscritti', e.id],
+    queryFn: () => api<Iscritto[]>(`/api/admin/eventi/${e.id}/iscritti`),
+  });
+  const togli = async (id: number) => {
+    if (!confirm('Togliere questa iscrizione?')) return;
+    await api(`/api/admin/iscrizioni/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
+    await Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }), cambiato()]);
+  };
+  const l = q.data ?? [];
+  const auto = l.filter((x) => x.auto);
+  const postiAuto = auto.reduce((s, x) => s + x.posti_auto + 1, 0);
+  const csv =
+    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Note\n' +
+    l
+      .map((x) =>
+        [
+          x.nome,
+          x.email,
+          x.telefono,
+          x.ospite ? 'sì' : 'no',
+          x.auto ? 'sì' : 'no',
+          x.posti_auto,
+          (x.note ?? '').replace(/\n/g, ' '),
+        ]
+          .map(cella)
+          .join(';'),
+      )
+      .join('\n');
+  return (
+    <Modale chiudi={chiudi}>
+      <h2>{e.titolo}</h2>
+      <p className="meta">
+        {dataIt(e.data)} · {l.length} iscritti
+      </p>
+      {!q.data ? (
+        <Stato q={q} />
+      ) : (
+        <>
+          <div className={'msg ' + (postiAuto >= l.length ? 'ok' : 'err')}>
+            <Icona nome="auto" /> {auto.length} auto · {postiAuto} posti totali per {l.length} persone
+            {postiAuto < l.length ? ` · mancano ${l.length - postiAuto} posti` : ''}
+          </div>
+          <div className="scorri">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Telefono</th>
+                  <th>Auto</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {l.length ? (
+                  l.map((x) => (
+                    <tr key={x.id}>
+                      <td>
+                        {x.nome}
+                        {!!x.ospite && (
+                          <>
+                            {' '}
+                            <span className="tag terra">ospite</span>
+                          </>
+                        )}
+                        {x.note && (
+                          <>
+                            <br />
+                            <span className="meta">{x.note}</span>
+                          </>
+                        )}
+                      </td>
+                      <td>{x.telefono ?? ''}</td>
+                      <td>
+                        {!!x.auto && (
+                          <>
+                            <Icona nome="auto" /> +{x.posti_auto}
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        <button className="btn sec pic" aria-label="Togli iscrizione" onClick={() => void togli(x.id)}>
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4} className="vuoto-msg">
+                      Nessun iscritto.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
+        <a
+          className="btn sec"
+          download={`iscritti-${e.data}.csv`}
+          href={'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + csv)}
+        >
+          Scarica CSV
+        </a>
+        <button className="btn" onClick={chiudi}>
+          Chiudi
+        </button>
+      </div>
+    </Modale>
+  );
+}
+
+// ---------- Bacheca e documenti ----------
+
+export function Contenuti() {
+  const qc = useQueryClient();
+  const a = useQuery({ queryKey: ['avvisi'], queryFn: () => api<Avviso[]>('/api/avvisi') });
+  const d = useQuery({ queryKey: ['documenti'], queryFn: () => api<Documento[]>('/api/documenti') });
+  const invia = (url: string, chiave: string) => async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    try {
+      await api(url, { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+      form.reset();
+      await qc.invalidateQueries({ queryKey: [chiave] });
+    } catch (e) {
+      avvisaErrore(e);
+    }
+  };
+  const elimina = async (url: string, chiave: string) => {
+    if (!confirm('Eliminare?')) return;
+    await api(url, { method: 'DELETE' }).catch(avvisaErrore);
+    await qc.invalidateQueries({ queryKey: [chiave] });
+  };
+  const riga = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: '.5rem',
+    padding: '.3rem 0',
+    borderBottom: '1px solid var(--bordo)',
+  };
+  return (
+    <div className="griglia">
+      <div className="card">
+        <h3>Nuovo avviso</h3>
+        <form onSubmit={invia('/api/admin/avvisi', 'avvisi')}>
+          <label htmlFor="a-titolo">Titolo</label>
+          <input id="a-titolo" name="titolo" required />
+          <label htmlFor="a-testo">Testo</label>
+          <textarea id="a-testo" name="testo" required />
+          <button className="btn pic" style={{ marginTop: '.6rem' }}>
+            Pubblica
+          </button>
+        </form>
+        <h3 style={{ marginTop: '1.2rem' }}>Avvisi pubblicati</h3>
+        {!a.data ? (
+          <Stato q={a} />
+        ) : a.data.length ? (
+          a.data.map((x) => (
+            <div key={x.id} style={riga}>
+              <span>{x.titolo}</span>
+              <button
+                className="btn sec pic"
+                aria-label="Elimina avviso"
+                onClick={() => void elimina(`/api/admin/avvisi/${x.id}`, 'avvisi')}
+              >
+                ✕
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="vuoto-msg">Nessuno.</p>
+        )}
+      </div>
+      <div className="card">
+        <h3>Nuovo documento</h3>
+        <p className="meta">
+          Carica il file su Google Drive (condiviso &quot;chiunque abbia il link&quot;) e incolla qui il link.
+        </p>
+        <form onSubmit={invia('/api/admin/documenti', 'documenti')}>
+          <label htmlFor="d-titolo">Titolo</label>
+          <input id="d-titolo" name="titolo" required />
+          <label htmlFor="d-cat">Categoria</label>
+          <input id="d-cat" name="categoria" list="cats" placeholder="Statuto, Verbali, Moduli…" />
+          <datalist id="cats">
+            <option>Statuto e regolamento</option>
+            <option>Verbali assemblea</option>
+            <option>Bilanci</option>
+            <option>Moduli</option>
+            <option>Sicurezza</option>
+          </datalist>
+          <label htmlFor="d-url">Link (https)</label>
+          <input id="d-url" name="url" type="url" required />
+          <button className="btn pic" style={{ marginTop: '.6rem' }}>
+            Aggiungi
+          </button>
+        </form>
+        <h3 style={{ marginTop: '1.2rem' }}>Documenti</h3>
+        {!d.data ? (
+          <Stato q={d} />
+        ) : d.data.length ? (
+          d.data.map((x) => (
+            <div key={x.id} style={riga}>
+              <span>
+                {x.categoria} · {x.titolo}
+              </span>
+              <button
+                className="btn sec pic"
+                aria-label="Elimina documento"
+                onClick={() => void elimina(`/api/admin/documenti/${x.id}`, 'documenti')}
+              >
+                ✕
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="vuoto-msg">Nessuno.</p>
+        )}
+      </div>
+    </div>
+  );
+}

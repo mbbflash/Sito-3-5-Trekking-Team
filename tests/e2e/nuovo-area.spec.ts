@@ -48,7 +48,7 @@ test('accesso, schede dei soci, iscrizione con auto e interruttore del direttivo
     .getByRole('tab', { name: /Direttivo/ })
     .click();
   await expect(schede).toHaveText(['Richieste', 'Soci', 'Uscite e pagine', 'Bacheca e documenti']);
-  await expect(page.locator('#corpo')).toContainText('Pannello del direttivo');
+  await expect(page.locator('#corpo')).toContainText('Richieste di iscrizione');
   expect(errori).toEqual([]);
 });
 
@@ -65,4 +65,64 @@ test('profilo e proposta raggiungibili dal loro indirizzo', async ({ page }) => 
   await page.getByLabel('Descrizione *').fill('Percorso inventato per il test.');
   await page.getByRole('button', { name: 'Invia proposta' }).click();
   await expect(page.locator('.msg.ok')).toContainText('Proposta inviata');
+});
+
+test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova una nuova uscita', async ({
+  page,
+  request,
+}) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  page.on('dialog', (d) => void d.accept());
+  const email = `richiesta-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  const r = await request.post('/api/richiesta', {
+    multipart: {
+      email,
+      tessera: 'partecipante',
+      maggiorenne: 'on',
+      nome: 'Lucia',
+      cognome: 'Verdi',
+      luogo_nascita: 'Pisa',
+      data_nascita: '1990-05-04',
+      indirizzo: 'Via Inventata 3',
+      cap: '56100',
+      comune: 'Pisa',
+      provincia: 'PI',
+      codice_fiscale: 'RSSMRA85T10A562S',
+      telefono: '3330000000',
+      accetta_condizioni: 'on',
+      foto_riprese: 'si',
+      pubblicazione: 'no',
+      bonifico_confermato: 'on',
+    },
+  });
+  expect(r.ok()).toBe(true);
+
+  await page.goto('/nuovo/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  const riga = page.locator('tr', { hasText: email });
+  await riga.getByRole('button', { name: 'Approva' }).click();
+  await expect(page.getByRole('heading', { name: 'Credenziali create' })).toBeVisible();
+  await expect(page.locator('.pw')).not.toBeEmpty();
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(riga).toContainText('approvata');
+
+  await page.locator('.schede').getByRole('link', { name: 'Soci' }).click();
+  await page.getByLabel('Cerca socio').fill(email);
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+
+  await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
+  await page.getByRole('button', { name: '+ Nuova uscita' }).click();
+  const titolo = `Uscita di prova ${Date.now()}`;
+  await page.getByLabel('Titolo *').fill(titolo);
+  await page.getByLabel('Data *').fill('2030-06-15');
+  await page.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.locator('.card.evento', { hasText: titolo })).toBeVisible();
+  expect(errori).toEqual([]);
 });

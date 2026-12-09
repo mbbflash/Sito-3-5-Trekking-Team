@@ -66,3 +66,20 @@ export interface Credenziali {
 export interface Errore {
   errore: string;
 }
+
+/** Una voce della scheda Consumi (change controllo-consumi). */
+export interface VoceConsumo {
+  chiave: 'workers' | 'd1_lette' | 'd1_scritte' | 'd1_spazio' | 'r2_spazio' | 'r2_classe_a' | 'r2_classe_b';
+  nome: string;
+  uso: number;
+  limite: number;
+  unita: 'numero' | 'byte';
+  periodo: 'oggi' | 'mese' | 'totale';
+  percentuale: number;
+}
+
+/** Risposta di GET /api/admin/consumi. */
+export type Consumi =
+  | { configurato: false }
+  | { configurato: true; errore: string }
+  | { configurato: true; aggiornato: string; voci: VoceConsumo[] };

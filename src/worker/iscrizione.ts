@@ -3,6 +3,7 @@
 // database e copiata nel foglio Google delle iscrizioni.
 import { Hono } from 'hono';
 import { direttivo, emailValida, errore, stessaOrigine, testo } from './comuni';
+import { frenoR2 } from './consumi';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
 
@@ -208,6 +209,10 @@ iscrizione.post('/api/richiesta', async (c) => {
   const d = ctl.dati;
   if (file && (!TIPI_RICEVUTA[file.type] || file.size > MAX_RICEVUTA))
     return errore(c, 'La ricevuta deve essere un PDF, JPG o PNG fino a 5 MB.', 400, 'ricevuta');
+
+  // freno su R2 (change controllo-consumi): oltre il 90% della quota gratuita la ricevuta non viene salvata e
+  // con ricevuta_caricata: false il modulo chiede di mandarla per email
+  if (file && (await frenoR2(c.env, c.req.url))) file = null;
 
   const causale = `${d.tessera === 'sostenitore' ? 'Sostenitore' : 'Partecipante'} - ${d.nome} ${d.cognome}`;
   const risposta = { ok: true, causale, ...PAGAMENTO, ricevuta_caricata: !!file };

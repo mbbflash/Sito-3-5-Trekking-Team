@@ -99,7 +99,7 @@ anche se un giorno `main` verrà protetto. Non va modificato a mano: viene riscr
 
 | Dove | Cosa | Come |
 |---|---|---|
-| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_UTENTE` e `BETA_PASSWORD` (password della beta, solo produzione, dalla dashboard), futuri segreti dell'app (per esempio credenziali Google) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
+| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_UTENTE` e `BETA_PASSWORD` (password della beta, solo produzione, dalla dashboard), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), futuri segreti dell'app (per esempio credenziali Google) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
 | GitHub Actions (repository secrets) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione) | Settings > Secrets and variables > Actions |
 
 In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in codice, `wrangler.jsonc`,
@@ -108,6 +108,7 @@ devcontainer, commit, issue, PR o chat con l'AI.
 **Permessi minimi**
 - Token Cloudflare solo con i permessi Workers e D1 sull'account dell'associazione, più Workers Routes e DNS sulla sola
   zona `trequintitrekking.it` (servono al dominio `beta`), con scadenza.
+- Token della scheda Consumi (`CF_ANALYTICS_TOKEN`) solo con Account Analytics Read sull'account dell'associazione.
 - Cloudflare non permette di limitare un token a un solo Worker: in teoria chi ha accesso in scrittura alla repo
   può usarlo anche sul Worker di produzione. Per questo l'accesso Write va solo a persone fidate.
 - Chi contribuisce non ha bisogno di un account Cloudflare: lavora con l'anteprima. L'accesso a Cloudflare

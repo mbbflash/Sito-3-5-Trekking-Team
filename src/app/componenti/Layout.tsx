@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { suDatiSalvati } from '../api';
 import { MESI } from '../date';
+import { VERSIONE_SITO } from '../../shared/versione';
 
 const VOCI: [string, string][] = [
   ['/uscite', 'Uscite'],
@@ -119,6 +120,8 @@ export function Layout() {
             C.F. 92073950468
             <br />
             <Link to="/privacy">Privacy</Link> · <Link to="/statuto">Statuto</Link>
+            <br />
+            <span className="versione">{VERSIONE}</span>
           </div>
           <div>
             <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a>
@@ -146,6 +149,9 @@ export function Layout() {
     </>
   );
 }
+
+// nell'anteprima con dati di esempio la versione non è quella pubblicata
+const VERSIONE = import.meta.env.MODE === 'anteprima' ? 'Versione di anteprima' : VERSIONE_SITO;
 
 function testoOffline(quando: string | null): string {
   const d = quando ? new Date(quando) : null;

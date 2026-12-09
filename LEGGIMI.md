@@ -57,6 +57,17 @@ Il sito si può installare sul telefono (pulsante "Installa l'app" nel menu, su 
 ## Sicurezza inclusa
 Password cifrate (PBKDF2), cookie HttpOnly/Secure, blocco dopo 8 tentativi errati, cambio password obbligatorio, campo anti-spam nei moduli.
 
+## Import del vecchio sito
+Archivio escursioni e foto di trequintitrekking.it (change `import-vecchio-sito`): 70 uscite passate con la loro
+pagina e foto, più tutte le altre immagini delle pagine in R2 come `/foto/vs-pagina-...`.
+1. Una volta sola: al token Cloudflare usato da GitHub aggiungi **Account > Workers R2 Storage > Edit**.
+2. GitHub > **Actions > Importa vecchio sito > Run workflow**, scrivi `IMPORTA`. Si può rilanciare: nessun doppione.
+   Un assistente AI lo lancia solo se glielo chiedi.
+3. Prova in locale (chi usa il terminale): prendi le foto con
+   `git fetch origin claude/foto-vecchio-sito && git checkout FETCH_HEAD -- import/vecchio-sito/foto`, poi
+   `node scripts/importa-archivio.ts --local` e `npm run dev`.
+Per togliere tutto: `DELETE FROM eventi WHERE pagina LIKE '%/foto/vs-%'` dalla console D1 e i file `foto/vs-*` da R2.
+
 ## Backup
 `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`
 

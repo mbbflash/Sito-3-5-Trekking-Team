@@ -1,0 +1,59 @@
+# Import dell'archivio escursioni e delle foto del vecchio sito in produzione (change import-vecchio-sito).
+# Solo manuale: Actions > Importa vecchio sito > Run workflow, scrivendo IMPORTA. Ripetibile senza doppioni.
+# Un assistente AI può lanciarlo solo se una persona glielo chiede nella sessione (come Pubblica in produzione).
+# Le foto stanno sul branch claude/foto-vecchio-sito, che non entra in main.
+name: Importa vecchio sito
+
+on:
+  workflow_dispatch:
+    inputs:
+      conferma:
+        description: 'Scrivi IMPORTA per caricare archivio e foto del vecchio sito su beta.trequintitrekking.it'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: produzione
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  importa:
+    name: Importa vecchio sito
+    runs-on: ubuntu-latest
+    steps:
+      - name: Controlla la conferma
+        env:
+          CONFERMA: ${{ inputs.conferma }}
+        run: |
+          if [ "$CONFERMA" != "IMPORTA" ]; then
+            echo "::error title=Conferma mancante::Per importare scrivi IMPORTA nel campo di conferma."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Foto del vecchio sito
+        run: |
+          git fetch --depth 1 origin claude/foto-vecchio-sito
+          git checkout FETCH_HEAD -- import/vecchio-sito/foto
+          ls import/vecchio-sito/foto | wc -l
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Installa
+        run: npm ci
+
+      - name: Importa
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/importa-archivio.ts --remote

@@ -1,0 +1,195 @@
+import { pulisciBlocchi, type Blocco } from '../../../shared/blocchi';
+
+// Funzioni dell'editor delle pagine, stesse regole di modello(), inMd() e caricaFoto() in src/pagina.html.
+
+export type TipoBlocco = Blocco['tipo'];
+
+export const NOMI_BLOCCO: Partial<Record<TipoBlocco, string>> = {
+  titolo: 'Titolo',
+  testo: 'Testo',
+  foto: 'Foto',
+  galleria: 'Galleria',
+  pulsante: 'Pulsante',
+  dati: 'Dati tecnici',
+  separatore: 'Separatore',
+};
+
+export const TIPI_AGG: [TipoBlocco, string][] = [
+  ['testo', 'Testo'],
+  ['titolo', 'Titolo'],
+  ['riquadro', 'Riquadro'],
+  ['foto', 'Foto'],
+  ['galleria', 'Galleria'],
+  ['pulsante', 'Pulsante'],
+  ['dati', 'Dati tecnici'],
+  ['grafica', 'Grafica'],
+  ['separatore', 'Separatore'],
+];
+
+/** Completa i campi mancanti con le stesse regole del Worker. */
+const completa = (grezzi: Record<string, unknown>[]): Blocco[] => pulisciBlocchi(grezzi);
+
+export function nuovoBlocco(t: TipoBlocco): Blocco {
+  const base: Record<TipoBlocco, Record<string, unknown>> = {
+    titolo: { testo: '' },
+    testo: { testo: '' },
+    foto: { url: '', didascalia: '' },
+    galleria: { foto: [] },
+    pulsante: { testo: 'Apri', url: '' },
+    dati: { durata: '', quota_max: '', quota_min: '' },
+    separatore: {},
+    riquadro: { stile: 'attenzione', icona: 'attenzione', testo: '' },
+    grafica: { nome: 'montagne' },
+  };
+  return completa([{ tipo: t, ...base[t] }])[0] as Blocco;
+}
+
+/** Modello predefinito: la struttura è fissa, si sostituiscono solo testi, foto e link. */
+export function modello(tipo: string): Blocco[] {
+  if (tipo === 'evento')
+    return completa([
+      { tipo: 'foto', nome: 'Foto di copertina', url: '', didascalia: '' },
+      { tipo: 'testo', nome: 'Presentazione', testo: 'Di cosa si tratta, per chi è, perché venire.' },
+      { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Programma' },
+      { tipo: 'testo', nome: 'Programma', testo: 'Orari e momenti della serata.' },
+      { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Come partecipare' },
+      {
+        tipo: 'testo',
+        nome: 'Come partecipare',
+        testo: 'Come iscriversi, entro quando, quanto costa, cosa indicare nelle note.',
+      },
+      { tipo: 'pulsante', nome: 'Pulsante mappa', testo: 'Apri la mappa', url: '' },
+      { tipo: 'separatore' },
+      { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Le foto' },
+      { tipo: 'galleria', nome: "Foto dell'evento", foto: [] },
+    ]);
+  return completa([
+    { tipo: 'foto', nome: 'Foto di copertina', url: '', didascalia: '' },
+    { tipo: 'dati', nome: 'Dati tecnici', durata: '', quota_max: '', quota_min: '' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Difficoltà lungo il sentiero', icona: 'attenzione' },
+    {
+      tipo: 'testo',
+      nome: 'Difficoltà lungo il sentiero',
+      testo:
+        'Percorso di media lunghezza con dislivello modesto. Nessun tratto esposto, alcuni brevi tratti con buona pendenza.\n\nConsigliate scarpe o scarponcini da trekking con suola antiscivolo.',
+    },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Necessario', icona: 'zaino' },
+    {
+      tipo: 'testo',
+      nome: 'Necessario',
+      testo:
+        "- Scarpe o scarponcini da trekking (**obbligatorio**)\n- Almeno 2 litri d'acqua\n- Pranzo al sacco e spuntini\n- Abbigliamento a strati\n- K-way per vento o pioggia\n- Crema solare, cappello e occhiali da sole",
+    },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Descrizione del percorso', icona: 'sentiero' },
+    {
+      tipo: 'testo',
+      nome: 'Descrizione del percorso',
+      testo: 'Partenza e arrivo: …\n\nDal paese saliamo fino a …, poi …',
+    },
+    {
+      tipo: 'riquadro',
+      nome: 'Avviso meteo',
+      stile: 'attenzione',
+      icona: 'pioggia',
+      testo:
+        "In caso di meteo incerto gli organizzatori possono annullare l'escursione o farla comunque con chi se la sente.",
+    },
+    { tipo: 'pulsante', nome: 'Pulsante traccia (facoltativo)', testo: 'Apri la traccia del percorso', url: '' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Auto e punti di ritrovo', icona: 'auto' },
+    {
+      tipo: 'testo',
+      nome: 'Auto e punti di ritrovo',
+      testo:
+        "- Ritrovo principale: … alle ore … (link Google Maps)\n- Partenza dell'escursione: … alle ore …\n- Rientro previsto: ore …\n- Punti di ritrovo secondari per chi non ha l'auto: da concordare nelle chat",
+    },
+    { tipo: 'grafica', nome: 'montagne' },
+    { tipo: 'titolo', nome: 'Titolo sezione', testo: "Com'è andata", icona: 'foto' },
+    { tipo: 'testo', nome: "Racconto (dopo l'uscita)", testo: '' },
+    { tipo: 'galleria', nome: "Foto dell'uscita", foto: [] },
+  ]);
+}
+
+/** Converte il testo modificato sulla pagina nel formato salvato (**grassetto**, *corsivo*, "- " elenchi). */
+export function inMd(el: Element): string {
+  const linea = (n: Node): string =>
+    [...n.childNodes]
+      .map((x) => {
+        if (x.nodeType === Node.TEXT_NODE) return (x.textContent ?? '').replace(/\n/g, ' ');
+        if (!(x instanceof Element)) return '';
+        const t = x.tagName,
+          dentro = linea(x);
+        if (t === 'BR') return '\n';
+        if ((t === 'B' || t === 'STRONG') && dentro.trim()) return '**' + dentro + '**';
+        if ((t === 'I' || t === 'EM') && dentro.trim()) return '*' + dentro + '*';
+        if (t === 'U' && dentro.trim()) return '__' + dentro + '__';
+        const sty = (x.getAttribute('style') || '').toLowerCase();
+        if (dentro.trim() && (t === 'MARK' || /background/.test(sty))) return '==' + dentro + '==';
+        if (
+          dentro.trim() &&
+          ((t === 'SPAN' && x.classList.contains('rosso')) || t === 'FONT' || /(^|;)\s*color/.test(sty))
+        )
+          return '^^' + dentro + '^^';
+        if (t === 'A') {
+          const u = x.getAttribute('href') || '';
+          return /^https:\/\//.test(u) ? u : dentro;
+        }
+        if (['P', 'DIV', 'UL', 'OL', 'LI'].includes(t)) return '\n\n' + blocchiMd(x) + '\n\n';
+        return dentro;
+      })
+      .join('');
+  const blocchiMd = (n: Element): string => {
+    if (n.tagName === 'UL' || n.tagName === 'OL')
+      return [...n.children].map((li) => '- ' + linea(li).replace(/\n+/g, ' ').trim()).join('\n');
+    return linea(n);
+  };
+  return linea(el)
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function ridimensiona(file: File): Promise<Blob> {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, ko) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = ko;
+      i.src = src;
+    });
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
+    if (!blob) throw new Error('Foto non leggibile');
+    return blob;
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
+
+/** Riduce la foto a 1600 px e la carica nell'archivio: restituisce l'indirizzo /foto/... */
+export async function caricaFoto(file: File): Promise<string> {
+  let blob: Blob;
+  try {
+    blob = await ridimensiona(file);
+  } catch {
+    throw new Error('Foto non leggibile: usa un file JPG, PNG o WebP.');
+  }
+  let r: Response;
+  try {
+    r = await fetch('/api/admin/foto', {
+      method: 'POST',
+      headers: { 'content-type': 'image/jpeg' },
+      body: blob,
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new Error('Serve la connessione a internet per caricare le foto.');
+  }
+  const d = (await r.json().catch(() => ({}))) as { url?: string; errore?: string };
+  if (!r.ok || !d.url) throw new Error(d.errore || 'Caricamento non riuscito');
+  return d.url;
+}

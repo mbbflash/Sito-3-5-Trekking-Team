@@ -385,19 +385,3 @@ export function Profilo() {
     </>
   );
 }
-
-/** Segnaposto: il pannello del direttivo arriva nella PR successiva della fase 2. */
-export function DirettivoProvvisorio() {
-  return (
-    <div className="card">
-      <h3>Pannello del direttivo</h3>
-      <p>
-        Questa parte della nuova versione è in costruzione. Intanto si usa il pannello del sito attuale, con lo stesso
-        accesso.
-      </p>
-      <a className="btn" href="/#area">
-        Apri il pannello attuale
-      </a>
-    </div>
-  );
-}

@@ -67,3 +67,68 @@ export interface Documento {
   categoria: string | null;
   creato: string;
 }
+
+export interface Richiesta {
+  id: number;
+  nome: string;
+  cognome: string;
+  email: string;
+  telefono: string | null;
+  tessera: string | null;
+  note: string | null;
+  stato: 'nuova' | 'approvata' | 'rifiutata';
+  creato: string;
+  luogo_nascita?: string | null;
+  data_nascita?: string | null;
+  indirizzo?: string | null;
+  cap?: string | null;
+  comune?: string | null;
+  provincia?: string | null;
+  codice_fiscale?: string | null;
+  foto_riprese?: number | null;
+  pubblicazione?: number | null;
+  ricevuta?: string | null;
+  foglio_stato?: string | null;
+  foglio_errore?: string | null;
+}
+
+export interface Credenziali {
+  email: string;
+  nome: string;
+  password: string;
+}
+
+export interface Socio {
+  id: number;
+  email: string;
+  nome: string;
+  cognome: string;
+  telefono: string | null;
+  ruolo: 'socio' | 'direttivo';
+  quota_anno: number | null;
+  tessera: 'partecipante' | 'sostenitore';
+  attivo: number;
+  cambio_password: number;
+}
+
+export interface Proposta {
+  id: number;
+  titolo: string;
+  periodo: string | null;
+  descrizione: string;
+  creato: string;
+  autore: string;
+  email: string;
+  telefono: string | null;
+}
+
+export interface Iscritto {
+  id: number;
+  nome: string;
+  telefono: string | null;
+  email: string | null;
+  ospite: number;
+  auto: number;
+  posti_auto: number;
+  note: string | null;
+}

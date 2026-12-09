@@ -36,7 +36,7 @@ Impatto su dati personali e sicurezza: nessun nuovo dato raccolto. Novità: i da
 ## Impact
 
 - Struttura nuova: `src/worker/` (Hono), `src/app/` (React), `src/shared/` (tipi e schemi comuni), `tests/`. Spariscono a fine migrazione `src/index.js`, `src/pagina.html`, `anteprima/index.html`.
-- Dipendenze nuove (solo sviluppo e bundle): TypeScript, Vite, `@cloudflare/vite-plugin`, React, React Router, TanStack Query, Tailwind CSS 4, Hono, Zod, `vite-plugin-pwa`, Vitest con `@cloudflare/vitest-plugin`, Playwright, ESLint, MSW per l'anteprima.
+- Dipendenze nuove (solo sviluppo e bundle): TypeScript, Vite, `@cloudflare/vite-plugin`, React, React Router, TanStack Query, Tailwind CSS 4, Hono, Zod, `vite-plugin-pwa`, Vitest con `@cloudflare/vitest-plugin`, Playwright, ESLint. L'anteprima non aggiunge dipendenze (server finto scritto nel progetto, vedi design).
 - `wrangler.toml` diventa `wrangler.jsonc` con assets in modalità `single-page-application`.
 - API: nessun cambiamento esterno. Database: nessun cambiamento. Piano gratuito Cloudflare: invariato (stessi servizi, bundle del Worker sotto il limite di 3 MB).
 - Documentazione: README, `docs/`, LEGGIMI.md e AGENTS.md vanno aggiornati a ogni fase.

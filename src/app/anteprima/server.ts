@@ -1,0 +1,539 @@
+import type { Blocco } from '../../shared/blocchi';
+import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
+
+// Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
+// Si include solo con `npm run build:anteprima`: intercetta le chiamate a /api/* e risponde da dati in memoria,
+// senza Worker, database o service worker. Ricaricando la pagina i dati tornano quelli iniziali.
+// Stessi dati dell'anteprima storica (anteprima/index.html), con nomi inventati.
+
+type Ev = Omit<EventoPubblico, 'ha_pagina' | 'iscritti'> & { pagina?: Blocco[]; pagina_pubblicata?: number };
+type Iscrizione = {
+  id: number;
+  evento_id: number;
+  utente_id: number | null;
+  auto: number;
+  posti_auto: number;
+  note: string;
+  nome_ospite?: string;
+  email_ospite?: string;
+  telefono_ospite?: string;
+};
+type Corpo = Record<string, unknown>;
+
+export const EMAIL_DEMO = 'demo@trequinti.it';
+export const PASSWORD_DEMO = 'sentieri';
+
+const oggi = new Date();
+const giorno = (n: number) => {
+  const d = new Date(oggi);
+  d.setDate(d.getDate() + n);
+  return d.toLocaleDateString('sv-SE');
+};
+const oggiS = () => new Date().toLocaleDateString('sv-SE');
+const ora = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
+const anno = oggi.getFullYear();
+const s = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
+const n = (v: unknown) => (v === '' || v === undefined || v === null ? null : Number(v));
+
+const socio = (u: Partial<Socio> & Pick<Socio, 'id' | 'email' | 'nome' | 'cognome'>): Socio => ({
+  telefono: '',
+  ruolo: 'socio',
+  quota_anno: anno,
+  tessera: 'partecipante',
+  attivo: 1,
+  cambio_password: 0,
+  ...u,
+});
+const evento = (e: Partial<Ev> & Pick<Ev, 'id' | 'titolo' | 'tipo' | 'data'>): Ev => ({
+  ora: null,
+  ritrovo: null,
+  difficolta: null,
+  km: null,
+  dislivello: null,
+  descrizione: null,
+  posti: null,
+  aperto_non_soci: 0,
+  prezzo: null,
+  scadenza: null,
+  ...e,
+});
+
+const PAGINA_ESEMPIO: Blocco[] = [
+  { tipo: 'foto', nome: 'Foto di copertina', url: '', didascalia: '' },
+  { tipo: 'dati', nome: 'Dati tecnici', durata: '4,30 h', quota_max: '1335', quota_min: '1040' },
+  { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Difficoltà lungo il sentiero', icona: 'attenzione', allinea: '' },
+  {
+    tipo: 'testo',
+    nome: 'Difficoltà lungo il sentiero',
+    testo:
+      'Percorso di media lunghezza con dislivello modesto. Nessun tratto esposto, alcuni brevi tratti con buona pendenza.\n\nConsigliate scarpe o scarponcini da trekking con suola antiscivolo.',
+    allinea: '',
+    dim: '',
+  },
+  { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Necessario', icona: 'zaino', allinea: '' },
+  {
+    tipo: 'testo',
+    nome: 'Necessario',
+    testo:
+      "- Scarpe o scarponcini da trekking (**obbligatorio**)\n- Almeno 2 litri d'acqua\n- Pranzo al sacco e spuntini\n- Abbigliamento invernale a strati\n- K-way per vento o pioggia\n- Crema solare, cappello e occhiali da sole",
+    allinea: '',
+    dim: '',
+  },
+  { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Descrizione del percorso', icona: 'sentiero', allinea: '' },
+  {
+    tipo: 'testo',
+    nome: 'Descrizione del percorso',
+    testo:
+      'Partenza e arrivo: San Pellegrino in Alpe (LU).\n\nDal paese saliamo fino al Giro del Diavolo, poi seguiamo il crinale di confine tra Toscana ed Emilia. Scendiamo nelle faggete e ci fermiamo per la merenda al Rifugio Burigone, prima di rientrare a San Pellegrino.',
+    allinea: '',
+    dim: '',
+  },
+  {
+    tipo: 'riquadro',
+    nome: 'Avviso meteo',
+    stile: 'attenzione',
+    icona: 'pioggia',
+    testo:
+      "In caso di meteo incerto gli organizzatori possono annullare l'escursione o farla comunque con chi se la sente.",
+  },
+  { tipo: 'titolo', nome: 'Titolo sezione', testo: 'Auto e punti di ritrovo', icona: 'auto', allinea: '' },
+  {
+    tipo: 'testo',
+    nome: 'Auto e punti di ritrovo',
+    testo:
+      "- Ritrovo principale: Penny Market di Borgo a Mozzano, ore 9:00\n- Partenza dell'escursione: San Pellegrino in Alpe, ore 10:00\n- Rientro previsto: ore 16:00",
+    allinea: '',
+    dim: '',
+  },
+  { tipo: 'grafica', nome: 'montagne' },
+  { tipo: 'titolo', nome: 'Titolo sezione', testo: "Com'è andata", icona: 'foto', allinea: '' },
+  { tipo: 'galleria', nome: "Foto dell'uscita", foto: [] },
+];
+
+const S = {
+  io: null as Socio | null,
+  nid: 100,
+  utenti: [
+    socio({ id: 1, email: EMAIL_DEMO, nome: 'Demo', cognome: 'Direttivo', ruolo: 'direttivo' }),
+    socio({ id: 2, email: 'giulia.r@esempio.it', nome: 'Giulia', cognome: 'Esempio', telefono: '333 0000000' }),
+    socio({
+      id: 3,
+      email: 'luca.b@esempio.it',
+      nome: 'Luca',
+      cognome: 'Prova',
+      quota_anno: anno - 1,
+      tessera: 'sostenitore',
+      cambio_password: 1,
+    }),
+  ],
+  eventi: [
+    evento({
+      id: 1,
+      titolo: 'Cena di fine anno',
+      tipo: 'evento',
+      data: giorno(5),
+      ora: '21:30',
+      ritrovo: 'Pizzeria di esempio, Pisa',
+      descrizione:
+        'Giropizza e birra incluse. Quiz e brindisi a un altro anno di avventure.\nIscrizione una per persona; indica nelle note eventuali esigenze alimentari.',
+      aperto_non_soci: 1,
+      prezzo: 20,
+      scadenza: giorno(3),
+    }),
+    evento({
+      id: 2,
+      titolo: 'Il Giro del Diavolo',
+      tipo: 'escursione',
+      data: giorno(12),
+      ora: '09:00',
+      ritrovo: 'Penny Market, Borgo a Mozzano',
+      difficolta: 'Medio-facile',
+      km: 10,
+      dislivello: 400,
+      descrizione: 'Da San Pellegrino in Alpe lungo il crinale tra Toscana ed Emilia.',
+      scadenza: giorno(10),
+      pagina_pubblicata: 1,
+      pagina: PAGINA_ESEMPIO,
+    }),
+    evento({
+      id: 3,
+      titolo: 'Via Francigena: Lucca – Altopascio',
+      tipo: 'escursione',
+      data: giorno(26),
+      ora: '08:00',
+      ritrovo: 'Porta San Gervasio, Lucca',
+      difficolta: 'Facile',
+      km: 18,
+      dislivello: 120,
+      descrizione: 'Tappa in piano adatta a chi inizia.',
+      posti: 25,
+    }),
+    evento({
+      id: 4,
+      titolo: 'Monte Fiocca',
+      tipo: 'escursione',
+      data: giorno(-18),
+      difficolta: 'Media',
+      km: 11,
+      dislivello: 850,
+    }),
+  ],
+  iscrizioni: [
+    { id: 1, evento_id: 2, utente_id: 2, auto: 1, posti_auto: 3, note: 'Parto da Lucca centro' },
+    { id: 2, evento_id: 2, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
+    { id: 3, evento_id: 4, utente_id: 2, auto: 0, posti_auto: 0, note: '' },
+  ] as Iscrizione[],
+  richieste: [
+    {
+      id: 1,
+      nome: 'Sara',
+      cognome: 'Esempio',
+      email: 'sara.v@esempio.it',
+      telefono: '',
+      tessera: 'partecipante',
+      note: 'Vi ho conosciuto su Instagram, cammino ogni tanto.',
+      stato: 'nuova',
+      creato: ora(),
+    },
+  ] as Richiesta[],
+  avvisi: [
+    {
+      id: 1,
+      titolo: 'Programma del mese online',
+      testo: 'Trovate le prossime uscite nella scheda Uscite. Iscrivetevi entro il giovedì precedente.',
+      creato: ora(),
+    },
+  ] as Avviso[],
+  documenti: [
+    {
+      id: 1,
+      titolo: 'Statuto',
+      url: 'https://www.trequintitrekking.it/associazione',
+      categoria: 'Statuto e regolamento',
+      creato: ora(),
+    },
+  ] as Documento[],
+  proposte: [] as Proposta[],
+};
+
+const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id).length;
+const pub = (e: Ev) => {
+  const r: Omit<Ev, 'pagina'> & { pagina?: unknown } = { ...e };
+  delete r.pagina;
+  return { ...r, ha_pagina: e.pagina_pubblicata ? 1 : 0, iscritti: nIsc(e.id), partecipanti: nIsc(e.id) };
+};
+const ris = (d: unknown, stato = 200) =>
+  new Response(JSON.stringify(d), { status: stato, headers: { 'content-type': 'application/json' } });
+const err = (m: string, stato = 400) => ris({ errore: m }, stato);
+const pw = () => 'demo-' + Math.random().toString(36).slice(2, 6) + '-' + Math.random().toString(36).slice(2, 6);
+const trova = <T extends { id: number }>(lista: T[], id: string | undefined) => lista.find((x) => String(x.id) === id);
+
+async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null | undefined): Promise<Response> {
+  let x: RegExpMatchArray | null;
+  if (p === '/api/eventi')
+    return ris(
+      S.eventi
+        .filter((e) => e.data >= oggiS())
+        .sort((a, c) => a.data.localeCompare(c.data))
+        .map(pub),
+    );
+  if (p === '/api/archivio')
+    return ris(
+      S.eventi
+        .filter((e) => e.data < oggiS())
+        .sort((a, c) => c.data.localeCompare(a.data))
+        .map(pub),
+    );
+  if ((x = p.match(/^\/api\/eventi\/(\d+)\/pagina$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e || (!e.pagina_pubblicata && S.io?.ruolo !== 'direttivo')) return err('Pagina non trovata.', 404);
+    return ris({ evento: { ...pub(e), pagina_pubblicata: e.pagina_pubblicata || 0 }, blocchi: e.pagina || [] });
+  }
+  if (p === '/api/richiesta') {
+    // il modulo invia FormData: la ricevuta resta solo nel browser
+    const f = corpo instanceof FormData ? corpo : null;
+    const v: Corpo = f ? Object.fromEntries([...f.entries()].filter(([, val]) => typeof val === 'string')) : b;
+    const ric = f?.get('ricevuta');
+    const ricevuta = ric instanceof File && ric.size ? URL.createObjectURL(ric) : null;
+    S.richieste.unshift({
+      id: ++S.nid,
+      nome: s(v.nome),
+      cognome: s(v.cognome),
+      email: s(v.email),
+      telefono: s(v.telefono),
+      tessera: s(v.tessera),
+      note: s(v.note),
+      luogo_nascita: s(v.luogo_nascita),
+      data_nascita: s(v.data_nascita),
+      indirizzo: s(v.indirizzo),
+      cap: s(v.cap),
+      comune: s(v.comune),
+      provincia: s(v.provincia).toUpperCase(),
+      codice_fiscale: s(v.codice_fiscale).toUpperCase(),
+      foto_riprese: v.foto_riprese === 'si' ? 1 : 0,
+      pubblicazione: v.pubblicazione === 'si' ? 1 : 0,
+      ricevuta,
+      foglio_stato: 'errore',
+      foglio_errore: 'foglio non configurato (anteprima)',
+      stato: 'nuova',
+      creato: ora(),
+    });
+    return ris({
+      ok: true,
+      causale: (v.tessera === 'sostenitore' ? 'Sostenitore' : 'Partecipante') + ' - ' + s(v.nome) + ' ' + s(v.cognome),
+      intestatario: 'Tre Quinti Trekking APS',
+      iban: 'IT28D0503470110000000001860',
+      emailRicevute: 'trequintitrekking@gmail.com',
+      ricevuta_caricata: !!ricevuta,
+    });
+  }
+  if ((x = p.match(/^\/api\/eventi\/(\d+)\/ospite$/))) {
+    S.iscrizioni.push({
+      id: ++S.nid,
+      evento_id: Number(x[1]),
+      utente_id: null,
+      nome_ospite: s(b.nome),
+      email_ospite: s(b.email),
+      telefono_ospite: s(b.telefono),
+      auto: 0,
+      posti_auto: 0,
+      note: s(b.note),
+    });
+    return ris({ ok: true });
+  }
+  if (p === '/api/numeri') {
+    const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
+    return ris({
+      soci: S.utenti.filter((u) => u.attivo).length,
+      uscite: S.eventi.filter((e) => e.tipo === 'escursione' && passati.has(e.id)).length,
+      presenze: S.iscrizioni.filter((i) => passati.has(i.evento_id)).length,
+    });
+  }
+  if (p === '/api/setup') return m === 'GET' ? ris({ serve: false }) : err('Configurazione già fatta.', 403);
+  if (p === '/api/login') {
+    const u = S.utenti.find((u) => u.email === s(b.email).toLowerCase());
+    if (!u || b.password !== PASSWORD_DEMO)
+      return err(`Email o password non corretti. Nell'anteprima usa ${EMAIL_DEMO} / ${PASSWORD_DEMO}`, 401);
+    S.io = u;
+    return ris({ ok: true });
+  }
+  if (p === '/api/logout') {
+    S.io = null;
+    return ris({ ok: true });
+  }
+  if (p === '/api/me') return ris({ utente: S.io });
+
+  const io = S.io;
+  if (!io) return err('Accesso richiesto.', 401);
+  if (p === '/api/password') {
+    io.cambio_password = 0;
+    return ris({ ok: true });
+  }
+  if (p === '/api/profilo') {
+    io.telefono = s(b.telefono);
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/eventi\/(\d+)\/iscrivi$/))) {
+    const id = Number(x[1]);
+    S.iscrizioni = S.iscrizioni.filter((i) => !(i.evento_id === id && i.utente_id === io.id));
+    if (m === 'POST')
+      S.iscrizioni.push({
+        id: ++S.nid,
+        evento_id: id,
+        utente_id: io.id,
+        auto: b.auto ? 1 : 0,
+        posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0,
+        note: s(b.note),
+      });
+    return ris({ ok: true });
+  }
+  if (p === '/api/mie')
+    return ris(
+      S.iscrizioni
+        .filter((i) => i.utente_id === io.id)
+        .flatMap((i) => {
+          const e = S.eventi.find((e) => e.id === i.evento_id);
+          return e ? [{ ...pub(e), auto: i.auto, posti_auto: i.posti_auto, note: i.note }] : [];
+        })
+        .sort((a, c) => c.data.localeCompare(a.data)),
+    );
+  if (p === '/api/documenti') return ris(S.documenti);
+  if (p === '/api/avvisi') return ris(S.avvisi);
+  if (p === '/api/proposte') {
+    S.proposte.unshift({
+      id: ++S.nid,
+      titolo: s(b.titolo),
+      periodo: s(b.periodo),
+      descrizione: s(b.descrizione),
+      autore: io.nome + ' ' + io.cognome,
+      email: io.email,
+      telefono: io.telefono,
+      creato: ora(),
+    });
+    return ris({ ok: true });
+  }
+
+  if (io.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+  if (p === '/api/admin/richieste') return ris(S.richieste);
+  if (p.match(/^\/api\/admin\/richieste\/\d+\/foglio$/))
+    return ris({ ok: false, errore: 'foglio non configurato (anteprima)' });
+  if ((x = p.match(/^\/api\/admin\/richieste\/(\d+)\/(approva|rifiuta)$/))) {
+    const r = trova(S.richieste, x[1]);
+    if (!r) return err('Richiesta non trovata.', 404);
+    if (x[2] === 'rifiuta') {
+      r.stato = 'rifiutata';
+      return ris({ ok: true });
+    }
+    if (S.utenti.some((u) => u.email === r.email)) return err('Esiste già un socio con questa email.');
+    r.stato = 'approvata';
+    S.utenti.push(
+      socio({
+        id: ++S.nid,
+        email: r.email,
+        nome: r.nome,
+        cognome: r.cognome,
+        telefono: r.telefono,
+        tessera: r.tessera === 'sostenitore' ? 'sostenitore' : 'partecipante',
+        cambio_password: 1,
+      }),
+    );
+    return ris({ ok: true, email: r.email, nome: r.nome, password: pw() });
+  }
+  if (p === '/api/admin/foto')
+    return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
+  if (p === '/api/admin/pagine')
+    return ris(
+      S.eventi
+        .filter((e) => (e.pagina ?? []).length)
+        .map((e) => ({ id: e.id, titolo: e.titolo, tipo: e.tipo, data: e.data, pagina_pubblicata: e.pagina_pubblicata ?? 0 })),
+    );
+  if (p === '/api/admin/eventi-tutti') return ris([...S.eventi].sort((a, c) => c.data.localeCompare(a.data)).map(pub));
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/bozza$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    return ris({ blocchi: structuredClone(e.pagina ?? []), pubblicata: !!e.pagina_pubblicata });
+  }
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    e.pagina = (Array.isArray(b.blocchi) ? b.blocchi : []) as Blocco[];
+    e.pagina_pubblicata = b.pubblicata ? 1 : 0;
+    return ris({ ok: true, blocchi: e.pagina });
+  }
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/iscritti$/))) {
+    const id = Number(x[1]);
+    return ris(
+      S.iscrizioni
+        .filter((i) => i.evento_id === id)
+        .map((i) => {
+          const u = S.utenti.find((u) => u.id === i.utente_id);
+          return {
+            id: i.id,
+            nome: u ? u.nome + ' ' + u.cognome : i.nome_ospite,
+            telefono: u ? u.telefono : i.telefono_ospite,
+            email: u ? u.email : i.email_ospite,
+            ospite: u ? 0 : 1,
+            auto: i.auto,
+            posti_auto: i.posti_auto,
+            note: i.note,
+          };
+        }),
+    );
+  }
+  if (p === '/api/admin/eventi') {
+    const e = evento({
+      id: b.id ? Number(b.id) : ++S.nid,
+      titolo: s(b.titolo),
+      tipo: b.tipo === 'evento' ? 'evento' : 'escursione',
+      data: s(b.data),
+      ora: s(b.ora) || null,
+      ritrovo: s(b.ritrovo) || null,
+      difficolta: s(b.difficolta) || null,
+      km: n(b.km),
+      dislivello: n(b.dislivello),
+      descrizione: s(b.descrizione) || null,
+      posti: n(b.posti),
+      prezzo: n(b.prezzo),
+      aperto_non_soci: b.aperto_non_soci ? 1 : 0,
+      scadenza: s(b.scadenza) || null,
+    });
+    const vecchio = S.eventi.find((x) => x.id === e.id);
+    if (vecchio) Object.assign(vecchio, { ...e, pagina: vecchio.pagina, pagina_pubblicata: vecchio.pagina_pubblicata });
+    else S.eventi.push(e);
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)$/))) {
+    S.eventi = S.eventi.filter((e) => String(e.id) !== x?.[1]);
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)$/))) {
+    S.iscrizioni = S.iscrizioni.filter((i) => String(i.id) !== x?.[1]);
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/soci' && m === 'GET') return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));
+  if (p === '/api/admin/soci') {
+    const email = s(b.email).toLowerCase();
+    if (S.utenti.some((u) => u.email === email)) return err('Esiste già un socio con questa email.');
+    S.utenti.push(
+      socio({ id: ++S.nid, email, nome: s(b.nome), cognome: s(b.cognome), telefono: s(b.telefono), cambio_password: 1 }),
+    );
+    return ris({ ok: true, email, nome: s(b.nome), password: pw() });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/reset$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    u.cambio_password = 1;
+    return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (u) Object.assign(u, b);
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/proposte(?:\/(\d+))?$/))) {
+    if (m === 'DELETE') S.proposte = S.proposte.filter((q) => String(q.id) !== x?.[1]);
+    return ris(S.proposte);
+  }
+  if ((x = p.match(/^\/api\/admin\/avvisi(?:\/(\d+))?$/))) {
+    if (m === 'DELETE') S.avvisi = S.avvisi.filter((q) => String(q.id) !== x?.[1]);
+    else S.avvisi.unshift({ id: ++S.nid, titolo: s(b.titolo), testo: s(b.testo), creato: ora() });
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/documenti(?:\/(\d+))?$/))) {
+    if (m === 'DELETE') S.documenti = S.documenti.filter((q) => String(q.id) !== x?.[1]);
+    else
+      S.documenti.unshift({
+        id: ++S.nid,
+        titolo: s(b.titolo),
+        url: s(b.url),
+        categoria: s(b.categoria) || 'Varie',
+        creato: ora(),
+      });
+    return ris({ ok: true });
+  }
+  return err("Non disponibile nell'anteprima", 404);
+}
+
+/** Sostituisce fetch per le chiamate a /api/* e mostra l'avviso permanente dei dati di esempio. */
+export function avviaAnteprima() {
+  const originale = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return originale(input, init);
+    const m = (init.method ?? 'GET').toUpperCase();
+    let b: Corpo = {};
+    if (typeof init.body === 'string')
+      try {
+        b = JSON.parse(init.body) as Corpo;
+      } catch {
+        // corpo non JSON
+      }
+    await new Promise((r) => setTimeout(r, 120));
+    return rispondi(url.pathname, m, b, init.body);
+  };
+  const avviso = document.createElement('div');
+  avviso.className = 'avviso-anteprima';
+  avviso.setAttribute('role', 'note');
+  avviso.innerHTML = `Anteprima con dati di esempio: nulla viene salvato. Area soci: <b>${EMAIL_DEMO}</b> / <b>${PASSWORD_DEMO}</b> (account del direttivo)`;
+  document.body.append(avviso);
+}

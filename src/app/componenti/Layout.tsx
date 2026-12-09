@@ -1,3 +1,4 @@
+import { img } from '../img';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { suDatiSalvati } from '../api';
@@ -66,7 +67,7 @@ export function Layout() {
       <header className={pieno ? 'pieno' : ''}>
         <div className="barra">
           <Link className="logo" to="/">
-            <img src="/img/marchio-bianco.png" alt="Tre Quinti Trekking" />
+            <img src={img('marchio-bianco.png')} alt="Tre Quinti Trekking" />
             <span>Tre Quinti Trekking</span>
           </Link>
           <button id="menuBtn" aria-label="Menu" aria-expanded={aperto} onClick={() => setAperto((x) => !x)}>
@@ -93,7 +94,7 @@ export function Layout() {
       <Outlet />
 
       <section className="banda-socio">
-        <img className="filigrana" src="/img/marchio-bianco.png" alt="" />
+        <img className="filigrana" src={img('marchio-bianco.png')} alt="" />
         <div className="dentro">
           <div>
             <h2>Cammina con noi tutto l&apos;anno</h2>
@@ -110,7 +111,7 @@ export function Layout() {
       <footer>
         <div className="dati">
           <div>
-            <img className="logo-piede" src="/img/marchio-bianco.png" alt="Tre Quinti Trekking" />
+            <img className="logo-piede" src={img('marchio-bianco.png')} alt="Tre Quinti Trekking" />
             <b>Tre Quinti Trekking APS</b>
             <br />
             55100 Lucca

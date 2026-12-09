@@ -3,6 +3,7 @@ node_modules/
 .dev.vars
 *.log
 dist/
+dist-anteprima/
 src/worker/worker-configuration.d.ts
 test-results/
 playwright-report/

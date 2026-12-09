@@ -130,6 +130,7 @@ npm run db:local         # database D1 locale con schema e seed
 npm run dev              # sito in locale su http://localhost:5173 (Vite + Worker)
 npm run check            # tipi, lint, test API e spec: deve passare prima di ogni PR
 npm run test:e2e         # test end-to-end con Playwright
+npm run build:anteprima  # anteprima del frontend React con dati di esempio (file statici in dist-anteprima/)
 npm run spec:list        # change aperte
 npm run spec:validate    # valida spec e change (strict)
 npx openspec show <nome> # mostra una change o una spec

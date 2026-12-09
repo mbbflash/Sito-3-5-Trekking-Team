@@ -69,11 +69,13 @@ Controlli (gli stessi della CI su ogni PR):
 npm run check        # tipi, lint, test API, spec OpenSpec
 npm run test:e2e     # test end-to-end con Playwright
 npm run bundle:check # dopo `npm run build`: peso del primo caricamento del frontend React (limite 200 KB gzip)
+npm run build:anteprima # anteprima del nuovo frontend con dati di esempio, file statici in dist-anteprima/
 ```
 
 Alla prima apertura di **Area soci** compare "Primo avvio" per creare l'account del direttivo.
 Per vedere il sito senza installare nulla basta aprire `anteprima/index.html` nel browser
-(area soci: `demo@trequinti.it` / `sentieri`).
+(area soci: `demo@trequinti.it` / `sentieri`). L'anteprima del nuovo frontend React si genera con
+`npm run build:anteprima` e si apre servendo la cartella `dist-anteprima/` con un qualsiasi server di file statici.
 
 ## Pubblicazione
 

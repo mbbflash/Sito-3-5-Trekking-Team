@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link, useBlocker, useNavigate, useParams } from 'react-router';
+import { Link, useBlocker, useHref, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DndContext,
@@ -95,6 +95,7 @@ type Azioni = {
 function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivio: PaginaArchivio[] }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const hrefPagina = useHref(`/uscite/${e.id}`);
   const daModello = !bozza.blocchi.length;
   const [bl, setBl] = useState<Voce[]>(() => conId(daModello ? modello(e.tipo) : bozza.blocchi));
   const [pub, setPub] = useState(bozza.pubblicata);
@@ -301,7 +302,7 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
         <span className="meta ve-stato" role="status">
           {stato.testo}{' '}
           {stato.link && (
-            <a href={`/nuovo/uscite/${e.id}`} target="_blank" rel="noopener">
+            <a href={hrefPagina} target="_blank" rel="noopener">
               Apri la pagina
             </a>
           )}

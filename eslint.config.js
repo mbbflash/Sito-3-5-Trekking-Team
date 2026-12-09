@@ -8,6 +8,7 @@ export default tseslint.config(
     // finché non vengono riscritti nelle fasi successive della migrazione.
     ignores: [
       'dist/',
+      'dist-anteprima/',
       'node_modules/',
       '.wrangler/',
       'anteprima/',

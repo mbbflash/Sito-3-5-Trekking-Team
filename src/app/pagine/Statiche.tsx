@@ -1,3 +1,4 @@
+import { img } from '../img';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Icona } from '../componenti/Icona';
@@ -28,7 +29,7 @@ export function Associazione() {
       <Hero
         titolo="Diventa socio e cammina con noi"
         testo="La tessera dura un anno: copre l'assicurazione per le uscite e ti dà accesso agli sconti dei partner e all'area soci."
-        foto="/img/associazione.jpg"
+        foto={img('associazione.jpg')}
         classe="hero-corto"
       >
         <div className="pulsanti">

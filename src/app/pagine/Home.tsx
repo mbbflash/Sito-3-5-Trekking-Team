@@ -1,4 +1,4 @@
-import { img } from '../img';
+import { img, inquadratura } from '../img';
 import { Link } from 'react-router';
 import { Icona } from '../componenti/Icona';
 import { Fascia, Hero, Messaggio, Principale } from '../componenti/Pagina';
@@ -132,6 +132,7 @@ export function Home() {
                     width: '100%',
                     maxHeight: 340,
                     objectFit: 'cover',
+                    objectPosition: inquadratura('ultima.jpg'),
                     borderRadius: 'var(--r-s)',
                     marginTop: '.6rem',
                   }}

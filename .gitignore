@@ -2,3 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars
 *.log
+dist/
+src/worker/worker-configuration.d.ts
+test-results/
+playwright-report/

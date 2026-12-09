@@ -2,10 +2,10 @@
 
 ## 1. Fase 0: fondamenta
 
-- [ ] 1.1 Aggiungere TypeScript strict, Vite, `@cloudflare/vite-plugin`, ESLint e Prettier; convertire `wrangler.toml` in `wrangler.jsonc` con D1, R2 e assets; verificare che `npm run typecheck` e `npm run lint` passino
-- [ ] 1.2 Creare `src/worker/index.ts` con Hono che delega ogni richiesta al vecchio `src/index.js`; verificare con `vite dev` che sito, login e API funzionino come prima
-- [ ] 1.3 Configurare Vitest con `@cloudflare/vitest-pool-workers` e D1 locale inizializzato da `schema.sql`, con un primo test su `GET /api/eventi`; verificare `npm test`
-- [ ] 1.4 Configurare Playwright con un test sulla home e aggiornare la GitHub Action (typecheck, lint, test, build, e2e, openspec); verificare la CI verde su una PR
+- [x] 1.1 Aggiungere TypeScript strict, Vite, `@cloudflare/vite-plugin`, ESLint e Prettier; convertire `wrangler.toml` in `wrangler.jsonc` con D1, R2 e assets; verificare che `npm run typecheck` e `npm run lint` passino
+- [x] 1.2 Creare `src/worker/index.ts` con Hono che delega ogni richiesta al vecchio `src/index.js`; verificare con `vite dev` che sito, login e API funzionino come prima
+- [x] 1.3 Configurare Vitest con `@cloudflare/vitest-plugin` e D1 locale inizializzato da `schema.sql`, con un primo test su `GET /api/eventi`; verificare `npm test`
+- [x] 1.4 Configurare Playwright con un test sulla home e aggiornare la GitHub Action (typecheck, lint, test, build, e2e, openspec); verificare la CI verde su una PR
 - [ ] 1.5 Aggiornare README.md, AGENTS.md (comandi, struttura) e LEGGIMI.md (deploy con Vite); deploy in produzione e verifica manuale delle pagine principali
 
 ## 2. Fase 1: backend Hono con contratto identico

@@ -1,0 +1,20 @@
+// Configurazione Cloudflare. Con Vite (@cloudflare/vite-plugin) "assets.directory" è gestita dal build.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tre-quinti-trekking",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tre-quinti-db",
+      // id del database di produzione: npx wrangler d1 list
+      "database_id": "INCOLLA-QUI-L-ID-DEL-DATABASE",
+    },
+  ],
+  // foto caricate dall'editor delle pagine (npx wrangler r2 bucket create tre-quinti-foto)
+  "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto" }],
+  // logo, icone, manifest e service worker da public/
+  "assets": { "directory": "./public" },
+}

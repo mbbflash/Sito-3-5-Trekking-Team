@@ -1,5 +1,5 @@
 // Tre Quinti Trekking - Cloudflare Worker (API + pagina)
-import PAGINA from './pagina.html';
+import PAGINA from './pagina.html?raw';
 
 const SESSIONE_GIORNI = 30;
 const ITERAZIONI = 100000;

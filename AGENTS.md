@@ -31,6 +31,8 @@ e parole chiave `SHALL`/`MUST` restano in inglese.
 
 ## Regole del progetto
 
+- TypeScript strict per tutto il codice nuovo (`src/worker/`, `tests/`). Il codice storico (`src/index.js`, `src/pagina.html`) resta JavaScript finché non viene sostituito dalle fasi della change `migrazione-stack`.
+- Ogni rotta portata in Hono deve avere test in `tests/api/` scritti dagli scenari delle spec e verdi prima e dopo il porting.
 - Restare nel piano gratuito di Cloudflare (Workers, D1, R2). Se una feature lo supera, va detto nella proposta.
 - Niente framework o dipendenze nuove senza una change OpenSpec che lo motivi.
 - Ogni modifica a `src/pagina.html` va riportata in `anteprima/index.html` (copia con dati finti).
@@ -44,8 +46,11 @@ e parole chiave `SHALL`/`MUST` restano in inglese.
 ## Comandi utili
 
 ```bash
-npm install              # wrangler + openspec
-npm run dev              # sito in locale su http://localhost:8787
+npm install              # dipendenze (per aggiungerne una: npx npm@11 install <pacchetto>, npm 10 ha un bug)
+npm run db:local         # database D1 locale con schema e seed
+npm run dev              # sito in locale su http://localhost:5173 (Vite + Worker)
+npm run check            # tipi, lint, test API e spec: deve passare prima di ogni PR
+npm run test:e2e         # test end-to-end con Playwright
 npm run spec:list        # change aperte
 npm run spec:validate    # valida spec e change (strict)
 npx openspec show <nome> # mostra una change o una spec

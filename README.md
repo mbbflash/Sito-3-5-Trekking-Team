@@ -25,7 +25,8 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 ## Struttura della repo
 
 ```
-src/index.js          Worker: router, API REST, login e sessioni, feed .ics, foto da R2
+src/worker/index.ts   Entry point del Worker (Hono): le rotte non ancora migrate passano a src/index.js
+src/index.js          Worker storico: router, API REST, login e sessioni, feed .ics, foto da R2
 src/pagina.html       Tutto il frontend (HTML + CSS + JS inline), servito su /
 anteprima/index.html  Copia della SPA con server finto in memoria, si apre senza server
 schema.sql            Tabelle del database D1
@@ -33,7 +34,10 @@ seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 public/sw.js          Service worker della PWA
 public/manifest.webmanifest  Manifest dell'app installabile
-wrangler.toml         Configurazione Cloudflare (D1, R2, assets)
+wrangler.jsonc        Configurazione Cloudflare (D1, R2, assets)
+vite.config.ts        Build con Vite e @cloudflare/vite-plugin
+tests/api/            Test delle API (Vitest nel runtime Workers)
+tests/e2e/            Test end-to-end (Playwright)
 openspec/             Spec del comportamento attuale e change in corso
 docs/                 Documentazione tecnica
 DESIGN.md             Regole grafiche
@@ -47,10 +51,16 @@ Serve Node.js 22.12 o successivo.
 
 ```bash
 npm install
-npx wrangler d1 execute tre-quinti-db --local --file=schema.sql
-npx wrangler d1 execute tre-quinti-db --local --file=seed.sql
+npm run db:local     # crea e popola il database D1 locale
 echo 'SETUP_CODE="prova-locale"' > .dev.vars
-npm run dev          # http://localhost:8787
+npm run dev          # http://localhost:5173
+```
+
+Controlli (gli stessi della CI su ogni PR):
+
+```bash
+npm run check        # tipi, lint, test API, spec OpenSpec
+npm run test:e2e     # test end-to-end con Playwright
 ```
 
 Alla prima apertura di **Area soci** compare "Primo avvio" per creare l'account del direttivo.
@@ -60,8 +70,8 @@ Per vedere il sito senza installare nulla basta aprire `anteprima/index.html` ne
 ## Pubblicazione
 
 Passi completi in [LEGGIMI.md](LEGGIMI.md). In breve: creare il database D1 e copiarne l'id in
-`wrangler.toml`, caricare `schema.sql` e `seed.sql`, creare il bucket R2 `tre-quinti-foto`,
-impostare il secret `SETUP_CODE`, poi `npm run deploy`.
+`wrangler.jsonc`, caricare `schema.sql` e `seed.sql`, creare il bucket R2 `tre-quinti-foto`,
+impostare il secret `SETUP_CODE`, poi `npm run deploy` (esegue i controlli, il build con Vite e `wrangler deploy`).
 
 Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 

@@ -6,13 +6,13 @@ Gira su Cloudflare Workers con database D1 (gratuito per questi volumi).
 ## Pubblicazione (una volta sola)
 1. `npm install`
 2. `npx wrangler login`
-3. `npx wrangler d1 create tre-quinti-db` → copia il `database_id` in `wrangler.toml`
+3. `npx wrangler d1 create tre-quinti-db` → copia il `database_id` in `wrangler.jsonc`
 4. `npx wrangler d1 execute tre-quinti-db --remote --file=schema.sql`
    poi `npx wrangler d1 execute tre-quinti-db --remote --file=seed.sql` (cena di fine anno e ultima escursione dal vecchio sito)
    e copia logo e foto in `public/img/` (vedi il LEGGIMI lì dentro)
 5. `npx wrangler r2 bucket create tre-quinti-foto` → spazio per le foto delle pagine delle uscite (gratis fino a 10 GB)
    poi `npx wrangler secret put SETUP_CODE` → scegli un codice segreto (serve solo al primo avvio)
-6. `npx wrangler deploy`
+6. `npm run deploy` (controlli, build con Vite e pubblicazione)
 7. Apri l'indirizzo, vai su **Area soci**: compare "Primo avvio". Crea il tuo account del direttivo con il codice del punto 5.
 
 Dominio proprio (es. soci.trequinti.it): Cloudflare → Workers → tre-quinti-trekking → Settings → Domains & Routes.
@@ -49,7 +49,7 @@ Il dominio oggi punta a Google Sites. Per spostarlo:
 4. In Google Sites rimuovi il dominio personalizzato dal sito vecchio.
 
 ## Contenuti fissi
-Direttivo, convenzioni e FAQ sono in cima a src/pagina.html (costanti DIRETTIVO, CONVENZIONI, FAQ): si modificano lì e si ripubblica con `npx wrangler deploy`.
+Direttivo, convenzioni e FAQ sono in cima a src/pagina.html (costanti DIRETTIVO, CONVENZIONI, FAQ): si modificano lì e si ripubblica con `npm run deploy`.
 
 ## Pagine delle uscite
 Area soci → ⚙ Gestisci uscite → **Crea pagina** su un'uscita.

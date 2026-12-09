@@ -15,7 +15,7 @@ export type { AppEnv } from './app';
 // rotte pubbliche, poi login obbligatorio, poi cambio password obbligatorio, poi soci, poi direttivo.
 
 const CSP =
-  "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:";
+  "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:";
 
 // Il nuovo frontend non ha script inline; solo `vite dev` ne aggiunge uno per il ricaricamento a caldo.
 const CSP_NUOVO = import.meta.env.DEV ? CSP : CSP.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'");

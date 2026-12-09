@@ -1,8 +1,9 @@
 ## 1. Preparazione
 
-- [ ] 1.1 Leggere intestazione e scheda del foglio delle iscrizioni e scrivere la tabella di corrispondenza colonne ↔ campi
-- [ ] 1.2 Raccogliere IBAN, email per le ricevute e testo privacy approvati dal direttivo
-- [ ] 1.3 Istruzioni per Matteo: creazione dell'account di servizio Google, condivisione del foglio, `wrangler secret put GOOGLE_SA_EMAIL` / `GOOGLE_SA_KEY`, variabili `FOGLIO_ISCRIZIONI_ID` e `FOGLIO_ISCRIZIONI_SCHEDA`
+- [x] 1.1 Leggere intestazione e scheda del foglio delle iscrizioni e scrivere la tabella di corrispondenza colonne ↔ campi (solo intestazione, nessun dato dei soci)
+- [x] 1.2 IBAN ed email per le ricevute (dal modulo ufficiale)
+- [ ] 1.2b Testo privacy aggiornato al GDPR e durata di conservazione confermati
+- [ ] 1.3 Istruzioni per Matteo: creazione dell'account di servizio Google, condivisione del foglio, `wrangler secret put GOOGLE_SA_EMAIL` / `GOOGLE_SA_KEY`, variabili `FOGLIO_ISCRIZIONI_ID` e `FOGLIO_ISCRIZIONI_GID`
 
 ## 2. Database
 

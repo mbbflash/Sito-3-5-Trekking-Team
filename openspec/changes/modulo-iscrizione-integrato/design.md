@@ -1,6 +1,6 @@
 ## Context
 
-Il modulo Google attuale ha 3 sezioni: tipo di tessera (testo informativo su partecipante 15 € con assicurazione AICS e sostenitore 10 €, convertibile con 5,50 €; nota sull'assicurazione non garantita per uscite entro 4 giorni), pagamento (bonifico obbligatorio intestato a Tre Quinti Trekking APS, causale "Partecipante - Nome Cognome" / "Sostenitore - Nome Cognome", ricevuta via email, un bonifico può coprire più tessere ma ogni persona compila il modulo) e dichiarazioni/privacy. Le risposte finiscono in un foglio Google collegato.
+Il modulo Google attuale (link ufficiale `…1FAIpQLSeu8DKL65OZ2s2w3pZdnskjaYB4ff3RRgSukAqXLDSYdbOAaA/viewform`) ha 3 sezioni: tipo di tessera (testo informativo su partecipante 15 € con assicurazione AICS e sostenitore 10 €, convertibile con 5,50 €; nota sull'assicurazione non garantita per uscite entro 4 giorni), pagamento (bonifico obbligatorio intestato a Tre Quinti Trekking APS, causale "Partecipante - Nome Cognome" / "Sostenitore - Nome Cognome", ricevuta via email, un bonifico può coprire più tessere ma ogni persona compila il modulo) e dichiarazioni/privacy. Le risposte finiscono in un foglio Google collegato.
 
 Il sito oggi salva le richieste nella tabella `richieste` (D1) e il direttivo le approva creando l'account.
 
@@ -38,10 +38,25 @@ Il campo `note` resta ma non è più nel modulo (le richieste vecchie lo conserv
 
 ### Scrittura nel foglio
 - Account di servizio Google con API Sheets; il Worker firma un JWT RS256 con WebCrypto (nessuna dipendenza nuova) e chiama `spreadsheets.values.append` con `valueInputOption=USER_ENTERED` e `insertDataOption=INSERT_ROWS`.
-- **Ordine delle colonne**: va copiato dall'intestazione del foglio reale prima dell'implementazione (task 1.1). Un modulo Google aggiunge di solito "Informazioni cronologiche" come prima colonna, poi le domande nell'ordine del modulo con le risposte testuali ("Autorizzo", "Tessera Partecipante (per escursioni)", data nel formato del foglio). Il sito scrive gli stessi testi, così filtri e formule del direttivo continuano a funzionare.
+- **Struttura reale del foglio** (scheda `gid=789057098` del foglio "3 - Modulo Iscrizione Tre Quinti Trekking APS (Risposte)", 23 colonne):
+  - **A–E sono colonne del direttivo**, compilate a mano e **non scritte dal sito**: `er` (numero), `Metodo di Pagamento` (Bonifico/Contanti), `Pagamento ricevuto` (casella), `Tessera Consegnata` (casella), `Bonifici AICS`.
+  - **F–W sono le risposte del modulo**, nell'ordine:
+    F `Informazioni cronologiche` (formato `gg/mm/aaaa h.mm.ss`, ora italiana),
+    G `Indirizzo email`,
+    H `Quale tipo di tessera vuoi richiedere?` (`Tessera Partecipante (per escursioni)` / `Tessera Sostenitore (per sostenerci)`),
+    I `Nome`, J `Cognome`, K `Città di Nascita`, L `Data di Nascita` (`gg/mm/aaaa`),
+    M `Indirizzo di residenza (via, n°civico)`, N `CAP`, O `Comune di residenza`, P `Provincia di residenza (Sigla)`,
+    Q `Codice Fiscale` (maiuscolo), R `Numero di Telefono`,
+    S dichiarazioni (`Ho letto e accetto le condizioni.`),
+    T foto e riprese (`Autorizzo` / `Non autorizzo`),
+    U pubblicazione (`Autorizzo` / `Non autorizzo`),
+    V conferma bonifico (`Confermo`),
+    W maggiore età (`Dichiaro di essere maggiorenne o di aver seguito la procedura prevista per i minorenni`; è l'ultima colonna perché la domanda è stata aggiunta dopo, anche se nel modulo è la terza).
+  - Il sito scrive **solo le colonne F–W** di una riga nuova, con gli stessi testi e formati, così filtri, caselle e formule del direttivo restano intatti. La scheda si individua dal suo `gid` (variabile `FOGLIO_ISCRIZIONI_GID`), quindi rinominarla non rompe nulla.
+  - L'intestazione viene confrontata con quella attesa prima di scrivere: se qualcuno sposta o rinomina una colonna, la copia si ferma con l'errore "intestazione del foglio cambiata" invece di scrivere dati nella colonna sbagliata.
 - La copia avviene subito dopo il salvataggio nel database; se fallisce la risposta al visitatore è comunque "ricevuta" e la richiesta resta `foglio_stato = 'errore'`.
 - Nel pannello Richieste un'etichetta "nel foglio ✓" / "da copiare" e il pulsante "Copia nel foglio" (`POST /api/admin/richieste/:id/foglio`).
-- La scrittura va a una scheda e a un intervallo configurabili (`FOGLIO_ISCRIZIONI_ID`, `FOGLIO_ISCRIZIONI_SCHEDA`).
+- La scrittura va a una scheda e a un intervallo configurabili (`FOGLIO_ISCRIZIONI_ID`, `FOGLIO_ISCRIZIONI_GID`).
 
 ### Ricevuta del bonifico
 File facoltativo (PDF, JPG, PNG, max 5 MB) salvato in R2 sotto `ricevute/` con nome casuale; mai pubblico: lo serve solo una rotta riservata al direttivo. Nel foglio va un testo "Ricevuta caricata sul sito" (nessun link pubblico).
@@ -51,6 +66,9 @@ File facoltativo (PDF, JPG, PNG, max 5 MB) salvato in R2 sotto `ricevute/` con n
 - Visibili solo al direttivo; non compaiono in esportazioni CSV né nell'area soci.
 - **Conservazione**: 12 mesi dopo l'approvazione o il rifiuto i campi anagrafici e la ricevuta vengono cancellati dal sito (il dato resta nel foglio, che è il registro del direttivo). Da confermare con il direttivo.
 - Il testo privacy del modulo Google cita l'art. 13 del D.lgs. 196/2003; per il sito si propone un testo aggiornato che citi il Regolamento UE 2016/679 (GDPR), da far verificare al direttivo. Non è consulenza legale.
+
+### Pagamento
+Schermata finale con intestatario Tre Quinti Trekking APS, IBAN `IT28D0503470110000000001860`, causale già compilata (`Partecipante - Nome Cognome` / `Sostenitore - Nome Cognome`, con il nome di chi paga) e, se la ricevuta non è stata caricata, l'invito a mandarla a trequintitrekking@gmail.com con oggetto `Ricevuta pagamento - Nome Cognome`. IBAN ed email sono costanti di configurazione, non sparse nel codice.
 
 ### Interfaccia
 Un'unica pagina divisa in 3 passaggi visibili (Tessera → Dati personali → Dichiarazioni e pagamento) con indicatore di avanzamento, controlli in tempo reale e riepilogo finale prima dell'invio; dopo l'invio, schermata con IBAN, causale già compilata con il nome e pulsante "Copia".
@@ -64,7 +82,5 @@ Un'unica pagina divisa in 3 passaggi visibili (Tessera → Dati personali → Di
 
 ## Open Questions
 
-- IBAN e indirizzo email per le ricevute da riportare nel sito (non li inventiamo).
-- Intestazione esatta e nome della scheda del foglio delle iscrizioni (serve condividerlo).
 - Durata di conservazione dei dati anagrafici nel sito (proposta: 12 mesi).
 - Testo privacy aggiornato al GDPR.

@@ -1,0 +1,50 @@
+# Tasks
+
+## 1. Fase 0: fondamenta
+
+- [ ] 1.1 Aggiungere TypeScript strict, Vite, `@cloudflare/vite-plugin`, ESLint e Prettier; convertire `wrangler.toml` in `wrangler.jsonc` con D1, R2 e assets; verificare che `npm run typecheck` e `npm run lint` passino
+- [ ] 1.2 Creare `src/worker/index.ts` con Hono che delega ogni richiesta al vecchio `src/index.js`; verificare con `vite dev` che sito, login e API funzionino come prima
+- [ ] 1.3 Configurare Vitest con `@cloudflare/vitest-pool-workers` e D1 locale inizializzato da `schema.sql`, con un primo test su `GET /api/eventi`; verificare `npm test`
+- [ ] 1.4 Configurare Playwright con un test sulla home e aggiornare la GitHub Action (typecheck, lint, test, build, e2e, openspec); verificare la CI verde su una PR
+- [ ] 1.5 Aggiornare README.md, AGENTS.md (comandi, struttura) e LEGGIMI.md (deploy con Vite); deploy in produzione e verifica manuale delle pagine principali
+
+## 2. Fase 1: backend Hono con contratto identico
+
+- [ ] 2.1 Scrivere gli schemi Zod in `src/shared/` per tutti gli input e le risposte di `docs/api.md`; verificare il typecheck
+- [ ] 2.2 Scrivere i test delle API pubbliche (eventi, numeri, archivio, richiesta, ospite, pagina, calendario.ics) dagli scenari delle spec e farli passare sul vecchio codice; poi portare le rotte in Hono e verificare gli stessi test verdi
+- [ ] 2.3 Come 2.2 per autenticazione (setup, login, rate limit, logout, me, password, cambio obbligatorio), con test su cookie e 429
+- [ ] 2.4 Come 2.2 per le API dei soci (profilo, iscrivi, annulla, mie, proposte, documenti, avvisi)
+- [ ] 2.5 Come 2.2 per le API del direttivo (richieste, soci, eventi, iscritti, proposte, documenti, avvisi), con test 403 per i soci
+- [ ] 2.6 Come 2.2 per pagine delle uscite, bozze e caricamento foto su R2 (formati, 5 MB, blocchi non ammessi, URL non sicure)
+- [ ] 2.7 Portare intestazioni di sicurezza, controllo Origin e gestione errori in middleware Hono; rimuovere il fallback al vecchio Worker e verificare tutti i test verdi; aggiornare `docs/architettura.md` e deploy
+
+## 3. Fase 2: frontend React in beta su /nuovo/
+
+- [ ] 3.1 Creare la SPA in `src/app/` con React Router (basename `/nuovo`), TanStack Query e Tailwind 4 con i token di DESIGN.md; componente `<Icona>` con gli SVG attuali; verificare che `/nuovo/` si apra in `vite dev`
+- [ ] 3.2 Creare l'anteprima MSW (`npm run build:anteprima`) con i dati di esempio attuali e account demo; verificare che si apra come file statici senza backend e senza service worker
+- [ ] 3.3 Schermate pubbliche: layout, menu, home con cartello, uscite e archivio, associazione con modulo adesione, convenzioni, FAQ, contatti, pagina uscita con galleria, pagina non trovata; test Playwright per ciascuna
+- [ ] 3.4 Area soci: login, primo avvio, cambio password obbligatorio, bacheca, uscite con iscrizione e auto, le mie uscite, proposte, documenti, profilo; test Playwright su login e iscrizione
+- [ ] 3.5 Pannello direttivo: richieste con credenziali ed email precompilata, soci, gestione uscite, iscritti con CSV, proposte, avvisi e documenti; test Playwright su approvazione e creazione uscita
+- [ ] 3.6 Portare in `src/shared/` la conversione del testo formattato con test unitari sui casi delle pagine esistenti; verificare che tutte le pagine attuali del database si visualizzino identiche
+- [ ] 3.7 Editor delle pagine: blocchi, barra di formattazione, icone, riquadri, grafiche, foto con ridimensionamento, trascinamento con `@dnd-kit`, modello, riuso, bozza e pubblicazione; caricato a parte; test Playwright su creazione e pubblicazione di una pagina
+- [ ] 3.8 Controllo del peso del bundle in CI (sotto 200 KB gzip per il primo caricamento) e accessibilità di base (contrasto, focus, etichette) con axe in Playwright
+- [ ] 3.9 Sessione di prova con il direttivo su `/nuovo/` in produzione; raccogliere e correggere le differenze segnalate; aggiornare README.md e `docs/`
+
+## 4. Fase 3: PWA
+
+- [ ] 4.1 Verificare che `pwa-installabile` sia archiviata; configurare `vite-plugin-pwa` (`injectManifest`, `/sw.js`) replicando strategie, allow-list `X-Offline`, avviso offline e avviso aggiornamento; verificare in DevTools il passaggio dal vecchio service worker al nuovo
+- [ ] 4.2 Persistenza IndexedDB di TanStack Query solo per le query dell'area soci del socio collegato; verificare offline "Le mie uscite" con ritrovo e orario
+- [ ] 4.3 Cancellazione dei dati offline al logout e su 401; test Playwright sullo scenario "Telefono condiviso" e sulla sessione scaduta
+- [ ] 4.4 Disattivare le azioni di modifica senza rete con messaggio chiaro; verificare iscrizione offline disattivata
+- [ ] 4.5 Lighthouse PWA sulla beta e aggiornamento di `docs/architettura.md` (cache e dati sul dispositivo)
+
+## 5. Fase 4: passaggio e pulizia
+
+- [ ] 5.1 Checklist di parità schermata per schermata confrontata con le spec e approvata dal direttivo
+- [ ] 5.2 Servire la SPA su `/`, reindirizzare `/nuovo/*` e i vecchi hash; test Playwright su `/#uscita-<id>`, `/#associati` e hash sconosciuto
+- [ ] 5.3 Rimuovere `src/index.js`, `src/pagina.html` e `anteprima/index.html`; verificare CI verde e deploy in produzione
+- [ ] 5.4 Aggiornare README.md, `docs/`, LEGGIMI.md, DESIGN.md (componenti React e token Tailwind) e AGENTS.md (togliere la regola sull'anteprima manuale)
+
+## Workflow follow-up
+
+- Archiviare la change con `/openspec-archive-change` dopo il passaggio in produzione (richiede `pwa-installabile` già archiviata).

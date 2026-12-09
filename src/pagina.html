@@ -1209,7 +1209,7 @@ async function pagArea() {
 
   // Schede visibili: poche e per gruppo. Proponi, Documenti e Profilo stanno dentro altre schede.
   const SOCI = [['avvisi', 'Bacheca'], ['uscite', 'Uscite'], ['mie', 'Le mie uscite']];
-  const DIRETTIVO = [['richieste', 'Richieste'], ['soci', 'Soci'], ['gestUscite', 'Uscite e pagine'], ['gestContenuti', 'Bacheca e documenti']];
+  const DIRETTIVO = [['richieste', 'Richieste'], ['soci', 'Soci'], ['gestUscite', 'Uscite e pagine'], ['gestContenuti', 'Bacheca e documenti'], ['foglio', 'Foglio soci']];
   const NASCOSTE = { proponi: 'uscite', documenti: 'avvisi', profilo: null, proposte: 'richieste' };
   const dir = io.ruolo === 'direttivo';
   if (!dir && DIRETTIVO.some(s => s[0] === schedaArea)) schedaArea = 'avvisi';
@@ -1230,7 +1230,7 @@ async function pagArea() {
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { schedaArea = b.dataset.s; pagArea(); });
   const c = $('#corpo');
   c.innerHTML = '<p class="meta">Caricamento…</p>';
-  try { await ({ proponi: sProponi, proposte: sProposte, avvisi: sAvvisi, uscite: sUscite, mie: sMie, documenti: sDocumenti, profilo: sProfilo, richieste: sRichieste, soci: sSoci, gestUscite: sGestUscite, gestContenuti: sGestContenuti })[schedaArea](c); }
+  try { await ({ proponi: sProponi, proposte: sProposte, avvisi: sAvvisi, uscite: sUscite, mie: sMie, documenti: sDocumenti, profilo: sProfilo, richieste: sRichieste, soci: sSoci, gestUscite: sGestUscite, gestContenuti: sGestContenuti, foglio: sFoglio })[schedaArea](c); }
   catch (err) { c.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
 }
 
@@ -1353,8 +1353,31 @@ function sProfilo(c) {
     <form id="fProf"><label>Telefono (visibile solo al direttivo)</label><input name="telefono" type="tel" value="${esc(io.telefono || '')}">
     <div id="prMsg"></div><button class="btn pic" style="margin-top:.7rem">Salva</button></form>
     <p class="meta" style="margin-top:1rem">Per cambiare nome o email, o per chiedere la cancellazione dei tuoi dati, scrivi al direttivo.</p></div>`;
-  $('#fProf').onsubmit = async ev => { ev.preventDefault(); try { await api('/api/profilo', { method: 'POST', body: { telefono: ev.target.telefono.value } }); io.telefono = ev.target.telefono.value; messaggio($('#prMsg'), 'Salvato.', true); } catch (err) { messaggio($('#prMsg'), err.message); } };
+  $('#fProf').onsubmit = async ev => { ev.preventDefault(); try { const d = await api('/api/profilo', { method: 'POST', body: { telefono: ev.target.telefono.value } }); if (d.in_attesa) messaggio($('#prMsg'), 'Richiesta inviata: il direttivo la approva e poi il nuovo numero entra nel foglio soci.', true); else { io.telefono = ev.target.telefono.value; messaggio($('#prMsg'), 'Salvato.', true); } } catch (err) { messaggio($('#prMsg'), err.message); } };
   formCambioPw(false, c);
+}
+
+// Scheda "Foglio soci" (change sincronizzazione-soci): comanda il foglio Google; le modifiche nate sul sito
+// arrivano al foglio solo dopo l'approvazione qui. Stessa scheda del nuovo frontend (src/app/pagine/area/FoglioSoci.tsx).
+async function sFoglio(c) {
+  const d = await api('/api/admin/foglio-soci');
+  if (!d.configurato) { c.innerHTML = `<div class="card" style="max-width:720px"><h3>Foglio soci</h3><p>Il sito non è ancora collegato al foglio Google dei soci. Chi gestisce il sito deve salvare nei secret del Worker <code>FOGLIO_SOCI_ID</code> e <code>FOGLIO_SOCI_SCHEDA</code> e condividere il foglio con l'account di servizio come Editor.</p><p class="meta">Passi dalla dashboard nella guida docs/foglio-soci.md della repository.</p></div>`; return; }
+  const quando = (utc) => new Date(utc.replace(' ', 'T') + 'Z').toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const u = d.ultima;
+  const stato = !u ? '<p>Nessuna sincronizzazione ancora.</p>' : `<p>Ultima sincronizzazione: <b>${esc(quando(u.quando))}</b><br>` + (u.errore ? `<span class="tag terra">non riuscita</span> ${esc(u.errore)}` : `${u.letti} soci nel foglio; ${u.creati} nuovi, ${u.aggiornati} aggiornati, ${u.disattivati} disattivati, ${u.scritti} modifiche scritte nel foglio, ${u.volontari} volontari.`) + '</p>'
+    + (u.scartate.length ? `<details><summary>${u.scartate.length} righe del foglio non lette</summary><ul>${u.scartate.map(x => `<li>Riga ${x.riga}: ${esc(x.motivo)}</li>`).join('')}</ul></details>` : '');
+  const modifica = (m) => `<div style="padding:.6rem 0;border-top:1px solid var(--bordo)"><b>${esc(m.nome)} ${esc(m.cognome)}</b> <span class="meta">${esc(m.email)}</span><br>`
+    + (m.campo === 'telefono' ? `Telefono: ${esc(m.precedente || 'nessuno')} → <b>${esc(m.valore || 'nessuno')}</b>` : 'Socio nuovo da aggiungere al foglio')
+    + (m.stato === 'approvata' ? `<p class="meta">Approvata, ma la scrittura nel foglio non è riuscita: ${esc(m.errore || '')}. Si riprova da sola.</p>`
+      : `<div style="display:flex;gap:.5rem;margin-top:.4rem"><button class="btn pic" data-mf="${m.id}/approva">Approva</button><button class="btn sec pic" data-mf="${m.id}/rifiuta">Rifiuta</button></div>`) + '</div>';
+  c.innerHTML = `<div class="card" style="max-width:720px"><h3>Foglio soci</h3>
+    <p class="meta">Comanda il foglio Google: nome, cognome, email, telefono, tessera e quota si cambiano lì e il sito li legge ogni ora. Chi viene tolto dal foglio non può più entrare (il direttivo resta sempre attivo).</p>
+    ${stato}<div id="fsMsg"></div><button class="btn pic" style="margin-top:.7rem" id="fsSinc">Sincronizza ora</button></div>
+    <div class="card" style="max-width:720px;margin-top:1rem"><h3>Modifiche da approvare</h3><p class="meta">Cambi fatti dai soci sul sito. Approvati, vengono scritti nel foglio alla sincronizzazione successiva.</p>
+    ${d.modifiche.length ? d.modifiche.map(modifica).join('') : '<p>Nessuna modifica in attesa.</p>'}</div>`;
+  const esegui = async (b, url, fatto) => { b.disabled = true; try { const r = await api(url, { method: 'POST' }); await sFoglio(c); messaggio($('#fsMsg'), r && r.errore ? 'Sincronizzazione non riuscita: ' + r.errore : fatto, !(r && r.errore)); } catch (err) { b.disabled = false; messaggio($('#fsMsg'), err.message); } };
+  $('#fsSinc').onclick = (ev) => { ev.target.textContent = 'Sincronizzo…'; esegui(ev.target, '/api/admin/foglio-soci/sincronizza', 'Sincronizzazione fatta.'); };
+  c.querySelectorAll('[data-mf]').forEach(b => b.onclick = () => esegui(b, `/api/admin/modifiche-foglio/${b.dataset.mf}`, b.dataset.mf.endsWith('approva') ? 'Modifica approvata.' : 'Modifica rifiutata.'));
 }
 
 // ---------------- DIRETTIVO ----------------

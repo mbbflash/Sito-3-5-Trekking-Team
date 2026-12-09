@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { REGOLAMENTO_URL } from '../dati';
 import { dataIt } from '../date';
+import { LinkScheda } from './Pagina';
 
 // Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione in src/pagina.html.
 // I campi restano "non controllati": i valori vivono nel form e passano al server con FormData (ricevuta compresa).
@@ -170,8 +172,11 @@ export function ModuloAdesione() {
     <div className="card modulo-isc" id="adesione" ref={radice}>
       <h2>Iscriviti a Tre Quinti Trekking</h2>
       <p className="meta">
-        Prima di inviare leggi lo Statuto e il Regolamento escursioni: se non li hai, chiedili a
-        trequintitrekking@gmail.com. Servono circa 3 minuti.
+        Prima di inviare leggi lo <LinkScheda a="/statuto">Statuto</LinkScheda> e il{' '}
+        <a href={REGOLAMENTO_URL} target="_blank" rel="noopener">
+          Regolamento escursioni
+        </a>
+        : servono circa 3 minuti.
       </p>
       <ol className="passi" aria-label="Avanzamento">
         {PASSI.map((t, i) => (
@@ -318,8 +323,8 @@ export function ModuloAdesione() {
             </div>
           </div>
           <label className="check">
-            <input type="checkbox" name="accetta_condizioni" required /> Ho letto e accetto le condizioni e
-            l&apos;informativa. *
+            <input type="checkbox" name="accetta_condizioni" required /> Ho letto e accetto le condizioni e l&apos;
+            <LinkScheda a="/privacy">informativa</LinkScheda>. *
           </label>
           <p className="etichetta">Foto e riprese durante le attività, per i soli fini dello Statuto *</p>
           <div className="si-no">

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createBrowserRouter, createHashRouter, type RouteObject } from 'react-router';
 import { Layout } from './componenti/Layout';
 import { Home } from './pagine/Home';
-import { Associazione, Contatti, Convenzioni, Faq, NonTrovata } from './pagine/Statiche';
+import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
 import { Area } from './pagine/area/Area';
 import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Direttivo';
 import { Bacheca, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
@@ -27,6 +27,8 @@ const rotte: RouteObject[] = [
       { path: 'convenzioni', element: <Convenzioni /> },
       { path: 'faq', element: <Faq /> },
       { path: 'contatti', element: <Contatti /> },
+      { path: 'privacy', element: <Privacy /> },
+      { path: 'statuto', element: <Statuto /> },
       {
         path: 'area',
         element: <Area />,

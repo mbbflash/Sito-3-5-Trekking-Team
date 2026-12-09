@@ -44,7 +44,8 @@ che "salti" un test.
 
 ### 4. Apri la PR
 
-Chiedi all'AI di aprire la PR compilando il modulo. Controlla la sezione **"Cosa cambia"**: una o due frasi
+Chiedi all'AI di aprire la PR compilando il modulo. Se la modifica cambia qualcosa che è descritto nel
+[README](README.md) (come funziona il sito, i comandi, gli indirizzi), l'AI deve aggiornarlo nella stessa PR. Controlla la sezione **"Cosa cambia"**: una o due frasi
 chiare, perché finiscono nel registro dei cambiamenti che legge tutto il gruppo.
 
 ### 5. Guarda l'anteprima

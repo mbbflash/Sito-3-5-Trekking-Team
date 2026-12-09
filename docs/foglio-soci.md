@@ -36,6 +36,11 @@ contiene quella parola, altrimenti partecipante), **Quota** (o Anno, Ultimo anno
 l'anno a quattro cifre) facoltative. Le altre colonne non vengono mai lette nel database. Nomi scritti tutti in
 maiuscolo diventano "Del Prete"; le righe con le sole formule (anni, giorni alla scadenza) si ignorano.
 
+Righe con la stessa email: se nome e cognome coincidono è un rinnovo con un nuovo numero di tessera e vale la riga con
+la quota più recente (anche per il telefono approvato); se sono persone diverse (per esempio familiari con una mail in
+comune) vale la prima e le altre compaiono tra le righe non lette, perché l'account del sito è uno per email. In quel
+caso serve un'email personale nel modulo di iscrizione.
+
 ## Libro Soci con formule
 
 Nel Libro Soci dell'associazione le colonne da Tipo tessera a Codice fiscale sono formule (VLOOKUP sulle risposte del

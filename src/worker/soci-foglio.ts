@@ -97,7 +97,7 @@ export function leggiRighe(valori: string[][]): { soci: SocioFoglio[]; scartate:
   const col = colonne(valori[0] ?? []);
   const soci: SocioFoglio[] = [];
   const scartate: Riepilogo['scartate'] = [];
-  const viste = new Set<string>();
+  const viste = new Map<string, number>(); // email -> posizione in soci
   for (let i = 1; i < valori.length; i++) {
     const r = valori[i] ?? [];
     const prendi = (c: Campo) => (col[c] === undefined ? undefined : pulito(r[col[c]]));
@@ -115,11 +115,17 @@ export function leggiRighe(valori: string[][]): { soci: SocioFoglio[]; scartate:
       scartate.push({ riga, motivo: 'manca il nome o il cognome' });
       continue;
     }
-    if (viste.has(email)) {
-      scartate.push({ riga, motivo: 'email già presente in una riga precedente' });
+    const prima = viste.get(email);
+    const precedente = prima === undefined ? undefined : soci[prima];
+    if (
+      precedente &&
+      normalizza(nomeProprio(nome) + ' ' + nomeProprio(cognome)) !==
+        normalizza(precedente.nome + ' ' + precedente.cognome)
+    ) {
+      // stessa email per due persone diverse (per esempio familiari): l'account del sito è uno per email
+      scartate.push({ riga, motivo: "email già usata da un'altra persona in una riga precedente" });
       continue;
     }
-    viste.add(email);
     const s: SocioFoglio = {
       riga,
       email,
@@ -135,6 +141,12 @@ export function leggiRighe(valori: string[][]): { soci: SocioFoglio[]; scartate:
       const anno = /(20\d\d)/.exec(quota);
       s.quota = anno?.[1] ? Number(anno[1]) : null;
     }
+    if (prima !== undefined && precedente) {
+      // stessa persona su più righe (rinnovo con un nuovo numero di tessera): vale la riga con la quota più recente
+      if ((s.quota ?? 0) >= (precedente.quota ?? 0)) soci[prima] = s;
+      continue;
+    }
+    viste.set(email, soci.length);
     soci.push(s);
   }
   return { soci, scartate };
@@ -298,7 +310,7 @@ async function scriviApprovate(env: Env, fo: Foglio, valori: string[][], f: type
         const c = col.email;
         const ct = col.telefono;
         if (c === undefined || ct === undefined) throw new Error('colonna del telefono non trovata');
-        const i = valori.findIndex((r, k) => k > 0 && pulito(r[c]).toLowerCase() === m.email.toLowerCase());
+        const i = valori.findLastIndex((r, k) => k > 0 && pulito(r[c]).toLowerCase() === m.email.toLowerCase());
         if (i < 1) throw new Error('socio non trovato nel foglio');
         if (formule.has(ct)) {
           // la cella è una formula che legge le risposte del modulo: si scrive lì, mai sopra la formula

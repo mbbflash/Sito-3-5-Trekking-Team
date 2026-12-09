@@ -78,3 +78,16 @@ tessera; un socio nuovo SHALL restare in attesa con una nota finché non compare
 #### Scenario: Socio nuovo con foglio a formule
 - **WHEN** viene approvato un socio nuovo e la colonna email del foglio soci è una formula
 - **THEN** il sito non aggiunge righe, la modifica resta aperta con la nota "da completare nel foglio" e si chiude quando il socio compare nel foglio
+
+### Requirement: Righe con la stessa email
+Se più righe del foglio soci hanno la stessa email e lo stesso nome e cognome, la sincronizzazione SHALL usare la riga
+con la quota più recente senza segnalarla. Se la stessa email compare per persone diverse, SHALL valere la prima riga e
+le altre SHALL comparire tra le righe non lette con il motivo.
+
+#### Scenario: Rinnovo con un nuovo numero di tessera
+- **WHEN** un socio compare in due righe con la stessa email, tesserato nel 2024 e di nuovo nel 2026
+- **THEN** sul sito risulta la quota 2026 e nessuna delle due righe è segnalata
+
+#### Scenario: Email condivisa da due familiari
+- **WHEN** due persone diverse hanno la stessa email nel foglio
+- **THEN** l'account del sito resta della prima e la seconda riga compare tra quelle non lette, con "email già usata da un'altra persona"

@@ -20,8 +20,8 @@
 
 ## 4. Pulizia pianificata
 
-- [ ] 4.1 `triggers.crons` in `wrangler.jsonc` e gestore `scheduled` in `src/worker/` con le cancellazioni di ospiti e richieste rifiutate e lo svuotamento delle richieste approvate, ricevute in R2 comprese
-- [ ] 4.2 Test in `tests/api/` con dati a 11 e 13 mesi: ospiti e soci, richieste rifiutate, approvate con foglio `ok` e con foglio in errore
+- [x] 4.1 `triggers.crons` in `wrangler.jsonc` e gestore `scheduled` in `src/worker/` con le cancellazioni di ospiti e richieste rifiutate e lo svuotamento delle richieste approvate, ricevute in R2 comprese
+- [x] 4.2 Test in `tests/api/` con dati a 11 e 13 mesi: ospiti e soci, richieste rifiutate, approvate con foglio `ok` e con foglio in errore
 
 ## 5. Rilascio
 

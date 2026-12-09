@@ -131,24 +131,56 @@ export function controllaRichiesta(b: Campi): Controllo {
   };
 }
 
-/** Toglie dal sito dati anagrafici e ricevute delle richieste decise da più di MESI_CONSERVAZIONE mesi. */
-export async function pulisciDatiVecchi(env: Env): Promise<void> {
+/**
+ * Pulizia dei dati scaduti (change privacy-e-statuto, spec privacy e adesione-soci), una volta al giorno dal cron
+ * e prima dell'elenco delle richieste del direttivo. Il periodo si cambia solo in MESI_CONSERVAZIONE.
+ * - iscrizioni degli ospiti a uscite di più di MESI_CONSERVAZIONE mesi fa: cancellate (quelle dei soci restano);
+ * - richieste rifiutate da più di MESI_CONSERVAZIONE mesi: cancellate, ricevuta in R2 compresa;
+ * - richieste approvate da più di MESI_CONSERVAZIONE mesi e già copiate nel foglio Google: tolti dati anagrafici,
+ *   telefono e ricevuta; restano nome, cognome, email, tessera e date. Se il foglio non è "ok" non si toccano.
+ */
+export async function pulisciDatiScaduti(env: Env): Promise<{ ospiti: number; rifiutate: number; svuotate: number }> {
   const limite = `-${MESI_CONSERVAZIONE} months`;
-  const { results } = await env.DB.prepare(
-    `SELECT id, ricevuta FROM richieste WHERE stato != 'nuova' AND deciso IS NOT NULL AND deciso < datetime('now', ?)
-     AND (codice_fiscale IS NOT NULL OR ricevuta IS NOT NULL)`,
+  const ospiti = await env.DB.prepare(
+    `DELETE FROM iscrizioni WHERE utente_id IS NULL
+     AND evento_id IN (SELECT id FROM eventi WHERE data < date('now', ?))`,
+  )
+    .bind(limite)
+    .run();
+
+  const rifiutate = await env.DB.prepare(
+    `SELECT id, ricevuta FROM richieste WHERE stato = 'rifiutata' AND deciso IS NOT NULL AND deciso < datetime('now', ?)`,
   )
     .bind(limite)
     .all<{ id: number; ricevuta: string | null }>();
-  for (const r of results) {
+  for (const r of rifiutate.results) {
+    if (r.ricevuta) await env.FOTO.delete(r.ricevuta);
+    await env.DB.prepare('DELETE FROM richieste WHERE id = ?').bind(r.id).run();
+  }
+
+  const approvate = await env.DB.prepare(
+    `SELECT id, ricevuta FROM richieste WHERE stato = 'approvata' AND foglio_stato = 'ok'
+     AND deciso IS NOT NULL AND deciso < datetime('now', ?)
+     AND (luogo_nascita IS NOT NULL OR data_nascita IS NOT NULL OR indirizzo IS NOT NULL OR cap IS NOT NULL
+          OR comune IS NOT NULL OR provincia IS NOT NULL OR codice_fiscale IS NOT NULL OR telefono IS NOT NULL
+          OR ricevuta IS NOT NULL)`,
+  )
+    .bind(limite)
+    .all<{ id: number; ricevuta: string | null }>();
+  for (const r of approvate.results) {
     if (r.ricevuta) await env.FOTO.delete(r.ricevuta);
     await env.DB.prepare(
       `UPDATE richieste SET luogo_nascita = NULL, data_nascita = NULL, indirizzo = NULL, cap = NULL, comune = NULL,
-       provincia = NULL, codice_fiscale = NULL, ricevuta = NULL WHERE id = ?`,
+       provincia = NULL, codice_fiscale = NULL, telefono = NULL, ricevuta = NULL WHERE id = ?`,
     )
       .bind(r.id)
       .run();
   }
+  return {
+    ospiti: ospiti.meta.changes ?? 0,
+    rifiutate: rifiutate.results.length,
+    svuotate: approvate.results.length,
+  };
 }
 
 export const iscrizione = new Hono<AppEnv>();
@@ -247,6 +279,6 @@ iscrizione.get('/api/admin/richieste/:id/ricevuta', async (c) => {
 
 // Elenco richieste (rotta storica): prima toglie i dati scaduti, poi passa al Worker storico.
 iscrizione.get('/api/admin/richieste', async (c, next) => {
-  if (await direttivo(c)) await pulisciDatiVecchi(c.env);
+  if (await direttivo(c)) await pulisciDatiScaduti(c.env);
   await next();
 });

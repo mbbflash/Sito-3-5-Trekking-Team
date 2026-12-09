@@ -24,7 +24,8 @@
 - [ ] 3.2 Creare l'anteprima MSW (`npm run build:anteprima`) con i dati di esempio attuali e account demo; verificare che si apra come file statici senza backend e senza service worker
 - [x] 3.3 Schermate pubbliche: layout, menu, home con cartello, uscite e archivio, associazione con modulo adesione, convenzioni, FAQ, contatti, pagina uscita con galleria, pagina non trovata; test Playwright per ciascuna
   - fatto: schermate in PR 18, modulo di adesione in 3 passaggi nella PR successiva
-- [ ] 3.4 Area soci: login, primo avvio, cambio password obbligatorio, bacheca, uscite con iscrizione e auto, le mie uscite, proposte, documenti, profilo; test Playwright su login e iscrizione
+- [x] 3.4 Area soci: login, primo avvio, cambio password obbligatorio, bacheca, uscite con iscrizione e auto, le mie uscite, proposte, documenti, profilo; test Playwright su login e iscrizione
+  - fatto: ogni scheda ha il suo indirizzo (`/nuovo/area`, `/area/uscite`, `/area/mie`, `/area/proponi`, `/area/profilo`); le schede del direttivo rimandano al pannello attuale fino al task 3.5
 - [ ] 3.5 Pannello direttivo: richieste con credenziali ed email precompilata, soci, gestione uscite, iscritti con CSV, proposte, avvisi e documenti; test Playwright su approvazione e creazione uscita
 - [ ] 3.6 Portare in `src/shared/` la conversione del testo formattato con test unitari sui casi delle pagine esistenti; verificare che tutte le pagine attuali del database si visualizzino identiche
   - fatto: `src/shared/formatta.ts` con test in `tests/unit/`; resta il confronto sulle pagine reali, da fare sull'anteprima

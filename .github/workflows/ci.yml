@@ -20,9 +20,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Lockfile coerente con package.json e npm 11
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          if ! git diff --quiet -- package-lock.json; then
+            git diff --stat -- package-lock.json
+            echo "::error file=package-lock.json::package-lock.json non è allineato: è stato scritto con una versione di npm diversa da quella del progetto (npm 11, incluso in Node 24) oppure non corrisponde a package.json. Vedi PREREQUISITI.md, sezione Lockfile."
+            exit 1
+          fi
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -36,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium

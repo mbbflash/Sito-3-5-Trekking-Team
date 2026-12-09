@@ -65,3 +65,14 @@ La repo SHALL includere una configurazione devcontainer che apra in GitHub Codes
 #### Scenario: Primo avvio in Codespaces
 - **WHEN** un contributor apre la repo in Codespaces
 - **THEN** può lanciare `npm run dev` senza altri passaggi
+
+### Requirement: Versioni e lockfile allineati
+Il progetto SHALL fissare Node.js 24 e npm 11 in `.nvmrc`, nel campo `engines` di `package.json`, nella CI e nel devcontainer, con `engine-strict=true` in `.npmrc` così che versioni diverse fermino l'installazione. La CI SHALL ricalcolare `package-lock.json` con npm 11 e fallire se non coincide con quello della PR. `PREREQUISITI.md` SHALL descrivere versioni, installazione, regole sul lockfile e controlli da eseguire a inizio sessione, e AGENTS.md, CLAUDE.md e CONTRIBUTING.md SHALL rimandarvi.
+
+#### Scenario: Lockfile riscritto da un npm diverso
+- **WHEN** una PR contiene un `package-lock.json` scritto da npm 10
+- **THEN** il controllo "Lockfile coerente" della CI fallisce e indica come correggere
+
+#### Scenario: Versione di npm sbagliata in locale
+- **WHEN** un contributor lancia `npm ci` con npm 10
+- **THEN** npm si ferma con un errore di versione invece di installare

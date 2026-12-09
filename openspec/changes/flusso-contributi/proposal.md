@@ -16,6 +16,7 @@ Oggi la regola in AGENTS.md chiede che ogni proposta OpenSpec sia approvata da u
 - **CONTRIBUTING.md** in italiano semplice con il percorso "chiedi all'AI, apri la PR, guarda l'anteprima, fai il merge" e prompt pronti da copiare.
 - **Devcontainer** per aprire la repo in GitHub Codespaces già pronta (Node, dipendenze, database locale).
 - **Template di issue e PR** con checklist guidate.
+- **Versioni fissate** (Node 24 con npm 11) con controllo in CI del lockfile e **PREREQUISITI.md** che dice a persone e assistenti AI come allinearsi prima di lavorare. Nasce da un lockfile riscritto per errore da npm 10.
 - **Politica dei segreti**: solo nei secret di Cloudflare e GitHub, token con permessi minimi, documentata in `docs/contributi-e-segreti.md`.
 
 Resta fuori da questo cambiamento:

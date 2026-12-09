@@ -25,6 +25,12 @@
 - [x] 4.1 Aggiungere `.devcontainer/devcontainer.json`
 - [ ] 4.2 Aprire la repo in Codespaces e verificare che `npm run dev` parta senza altri passaggi
 
-## 5. Verifica
+## 5. Versioni e prerequisiti
 
-- [x] 5.1 `npm run check` verde
+- [x] 5.1 Fissare Node 24 e npm 11 in `.nvmrc`, `engines`, `.npmrc` (`engine-strict`), CI, anteprima e devcontainer, e rigenerare il lockfile con npm 11
+- [x] 5.2 Controllo "Lockfile coerente" in `ci.yml`
+- [x] 5.3 Scrivere `PREREQUISITI.md` e collegarlo da AGENTS.md, CLAUDE.md, CONTRIBUTING.md e README.md
+
+## 6. Verifica
+
+- [x] 6.1 `npm run check` verde

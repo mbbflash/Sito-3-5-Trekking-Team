@@ -1,0 +1,32 @@
+# Database (Cloudflare D1)
+
+Schema completo in [`schema.sql`](../schema.sql). Date come testo `AAAA-MM-GG`, timestamp di creazione
+con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
+
+| Tabella | Contenuto | Campi principali |
+|---|---|---|
+| `utenti` | Soci e direttivo | email (unica), nome, cognome, telefono, hash, salt, ruolo (`socio`/`direttivo`), cambio_password, quota_anno, tessera (`partecipante`/`sostenitore`), attivo |
+| `richieste` | Richieste di adesione dal sito | dati anagrafici, tessera, note, privacy, stato (`nuova`/`approvata`/`rifiutata`) |
+| `eventi` | Uscite ed eventi | titolo, tipo (`escursione`/`evento`), data, ora, ritrovo, difficoltà, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza, pagina (JSON), pagina_pubblicata |
+| `iscrizioni` | Iscrizioni a un'uscita | evento_id, utente_id **oppure** nome/email/telefono ospite, auto, posti_auto, note. Unica per (evento, utente) |
+| `sessioni` | Sessioni attive | token, utente_id, scadenza |
+| `tentativi_login` | Limite tentativi | chiave (IP + email), conteggio, dal |
+| `documenti` | Link a documenti | titolo, url, categoria |
+| `avvisi` | Bacheca | titolo, testo |
+| `proposte` | Proposte dei soci | utente_id, titolo, periodo, descrizione |
+
+## Dati personali
+
+Contengono dati personali: `utenti`, `richieste`, `iscrizioni` (ospiti), `proposte`.
+Oggi non c'è una cancellazione automatica: vedi [punti-aperti.md](punti-aperti.md).
+
+## Migrazioni
+
+Non esiste uno strumento di migrazione. Ogni cambio di schema va scritto in `schema.sql`
+e accompagnato dall'`ALTER TABLE` da eseguire sul database esistente:
+
+```bash
+npx wrangler d1 execute tre-quinti-db --remote --command "ALTER TABLE ..."
+```
+
+Prima di ogni migrazione conviene fare un backup con `wrangler d1 export`.

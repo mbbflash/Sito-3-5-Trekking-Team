@@ -1,0 +1,26 @@
+schema: spec-driven
+
+context: |
+  Language: Italian
+  All artifacts must be written in Italian.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Progetto: sito e area soci di Tre Quinti Trekking APS (associazione escursionistica, Lucca).
+  Stack attuale: un Cloudflare Worker in JavaScript senza framework (src/index.js), database
+  Cloudflare D1 (SQLite, schema in schema.sql), foto su Cloudflare R2, frontend a pagina singola
+  in src/pagina.html (HTML, CSS e JS inline, routing con #hash). Unica dipendenza: wrangler.
+  Vincoli: deve restare nel piano gratuito di Cloudflare; utenti non tecnici (direttivo e soci)
+  che usano soprattutto il telefono; obiettivo futuro di rendere il sito una PWA.
+  Regole grafiche in DESIGN.md. anteprima/index.html è una copia della SPA con dati finti:
+  ogni modifica a src/pagina.html va riportata anche lì.
+
+rules:
+  proposal:
+    - Indica sempre cosa resta fuori dal cambiamento
+    - Indica l'impatto su dati personali (GDPR) e sicurezza, anche solo per dire che non ce n'è
+  design:
+    - Ogni modifica allo schema del database deve indicare la migrazione SQL per un database già esistente
+    - Indica se il cambiamento resta nei limiti del piano gratuito di Cloudflare
+  tasks:
+    - Includi un task per aggiornare README.md o docs/ se cambia un comportamento documentato
+    - Includi un task per allineare anteprima/index.html quando si tocca src/pagina.html

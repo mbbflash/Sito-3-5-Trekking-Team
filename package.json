@@ -1,1 +1,14 @@
-{ "name": "tre-quinti-trekking", "private": true, "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "^4" } }
+{
+  "name": "tre-quinti-trekking",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "spec:list": "openspec list",
+    "spec:validate": "openspec validate --all --strict"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "^2.3.0",
+    "wrangler": "^4"
+  }
+}

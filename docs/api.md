@@ -1,0 +1,66 @@
+# API
+
+Tutte le API rispondono in JSON (`{ errore: "..." }` in caso di errore) con `cache-control: no-store`,
+salvo dove indicato. Le richieste non GET devono arrivare dallo stesso sito (controllo `Origin`).
+L'autenticazione usa il cookie `tq_sessione`.
+
+## Pubbliche
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| GET | `/` | Pagina del sito (SPA) |
+| GET | `/foto/<uuid>.(jpg\|png\|webp)` | Foto da R2, cache 1 anno |
+| GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni) |
+| GET | `/api/eventi` | Uscite da oggi in poi, con numero di iscritti |
+| GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze (cache 10 min) |
+| GET | `/api/archivio` | Uscite passate (max 300) |
+| GET | `/api/eventi/:id/pagina` | Pagina dell'uscita; le bozze solo per il direttivo |
+| POST | `/api/richiesta` | Richiesta di adesione |
+| POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta |
+| GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
+| POST | `/api/setup` | Crea il primo account del direttivo |
+| POST | `/api/login` | Login, imposta il cookie |
+| POST | `/api/logout` | Chiude la sessione |
+| GET | `/api/me` | Utente corrente oppure `{ utente: null }` |
+
+## Soci (login richiesto)
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| POST | `/api/password` | Cambio password (chiude le altre sessioni) |
+| POST | `/api/profilo` | Aggiorna il telefono |
+| POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note) |
+| DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione |
+| GET | `/api/mie` | Le mie iscrizioni |
+| POST | `/api/proposte` | Invia una proposta di uscita |
+| GET | `/api/documenti` | Documenti per categoria |
+| GET | `/api/avvisi` | Ultimi 30 avvisi |
+
+Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispondono 403.
+
+## Direttivo (ruolo `direttivo`)
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| GET | `/api/admin/richieste` | Richieste di adesione (prima le nuove) |
+| POST | `/api/admin/richieste/:id/approva` | Crea il socio, restituisce la password temporanea |
+| POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
+| GET | `/api/admin/soci` | Elenco soci |
+| POST | `/api/admin/soci` | Aggiunge un socio a mano |
+| POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
+| POST | `/api/admin/soci/:id/reset` | Nuova password temporanea |
+| GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
+| POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica) |
+| DELETE | `/api/admin/eventi/:id` | Elimina uscita e iscrizioni |
+| GET | `/api/admin/eventi/:id/iscritti` | Iscritti (soci e ospiti) |
+| DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione |
+| GET | `/api/admin/eventi/:id/bozza` | Blocchi della pagina per l'editor |
+| POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione |
+| GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
+| POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB) |
+| GET | `/api/admin/proposte` | Proposte dei soci |
+| DELETE | `/api/admin/proposte/:id` | Archivia una proposta |
+| POST | `/api/admin/documenti` | Aggiunge un documento (link https) |
+| DELETE | `/api/admin/documenti/:id` | Elimina un documento |
+| POST | `/api/admin/avvisi` | Pubblica un avviso |
+| DELETE | `/api/admin/avvisi/:id` | Elimina un avviso |

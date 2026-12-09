@@ -1,13 +1,12 @@
 // Service worker di Tre Quinti Trekking (change OpenSpec "pwa-installabile").
 // Cambiare VERSIONE a ogni deploy che modifica src/pagina.html o questo file.
-const VERSIONE = '2026-12-09.4';
+const VERSIONE = '2026-12-09.5';
 const SHELL = 'tq-shell-' + VERSIONE;
 const DATI = 'tq-dati-' + VERSIONE;
 const STATICI = 'tq-statici';
 const MAX_STATICI = 150;
 const ATTESA_RETE_MS = 4000;
 const PRECARICA = ['/', '/manifest.webmanifest', '/img/marchio-bianco.png', '/img/logo.png', '/img/icona-192.png'];
-const FONT = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
 self.addEventListener('install', (ev) => {
   ev.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECARICA)));
@@ -35,11 +34,10 @@ self.addEventListener('fetch', (ev) => {
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') return (url.pathname === '/' || url.pathname === '/index.html') ? ev.respondWith(pagina(req, ev)) : undefined;
     if (url.pathname.startsWith('/api/')) return ev.respondWith(apiConCopia(req));
-    if (url.pathname.startsWith('/img/')) return ev.respondWith(copiaPoiAggiorna(req, ev));
+    if (url.pathname.startsWith('/img/') || url.pathname.startsWith('/fonts/')) return ev.respondWith(copiaPoiAggiorna(req, ev));
     if (url.pathname.startsWith('/foto/')) return ev.respondWith(primaCopia(req));
     return; // calendario.ics, sw.js e il resto: solo rete
   }
-  if (FONT.includes(url.origin)) return ev.respondWith(copiaPoiAggiorna(req, ev));
 });
 
 // La struttura del sito: prima la rete, la copia se la rete manca o è troppo lenta.

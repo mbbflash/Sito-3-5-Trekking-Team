@@ -23,7 +23,9 @@ export function rotteAccesso(app: App): void {
     const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM utenti').first<{ n: number }>();
     if ((n?.n ?? 0) > 0) return errore('Configurazione già fatta.', 403);
     const b = await leggi(c, setupZ);
-    if (c.env.SETUP_CODE && b.codice !== c.env.SETUP_CODE) return errore('Codice di configurazione errato.', 403);
+    // SETUP_CODE è un secret facoltativo: non compare nei tipi generati se manca in .dev.vars
+    const codice = (c.env as Env & { SETUP_CODE?: string }).SETUP_CODE;
+    if (codice && b.codice !== codice) return errore('Codice di configurazione errato.', 403);
     if (!emailValida(b.email) || !b.nome || !b.cognome || b.password.length < 10)
       return errore('Servono nome, cognome, email e una password di almeno 10 caratteri.');
     const { hash, salt } = await hashPassword(b.password);

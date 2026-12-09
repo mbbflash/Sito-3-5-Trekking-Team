@@ -17,4 +17,4 @@
 - [x] 3.2 Cambiare `VERSIONE` in `public/sw.js`
 - [x] 3.3 Aggiornare eventuali selettori in `tests/e2e/`
 - [x] 3.4 `npm run check` e `npm run test:e2e` verdi
-- [ ] 3.5 Verifica a 375, 768 e 1440 px, con socio e con direttivo
+- [x] 3.5 Verifica a 375, 768 e 1440 px, con socio e con direttivo

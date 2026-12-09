@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { chiama } from './helpers';
-import { creaDirettivo, creaSocio, entra, nuovoEvento, svuota, traGiorni } from './utenti';
+import { creaDirettivo, creaSocio, entra, nuovoEvento, richiestaValida, svuota, traGiorni } from './utenti';
 
 // Scenari dalle spec gestione-direttivo e adesione-soci.
 
@@ -11,13 +11,13 @@ beforeEach(async () => {
   d = await creaDirettivo();
 });
 
-/** Richiesta di adesione già salvata (il modulo completo è provato in iscrizione.test.ts). */
 async function richiesta(email = 'nuovo@esempio.it'): Promise<number> {
-  const x = await env.DB.prepare(
-    "INSERT INTO richieste (nome, cognome, email, telefono, tessera, privacy) VALUES ('Luca', 'Bianchi', ?, '333', 'sostenitore', 1) RETURNING id",
-  )
-    .bind(email)
-    .first<{ id: number }>();
+  const r = await chiama('/api/richiesta', {
+    method: 'POST',
+    body: richiestaValida({ nome: 'Luca', cognome: 'Bianchi', email, tessera: 'sostenitore' }),
+  });
+  expect(r.status).toBe(200);
+  const x = await env.DB.prepare('SELECT id FROM richieste WHERE email = ?').bind(email).first<{ id: number }>();
   return x?.id ?? 0;
 }
 

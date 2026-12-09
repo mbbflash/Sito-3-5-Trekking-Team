@@ -47,16 +47,17 @@ DESIGN.md             Regole grafiche
 LEGGIMI.md            Guida alla pubblicazione e all'uso per il direttivo
 AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
+PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
 .github/              CI, anteprime delle PR, registro dei cambiamenti, modelli di issue e PR
 ```
 
 ## Avvio in locale
 
-Serve Node.js 22.12 o successivo. In alternativa si apre la repo in **GitHub Codespaces** (Code > Codespaces), già pronta.
+Serve Node.js 24 (con npm 11 incluso), vedi [PREREQUISITI.md](PREREQUISITI.md). In alternativa si apre la repo in **GitHub Codespaces** (Code > Codespaces), già pronta.
 
 ```bash
-npm install
+npm ci
 npm run db:local     # crea e popola il database D1 locale
 echo 'SETUP_CODE="prova-locale"' > .dev.vars
 npm run dev          # http://localhost:5173

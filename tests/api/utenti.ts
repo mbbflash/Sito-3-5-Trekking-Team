@@ -75,3 +75,27 @@ export async function nuovoEvento(campi: Record<string, string | number | null>)
 
 export const traGiorni = (n: number): string => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 export { BASE };
+
+/** Corpo valido di POST /api/richiesta (domande del modulo d'iscrizione, solo dati inventati). */
+export function richiestaValida(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    email: 'mario.rossi@esempio.it',
+    tessera: 'partecipante',
+    maggiorenne: true,
+    nome: 'Mario',
+    cognome: 'Rossi',
+    luogo_nascita: 'Lucca',
+    data_nascita: '1985-12-10',
+    indirizzo: 'Via Roma 1',
+    cap: '55100',
+    comune: 'Lucca',
+    provincia: 'LU',
+    codice_fiscale: 'RSSMRA85T10A562S',
+    telefono: '3331234567',
+    accetta_condizioni: true,
+    foto_riprese: 'si',
+    pubblicazione: 'si',
+    bonifico_confermato: true,
+    ...extra,
+  };
+}

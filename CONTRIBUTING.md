@@ -30,6 +30,7 @@ Hai due strade, scegli la più comoda.
 - **GitHub Codespaces** (se usi un altro assistente): sulla pagina della repo premi **Code**, poi **Codespaces**,
   poi **Create codespace on main**. Si apre un editor nel browser già pronto, senza installare niente.
   Il sito di prova si avvia con `npm run dev`.
+- **Sul tuo computer** (solo se sai già come fare): segui [PREREQUISITI.md](PREREQUISITI.md), serve Node 24.
 
 ### 2. Chiedi all'AI di proporre la modifica
 
@@ -66,7 +67,7 @@ Sostituisci le parti tra parentesi quadre.
 
 **Iniziare una modifica**
 ```
-Leggi AGENTS.md e CONTRIBUTING.md. Voglio [descrivi cosa vuoi, per esempio: aggiungere nella pagina Convenzioni
+Leggi PREREQUISITI.md, AGENTS.md e CONTRIBUTING.md e fai i controlli di PREREQUISITI.md. Voglio [descrivi cosa vuoi, per esempio: aggiungere nella pagina Convenzioni
 il negozio X con lo sconto del 10%]. Crea un branch nuovo, scrivi la change OpenSpec e mostramela
 spiegandomela in parole semplici prima di scrivere codice.
 ```
@@ -97,7 +98,7 @@ senza disattivare test o regole.
 
 **Correggere un errore piccolo (refuso, testo)**
 ```
-Leggi AGENTS.md. Nella pagina [nome] c'è scritto "[testo sbagliato]" invece di "[testo giusto]".
+Leggi PREREQUISITI.md e AGENTS.md. Nella pagina [nome] c'è scritto "[testo sbagliato]" invece di "[testo giusto]".
 È una correzione di refuso, non serve una change OpenSpec: crea un branch, correggi e apri la PR.
 ```
 
@@ -119,5 +120,5 @@ Apri una issue su GitHub con il modello "Nuova idea" per questa proposta: [descr
 
 - **Registro dei cambiamenti**: [REGISTRO.md sul branch registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md), si aggiorna da solo a ogni merge.
 - **Idee e problemi aperti**: la scheda **Issues** della repo.
-- **Regole complete**: [AGENTS.md](AGENTS.md). **Grafica**: [DESIGN.md](DESIGN.md).
+- **Versioni e controlli iniziali**: [PREREQUISITI.md](PREREQUISITI.md). **Regole complete**: [AGENTS.md](AGENTS.md). **Grafica**: [DESIGN.md](DESIGN.md).
 - **Impostazioni, anteprime e segreti** (per chi gestisce la repo): [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).

@@ -2,6 +2,7 @@ import PAGINA_GREZZA from '../pagina.html?raw';
 import { VERSIONE_SITO } from '../shared/versione';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
+import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
@@ -31,6 +32,9 @@ app.onError((e) => {
   return errore('Errore del server.', 500);
 });
 
+// Prima di tutto: password del sito in prova, se i secret BETA_UTENTE e BETA_PASSWORD sono impostati (change beta-protetta).
+app.use('*', protezioneBeta);
+
 app.all('/', paginaHtml);
 app.all('/index.html', paginaHtml);
 
@@ -38,7 +42,8 @@ app.all('/index.html', paginaHtml);
 // gli altri indirizzi /nuovo/... sono rotte di React e ricevono nuovo/index.html.
 app.get('/nuovo', (c) => c.redirect('/nuovo/', 301));
 app.get('/nuovo/*', async (c) => {
-  if (/\.[a-z0-9]+$/i.test(c.req.path)) return new Response('Non trovato', { status: 404 });
+  // file del build (js, css, icone): con run_worker_first passano dal Worker e li servono gli assets
+  if (/\.[a-z0-9]+$/i.test(c.req.path)) return c.env.ASSETS.fetch(c.req.raw);
   const r = await c.env.ASSETS.fetch(new URL('/nuovo/index.html', c.req.url));
   return new Response(r.body, {
     status: r.status,
@@ -69,9 +74,8 @@ richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);
 
-app.notFound((c) =>
-  c.req.path.startsWith('/api/') ? errore('Non trovato', 404) : new Response('Non trovato', { status: 404 }),
-);
+// Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, nuovo/...): li servono gli assets.
+app.notFound((c) => (c.req.path.startsWith('/api/') ? errore('Non trovato', 404) : c.env.ASSETS.fetch(c.req.raw)));
 
 function paginaHtml(): Response {
   return new Response(PAGINA, {

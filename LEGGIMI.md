@@ -28,6 +28,13 @@ A ogni pubblicazione:
 6. La prima volta: apri `https://beta.trequintitrekking.it/nuovo/area`, compare "Primo avvio", crea il tuo account del
    direttivo con il codice del punto 4. Dopo il primo account il codice non serve più.
 
+Password della beta (change `beta-protetta`), finché il sito è in prova:
+7. Cloudflare > **Workers & Pages** > `tre-quinti-trekking` > **Settings > Variables and Secrets** > *Add*, tipo
+   **Secret**: `BETA_UTENTE` con il nome utente e `BETA_PASSWORD` con la password (almeno 12 caratteri: la finestra
+   del browser non limita i tentativi). *Deploy* per salvare. Vale subito, senza rilanciare il workflow, e resta anche
+   dopo le pubblicazioni successive.
+8. Per togliere la password: cancella i due secret. Restano sempre liberi solo `/img/`, `/fonts/` e il manifest.
+
 Tornare indietro: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deployments**, scegli la versione
 precedente e *Rollback*. Per spegnere la beta: Settings > Domains & Routes, togli `beta.trequintitrekking.it`.
 

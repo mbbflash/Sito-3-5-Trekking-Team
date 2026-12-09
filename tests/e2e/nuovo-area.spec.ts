@@ -47,8 +47,13 @@ test('accesso, schede dei soci, iscrizione con auto e interruttore del direttivo
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
-  await expect(schede).toHaveText(['Richieste', 'Soci', 'Uscite e pagine', 'Bacheca e documenti']);
+  await expect(schede).toHaveText(['Richieste', 'Soci', 'Uscite e pagine', 'Bacheca e documenti', 'Consumi']);
   await expect(page.locator('#corpo')).toContainText('Richieste di iscrizione');
+
+  // in locale i secret delle analitiche non ci sono: la scheda spiega come collegarla (change controllo-consumi)
+  await schede.filter({ hasText: 'Consumi' }).click();
+  await expect(page).toHaveURL(/\/nuovo\/area\/direttivo\/consumi$/);
+  await expect(page.locator('#corpo')).toContainText('non è ancora collegata a Cloudflare');
   expect(errori).toEqual([]);
 });
 

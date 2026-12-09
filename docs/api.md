@@ -63,7 +63,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/eventi/:id/bozza` | Blocchi della pagina per l'editor |
 | POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione |
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
-| POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB) |
+| POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB; sospeso oltre il 90% della quota R2) |
+| GET | `/api/admin/consumi` | Uso dell'account Cloudflare rispetto ai limiti gratuiti (cache 15 minuti) |
 | GET | `/api/admin/proposte` | Proposte dei soci |
 | DELETE | `/api/admin/proposte/:id` | Archivia una proposta |
 | POST | `/api/admin/documenti` | Aggiunge un documento (link https) |

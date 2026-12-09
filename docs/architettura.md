@@ -52,7 +52,8 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
   - richieste diverse da GET, `/calendario.ics` e tutto il resto: solo rete.
 - Cache con prefisso `tq-` (`tq-precache`, `tq-shell`, `tq-dati`, `tq-statici`); all'attivazione si cancellano le altre `tq-`, comprese quelle del vecchio `public/sw.js` scritto a mano. Il build mette nel service worker l'impronta di ogni file e di `src/pagina.html` (più la versione pubblicata), quindi ogni pubblicazione che cambia qualcosa produce un `/sw.js` nuovo: la versione nuova resta in attesa e compare "Nuova versione disponibile" con il pulsante Aggiorna, sia sul sito storico sia su `/nuovo/`.
 - Dietro la password della beta `manifest.webmanifest`, `/img/` e `/fonts/` restano liberi; `sw.js` e i file del build passano dalla password, che il browser rimanda da solo anche alle richieste del service worker.
-- L'area soci senza rete mostra un messaggio e nessun dato personale: nulla dell'area soci o del direttivo viene salvato sul dispositivo.
+- Sito storico: l'area soci senza rete mostra un messaggio e nessun dato personale; nulla dell'area soci o del direttivo viene salvato sul dispositivo.
+- Nuovo frontend (`/nuovo/area`): profilo, avvisi, documenti e "Le mie uscite" del socio collegato si salvano in IndexedDB (database `tq-soci`, `src/app/pwa/dati-soci.ts`) e senza rete si mostrano con l'avviso offline; l'elenco delle uscite arriva già dalla copia del service worker. Si salva solo ciò che passa da `apiSocio` (`src/app/pwa/area-offline.ts`), mai i dati del direttivo. La copia si cancella al logout (anche senza rete), su qualunque risposta 401 e quando `/api/me` dice che la sessione non c'è più. Senza rete i pulsanti che modificano dati (iscrizione, annullamento, proposta, profilo, password) sono disattivati con il messaggio che serve la connessione. Le query di TanStack Query usano `networkMode: 'always'`, così partono anche offline e trovano le copie.
 
 ## Ruoli
 

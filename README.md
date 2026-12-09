@@ -20,7 +20,7 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 | Direttivo | Richieste, soci (quota, tessera, ruolo, reset password, metodi di accesso e rimozione del collegamento Google), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
-| App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione | [pwa](openspec/changes/pwa-installabile/specs/pwa/spec.md) (in corso) |
+| App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione; su `/nuovo/` anche i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/changes/pwa-installabile/specs/pwa/spec.md) (in corso) |
 | Privacy | Informativa e statuto con link da piè di pagina e moduli, caratteri serviti dal sito, pulizia giornaliera dei dati scaduti | [privacy](openspec/changes/privacy-e-statuto/specs/privacy/spec.md) (in corso) |
 | Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
 

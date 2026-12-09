@@ -17,7 +17,11 @@ import './stili.css';
 
 // Nuovo frontend React (change migrazione-stack, fase 2): convive con il sito attuale sotto /nuovo/.
 
-const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } } });
+// networkMode 'always': le query partono anche senza rete, perché le risposte salvate arrivano dal service worker
+// o dalla copia dell'area soci; altrimenti TanStack Query le metterebbe in pausa.
+const client = new QueryClient({
+  defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, networkMode: 'always' } },
+});
 
 const rotte: RouteObject[] = [
   {

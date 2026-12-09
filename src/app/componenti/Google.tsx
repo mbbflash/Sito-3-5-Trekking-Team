@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { apiMe } from '../pwa/area-offline';
 import { useSearchParams } from 'react-router';
 import type { RispostaMe } from '../../shared/tipi';
 import { api } from '../api';
@@ -8,7 +9,7 @@ import { api } from '../api';
 // dall'app installata.
 
 /** Stessa query di Area: utente, metodi di accesso e se Google è configurato sul sito. */
-export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api<RispostaMe>('/api/me'), retry: false });
+export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => apiMe<RispostaMe>(), retry: false });
 
 export function LogoGoogle() {
   return (

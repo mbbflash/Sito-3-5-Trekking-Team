@@ -9,13 +9,20 @@ import { CardEvento } from '../../componenti/Uscite';
 import { chiuso, dataIt, oggiRoma } from '../../date';
 import { TELEGRAM_CHAT } from '../../dati';
 import { useEventi } from '../../query';
+import { apiSocio } from '../../pwa/area-offline';
+import { useInLinea } from '../../pwa/rete';
 import type { Avviso, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
 import { CambioPassword, useIo } from './Area';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo in src/pagina.html.
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
-const useMie = () => useQuery({ queryKey: ['mie'], queryFn: () => api<MiaIscrizione[]>('/api/mie') });
+const useMie = () => useQuery({ queryKey: ['mie'], queryFn: () => apiSocio<MiaIscrizione[]>('/api/mie') });
+
+/** Senza rete le azioni che modificano dati restano disattivate (spec pwa, "Area soci offline"). */
+export function SenzaRete({ cosa }: { cosa: string }) {
+  return <p className="meta senza-rete">Serve la connessione a internet per {cosa}.</p>;
+}
 
 function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error | null } }) {
   if (q.isPending) return <p className="meta">Caricamento…</p>;
@@ -24,7 +31,7 @@ function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error 
 }
 
 export function Bacheca() {
-  const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => api<Avviso[]>('/api/avvisi') });
+  const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => apiSocio<Avviso[]>('/api/avvisi') });
   return (
     <>
       <a
@@ -60,7 +67,7 @@ export function Bacheca() {
 }
 
 function Documenti() {
-  const d = useQuery({ queryKey: ['documenti'], queryFn: () => api<Documento[]>('/api/documenti') });
+  const d = useQuery({ queryKey: ['documenti'], queryFn: () => apiSocio<Documento[]>('/api/documenti') });
   if (!d.data) return <Stato q={d} />;
   const cat = new Map<string, Documento[]>();
   for (const x of d.data) cat.set(x.categoria || 'Varie', [...(cat.get(x.categoria || 'Varie') ?? []), x]);
@@ -88,6 +95,7 @@ export function UsciteSoci() {
   const eventi = useEventi();
   const mie = useMie();
   const [aperta, setAperta] = useState<{ e: EventoPubblico; i: MiaIscrizione | undefined } | null>(null);
+  const inLinea = useInLinea();
   const aggiorna = () =>
     Promise.all([qc.invalidateQueries({ queryKey: ['eventi'] }), qc.invalidateQueries({ queryKey: ['mie'] })]);
   const annulla = async (id: number) => {
@@ -142,14 +150,15 @@ export function UsciteSoci() {
                   ) : pieno && !i ? (
                     <span className="meta">Posti esauriti.</span>
                   ) : (
-                    <button className="btn pic" onClick={() => setAperta({ e, i })}>
+                    <button className="btn pic" disabled={!inLinea} onClick={() => setAperta({ e, i })}>
                       {i ? 'Modifica' : 'Iscriviti'}
                     </button>
                   )}
+                  {!inLinea && !chiuso(e) && <SenzaRete cosa="iscriversi o modificare l'iscrizione" />}
                   {i && (
                     <>
                       {' '}
-                      <button className="btn sec pic" onClick={() => void annulla(e.id)}>
+                      <button className="btn sec pic" disabled={!inLinea} onClick={() => void annulla(e.id)}>
                         Annulla iscrizione
                       </button>
                     </>
@@ -180,6 +189,7 @@ function FormIscrizione({
 }) {
   const [auto, setAuto] = useState(!!i?.auto);
   const [msg, setMsg] = useState('');
+  const inLinea = useInLinea();
   const conferma = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
@@ -218,8 +228,11 @@ function FormIscrizione({
           defaultValue={i?.note ?? ''}
         />
         {msg && <Messaggio testo={msg} />}
+        {!inLinea && <SenzaRete cosa="confermare l'iscrizione" />}
         <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-          <button className="btn">Conferma</button>
+          <button className="btn" disabled={!inLinea}>
+            Conferma
+          </button>
           <button type="button" className="btn sec" onClick={chiudi}>
             Annulla
           </button>
@@ -300,6 +313,7 @@ export function MieUscite() {
 
 export function Proponi() {
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const inLinea = useInLinea();
   const invia = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const form = ev.currentTarget;
@@ -333,7 +347,8 @@ export function Proponi() {
             placeholder="Percorso, km e dislivello se li conosci, perché ti piace…"
           />
           {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
-          <button className="btn" style={{ marginTop: '.8rem' }}>
+          {!inLinea && <SenzaRete cosa="inviare la proposta" />}
+          <button className="btn" style={{ marginTop: '.8rem' }} disabled={!inLinea}>
             Invia proposta
           </button>
         </form>
@@ -347,6 +362,7 @@ export function Profilo() {
   const me = useMe();
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const inLinea = useInLinea();
   const salva = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const telefono = String(new FormData(ev.currentTarget).get('telefono') ?? '');
@@ -378,7 +394,8 @@ export function Profilo() {
           <label htmlFor="pf-tel">Telefono (visibile solo al direttivo)</label>
           <input id="pf-tel" name="telefono" type="tel" defaultValue={io.telefono ?? ''} />
           {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
-          <button className="btn pic" style={{ marginTop: '.7rem' }}>
+          {!inLinea && <SenzaRete cosa="salvare" />}
+          <button className="btn pic" style={{ marginTop: '.7rem' }} disabled={!inLinea}>
             Salva
           </button>
         </form>

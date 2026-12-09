@@ -75,4 +75,78 @@ test('area soci e pannello direttivo non finiscono nella copia offline', async (
   expect(
     salvati.filter((u) => u.startsWith('/api/') && !['/api/eventi', '/api/archivio', '/api/numeri'].includes(u)),
   ).toEqual([]);
+  // la copia dell'area soci (IndexedDB) contiene solo i dati del socio, nulla del direttivo
+  const copie = await page.evaluate(
+    () =>
+      new Promise<string[]>((ok) => {
+        const r = indexedDB.open('tq-soci');
+        r.onsuccess = () => {
+          const k = r.result.transaction('copie').objectStore('copie').getAllKeys();
+          k.onsuccess = () => ok(k.result.map(String));
+        };
+      }),
+  );
+  expect(copie.filter((u) => !['/api/me', '/api/mie', '/api/avvisi', '/api/documenti'].includes(u))).toEqual([]);
+});
+
+async function entra(page: Page): Promise<void> {
+  await page.request.post('/api/setup', { data: PROVA });
+  await page.goto('/nuovo/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await expect(page.locator('.schede a').first()).toBeVisible();
+}
+
+const ciSonoDatiSoci = (page: Page) =>
+  page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'tq-soci'));
+
+test('area soci offline: le mie uscite dalla copia, iscrizione disattivata', async ({ page, context }) => {
+  await conServiceWorker(page, '/nuovo/');
+  await entra(page);
+  await page.goto('/nuovo/area/mie');
+  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  await page.goto('/nuovo/area/uscite');
+  await expect(page.locator('.card.evento').first()).toBeVisible();
+
+  await context.setOffline(true);
+  await page.goto('/nuovo/area/mie');
+  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline');
+  await page.getByRole('link', { name: 'Uscite', exact: true }).last().click();
+  const pulsante = page
+    .locator('.card.evento')
+    .getByRole('button', { name: /Iscriviti|Modifica/ })
+    .first();
+  await expect(pulsante).toBeDisabled();
+  await expect(page.getByText('Serve la connessione a internet per iscriversi').first()).toBeVisible();
+  await context.setOffline(false);
+});
+
+test('telefono condiviso: dopo il logout senza rete non resta nulla del socio', async ({ page, context }) => {
+  await conServiceWorker(page, '/nuovo/');
+  await entra(page);
+  await page.goto('/nuovo/area/mie');
+  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  expect(await ciSonoDatiSoci(page)).toBe(true);
+  await page.getByRole('button', { name: 'Esci' }).click();
+  await expect(page.getByLabel('Email')).toBeVisible();
+  expect(await ciSonoDatiSoci(page)).toBe(false);
+
+  await context.setOffline(true);
+  await page.goto('/nuovo/area/mie');
+  await expect(page.getByText("L'area soci richiede la connessione a internet.")).toBeVisible();
+  await context.setOffline(false);
+});
+
+test('sessione scaduta: con la rete i dati offline spariscono e torna il login', async ({ page, context }) => {
+  await conServiceWorker(page, '/nuovo/');
+  await entra(page);
+  await page.goto('/nuovo/area/mie');
+  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  expect(await ciSonoDatiSoci(page)).toBe(true);
+  await context.clearCookies();
+  await page.goto('/nuovo/area/mie');
+  await expect(page.getByLabel('Email')).toBeVisible();
+  expect(await ciSonoDatiSoci(page)).toBe(false);
 });

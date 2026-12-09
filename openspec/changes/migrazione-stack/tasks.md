@@ -27,10 +27,11 @@
 - [x] 3.4 Area soci: login, primo avvio, cambio password obbligatorio, bacheca, uscite con iscrizione e auto, le mie uscite, proposte, documenti, profilo; test Playwright su login e iscrizione
   - fatto: ogni scheda ha il suo indirizzo (`/nuovo/area`, `/area/uscite`, `/area/mie`, `/area/proponi`, `/area/profilo`); le schede del direttivo rimandano al pannello attuale fino al task 3.5
 - [x] 3.5 Pannello direttivo: richieste con credenziali ed email precompilata, soci, gestione uscite, iscritti con CSV, proposte, avvisi e documenti; test Playwright su approvazione e creazione uscita
-  - fatto: indirizzi `/nuovo/area/direttivo`, `/soci`, `/uscite`, `/contenuti`; "Crea pagina" e "Modifica pagina" aprono ancora l'editor attuale fino al task 3.7
+  - fatto: indirizzi `/nuovo/area/direttivo`, `/soci`, `/uscite`, `/contenuti`; "Crea pagina" e "Modifica pagina" aprono l'editor React (task 3.7)
 - [ ] 3.6 Portare in `src/shared/` la conversione del testo formattato con test unitari sui casi delle pagine esistenti; verificare che tutte le pagine attuali del database si visualizzino identiche
   - fatto: `src/shared/formatta.ts` con test in `tests/unit/`; resta il confronto sulle pagine reali, da fare sull'anteprima
-- [ ] 3.7 Editor delle pagine: blocchi, barra di formattazione, icone, riquadri, grafiche, foto con ridimensionamento, trascinamento con `@dnd-kit`, modello, riuso, bozza e pubblicazione; caricato a parte; test Playwright su creazione e pubblicazione di una pagina
+- [x] 3.7 Editor delle pagine: blocchi, barra di formattazione, icone, riquadri, grafiche, foto con ridimensionamento, trascinamento con `@dnd-kit`, modello, riuso, bozza e pubblicazione; caricato a parte; test Playwright su creazione e pubblicazione di una pagina
+  - fatto: `src/app/pagine/area/Editor.tsx` (indirizzo `/nuovo/area/direttivo/uscite/<id>/pagina`, scaricato a parte con la rotta lazy) e `editor-util.ts`; i testi si modificano sul posto e tornano nel formato salvato con la stessa conversione del sito attuale; conferma se si esce con modifiche non salvate; test in `tests/e2e/nuovo-editor.spec.ts`
 - [x] 3.8 Controllo del peso del bundle in CI (sotto 200 KB gzip per il primo caricamento) e accessibilità di base (contrasto, focus, etichette) con axe in Playwright
   - fatto: `npm run bundle:check` in CI dopo il build (oggi circa 134 KB gzip); `tests/e2e/accessibilita.spec.ts` con axe-core sulle pagine pubbliche e sull'accesso all'area soci
 - [ ] 3.9 Sessione di prova con il direttivo su `/nuovo/` in produzione; raccogliere e correggere le differenze segnalate; aggiornare README.md e `docs/`

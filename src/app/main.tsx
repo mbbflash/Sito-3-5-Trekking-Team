@@ -41,6 +41,11 @@ const router = createBrowserRouter(
             { path: 'direttivo/soci', element: <Soci /> },
             { path: 'direttivo/uscite', element: <GestioneUscite /> },
             { path: 'direttivo/contenuti', element: <Contenuti /> },
+            {
+              // l'editor delle pagine si scarica a parte, solo quando il direttivo lo apre
+              path: 'direttivo/uscite/:id/pagina',
+              lazy: () => import('./pagine/area/Editor').then((m) => ({ Component: m.Editor })),
+            },
           ],
         },
         { path: '*', element: <NonTrovata /> },

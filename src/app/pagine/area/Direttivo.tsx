@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
@@ -473,10 +474,9 @@ export function GestioneUscite() {
                 <button className="btn pic" onClick={() => setIscritti(e)}>
                   Iscritti ({e.iscritti})
                 </button>
-                {/* l'editor delle pagine arriva nel frontend React con il task 3.7: fino ad allora si usa quello attuale */}
-                <a className="btn sec pic" href="/#area">
+                <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/pagina`}>
                   {e.ha_pagina ? 'Modifica pagina' : 'Crea pagina'}
-                </a>
+                </Link>
                 <button className="btn sec pic" onClick={() => setModifica(e)}>
                   Modifica dati
                 </button>

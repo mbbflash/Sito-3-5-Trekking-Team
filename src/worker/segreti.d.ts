@@ -10,6 +10,10 @@ declare namespace Cloudflare {
     FOGLIO_ISCRIZIONI_ID?: string;
     /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
     FOGLIO_ISCRIZIONI_GID?: string;
+    /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
+    BETA_UTENTE?: string;
+    /** Password della protezione del sito in prova. */
+    BETA_PASSWORD?: string;
   }
 }
 
@@ -23,4 +27,8 @@ interface Env {
   FOGLIO_ISCRIZIONI_ID?: string;
   /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
   FOGLIO_ISCRIZIONI_GID?: string;
+  /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
+  BETA_UTENTE?: string;
+  /** Password della protezione del sito in prova. */
+  BETA_PASSWORD?: string;
 }

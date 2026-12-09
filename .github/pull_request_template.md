@@ -25,6 +25,6 @@ Questo paragrafo finisce nel registro dei cambiamenti (REGISTRO.md). -->
 - [ ] Nessun segreto e nessun dato reale dei soci nel codice
 - [ ] `anteprima/index.html` allineata se è cambiato `src/pagina.html`
 - [ ] `VERSIONE` in `public/sw.js` cambiata se sono cambiati `src/pagina.html` o `public/sw.js`
-- [ ] README / docs aggiornati se è cambiato un comportamento documentato
+- [ ] `README.md` ancora vero dopo questa PR (comportamento, architettura, comandi, indirizzi, pubblicazione) e `docs/` aggiornati se serve
 
 <!-- A CI verde: "Squash and merge", senza attendere approvazioni. -->

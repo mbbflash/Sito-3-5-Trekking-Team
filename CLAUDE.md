@@ -14,6 +14,7 @@ In sintesi:
 - `npm run check` deve passare prima della PR; mai saltare o disattivare test;
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;
 - Node 24 con npm 11, installazione con `npm ci`; `package-lock.json` cambia solo se cambiano le dipendenze;
+- `README.md` sempre allineato alla realtà: se la PR cambia comportamento, architettura, comandi o pubblicazione, aggiorna il README nella stessa PR;
 - mai segreti o dati reali dei soci nel codice.
 
 Le spec del comportamento attuale sono in `openspec/specs/`. La guida per chi inizia è [CONTRIBUTING.md](CONTRIBUTING.md).

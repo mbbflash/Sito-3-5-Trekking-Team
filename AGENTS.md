@@ -85,6 +85,7 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 - Eseguire `npm run check` prima di aprire la PR e correggere ogni errore. Mai disattivare, saltare o
   cancellare un test o una regola di lint per farli passare.
 - Compilare il template della PR, sezione "Cosa cambia" compresa.
+- Rileggere `README.md` prima della PR e aggiornarlo se la modifica cambia qualcosa che descrive.
 - Portare la PR fino al merge come in [Merge in autonomia](#merge-in-autonomia): controlli verdi, branch aggiornato a `main`, squash merge e branch cancellato.
 - Se qualcosa non è chiaro, chiedere invece di indovinare.
 
@@ -119,7 +120,10 @@ prima di aggiornare la change.
 - Grafica: seguire `DESIGN.md` (bordeaux #730B2D, Barlow, niente emoji come icone).
 - Sicurezza: query sempre con `prepare().bind()`, input sempre limitati con `testo()`, output sempre escapato con `esc()`.
 - Segreti solo nei secret di Cloudflare (`wrangler secret put`) e di GitHub Actions; i valori locali in `.dev.vars` (ignorato da git). Dettagli in [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).
-- Aggiornare `README.md` e `docs/` quando cambia un comportamento documentato.
+- **README sempre allineato alla realtà**: ogni PR che cambia comportamento visibile, architettura o struttura delle
+  cartelle, comandi (`scripts` in `package.json`), versioni, ambienti, indirizzi o pubblicazione (workflow,
+  `wrangler.jsonc`) aggiorna `README.md` nella stessa PR, insieme a `docs/` se pertinente. Il controllo "README
+  allineato" della CI lascia un avviso nella PR quando questi file cambiano e il README no.
 
 ## Comandi utili
 

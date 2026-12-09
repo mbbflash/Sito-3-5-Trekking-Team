@@ -84,7 +84,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     'Posso installare il sito come app?',
-    "Sì, e funziona anche senza rete per calendario e pagine delle uscite già aperte. Su Android o computer usa il pulsante <b>Installa l'app</b> nel menu, oppure il menu del browser. Su iPhone apri il sito con Safari, tocca il pulsante Condividi e scegli <b>Aggiungi alla schermata Home</b>. L'area soci richiede sempre la connessione.",
+    "Sì, e funziona anche senza rete per calendario e pagine delle uscite già aperte. Su Android o computer usa il pulsante <b>Installa l'app</b> nel menu, oppure il menu del browser. Su iPhone apri il sito con Safari, tocca il pulsante Condividi e scegli <b>Aggiungi alla schermata Home</b>. Nell'area soci, senza rete, vedi l'ultima copia dei tuoi dati e delle tue uscite; iscrizioni e modifiche richiedono la connessione, e quando esci la copia viene cancellata dal telefono.",
   ],
 ];
 
@@ -105,7 +105,7 @@ export const INFORMATIVA: [string, string[]][] = [
     [
       'Con il modulo di adesione raccogliamo nome, cognome, email, telefono, luogo e data di nascita, indirizzo, CAP, comune e provincia di residenza, codice fiscale, tipo di tessera, dichiarazione di maggiore età, le tue scelte su foto e pubblicazione e, se la carichi, la ricevuta del bonifico.',
       "Servono a gestire l'adesione e le quote, a tenere il libro soci, agli adempimenti del Registro unico nazionale del Terzo settore (RUNTS) e ad attivare l'assicurazione AICS dei soci partecipanti. La base giuridica è il rapporto associativo che chiedi di avviare (art. 6.1.b del GDPR) e gli obblighi di legge (art. 6.1.c). Senza questi dati non possiamo iscriverti.",
-      'I dati sono salvati nel database del sito; la ricevuta in un archivio che vede solo il direttivo. Una copia finisce nel foglio Google delle iscrizioni gestito dal direttivo, che il sito compila tramite un account di servizio Google.',
+      'I dati sono salvati nel database del sito; la ricevuta in un archivio che vede solo il direttivo. Una copia finisce nel foglio Google delle iscrizioni, che il sito compila tramite un account di servizio Google e che possono aprire solo i componenti del direttivo.',
       "Sul sito restano al massimo <b>12 mesi</b> dopo l'approvazione o il rifiuto della richiesta: poi le richieste rifiutate vengono cancellate e di quelle approvate restano solo nome, cognome, email e tessera. Nel foglio del direttivo restano per tutta la durata dell'adesione e poi per il tempo previsto dalla legge per il libro soci.",
     ],
   ],
@@ -124,20 +124,20 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'Area soci e proposte',
     [
-      'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
+      'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Se scegli di entrare con Google, Google ci comunica nome, cognome, email e un identificativo dell\'account, che usiamo solo per riconoscerti; non riceviamo la tua password Google e non conserviamo altri dati del tuo account. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
       "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono.",
     ],
   ],
   [
     'Cookie e dati sul dispositivo',
     [
-      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete.",
+      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Se entri con Google si aggiungono per pochi minuti cookie tecnici temporanei che proteggono l'accesso. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete.",
     ],
   ],
   [
     'A chi affidiamo i dati',
     [
-      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita il foglio delle iscrizioni del direttivo. I dati non vengono venduti né usati per pubblicità.",
+      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita il foglio delle iscrizioni del direttivo e, se lo scegli, verifica la tua identità quando entri con Google. I dati non vengono venduti né usati per pubblicità.",
     ],
   ],
   [

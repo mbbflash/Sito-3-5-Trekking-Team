@@ -1,7 +1,7 @@
-import { img } from '../img';
+import { img, inquadratura } from '../img';
 import { Link } from 'react-router';
 import { Icona } from '../componenti/Icona';
-import { Hero, Messaggio, Principale } from '../componenti/Pagina';
+import { Fascia, Hero, Messaggio, Principale, Segnaposto } from '../componenti/Pagina';
 import { CardEvento, Cartello } from '../componenti/Uscite';
 import { MESI, dataIt, giorno } from '../date';
 import { useArchivio, useEventi, useNumeri } from '../query';
@@ -85,10 +85,11 @@ export function Home() {
             </div>
           ))}
         </div>
+        <Fascia nome="fascia-valle" />
         <div className="sezione">
           <h2>Le uscite successive</h2>
           {eventi.isPending ? (
-            <p className="meta">Caricamento…</p>
+            <Segnaposto quante={2} />
           ) : eventi.isError ? (
             <Messaggio testo={eventi.error.message} />
           ) : ev.length > 1 ? (
@@ -112,6 +113,7 @@ export function Home() {
             </div>
           )}
         </div>
+        <Fascia nome="fascia-crinale" />
         <div className="sezione">
           <h2>Ultima escursione</h2>
           {ultima && (
@@ -130,6 +132,7 @@ export function Home() {
                     width: '100%',
                     maxHeight: 340,
                     objectFit: 'cover',
+                    objectPosition: inquadratura('ultima.jpg'),
                     borderRadius: 'var(--r-s)',
                     marginTop: '.6rem',
                   }}

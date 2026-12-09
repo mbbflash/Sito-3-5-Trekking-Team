@@ -9,8 +9,9 @@
   // Pubblicazione dal workflow manuale "Pubblica in produzione" (.github/workflows/produzione.yml).
   "routes": [{ "pattern": "beta.trequintitrekking.it", "custom_domain": true }],
   "workers_dev": false,
-  // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto, gestore scheduled in src/worker/index.ts)
-  "triggers": { "crons": ["30 3 * * *"] },
+  // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto) e sincronizzazione oraria del foglio
+  // soci (change sincronizzazione-soci); il gestore scheduled in src/worker/index.ts sceglie in base al cron
+  "triggers": { "crons": ["30 3 * * *", "0 * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
@@ -23,7 +24,13 @@
   "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto" }],
   // logo, icone, manifest e service worker da public/, più il nuovo frontend React (nuovo/) dopo il build.
   // Il binding ASSETS serve al Worker per rispondere con nuovo/index.html agli indirizzi /nuovo/... (rotte React).
-  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // run_worker_first: anche i file statici passano dal Worker per la protezione della beta (change beta-protetta),
+  // tranne quelli senza dati che il browser scarica senza credenziali.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/*", "!/img/*", "!/fonts/*", "!/manifest.webmanifest"],
+  },
   // Anteprime delle PR (docs/contributi-e-segreti.md): Worker "tre-quinti-trekking-anteprima"
   // con database e bucket separati dalla produzione e solo dati finti.
   // Build: CLOUDFLARE_ENV=anteprima vite build

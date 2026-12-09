@@ -62,7 +62,9 @@ Se vuoi guardare prima l'anteprima, diglielo all'inizio ("aspetta il mio ok prim
 
 Se lo fai a mano: quando tutti i controlli in fondo alla PR sono verdi premi **Squash and merge**, poi
 **Delete branch**. Fatto: la modifica è nello storico e nel registro.
-La pubblicazione sul sito vero la fa chi gestisce Cloudflare, con un comando.
+Il merge non pubblica il sito vero. Per pubblicare: GitHub > **Actions > Pubblica in produzione > Run workflow**,
+scrivi `PUBBLICA`; oppure chiedi all'AI "pubblica la nuova versione su beta": lo fa solo se glielo chiedi tu.
+In fondo al sito compaiono versione e data dell'ultima pubblicazione.
 
 **Se un controllo è rosso non fare il merge.** Chiedi all'AI di leggere l'errore e correggerlo.
 

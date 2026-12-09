@@ -1,0 +1,53 @@
+// Registrazione del service worker /sw.js nel nuovo frontend (change migrazione-stack, fase 3).
+// Stesso comportamento del sito storico: la versione nuova resta in attesa, la pagina mostra
+// "Nuova versione disponibile" e al clic su Aggiorna la attiva e ricarica.
+
+type Ascoltatore = (pronta: boolean) => void;
+const ascoltatori = new Set<Ascoltatore>();
+let inAttesa: ServiceWorker | null = null;
+let aggiornando = false;
+
+const avvisa = () => ascoltatori.forEach((f) => f(inAttesa !== null));
+
+/** Avvisa quando c'è una versione nuova pronta da attivare. */
+export function suNuovaVersione(f: Ascoltatore): () => void {
+  ascoltatori.add(f);
+  f(inAttesa !== null);
+  return () => ascoltatori.delete(f);
+}
+
+/** Attiva la versione in attesa; la pagina si ricarica quando il nuovo service worker prende il controllo. */
+export function aggiorna(): void {
+  if (!inAttesa) return;
+  aggiornando = true;
+  inAttesa.postMessage({ type: 'SKIP_WAITING' });
+}
+
+export function registraServiceWorker(): void {
+  // niente service worker nell'anteprima con dati di esempio (spec anteprima) e in sviluppo
+  if (import.meta.env.MODE === 'anteprima' || import.meta.env.DEV) return;
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  const sw = navigator.serviceWorker;
+  sw.addEventListener('controllerchange', () => {
+    if (aggiornando) location.reload();
+  });
+  sw.register('/sw.js', { scope: '/' })
+    .then((reg) => {
+      const proponi = () => {
+        // alla prima installazione non c'è niente da aggiornare
+        if (!reg.waiting || !sw.controller) return;
+        inAttesa = reg.waiting;
+        avvisa();
+      };
+      proponi();
+      reg.addEventListener('updatefound', () => {
+        const n = reg.installing;
+        n?.addEventListener('statechange', () => {
+          if (n.state === 'installed') proponi();
+        });
+      });
+      setInterval(() => void reg.update().catch(() => undefined), 60 * 60 * 1000);
+    })
+    .catch(() => undefined);
+}

@@ -7,3 +7,7 @@ dist-anteprima/
 src/worker/worker-configuration.d.ts
 test-results/
 playwright-report/
+
+# import del vecchio sito (change import-vecchio-sito): foto dal branch claude/foto-vecchio-sito, dati privati mai in git
+import/vecchio-sito/foto/
+import/privato/

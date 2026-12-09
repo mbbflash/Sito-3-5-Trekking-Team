@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { api } from '../api';
 import { REGOLAMENTO_URL } from '../dati';
 import { dataIt } from '../date';
-import { LinkScheda } from './Pagina';
+import { PulsanteGoogle, useEsitoAccesso, useMe } from './Google';
+import { LinkScheda, Messaggio } from './Pagina';
 
 // Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione in src/pagina.html.
 // I campi restano "non controllati": i valori vivono nel form e passano al server con FormData (ricevuta compresa).
@@ -99,6 +101,12 @@ function Copia({ testo, etichetta = 'Copia' }: { testo: string; etichetta?: stri
 
 const PASSI = ['Tessera', 'Dati personali', 'Dichiarazioni e pagamento'];
 
+interface DatiGoogle {
+  nome: string;
+  cognome: string;
+  email: string | null;
+}
+
 export function ModuloAdesione() {
   const form = useRef<HTMLFormElement>(null);
   const radice = useRef<HTMLDivElement>(null);
@@ -106,6 +114,16 @@ export function ModuloAdesione() {
   const [msg, setMsg] = useState('');
   const [invio, setInvio] = useState(false);
   const [fatto, setFatto] = useState<{ d: Esito; v: Record<string, string> } | null>(null);
+  // adesione con Google (change accesso-google): nome, cognome ed email presi dall'account Google
+  const me = useMe();
+  const [esito] = useEsitoAccesso();
+  const [google, setGoogle] = useState<DatiGoogle | null>(null);
+  useEffect(() => {
+    if (esito !== 'google' && esito !== 'non-socio') return;
+    api<{ dati: DatiGoogle | null }>('/api/auth/google/adesione')
+      .then((r) => setGoogle(r.dati))
+      .catch(() => undefined);
+  }, [esito]);
 
   const vai = (n: number, scorri = true) => {
     setPasso(n);
@@ -178,6 +196,26 @@ export function ModuloAdesione() {
         </a>
         : servono circa 3 minuti.
       </p>
+      {esito === 'non-socio' && (
+        <Messaggio testo="Non risulta un socio con questo account Google. Se sei già socio entra con email e password e poi usa Collega Google dal Profilo. Se vuoi iscriverti, completa la richiesta qui sotto: i dati del tuo account Google sono già inseriti." />
+      )}
+      {google ? (
+        <Messaggio
+          ok
+          testo={
+            google.email
+              ? "Dati presi dal tuo account Google. L'email resta quella di Google: con quell'account entrerai nell'area soci dopo l'approvazione del direttivo."
+              : 'Dati presi dal tuo account Google.'
+          }
+        />
+      ) : (
+        me.data?.google && (
+          <>
+            <PulsanteGoogle scopo="adesione" testo="Compila con Google" />
+            <p className="oppure">oppure compila a mano</p>
+          </>
+        )
+      )}
       <ol className="passi" aria-label="Avanzamento">
         {PASSI.map((t, i) => (
           <li
@@ -189,11 +227,19 @@ export function ModuloAdesione() {
           </li>
         ))}
       </ol>
-      <form ref={form} onSubmit={invia} noValidate>
+      <form ref={form} onSubmit={invia} noValidate key={google ? 'google' : 'mano'}>
         <fieldset className={passo === 1 ? '' : 'nascosto'}>
           <legend className="nascosto">Tessera</legend>
           <label htmlFor="i-email">Email *</label>
-          <input id="i-email" name="email" type="email" required autoComplete="email" />
+          <input
+            id="i-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            defaultValue={google?.email ?? undefined}
+            readOnly={!!google?.email}
+          />
           <p className="etichetta">Quale tessera vuoi? *</p>
           <div className="scelte-tessera">
             <label className="scelta">
@@ -227,11 +273,25 @@ export function ModuloAdesione() {
           <div className="riga">
             <div>
               <label htmlFor="i-nome">Nome *</label>
-              <input id="i-nome" name="nome" required maxLength={80} autoComplete="given-name" />
+              <input
+                id="i-nome"
+                name="nome"
+                required
+                maxLength={80}
+                autoComplete="given-name"
+                defaultValue={google?.nome || undefined}
+              />
             </div>
             <div>
               <label htmlFor="i-cognome">Cognome *</label>
-              <input id="i-cognome" name="cognome" required maxLength={80} autoComplete="family-name" />
+              <input
+                id="i-cognome"
+                name="cognome"
+                required
+                maxLength={80}
+                autoComplete="family-name"
+                defaultValue={google?.cognome || undefined}
+              />
             </div>
           </div>
           <div className="riga">

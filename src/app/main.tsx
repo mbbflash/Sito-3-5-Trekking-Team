@@ -3,10 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createBrowserRouter, createHashRouter, type RouteObject } from 'react-router';
 import { Layout } from './componenti/Layout';
+import { registraServiceWorker } from './pwa/registra';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
 import { Area } from './pagine/area/Area';
 import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Direttivo';
+import { Consumi } from './pagine/area/Consumi';
+import { FoglioSoci } from './pagine/area/FoglioSoci';
 import { Bacheca, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
@@ -14,7 +17,11 @@ import './stili.css';
 
 // Nuovo frontend React (change migrazione-stack, fase 2): convive con il sito attuale sotto /nuovo/.
 
-const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } } });
+// networkMode 'always': le query partono anche senza rete, perché le risposte salvate arrivano dal service worker
+// o dalla copia dell'area soci; altrimenti TanStack Query le metterebbe in pausa.
+const client = new QueryClient({
+  defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, networkMode: 'always' } },
+});
 
 const rotte: RouteObject[] = [
   {
@@ -42,6 +49,8 @@ const rotte: RouteObject[] = [
           { path: 'direttivo/soci', element: <Soci /> },
           { path: 'direttivo/uscite', element: <GestioneUscite /> },
           { path: 'direttivo/contenuti', element: <Contenuti /> },
+          { path: 'direttivo/foglio-soci', element: <FoglioSoci /> },
+          { path: 'direttivo/consumi', element: <Consumi /> },
           {
             // l'editor delle pagine si scarica a parte, solo quando il direttivo lo apre
             path: 'direttivo/uscite/:id/pagina',
@@ -76,4 +85,7 @@ if (ANTEPRIMA)
     m.avviaAnteprima();
     monta();
   });
-else monta();
+else {
+  monta();
+  registraServiceWorker();
+}

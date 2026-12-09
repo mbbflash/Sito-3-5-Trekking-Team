@@ -21,6 +21,21 @@ export interface RigaUtente extends Utente {
   salt: string;
   attivo: number;
   creato: string;
+  ha_password: number;
+}
+
+/** Metodi di accesso di un socio (change accesso-google): google è l'email dell'account collegato, o null. */
+export interface MetodiAccesso {
+  password: boolean;
+  google: string | null;
+}
+
+/** Risposta di GET /api/me. */
+export interface RispostaMe {
+  utente: Utente | null;
+  /** true se l'accesso con Google è configurato sul sito */
+  google: boolean;
+  accesso: MetodiAccesso | null;
 }
 
 export interface RigaEvento {
@@ -53,6 +68,8 @@ export interface RigaRichiesta {
   privacy: number;
   stato: 'nuova' | 'approvata' | 'rifiutata';
   creato: string;
+  google_sub?: string | null;
+  google_email?: string | null;
 }
 
 /** Credenziali temporanee restituite una sola volta al direttivo. */
@@ -63,6 +80,58 @@ export interface Credenziali {
   password: string;
 }
 
+/** Esito dell'approvazione di una richiesta avviata con Google: nessuna password temporanea. */
+export interface CredenzialiGoogle {
+  ok: true;
+  email: string;
+  nome: string;
+  google: true;
+}
+
 export interface Errore {
   errore: string;
+}
+
+/** Una voce della scheda Consumi (change controllo-consumi). */
+export interface VoceConsumo {
+  chiave: 'workers' | 'd1_lette' | 'd1_scritte' | 'd1_spazio' | 'r2_spazio' | 'r2_classe_a' | 'r2_classe_b';
+  nome: string;
+  uso: number;
+  limite: number;
+  unita: 'numero' | 'byte';
+  periodo: 'oggi' | 'mese' | 'totale';
+  percentuale: number;
+}
+
+/** Risposta di GET /api/admin/consumi. */
+export type Consumi =
+  | { configurato: false }
+  | { configurato: true; errore: string }
+  | { configurato: true; aggiornato: string; voci: VoceConsumo[] };
+
+/** Scheda "Foglio soci" del direttivo (change sincronizzazione-soci), da GET /api/admin/foglio-soci. */
+export interface StatoFoglioSoci {
+  configurato: boolean;
+  ultima: {
+    quando: string;
+    letti: number;
+    creati: number;
+    aggiornati: number;
+    disattivati: number;
+    scritti: number;
+    volontari: number;
+    scartate: { riga: number; motivo: string }[];
+    errore: string | null;
+  } | null;
+  modifiche: {
+    id: number;
+    campo: 'nuovo' | 'telefono';
+    valore: string | null;
+    precedente: string | null;
+    stato: 'in_attesa' | 'approvata';
+    errore: string | null;
+    nome: string;
+    cognome: string;
+    email: string;
+  }[];
 }

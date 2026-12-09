@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS utenti (
   quota_anno INTEGER,                        -- ultimo anno di quota pagata
   tessera TEXT NOT NULL DEFAULT 'partecipante',
   attivo INTEGER NOT NULL DEFAULT 1,
-  creato TEXT NOT NULL DEFAULT (datetime('now'))
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  ha_password INTEGER NOT NULL DEFAULT 1     -- 0 = entra solo con Google (change accesso-google)
 );
 
 CREATE TABLE IF NOT EXISTS richieste (
@@ -42,7 +43,9 @@ CREATE TABLE IF NOT EXISTS richieste (
   ricevuta TEXT,                             -- chiave R2 (ricevute/...), mai pubblica
   foglio_stato TEXT NOT NULL DEFAULT 'in_attesa', -- 'ok' | 'errore' | 'in_attesa'
   foglio_errore TEXT,
-  deciso TEXT                                -- quando è stata approvata o rifiutata
+  deciso TEXT,                               -- quando è stata approvata o rifiutata
+  google_sub TEXT,                           -- account Google della richiesta (change accesso-google)
+  google_email TEXT
 );
 
 CREATE TABLE IF NOT EXISTS eventi (
@@ -112,4 +115,51 @@ CREATE TABLE IF NOT EXISTS proposte (
   periodo TEXT,
   descrizione TEXT NOT NULL,
   creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- metodi di accesso esterni collegati a un socio (change accesso-google); si collega per soggetto, mai per email
+CREATE TABLE IF NOT EXISTS accessi_esterni (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,                    -- 'google'
+  soggetto TEXT NOT NULL,                    -- claim "sub" di Google, stabile
+  email TEXT,                                -- email comunicata da Google, solo da mostrare
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(provider, soggetto),
+  UNIQUE(utente_id, provider)
+);
+
+-- Sincronizzazione con il foglio Google dei soci (change sincronizzazione-soci).
+-- Esito di ogni sincronizzazione: solo conteggi e numeri di riga, mai dati dei soci.
+CREATE TABLE IF NOT EXISTS sincronizzazioni (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  quando TEXT NOT NULL DEFAULT (datetime('now')),
+  letti INTEGER NOT NULL DEFAULT 0,
+  creati INTEGER NOT NULL DEFAULT 0,
+  aggiornati INTEGER NOT NULL DEFAULT 0,
+  disattivati INTEGER NOT NULL DEFAULT 0,
+  scritti INTEGER NOT NULL DEFAULT 0,
+  volontari INTEGER NOT NULL DEFAULT 0,
+  scartate TEXT NOT NULL DEFAULT '[]',        -- JSON [{riga, motivo}]
+  errore TEXT
+);
+
+-- Modifiche nate sul sito da riportare nel foglio: solo dopo l'approvazione del direttivo.
+CREATE TABLE IF NOT EXISTS modifiche_foglio (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  campo TEXT NOT NULL,                        -- 'nuovo' (riga intera) | 'telefono'
+  valore TEXT,
+  precedente TEXT,
+  stato TEXT NOT NULL DEFAULT 'in_attesa',    -- 'in_attesa' | 'approvata' | 'rifiutata' | 'scritta'
+  errore TEXT,
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  deciso TEXT
+);
+CREATE INDEX IF NOT EXISTS modifiche_foglio_stato ON modifiche_foglio (stato);
+
+-- Soci presenti nella scheda dei volontari dello stesso foglio (letta, mai scritta dal sito).
+CREATE TABLE IF NOT EXISTS volontari (
+  utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
+  dal TEXT NOT NULL DEFAULT (datetime('now'))
 );

@@ -106,3 +106,117 @@ nav a.cta-nav {
   border-radius: 10px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
+
+/* Pulsante "Continua con Google" (change accesso-google), secondo le linee guida di marca di Google */
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid #747775;
+  border-radius: var(--r-s);
+  background: #ffffff;
+  color: #1f1f1f;
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn-google:hover {
+  background: #f8f9fa;
+  color: #1f1f1f;
+}
+.btn-google:focus-visible {
+  outline: 3px solid var(--primario);
+  outline-offset: 2px;
+}
+.oppure {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+  color: var(--grigio);
+  font-size: var(--fs-s);
+}
+.oppure::before,
+.oppure::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--bordo);
+}
+.metodi-accesso {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.8rem;
+}
+.metodi-accesso li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--bordo);
+}
+.metodi-accesso .con-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Segnaposto di caricamento (componente Segnaposto): forme grigie con un riflesso lento, niente scritta visibile. */
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.segnaposto.testo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+.sp {
+  border-radius: var(--r-s);
+  background: linear-gradient(90deg, var(--pietra) 0%, #f7f4f3 50%, var(--pietra) 100%) 0 0 / 200% 100%;
+  animation: sp-riflesso 1.4s ease-in-out infinite;
+}
+.sp-scheda:hover {
+  transform: none;
+}
+.sp-data {
+  width: 3.4rem;
+  height: 3.4rem;
+  flex: none;
+}
+.sp-titolo {
+  height: 1.3rem;
+  width: 60%;
+  margin-bottom: 0.7rem;
+}
+.sp-riga {
+  height: 0.85rem;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.sp-riga.corta {
+  width: 40%;
+}
+.segnaposto.testo .sp-riga:nth-child(3n) {
+  width: 75%;
+}
+@keyframes sp-riflesso {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp {
+    animation: none;
+  }
+}

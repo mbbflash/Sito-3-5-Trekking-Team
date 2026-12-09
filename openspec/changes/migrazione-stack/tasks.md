@@ -39,11 +39,15 @@
 
 ## 4. Fase 3: PWA
 
-- [ ] 4.1 Verificare che `pwa-installabile` sia archiviata; configurare `vite-plugin-pwa` (`injectManifest`, `/sw.js`) replicando strategie, allow-list `X-Offline`, avviso offline e avviso aggiornamento; verificare in DevTools il passaggio dal vecchio service worker al nuovo
-- [ ] 4.2 Persistenza IndexedDB di TanStack Query solo per le query dell'area soci del socio collegato; verificare offline "Le mie uscite" con ritrovo e orario
-- [ ] 4.3 Cancellazione dei dati offline al logout e su 401; test Playwright sullo scenario "Telefono condiviso" e sulla sessione scaduta
-- [ ] 4.4 Disattivare le azioni di modifica senza rete con messaggio chiaro; verificare iscrizione offline disattivata
-- [ ] 4.5 Lighthouse PWA sulla beta e aggiornamento di `docs/architettura.md` (cache e dati sul dispositivo)
+- [x] 4.1 Verificare che `pwa-installabile` sia archiviata; configurare `vite-plugin-pwa` (`injectManifest`, `/sw.js`) replicando strategie, allow-list `X-Offline`, avviso offline e avviso aggiornamento; verificare in DevTools il passaggio dal vecchio service worker al nuovo
+  - fatto: `src/app/pwa/sw.ts` (Workbox) e `src/app/pwa/registra.ts`, `public/sw.js` rimosso; verificati con il build di produzione in Chromium il passaggio dal vecchio al nuovo (avviso e Aggiorna sia su `/` sia su `/nuovo/`, cache vecchie cancellate), installabilità senza errori, offline di `/`, `/nuovo/` e `/nuovo/uscite`, nessuna risposta dell'area soci o del direttivo in cache, funzionamento dietro la password della beta
+  - `pwa-installabile` archiviata il 9 dicembre dopo le prove di Matteo su iPhone, Android e Lighthouse sulla beta
+- [x] 4.2 Persistenza IndexedDB di TanStack Query solo per le query dell'area soci del socio collegato; verificare offline "Le mie uscite" con ritrovo e orario
+  - fatto senza dipendenze nuove: `src/app/pwa/dati-soci.ts` (IndexedDB `tq-soci`) e `apiSocio`/`apiMe` in `src/app/pwa/area-offline.ts` usate dalle query di profilo, avvisi, documenti e le mie uscite; l'elenco delle uscite (con ritrovo e orario) è già nella copia del service worker; test in `tests/e2e/pwa.spec.ts`
+- [x] 4.3 Cancellazione dei dati offline al logout e su 401; test Playwright sullo scenario "Telefono condiviso" e sulla sessione scaduta
+- [x] 4.4 Disattivare le azioni di modifica senza rete con messaggio chiaro; verificare iscrizione offline disattivata
+- [x] 4.5 Lighthouse PWA sulla beta e aggiornamento di `docs/architettura.md` (cache e dati sul dispositivo)
+  - fatto: risultati nel task 5.1 di `pwa-installabile` (archiviata); `docs/architettura.md` aggiornato nella PR 41
 
 ## 5. Fase 4: passaggio e pulizia
 

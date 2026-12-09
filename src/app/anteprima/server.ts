@@ -1,4 +1,5 @@
 import type { Blocco } from '../../shared/blocchi';
+import type { Consumi, VoceConsumo } from '../../shared/tipi';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
@@ -42,6 +43,9 @@ const socio = (u: Partial<Socio> & Pick<Socio, 'id' | 'email' | 'nome' | 'cognom
   tessera: 'partecipante',
   attivo: 1,
   cambio_password: 0,
+  ha_password: 1,
+  google: 0,
+  google_email: null,
   ...u,
 });
 const evento = (e: Partial<Ev> & Pick<Ev, 'id' | 'titolo' | 'tipo' | 'data'>): Ev => ({
@@ -115,7 +119,15 @@ const S = {
   nid: 100,
   utenti: [
     socio({ id: 1, email: EMAIL_DEMO, nome: 'Demo', cognome: 'Direttivo', ruolo: 'direttivo' }),
-    socio({ id: 2, email: 'giulia.r@esempio.it', nome: 'Giulia', cognome: 'Esempio', telefono: '333 0000000' }),
+    socio({
+      id: 2,
+      email: 'giulia.r@esempio.it',
+      nome: 'Giulia',
+      cognome: 'Esempio',
+      telefono: '333 0000000',
+      google: 1,
+      google_email: 'giulia.esempio@gmail.com',
+    }),
     socio({
       id: 3,
       email: 'luca.b@esempio.it',
@@ -321,12 +333,25 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     S.io = null;
     return ris({ ok: true });
   }
-  if (p === '/api/me') return ris({ utente: S.io });
+  // l'accesso con Google è una navigazione verso Google: nell'anteprima statica resta spento (change accesso-google)
+  if (p === '/api/me')
+    return ris({
+      utente: S.io,
+      google: false,
+      accesso: S.io ? { password: S.io.ha_password !== 0, google: S.io.google ? (S.io.google_email ?? '') : null } : null,
+    });
 
   const io = S.io;
   if (!io) return err('Accesso richiesto.', 401);
   if (p === '/api/password') {
     io.cambio_password = 0;
+    io.ha_password = 1;
+    return ris({ ok: true });
+  }
+  if (p === '/api/collegamenti/google' && m === 'DELETE') {
+    if (io.ha_password === 0) return err('Google è il tuo unico metodo di accesso: imposta prima una password.');
+    io.google = 0;
+    io.google_email = null;
     return ris({ ok: true });
   }
   if (p === '/api/profilo') {
@@ -401,6 +426,15 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
+  if (p === '/api/admin/consumi') return ris(consumiFinti());
+  // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
+  if (p === '/api/admin/foglio-soci') return ris({ configurato: true, ultima: ultimaSincro(), modifiche: modificheFoglio });
+  if (p === '/api/admin/foglio-soci/sincronizza') return ris(ultimaSincro());
+  if ((x = p.match(/^\/api\/admin\/modifiche-foglio\/(\d+)\/(approva|rifiuta)$/))) {
+    const id = Number(x[1]);
+    modificheFoglio = modificheFoglio.filter((mf) => mf.id !== id);
+    return ris({ ok: true });
+  }
   if (p === '/api/admin/pagine')
     return ris(
       S.eventi
@@ -479,6 +513,16 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     );
     return ris({ ok: true, email, nome: s(b.nome), password: pw() });
   }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/collegamenti\/google$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    u.google = 0;
+    u.google_email = null;
+    if (u.ha_password !== 0) return ris({ ok: true });
+    u.ha_password = 1;
+    u.cambio_password = 1;
+    return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
+  }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/reset$/))) {
     const u = trova(S.utenti, x[1]);
     if (!u) return err('Socio non trovato.', 404);
@@ -536,4 +580,58 @@ export function avviaAnteprima() {
   avviso.setAttribute('role', 'note');
   avviso.innerHTML = `Anteprima con dati di esempio: nulla viene salvato. Area soci: <b>${EMAIL_DEMO}</b> / <b>${PASSWORD_DEMO}</b> (account del direttivo)`;
   document.body.append(avviso);
+}
+
+/** Esito inventato dell'ultima sincronizzazione con il foglio soci. */
+function ultimaSincro() {
+  return {
+    quando: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    letti: 42,
+    creati: 0,
+    aggiornati: 1,
+    disattivati: 0,
+    scritti: 0,
+    volontari: 1,
+    scartate: [{ riga: 17, motivo: 'email mancante o non valida' }],
+    errore: null,
+  };
+}
+
+let modificheFoglio = [
+  {
+    id: 1,
+    campo: 'telefono' as const,
+    valore: '333 000 0000',
+    precedente: '333 111 1111',
+    stato: 'in_attesa' as const,
+    errore: null,
+    nome: 'Giulia',
+    cognome: 'Esempio',
+    email: 'giulia@esempio.it',
+  },
+];
+
+/** Consumi inventati per la scheda Consumi (change controllo-consumi), con una voce oltre l'80%. */
+function consumiFinti(): Consumi {
+  const v = (
+    chiave: VoceConsumo['chiave'],
+    nome: string,
+    uso: number,
+    limite: number,
+    periodo: VoceConsumo['periodo'],
+    unita: VoceConsumo['unita'] = 'numero',
+  ): VoceConsumo => ({ chiave, nome, uso, limite, unita, periodo, percentuale: Math.round((uso / limite) * 1000) / 10 });
+  return {
+    configurato: true,
+    aggiornato: new Date().toISOString(),
+    voci: [
+      v('workers', 'Richieste al sito (Workers)', 3480, 100_000, 'oggi'),
+      v('d1_lette', 'Righe lette dal database (D1)', 4_250_000, 5_000_000, 'oggi'),
+      v('d1_scritte', 'Righe scritte nel database (D1)', 640, 100_000, 'oggi'),
+      v('d1_spazio', 'Spazio del database (D1)', 3_400_000, 5e9, 'totale', 'byte'),
+      v('r2_spazio', 'Spazio foto e ricevute (R2)', 1_240_000_000, 10e9, 'totale', 'byte'),
+      v('r2_classe_a', 'Caricamenti ed elenchi R2 (classe A)', 1830, 1_000_000, 'mese'),
+      v('r2_classe_b', 'Letture R2 (classe B)', 52_400, 10_000_000, 'mese'),
+    ],
+  };
 }

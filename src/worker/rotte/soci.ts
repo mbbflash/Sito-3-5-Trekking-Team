@@ -3,13 +3,28 @@ import { oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
 import { errore, json } from '../lib/risposte';
+import { configSoci } from '../soci-foglio';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
 export function rotteSoci(app: App): void {
   app.post('/api/profilo', async (c) => {
     const b = await leggi(c, profiloZ);
-    await c.env.DB.prepare('UPDATE utenti SET telefono = ? WHERE id = ?').bind(b.telefono, c.var.io.id).run();
+    const io = c.var.io;
+    // con il foglio soci collegato comanda il foglio: il cambio diventa una proposta per il direttivo
+    if (configSoci(c.env)) {
+      if ((io.telefono ?? '') === b.telefono) return json({ ok: true });
+      await c.env.DB.batch([
+        c.env.DB.prepare(
+          "DELETE FROM modifiche_foglio WHERE utente_id = ? AND campo = 'telefono' AND stato = 'in_attesa'",
+        ).bind(io.id),
+        c.env.DB.prepare(
+          "INSERT INTO modifiche_foglio (utente_id, campo, valore, precedente) VALUES (?, 'telefono', ?, ?)",
+        ).bind(io.id, b.telefono || null, io.telefono ?? null),
+      ]);
+      return json({ ok: true, in_attesa: true });
+    }
+    await c.env.DB.prepare('UPDATE utenti SET telefono = ? WHERE id = ?').bind(b.telefono, io.id).run();
     return json({ ok: true });
   });
 
@@ -75,6 +90,19 @@ export function rotteSoci(app: App): void {
   app.get('/api/avvisi', async (c) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM avvisi ORDER BY creato DESC LIMIT 30').all();
     return json(results);
+  });
+
+  // scollegamento di Google dal Profilo, solo se resta la password (change accesso-google)
+  app.delete('/api/collegamenti/google', async (c) => {
+    const u = await c.env.DB.prepare('SELECT ha_password FROM utenti WHERE id = ?')
+      .bind(c.var.io.id)
+      .first<{ ha_password: number }>();
+    if (!u?.ha_password)
+      return errore('Google è il tuo unico metodo di accesso: imposta prima una password, poi potrai scollegarlo.');
+    await c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'")
+      .bind(c.var.io.id)
+      .run();
+    return json({ ok: true });
   });
 
   // oltre questo punto solo le API del direttivo

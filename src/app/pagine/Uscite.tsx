@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icona } from '../componenti/Icona';
-import { Messaggio, Modale, Principale } from '../componenti/Pagina';
+import { Hero, Messaggio, Modale, Principale, Segnaposto } from '../componenti/Pagina';
+import { img } from '../img';
 import { CardEvento, FormOspite, puoIscriversiOspite } from '../componenti/Uscite';
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
 import { useArchivio, useEventi } from '../query';
@@ -43,7 +44,7 @@ export function Uscite() {
     ) : null;
 
   let corpo;
-  if (eventi.isPending) corpo = <p className="meta">Caricamento uscite…</p>;
+  if (eventi.isPending) corpo = <Segnaposto testo="Caricamento uscite…" />;
   else if (eventi.isError) corpo = <Messaggio testo={eventi.error.message} />;
   else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} />;
   else if (vista === 'archivio') corpo = <Archivio />;
@@ -57,42 +58,54 @@ export function Uscite() {
     );
 
   return (
-    <Principale>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '.5rem',
-          marginBottom: '1rem',
-        }}
-      >
-        <h2 style={{ margin: 0 }}>Prossime uscite</h2>
-        <div className="schede" style={{ margin: 0 }}>
-          {VISTE.map(([id, nome]) => (
-            <button
-              key={id}
-              className={vista === id ? 'attivo' : ''}
-              onClick={() => setParametri(id === 'lista' ? {} : { vista: id })}
+    <>
+      <Hero
+        titolo="Le nostre uscite"
+        testo="Escursioni ogni mese, dal facile al difficile, per scoprire le nostre montagne in compagnia."
+        foto={img('fascia-crinale.jpg')}
+        classe="hero-corto"
+      />
+      <Principale>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '.5rem',
+            marginBottom: '1rem',
+          }}
+        >
+          <h2 style={{ margin: 0 }}>Prossime uscite</h2>
+          <div className="schede" style={{ margin: 0 }}>
+            {VISTE.map(([id, nome]) => (
+              <button
+                key={id}
+                className={vista === id ? 'attivo' : ''}
+                onClick={() => setParametri(id === 'lista' ? {} : { vista: id })}
+              >
+                {nome}
+              </button>
+            ))}
+            <a
+              className="btn sec pic"
+              href="/calendario.ics"
+              title="Aggiungi al tuo calendario (Google, Apple, Outlook)"
             >
-              {nome}
-            </button>
-          ))}
-          <a className="btn sec pic" href="/calendario.ics" title="Aggiungi al tuo calendario (Google, Apple, Outlook)">
-            <Icona nome="calendario" /> Aggiungi al calendario
-          </a>
+              <Icona nome="calendario" /> Aggiungi al calendario
+            </a>
+          </div>
         </div>
-      </div>
-      <div id="cal">{corpo}</div>
-      {ospite && <FormOspite e={ospite} chiudi={() => setOspite(null)} fatto={fatto} />}
-    </Principale>
+        <div id="cal">{corpo}</div>
+        {ospite && <FormOspite e={ospite} chiudi={() => setOspite(null)} fatto={fatto} />}
+      </Principale>
+    </>
   );
 }
 
 function Archivio() {
   const a = useArchivio();
-  if (a.isPending) return <p className="meta">Caricamento…</p>;
+  if (a.isPending) return <Segnaposto forma="testo" quante={6} />;
   if (a.isError) return <Messaggio testo={a.error.message} />;
   return (
     <div className="card scorri">

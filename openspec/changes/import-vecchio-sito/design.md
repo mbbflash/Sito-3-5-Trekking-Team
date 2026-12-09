@@ -20,6 +20,19 @@ Il nuovo sito ha già tutto quello che serve per mostrarle: `eventi` con `pagina
 Lo script non riparsa l'HTML di Google Sites: legge `import/vecchio-sito/archivio.json`, un elenco di 69 oggetti `{ data, titolo, foto }` già controllato a mano (date normalizzate, abbinamento foto per ordine). Il file contiene solo dati pubblici e va in `main`; le foto invece no.
 Alternativa scartata: parsing al volo dell'HTML; fragile (il parser del workflow ha abbinato solo 40 didascalie su 69) e non ripetibile se Google cambia la pagina.
 
+### Lancio in produzione da un workflow manuale (aggiornato il 9 dicembre 2026)
+Matteo non usa il terminale: in produzione lo script lo esegue il workflow **Importa vecchio sito**
+(`.github/workflows/importa-vecchio-sito.yml`, solo `workflow_dispatch` con conferma `IMPORTA`), che prende le foto dal
+branch `claude/foto-vecchio-sito` e usa i secret Cloudflare già presenti. Il token deve avere anche
+**Account > Workers R2 Storage > Edit**. Come per la pubblicazione, un assistente AI lo lancia solo su richiesta
+esplicita di una persona. Lo script è `scripts/importa-archivio.ts` (Node 24 esegue TypeScript senza build), con le
+funzioni pure in `src/shared/archivio.ts` coperte da test. Le foto vengono riscritte a ogni lancio con lo stesso nome
+(stesso risultato, niente controllo di esistenza); le uscite si saltano se esiste già stessa data e titolo.
+L'elenco ha 70 voci: le 69 dell'archivio più "Il Monte Fiocca" del 21/11/2026, l'ultima escursione della home del
+vecchio sito, con la sua foto (`home-page-04`). Anche le altre immagini delle pagine (home, associazione, direttivo,
+convenzioni, contatti, cena di fine anno) vanno in R2 come `vs-pagina-<nome>`, senza doppioni (impronta SHA-256), così
+il direttivo può usarle nell'editor. Le pagine importate hanno solo foto e riquadro: il titolo è già in testa.
+
 ### Script Node senza dipendenze, che parlano con Cloudflare tramite wrangler
 `scripts/importa-archivio.mjs` genera un file SQL con istruzioni `INSERT ... SELECT ... WHERE NOT EXISTS (SELECT 1 FROM eventi WHERE data = ? AND titolo = ?)` e lo esegue con `wrangler d1 execute tre-quinti-db --remote --file`. Le foto vanno su R2 con `wrangler r2 object put tre-quinti-foto/foto/<nome> --file <percorso> --remote`, dopo aver controllato con `wrangler r2 object get` se esistono già. Con `--local` al posto di `--remote` si prova tutto sul database locale prima.
 Alternativa scartata: rotta temporanea `/api/admin/importa`; richiederebbe deploy, autenticazione e poi rimozione.
@@ -31,7 +44,7 @@ Blocchi: `titolo` con il titolo dell'escursione, `foto` con la foto e didascalia
 `vs-<data>-<titolo>` con il titolo ridotto a minuscole senza accenti, ogni altro carattere sostituito da un trattino, massimo 60 caratteri. L'estensione resta quella originale (jpg o png); le png più pesanti (fino a 3,5 MB) restano sotto il limite di 5 MB di R2 usato dal sito. Conversione in WebP rimandata.
 
 ### Foto del sito
-Si propongono, da confermare guardandole: `home.jpg` da `home-page-01`, `associazione.jpg` da `associazione-01`, `ultima.jpg` da `archivio-escursioni-02` (Moriglion della Penna, ultima del vecchio archivio). Vanno in `public/img/` ridimensionate a 1600 px di lato, sotto 400 KB.
+Scelte guardandole: `home.jpg` è la foto grande della home del vecchio sito e `associazione.jpg` quella delle intestazioni delle altre pagine (sono immagini di sfondo, scaricate a parte in `import/vecchio-sito/sfondi/` del branch delle foto, perché i file `*-01.png` sono il logo); `ultima.jpg` da `archivio-escursioni-02` (Moriglion della Penna, ultima del vecchio archivio). Vanno in `public/img/` ridimensionate a 1600 px di lato, sotto 400 KB.
 
 ### Import soci
 `scripts/importa-soci.mjs import/privato/soci.xlsx` legge il foglio soci di Google Drive scaricato come `.xlsx` (decisione di Matteo, 9 dicembre 2026: niente CSV). Usa `read-excel-file` (dipendenza di sviluppo, MIT, nessuna dipendenza nativa) e riconosce le colonne dal titolo, senza badare a maiuscole e accenti: obbligatorie nome, cognome, email; facoltative telefono, tessera, quota o anno. Le colonne in più (codice fiscale, indirizzo, data di nascita) vengono ignorate e non entrano nel database. Password temporanea di 14 caratteri da `crypto.getRandomValues` con alfabeto senza caratteri ambigui; hash PBKDF2 100k con sale casuale, identico a quello del Worker, calcolato nello script con `crypto.subtle`. Le credenziali finiscono in `import/privato/credenziali-<data>.csv`. `import/privato/` va in `.gitignore`. Se la change `accesso-google` arriva prima dell'import, chi ha Google può entrare senza usare la password temporanea.

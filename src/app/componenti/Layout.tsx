@@ -2,7 +2,9 @@ import { img } from '../img';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { suDatiSalvati } from '../api';
+import { aggiorna, suNuovaVersione } from '../pwa/registra';
 import { MESI } from '../date';
+import { VERSIONE_SITO } from '../../shared/versione';
 
 const VOCI: [string, string][] = [
   ['/uscite', 'Uscite'],
@@ -26,6 +28,7 @@ export function Layout() {
   const [pieno, setPieno] = useState(false);
   const [installa, setInstalla] = useState<EventoInstallazione | null>(null);
   const [offline, setOffline] = useState<string | null | undefined>(undefined);
+  const [nuovaVersione, setNuovaVersione] = useState(false);
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -46,12 +49,14 @@ export function Layout() {
     addEventListener('appinstalled', fatto);
     addEventListener('online', online);
     const via = suDatiSalvati((q) => setOffline(q));
+    const viaVersione = suNuovaVersione(setNuovaVersione);
     return () => {
       removeEventListener('scroll', scorri);
       removeEventListener('beforeinstallprompt', prima);
       removeEventListener('appinstalled', fatto);
       removeEventListener('online', online);
       via();
+      viaVersione();
     };
   }, []);
 
@@ -119,6 +124,8 @@ export function Layout() {
             C.F. 92073950468
             <br />
             <Link to="/privacy">Privacy</Link> · <Link to="/statuto">Statuto</Link>
+            <br />
+            <span className="versione">{VERSIONE}</span>
           </div>
           <div>
             <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a>
@@ -141,11 +148,22 @@ export function Layout() {
         </div>
       </footer>
       <div id="avvisiApp" aria-live="polite">
+        {nuovaVersione && (
+          <div className="avviso-app">
+            <span>Nuova versione disponibile.</span>
+            <button className="btn" type="button" onClick={aggiorna}>
+              Aggiorna
+            </button>
+          </div>
+        )}
         {offline !== undefined && <div className="avviso-app offline">{testoOffline(offline)}</div>}
       </div>
     </>
   );
 }
+
+// nell'anteprima con dati di esempio la versione non è quella pubblicata
+const VERSIONE = import.meta.env.MODE === 'anteprima' ? 'Versione di anteprima' : VERSIONE_SITO;
 
 function testoOffline(quando: string | null): string {
   const d = quando ? new Date(quando) : null;

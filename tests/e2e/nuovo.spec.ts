@@ -147,3 +147,14 @@ test('il riquadro della ricevuta React mostra il file scelto, lo toglie e rifiut
   await expect(modulo.getByRole('alert')).toContainText('5 MB');
   await expect(page.locator('.drop-vuoto')).toBeVisible();
 });
+
+test('fasce fotografiche in home e intestazione con foto in Convenzioni (React)', async ({ page }) => {
+  const errori = senzaErrori(page);
+  await page.goto('/nuovo/');
+  await expect(page.locator('main .fascia')).toHaveCount(2);
+  await expect(page.locator('main .fascia img').first()).toHaveAttribute('srcset', /fascia-valle-800\.jpg 800w/);
+  await page.goto('/nuovo/convenzioni');
+  await expect(page.getByRole('heading', { level: 1, name: 'Convenzioni' })).toBeVisible();
+  await expect(page.locator('.hero.hero-corto')).toHaveClass(/foto/);
+  expect(errori).toEqual([]);
+});

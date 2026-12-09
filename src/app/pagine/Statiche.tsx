@@ -137,64 +137,79 @@ export function Associazione() {
 
 export function Convenzioni() {
   return (
-    <Principale>
-      <h2>Convenzioni</h2>
-      <p className="meta">
-        Riservate ai soci con tessera valida. Sei un&apos;attività e vuoi diventare partner?{' '}
-        <Link to="/contatti">Scrivici</Link>.
-      </p>
-      <div className="griglia">
-        {CONVENZIONI.map((c) => (
-          <div key={c.nome} className="card">
-            <h3>{c.nome}</h3>
-            <div className="meta">{c.tipo}</div>
-            <p style={{ margin: '.7rem 0' }}>
-              <span className="tag terra">offerta</span> {c.offerta}
-            </p>
-            <p className="meta" style={{ margin: '.3rem 0' }}>
-              Come: {c.come}
-            </p>
-            {c.indirizzo && (
-              <p className="meta" style={{ margin: '.3rem 0' }}>
-                <Icona nome="luogo" /> {c.indirizzo}
+    <>
+      <Hero
+        titolo="Convenzioni"
+        testo={
+          <>
+            Riservate ai soci con tessera valida. Sei un&apos;attività e vuoi diventare partner?{' '}
+            <Link to="/contatti">Scrivici</Link>.
+          </>
+        }
+        foto={img('fascia-pianoro.jpg')}
+        classe="hero-corto"
+      />
+      <Principale>
+        <div className="griglia">
+          {CONVENZIONI.map((c) => (
+            <div key={c.nome} className="card">
+              <h3>{c.nome}</h3>
+              <div className="meta">{c.tipo}</div>
+              <p style={{ margin: '.7rem 0' }}>
+                <span className="tag terra">offerta</span> {c.offerta}
               </p>
-            )}
-            {c.tel && (
               <p className="meta" style={{ margin: '.3rem 0' }}>
-                <Icona nome="telefono" /> <a href={'tel:' + c.tel.replace(/ /g, '')}>{c.tel}</a>
+                Come: {c.come}
               </p>
-            )}
-            <div>
-              {c.link.map(([n, u]) => (
-                <a key={u} href={u} target="_blank" rel="noopener" style={{ marginRight: '.7rem' }}>
-                  {n}
-                </a>
-              ))}
+              {c.indirizzo && (
+                <p className="meta" style={{ margin: '.3rem 0' }}>
+                  <Icona nome="luogo" /> {c.indirizzo}
+                </p>
+              )}
+              {c.tel && (
+                <p className="meta" style={{ margin: '.3rem 0' }}>
+                  <Icona nome="telefono" /> <a href={'tel:' + c.tel.replace(/ /g, '')}>{c.tel}</a>
+                </p>
+              )}
+              <div>
+                {c.link.map(([n, u]) => (
+                  <a key={u} href={u} target="_blank" rel="noopener" style={{ marginRight: '.7rem' }}>
+                    {n}
+                  </a>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-    </Principale>
+          ))}
+        </div>
+      </Principale>
+    </>
   );
 }
 
 export function Faq() {
   return (
-    <Principale>
-      <h2>Domande frequenti</h2>
-      <div className="faq">
-        {FAQ.map(([d, r], i) => (
-          <details key={d} open={i === 0}>
-            <summary>{d}</summary>
-            {/* testi fissi scritti nel codice, con qualche <b> */}
-            <p style={{ margin: '.6rem 0 0' }} dangerouslySetInnerHTML={{ __html: r }} />
-          </details>
-        ))}
-      </div>
-      <p className="meta">
-        Non trovi la risposta? <Link to="/contatti">Contattaci</Link>.
-      </p>
-    </Principale>
+    <>
+      <Hero
+        titolo="Domande frequenti"
+        testo="Come funzionano uscite, tessera e iscrizioni: le risposte alle domande che ci fanno più spesso."
+        foto={img('fascia-valle.jpg')}
+        classe="hero-corto"
+      />
+      <Principale>
+        <div className="faq">
+          {FAQ.map(([d, r], i) => (
+            <details key={d} open={i === 0}>
+              <summary>{d}</summary>
+              {/* testi fissi scritti nel codice, con qualche <b> */}
+              <p style={{ margin: '.6rem 0 0' }} dangerouslySetInnerHTML={{ __html: r }} />
+            </details>
+          ))}
+        </div>
+        <p className="meta">
+          Non trovi la risposta? <Link to="/contatti">Contattaci</Link>.
+        </p>
+      </Principale>
+    </>
   );
 }
 
@@ -212,35 +227,42 @@ const CANALI: [string, string, string, string][] = [
 
 export function Contatti() {
   return (
-    <Principale>
-      <h2>Contatti e social</h2>
-      <div className="griglia">
-        <div className="card">
-          <h3>Scrivici</h3>
-          <p>
-            <Icona nome="posta" /> <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a>
-            <br />
-            <Icona nome="telefono" /> <a href="tel:+393336717844">+39 333 671 7844</a>
-            <br />
-            PEC: trequintitrekking@pec.it
-          </p>
-          <p className="meta" style={{ margin: 0 }}>
-            Tre Quinti Trekking APS, 55100 Lucca
-            <br />
-            C.F. 92073950468
-          </p>
+    <>
+      <Hero
+        titolo="Contatti e social"
+        testo="Scrivici o seguici sui canali: lì arrivano il programma del mese e le foto delle uscite."
+        foto={img('associazione.jpg')}
+        classe="hero-corto"
+      />
+      <Principale>
+        <div className="griglia">
+          <div className="card">
+            <h3>Scrivici</h3>
+            <p>
+              <Icona nome="posta" /> <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a>
+              <br />
+              <Icona nome="telefono" /> <a href="tel:+393336717844">+39 333 671 7844</a>
+              <br />
+              PEC: trequintitrekking@pec.it
+            </p>
+            <p className="meta" style={{ margin: 0 }}>
+              Tre Quinti Trekking APS, 55100 Lucca
+              <br />
+              C.F. 92073950468
+            </p>
+          </div>
+          {CANALI.map(([ico, url, titolo, testo]) => (
+            <a key={url} className="card canale" href={url} target="_blank" rel="noopener">
+              <Icona nome={ico} />
+              <div>
+                <h3 style={{ margin: 0 }}>{titolo}</h3>
+                <div className="meta">{testo}</div>
+              </div>
+            </a>
+          ))}
         </div>
-        {CANALI.map(([ico, url, titolo, testo]) => (
-          <a key={url} className="card canale" href={url} target="_blank" rel="noopener">
-            <Icona nome={ico} />
-            <div>
-              <h3 style={{ margin: 0 }}>{titolo}</h3>
-              <div className="meta">{testo}</div>
-            </div>
-          </a>
-        ))}
-      </div>
-    </Principale>
+      </Principale>
+    </>
   );
 }
 

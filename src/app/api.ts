@@ -1,4 +1,5 @@
 // Chiamate alle API del Worker, stesso comportamento di api() in src/pagina.html.
+import { cancellaDatiSoci } from './pwa/dati-soci';
 
 export const SERVE_RETE = 'Serve la connessione a internet per questa operazione.';
 
@@ -20,6 +21,9 @@ export const suDatiSalvati = (f: Ascoltatore): (() => void) => {
   return () => ascoltatoriOffline.delete(f);
 };
 
+/** Avvisa che i dati mostrati vengono da una copia salvata (data del salvataggio, se nota). */
+export const segnalaDatiSalvati = (salvato: string | null): void => ascoltatoriOffline.forEach((f) => f(salvato));
+
 export async function api<T>(url: string, opz: { method?: string; body?: unknown } = {}): Promise<T> {
   let r: Response;
   try {
@@ -32,7 +36,9 @@ export async function api<T>(url: string, opz: { method?: string; body?: unknown
   } catch {
     throw new ErroreApi(SERVE_RETE, 0, true);
   }
-  if (r.headers.get('x-da-cache') === 'si') ascoltatoriOffline.forEach((f) => f(r.headers.get('x-tq-salvato')));
+  if (r.headers.get('x-da-cache') === 'si') segnalaDatiSalvati(r.headers.get('x-tq-salvato'));
+  // sessione non più valida: via i dati dell'area soci salvati per l'uso offline (spec pwa)
+  if (r.status === 401) await cancellaDatiSoci();
   let d: unknown = {};
   try {
     d = await r.json();

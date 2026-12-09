@@ -10,6 +10,26 @@ declare namespace Cloudflare {
     FOGLIO_ISCRIZIONI_ID?: string;
     /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
     FOGLIO_ISCRIZIONI_GID?: string;
+    /** ID dell'account Cloudflare, per la scheda Consumi (change controllo-consumi). */
+    CF_ACCOUNT_ID?: string;
+    /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
+    CF_ANALYTICS_TOKEN?: string;
+    /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
+    BETA_UTENTE?: string;
+    /** Password della protezione del sito in prova. */
+    BETA_PASSWORD?: string;
+    /** ID client OAuth di Google (change accesso-google). Senza, il pulsante "Continua con Google" non compare. */
+    GOOGLE_CLIENT_ID?: string;
+    /** Client secret OAuth di Google. */
+    GOOGLE_CLIENT_SECRET?: string;
+    /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
+    SESSION_SECRET?: string;
+    /** ID del foglio Google dei soci (change sincronizzazione-soci). */
+    FOGLIO_SOCI_ID?: string;
+    /** Nome della scheda dei soci nel foglio. */
+    FOGLIO_SOCI_SCHEDA?: string;
+    /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
+    FOGLIO_VOLONTARI_SCHEDA?: string;
   }
 }
 
@@ -23,4 +43,24 @@ interface Env {
   FOGLIO_ISCRIZIONI_ID?: string;
   /** gid della scheda con le risposte (la parte dell'indirizzo dopo #gid=). */
   FOGLIO_ISCRIZIONI_GID?: string;
+  /** ID dell'account Cloudflare, per la scheda Consumi (change controllo-consumi). */
+  CF_ACCOUNT_ID?: string;
+  /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
+  CF_ANALYTICS_TOKEN?: string;
+  /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
+  BETA_UTENTE?: string;
+  /** Password della protezione del sito in prova. */
+  BETA_PASSWORD?: string;
+  /** ID client OAuth di Google (change accesso-google). Senza, il pulsante "Continua con Google" non compare. */
+  GOOGLE_CLIENT_ID?: string;
+  /** Client secret OAuth di Google. */
+  GOOGLE_CLIENT_SECRET?: string;
+  /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
+  SESSION_SECRET?: string;
+  /** ID del foglio Google dei soci (change sincronizzazione-soci). */
+  FOGLIO_SOCI_ID?: string;
+  /** Nome della scheda dei soci nel foglio. */
+  FOGLIO_SOCI_SCHEDA?: string;
+  /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
+  FOGLIO_VOLONTARI_SCHEDA?: string;
 }

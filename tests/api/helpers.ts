@@ -16,6 +16,8 @@ export async function chiama(
       method: opz.method ?? 'GET',
       headers,
       body: opz.body !== undefined ? JSON.stringify(opz.body) : null,
+      // i reindirizzamenti (accesso con Google) si controllano nei test, senza seguirli
+      redirect: 'manual',
     }),
   );
 }

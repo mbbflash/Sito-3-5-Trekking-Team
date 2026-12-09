@@ -24,15 +24,26 @@ function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error 
 function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }) {
   const [copiato, setCopiato] = useState(false);
   const oggetto = 'Benvenuto in Tre Quinti Trekking - accesso area soci';
-  const testoMail = `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/#area\n\nEmail: ${d.email}\nPassword temporanea: ${d.password}\n\nAl primo accesso ti verrà chiesto di scegliere una password personale.\n\nA presto sui sentieri!\nIl direttivo`;
+  const testoMail = d.google
+    ? `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/nuovo/area\n\nPremi "Continua con Google" e scegli l'account Google che hai usato per la richiesta: non serve nessuna password. Se vuoi, dal Profilo puoi aggiungere anche una password.\n\nA presto sui sentieri!\nIl direttivo`
+    : `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/#area\n\nEmail: ${d.email}\nPassword temporanea: ${d.password}\n\nAl primo accesso ti verrà chiesto di scegliere una password personale.\n\nA presto sui sentieri!\nIl direttivo`;
   return (
     <Modale chiudi={chiudi}>
-      <h2>Credenziali create</h2>
-      <p>
-        Per <b>{d.email}</b>. La password temporanea viene mostrata <b>solo ora</b>:
-      </p>
-      <div className="pw">{d.password}</div>
-      <p className="meta">Il socio dovrà cambiarla al primo accesso.</p>
+      <h2>{d.google ? 'Socio creato' : 'Credenziali create'}</h2>
+      {d.google ? (
+        <p>
+          Per <b>{d.email}</b>. Ha fatto la richiesta con Google: l&apos;account è già collegato e non serve nessuna
+          password. L&apos;email di benvenuto lo invita a entrare con &quot;Continua con Google&quot;.
+        </p>
+      ) : (
+        <>
+          <p>
+            Per <b>{d.email}</b>. La password temporanea viene mostrata <b>solo ora</b>:
+          </p>
+          <div className="pw">{d.password}</div>
+          <p className="meta">Il socio dovrà cambiarla al primo accesso.</p>
+        </>
+      )}
       <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
         <a
           className="btn"
@@ -132,6 +143,12 @@ export function Richieste() {
                       {x.email}
                       <br />
                       {x.telefono ?? ''}
+                      {x.google_sub && (
+                        <>
+                          <br />
+                          <span className="tag">con Google</span>
+                        </>
+                      )}
                     </td>
                     <td>
                       {x.codice_fiscale ? (
@@ -305,6 +322,18 @@ export function Soci() {
       avvisaErrore(e);
     }
   };
+  const rimuoviGoogle = async (id: number) => {
+    if (!confirm('Rimuovere il collegamento Google? Le sessioni aperte del socio verranno chiuse.')) return;
+    try {
+      const r = await api<Credenziali & { ok: true }>(`/api/admin/soci/${id}/collegamenti/google`, {
+        method: 'DELETE',
+      });
+      if (r.password) setCred(r);
+      await aggiorna();
+    } catch (e) {
+      avvisaErrore(e);
+    }
+  };
   const lista = s.data ?? [];
   const testo = cerca.toLowerCase();
   return (
@@ -367,6 +396,12 @@ export function Soci() {
                   <tr key={x.id} style={x.attivo ? undefined : { opacity: 0.5 }}>
                     <td>
                       {x.cognome} {x.nome}
+                      {!!x.volontario && (
+                        <>
+                          {' '}
+                          <span className="tag">volontario</span>
+                        </>
+                      )}
                       {!!x.cambio_password && (
                         <>
                           <br />
@@ -378,6 +413,13 @@ export function Soci() {
                       {x.email}
                       <br />
                       {x.telefono ?? ''}
+                      <br />
+                      {x.ha_password !== 0 && <span className="tag">password</span>}{' '}
+                      {!!x.google && (
+                        <span className="tag" title={x.google_email ?? undefined}>
+                          Google
+                        </span>
+                      )}
                     </td>
                     <td>
                       <select
@@ -412,6 +454,13 @@ export function Soci() {
                       <button className="btn sec pic" onClick={() => void reset(x.id)}>
                         Nuova password
                       </button>{' '}
+                      {!!x.google && (
+                        <>
+                          <button className="btn sec pic" onClick={() => void rimuoviGoogle(x.id)}>
+                            Rimuovi Google
+                          </button>{' '}
+                        </>
+                      )}
                       <button
                         className="btn sec pic"
                         onClick={() => void cambia(x.id, { attivo: x.attivo ? 0 : 1 }, true)}

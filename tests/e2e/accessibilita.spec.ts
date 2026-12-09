@@ -17,8 +17,9 @@ const PAGINE = [
 // Nelle pagine con il blocco in alto il menu è trasparente sopra il bordeaux e diventa pieno quando si scorre.
 // axe, per controllare il contrasto, fa scorrere la pagina: per un attimo il menu trasparente finisce sopra il
 // bianco del contenuto, prima che la transizione lo riempia, e il controllo segnala un falso problema.
-// Lì il menu si esclude; lo stesso menu su sfondo pieno è controllato in tutte le altre pagine.
-const CON_HERO = new Set(['/nuovo/', '/nuovo/associazione']);
+// Lì il menu si esclude; lo stesso menu su sfondo pieno è controllato nell'area soci, l'unica senza blocco in alto
+// (con la change fasce-fotografiche anche Uscite, Convenzioni, FAQ e Contatti hanno il blocco con foto).
+const CON_HERO = new Set(PAGINE.filter((p) => p !== '/nuovo/area'));
 
 for (const indirizzo of PAGINE)
   test(`nessun problema di accessibilità in ${indirizzo}`, async ({ page }) => {

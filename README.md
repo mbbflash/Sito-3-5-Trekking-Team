@@ -31,7 +31,7 @@ change `migrazione-stack`). Su ogni ambiente il frontend storico è su `/`, il n
 | Database e file | Cloudflare D1 (SQLite, `schema.sql`) e R2 per le foto | |
 | Frontend storico | `src/pagina.html`, JavaScript senza framework, servito su `/` | in uso, verrà rimosso nella fase 4 |
 | Frontend nuovo | React 19 + Vite + Tailwind 4 + TanStack Query, su `/nuovo/` | in prova (fase 2) |
-| App installabile | service worker `public/sw.js` e manifest | attivo sul frontend storico; sul nuovo nella fase 3 |
+| App installabile | service worker generato dal build (`src/app/pwa/sw.ts`, Workbox) e manifest | attivo su entrambi i frontend |
 | Build e test | Vite con `@cloudflare/vite-plugin`, Vitest nel runtime Workers, Playwright con axe | |
 | Strumenti | Node 24 con npm 11, OpenSpec, GitHub Actions | |
 
@@ -42,14 +42,14 @@ Avanzamento della migrazione in [openspec/changes/migrazione-stack/tasks.md](ope
 | Area | Cosa fa | Spec |
 |---|---|---|
 | Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio uscite, pagine Associazione, Convenzioni, FAQ, Contatti | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
-| Adesione | Modulo "Diventa socio", approvazione dal direttivo con password temporanea ed email di benvenuto precompilata | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
-| Accesso | Login, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio | [autenticazione](openspec/specs/autenticazione/spec.md) |
+| Adesione | Modulo "Diventa socio" (anche precompilato con Google), approvazione dal direttivo con password temporanea o account Google già collegato ed email di benvenuto precompilata | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
+| Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale, proposte, documenti, profilo | [area-soci](openspec/specs/area-soci/spec.md) |
-| Direttivo | Richieste, soci (quota, tessera, ruolo, reset password), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
+| Direttivo | Richieste, soci (quota, tessera, ruolo, reset password, metodi di accesso e rimozione del collegamento Google), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
-| App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione | [pwa](openspec/changes/pwa-installabile/specs/pwa/spec.md) (in corso) |
+| App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione; su `/nuovo/` anche i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
 | Privacy | Informativa e statuto con link da piè di pagina e moduli, caratteri serviti dal sito, pulizia giornaliera dei dati scaduti | [privacy](openspec/changes/privacy-e-statuto/specs/privacy/spec.md) (in corso) |
 | Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
 
@@ -67,11 +67,11 @@ nuovo/index.html      Pagina d'ingresso del frontend React (/nuovo/)
 anteprima.html        Pagina d'ingresso dell'anteprima React con dati di esempio (vite.anteprima.config.ts)
 src/pagina.html       Frontend storico (HTML + CSS + JS inline), servito su /
 anteprima/index.html  Copia del frontend storico con server finto in memoria, si apre senza server
-scripts/              Controllo del peso del bundle
+scripts/              Controllo del peso del bundle e import dell'archivio del vecchio sito
 schema.sql            Tabelle del database D1
 seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
-public/sw.js          Service worker della PWA
+src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
 public/manifest.webmanifest  Manifest dell'app installabile
 wrangler.jsonc        Configurazione Cloudflare: produzione su beta.trequintitrekking.it, ambiente anteprima, D1, R2, cron
 vite.config.ts        Build con Vite, React, Tailwind e @cloudflare/vite-plugin
@@ -116,9 +116,12 @@ Per vedere il sito senza installare nulla basta aprire `anteprima/index.html` ne
 ## Pubblicazione
 
 Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
-**Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA`. Il workflow esegue i controlli, applica `schema.sql`
-al database di produzione, fa il build e pubblica. Passi della prima configurazione (database, bucket, token, codice
-del primo avvio) in [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard.
+**Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` (o chiedendolo esplicitamente a un assistente AI, vedi
+AGENTS.md). Il workflow esegue i controlli, applica `schema.sql` al database di produzione, fa il build e pubblica.
+Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
+l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
+[LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito chiede nome utente e password se nel Worker
+ci sono i secret `BETA_UTENTE` e `BETA_PASSWORD` (change `beta-protetta`).
 
 Le anteprime non richiedono niente: si pubblicano da sole (vedi [Dove si vede](#dove-si-vede)). Configurazione e
 segreti in [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).
@@ -132,6 +135,7 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/database.md](docs/database.md): tabelle e campi
 - [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
 - [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md): collegare il modulo d'iscrizione al foglio Google (account di servizio e segreti)
+- [docs/foglio-soci.md](docs/foglio-soci.md): foglio soci collegato al sito, sincronizzato ogni ora (comanda il foglio)
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [DESIGN.md](DESIGN.md): colori, caratteri, componenti
 

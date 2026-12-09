@@ -1,4 +1,4 @@
-import { img } from '../img';
+import { img, inquadratura } from '../img';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useHref } from 'react-router';
 
@@ -39,7 +39,7 @@ export function Hero({
   return (
     <section
       className={'hero' + (conFoto ? ' foto' : '') + (classe ? ' ' + classe : '')}
-      style={conFoto ? { backgroundImage: `url(${foto})` } : undefined}
+      style={conFoto && foto ? { backgroundImage: `url(${foto})`, backgroundPosition: inquadratura(foto) } : undefined}
     >
       <img className="filigrana" src={img('marchio-bianco.png')} alt="" />
       <div className="dentro">
@@ -60,6 +60,28 @@ export function Hero({
   );
 }
 
+/** Fascia fotografica a tutta larghezza tra le sezioni (change fasce-fotografiche): foto 800/1600 px, caricata solo
+ * quando serve; se il file manca resta la fascia bordeaux. */
+export function Fascia({ nome }: { nome: string }) {
+  const [errore, setErrore] = useState(false);
+  return (
+    <div className="fascia">
+      {!errore && (
+        <img
+          src={img(nome + '.jpg')}
+          srcSet={`${img(nome + '-800.jpg')} 800w, ${img(nome + '.jpg')} 1600w`}
+          sizes="100vw"
+          alt=""
+          style={{ objectPosition: inquadratura(nome + '.jpg') }}
+          loading="lazy"
+          decoding="async"
+          onError={() => setErrore(true)}
+        />
+      )}
+    </div>
+  );
+}
+
 /** Contenuto principale; `classe` va sul body come nel sito attuale (area, pag-associazione). */
 export function Principale({ children, classe }: { children: ReactNode; classe?: string }) {
   useEffect(() => {
@@ -68,6 +90,40 @@ export function Principale({ children, classe }: { children: ReactNode; classe?:
     return () => document.body.classList.remove(classe);
   }, [classe]);
   return <main id="app">{children}</main>;
+}
+
+/**
+ * Segnaposto mentre arrivano i dati: schede grigie che ricordano la forma del contenuto (uscite o righe di testo)
+ * al posto della sola scritta. Il testo resta per i lettori di schermo; l'animazione si spegne con "riduci movimento".
+ */
+export function Segnaposto({
+  testo = 'Caricamento…',
+  forma = 'uscite',
+  quante = 3,
+}: {
+  testo?: string;
+  forma?: 'uscite' | 'testo';
+  quante?: number;
+}) {
+  return (
+    <div className={`segnaposto ${forma}`} role="status" aria-busy="true">
+      <span className="solo-lettori">{testo}</span>
+      {Array.from({ length: quante }, (_, k) =>
+        forma === 'uscite' ? (
+          <div key={k} className="card evento sp-scheda" aria-hidden="true">
+            <div className="sp sp-data" />
+            <div style={{ flex: 1 }}>
+              <div className="sp sp-titolo" />
+              <div className="sp sp-riga" />
+              <div className="sp sp-riga corta" />
+            </div>
+          </div>
+        ) : (
+          <div key={k} className="sp sp-riga" aria-hidden="true" />
+        ),
+      )}
+    </div>
+  );
 }
 
 export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {

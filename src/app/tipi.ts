@@ -78,6 +78,8 @@ export interface Richiesta {
   note: string | null;
   stato: 'nuova' | 'approvata' | 'rifiutata';
   creato: string;
+  /** richiesta avviata con Google (change accesso-google) */
+  google_sub?: string | null;
   luogo_nascita?: string | null;
   data_nascita?: string | null;
   indirizzo?: string | null;
@@ -92,10 +94,12 @@ export interface Richiesta {
   foglio_errore?: string | null;
 }
 
+/** Credenziali da consegnare: password temporanea, oppure google: true per un socio approvato con Google. */
 export interface Credenziali {
   email: string;
   nome: string;
-  password: string;
+  password?: string;
+  google?: boolean;
 }
 
 export interface Socio {
@@ -109,6 +113,12 @@ export interface Socio {
   tessera: 'partecipante' | 'sostenitore';
   attivo: number;
   cambio_password: number;
+  /** metodi di accesso (change accesso-google) */
+  ha_password?: number;
+  google?: number;
+  google_email?: string | null;
+  /** Presente nella scheda dei volontari del foglio soci (change sincronizzazione-soci). */
+  volontario?: number;
 }
 
 export interface Proposta {

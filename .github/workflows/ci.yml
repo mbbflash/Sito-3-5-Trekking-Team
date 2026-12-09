@@ -36,6 +36,8 @@ jobs:
       - run: npm test
       - run: npm run spec:validate
       - run: npm run build
+      - name: Peso del primo caricamento del frontend React (sotto 200 KB gzip)
+        run: npm run bundle:check
 
   e2e:
     name: Test end-to-end

@@ -68,6 +68,7 @@ Controlli (gli stessi della CI su ogni PR):
 ```bash
 npm run check        # tipi, lint, test API, spec OpenSpec
 npm run test:e2e     # test end-to-end con Playwright
+npm run bundle:check # dopo `npm run build`: peso del primo caricamento del frontend React (limite 200 KB gzip)
 ```
 
 Alla prima apertura di **Area soci** compare "Primo avvio" per creare l'account del direttivo.

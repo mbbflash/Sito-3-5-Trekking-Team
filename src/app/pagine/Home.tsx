@@ -92,7 +92,7 @@ export function Home() {
             <Messaggio testo={eventi.error.message} />
           ) : ev.length > 1 ? (
             <>
-              <div className="fila">
+              <div className="fila" tabIndex={0} role="region" aria-label="Le uscite successive">
                 {ev.slice(1, 7).map((e) => (
                   <CardEvento key={e.id} e={e} />
                 ))}

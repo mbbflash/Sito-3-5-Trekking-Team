@@ -57,3 +57,47 @@ test("l'ospite si iscrive alla cena dal modulo", async ({ page }) => {
   await page.getByRole('button', { name: 'Invia iscrizione' }).click();
   await expect(page.getByRole('heading', { name: 'Iscrizione ricevuta' })).toBeVisible();
 });
+
+test("il modulo d'iscrizione React guida in 3 passaggi e mostra IBAN e causale", async ({ page }) => {
+  const errori = senzaErrori(page);
+  await page.goto('/nuovo/associazione');
+  const modulo = page.locator('.modulo-isc');
+  await expect(modulo.getByRole('button', { name: 'Indietro' })).toHaveCount(0);
+  await expect(modulo.getByRole('button', { name: 'Invia la richiesta' })).toHaveCount(0);
+
+  await page.locator('#i-email').fill(`prova-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
+  await modulo.getByRole('button', { name: 'Avanti' }).click();
+  await expect(modulo.getByRole('alert')).toContainText('maggiorenne');
+  await page.locator('[name=maggiorenne]').check();
+  await modulo.getByRole('button', { name: 'Avanti' }).click();
+
+  await page.locator('[name=nome]').fill('Mario');
+  await modulo.getByRole('button', { name: 'Avanti' }).click();
+  await expect(modulo.getByRole('alert')).toContainText('il cognome');
+  await expect(page.locator('[name=cognome]')).toBeFocused();
+  for (const [nome, valore] of [
+    ['cognome', 'Rossi'],
+    ['luogo_nascita', 'Lucca'],
+    ['data_nascita', '1985-12-10'],
+    ['indirizzo', 'Via Roma 1'],
+    ['cap', '55100'],
+    ['comune', 'Lucca'],
+    ['provincia', 'LU'],
+    ['codice_fiscale', 'RSSMRA85T10A562S'],
+    ['telefono', '3331234567'],
+  ] as const)
+    await page.locator(`[name=${nome}]`).fill(valore);
+  await modulo.getByRole('button', { name: 'Avanti' }).click();
+
+  await page.locator('[name=accetta_condizioni]').check();
+  await page.locator('[name=foto_riprese][value=si]').check();
+  await page.locator('[name=pubblicazione][value=no]').check();
+  await page.locator('[name=bonifico_confermato]').check();
+  await modulo.getByRole('button', { name: 'Invia la richiesta' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Richiesta inviata' })).toBeVisible();
+  await expect(modulo).toContainText('IT28D0503470110000000001860');
+  await expect(modulo).toContainText('Partecipante - Mario Rossi');
+  await expect(modulo).toContainText('RSSMRA85T10A562S');
+  expect(errori).toEqual([]);
+});

@@ -1,0 +1,443 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { dataIt } from '../date';
+
+// Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione in src/pagina.html.
+// I campi restano "non controllati": i valori vivono nel form e passano al server con FormData (ricevuta compresa).
+
+const IBAN = 'IT28D0503470110000000001860';
+const PASSO_DI: Record<string, number> = {
+  email: 1,
+  tessera: 1,
+  maggiorenne: 1,
+  nome: 2,
+  cognome: 2,
+  luogo_nascita: 2,
+  data_nascita: 2,
+  indirizzo: 2,
+  cap: 2,
+  comune: 2,
+  provincia: 2,
+  codice_fiscale: 2,
+  telefono: 2,
+  accetta_condizioni: 3,
+  foto_riprese: 3,
+  pubblicazione: 3,
+  bonifico_confermato: 3,
+  ricevuta: 3,
+};
+const CF =
+  /^[A-Za-z]{6}[0-9LMNPQRSTUVlmnpqrstuv]{2}[A-Za-z][0-9LMNPQRSTUVlmnpqrstuv]{2}[A-Za-z][0-9LMNPQRSTUVlmnpqrstuv]{3}[A-Za-z]$/;
+
+type Errore = [campo: string, testo: string];
+interface Esito {
+  causale: string;
+  intestatario: string;
+  iban: string;
+  emailRicevute: string;
+  ricevuta_caricata: boolean;
+}
+
+/** Controlli del passaggio, gli stessi del server (che resta l'ultima parola). */
+function controlla(f: HTMLFormElement, n: number): Errore | null {
+  const el = (k: string) => f.elements.namedItem(k) as HTMLInputElement | null;
+  const v = (k: string) => (el(k)?.value ?? '').trim();
+  const scelto = (k: string) => !!f.querySelector(`[name=${k}]:checked`);
+  if (n === 1) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return ['email', 'Scrivi un indirizzo email valido.'];
+    if (!el('maggiorenne')?.checked)
+      return ['maggiorenne', 'Conferma di essere maggiorenne (se sei minorenne scrivici).'];
+  }
+  if (n === 2) {
+    const obbligatori: [string, string][] = [
+      ['nome', 'il nome'],
+      ['cognome', 'il cognome'],
+      ['luogo_nascita', 'la città di nascita'],
+      ['data_nascita', 'la data di nascita'],
+      ['indirizzo', "l'indirizzo"],
+      ['comune', 'il comune'],
+    ];
+    for (const [k, t] of obbligatori) if (!v(k)) return [k, 'Scrivi ' + t + '.'];
+    if (!/^\d{5}$/.test(v('cap'))) return ['cap', 'Il CAP deve avere 5 cifre.'];
+    if (!/^[A-Za-z]{2}$/.test(v('provincia')))
+      return ['provincia', 'Scrivi la sigla della provincia (2 lettere, es. LU).'];
+    if (!CF.test(v('codice_fiscale').replace(/\s/g, '')))
+      return ['codice_fiscale', 'Il codice fiscale deve avere 16 lettere e cifre.'];
+    if (!/^\+?[\d\s]{6,20}$/.test(v('telefono'))) return ['telefono', 'Scrivi un numero di telefono valido.'];
+  }
+  if (n === 3) {
+    if (!el('accetta_condizioni')?.checked)
+      return ['accetta_condizioni', "Per iscriverti devi accettare le condizioni e l'informativa."];
+    if (!scelto('foto_riprese')) return ['foto_riprese', 'Indica se autorizzi foto e riprese.'];
+    if (!scelto('pubblicazione')) return ['pubblicazione', 'Indica se autorizzi la pubblicazione.'];
+    const r = el('ricevuta')?.files?.[0];
+    if (r && (r.size > 5 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(r.type)))
+      return ['ricevuta', 'La ricevuta deve essere un PDF, JPG o PNG fino a 5 MB.'];
+    if (!el('bonifico_confermato')?.checked) return ['bonifico_confermato', 'Conferma il bonifico della quota.'];
+  }
+  return null;
+}
+
+function Copia({ testo, etichetta = 'Copia' }: { testo: string; etichetta?: string }) {
+  const [fatto, setFatto] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn sec pic"
+      onClick={() =>
+        void navigator.clipboard
+          ?.writeText(testo)
+          .then(() => setFatto(true))
+          .catch(() => undefined)
+      }
+    >
+      {fatto ? 'Copiato' : etichetta}
+    </button>
+  );
+}
+
+const PASSI = ['Tessera', 'Dati personali', 'Dichiarazioni e pagamento'];
+
+export function ModuloAdesione() {
+  const form = useRef<HTMLFormElement>(null);
+  const radice = useRef<HTMLDivElement>(null);
+  const [passo, setPasso] = useState(1);
+  const [msg, setMsg] = useState('');
+  const [invio, setInvio] = useState(false);
+  const [fatto, setFatto] = useState<{ d: Esito; v: Record<string, string> } | null>(null);
+
+  const vai = (n: number, scorri = true) => {
+    setPasso(n);
+    setMsg('');
+    if (scorri) radice.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const evidenzia = ([campo, testo]: Errore) => {
+    const p = PASSO_DI[campo];
+    if (p && p !== passo) vai(p);
+    setMsg(testo);
+    const el = form.current?.querySelector<HTMLInputElement>(`[name="${campo}"]`);
+    if (el) {
+      el.setAttribute('aria-invalid', 'true');
+      // il fieldset del passaggio diventa visibile al render successivo
+      setTimeout(() => el.focus(), 0);
+      el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true });
+    }
+  };
+  const avanti = () => {
+    const f = form.current;
+    if (!f) return;
+    const e = controlla(f, passo);
+    if (e) evidenzia(e);
+    else vai(passo + 1);
+  };
+  const invia = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    for (const n of [1, 2, 3]) {
+      const e = controlla(f, n);
+      if (e) return evidenzia(e);
+    }
+    setInvio(true);
+    try {
+      const dati = new FormData(f);
+      const r = await fetch('/api/richiesta', { method: 'POST', body: dati, credentials: 'same-origin' });
+      let d: Partial<Esito> & { errore?: string; campo?: string } = {};
+      try {
+        d = (await r.json()) as typeof d;
+      } catch {
+        // risposta senza JSON
+      }
+      if (!r.ok) {
+        if (d.campo) evidenzia([d.campo, d.errore || 'Controlla i dati.']);
+        else setMsg(d.errore || 'Invio non riuscito, riprova.');
+        return;
+      }
+      const v: Record<string, string> = {};
+      dati.forEach((x, k) => {
+        if (typeof x === 'string') v[k] = x;
+      });
+      setFatto({ d: d as Esito, v });
+      radice.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch {
+      setMsg('Connessione assente: la richiesta non è partita. Riprova quando sei online.');
+    } finally {
+      setInvio(false);
+    }
+  };
+
+  if (fatto) return <Conferma {...fatto} radice={radice} />;
+
+  return (
+    <div className="card modulo-isc" ref={radice}>
+      <h2>Richiesta di iscrizione</h2>
+      <p className="meta">
+        Prima di inviare leggi lo Statuto e il Regolamento escursioni: se non li hai, chiedili a
+        trequintitrekking@gmail.com. Servono circa 3 minuti.
+      </p>
+      <ol className="passi" aria-label="Avanzamento">
+        {PASSI.map((t, i) => (
+          <li
+            key={t}
+            className={i + 1 === passo ? 'on' : i + 1 < passo ? 'fatto' : ''}
+            aria-current={i + 1 === passo ? 'step' : undefined}
+          >
+            {t}
+          </li>
+        ))}
+      </ol>
+      <form ref={form} onSubmit={invia} noValidate>
+        <fieldset className={passo === 1 ? '' : 'nascosto'}>
+          <legend className="nascosto">Tessera</legend>
+          <label htmlFor="i-email">Email *</label>
+          <input id="i-email" name="email" type="email" required autoComplete="email" />
+          <p className="etichetta">Quale tessera vuoi? *</p>
+          <div className="scelte-tessera">
+            <label className="scelta">
+              <input type="radio" name="tessera" value="partecipante" required defaultChecked />
+              <span>
+                <b>Partecipante – 15 €</b>
+                <br />
+                Per le escursioni. Dura 365 giorni e comprende l&apos;assicurazione RCT e infortuni AICS.
+              </span>
+            </label>
+            <label className="scelta">
+              <input type="radio" name="tessera" value="sostenitore" />
+              <span>
+                <b>Sostenitore – 10 €</b>
+                <br />
+                Per sostenerci, senza assicurazione. Diventa partecipante aggiungendo 5,50 €.
+              </span>
+            </label>
+          </div>
+          <p className="meta">
+            Per un&apos;escursione che parte tra meno di 4 giorni l&apos;assicurazione potrebbe non attivarsi in tempo:
+            in quel caso si firma una liberatoria.
+          </p>
+          <label className="check">
+            <input type="checkbox" name="maggiorenne" required /> Dichiaro di essere maggiorenne. Se sei minorenne
+            scrivici a trequintitrekking@gmail.com: ti spieghiamo come fare.
+          </label>
+        </fieldset>
+        <fieldset className={passo === 2 ? '' : 'nascosto'}>
+          <legend className="nascosto">Dati personali</legend>
+          <div className="riga">
+            <div>
+              <label htmlFor="i-nome">Nome *</label>
+              <input id="i-nome" name="nome" required maxLength={80} autoComplete="given-name" />
+            </div>
+            <div>
+              <label htmlFor="i-cognome">Cognome *</label>
+              <input id="i-cognome" name="cognome" required maxLength={80} autoComplete="family-name" />
+            </div>
+          </div>
+          <div className="riga">
+            <div>
+              <label htmlFor="i-luogo">Città di nascita *</label>
+              <input id="i-luogo" name="luogo_nascita" required maxLength={80} />
+            </div>
+            <div>
+              <label htmlFor="i-nascita">Data di nascita *</label>
+              <input id="i-nascita" name="data_nascita" type="date" required autoComplete="bday" />
+            </div>
+          </div>
+          <label htmlFor="i-ind">Indirizzo di residenza (via e numero civico) *</label>
+          <input id="i-ind" name="indirizzo" required maxLength={150} autoComplete="street-address" />
+          <div className="riga">
+            <div>
+              <label htmlFor="i-cap">CAP *</label>
+              <input
+                id="i-cap"
+                name="cap"
+                required
+                inputMode="numeric"
+                maxLength={5}
+                pattern="\d{5}"
+                autoComplete="postal-code"
+              />
+            </div>
+            <div>
+              <label htmlFor="i-comune">Comune *</label>
+              <input id="i-comune" name="comune" required maxLength={80} autoComplete="address-level2" />
+            </div>
+            <div>
+              <label htmlFor="i-prov">Provincia (sigla) *</label>
+              <input
+                id="i-prov"
+                name="provincia"
+                required
+                maxLength={2}
+                placeholder="LU"
+                style={{ textTransform: 'uppercase' }}
+              />
+            </div>
+          </div>
+          <div className="riga">
+            <div>
+              <label htmlFor="i-cf">Codice fiscale *</label>
+              <input
+                id="i-cf"
+                name="codice_fiscale"
+                required
+                maxLength={16}
+                style={{ textTransform: 'uppercase' }}
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="i-tel">Telefono *</label>
+              <input id="i-tel" name="telefono" type="tel" required maxLength={20} autoComplete="tel" />
+            </div>
+          </div>
+        </fieldset>
+        <fieldset className={passo === 3 ? '' : 'nascosto'}>
+          <legend className="nascosto">Dichiarazioni e pagamento</legend>
+          <div className="riq riq-info">
+            <div>
+              <p>
+                Chiedo di iscrivermi a Tre Quinti Trekking APS e dichiaro di aver letto lo Statuto e il Regolamento
+                interno, di accettarli e rispettarli e di impegnarmi a versare la quota annuale.
+              </p>
+              <details>
+                <summary>Informativa sul trattamento dei dati personali</summary>
+                <p>
+                  Titolare del trattamento è Tre Quinti Trekking APS, 55100 Lucca, C.F. 92073950468
+                  (trequintitrekking@gmail.com). I dati del modulo servono a gestire l&apos;iscrizione e il rapporto
+                  associativo: libro soci, assicurazione AICS, comunicazioni sulle attività. La base giuridica è
+                  l&apos;adesione all&apos;associazione e gli obblighi di legge per gli enti del Terzo settore (art. 6,
+                  par. 1, lett. b e c del Regolamento UE 2016/679). I dati sono letti solo dal direttivo, sono
+                  trascritti nel registro dei soci e non vengono ceduti a terzi, salvo l&apos;ente assicurativo per la
+                  copertura. Sul sito i dati anagrafici restano al massimo 12 mesi dopo l&apos;esame della richiesta;
+                  nel registro dei soci per il tempo richiesto dalla legge. Puoi chiedere accesso, rettifica o
+                  cancellazione scrivendo all&apos;indirizzo sopra e puoi presentare reclamo al Garante per la
+                  protezione dei dati personali.
+                </p>
+                <p>
+                  Il consenso a foto e riprese e quello alla pubblicazione sono facoltativi, non influiscono
+                  sull&apos;iscrizione e si possono revocare in ogni momento.
+                </p>
+              </details>
+            </div>
+          </div>
+          <label className="check">
+            <input type="checkbox" name="accetta_condizioni" required /> Ho letto e accetto le condizioni e
+            l&apos;informativa. *
+          </label>
+          <p className="etichetta">Foto e riprese durante le attività, per i soli fini dello Statuto *</p>
+          <div className="si-no">
+            <label>
+              <input type="radio" name="foto_riprese" value="si" required /> Autorizzo
+            </label>
+            <label>
+              <input type="radio" name="foto_riprese" value="no" /> Non autorizzo
+            </label>
+          </div>
+          <p className="etichetta">Pubblicazione di foto e video in cui sono riconoscibile, sul sito e sui social *</p>
+          <div className="si-no">
+            <label>
+              <input type="radio" name="pubblicazione" value="si" required /> Autorizzo
+            </label>
+            <label>
+              <input type="radio" name="pubblicazione" value="no" /> Non autorizzo
+            </label>
+          </div>
+          <div className="pagamento">
+            <h3>Pagamento della quota</h3>
+            <p>
+              Bonifico a <b>Tre Quinti Trekking APS</b>
+              <br />
+              IBAN <b className="iban">{IBAN}</b> <Copia testo={IBAN} />
+            </p>
+            <p className="meta">
+              Causale: &quot;Partecipante - Nome Cognome&quot; oppure &quot;Sostenitore - Nome Cognome&quot;, con il
+              nome di chi paga. Un bonifico può coprire più tessere, ma ogni persona compila il proprio modulo.
+            </p>
+            <label htmlFor="i-ric">Ricevuta del bonifico (facoltativa: PDF, JPG o PNG, max 5 MB)</label>
+            <input id="i-ric" name="ricevuta" type="file" accept="application/pdf,image/jpeg,image/png" />
+            <p className="meta">
+              Se non la carichi ora, mandala a trequintitrekking@gmail.com con oggetto &quot;Ricevuta pagamento - Nome
+              Cognome&quot;.
+            </p>
+          </div>
+          <label className="check">
+            <input type="checkbox" name="bonifico_confermato" required /> Confermo di aver fatto il bonifico (o che lo
+            faccio ora): senza pagamento la richiesta non viene accolta. *
+          </label>
+        </fieldset>
+        <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+        <div role="alert">{msg && <div className="msg err">{msg}</div>}</div>
+        <div className="passi-nav">
+          {passo > 1 && (
+            <button type="button" className="btn sec" onClick={() => vai(passo - 1)}>
+              Indietro
+            </button>
+          )}
+          {passo < 3 ? (
+            <button type="button" className="btn" onClick={avanti}>
+              Avanti
+            </button>
+          ) : (
+            <button className="btn" disabled={invio}>
+              {invio ? 'Invio in corso…' : 'Invia la richiesta'}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Conferma({
+  d,
+  v,
+  radice,
+}: {
+  d: Esito;
+  v: Record<string, string>;
+  radice: React.RefObject<HTMLDivElement | null>;
+}) {
+  const riepilogo: [string, string][] = [
+    ['Tessera', v.tessera === 'sostenitore' ? 'Sostenitore – 10 €' : 'Partecipante – 15 €'],
+    ['Nome', `${v.nome} ${v.cognome}`],
+    ['Email', v.email ?? ''],
+    ['Nascita', `${v.luogo_nascita}, ${v.data_nascita ? dataIt(v.data_nascita) : ''}`],
+    ['Residenza', `${v.indirizzo}, ${v.cap} ${v.comune} (${(v.provincia ?? '').toUpperCase()})`],
+    ['Codice fiscale', (v.codice_fiscale ?? '').toUpperCase()],
+    ['Telefono', v.telefono ?? ''],
+    ['Foto e riprese', v.foto_riprese === 'si' ? 'Autorizzo' : 'Non autorizzo'],
+    ['Pubblicazione', v.pubblicazione === 'si' ? 'Autorizzo' : 'Non autorizzo'],
+  ];
+  return (
+    <div className="card modulo-isc" ref={radice}>
+      <h2>Richiesta inviata</h2>
+      <p>
+        Grazie {v.nome}! Il direttivo controlla il pagamento e ti manda via email le credenziali dell&apos;area soci.
+      </p>
+      <div className="pagamento">
+        <h3>Se non hai ancora pagato</h3>
+        <p>
+          Bonifico a <b>{d.intestatario}</b>
+          <br />
+          IBAN <b className="iban">{d.iban}</b> <Copia testo={d.iban} etichetta="Copia IBAN" />
+        </p>
+        <p>
+          Causale <b>{d.causale}</b> <Copia testo={d.causale} etichetta="Copia causale" />
+        </p>
+        {d.ricevuta_caricata ? (
+          <p className="meta">Ricevuta caricata: non serve mandarla per email.</p>
+        ) : (
+          <p className="meta">
+            Manda la ricevuta a {d.emailRicevute} con oggetto &quot;Ricevuta pagamento - {v.nome} {v.cognome}&quot;.
+          </p>
+        )}
+      </div>
+      <h3>Riepilogo</h3>
+      <dl className="riepilogo">
+        {riepilogo.map(([a, b]) => (
+          <div key={a} style={{ display: 'contents' }}>
+            <dt>{a}</dt>
+            <dd>{b}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Icona } from '../componenti/Icona';
+import { ModuloAdesione } from '../componenti/ModuloAdesione';
 import { Hero, Principale } from '../componenti/Pagina';
 import { CONVENZIONI, DIRETTIVO, FAQ, FONDATORI, TELEGRAM_CHAT } from '../dati';
 
@@ -21,7 +22,14 @@ export function Associazione() {
         foto="/img/associazione.jpg"
       >
         <div className="pulsanti">
-          <a className="btn" href="/#associazione">
+          <a
+            className="btn"
+            href="#adesione"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('adesione')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
             Diventa socio
           </a>
         </div>
@@ -118,16 +126,7 @@ export function Associazione() {
           <p className="meta">Soci fondatori: i membri del direttivo e {FONDATORI.join(' e ')}.</p>
         </div>
         <div className="sezione" id="adesione">
-          <div className="card">
-            <h2>Richiesta di iscrizione</h2>
-            <p>
-              Il modulo in tre passaggi arriva in questa versione nella prossima fase. Per ora si compila nel sito
-              attuale.
-            </p>
-            <a className="btn" href="/#associazione">
-              Compila il modulo
-            </a>
-          </div>
+          <ModuloAdesione />
         </div>
       </Principale>
     </>

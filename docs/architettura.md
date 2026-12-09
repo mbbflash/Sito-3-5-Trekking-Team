@@ -23,7 +23,7 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
   - lo stile è il CSS del sito attuale copiato in `src/app/stili-storici.css`, più i token di `DESIGN.md` in Tailwind (senza il reset di base, per non cambiare l'aspetto);
   - la formattazione dei testi delle pagine (`src/shared/formatta.ts`) è condivisa e ha test in `tests/unit/`;
   - il build mette il frontend in `dist/client/nuovo/` e `assets/`; gli indirizzi `/nuovo/...` che non sono file li gestisce il Worker, che risponde con `nuovo/index.html` (binding `ASSETS`) e una CSP senza script inline;
-  - finché la migrazione non è finita, modulo di adesione e area soci rimandano al sito attuale.
+  - il modulo di adesione è `src/app/componenti/ModuloAdesione.tsx` (stesse domande e controlli del sito attuale, invio a `/api/richiesta`); finché la migrazione non è finita, l'area soci rimanda al sito attuale.
 - **Assets**: i file in `public/` sono serviti direttamente da Cloudflare (`[assets]`), senza passare dal codice.
 - **Database**: D1, cioè SQLite gestito da Cloudflare. Schema in `schema.sql`, nessun ORM.
 - **Foto**: R2, caricate dall'editor delle pagine, salvate come `foto/<uuid>.<ext>` e servite su `/foto/<uuid>.<ext>`.

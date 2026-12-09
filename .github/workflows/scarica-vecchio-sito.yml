@@ -5,7 +5,7 @@ name: Scarica vecchio sito
 on:
   push:
     branches: [claude/foto-vecchio-sito]
-    paths: [scripts/scarica-vecchio-sito.mjs, .github/workflows/scarica-vecchio-sito.yml]
+    paths: [scripts/scarica-vecchio-sito.mjs, scripts/scarica-sfondi.mjs, .github/workflows/scarica-vecchio-sito.yml]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/scarica-vecchio-sito.mjs
+      - run: node scripts/scarica-sfondi.mjs
       - name: Salva nel ramo
         run: |
           git config user.name "github-actions[bot]"

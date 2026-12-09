@@ -94,7 +94,7 @@ test('uscendo con modifiche non salvate chiede conferma', async ({ page }) => {
   await page
     .locator('.card.evento')
     .first()
-    .getByRole('link', { name: /pagina/ })
+    .getByRole('link', { name: /^(Crea|Modifica) pagina$/ })
     .click();
   await expect(page.locator('.ve-barra')).toBeVisible();
   await page.locator('.ve-blocchi [contenteditable]').first().click();

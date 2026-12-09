@@ -36,7 +36,7 @@ anteprima/index.html  Copia della SPA con server finto in memoria, si apre senza
 schema.sql            Tabelle del database D1
 seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
-public/sw.js          Service worker della PWA
+src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
 public/manifest.webmanifest  Manifest dell'app installabile
 wrangler.jsonc        Configurazione Cloudflare (D1, R2, assets)
 vite.config.ts        Build con Vite e @cloudflare/vite-plugin

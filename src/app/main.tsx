@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createBrowserRouter, createHashRouter, type RouteObject } from 'react-router';
 import { Layout } from './componenti/Layout';
+import { registraServiceWorker } from './pwa/registra';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
 import { Area } from './pagine/area/Area';
@@ -80,4 +81,7 @@ if (ANTEPRIMA)
     m.avviaAnteprima();
     monta();
   });
-else monta();
+else {
+  monta();
+  registraServiceWorker();
+}

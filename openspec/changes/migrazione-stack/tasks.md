@@ -39,7 +39,9 @@
 
 ## 4. Fase 3: PWA
 
-- [ ] 4.1 Verificare che `pwa-installabile` sia archiviata; configurare `vite-plugin-pwa` (`injectManifest`, `/sw.js`) replicando strategie, allow-list `X-Offline`, avviso offline e avviso aggiornamento; verificare in DevTools il passaggio dal vecchio service worker al nuovo
+- [x] 4.1 Verificare che `pwa-installabile` sia archiviata; configurare `vite-plugin-pwa` (`injectManifest`, `/sw.js`) replicando strategie, allow-list `X-Offline`, avviso offline e avviso aggiornamento; verificare in DevTools il passaggio dal vecchio service worker al nuovo
+  - fatto: `src/app/pwa/sw.ts` (Workbox) e `src/app/pwa/registra.ts`, `public/sw.js` rimosso; verificati con il build di produzione in Chromium il passaggio dal vecchio al nuovo (avviso e Aggiorna sia su `/` sia su `/nuovo/`, cache vecchie cancellate), installabilità senza errori, offline di `/`, `/nuovo/` e `/nuovo/uscite`, nessuna risposta dell'area soci o del direttivo in cache, funzionamento dietro la password della beta
+  - `pwa-installabile` non è ancora archiviata: restano le prove su telefono (iPhone e Android) e Lighthouse sulla beta, che valgono per questo service worker; va archiviata prima di questa change
 - [ ] 4.2 Persistenza IndexedDB di TanStack Query solo per le query dell'area soci del socio collegato; verificare offline "Le mie uscite" con ritrovo e orario
 - [ ] 4.3 Cancellazione dei dati offline al logout e su 401; test Playwright sullo scenario "Telefono condiviso" e sulla sessione scaduta
 - [ ] 4.4 Disattivare le azioni di modifica senza rete con messaggio chiaro; verificare iscrizione offline disattivata

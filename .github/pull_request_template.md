@@ -24,7 +24,6 @@ Questo paragrafo finisce nel registro dei cambiamenti (REGISTRO.md). -->
 - [ ] Ho aperto l'anteprima (link nel commento automatico) e la modifica funziona da telefono e computer
 - [ ] Nessun segreto e nessun dato reale dei soci nel codice
 - [ ] `anteprima/index.html` allineata se è cambiato `src/pagina.html`
-- [ ] `VERSIONE` in `public/sw.js` cambiata se sono cambiati `src/pagina.html` o `public/sw.js`
 - [ ] README / docs aggiornati se è cambiato un comportamento documentato
 
 <!-- A CI verde: "Squash and merge", senza attendere approvazioni. -->

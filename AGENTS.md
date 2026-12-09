@@ -133,7 +133,7 @@ prima di aggiornare la change.
 - Restare nel piano gratuito di Cloudflare (Workers, D1, R2). Se una feature lo supera, va detto nella proposta.
 - Niente framework o dipendenze nuove senza una change OpenSpec che lo motivi.
 - Ogni modifica a `src/pagina.html` va riportata in `anteprima/index.html` (copia con dati finti).
-- Ogni deploy che modifica `src/pagina.html` o `public/sw.js` deve cambiare `VERSIONE` in `public/sw.js`, altrimenti chi ha l'app installata non riceve l'avviso di aggiornamento.
+- Il service worker si genera dal build (`src/app/pwa/sw.ts`, pubblicato come `/sw.js`) con l'impronta dei file e di `src/pagina.html`: non c'è più una `VERSIONE` da cambiare a mano. Non va rimesso un `public/sw.js`, che prenderebbe il suo posto.
 - Modifiche allo schema: aggiornare `schema.sql` **e** scrivere nella change l'`ALTER TABLE` per il database già in produzione e per quello di anteprima.
 - Grafica: seguire `DESIGN.md` (bordeaux #730B2D, Barlow, niente emoji come icone).
 - Sicurezza: query sempre con `prepare().bind()`, input sempre limitati con `testo()`, output sempre escapato con `esc()`.

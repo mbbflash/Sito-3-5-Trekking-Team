@@ -33,4 +33,9 @@ export default tseslint.config(
     files: ['src/app/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
   },
+  {
+    // service worker generato dal build (vite-plugin-pwa)
+    files: ['src/app/pwa/sw.ts'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
 );

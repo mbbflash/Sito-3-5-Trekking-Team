@@ -79,6 +79,19 @@ describe('Pagina e calendario', () => {
   });
 });
 
+describe('Calendario: caratteri speciali', () => {
+  it("fa l'escape di punto e virgola, virgole e a capo come chiede iCalendar", async () => {
+    await env.DB.prepare(
+      "INSERT INTO eventi (id, titolo, data, descrizione) VALUES (8, 'Monte A; giro, lungo', ?, 'riga1\nriga2')",
+    )
+      .bind(oggi())
+      .run();
+    const testo = await (await chiama('/calendario.ics')).text();
+    expect(testo).toContain(String.raw`SUMMARY:Monte A\; giro\, lungo`);
+    expect(testo).toContain(String.raw`riga1\nriga2`);
+  });
+});
+
 describe('Sicurezza', () => {
   it('rifiuta le richieste di modifica da un altro sito (CSRF)', async () => {
     const r = await chiama('/api/richiesta', { method: 'POST', body: {}, origin: 'https://sito-cattivo.example' });

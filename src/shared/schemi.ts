@@ -1,0 +1,155 @@
+import { z } from 'zod';
+import { DATA_ISO, testo } from './testo';
+
+// Schemi Zod degli input delle API (in Zod 4 un campo senza .optional() è obbligatorio anche se accetta undefined). Sono volutamente tolleranti come il Worker storico:
+// un campo mancante o del tipo sbagliato diventa vuoto e il messaggio d'errore lo dà la rotta.
+// I limiti di lunghezza sono quelli di docs/api.md.
+
+/** Stringa pulita e tagliata a `max` caratteri; qualunque altro valore diventa ''. */
+export const testoZ = (max = 500) =>
+  z
+    .unknown()
+    .optional()
+    .transform((v) => testo(v, max));
+/** Email pulita, in minuscolo. */
+const emailZ = z
+  .unknown()
+  .optional()
+  .transform((v) => testo(v, 200).toLowerCase());
+/** Valore vero/falso come lo intende JavaScript (`!!v`). */
+const siNoZ = z
+  .unknown()
+  .optional()
+  .transform((v) => Boolean(v));
+/** Password: solo stringhe, altrimenti ''. */
+const passwordZ = z
+  .unknown()
+  .optional()
+  .transform((v) => (typeof v === 'string' ? v : ''));
+/** Numero intero facoltativo come `parseInt`, `null` se vuoto o non numerico. */
+const interoZ = z
+  .unknown()
+  .optional()
+  .transform((v) => {
+    const n = parseInt(String(v ?? ''), 10);
+    return Number.isNaN(n) ? null : n;
+  });
+
+/** Corpo JSON di una richiesta: se non è un oggetto vale come oggetto vuoto. */
+export const corpoZ = z.record(z.string(), z.unknown()).catch({});
+
+export const richiestaZ = z.object({
+  nome: testoZ(80),
+  cognome: testoZ(80),
+  email: emailZ,
+  telefono: testoZ(30),
+  tessera: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'sostenitore' ? 'sostenitore' : 'partecipante')),
+  note: testoZ(1000),
+  privacy: siNoZ,
+  sito: testoZ(),
+});
+
+export const ospiteZ = z.object({
+  nome: testoZ(160),
+  email: emailZ,
+  telefono: testoZ(30),
+  note: testoZ(500),
+  privacy: siNoZ,
+  sito: testoZ(),
+});
+
+export const setupZ = z.object({
+  codice: z.unknown().optional(),
+  email: emailZ,
+  nome: testoZ(80),
+  cognome: testoZ(80),
+  password: passwordZ,
+});
+
+export const loginZ = z.object({ email: emailZ, password: passwordZ });
+export const cambioPasswordZ = z.object({ vecchia: passwordZ, nuova: passwordZ });
+export const profiloZ = z.object({ telefono: testoZ(30) });
+
+export const iscrizioneZ = z.object({
+  auto: siNoZ,
+  posti_auto: interoZ,
+  note: testoZ(500),
+});
+
+export const propostaZ = z.object({ titolo: testoZ(150), periodo: testoZ(100), descrizione: testoZ(3000) });
+
+export const nuovoSocioZ = z.object({ email: emailZ, nome: testoZ(80), cognome: testoZ(80), telefono: testoZ(30) });
+
+export const modificaSocioZ = z.object({
+  tessera: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'partecipante' || v === 'sostenitore' ? v : null)),
+  ruolo: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'socio' || v === 'direttivo' ? v : null)),
+  /** `undefined` = campo non inviato, quindi invariato. */
+  quota_anno: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : parseInt(String(v), 10) || null)),
+  attivo: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v ? 1 : 0)),
+});
+
+export const eventoZ = z.object({
+  id: z.unknown().optional(),
+  titolo: testoZ(150),
+  tipo: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'evento' ? 'evento' : 'escursione')),
+  data: z
+    .unknown()
+    .optional()
+    .transform((v) => (typeof v === 'string' && DATA_ISO.test(v) ? v : '')),
+  ora: z
+    .unknown()
+    .optional()
+    .transform((v) => testo(v, 5) || null),
+  ritrovo: testoZ(200),
+  difficolta: testoZ(12),
+  km: z
+    .unknown()
+    .optional()
+    .transform((v) => (v ? Number(v) : null)),
+  dislivello: z
+    .unknown()
+    .optional()
+    .transform((v) => (v ? parseInt(String(v), 10) : null)),
+  descrizione: testoZ(3000),
+  posti: z
+    .unknown()
+    .optional()
+    .transform((v) => (v ? parseInt(String(v), 10) : null)),
+  aperto_non_soci: z
+    .unknown()
+    .optional()
+    .transform((v) => (v ? 1 : 0)),
+  prezzo: z
+    .unknown()
+    .optional()
+    .transform((v) => (v ? Number(v) : null)),
+  scadenza: z
+    .unknown()
+    .optional()
+    .transform((v) => (typeof v === 'string' && DATA_ISO.test(v) ? v : null)),
+});
+
+export const documentoZ = z.object({ titolo: testoZ(200), url: testoZ(500), categoria: testoZ(60) });
+export const avvisoZ = z.object({ titolo: testoZ(200), testo: testoZ(4000) });
+export const paginaZ = z.object({ blocchi: z.unknown().optional(), pubblicata: siNoZ });
+
+export type Richiesta = z.infer<typeof richiestaZ>;
+export type Evento = z.infer<typeof eventoZ>;

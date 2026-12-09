@@ -1,0 +1,126 @@
+import { ospiteZ, richiestaZ } from '../../shared/schemi';
+import { emailValida, oggiRoma } from '../../shared/testo';
+import type { RigaEvento } from '../../shared/tipi';
+import { idDa, leggi, type App } from '../app';
+import { ics } from '../lib/ics';
+import { OFFLINE, errore, json } from '../lib/risposte';
+import { utenteCorrente } from '../lib/sessione';
+
+// Spec sito-pubblico, adesione-soci (richiesta), iscrizioni-uscite (ospite), pagine-uscite (lettura), calendario-ics.
+
+export function rottePubbliche(app: App): void {
+  app.get('/foto/:nome{[a-z0-9-]+\\.(jpg|png|webp)}', async (c) => {
+    if (!c.env.FOTO) return new Response('Archivio foto non configurato', { status: 404 });
+    const o = await c.env.FOTO.get('foto/' + c.req.param('nome'));
+    if (!o) return new Response('Foto non trovata', { status: 404 });
+    return new Response(o.body, {
+      headers: {
+        'content-type': o.httpMetadata?.contentType || 'image/jpeg',
+        'cache-control': 'public, max-age=31536000, immutable',
+      },
+    });
+  });
+
+  app.all('/calendario.ics', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      "SELECT * FROM eventi WHERE data >= date('now','-60 day') ORDER BY data",
+    ).all<RigaEvento>();
+    return new Response(ics(results, new URL(c.req.url).origin), {
+      headers: { 'content-type': 'text/calendar; charset=utf-8' },
+    });
+  });
+
+  app.get('/api/eventi', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
+              e.aperto_non_soci, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
+       FROM eventi e WHERE e.data >= date('now') ORDER BY e.data, e.ora`,
+    ).all();
+    return json(results, 200, OFFLINE);
+  });
+
+  app.get('/api/numeri', async (c) => {
+    const s = await c.env.DB.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
+        (SELECT COUNT(*) FROM eventi WHERE tipo = 'escursione' AND data < date('now')) AS uscite,
+        (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE e.data < date('now')) AS presenze`,
+    ).first();
+    return json(s, 200, { 'cache-control': 'public, max-age=600', ...OFFLINE });
+  });
+
+  app.get('/api/archivio', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS partecipanti
+       FROM eventi e WHERE data < date('now') ORDER BY data DESC LIMIT 300`,
+    ).all();
+    return json(results, 200, OFFLINE);
+  });
+
+  app.post('/api/richiesta', async (c) => {
+    const b = await leggi(c, richiestaZ);
+    if (!b.nome || !b.cognome || !emailValida(b.email)) return errore('Compila nome, cognome e una email valida.');
+    if (!b.privacy) return errore("Serve il consenso all'informativa privacy.");
+    if (b.sito) return json({ ok: true }); // campo trappola anti-spam
+    const gia = await c.env.DB.prepare("SELECT id FROM richieste WHERE email = ? AND stato = 'nuova'")
+      .bind(b.email)
+      .first();
+    if (gia) return json({ ok: true });
+    await c.env.DB.prepare(
+      'INSERT INTO richieste (nome, cognome, email, telefono, tessera, note, privacy) VALUES (?,?,?,?,?,?,1)',
+    )
+      .bind(b.nome, b.cognome, b.email, b.telefono, b.tessera, b.note)
+      .run();
+    return json({ ok: true });
+  });
+
+  app.post('/api/eventi/:id{[0-9]+}/ospite', async (c) => {
+    const ev = await c.env.DB.prepare('SELECT * FROM eventi WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
+    if (!ev || !ev.aperto_non_soci) return errore('Questa uscita è riservata ai soci.', 403);
+    if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
+    const b = await leggi(c, ospiteZ);
+    if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
+    if (b.sito) return json({ ok: true });
+    const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ?')
+      .bind(ev.id)
+      .first<{ n: number }>();
+    if (ev.posti && (n?.n ?? 0) >= ev.posti) return errore('Posti esauriti.');
+    const doppia = await c.env.DB.prepare('SELECT id FROM iscrizioni WHERE evento_id = ? AND email_ospite = ?')
+      .bind(ev.id, b.email)
+      .first();
+    if (doppia) return errore('Risulti già iscritto a questa uscita.');
+    await c.env.DB.prepare(
+      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note) VALUES (?,?,?,?,?)',
+    )
+      .bind(ev.id, b.nome, b.email, b.telefono, b.note)
+      .run();
+    return json({ ok: true });
+  });
+
+  app.get('/api/eventi/:id{[0-9]+}/pagina', async (c) => {
+    const e = await c.env.DB.prepare(
+      'SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti FROM eventi e WHERE e.id = ?',
+    )
+      .bind(idDa(c))
+      .first<RigaEvento & { iscritti: number }>();
+    if (!e) return errore('Pagina non trovata.', 404);
+    if (!e.pagina_pubblicata) {
+      const chi = await utenteCorrente(c.req.raw, c.env);
+      if (!chi || chi.ruolo !== 'direttivo') return errore('Pagina non trovata.', 404);
+    }
+    const { pagina, ...evento } = e;
+    return json({ evento, blocchi: leggiBlocchi(pagina) }, 200, e.pagina_pubblicata ? OFFLINE : {});
+  });
+}
+
+/** Blocchi salvati nel database; una pagina rovinata vale come pagina vuota. */
+export function leggiBlocchi(pagina: string | null): unknown[] {
+  try {
+    const v: unknown = JSON.parse(pagina || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}

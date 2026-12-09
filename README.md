@@ -26,8 +26,10 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 ## Struttura della repo
 
 ```
-src/worker/index.ts   Entry point del Worker (Hono): le rotte non ancora migrate passano a src/index.js
-src/index.js          Worker storico: router, API REST, login e sessioni, feed .ics, foto da R2
+src/worker/index.ts   Entry point del Worker (Hono): ordine di rotte e middleware, pagina su /
+src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
+src/worker/lib/       Password, sessioni, risposte JSON, feed .ics
+src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine, utilità di testo
 src/pagina.html       Tutto il frontend (HTML + CSS + JS inline), servito su /
 anteprima/index.html  Copia della SPA con server finto in memoria, si apre senza server
 schema.sql            Tabelle del database D1

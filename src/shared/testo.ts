@@ -1,0 +1,18 @@
+// Utilità comuni a Worker e (in futuro) frontend React.
+
+/** Testo pulito e limitato: tutto ciò che non è una stringa diventa ''. */
+export const testo = (v: unknown, max = 500): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+export const emailValida = (e: unknown): e is string =>
+  typeof e === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length < 200;
+
+/** URL ammessi nelle pagine delle uscite: https esterni o foto caricate su R2. */
+export const urlSicuro = (u: unknown): u is string =>
+  typeof u === 'string' &&
+  (/^https:\/\/[^\s"'<>]+$/.test(u) || /^\/foto\/[a-z0-9-]+\.(jpg|png|webp)$/.test(u)) &&
+  u.length < 600;
+
+/** Data di oggi (AAAA-MM-GG) nel fuso di Roma. */
+export const oggiRoma = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+
+export const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;

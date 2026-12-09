@@ -80,7 +80,7 @@ prima di aggiornare la change.
 
 ## Regole del progetto
 
-- TypeScript strict per tutto il codice nuovo (`src/worker/`, `tests/`). Il codice storico (`src/index.js`, `src/pagina.html`) resta JavaScript finché non viene sostituito dalle fasi della change `migrazione-stack`.
+- TypeScript strict per tutto il codice nuovo (`src/worker/`, `tests/`). Il frontend storico (`src/pagina.html`) resta JavaScript finché non viene sostituito dalle fasi della change `migrazione-stack`.
 - Ogni rotta portata in Hono deve avere test in `tests/api/` scritti dagli scenari delle spec e verdi prima e dopo il porting.
 - Restare nel piano gratuito di Cloudflare (Workers, D1, R2). Se una feature lo supera, va detto nella proposta.
 - Niente framework o dipendenze nuove senza una change OpenSpec che lo motivi.

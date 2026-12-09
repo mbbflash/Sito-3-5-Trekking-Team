@@ -1,0 +1,29 @@
+name: Scarica vecchio sito
+
+# Uso una tantum: scarica testi e foto da trequintitrekking.it (Google Sites) e li salva
+# nel ramo che ha avviato il workflow, in import/vecchio-sito/. Serve alla change OpenSpec di import.
+on:
+  push:
+    branches: [claude/foto-vecchio-sito]
+    paths: [scripts/scarica-vecchio-sito.mjs, .github/workflows/scarica-vecchio-sito.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/scarica-vecchio-sito.mjs
+      - name: Salva nel ramo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add import/vecchio-sito
+          git diff --cached --quiet || git commit -m "Testi e foto scaricati dal vecchio sito"
+          git push

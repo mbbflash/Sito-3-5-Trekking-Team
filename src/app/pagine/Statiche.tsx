@@ -242,24 +242,6 @@ export function Contatti() {
   );
 }
 
-/** Segnaposto: l'area soci arriva nelle prossime PR della fase 2. */
-export function Area() {
-  return (
-    <Principale classe="area">
-      <div className="card">
-        <h2>Area soci</h2>
-        <p>
-          L&apos;area soci di questa nuova versione è in costruzione. Intanto si usa quella del sito attuale, con le
-          stesse credenziali.
-        </p>
-        <a className="btn" href="/#area">
-          Vai all&apos;area soci
-        </a>
-      </div>
-    </Principale>
-  );
-}
-
 export function NonTrovata() {
   return (
     <Principale>

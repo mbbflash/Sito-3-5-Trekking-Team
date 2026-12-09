@@ -1,0 +1,403 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ErroreApi } from '../../api';
+import { Icona } from '../../componenti/Icona';
+import { Messaggio, Modale } from '../../componenti/Pagina';
+import { CardEvento } from '../../componenti/Uscite';
+import { chiuso, dataIt, oggiRoma } from '../../date';
+import { TELEGRAM_CHAT } from '../../dati';
+import { useEventi } from '../../query';
+import type { Avviso, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
+import { CambioPassword, useIo } from './Area';
+
+// Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo in src/pagina.html.
+
+const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
+const useMie = () => useQuery({ queryKey: ['mie'], queryFn: () => api<MiaIscrizione[]>('/api/mie') });
+
+function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error | null } }) {
+  if (q.isPending) return <p className="meta">Caricamento…</p>;
+  if (q.isError) return <Messaggio testo={q.error?.message ?? 'Errore'} />;
+  return null;
+}
+
+export function Bacheca() {
+  const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => api<Avviso[]>('/api/avvisi') });
+  return (
+    <>
+      <a
+        className="card canale"
+        href={TELEGRAM_CHAT}
+        target="_blank"
+        rel="noopener"
+        style={{ background: 'var(--tenue)', border: 0 }}
+      >
+        <Icona nome="chat" />
+        <div>
+          <b>Gruppo chat dei soci su Telegram</b>
+          <div className="meta">Foto, passaggi in auto e ritrovi.</div>
+        </div>
+      </a>
+      <Stato q={avvisi} />
+      {avvisi.data &&
+        (avvisi.data.length ? (
+          avvisi.data.map((x) => (
+            <div key={x.id} className="card">
+              <h3>{x.titolo}</h3>
+              <div className="meta">{dataIt(x.creato.slice(0, 10))}</div>
+              <p style={{ whiteSpace: 'pre-line', marginBottom: 0 }}>{x.testo}</p>
+            </div>
+          ))
+        ) : (
+          <div className="card vuoto-msg">Nessun avviso in bacheca.</div>
+        ))}
+      <h3 style={{ margin: '2rem 0 .8rem' }}>Documenti</h3>
+      <Documenti />
+    </>
+  );
+}
+
+function Documenti() {
+  const d = useQuery({ queryKey: ['documenti'], queryFn: () => api<Documento[]>('/api/documenti') });
+  if (!d.data) return <Stato q={d} />;
+  const cat = new Map<string, Documento[]>();
+  for (const x of d.data) cat.set(x.categoria || 'Varie', [...(cat.get(x.categoria || 'Varie') ?? []), x]);
+  if (!cat.size) return <div className="card vuoto-msg">Nessun documento caricato.</div>;
+  return (
+    <>
+      {[...cat].map(([k, v]) => (
+        <div key={k} className="card">
+          <h3>{k}</h3>
+          {v.map((x) => (
+            <div key={x.id} style={{ padding: '.35rem 0' }}>
+              <a href={x.url} target="_blank" rel="noopener">
+                <Icona nome="documento" /> {x.titolo}
+              </a>
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function UsciteSoci() {
+  const qc = useQueryClient();
+  const eventi = useEventi();
+  const mie = useMie();
+  const [aperta, setAperta] = useState<{ e: EventoPubblico; i: MiaIscrizione | undefined } | null>(null);
+  const aggiorna = () =>
+    Promise.all([qc.invalidateQueries({ queryKey: ['eventi'] }), qc.invalidateQueries({ queryKey: ['mie'] })]);
+  const annulla = async (id: number) => {
+    if (!confirm("Annullare l'iscrizione?")) return;
+    await api(`/api/eventi/${id}/iscrivi`, { method: 'DELETE' });
+    await aggiorna();
+  };
+  const mappa = new Map((mie.data ?? []).map((x) => [x.id, x]));
+  return (
+    <>
+      <div
+        className="card"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '1rem',
+          flexWrap: 'wrap',
+          marginBottom: '1.5rem',
+        }}
+      >
+        <div>
+          <b>Hai in mente un percorso?</b>
+          <div className="meta">Proponilo al direttivo: lo valuta e lo mette in calendario.</div>
+        </div>
+        <Link className="btn sec pic" to="/area/proponi">
+          Proponi un&apos;uscita
+        </Link>
+      </div>
+      {!eventi.data || !mie.data ? (
+        <Stato q={eventi.isError ? eventi : mie} />
+      ) : eventi.data.length ? (
+        eventi.data.map((e) => {
+          const i = mappa.get(e.id);
+          const pieno = !!e.posti && e.iscritti >= e.posti;
+          return (
+            <CardEvento
+              key={e.id}
+              e={e}
+              azioni={
+                <div style={{ marginTop: '.8rem', paddingTop: '.8rem', borderTop: '1px dashed var(--bordo)' }}>
+                  {i && (
+                    <>
+                      <span className="tag">
+                        ✓ sei iscritto{i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}
+                      </span>
+                      <br />
+                    </>
+                  )}
+                  {chiuso(e) ? (
+                    <span className="meta">Iscrizioni chiuse.</span>
+                  ) : pieno && !i ? (
+                    <span className="meta">Posti esauriti.</span>
+                  ) : (
+                    <button className="btn pic" onClick={() => setAperta({ e, i })}>
+                      {i ? 'Modifica' : 'Iscriviti'}
+                    </button>
+                  )}
+                  {i && (
+                    <>
+                      {' '}
+                      <button className="btn sec pic" onClick={() => void annulla(e.id)}>
+                        Annulla iscrizione
+                      </button>
+                    </>
+                  )}
+                </div>
+              }
+            />
+          );
+        })
+      ) : (
+        <div className="card vuoto-msg">Nessuna uscita in programma.</div>
+      )}
+      {aperta && <FormIscrizione {...aperta} chiudi={() => setAperta(null)} fatto={aggiorna} />}
+    </>
+  );
+}
+
+function FormIscrizione({
+  e,
+  i,
+  chiudi,
+  fatto,
+}: {
+  e: EventoPubblico;
+  i: MiaIscrizione | undefined;
+  chiudi: () => void;
+  fatto: () => Promise<unknown>;
+}) {
+  const [auto, setAuto] = useState(!!i?.auto);
+  const [msg, setMsg] = useState('');
+  const conferma = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const f = new FormData(ev.currentTarget);
+    try {
+      await api(`/api/eventi/${e.id}/iscrivi`, {
+        method: 'POST',
+        body: { auto, posti_auto: f.get('posti_auto') ?? '0', note: f.get('note') ?? '' },
+      });
+      await fatto();
+      chiudi();
+    } catch (err) {
+      setMsg(messaggioDi(err));
+    }
+  };
+  return (
+    <Modale chiudi={chiudi}>
+      <h2>{e.titolo}</h2>
+      <p className="meta">{dataIt(e.data)}</p>
+      <form onSubmit={conferma}>
+        <label className="check">
+          <input type="checkbox" checked={auto} onChange={(x) => setAuto(x.target.checked)} /> Vengo con la mia auto e
+          posso dare passaggi
+        </label>
+        {auto && (
+          <div>
+            <label htmlFor="i-posti">Posti liberi in auto (oltre a te)</label>
+            <input id="i-posti" name="posti_auto" type="number" min={0} max={8} defaultValue={i ? i.posti_auto : 3} />
+          </div>
+        )}
+        <label htmlFor="i-note">Note per gli organizzatori</label>
+        <textarea
+          id="i-note"
+          name="note"
+          maxLength={500}
+          placeholder="Es. parto da…, ho bisogno di un passaggio"
+          defaultValue={i?.note ?? ''}
+        />
+        {msg && <Messaggio testo={msg} />}
+        <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
+          <button className="btn">Conferma</button>
+          <button type="button" className="btn sec" onClick={chiudi}>
+            Annulla
+          </button>
+        </div>
+      </form>
+    </Modale>
+  );
+}
+
+export function MieUscite() {
+  const m = useMie();
+  if (!m.data) return <Stato q={m} />;
+  const oggi = oggiRoma();
+  const fatte = m.data.filter((x) => x.data < oggi).length;
+  const future = m.data.length - fatte;
+  return (
+    <>
+      <div className="card">
+        <h3>Riepilogo</h3>
+        <p>
+          Hai partecipato a <b>{fatte}</b> uscite
+          {future > 0 && (
+            <>
+              {' '}
+              e sei iscritto a <b>{future}</b> in programma
+            </>
+          )}
+          .
+        </p>
+      </div>
+      <div className="card scorri">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Uscita</th>
+              <th>Auto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {m.data.length ? (
+              m.data.map((x) => (
+                <tr key={x.id}>
+                  <td>{dataIt(x.data)}</td>
+                  <td>
+                    {x.titolo}
+                    {x.data >= oggi && (
+                      <>
+                        {' '}
+                        <span className="tag">in programma</span>
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    {x.auto ? (
+                      <>
+                        <Icona nome="auto" /> {x.posti_auto} posti
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={3} className="vuoto-msg">
+                  Ancora nessuna uscita.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+export function Proponi() {
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const invia = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    try {
+      await api('/api/proposte', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+      form.reset();
+      setMsg({ testo: 'Proposta inviata al direttivo.', ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    }
+  };
+  return (
+    <>
+      <p>
+        <Link to="/area/uscite">← Torna alle uscite</Link>
+      </p>
+      <div className="card" style={{ maxWidth: 620 }}>
+        <h3>Proponi un&apos;escursione o un&apos;attività</h3>
+        <p className="meta">Il direttivo legge tutte le proposte e ti ricontatta.</p>
+        <form onSubmit={invia}>
+          <label htmlFor="pr-titolo">Dove / che cosa *</label>
+          <input id="pr-titolo" name="titolo" required maxLength={150} placeholder="Es. Anello del Monte Forato" />
+          <label htmlFor="pr-periodo">Periodo indicativo</label>
+          <input id="pr-periodo" name="periodo" maxLength={100} placeholder="Es. primavera, un sabato di maggio" />
+          <label htmlFor="pr-desc">Descrizione *</label>
+          <textarea
+            id="pr-desc"
+            name="descrizione"
+            required
+            maxLength={3000}
+            placeholder="Percorso, km e dislivello se li conosci, perché ti piace…"
+          />
+          {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+          <button className="btn" style={{ marginTop: '.8rem' }}>
+            Invia proposta
+          </button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+export function Profilo() {
+  const io = useIo();
+  const qc = useQueryClient();
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const salva = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const telefono = String(new FormData(ev.currentTarget).get('telefono') ?? '');
+    try {
+      await api('/api/profilo', { method: 'POST', body: { telefono } });
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      setMsg({ testo: 'Salvato.', ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    }
+  };
+  return (
+    <>
+      <div className="card" style={{ maxWidth: 440 }}>
+        <h3>I tuoi dati</h3>
+        <p>
+          <b>
+            {io.nome} {io.cognome}
+          </b>
+          <br />
+          <span className="meta">{io.email}</span>
+        </p>
+        <form onSubmit={salva}>
+          <label htmlFor="pf-tel">Telefono (visibile solo al direttivo)</label>
+          <input id="pf-tel" name="telefono" type="tel" defaultValue={io.telefono ?? ''} />
+          {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+          <button className="btn pic" style={{ marginTop: '.7rem' }}>
+            Salva
+          </button>
+        </form>
+        <p className="meta" style={{ marginTop: '1rem' }}>
+          Per cambiare nome o email, o per chiedere la cancellazione dei tuoi dati, scrivi al direttivo.
+        </p>
+      </div>
+      <div className="card" style={{ maxWidth: 440 }}>
+        <CambioPassword />
+      </div>
+    </>
+  );
+}
+
+/** Segnaposto: il pannello del direttivo arriva nella PR successiva della fase 2. */
+export function DirettivoProvvisorio() {
+  return (
+    <div className="card">
+      <h3>Pannello del direttivo</h3>
+      <p>
+        Questa parte della nuova versione è in costruzione. Intanto si usa il pannello del sito attuale, con lo stesso
+        accesso.
+      </p>
+      <a className="btn" href="/#area">
+        Apri il pannello attuale
+      </a>
+    </div>
+  );
+}

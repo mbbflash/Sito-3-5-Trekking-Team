@@ -57,3 +57,34 @@ nav a.cta-nav {
   font-size: var(--fs-s);
   padding: 0.4rem 1rem;
 }
+
+/* Nel frontend React schede e interruttore dell'area soci sono link (ogni scheda ha un indirizzo):
+   stesso aspetto dei pulsanti del sito attuale. */
+.schede a {
+  border: 1px solid var(--bordo);
+  background: #fff;
+  border-radius: var(--r-pill);
+  padding: 0.4rem 0.9rem;
+  color: inherit;
+  text-decoration: none;
+}
+.schede a.attivo {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: #fff;
+}
+.interruttore a {
+  border-radius: var(--r-pill);
+  padding: 0.5rem 1.1rem;
+  font-weight: 600;
+  color: var(--grigio);
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  text-decoration: none;
+}
+.interruttore a.on {
+  background: #fff;
+  color: var(--primario);
+  box-shadow: 0 1px 4px rgba(40, 4, 16, 0.12);
+}

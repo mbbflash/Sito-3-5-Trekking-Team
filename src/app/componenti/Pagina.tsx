@@ -7,12 +7,14 @@ export function Hero({
   foto,
   children,
   laterale,
+  classe,
 }: {
   titolo: string;
   testo: ReactNode;
   foto?: string;
   children?: ReactNode;
   laterale?: ReactNode;
+  classe?: string;
 }) {
   const [conFoto, setConFoto] = useState(false);
   useEffect(() => {
@@ -34,7 +36,7 @@ export function Hero({
   );
   return (
     <section
-      className={'hero' + (conFoto ? ' foto' : '')}
+      className={'hero' + (conFoto ? ' foto' : '') + (classe ? ' ' + classe : '')}
       style={conFoto ? { backgroundImage: `url(${foto})` } : undefined}
     >
       <img className="filigrana" src="/img/marchio-bianco.png" alt="" />

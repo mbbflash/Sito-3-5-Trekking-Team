@@ -34,11 +34,11 @@ Blocchi: `titolo` con il titolo dell'escursione, `foto` con la foto e didascalia
 Si propongono, da confermare guardandole: `home.jpg` da `home-page-01`, `associazione.jpg` da `associazione-01`, `ultima.jpg` da `archivio-escursioni-02` (Moriglion della Penna, ultima del vecchio archivio). Vanno in `public/img/` ridimensionate a 1600 px di lato, sotto 400 KB.
 
 ### Import soci
-`scripts/importa-soci.mjs import/privato/soci.csv` legge un CSV con intestazioni `nome,cognome,email` e facoltative `telefono,tessera,quota_anno`. Password temporanea di 14 caratteri da `crypto.getRandomValues` con alfabeto senza caratteri ambigui; hash PBKDF2 100k con sale casuale, identico a quello del Worker, calcolato nello script con `crypto.subtle`. Le credenziali finiscono in `import/privato/credenziali-<data>.csv`. `import/privato/` va in `.gitignore`. Se la change `accesso-google` arriva prima dell'import, chi ha Google può entrare senza usare la password temporanea.
+`scripts/importa-soci.mjs import/privato/soci.xlsx` legge il foglio soci di Google Drive scaricato come `.xlsx` (decisione di Matteo, 9 dicembre 2026: niente CSV). Usa `read-excel-file` (dipendenza di sviluppo, MIT, nessuna dipendenza nativa) e riconosce le colonne dal titolo, senza badare a maiuscole e accenti: obbligatorie nome, cognome, email; facoltative telefono, tessera, quota o anno. Le colonne in più (codice fiscale, indirizzo, data di nascita) vengono ignorate e non entrano nel database. Password temporanea di 14 caratteri da `crypto.getRandomValues` con alfabeto senza caratteri ambigui; hash PBKDF2 100k con sale casuale, identico a quello del Worker, calcolato nello script con `crypto.subtle`. Le credenziali finiscono in `import/privato/credenziali-<data>.csv`. `import/privato/` va in `.gitignore`. Se la change `accesso-google` arriva prima dell'import, chi ha Google può entrare senza usare la password temporanea.
 
 ## Risks / Trade-offs
 
-- [Foto non pubblicabili] Qualche foto potrebbe ritrarre persone che non vogliono comparire sul nuovo sito → sono già pubbliche sul vecchio sito, ma prima dell'import il direttivo scorre la cartella e toglie quelle da escludere dall'elenco JSON.
+- [Foto non pubblicabili] Qualche foto potrebbe ritrarre persone che non vogliono comparire sul nuovo sito → sono già pubbliche sul vecchio sito e il modulo di tesseramento raccoglie l'autorizzazione alla pubblicazione delle immagini; Matteo ha deciso di importarle tutte. Chi chiede di toglierne una viene accontentato cancellando la foto da R2 e il blocco dalla pagina.
 - [Abbinamento sbagliato] Una foto potrebbe finire sotto l'escursione sbagliata → l'abbinamento è verificato a campione; l'elenco JSON è leggibile e correggibile prima del lancio.
 - [Numeri della comunità] Il conteggio "uscite" passa da 0 a circa 69 di colpo → è il dato vero; "presenze" resta basso perché il vecchio sito non registrava gli iscritti.
 - [Credenziali in chiaro su disco] Il file delle credenziali è in chiaro → resta sul computer di chi lancia l'import, fuori da git, e la procedura dice di cancellarlo dopo la consegna.
@@ -52,5 +52,5 @@ Si propongono, da confermare guardandole: `home.jpg` da `home-page-01`, `associa
 
 ## Open Questions
 
-- Il direttivo ha un foglio soci aggiornato da cui esportare il CSV, e con quali colonne?
+- Quali sono i titoli esatti delle colonne del foglio soci? Si verificano sul file quando si implementa.
 - Le foto da usare per home e associazione vanno bene quelle proposte?

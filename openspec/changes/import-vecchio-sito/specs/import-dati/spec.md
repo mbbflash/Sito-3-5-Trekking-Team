@@ -25,11 +25,11 @@ Ogni foto importata SHALL avere in R2 un nome stabile nella forma `foto/vs-<AAAA
 - **WHEN** l'escursione è "L'osservatorio Astronomico del Monte Agliale" del 06/07/2024
 - **THEN** la foto si chiama `foto/vs-2024-07-06-l-osservatorio-astronomico-del-monte-agliale.png`
 
-### Requirement: Import dei soci da CSV
-Lo script di import soci SHALL leggere un CSV con almeno nome, cognome ed email, SHALL creare ogni socio come utente attivo con ruolo `socio`, una password temporanea casuale di almeno 12 caratteri e `cambio_password = 1`, e SHALL scrivere le credenziali solo in un file locale riservato, mai a video né in git.
+### Requirement: Import dei soci dal foglio Google
+Lo script di import soci SHALL leggere il foglio soci scaricato da Google Drive in formato `.xlsx`, con almeno le colonne nome, cognome ed email, SHALL creare ogni socio come utente attivo con ruolo `socio`, una password temporanea casuale di almeno 12 caratteri e `cambio_password = 1`, e SHALL scrivere le credenziali solo in un file locale riservato, mai a video né in git.
 
 #### Scenario: Socio nuovo
-- **WHEN** il CSV contiene un socio con email non presente
+- **WHEN** il foglio contiene un socio con email non presente
 - **THEN** viene creato l'utente con password temporanea e la riga con email e password finisce nel file delle credenziali
 
 #### Scenario: Riga non valida
@@ -37,8 +37,8 @@ Lo script di import soci SHALL leggere un CSV con almeno nome, cognome ed email,
 - **THEN** la riga viene saltata, l'import continua e il riepilogo indica la riga scartata e il motivo
 
 ### Requirement: Dati personali fuori dalla repo
-I file con dati dei soci usati o prodotti dagli import (CSV di partenza e file delle credenziali) MUST stare in una cartella ignorata da git e la procedura MUST indicare di cancellarli dopo la consegna delle credenziali.
+I file con dati dei soci usati o prodotti dagli import (foglio `.xlsx` di partenza e file delle credenziali) MUST stare in una cartella ignorata da git e la procedura MUST indicare di cancellarli dopo la consegna delle credenziali.
 
-#### Scenario: Tentativo di commit del CSV
-- **WHEN** il CSV dei soci si trova nella cartella prevista per gli import
+#### Scenario: Tentativo di commit del foglio soci
+- **WHEN** il foglio `.xlsx` dei soci si trova nella cartella prevista per gli import
 - **THEN** `git status` non lo mostra perché la cartella è in `.gitignore`

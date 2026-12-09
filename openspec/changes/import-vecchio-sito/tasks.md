@@ -1,7 +1,7 @@
 ## 1. Dati di partenza
 
 - [ ] 1.1 Creare `import/vecchio-sito/archivio.json` con le 69 escursioni (data ISO, titolo, file foto) usando l'abbinamento file n+1 alla voce n
-- [ ] 1.2 Far scorrere le foto al direttivo e togliere dall'elenco quelle da escludere
+- [ ] 1.2 Controllare l'abbinamento foto e voce su tutto l'elenco (si importano tutte le foto, decisione del 9 dicembre 2026)
 - [ ] 1.3 Aggiungere `import/privato/` a `.gitignore`
 
 ## 2. Script archivio
@@ -12,7 +12,7 @@
 
 ## 3. Script soci
 
-- [ ] 3.1 `scripts/importa-soci.mjs`: lettura CSV, validazione righe, password temporanee, hash compatibile con il Worker, file credenziali in `import/privato/`
+- [ ] 3.1 `scripts/importa-soci.mjs`: lettura del foglio `.xlsx` con `read-excel-file`, validazione righe, password temporanee, hash compatibile con il Worker, file credenziali in `import/privato/`
 - [ ] 3.2 Test: un utente importato in locale riesce a entrare con la password temporanea e gli viene chiesto di cambiarla
 - [ ] 3.3 Test di ripetibilità: secondo lancio senza duplicati
 

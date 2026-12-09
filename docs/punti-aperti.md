@@ -7,7 +7,6 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 - `wrangler.jsonc` contiene ancora `database_id = "INCOLLA-QUI-L-ID-DEL-DATABASE"`: la configurazione di produzione non è nella repo.
 - Nessun ambiente di staging; il deploy è manuale. I test automatici coprono per ora solo le API pubbliche e la home (crescono con la fase 1 della migrazione).
 - Il dominio `trequintitrekking.it` punta ancora a Google Sites; la migrazione è descritta in LEGGIMI.md ma non fatta.
-- Mancano le foto `home.jpg` e `associazione.jpg` in `public/img/`.
 - `anteprima/index.html` è una copia manuale di `src/pagina.html` e tende a disallinearsi.
 
 ## Sicurezza

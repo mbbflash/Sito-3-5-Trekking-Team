@@ -19,8 +19,8 @@
 
 ## 4. Foto del sito
 
-- [ ] 4.1 Scegliere e ridimensionare `home.jpg`, `associazione.jpg`, `ultima.jpg` in `public/img/`
-- [ ] 4.2 Cambiare `VERSIONE` in `public/sw.js`
+- [x] 4.1 Scegliere e ridimensionare `home.jpg`, `associazione.jpg`, `ultima.jpg` in `public/img/`
+- [x] 4.2 Cambiare `VERSIONE` in `public/sw.js`
 
 ## 5. Documentazione e produzione
 

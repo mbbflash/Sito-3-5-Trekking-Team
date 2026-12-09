@@ -3,7 +3,7 @@
 - [ ] 1.1 Scrivere la bozza dell'informativa e farla approvare dal direttivo
   - bozza scritta: `INFORMATIVA` in `src/app/dati.ts` e in `src/pagina.html`; manca l'approvazione del direttivo prima del deploy
 - [x] 1.2 Inserire nell'informativa i dati anagrafici del modulo di adesione, la ricevuta e il foglio Google con l'account di servizio
-- [ ] 1.3 Verificare che statuto e regolamento escursioni su Google Docs siano aperti a chiunque abbia il link
+- [x] 1.3 Verificare che statuto e regolamento escursioni su Google Docs siano aperti a chiunque abbia il link
 
 ## 2. Pagine e link
 

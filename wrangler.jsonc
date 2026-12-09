@@ -16,7 +16,7 @@
       "binding": "DB",
       "database_name": "tre-quinti-db",
       // id del database di produzione: dashboard > Storage & Databases > D1 > tre-quinti-db
-      "database_id": "INCOLLA-QUI-L-ID-DEL-DATABASE",
+      "database_id": "1c515b6a-4438-4262-b4dc-7edfa50dbf54",
     },
   ],
   // foto caricate dall'editor delle pagine (npx wrangler r2 bucket create tre-quinti-foto)

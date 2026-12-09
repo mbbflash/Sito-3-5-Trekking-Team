@@ -1,7 +1,7 @@
 ## 1. Configurazione
 
 - [x] 1.1 `routes` con il custom domain `beta.trequintitrekking.it`, `workers_dev: false` e `routes: []` nell'ambiente `anteprima` in `wrangler.jsonc`
-- [ ] 1.2 Id del database di produzione `tre-quinti-db` in `wrangler.jsonc` (lo passa Matteo dopo averlo creato)
+- [x] 1.2 Id del database di produzione `tre-quinti-db` in `wrangler.jsonc` (lo passa Matteo dopo averlo creato)
 
 ## 2. Workflow
 

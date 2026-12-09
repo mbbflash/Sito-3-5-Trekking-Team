@@ -1,0 +1,111 @@
+# Rigenera REGISTRO.md sul branch "registro" a ogni push su main.
+# Per ogni commit di main: data, titolo, autore, PR, "Cosa cambia" della PR, righe aggiunte e tolte.
+# Dettagli in docs/contributi-e-segreti.md.
+name: Registro
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: registro
+  cancel-in-progress: false
+
+jobs:
+  registro:
+    name: Aggiorna il registro dei cambiamenti
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Genera REGISTRO.md
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { execSync } = require('node:child_process');
+            const fs = require('node:fs');
+            const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+            const ESCLUSI = [/(^|\/)package-lock\.json$/];
+            const { owner, repo } = context.repo;
+
+            const grezzo = sh("git log --first-parent --diff-merges=first-parent --numstat --format='%x1e%H%x1f%an%x1f%as%x1f%s' HEAD");
+            const voci = [];
+            for (const blocco of grezzo.split('\x1e').filter((b) => b.trim())) {
+              const [testa, ...righe] = blocco.split('\n');
+              const [hash, autore, data, titolo] = testa.split('\x1f');
+              let piu = 0, meno = 0, file = 0;
+              for (const r of righe) {
+                const [a, d, ...p] = r.split('\t');
+                if (!p.length) continue;
+                const percorso = p.join('\t');
+                if (ESCLUSI.some((re) => re.test(percorso))) continue;
+                file++;
+                if (a !== '-') piu += Number(a);
+                if (d !== '-') meno += Number(d);
+              }
+              const pr = (titolo.match(/\(#(\d+)\)\s*$/) || [])[1];
+              voci.push({ hash, autore, data, titolo: titolo.replace(/\s*\(#\d+\)\s*$/, ''), pr, piu, meno, file, concetto: '' });
+            }
+
+            const concetto = (body) => {
+              if (!body) return '';
+              const pulito = body.replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '');
+              const m = pulito.match(/^##\s*Cosa cambia[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/im);
+              if (!m) return '';
+              const testo = m[1].trim().split(/\n\s*\n/)[0] || '';
+              return testo.replace(/\s*\n\s*/g, ' ').slice(0, 700);
+            };
+
+            for (const v of voci.filter((x) => x.pr)) {
+              try {
+                const { data } = await github.rest.pulls.get({ owner, repo, pull_number: Number(v.pr) });
+                v.concetto = concetto(data.body);
+                v.autore = data.user?.login || v.autore;
+              } catch (e) {
+                core.warning(`PR #${v.pr} non leggibile: ${e.message}`);
+              }
+            }
+
+            const cella = (t) => String(t).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+            const linkPr = (n) => `[#${n}](https://github.com/${owner}/${repo}/pull/${n})`;
+            const totPiu = voci.reduce((s, v) => s + v.piu, 0);
+            const totMeno = voci.reduce((s, v) => s + v.meno, 0);
+            const out = [
+              '# Registro dei cambiamenti',
+              '',
+              'Generato automaticamente dal workflow "Registro" a ogni modifica di `main`: non modificarlo a mano.',
+              'Il concetto viene dalla sezione "Cosa cambia" della PR. Righe contate senza `package-lock.json`.',
+              '',
+              `**${voci.length} cambiamenti, +${totPiu} / -${totMeno} righe in totale.**`,
+              '',
+              '| Data | Cambiamento | PR | Autore | Righe + | Righe - | File |',
+              '|---|---|---|---|--:|--:|--:|',
+              ...voci.map((v) => `| ${v.data} | ${cella(v.titolo)} | ${v.pr ? linkPr(v.pr) : '-'} | ${cella(v.autore)} | ${v.piu} | ${v.meno} | ${v.file} |`),
+              '',
+              '## Dettaglio',
+              '',
+            ];
+            for (const v of voci) {
+              out.push(`### ${v.data} · ${v.titolo}${v.pr ? ` (${linkPr(v.pr)})` : ''}`, '');
+              out.push(`+${v.piu} / -${v.meno} righe in ${v.file} file · ${v.autore} · \`${v.hash.slice(0, 7)}\``, '');
+              if (v.concetto) out.push(v.concetto, '');
+            }
+            fs.writeFileSync(`${process.env.RUNNER_TEMP}/REGISTRO.md`, out.join('\n'));
+
+      - name: Pubblica sul branch registro
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan registro-nuovo
+          cp "$RUNNER_TEMP/REGISTRO.md" REGISTRO.md
+          git add REGISTRO.md
+          git commit -m "Registro aggiornato a ${GITHUB_SHA::7}"
+          git push --force origin HEAD:registro

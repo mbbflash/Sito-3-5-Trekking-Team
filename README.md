@@ -4,8 +4,9 @@ Sito pubblico e area soci di **Tre Quinti Trekking APS**, associazione escursion
 Calendario delle uscite, iscrizioni, richieste di adesione, area riservata ai soci e pannello del direttivo.
 Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
-> **Regola del progetto**: ogni nuova feature passa da una change **OpenSpec** approvata prima di scrivere codice.
-> Vedi [AGENTS.md](AGENTS.md) e la sezione [Come si lavora](#come-si-lavora-openspec).
+> **Vuoi contribuire?** Leggi [CONTRIBUTING.md](CONTRIBUTING.md): si lavora con un assistente AI, si apre una PR,
+> si guarda l'anteprima e si fa il merge da soli, senza approvazioni. Ogni nuova feature passa prima da una change **OpenSpec**.
+> Regole complete in [AGENTS.md](AGENTS.md), storico in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
 ## Funzionalità
 
@@ -43,11 +44,14 @@ docs/                 Documentazione tecnica
 DESIGN.md             Regole grafiche
 LEGGIMI.md            Guida alla pubblicazione e all'uso per il direttivo
 AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
+CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
+.devcontainer/        Ambiente pronto per GitHub Codespaces
+.github/              CI, anteprime delle PR, registro dei cambiamenti, modelli di issue e PR
 ```
 
 ## Avvio in locale
 
-Serve Node.js 22.12 o successivo.
+Serve Node.js 22.12 o successivo. In alternativa si apre la repo in **GitHub Codespaces** (Code > Codespaces), già pronta.
 
 ```bash
 npm install
@@ -80,17 +84,20 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/architettura.md](docs/architettura.md): come è fatto e come gira
 - [docs/api.md](docs/api.md): elenco completo delle API
 - [docs/database.md](docs/database.md): tabelle e campi
+- [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [DESIGN.md](DESIGN.md): colori, caratteri, componenti
 
 ## Come si lavora (OpenSpec)
 
-Le spec in `openspec/specs/` descrivono cosa fa il sito oggi. Ogni nuova feature segue questo flusso:
+Le spec in `openspec/specs/` descrivono cosa fa il sito oggi. Ogni modifica arriva su `main` da una PR,
+senza approvazioni: chi la apre fa "Squash and merge" da solo quando la CI è verde.
 
-1. `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec.
-2. Il direttivo legge e approva la proposta.
-3. `/openspec-apply-change` implementa seguendo i task.
-4. `/openspec-archive-change` aggiorna le spec principali e archivia la change.
+1. Su un branch nuovo, `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec. La approva chi la scrive.
+2. `/openspec-apply-change` implementa seguendo i task; `npm run check` deve passare.
+3. Si apre la PR: compaiono i controlli della CI e il link all'anteprima su Cloudflare.
+4. A CI verde e anteprima controllata, merge. Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo.
+5. `/openspec-archive-change` aggiorna le spec principali e archivia la change.
 
 `npm run spec:validate` controlla spec e change; lo stesso controllo gira su GitHub Actions a ogni PR.
-Dettagli e eccezioni in [AGENTS.md](AGENTS.md).
+Dettagli ed eccezioni in [AGENTS.md](AGENTS.md), guida semplice in [CONTRIBUTING.md](CONTRIBUTING.md).

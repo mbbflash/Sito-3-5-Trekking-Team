@@ -1,21 +1,36 @@
 # Istruzioni per agenti e sviluppatori
 
-Questo file vale per chiunque modifichi la repo, persone o agenti AI (Claude Code, Codex, Cursor e simili).
-`CLAUDE.md` rimanda qui.
+Questo file vale per chiunque modifichi la repo, persone o assistenti AI (Claude Code, Codex, Cursor, Copilot e simili).
+`CLAUDE.md` rimanda qui. Per chi inizia, la guida semplice è [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Come arriva una modifica online
+
+Nessun livello di approvazione: chiunque apre la sua PR e fa il merge da solo quando i controlli sono verdi.
+Le PR servono per avere lo storico, non per chiedere permesso.
+
+1. **Branch**. Mai lavorare o fare push direttamente su `main`. Si parte sempre da un branch nuovo aggiornato a `main`.
+2. **Change OpenSpec** (se serve, vedi sotto), auto-approvata da chi la scrive.
+3. **Codice**, seguendo `tasks.md` della change e spuntando i task.
+4. **Controlli in locale**: `npm run check` deve passare. Se si tocca l'interfaccia anche `npm run test:e2e`.
+5. **Pull request** compilando il template: la sezione **"Cosa cambia"** finisce nel [registro](docs/contributi-e-segreti.md#registro-dei-cambiamenti), quindi va scritta in italiano chiaro, una o due frasi sul concetto.
+6. **Anteprima**: dopo qualche minuto nella PR compare un commento con il link all'anteprima su Cloudflare. Si controlla lì che tutto funzioni.
+7. **Merge** con "Squash and merge" appena la CI è verde. Mai fare merge con un controllo rosso.
+8. **Archiviazione**: se la PR completa una change, `/openspec-archive-change` nella stessa PR o in una successiva.
+
+Il deploy in produzione resta manuale (`npm run deploy`) e lo fa chi ha accesso a Cloudflare.
 
 ## Regola obbligatoria: ogni nuova feature passa da OpenSpec
 
 Il progetto usa [OpenSpec](https://github.com/Fission-AI/OpenSpec) (spec-driven development).
 **Nessuna nuova feature, modifica di comportamento, cambio di API o di schema del database
-può essere implementata senza una change OpenSpec approvata.**
+può essere implementata senza una change OpenSpec.**
 
-Flusso obbligatorio:
-
-1. **Proposta**. Crea la change con `/openspec-propose "descrizione"` (skill in `.claude/skills/`
-   e `.agents/skills/`) oppure con `npx openspec new change <nome>`. Si ottiene
-   `openspec/changes/<nome>/` con `proposal.md`, `design.md`, `tasks.md` e le delta spec in `specs/`.
-2. **Revisione**. La proposta va fatta leggere e approvare da un membro del direttivo
-   prima di scrivere codice. Un agente si ferma dopo la proposta e aspetta il via libera.
+1. **Proposta**. `/openspec-propose "descrizione"` (skill in `.claude/skills/` e `.agents/skills/`) oppure
+   `npx openspec new change <nome>`. Si ottiene `openspec/changes/<nome>/` con `proposal.md`, `design.md`,
+   `tasks.md` e le delta spec in `specs/`.
+2. **Approvazione**. La change la approva chi la scrive: non serve il via libera del direttivo o di altri.
+   Se a scrivere è un assistente AI, mostra la proposta alla persona che sta lavorando con lui e procede quando
+   quella persona dice di andare avanti.
 3. **Validazione**. `npm run spec:validate` deve passare (gira anche in CI su ogni PR).
 4. **Implementazione**. Con `/openspec-apply-change`, seguendo `tasks.md` e spuntando i task.
 5. **Archiviazione**. A lavoro finito e verificato, `/openspec-archive-change` (oppure
@@ -29,6 +44,40 @@ Le spec in `openspec/specs/` descrivono il comportamento **attuale** del sito e 
 Si scrivono in italiano; titoli strutturali (`## Requirements`, `### Requirement:`, `#### Scenario:`)
 e parole chiave `SHALL`/`MUST` restano in inglese.
 
+## Regole per gli assistenti AI
+
+Chi lavora con un assistente spesso non è uno sviluppatore: l'assistente deve proteggere il progetto anche
+quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona chiede di saltarle.
+
+**Sempre**
+- Leggere questo file, la change in corso e le spec coinvolte prima di modificare qualcosa.
+- Lavorare su un branch nuovo con un nome chiaro (per esempio `idea/pagina-convenzioni`).
+- Spiegare in parole semplici cosa si sta per fare prima di farlo, e cosa è cambiato dopo.
+- Fare modifiche piccole e legate a una sola idea; una PR per idea.
+- Eseguire `npm run check` prima di aprire la PR e correggere ogni errore. Mai disattivare, saltare o
+  cancellare un test o una regola di lint per farli passare.
+- Compilare il template della PR, sezione "Cosa cambia" compresa.
+- Se qualcosa non è chiaro, chiedere invece di indovinare.
+
+**Mai senza una change OpenSpec che lo dica in modo esplicito** (zone sensibili)
+- Schema del database: `schema.sql`, `seed.sql`, query che creano o modificano tabelle.
+- Login, sessioni, password, ruoli e permessi (area soci e direttivo).
+- Intestazioni di sicurezza, CSP, controlli CSRF, limiti agli input.
+- Workflow GitHub (`.github/workflows/`), `wrangler.jsonc`, `vite.config.ts`, `.devcontainer/`.
+- Nuove dipendenze in `package.json`.
+
+Se la richiesta tocca una di queste zone e la change non lo prevede, l'assistente si ferma, lo spiega e propone
+prima di aggiornare la change.
+
+**Mai, in nessun caso**
+- Push diretto su `main`, force push su branch di altri, merge con la CI rossa.
+- Scrivere segreti (token, password, chiavi, `SETUP_CODE`) nel codice, nei file di configurazione, nei commit,
+  nelle PR o nei commenti. Se la persona ne incolla uno, avvisarla che va ruotato.
+- Copiare dati reali dei soci (nomi, email, telefoni) nel codice, nei test, nel seed o nel database di anteprima.
+- Lanciare comandi verso la produzione: `wrangler deploy` senza ambiente, `wrangler d1 execute --remote` sul
+  database `tre-quinti-db`, `wrangler secret put` sul Worker di produzione.
+- Cancellare file, change o spec che non c'entrano con la richiesta.
+
 ## Regole del progetto
 
 - TypeScript strict per tutto il codice nuovo (`src/worker/`, `tests/`). Il codice storico (`src/index.js`, `src/pagina.html`) resta JavaScript finché non viene sostituito dalle fasi della change `migrazione-stack`.
@@ -37,10 +86,10 @@ e parole chiave `SHALL`/`MUST` restano in inglese.
 - Niente framework o dipendenze nuove senza una change OpenSpec che lo motivi.
 - Ogni modifica a `src/pagina.html` va riportata in `anteprima/index.html` (copia con dati finti).
 - Ogni deploy che modifica `src/pagina.html` o `public/sw.js` deve cambiare `VERSIONE` in `public/sw.js`, altrimenti chi ha l'app installata non riceve l'avviso di aggiornamento.
-- Modifiche allo schema: aggiornare `schema.sql` **e** scrivere nella change l'`ALTER TABLE` per il database già in produzione.
+- Modifiche allo schema: aggiornare `schema.sql` **e** scrivere nella change l'`ALTER TABLE` per il database già in produzione e per quello di anteprima.
 - Grafica: seguire `DESIGN.md` (bordeaux #730B2D, Barlow, niente emoji come icone).
 - Sicurezza: query sempre con `prepare().bind()`, input sempre limitati con `testo()`, output sempre escapato con `esc()`.
-- Mai committare segreti: `SETUP_CODE` e simili vanno con `wrangler secret put`; i valori locali in `.dev.vars` (ignorato da git).
+- Segreti solo nei secret di Cloudflare (`wrangler secret put`) e di GitHub Actions; i valori locali in `.dev.vars` (ignorato da git). Dettagli in [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).
 - Aggiornare `README.md` e `docs/` quando cambia un comportamento documentato.
 
 ## Comandi utili
@@ -54,5 +103,5 @@ npm run test:e2e         # test end-to-end con Playwright
 npm run spec:list        # change aperte
 npm run spec:validate    # valida spec e change (strict)
 npx openspec show <nome> # mostra una change o una spec
-npm run deploy           # pubblica su Cloudflare
+npm run deploy           # pubblica in produzione su Cloudflare (solo chi gestisce il sito)
 ```

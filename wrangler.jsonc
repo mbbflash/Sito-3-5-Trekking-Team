@@ -17,4 +17,22 @@
   "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto" }],
   // logo, icone, manifest e service worker da public/
   "assets": { "directory": "./public" },
+  // Anteprime delle PR (docs/contributi-e-segreti.md): Worker "tre-quinti-trekking-anteprima"
+  // con database e bucket separati dalla produzione e solo dati finti.
+  // Build: CLOUDFLARE_ENV=anteprima vite build
+  "env": {
+    "anteprima": {
+      "workers_dev": true,
+      "preview_urls": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tre-quinti-db-anteprima",
+          // npx wrangler d1 create tre-quinti-db-anteprima
+          "database_id": "INCOLLA-QUI-L-ID-DEL-DATABASE-ANTEPRIMA",
+        },
+      ],
+      "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto-anteprima" }],
+    },
+  },
 }

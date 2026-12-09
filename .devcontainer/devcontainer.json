@@ -1,0 +1,27 @@
+// Ambiente pronto per GitHub Codespaces (Code > Codespaces > Create codespace on main).
+// Nessun segreto qui: .dev.vars contiene solo un codice di prova per il database locale.
+{
+  "name": "Sito Tre Quinti Trekking",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci && npm run db:local && ([ -f .dev.vars ] || echo 'SETUP_CODE=\"prova-locale\"' > .dev.vars)",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Sito in locale", "onAutoForward": "openBrowser" }
+  },
+  "containerEnv": {
+    "WRANGLER_SEND_METRICS": "false",
+    "OPENSPEC_TELEMETRY": "0"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "anthropic.claude-code"],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+      }
+    },
+    "codespaces": {
+      "openFiles": ["CONTRIBUTING.md"]
+    }
+  }
+}

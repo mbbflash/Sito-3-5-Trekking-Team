@@ -1,0 +1,46 @@
+name: Nuova idea
+description: Una funzione o un miglioramento da aggiungere al sito
+title: 'Idea: '
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: Scrivi come lo spiegheresti a un altro socio. Non servono termini tecnici.
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Cosa vorresti
+      description: Che cosa deve fare il sito che oggi non fa?
+    validations:
+      required: true
+  - type: textarea
+    id: perche
+    attributes:
+      label: Perché serve
+      description: Chi lo userà e che problema risolve?
+    validations:
+      required: true
+  - type: dropdown
+    id: chi
+    attributes:
+      label: Chi lo vede
+      multiple: true
+      options:
+        - Tutti i visitatori
+        - Soci (area soci)
+        - Direttivo
+    validations:
+      required: true
+  - type: checkboxes
+    id: sensibile
+    attributes:
+      label: Tocca qualcosa di delicato?
+      description: Se sì, la change OpenSpec dovrà dirlo in modo esplicito.
+      options:
+        - label: Dati dei soci o nuovi campi nel database
+        - label: Login, password o permessi
+  - type: textarea
+    id: altro
+    attributes:
+      label: Esempi, immagini o link
+      description: Facoltativo. Puoi trascinare qui screenshot o foto.

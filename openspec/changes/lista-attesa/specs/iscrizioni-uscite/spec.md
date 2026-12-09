@@ -51,7 +51,7 @@ Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nom
 ## ADDED Requirements
 
 ### Requirement: Lista d'attesa
-Se un'uscita è piena, un socio SHALL poter entrare in lista d'attesa inviando l'iscrizione con `attesa: true`. La coda SHALL seguire l'ordine di arrivo, chi è in coda SHALL NOT contare nei posti occupati né tra gli iscritti, e una nuova chiamata del socio SHALL aggiornare auto e note senza cambiare la sua posizione.
+Se un'uscita è piena e ha la lista d'attesa attiva, un socio SHALL poter entrare in lista d'attesa inviando l'iscrizione con `attesa: true`. La coda SHALL seguire l'ordine di arrivo, chi è in coda SHALL NOT contare nei posti occupati né tra gli iscritti, e una nuova chiamata del socio SHALL aggiornare auto e note senza cambiare la sua posizione.
 
 #### Scenario: Ingresso in lista d'attesa
 - **WHEN** l'uscita è piena e il socio invia l'iscrizione con `attesa: true`
@@ -60,3 +60,14 @@ Se un'uscita è piena, un socio SHALL poter entrare in lista d'attesa inviando l
 #### Scenario: Attesa con posti liberi
 - **WHEN** l'uscita ha ancora posti e la richiesta contiene `attesa: true`
 - **THEN** il socio viene iscritto normalmente
+
+### Requirement: Conferma del subentro
+Per le uscite con la conferma attiva, il socio che subentra dalla coda SHALL avere il posto tenuto da parte fino al più vicino tra 24 ore dopo il subentro e le 20:00 (ora di Roma) del giorno prima dell'uscita, e SHALL confermarlo con `POST /api/eventi/:id/conferma`. Se non conferma in tempo, la sua iscrizione SHALL essere cancellata e il posto SHALL passare al successivo in coda. Gli ospiti che subentrano SHALL essere confermati subito.
+
+#### Scenario: Conferma in tempo
+- **WHEN** un socio subentrato preme "Confermo il posto" prima della scadenza
+- **THEN** la sua iscrizione diventa definitiva
+
+#### Scenario: Conferma scaduta
+- **WHEN** passano 24 ore dal subentro senza conferma e c'è un'altra persona in coda
+- **THEN** l'iscrizione del socio viene cancellata e la persona successiva subentra

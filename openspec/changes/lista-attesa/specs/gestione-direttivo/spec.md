@@ -13,6 +13,17 @@ Il direttivo SHALL poter vedere gli iscritti di un'uscita (soci e ospiti, con co
 
 ## ADDED Requirements
 
+### Requirement: Lista d'attesa per uscita
+Per ogni uscita il direttivo SHALL poter scegliere la lista d'attesa tra Disattivata, Per tutti e Solo soci, e attivare la conferma del subentro entro 24 ore. Le nuove uscite e quelle esistenti SHALL avere la lista disattivata e la conferma spenta.
+
+#### Scenario: Default
+- **WHEN** il direttivo crea un'uscita senza toccare le impostazioni della lista
+- **THEN** l'uscita piena risponde "Posti esauriti." anche a chi chiede l'attesa
+
+#### Scenario: Solo soci
+- **WHEN** un'uscita aperta ai non soci ha la lista "Solo soci" ed è piena
+- **THEN** un socio può entrare in coda e un ospite riceve "Posti esauriti."
+
 ### Requirement: Lista d'attesa nel pannello
 L'elenco iscritti del direttivo SHALL mostrare la coda in ordine di arrivo con posizione, contatti e data della richiesta, e SHALL evidenziare chi è subentrato dalla coda.
 

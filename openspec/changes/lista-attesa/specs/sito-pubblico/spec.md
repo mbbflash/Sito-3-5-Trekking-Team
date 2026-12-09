@@ -1,14 +1,14 @@
 ## MODIFIED Requirements
 
 ### Requirement: Calendario e archivio uscite
-La pagina Uscite SHALL elencare le uscite da oggi in poi (`GET /api/eventi`) con data, titolo, tipo, dati tecnici, posti, iscritti e numero di persone in lista d'attesa, e SHALL offrire una vista archivio delle uscite passate (`GET /api/archivio`, massimo 300) con link alla pagina dell'uscita quando pubblicata. Un'uscita piena SHALL mostrare "Completa" con il numero di persone in coda e, se aperta ai non soci, il pulsante "Mettiti in lista d'attesa".
+La pagina Uscite SHALL elencare le uscite da oggi in poi (`GET /api/eventi`) con data, titolo, tipo, dati tecnici, posti, iscritti e numero di persone in lista d'attesa, e SHALL offrire una vista archivio delle uscite passate (`GET /api/archivio`, massimo 300) con link alla pagina dell'uscita quando pubblicata. Un'uscita piena SHALL mostrare "Completa" con il numero di persone in coda e, se la lista è attiva per tutti e l'uscita è aperta ai non soci, il pulsante "Mettiti in lista d'attesa".
 
 #### Scenario: Uscita con pagina pubblicata
 - **WHEN** un'uscita in archivio ha la pagina pubblicata
 - **THEN** il suo titolo è un link a `#uscita-<id>`
 
 #### Scenario: Uscita piena
-- **WHEN** un'uscita aperta ai non soci ha tutti i posti occupati e 3 persone in coda
+- **WHEN** un'uscita aperta ai non soci con lista "Per tutti" ha tutti i posti occupati e 3 persone in coda
 - **THEN** la scheda mostra "Completa, 3 in lista d'attesa" e il pulsante "Mettiti in lista d'attesa"
 
 ### Requirement: Numeri della comunità

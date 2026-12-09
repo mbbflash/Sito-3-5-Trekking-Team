@@ -23,8 +23,8 @@ export function FoglioSoci() {
   const esegui = async (url: string, fatto: string) => {
     setOccupato(true);
     try {
-      await api(url, { method: 'POST' });
-      setMsg({ testo: fatto, ok: true });
+      const r = await api<{ errore?: string }>(url, { method: 'POST' });
+      setMsg(r.errore ? { testo: 'Sincronizzazione non riuscita: ' + r.errore } : { testo: fatto, ok: true });
     } catch (e) {
       setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
     }

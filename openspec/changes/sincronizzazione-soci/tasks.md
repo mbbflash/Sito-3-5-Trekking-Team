@@ -3,7 +3,9 @@
 ## 1. Decisioni
 
 - [x] 1.1 Matteo conferma la fonte di verità: comanda il foglio, le modifiche dal sito solo dopo approvazione
-- [ ] 1.2 Titoli delle colonne del foglio soci verificati (solo intestazione, nessun dato in chat)
+- [x] 1.2 Titoli delle colonne del foglio soci verificati (copia con dati fittizi del Libro Soci e delle risposte del modulo)
+- [x] 1.3 Colonne calcolate da formule: mai scritte; telefono nelle risposte del modulo, socio nuovo in attesa della tessera
+- [x] 1.4 Scheda Foglio soci anche nel pannello Direttivo del sito attuale
 
 ## 2. Schema
 

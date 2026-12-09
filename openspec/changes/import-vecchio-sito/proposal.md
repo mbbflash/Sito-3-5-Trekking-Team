@@ -37,6 +37,7 @@ Nessuna. L'archivio del sito mostra già le uscite passate con il link alla pagi
 
 - Nuovi script in `scripts/` (`importa-archivio.mjs`, `importa-soci.mjs`), in TypeScript o JavaScript da Node, con una sola nuova dipendenza di sviluppo, `read-excel-file`, per leggere il foglio `.xlsx` senza conversioni a mano. Non finisce nel Worker.
 - Nessuna modifica a `schema.sql`: le uscite importate usano le colonne esistenti.
+- Nuovo workflow manuale `.github/workflows/importa-vecchio-sito.yml` (conferma `IMPORTA`) per lanciare l'import in produzione senza terminale.
 - Nuove foto in `public/img/` (3 file) e nel bucket R2.
 - `LEGGIMI.md` e `docs/` con la procedura di import.
 - Il branch `claude/foto-vecchio-sito` resta la fonte delle foto fino all'import, poi si può cancellare; le foto non entrano in `main` per non appesantire la repo.

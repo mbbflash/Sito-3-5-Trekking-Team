@@ -1,0 +1,263 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Utente } from '../../../shared/tipi';
+import { api, ErroreApi } from '../../api';
+import { Icona } from '../../componenti/Icona';
+import { Messaggio, Principale } from '../../componenti/Pagina';
+
+// Area soci (change migrazione-stack, fase 2), come pagArea in src/pagina.html.
+// Ogni scheda ha il suo indirizzo (/nuovo/area/uscite, ...) invece di una variabile in memoria.
+
+export const useIo = () => useOutletContext<Utente>();
+
+const valori = (f: HTMLFormElement) => Object.fromEntries(new FormData(f)) as Record<string, string>;
+const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
+
+function Riquadro({ children, largo = 420 }: { children: ReactNode; largo?: number }) {
+  return (
+    <div className="card" style={{ maxWidth: largo, margin: '2rem auto' }}>
+      {children}
+    </div>
+  );
+}
+
+const SOCI: [string, string][] = [
+  ['/area', 'Bacheca'],
+  ['/area/uscite', 'Uscite'],
+  ['/area/mie', 'Le mie uscite'],
+];
+const DIRETTIVO: [string, string][] = [
+  ['/area/direttivo', 'Richieste'],
+  ['/area/direttivo/soci', 'Soci'],
+  ['/area/direttivo/uscite', 'Uscite e pagine'],
+  ['/area/direttivo/contenuti', 'Bacheca e documenti'],
+];
+
+export function Area() {
+  const qc = useQueryClient();
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ utente: Utente | null }>('/api/me'), retry: false });
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  if (me.isPending)
+    return (
+      <Principale classe="area">
+        <p className="meta">Caricamento…</p>
+      </Principale>
+    );
+  if (me.isError)
+    return (
+      <Principale classe="area">
+        <Riquadro largo={480}>
+          <h2>Area soci</h2>
+          {me.error instanceof ErroreApi && me.error.offline ? (
+            <p>
+              L&apos;area soci richiede la connessione a internet. Calendario e pagine delle uscite restano consultabili
+              anche offline.
+            </p>
+          ) : (
+            <Messaggio testo={me.error.message} />
+          )}
+          <Link className="btn sec" to="/uscite">
+            Vai alle uscite
+          </Link>
+        </Riquadro>
+      </Principale>
+    );
+
+  const io = me.data.utente;
+  const aggiorna = () => qc.invalidateQueries({ queryKey: ['me'] });
+  if (!io)
+    return (
+      <Principale classe="area">
+        <Accesso fatto={aggiorna} />
+      </Principale>
+    );
+  if (io.cambio_password)
+    return (
+      <Principale classe="area">
+        <Riquadro largo={440}>
+          <CambioPassword obbligatorio fatto={aggiorna} />
+        </Riquadro>
+      </Principale>
+    );
+
+  const dir = io.ruolo === 'direttivo';
+  const inDirettivo = pathname.startsWith('/area/direttivo');
+  if (inDirettivo && !dir) return <Navigate to="/area" replace />;
+  const anno = new Date().getFullYear();
+  const esci = async () => {
+    await api('/api/logout', { method: 'POST' }).catch(() => undefined);
+    qc.clear();
+    void navigate('/area');
+  };
+  const gruppo = inDirettivo ? DIRETTIVO : SOCI;
+  // le schede nascoste (proponi, profilo) accendono la scheda a cui appartengono
+  const attiva = pathname === '/area/proponi' ? '/area/uscite' : pathname;
+
+  return (
+    <Principale classe="area">
+      <div className="area-testa">
+        <h2 style={{ margin: 0 }}>Ciao {io.nome}</h2>
+        <div className="area-azioni">
+          {(io.quota_anno ?? 0) >= anno ? (
+            <span className="tag">quota {anno} ✓</span>
+          ) : (
+            <span className="tag terra">quota {anno} da rinnovare</span>
+          )}
+          <Link className={'btn sec pic' + (pathname === '/area/profilo' ? ' attivo-pic' : '')} to="/area/profilo">
+            Profilo
+          </Link>
+          <button className="btn sec pic" onClick={() => void esci()}>
+            Esci
+          </button>
+        </div>
+      </div>
+      {dir && (
+        <div className="interruttore" role="tablist" aria-label="Sezione">
+          <Link to="/area" role="tab" aria-selected={!inDirettivo} className={inDirettivo ? '' : 'on'}>
+            Area soci
+          </Link>
+          <Link to="/area/direttivo" role="tab" aria-selected={inDirettivo} className={inDirettivo ? 'on' : ''}>
+            <Icona nome="ingranaggio" /> Direttivo
+          </Link>
+        </div>
+      )}
+      <div className="schede" style={{ marginTop: '1rem' }}>
+        {gruppo.map(([a, n]) => (
+          <NavLink key={a} to={a} end className={() => (attiva === a ? 'attivo' : '')}>
+            {n}
+          </NavLink>
+        ))}
+      </div>
+      <div id="corpo">
+        <Outlet context={io} />
+      </div>
+    </Principale>
+  );
+}
+
+function Accesso({ fatto }: { fatto: () => void }) {
+  const setup = useQuery({
+    queryKey: ['setup'],
+    queryFn: () => api<{ serve?: boolean }>('/api/setup').catch(() => ({ serve: false })),
+  });
+  const [msg, setMsg] = useState('');
+  if (setup.isPending) return <p className="meta">Caricamento…</p>;
+  if (setup.data?.serve) return <PrimoAvvio fatto={fatto} />;
+  const entra = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    try {
+      await api('/api/login', { method: 'POST', body: valori(ev.currentTarget) });
+      fatto();
+    } catch (e) {
+      setMsg(messaggioDi(e));
+    }
+  };
+  return (
+    <Riquadro>
+      <h2>Area soci</h2>
+      <p className="meta">Usa le credenziali ricevute nell&apos;email di benvenuto.</p>
+      <form onSubmit={entra}>
+        <label htmlFor="l-email">Email</label>
+        <input id="l-email" name="email" type="email" required autoComplete="username" />
+        <label htmlFor="l-pw">Password</label>
+        <input id="l-pw" name="password" type="password" required autoComplete="current-password" />
+        {msg && <Messaggio testo={msg} />}
+        <button className="btn" style={{ marginTop: '1rem', width: '100%' }}>
+          Entra
+        </button>
+      </form>
+      <p className="meta" style={{ marginTop: '1rem' }}>
+        Password dimenticata? Scrivi al direttivo: ti invierà una password temporanea.
+      </p>
+      <p className="meta">
+        Non sei ancora socio? <Link to="/associazione">Richiedi l&apos;adesione</Link>.
+      </p>
+    </Riquadro>
+  );
+}
+
+function PrimoAvvio({ fatto }: { fatto: () => void }) {
+  const [msg, setMsg] = useState('');
+  const crea = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const f = valori(ev.currentTarget);
+    try {
+      await api('/api/setup', { method: 'POST', body: f });
+      await api('/api/login', { method: 'POST', body: f });
+      fatto();
+    } catch (e) {
+      setMsg(messaggioDi(e));
+    }
+  };
+  return (
+    <Riquadro largo={480}>
+      <h2>Primo avvio</h2>
+      <p className="meta">
+        Crea il primo account del direttivo. Questa schermata compare solo finché non esiste nessun utente.
+      </p>
+      <form onSubmit={crea}>
+        <div className="riga">
+          <div>
+            <label htmlFor="s-nome">Nome</label>
+            <input id="s-nome" name="nome" required />
+          </div>
+          <div>
+            <label htmlFor="s-cognome">Cognome</label>
+            <input id="s-cognome" name="cognome" required />
+          </div>
+        </div>
+        <label htmlFor="s-email">Email</label>
+        <input id="s-email" name="email" type="email" required />
+        <label htmlFor="s-pw">Password (min. 10 caratteri)</label>
+        <input id="s-pw" name="password" type="password" minLength={10} required />
+        <label htmlFor="s-codice">Codice di configurazione</label>
+        <input id="s-codice" name="codice" placeholder="quello impostato come SETUP_CODE" />
+        {msg && <Messaggio testo={msg} />}
+        <button className="btn" style={{ marginTop: '1rem' }}>
+          Crea account
+        </button>
+      </form>
+    </Riquadro>
+  );
+}
+
+export function CambioPassword({ obbligatorio, fatto }: { obbligatorio?: boolean; fatto?: () => void }) {
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const salva = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    const f = valori(form);
+    if (f.nuova !== f.ripeti) return setMsg({ testo: 'Le due password non coincidono.' });
+    try {
+      await api('/api/password', { method: 'POST', body: f });
+      if (obbligatorio) fatto?.();
+      else {
+        form.reset();
+        setMsg({ testo: 'Password aggiornata.', ok: true });
+      }
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    }
+  };
+  return (
+    <>
+      <h2>{obbligatorio ? 'Scegli la tua password' : 'Cambia password'}</h2>
+      {obbligatorio && <p className="meta">Stai usando una password temporanea. Scegline una tua per continuare.</p>}
+      <form onSubmit={salva}>
+        <label htmlFor="p-vecchia">Password attuale</label>
+        <input id="p-vecchia" name="vecchia" type="password" required autoComplete="current-password" />
+        <label htmlFor="p-nuova">Nuova password (min. 10 caratteri)</label>
+        <input id="p-nuova" name="nuova" type="password" minLength={10} required autoComplete="new-password" />
+        <label htmlFor="p-ripeti">Ripeti nuova password</label>
+        <input id="p-ripeti" name="ripeti" type="password" required autoComplete="new-password" />
+        {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+        <button className="btn" style={{ marginTop: '1rem' }}>
+          Salva
+        </button>
+      </form>
+    </>
+  );
+}

@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createBrowserRouter } from 'react-router';
 import { Layout } from './componenti/Layout';
 import { Home } from './pagine/Home';
-import { Area, Associazione, Contatti, Convenzioni, Faq, NonTrovata } from './pagine/Statiche';
+import { Associazione, Contatti, Convenzioni, Faq, NonTrovata } from './pagine/Statiche';
+import { Area } from './pagine/area/Area';
+import { Bacheca, DirettivoProvvisorio, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
@@ -25,7 +27,18 @@ const router = createBrowserRouter(
         { path: 'convenzioni', element: <Convenzioni /> },
         { path: 'faq', element: <Faq /> },
         { path: 'contatti', element: <Contatti /> },
-        { path: 'area', element: <Area /> },
+        {
+          path: 'area',
+          element: <Area />,
+          children: [
+            { index: true, element: <Bacheca /> },
+            { path: 'uscite', element: <UsciteSoci /> },
+            { path: 'mie', element: <MieUscite /> },
+            { path: 'proponi', element: <Proponi /> },
+            { path: 'profilo', element: <Profilo /> },
+            { path: 'direttivo/*', element: <DirettivoProvvisorio /> },
+          ],
+        },
         { path: '*', element: <NonTrovata /> },
       ],
     },

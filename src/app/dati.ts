@@ -89,3 +89,71 @@ export const FAQ: [string, string][] = [
 ];
 
 export const TELEGRAM_CHAT = 'https://t.me/+UYGcBGLzDH_jbrRc';
+
+// Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni:
+// tenerli allineati alle costanti con lo stesso nome in src/pagina.html finché il sito storico esiste.
+export const INFORMATIVA_AGGIORNATA = '9 dicembre 2026';
+export const INFORMATIVA: [string, string[]][] = [
+  [
+    'Chi tratta i tuoi dati',
+    [
+      'Titolare del trattamento è <b>Tre Quinti Trekking APS</b>, 55100 Lucca, C.F. 92073950468. Per qualsiasi domanda sui tuoi dati scrivi a <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a> oppure alla PEC <a href="mailto:trequintitrekking@pec.it">trequintitrekking@pec.it</a>.',
+    ],
+  ],
+  [
+    "Iscrizione all'associazione",
+    [
+      'Con il modulo di adesione raccogliamo nome, cognome, email, telefono, luogo e data di nascita, indirizzo, CAP, comune e provincia di residenza, codice fiscale, tipo di tessera, dichiarazione di maggiore età, le tue scelte su foto e pubblicazione e, se la carichi, la ricevuta del bonifico.',
+      "Servono a gestire l'adesione e le quote, a tenere il libro soci, agli adempimenti del Registro unico nazionale del Terzo settore (RUNTS) e ad attivare l'assicurazione AICS dei soci partecipanti. La base giuridica è il rapporto associativo che chiedi di avviare (art. 6.1.b del GDPR) e gli obblighi di legge (art. 6.1.c). Senza questi dati non possiamo iscriverti.",
+      'I dati sono salvati nel database del sito; la ricevuta in un archivio che vede solo il direttivo. Una copia finisce nel foglio Google delle iscrizioni gestito dal direttivo, che il sito compila tramite un account di servizio Google.',
+      "Sul sito restano al massimo <b>12 mesi</b> dopo l'approvazione o il rifiuto della richiesta: poi le richieste rifiutate vengono cancellate e di quelle approvate restano solo nome, cognome, email e tessera. Nel foglio del direttivo restano per tutta la durata dell'adesione e poi per il tempo previsto dalla legge per il libro soci.",
+    ],
+  ],
+  [
+    'Foto e video',
+    [
+      'Durante le attività possiamo scattare foto e girare video se lo autorizzi nel modulo; la pubblicazione sul sito e sui social di foto e video in cui sei riconoscibile richiede un consenso a parte (art. 6.1.a). Entrambi sono facoltativi, non cambiano nulla per la tua iscrizione e si possono revocare in ogni momento scrivendoci: la foto viene tolta.',
+    ],
+  ],
+  [
+    'Ospiti delle uscite aperte a tutti',
+    [
+      "Per iscriverti come ospite a un'uscita aperta chiediamo nome, email, telefono ed eventuali note, per organizzare la partecipazione e contattarti se serve (art. 6.1.b). Questi dati vengono cancellati <b>12 mesi dopo l'uscita</b>.",
+    ],
+  ],
+  [
+    'Area soci e proposte',
+    [
+      'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
+      "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono.",
+    ],
+  ],
+  [
+    'Cookie e dati sul dispositivo',
+    [
+      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete.",
+    ],
+  ],
+  [
+    'A chi affidiamo i dati',
+    [
+      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita il foglio delle iscrizioni del direttivo. I dati non vengono venduti né usati per pubblicità.",
+    ],
+  ],
+  [
+    'I tuoi diritti',
+    [
+      "Puoi chiedere in ogni momento di vedere i tuoi dati, correggerli, cancellarli, limitarne l'uso, opporti al trattamento, riceverli in un formato leggibile e revocare i consensi dati, senza effetti su quanto fatto prima. Basta scrivere a uno degli indirizzi qui sopra.",
+      'Se ritieni che i tuoi dati non siano trattati correttamente puoi presentare reclamo al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>).',
+    ],
+  ],
+];
+export const STATUTO_SINTESI: string[] = [
+  "Tre Quinti Trekking è un'associazione di promozione sociale (APS) senza scopo di lucro, con sede a Lucca. Organizza escursioni ed eventi per conoscere il territorio e camminare insieme, in sicurezza.",
+  "Possono diventare soci i maggiorenni che ne condividono gli scopi. La tessera dura 365 giorni: <b>partecipante</b> (15 €, con l'assicurazione AICS, per partecipare alle escursioni) oppure <b>sostenitore</b> (10 €, senza assicurazione).",
+  'Il testo completo dello statuto e il regolamento delle escursioni sono documenti Google, sempre nella versione in vigore.',
+];
+export const STATUTO_URL =
+  'https://docs.google.com/document/d/1W1FM-DuQcvyUgh9p5uenlS2LqenDhaz6a8hCsEzb6Lk/edit?usp=sharing';
+export const REGOLAMENTO_URL =
+  'https://docs.google.com/document/d/1Aikr2rhjlsvY_1Y5bPUmxMGgahzxJuCxY3qjMxFFZPg/edit?usp=sharing';

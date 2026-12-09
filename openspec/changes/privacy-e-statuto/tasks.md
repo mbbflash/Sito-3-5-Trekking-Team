@@ -1,15 +1,17 @@
 ## 1. Contenuti
 
 - [ ] 1.1 Scrivere la bozza dell'informativa e farla approvare dal direttivo
-- [ ] 1.2 Inserire nell'informativa i dati anagrafici del modulo di adesione, la ricevuta e il foglio Google con l'account di servizio
+  - bozza scritta: `INFORMATIVA` in `src/app/dati.ts` e in `src/pagina.html`; manca l'approvazione del direttivo prima del deploy
+- [x] 1.2 Inserire nell'informativa i dati anagrafici del modulo di adesione, la ricevuta e il foglio Google con l'account di servizio
 - [ ] 1.3 Verificare che statuto e regolamento escursioni su Google Docs siano aperti a chiunque abbia il link
 
 ## 2. Pagine e link
 
-- [ ] 2.1 Pagine `#privacy` e `#statuto` in `src/pagina.html`, con data di aggiornamento dell'informativa
-- [ ] 2.2 Link "Privacy" e "Statuto" nel piè di pagina
-- [ ] 2.3 Link nelle caselle del consenso dei moduli di adesione e iscrizione ospite, che si aprono senza perdere i dati del modulo
-- [ ] 2.4 Stesse modifiche in `anteprima/index.html`
+- [x] 2.1 Pagine `#privacy` e `#statuto` in `src/pagina.html`, con data di aggiornamento dell'informativa
+  - anche nel nuovo frontend: `/nuovo/privacy` e `/nuovo/statuto` (`src/app/pagine/Statiche.tsx`); test in `tests/e2e/privacy.spec.ts`
+- [x] 2.2 Link "Privacy" e "Statuto" nel piè di pagina
+- [x] 2.3 Link nelle caselle del consenso dei moduli di adesione e iscrizione ospite, che si aprono senza perdere i dati del modulo
+- [x] 2.4 Stesse modifiche in `anteprima/index.html`
 
 ## 3. Caratteri locali
 

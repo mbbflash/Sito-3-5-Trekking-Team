@@ -5,7 +5,7 @@ import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import type { EventoPubblico } from '../tipi';
 import { Icona } from './Icona';
-import { Messaggio, Modale } from './Pagina';
+import { LinkScheda, Messaggio, Modale } from './Pagina';
 
 const pieno = (e: EventoPubblico) => !!e.posti && e.iscritti >= e.posti;
 
@@ -166,7 +166,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
             <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <label className="check">
               <input type="checkbox" name="privacy" required /> Acconsento al trattamento dei dati per
-              l&apos;organizzazione dell&apos;uscita, come da informativa privacy.
+              l&apos;organizzazione dell&apos;uscita, come da <LinkScheda a="/privacy">informativa privacy</LinkScheda>.
             </label>
             {errore && <Messaggio testo={errore} />}
             <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>

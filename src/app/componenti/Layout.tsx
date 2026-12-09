@@ -117,6 +117,8 @@ export function Layout() {
             55100 Lucca
             <br />
             C.F. 92073950468
+            <br />
+            <Link to="/privacy">Privacy</Link> · <Link to="/statuto">Statuto</Link>
           </div>
           <div>
             <a href="mailto:trequintitrekking@gmail.com">trequintitrekking@gmail.com</a>

@@ -26,4 +26,3 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 ## Manutenzione
 - Le foto su R2 non vengono mai cancellate, anche se nessuna pagina le usa più.
 - Tutto il backend è in un file e tutto il frontend in un altro: con nuove feature conviene dividerli in moduli.
-- Il sito non è ancora una PWA (manca manifest, service worker, funzionamento offline).

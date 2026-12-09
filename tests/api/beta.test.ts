@@ -52,7 +52,8 @@ describe('protezione con password durante la beta', () => {
     expect(r.status).toBe(200);
     expect(r.headers.get('x-robots-tag')).toBe('noindex');
     expect((await apri('/api/eventi', basic(UTENTE, PASSWORD))).status).toBe(200);
-    expect((await apri('/sw.js', basic(UTENTE, PASSWORD))).status).toBe(200);
+    // /sw.js nasce dal build (vite-plugin-pwa) e nei test non c'è: si prova un altro file statico
+    expect((await apri('/img/logo.png', basic(UTENTE, PASSWORD))).status).toBe(200);
   });
 
   it('manifest, immagini e caratteri restano liberi', async () => {
@@ -63,6 +64,6 @@ describe('protezione con password durante la beta', () => {
   });
 
   it('serve i file statici senza rotta anche a protezione spenta', async () => {
-    expect((await apri('/sw.js')).status).toBe(200);
+    expect((await apri('/img/logo.png')).status).toBe(200);
   });
 });

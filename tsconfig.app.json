@@ -15,5 +15,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/app/**/*.ts", "src/app/**/*.tsx", "src/shared/**/*.ts"]
+  "include": ["src/app/**/*.ts", "src/app/**/*.tsx", "src/shared/**/*.ts"],
+  "exclude": ["src/app/pwa/sw.ts"]
 }

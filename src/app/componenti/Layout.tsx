@@ -2,6 +2,7 @@ import { img } from '../img';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { suDatiSalvati } from '../api';
+import { aggiorna, suNuovaVersione } from '../pwa/registra';
 import { MESI } from '../date';
 import { VERSIONE_SITO } from '../../shared/versione';
 
@@ -27,6 +28,7 @@ export function Layout() {
   const [pieno, setPieno] = useState(false);
   const [installa, setInstalla] = useState<EventoInstallazione | null>(null);
   const [offline, setOffline] = useState<string | null | undefined>(undefined);
+  const [nuovaVersione, setNuovaVersione] = useState(false);
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -47,12 +49,14 @@ export function Layout() {
     addEventListener('appinstalled', fatto);
     addEventListener('online', online);
     const via = suDatiSalvati((q) => setOffline(q));
+    const viaVersione = suNuovaVersione(setNuovaVersione);
     return () => {
       removeEventListener('scroll', scorri);
       removeEventListener('beforeinstallprompt', prima);
       removeEventListener('appinstalled', fatto);
       removeEventListener('online', online);
       via();
+      viaVersione();
     };
   }, []);
 
@@ -144,6 +148,14 @@ export function Layout() {
         </div>
       </footer>
       <div id="avvisiApp" aria-live="polite">
+        {nuovaVersione && (
+          <div className="avviso-app">
+            <span>Nuova versione disponibile.</span>
+            <button className="btn" type="button" onClick={aggiorna}>
+              Aggiorna
+            </button>
+          </div>
+        )}
         {offline !== undefined && <div className="avviso-app offline">{testoOffline(offline)}</div>}
       </div>
     </>

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createBrowserRouter, createHashRouter, type RouteObject } from 'react-router';
 import { Layout } from './componenti/Layout';
+import { registraServiceWorker } from './pwa/registra';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
 import { Area } from './pagine/area/Area';
@@ -16,7 +17,11 @@ import './stili.css';
 
 // Nuovo frontend React (change migrazione-stack, fase 2): convive con il sito attuale sotto /nuovo/.
 
-const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } } });
+// networkMode 'always': le query partono anche senza rete, perché le risposte salvate arrivano dal service worker
+// o dalla copia dell'area soci; altrimenti TanStack Query le metterebbe in pausa.
+const client = new QueryClient({
+  defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, networkMode: 'always' } },
+});
 
 const rotte: RouteObject[] = [
   {
@@ -80,4 +85,7 @@ if (ANTEPRIMA)
     m.avviaAnteprima();
     monta();
   });
-else monta();
+else {
+  monta();
+  registraServiceWorker();
+}

@@ -6,6 +6,8 @@ import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
+import { dimenticaSocio } from '../../pwa/area-offline';
+import { useInLinea } from '../../pwa/rete';
 
 // Area soci (change migrazione-stack, fase 2), come pagArea in src/pagina.html.
 // Ogni scheda ha il suo indirizzo (/nuovo/area/uscite, ...) invece di una variabile in memoria.
@@ -94,6 +96,8 @@ export function Area() {
   const anno = new Date().getFullYear();
   const esci = async () => {
     await api('/api/logout', { method: 'POST' }).catch(() => undefined);
+    // anche senza rete: i dati salvati per l'uso offline spariscono subito dal dispositivo
+    await dimenticaSocio();
     qc.clear();
     void navigate('/area');
   };
@@ -256,6 +260,7 @@ export function CambioPassword({
   fatto?: () => void;
 }) {
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const inLinea = useInLinea();
   const salva = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const form = ev.currentTarget;
@@ -298,7 +303,8 @@ export function CambioPassword({
         <label htmlFor="p-ripeti">Ripeti nuova password</label>
         <input id="p-ripeti" name="ripeti" type="password" required autoComplete="new-password" />
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
-        <button className="btn" style={{ marginTop: '1rem' }}>
+        {!inLinea && <p className="meta">Serve la connessione a internet per cambiare la password.</p>}
+        <button className="btn" style={{ marginTop: '1rem' }} disabled={!inLinea}>
           Salva
         </button>
       </form>

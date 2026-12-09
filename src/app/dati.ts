@@ -84,7 +84,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     'Posso installare il sito come app?',
-    "Sì, e funziona anche senza rete per calendario e pagine delle uscite già aperte. Su Android o computer usa il pulsante <b>Installa l'app</b> nel menu, oppure il menu del browser. Su iPhone apri il sito con Safari, tocca il pulsante Condividi e scegli <b>Aggiungi alla schermata Home</b>. L'area soci richiede sempre la connessione.",
+    "Sì, e funziona anche senza rete per calendario e pagine delle uscite già aperte. Su Android o computer usa il pulsante <b>Installa l'app</b> nel menu, oppure il menu del browser. Su iPhone apri il sito con Safari, tocca il pulsante Condividi e scegli <b>Aggiungi alla schermata Home</b>. Nell'area soci, senza rete, vedi l'ultima copia dei tuoi dati e delle tue uscite; iscrizioni e modifiche richiedono la connessione, e quando esci la copia viene cancellata dal telefono.",
   ],
 ];
 

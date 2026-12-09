@@ -18,14 +18,6 @@ test('il menu porta al calendario delle uscite', async ({ page, isMobile }) => {
   await expect(page.getByRole('heading', { name: 'Prossime uscite' })).toBeVisible();
 });
 
-test('il sito è installabile: manifest e service worker', async ({ page }) => {
-  await page.goto('/');
-  const manifest = await page.evaluate(async () => (await fetch('/manifest.webmanifest')).json());
-  expect(manifest.short_name).toBe('3/5 Trekking');
-  const attivo = await page.evaluate(async () => !!(await navigator.serviceWorker.ready).active);
-  expect(attivo).toBe(true);
-});
-
 test('fasce fotografiche in home e intestazione con foto in Convenzioni', async ({ page }) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));

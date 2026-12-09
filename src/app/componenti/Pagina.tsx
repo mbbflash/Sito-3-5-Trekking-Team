@@ -60,6 +60,27 @@ export function Hero({
   );
 }
 
+/** Fascia fotografica a tutta larghezza tra le sezioni (change fasce-fotografiche): foto 800/1600 px, caricata solo
+ * quando serve; se il file manca resta la fascia bordeaux. */
+export function Fascia({ nome }: { nome: string }) {
+  const [errore, setErrore] = useState(false);
+  return (
+    <div className="fascia">
+      {!errore && (
+        <img
+          src={img(nome + '.jpg')}
+          srcSet={`${img(nome + '-800.jpg')} 800w, ${img(nome + '.jpg')} 1600w`}
+          sizes="100vw"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setErrore(true)}
+        />
+      )}
+    </div>
+  );
+}
+
 /** Contenuto principale; `classe` va sul body come nel sito attuale (area, pag-associazione). */
 export function Principale({ children, classe }: { children: ReactNode; classe?: string }) {
   useEffect(() => {

@@ -91,3 +91,86 @@ describe('Sicurezza', () => {
     expect(r.status).toBe(401);
   });
 });
+
+describe('Richiesta di adesione', () => {
+  beforeEach(async () => {
+    await env.DB.exec('DELETE FROM richieste;');
+  });
+
+  it('salva la richiesta con stato nuova e ignora i doppioni', async () => {
+    const corpo = { nome: 'Luca', cognome: 'Bianchi', email: 'LUCA@esempio.it', tessera: 'boh', privacy: true };
+    expect((await chiama('/api/richiesta', { method: 'POST', body: corpo })).status).toBe(200);
+    expect(await (await chiama('/api/richiesta', { method: 'POST', body: corpo })).json()).toEqual({ ok: true });
+    const { results } = await env.DB.prepare('SELECT email, tessera, stato FROM richieste').all();
+    expect(results).toEqual([{ email: 'luca@esempio.it', tessera: 'partecipante', stato: 'nuova' }]);
+  });
+
+  it('senza privacy risponde errore e non salva', async () => {
+    const r = await chiama('/api/richiesta', { method: 'POST', body: { nome: 'L', cognome: 'B', email: 'l@b.it' } });
+    expect(r.status).toBe(400);
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first()).toEqual({ n: 0 });
+  });
+
+  it('il campo trappola risponde ok ma non salva', async () => {
+    const r = await chiama('/api/richiesta', {
+      method: 'POST',
+      body: { nome: 'L', cognome: 'B', email: 'l@b.it', privacy: true, sito: 'spam' },
+    });
+    expect(await r.json()).toEqual({ ok: true });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first()).toEqual({ n: 0 });
+  });
+});
+
+describe('Iscrizione ospite', () => {
+  const ospite = { nome: 'Ospite', email: 'o@esempio.it', telefono: '1', privacy: true };
+
+  it("iscrive un ospite a un'uscita aperta e rifiuta la stessa email due volte", async () => {
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data, aperto_non_soci) VALUES (20, 'Aperta', ?, 1)")
+      .bind(traGiorni(4))
+      .run();
+    expect((await chiama('/api/eventi/20/ospite', { method: 'POST', body: ospite })).status).toBe(200);
+    expect(await (await chiama('/api/eventi/20/ospite', { method: 'POST', body: ospite })).json()).toEqual({
+      errore: 'Risulti già iscritto a questa uscita.',
+    });
+  });
+
+  it('rifiuta uscite solo soci, chiuse o piene', async () => {
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data) VALUES (21, 'Soci', ?)").bind(traGiorni(4)).run();
+    const r = await chiama('/api/eventi/21/ospite', { method: 'POST', body: ospite });
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ errore: 'Questa uscita è riservata ai soci.' });
+    await env.DB.prepare(
+      "INSERT INTO eventi (id, titolo, data, aperto_non_soci, scadenza) VALUES (22, 'Chiusa', ?, 1, ?)",
+    )
+      .bind(traGiorni(4), traGiorni(-1))
+      .run();
+    expect(await (await chiama('/api/eventi/22/ospite', { method: 'POST', body: ospite })).json()).toEqual({
+      errore: 'Le iscrizioni sono chiuse.',
+    });
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data, aperto_non_soci, posti) VALUES (23, 'Piena', ?, 1, 1)")
+      .bind(traGiorni(4))
+      .run();
+    await chiama('/api/eventi/23/ospite', { method: 'POST', body: { ...ospite, email: 'a@a.it' } });
+    expect(await (await chiama('/api/eventi/23/ospite', { method: 'POST', body: ospite })).json()).toEqual({
+      errore: 'Posti esauriti.',
+    });
+  });
+
+  it('chiede nome, email valida e privacy', async () => {
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data, aperto_non_soci) VALUES (24, 'Aperta', ?, 1)")
+      .bind(traGiorni(4))
+      .run();
+    const r = await chiama('/api/eventi/24/ospite', {
+      method: 'POST',
+      body: { nome: 'X', email: 'non-email', privacy: true },
+    });
+    expect(await r.json()).toEqual({ errore: 'Compila nome, email e accetta la privacy.' });
+  });
+});
+
+describe('Rotte sconosciute', () => {
+  it('fuori da /api risponde 404 testuale', async () => {
+    const r = await chiama('/qualcosa');
+    expect(r.status).toBe(404);
+  });
+});

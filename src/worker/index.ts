@@ -17,6 +17,9 @@ export type { AppEnv } from './app';
 const CSP =
   "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:";
 
+// Il nuovo frontend non ha script inline; solo `vite dev` ne aggiunge uno per il ricaricamento a caldo.
+const CSP_NUOVO = import.meta.env.DEV ? CSP : CSP.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'");
+
 const app = nuovaApp();
 
 app.onError((e) => {
@@ -26,6 +29,22 @@ app.onError((e) => {
 
 app.all('/', paginaHtml);
 app.all('/index.html', paginaHtml);
+
+// Nuovo frontend React (fase 2): i file esistenti in /nuovo/ li servono gli assets senza passare dal Worker;
+// gli altri indirizzi /nuovo/... sono rotte di React e ricevono nuovo/index.html.
+app.get('/nuovo', (c) => c.redirect('/nuovo/', 301));
+app.get('/nuovo/*', async (c) => {
+  if (/\.[a-z0-9]+$/i.test(c.req.path)) return new Response('Non trovato', { status: 404 });
+  const r = await c.env.ASSETS.fetch(new URL('/nuovo/index.html', c.req.url));
+  return new Response(r.body, {
+    status: r.status,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': CSP_NUOVO,
+      'x-frame-options': 'DENY',
+    },
+  });
+});
 
 // protezione CSRF semplice: le richieste che modificano devono venire dallo stesso sito
 app.use('/api/*', async (c, next) => {

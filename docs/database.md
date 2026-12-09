@@ -6,9 +6,9 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | Tabella | Contenuto | Campi principali |
 |---|---|---|
 | `utenti` | Soci e direttivo | email (unica), nome, cognome, telefono, hash, salt, ruolo (`socio`/`direttivo`), cambio_password, quota_anno, tessera (`partecipante`/`sostenitore`), attivo |
-| `richieste` | Richieste di iscrizione dal modulo del sito | domande del modulo d'iscrizione (anagrafica, residenza, codice fiscale, consensi), ricevuta (chiave R2), stato (`nuova`/`approvata`/`rifiutata`), `deciso`, stato della copia nel foglio (`foglio_stato`, `foglio_errore`). Anagrafica e ricevuta cancellate 12 mesi dopo `deciso` |
+| `richieste` | Richieste di iscrizione dal modulo del sito | domande del modulo d'iscrizione (anagrafica, residenza, codice fiscale, consensi), ricevuta (chiave R2), stato (`nuova`/`approvata`/`rifiutata`), `deciso`, stato della copia nel foglio (`foglio_stato`, `foglio_errore`). Pulizia giornaliera 12 mesi dopo `deciso`: le rifiutate si cancellano, alle approvate già copiate nel foglio si tolgono anagrafica, telefono e ricevuta |
 | `eventi` | Uscite ed eventi | titolo, tipo (`escursione`/`evento`), data, ora, ritrovo, difficoltà, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza, pagina (JSON), pagina_pubblicata |
-| `iscrizioni` | Iscrizioni a un'uscita | evento_id, utente_id **oppure** nome/email/telefono ospite, auto, posti_auto, note. Unica per (evento, utente) |
+| `iscrizioni` | Iscrizioni a un'uscita | evento_id, utente_id **oppure** nome/email/telefono ospite, auto, posti_auto, note. Unica per (evento, utente). Le iscrizioni degli ospiti si cancellano 12 mesi dopo l'uscita |
 | `sessioni` | Sessioni attive | token, utente_id, scadenza |
 | `tentativi_login` | Limite tentativi | chiave (IP + email), conteggio, dal |
 | `documenti` | Link a documenti | titolo, url, categoria |

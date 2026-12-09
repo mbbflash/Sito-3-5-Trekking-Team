@@ -72,6 +72,8 @@ Per qualche settimana possono restare attivi sia il modulo del sito sia il modul
 
 ## Dati personali
 
-I dati anagrafici e le ricevute restano sul sito al massimo **12 mesi** dopo l'approvazione o il rifiuto, poi vengono
-cancellati in automatico (restano nel foglio, che è il registro del direttivo). Le ricevute non hanno mai un indirizzo
+I dati anagrafici e le ricevute restano sul sito al massimo **12 mesi** dopo l'approvazione o il rifiuto. Ogni notte
+(3:30 UTC) il Worker cancella le richieste rifiutate da più di 12 mesi e, in quelle approvate da più di 12 mesi, toglie
+anagrafica, telefono e ricevuta; i dati restano nel foglio, che è il registro del direttivo. Una richiesta approvata la
+cui copia nel foglio non è riuscita non viene toccata finché la copia non va a buon fine (pulsante "Riprova"). Le ricevute non hanno mai un indirizzo
 pubblico: le apre solo il direttivo dal pannello.

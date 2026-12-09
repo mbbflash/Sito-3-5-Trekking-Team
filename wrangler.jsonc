@@ -5,6 +5,8 @@
   "main": "./src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto, gestore scheduled in src/worker/index.ts)
+  "triggers": { "crons": ["30 3 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

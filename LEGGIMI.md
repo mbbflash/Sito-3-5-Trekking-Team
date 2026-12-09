@@ -41,6 +41,10 @@ Password cifrate (PBKDF2), cookie HttpOnly/Secure, blocco dopo 8 tentativi errat
 ## Backup
 `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`
 
+Il Worker fa ogni notte la pulizia dei dati personali scaduti (`triggers.crons` in `wrangler.jsonc`, vedi
+[docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md#dati-personali)): prima del primo deploy che la attiva fare
+l'export qui sopra e tenerlo finché non si è controllato il risultato.
+
 ## Dominio trequintitrekking.it
 Il dominio oggi punta a Google Sites. Per spostarlo:
 1. Aggiungi trequintitrekking.it a Cloudflare (piano gratuito) e cambia i nameserver dal registrar dove l'hai comprato.

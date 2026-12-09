@@ -1,0 +1,147 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import type { StatoFoglioSoci } from '../../../shared/tipi';
+import { api, ErroreApi } from '../../api';
+import { Messaggio } from '../../componenti/Pagina';
+
+// Scheda "Foglio soci" del direttivo (change sincronizzazione-soci): comanda il foglio Google; le modifiche nate
+// sul sito arrivano al foglio solo dopo l'approvazione qui. La guida è in docs/foglio-soci.md.
+
+const quando = (utc: string) =>
+  new Date(utc.replace(' ', 'T') + 'Z').toLocaleString('it-IT', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+export function FoglioSoci() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['foglio-soci'], queryFn: () => api<StatoFoglioSoci>('/api/admin/foglio-soci') });
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const [occupato, setOccupato] = useState(false);
+  const esegui = async (url: string, fatto: string) => {
+    setOccupato(true);
+    try {
+      await api(url, { method: 'POST' });
+      setMsg({ testo: fatto, ok: true });
+    } catch (e) {
+      setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
+    }
+    setOccupato(false);
+    await qc.invalidateQueries({ queryKey: ['foglio-soci'] });
+    await qc.invalidateQueries({ queryKey: ['admin', 'soci'] });
+  };
+  if (q.isPending) return <p className="meta">Caricamento…</p>;
+  if (q.isError) return <Messaggio testo={q.error.message} />;
+  const d = q.data;
+  if (!d.configurato)
+    return (
+      <div className="card" style={{ maxWidth: 720 }}>
+        <h3>Foglio soci</h3>
+        <p>
+          Il sito non è ancora collegato al foglio Google dei soci. Chi gestisce il sito deve salvare nei secret del
+          Worker <code>FOGLIO_SOCI_ID</code> e <code>FOGLIO_SOCI_SCHEDA</code> e condividere il foglio con
+          l&apos;account di servizio come Editor.
+        </p>
+        <p className="meta">Passi dalla dashboard nella guida docs/foglio-soci.md della repository.</p>
+      </div>
+    );
+  const u = d.ultima;
+  return (
+    <>
+      <div className="card" style={{ maxWidth: 720 }}>
+        <h3>Foglio soci</h3>
+        <p className="meta">
+          Comanda il foglio Google: nome, cognome, email, telefono, tessera e quota si cambiano lì e il sito li legge
+          ogni ora. Chi viene tolto dal foglio non può più entrare (il direttivo resta sempre attivo).
+        </p>
+        {u ? (
+          <p>
+            Ultima sincronizzazione: <b>{quando(u.quando)}</b>
+            {u.errore ? (
+              <>
+                <br />
+                <span className="tag terra">non riuscita</span> {u.errore}
+              </>
+            ) : (
+              <>
+                <br />
+                {u.letti} soci nel foglio; {u.creati} nuovi, {u.aggiornati} aggiornati, {u.disattivati} disattivati,{' '}
+                {u.scritti} modifiche scritte nel foglio, {u.volontari} volontari.
+              </>
+            )}
+          </p>
+        ) : (
+          <p>Nessuna sincronizzazione ancora.</p>
+        )}
+        {u && u.scartate.length > 0 && (
+          <details>
+            <summary>{u.scartate.length} righe del foglio non lette</summary>
+            <ul>
+              {u.scartate.map((s) => (
+                <li key={s.riga}>
+                  Riga {s.riga}: {s.motivo}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+        <button
+          className="btn pic"
+          style={{ marginTop: '.7rem' }}
+          disabled={occupato}
+          onClick={() => void esegui('/api/admin/foglio-soci/sincronizza', 'Sincronizzazione fatta.')}
+        >
+          Sincronizza ora
+        </button>
+      </div>
+      <div className="card" style={{ maxWidth: 720, marginTop: '1rem' }}>
+        <h3>Modifiche da approvare</h3>
+        <p className="meta">
+          Cambi fatti dai soci sul sito. Approvati, vengono scritti nel foglio alla sincronizzazione successiva.
+        </p>
+        {d.modifiche.length === 0 && <p>Nessuna modifica in attesa.</p>}
+        {d.modifiche.map((m) => (
+          <div key={m.id} style={{ padding: '.6rem 0', borderTop: '1px solid var(--bordo)' }}>
+            <b>
+              {m.nome} {m.cognome}
+            </b>{' '}
+            <span className="meta">{m.email}</span>
+            <br />
+            {m.campo === 'telefono' ? (
+              <>
+                Telefono: {m.precedente || 'nessuno'} → <b>{m.valore || 'nessuno'}</b>
+              </>
+            ) : (
+              'Socio nuovo da aggiungere al foglio'
+            )}
+            {m.stato === 'approvata' ? (
+              <p className="meta">
+                Approvata, ma la scrittura nel foglio non è riuscita: {m.errore}. Si riprova da sola.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', gap: '.5rem', marginTop: '.4rem' }}>
+                <button
+                  className="btn pic"
+                  disabled={occupato}
+                  onClick={() => void esegui(`/api/admin/modifiche-foglio/${m.id}/approva`, 'Modifica approvata.')}
+                >
+                  Approva
+                </button>
+                <button
+                  className="btn sec pic"
+                  disabled={occupato}
+                  onClick={() => void esegui(`/api/admin/modifiche-foglio/${m.id}/rifiuta`, 'Modifica rifiutata.')}
+                >
+                  Rifiuta
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

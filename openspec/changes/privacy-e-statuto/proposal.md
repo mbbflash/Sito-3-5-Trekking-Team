@@ -11,7 +11,11 @@ I moduli di adesione e di iscrizione degli ospiti chiedono di accettare "l'infor
 - **Piè di pagina** con i link "Privacy" e "Statuto", come già previsto da `DESIGN.md`.
 - **Moduli**: nella casella del consenso le parole "informativa privacy" diventano un link alla pagina; nel modulo di adesione anche "statuto".
 - **Caratteri ospitati sul sito**: Barlow e Barlow Semi Condensed in `public/fonts/` (woff2, licenza SIL OFL) invece che da Google Fonts; la Content-Security-Policy toglie `fonts.googleapis.com` e `fonts.gstatic.com`.
-- **Conservazione limitata**: i dati degli ospiti iscritti alle uscite e le richieste di adesione rifiutate vengono cancellati 12 mesi dopo, con un'operazione pianificata giornaliera del Worker (Cron Trigger, gratuito).
+- **Dati anagrafici del nuovo modulo di adesione** (change `modulo-iscrizione-integrato`): l'informativa copre anche luogo e data di nascita, indirizzo, CAP, comune, provincia, codice fiscale e ricevuta del bonifico, con le finalità (libro soci e RUNTS, assicurazione AICS, quote associative) e la copia nel foglio Google del direttivo tramite un account di servizio. Google diventa quindi sempre un fornitore, non solo con l'accesso Google.
+- **Conservazione limitata**, con un'operazione pianificata giornaliera del Worker (Cron Trigger, gratuito):
+  - le iscrizioni degli ospiti vengono cancellate 12 mesi dopo l'uscita;
+  - le richieste di adesione rifiutate vengono cancellate 12 mesi dopo il rifiuto, ricevuta compresa;
+  - per le richieste approvate, 12 mesi dopo l'approvazione il sito svuota i campi anagrafici e cancella la ricevuta; il dato resta nel foglio Google, che è il registro del direttivo. Se la copia nel foglio non è riuscita, il sito non cancella nulla finché non riesce.
 
 Resta fuori da questo cambiamento:
 - banner dei cookie: il sito usa solo un cookie tecnico di sessione e nessun tracciamento, quindi non serve;
@@ -25,7 +29,7 @@ Resta fuori da questo cambiamento:
 
 ### Modified Capabilities
 - `sito-pubblico`: le pagine fisse includono Privacy e Statuto, raggiungibili dal piè di pagina.
-- `adesione-soci`: il consenso del modulo rimanda all'informativa e allo statuto.
+- `adesione-soci`: il consenso del modulo rimanda all'informativa e allo statuto; i dati anagrafici della richiesta hanno una scadenza sul sito.
 - `iscrizioni-uscite`: il consenso dell'ospite rimanda all'informativa; i dati dell'ospite hanno una scadenza.
 - `piattaforma-sicurezza`: la Content-Security-Policy non ammette più origini esterne per stili e caratteri.
 
@@ -34,6 +38,6 @@ Resta fuori da questo cambiamento:
 - `src/pagina.html` e `anteprima/index.html`: due pagine nuove, link nel piè di pagina e nei moduli, `@font-face` locali al posto del link a Google Fonts.
 - `public/fonts/` (circa 5 file woff2, meno di 150 KB).
 - `public/sw.js`: i caratteri locali entrano nella cache; cambio di `VERSIONE`.
-- `src/index.js`: CSP aggiornata e gestore `scheduled` per la pulizia; `wrangler.jsonc` con `triggers.crons`.
-- Nessuna modifica a `schema.sql`.
+- `src/worker/` (backend Hono della migrazione): CSP aggiornata e gestore `scheduled` per la pulizia; `wrangler.jsonc` con `triggers.crons`.
+- Nessuna modifica a `schema.sql`: la pulizia usa le colonne `deciso`, `ricevuta` e `foglio_stato` introdotte da `modulo-iscrizione-integrato`, i cui `ALTER TABLE` vanno eseguiti su produzione e anteprima prima di questo rilascio (vedi il piano di migrazione nel design).
 - Nessun costo: i Cron Trigger rientrano nel piano gratuito.

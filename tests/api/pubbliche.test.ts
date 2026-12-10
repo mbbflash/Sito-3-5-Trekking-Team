@@ -66,6 +66,16 @@ describe('Pagina e calendario', () => {
     expect(await r.text()).toContain('Tre Quinti Trekking');
   });
 
+  // change rinforzi-sicurezza: intestazioni su pagine, API, errori e file serviti dal Worker
+  it('mette HSTS, nosniff e Referrer-Policy su ogni risposta', async () => {
+    for (const p of ['/', '/api/eventi', '/api/non-esiste', '/qualcosa.txt', '/calendario.ics']) {
+      const r = await chiama(p);
+      expect(r.headers.get('strict-transport-security'), p).toBe('max-age=31536000');
+      expect(r.headers.get('x-content-type-options'), p).toBe('nosniff');
+      expect(r.headers.get('referrer-policy'), p).toBe('strict-origin-when-cross-origin');
+    }
+  });
+
   it('genera il feed .ics con UID stabile e fuso Europe/Rome', async () => {
     await env.DB.prepare("INSERT INTO eventi (id, titolo, data, ora) VALUES (7, 'Monte Prova', ?, '08:30')")
       .bind(oggi())

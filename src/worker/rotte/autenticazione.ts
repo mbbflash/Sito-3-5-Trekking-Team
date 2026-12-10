@@ -12,6 +12,7 @@ import {
   cookieCancellato,
   cookieSessione,
   creaSessione,
+  hashToken,
   leggiCookie,
   puoProvare,
   registraFallimento,
@@ -67,7 +68,10 @@ export function rotteAccesso(app: App): void {
 
   app.post('/api/logout', async (c) => {
     const token = leggiCookie(c.req.raw, COOKIE);
-    if (token) await c.env.DB.prepare('DELETE FROM sessioni WHERE token = ?').bind(token).run();
+    if (token)
+      await c.env.DB.prepare('DELETE FROM sessioni WHERE token = ?')
+        .bind(await hashToken(token))
+        .run();
     return json({ ok: true }, 200, { 'set-cookie': cookieCancellato });
   });
 
@@ -110,7 +114,7 @@ export function richiediLogin(app: App): void {
     }
     if (b.nuova.length < 10) return errore('La nuova password deve avere almeno 10 caratteri.');
     const { hash, salt } = await hashPassword(b.nuova);
-    const token = leggiCookie(c.req.raw, COOKIE);
+    const token = await hashToken(leggiCookie(c.req.raw, COOKIE) ?? '');
     await c.env.DB.batch([
       c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 0, ha_password = 1 WHERE id = ?').bind(
         hash,

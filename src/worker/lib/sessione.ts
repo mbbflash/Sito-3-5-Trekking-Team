@@ -12,6 +12,15 @@ export function leggiCookie(req: Request, nome: string): string | null {
 
 export const cookieSessione = (token: string): string =>
   `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSIONE_GIORNI * 86400}`;
+/**
+ * Hash SHA-256 (esadecimale) del token del cookie: nella tabella `sessioni` si salva solo questo (change rinforzi-sicurezza).
+ * Il token è di 32 byte casuali, quindi non servono salt né un hash lento.
+ */
+export async function hashToken(token: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+  return Array.from(h, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export const cookieCancellato = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
 /** Utente della sessione valida, oppure null (cookie assente, sessione scaduta, utente disattivato). */
@@ -23,12 +32,12 @@ export async function utenteCorrente(req: Request, env: Env): Promise<Utente | n
      FROM sessioni s JOIN utenti u ON u.id = s.utente_id
      WHERE s.token = ? AND s.scadenza > ? AND u.attivo = 1`,
   )
-    .bind(token, Date.now())
+    .bind(await hashToken(token), Date.now())
     .first<Utente>();
 }
 
 // Limite tentativi: 8 tentativi falliti ogni 15 minuti per IP+email.
-const FINESTRA = 15 * 60 * 1000;
+export const FINESTRA = 15 * 60 * 1000;
 const MASSIMO = 8;
 
 interface Tentativi {
@@ -63,7 +72,7 @@ export async function creaSessione(env: Env, utenteId: number, extra: D1Prepared
   await env.DB.batch([
     env.DB.prepare('DELETE FROM sessioni WHERE scadenza < ?').bind(Date.now()),
     env.DB.prepare('INSERT INTO sessioni (token, utente_id, scadenza) VALUES (?,?,?)').bind(
-      token,
+      await hashToken(token),
       utenteId,
       Date.now() + SESSIONE_GIORNI * 864e5,
     ),

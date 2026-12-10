@@ -30,7 +30,7 @@ describe('protezione con password durante la beta', () => {
 
   it('senza credenziali risponde 401 con WWW-Authenticate, anche su API e calendario', async () => {
     accendi();
-    for (const p of ['/', '/nuovo/', '/api/eventi', '/calendario.ics', '/sw.js']) {
+    for (const p of ['/', '/area', '/api/eventi', '/calendario.ics', '/sw.js']) {
       const r = await apri(p);
       expect(r.status, p).toBe(401);
       expect(r.headers.get('www-authenticate'), p).toMatch(/^Basic realm=/);

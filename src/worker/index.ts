@@ -1,5 +1,3 @@
-import PAGINA_GREZZA from '../pagina.html?raw';
-import { VERSIONE_SITO } from '../shared/versione';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { sincronizzaSoci } from './soci-foglio';
@@ -18,14 +16,10 @@ export type { AppEnv } from './app';
 // e la prima rotta che risponde ferma la catena. Lo schema è lo stesso del Worker storico:
 // rotte pubbliche, poi login obbligatorio, poi cambio password obbligatorio, poi soci, poi direttivo.
 
-const CSP =
-  "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:";
-
-// Il nuovo frontend non ha script inline; solo `vite dev` ne aggiunge uno per il ricaricamento a caldo.
-const CSP_NUOVO = import.meta.env.DEV ? CSP : CSP.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'");
-
-// versione e data di pubblicazione nel piè di pagina del sito storico (change versione-pubblicazione)
-const PAGINA = PAGINA_GREZZA.replace('<!--VERSIONE-->', VERSIONE_SITO);
+// Il frontend non ha script inline; solo `vite dev` ne aggiunge uno per il ricaricamento a caldo.
+const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'${
+  import.meta.env.DEV ? " 'unsafe-inline'" : ''
+}; img-src 'self' data: blob: https:`;
 
 const app = nuovaApp();
 
@@ -36,26 +30,6 @@ app.onError((e) => {
 
 // Prima di tutto: password del sito in prova, se i secret BETA_UTENTE e BETA_PASSWORD sono impostati (change beta-protetta).
 app.use('*', protezioneBeta);
-
-app.all('/', paginaHtml);
-app.all('/index.html', paginaHtml);
-
-// Nuovo frontend React (fase 2): i file esistenti in /nuovo/ li servono gli assets senza passare dal Worker;
-// gli altri indirizzi /nuovo/... sono rotte di React e ricevono nuovo/index.html.
-app.get('/nuovo', (c) => c.redirect('/nuovo/', 301));
-app.get('/nuovo/*', async (c) => {
-  // file del build (js, css, icone): con run_worker_first passano dal Worker e li servono gli assets
-  if (/\.[a-z0-9]+$/i.test(c.req.path)) return c.env.ASSETS.fetch(c.req.raw);
-  const r = await c.env.ASSETS.fetch(new URL('/nuovo/index.html', c.req.url));
-  return new Response(r.body, {
-    status: r.status,
-    headers: {
-      'content-type': 'text/html; charset=utf-8',
-      'content-security-policy': CSP_NUOVO,
-      'x-frame-options': 'DENY',
-    },
-  });
-});
 
 // protezione CSRF semplice: le richieste che modificano devono venire dallo stesso sito
 app.use('/api/*', async (c, next) => {
@@ -77,11 +51,24 @@ richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);
 
-// Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, nuovo/...): li servono gli assets.
-app.notFound((c) => (c.req.path.startsWith('/api/') ? errore('Non trovato', 404) : c.env.ASSETS.fetch(c.req.raw)));
+// Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, assets/...) e li servono gli assets,
+// oppure pagine del frontend React (/uscite, /area/...), che ricevono index.html (change migrazione-stack, fase 4).
+app.notFound((c) => {
+  if (c.req.path.startsWith('/api/')) return errore('Non trovato', 404);
+  const pagina =
+    (c.req.method === 'GET' || c.req.method === 'HEAD') &&
+    !/\.[a-z0-9]+$/i.test(c.req.path) &&
+    // in `vite dev` i moduli interni di Vite (/@vite/client, /@react-refresh, ...) non hanno estensione
+    !(import.meta.env.DEV && c.req.path.startsWith('/@'));
+  return pagina ? paginaApp(c.env, c.req.url) : c.env.ASSETS.fetch(c.req.raw);
+});
 
-function paginaHtml(): Response {
-  return new Response(PAGINA, {
+/** index.html del build con le intestazioni di sicurezza, per qualunque indirizzo del frontend. */
+async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
+  // si chiede "/" e non "/index.html", che gli assets reindirizzerebbero a "/"
+  const r = await env.ASSETS.fetch(new URL('/', indirizzo));
+  return new Response(r.body, {
+    status: r.status,
     headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'x-frame-options': 'DENY' },
   });
 }

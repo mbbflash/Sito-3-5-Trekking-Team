@@ -1,5 +1,5 @@
-/* Stili del frontend storico (src/pagina.html), copiati così come sono per avere la stessa grafica.
-   Nella fase 4 della migrazione, quando pagina.html sparisce, restano solo qui. */
+/* Stili del frontend storico (src/pagina.html, rimosso nella fase 4 della migrazione), copiati così come sono
+   per avere la stessa grafica. Ora vivono solo qui. */
 
 :root {
   --r-s: 8px;

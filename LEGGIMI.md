@@ -25,7 +25,7 @@ A ogni pubblicazione:
    dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.
    Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
    dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
-6. La prima volta: apri `https://beta.trequintitrekking.it/nuovo/area`, compare "Primo avvio", crea il tuo account del
+6. La prima volta: apri `https://beta.trequintitrekking.it/area`, compare "Primo avvio", crea il tuo account del
    direttivo con il codice del punto 4. Dopo il primo account il codice non serve più.
 
 Password della beta (change `beta-protetta`), finché il sito è in prova:
@@ -52,7 +52,7 @@ aveva una password, compare una password temporanea da consegnargli.
 Soci iscritti di persona: **⚙ Soci** → *Aggiungi socio a mano*.
 
 ## Accesso con Google (change `accesso-google`)
-Il pulsante "Continua con Google" compare nel login e nel modulo di adesione del nuovo sito (`/nuovo/`) solo quando
+Il pulsante "Continua con Google" compare nel login e nel modulo di adesione solo quando
 il Worker ha i secret di Google. Tutto dalla dashboard, con l'account Google **dell'associazione**:
 
 1. **Google Cloud** (console.cloud.google.com, progetto `sito-tre-quinti`) > API e servizi > **Google Auth Platform**
@@ -83,7 +83,7 @@ Prova manuale da fare prima di annunciarlo ai soci: iPhone (Safari e app install
 
 ## App installabile (PWA)
 Il sito si può installare sul telefono (pulsante "Installa l'app" nel menu, su iPhone Condividi > Aggiungi alla schermata Home) e mostra calendario e pagine delle uscite anche senza rete.
-- Vale sia per il sito attuale sia per quello nuovo su `/nuovo/`. Il service worker lo prepara il build da solo: a ogni
+- Il service worker lo prepara il build da solo: a ogni
   pubblicazione che cambia qualcosa chi ha il sito aperto vede "Nuova versione disponibile", senza nulla da fare a mano.
 - Se il service worker desse problemi, sostituisci il contenuto di `src/app/pwa/sw.ts` con questo e ripubblica; si disattiva e svuota le cache su tutti i dispositivi (la riga con `__WB_MANIFEST` serve al build):
   ```ts
@@ -126,7 +126,7 @@ Il dominio oggi punta a Google Sites. Per spostarlo:
 4. In Google Sites rimuovi il dominio personalizzato dal sito vecchio.
 
 ## Contenuti fissi
-Direttivo, convenzioni e FAQ sono in cima a src/pagina.html (costanti DIRETTIVO, CONVENZIONI, FAQ): si modificano lì e si ripubblica con `npm run deploy`.
+Direttivo, convenzioni, FAQ, informativa privacy e sintesi dello statuto sono in `src/app/dati.ts` (costanti DIRETTIVO, CONVENZIONI, FAQ, INFORMATIVA, ...): si modificano lì con una PR e si ripubblica con il workflow **Pubblica in produzione**.
 
 ## Pagine delle uscite
 Area soci → ⚙ Gestisci uscite → **Crea pagina** su un'uscita.

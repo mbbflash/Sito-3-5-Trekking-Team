@@ -87,3 +87,14 @@ Il progetto SHALL fissare Node.js 24 e npm 11 in `.nvmrc`, nel campo `engines` d
 #### Scenario: Versione di npm sbagliata in locale
 - **WHEN** un contributor lancia `npm ci` con npm 10
 - **THEN** npm si ferma con un errore di versione invece di installare
+
+### Requirement: README allineato alla realtà
+`README.md` SHALL descrivere lo stato attuale del sito: stack, ambienti e indirizzi, struttura, comandi e pubblicazione. Ogni PR che cambia uno di questi aspetti SHALL aggiornare il README nella stessa PR. Un workflow SHALL lasciare un avviso non bloccante nella PR quando cambiano gli `scripts` di `package.json`, `wrangler.jsonc`, i workflow, `.nvmrc` o `schema.sql` senza modifiche a `README.md`.
+
+#### Scenario: Nuovo comando senza README
+- **WHEN** una PR aggiunge uno script in `package.json` e non tocca `README.md`
+- **THEN** nella PR compare un commento che chiede di verificare e aggiornare il README
+
+#### Scenario: README aggiornato dopo l'avviso
+- **WHEN** l'autore aggiorna `README.md` nella stessa PR
+- **THEN** il commento viene aggiornato per dire che il controllo è a posto

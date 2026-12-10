@@ -1,5 +1,5 @@
 // Controllo del peso del primo caricamento del frontend React (change migrazione-stack, task 3.8).
-// Somma, compressi con gzip, i file JS e CSS che nuovo/index.html carica subito (script, fogli di stile e
+// Somma, compressi con gzip, i file JS e CSS che index.html carica subito (script, fogli di stile e
 // modulepreload). Le parti caricate a parte, come l'editor del direttivo, non contano. Si lancia dopo `vite build`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,10 +7,10 @@ import { gzipSync } from 'node:zlib';
 
 const LIMITE_KB = 200;
 const cartella = 'dist/client';
-const html = readFileSync(join(cartella, 'nuovo/index.html'), 'utf8');
+const html = readFileSync(join(cartella, 'index.html'), 'utf8');
 const file = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
 if (!file.length) {
-  console.error('Nessun file JS o CSS trovato in dist/client/nuovo/index.html: eseguire prima `npm run build`.');
+  console.error('Nessun file JS o CSS trovato in dist/client/index.html: eseguire prima `npm run build`.');
   process.exit(1);
 }
 let totale = 0;

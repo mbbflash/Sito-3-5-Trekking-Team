@@ -5,7 +5,7 @@
   "description": "Calendario delle uscite, iscrizioni e area soci di Tre Quinti Trekking APS.",
   "lang": "it",
   "dir": "ltr",
-  "start_url": "/#home",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

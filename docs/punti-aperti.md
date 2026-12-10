@@ -4,10 +4,8 @@ Problemi noti e miglioramenti emersi dalla revisione del codice (dicembre 2026).
 Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 
 ## Configurazione e deploy
-- `wrangler.jsonc` contiene ancora `database_id = "INCOLLA-QUI-L-ID-DEL-DATABASE"`: la configurazione di produzione non è nella repo.
 - Nessun ambiente di staging; il deploy è manuale. I test automatici coprono per ora solo le API pubbliche e la home (crescono con la fase 1 della migrazione).
 - Il dominio `trequintitrekking.it` punta ancora a Google Sites; la migrazione è descritta in LEGGIMI.md ma non fatta.
-- `anteprima/index.html` è una copia manuale di `src/pagina.html` e tende a disallinearsi.
 
 ## Sicurezza
 - `SETUP_CODE` è facoltativo nel codice: se non viene impostato, chiunque arrivi per primo sul sito appena pubblicato può creare l'account del direttivo.

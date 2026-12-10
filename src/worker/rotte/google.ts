@@ -39,10 +39,10 @@ export interface DatiAdesione extends Record<string, unknown> {
   cognome: string;
 }
 
-// indirizzi del nuovo frontend React a cui torna ogni esito
-const AREA = '/nuovo/area';
-const PROFILO = '/nuovo/area/profilo';
-const ADESIONE = '/nuovo/associazione';
+// indirizzi del frontend a cui torna ogni esito
+const AREA = '/area';
+const PROFILO = '/area/profilo';
+const ADESIONE = '/associazione';
 
 function vai(c: Ctx, percorso: string, cookie: string[] = []): Response {
   const h = new Headers({ location: new URL(percorso, c.req.url).toString(), 'cache-control': 'no-store' });

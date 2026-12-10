@@ -22,11 +22,11 @@ test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la p
   page.on('pageerror', (e) => errori.push(e.message));
   page.on('dialog', (d) => void d.accept());
 
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.goto('/nuovo/area/direttivo/uscite');
+  await page.goto('/area/direttivo/uscite');
   await page.getByRole('button', { name: '+ Nuova uscita' }).click();
   const titolo = `Pagina di prova ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   await page.getByLabel('Titolo *').fill(titolo);
@@ -36,7 +36,7 @@ test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la p
   await card.getByRole('link', { name: 'Crea pagina' }).click();
 
   // si parte dal modello dell'escursione
-  await expect(page).toHaveURL(/\/nuovo\/area\/direttivo\/uscite\/\d+\/pagina$/);
+  await expect(page).toHaveURL(/\/area\/direttivo\/uscite\/\d+\/pagina$/);
   const id = /uscite\/(\d+)\/pagina/.exec(page.url())?.[1];
   await expect(page.locator('.ve-stato')).toContainText('Modello pronto');
   await expect(page.locator('.ve-b')).toHaveCount(16);
@@ -73,23 +73,23 @@ test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la p
   await expect(page.locator('.ve-stato')).toContainText('Salvato e pubblicato.');
 
   // la pagina pubblica mostra il testo nuovo in grassetto e il titolo con l'icona scelta
-  await page.goto(`/nuovo/uscite/${id}`);
+  await page.goto(`/uscite/${id}`);
   await expect(page.locator('strong, b', { hasText: 'Ritrovo alla piazza della chiesa' })).toBeVisible();
   await expect(page.locator('h2', { hasText: 'Difficoltà lungo il sentiero' }).locator('svg.ico')).toBeVisible();
 
   // riaprendo l'editor ritrovo il contenuto salvato
-  await page.goto(`/nuovo/area/direttivo/uscite/${id}/pagina`);
+  await page.goto(`/area/direttivo/uscite/${id}/pagina`);
   await expect(page.locator('.ve-stato')).toContainText('Clicca su un blocco');
   await expect(page.locator('.ve-b')).toHaveCount(17);
   expect(errori).toEqual([]);
 });
 
 test('uscendo con modifiche non salvate chiede conferma', async ({ page }) => {
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.goto('/nuovo/area/direttivo/uscite');
+  await page.goto('/area/direttivo/uscite');
   await page.getByLabel(/Mostra anche le uscite passate/).check();
   await page
     .locator('.card.evento')

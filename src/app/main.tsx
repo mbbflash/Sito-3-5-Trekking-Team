@@ -15,7 +15,7 @@ import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
 
-// Nuovo frontend React (change migrazione-stack, fase 2): convive con il sito attuale sotto /nuovo/.
+// Frontend React del sito (change migrazione-stack), servito su / dal Worker.
 
 // networkMode 'always': le query partono anche senza rete, perché le risposte salvate arrivano dal service worker
 // o dalla copia dell'area soci; altrimenti TanStack Query le metterebbe in pausa.
@@ -68,7 +68,7 @@ const rotte: RouteObject[] = [
 const ANTEPRIMA = import.meta.env.MODE === 'anteprima';
 
 function monta() {
-  const router = ANTEPRIMA ? createHashRouter(rotte) : createBrowserRouter(rotte, { basename: '/nuovo' });
+  const router = ANTEPRIMA ? createHashRouter(rotte) : createBrowserRouter(rotte);
   const radice = document.getElementById('radice');
   if (radice)
     createRoot(radice).render(

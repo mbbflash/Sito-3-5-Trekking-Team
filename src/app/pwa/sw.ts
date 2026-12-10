@@ -1,11 +1,10 @@
 // Service worker del sito (change migrazione-stack, fase 3; comportamento della change pwa-installabile).
 // Si genera dal build con vite-plugin-pwa (injectManifest) e si pubblica come /sw.js, lo stesso indirizzo del
 // service worker scritto a mano che sostituisce: chi ha già l'app installata passa a questo senza fare nulla.
-// Serve sia il sito storico (/) sia il nuovo frontend React (/nuovo/).
 //
-// Non serve più cambiare a mano una VERSIONE: il build scrive qui l'elenco dei file con la loro impronta
-// (e quella di src/pagina.html), quindi ogni pubblicazione che cambia qualcosa produce un sw.js diverso
-// e chi ha il sito aperto vede "Nuova versione disponibile".
+// Non serve più cambiare a mano una VERSIONE: il build scrive qui l'elenco dei file con la loro impronta,
+// quindi ogni pubblicazione che cambia qualcosa produce un sw.js diverso e chi ha il sito aperto vede
+// "Nuova versione disponibile".
 
 import { cacheNames, clientsClaim, setCacheNameDetails } from 'workbox-core';
 import { ExpirationPlugin } from 'workbox-expiration';
@@ -17,8 +16,6 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | { url:
 
 setCacheNameDetails({ prefix: 'tq', suffix: '', precache: 'precache', runtime: 'runtime' });
 
-/** Ultima copia della pagina del sito storico presa dalla rete (più recente di quella del build). */
-const SHELL = 'tq-shell';
 /** Risposte delle API marcate dal server con X-Offline: si. */
 const DATI = 'tq-dati';
 /** Immagini, caratteri e foto delle pagine. */
@@ -28,9 +25,8 @@ const ATTESA_RETE_MS = 4000;
 const SERVE_RETE = 'Serve la connessione a internet per questa operazione.';
 
 // Le rotte si controllano nell'ordine in cui sono registrate: la navigazione va prima dei file del build,
-// così la pagina "/" (che è anche nell'elenco del build) segue la regola rete-prima e non copia-prima.
-registerRoute(({ request, url }) => request.mode === 'navigate' && esterna(url) === 'storico', paginaStorica);
-registerRoute(({ request, url }) => request.mode === 'navigate' && esterna(url) === 'nuovo', paginaNuova);
+// così le pagine (index.html è anche nell'elenco del build) seguono la regola rete-prima e non copia-prima.
+registerRoute(({ request, url }) => request.mode === 'navigate' && paginaDelSito(url), pagina);
 registerRoute(
   ({ request, url }) => stessoSito(url) && url.pathname.startsWith('/api/') && request.method === 'GET',
   ({ request }) => apiConCopia(request),
@@ -56,7 +52,8 @@ self.addEventListener('activate', (ev) => {
   ev.waitUntil(
     (async () => {
       // cache del service worker precedente (tq-shell-<versione>, tq-dati-<versione>, ...)
-      const tenere = new Set([cacheNames.precache, cacheNames.runtime, SHELL, DATI, STATICI]);
+      // e tq-shell, la copia della pagina del sito storico, che non esiste più
+      const tenere = new Set([cacheNames.precache, cacheNames.runtime, DATI, STATICI]);
       for (const nome of await caches.keys())
         if (nome.startsWith('tq-') && !tenere.has(nome)) await caches.delete(nome);
     })(),
@@ -66,7 +63,7 @@ cleanupOutdatedCaches();
 clientsClaim();
 
 self.addEventListener('message', (ev) => {
-  // il sito storico manda la stringa, il nuovo frontend l'oggetto
+  // il sito storico mandava la stringa, il frontend React manda l'oggetto
   const d: unknown = ev.data;
   if (
     d === 'SKIP_WAITING' ||
@@ -79,19 +76,16 @@ function stessoSito(url: URL): boolean {
   return url.origin === self.location.origin;
 }
 
-function esterna(url: URL): 'storico' | 'nuovo' | null {
-  if (!stessoSito(url)) return null;
-  if (url.pathname === '/' || url.pathname === '/index.html') return 'storico';
-  if (url.pathname === '/nuovo' || url.pathname.startsWith('/nuovo/')) return 'nuovo';
-  return null;
+/** Pagine del frontend React: tutto lo stesso sito tranne API, foto e file (calendario.ics, sw.js, ...). */
+function paginaDelSito(url: URL): boolean {
+  if (!stessoSito(url)) return false;
+  const p = url.pathname;
+  return !p.startsWith('/api/') && !p.startsWith('/foto/') && !/\.[a-z0-9]+$/i.test(p);
 }
 
 /** Prima la rete; se manca o non risponde entro 4 secondi, la copia. */
-async function reteConAttesa(req: Request, salva?: (r: Response) => Promise<void>): Promise<Response | null> {
-  const daRete = fetch(req).then(async (r) => {
-    if (r.ok && salva) await salva(r.clone());
-    return r;
-  });
+async function reteConAttesa(req: Request): Promise<Response | null> {
+  const daRete = fetch(req);
   daRete.catch(() => undefined);
   const timer = new Promise<null>((ok) => setTimeout(ok, ATTESA_RETE_MS, null));
   try {
@@ -101,19 +95,11 @@ async function reteConAttesa(req: Request, salva?: (r: Response) => Promise<void
   }
 }
 
-// Sito storico: la pagina è tutta in un file, quindi va bene anche l'ultima copia presa dalla rete.
-async function paginaStorica({ request }: { request: Request }): Promise<Response> {
-  const shell = await caches.open(SHELL);
-  const r = await reteConAttesa(request, (copia) => shell.put('/', copia));
-  if (r) return r;
-  return (await shell.match('/')) ?? (await matchPrecache('/')) ?? senzaRete();
-}
-
-// Nuovo frontend: senza rete si usa la pagina del build, che corrisponde ai file js e css salvati con lei.
-async function paginaNuova({ request }: { request: Request }): Promise<Response> {
+// Senza rete si usa la pagina del build, che corrisponde ai file js e css salvati con lei.
+async function pagina({ request }: { request: Request }): Promise<Response> {
   const r = await reteConAttesa(request);
   if (r) return r;
-  return (await matchPrecache('/nuovo/index.html')) ?? senzaRete();
+  return (await matchPrecache('/index.html')) ?? senzaRete();
 }
 
 function senzaRete(): Response {

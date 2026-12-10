@@ -1,0 +1,85 @@
+# Avviso non bloccante: se una PR cambia comandi, configurazione, workflow, versioni o schema senza toccare
+# README.md, lascia un commento che chiede di verificarlo. Regola in AGENTS.md ("README sempre allineato").
+name: README allineato
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: readme-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  readme:
+    name: README allineato
+    # Le PR da fork non possono commentare con il GITHUB_TOKEN.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Controlla i file cambiati
+        id: controllo
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          BASE=$(git merge-base "$BASE" "$HEAD")
+          CAMBIATI=$(git diff --name-only "$BASE" "$HEAD")
+          MOTIVI=""
+          if echo "$CAMBIATI" | grep -qx 'package.json'; then
+            PRIMA=$(git show "$BASE:package.json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.stringify(JSON.parse(s).scripts||{})))")
+            DOPO=$(git show "$HEAD:package.json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.stringify(JSON.parse(s).scripts||{})))")
+            [ "$PRIMA" != "$DOPO" ] && MOTIVI="$MOTIVI comandi in package.json,"
+          fi
+          echo "$CAMBIATI" | grep -qx 'wrangler.jsonc' && MOTIVI="$MOTIVI wrangler.jsonc,"
+          echo "$CAMBIATI" | grep -q '^\.github/workflows/' && MOTIVI="$MOTIVI workflow GitHub,"
+          echo "$CAMBIATI" | grep -qxE '\.nvmrc|\.npmrc' && MOTIVI="$MOTIVI versioni di Node o npm,"
+          echo "$CAMBIATI" | grep -qx 'schema.sql' && MOTIVI="$MOTIVI schema del database,"
+          README=no
+          echo "$CAMBIATI" | grep -qx 'README.md' && README=si
+          echo "motivi=${MOTIVI%,}" >> "$GITHUB_OUTPUT"
+          echo "readme=$README" >> "$GITHUB_OUTPUT"
+          if [ -n "$MOTIVI" ] && [ "$README" = no ]; then
+            echo "::warning title=README da verificare::La PR cambia${MOTIVI%,} ma non README.md. Se il README descrive qualcosa che cambia, aggiornalo in questa PR."
+          fi
+
+      - name: Commento nella PR
+        if: steps.controllo.outputs.motivi != ''
+        uses: actions/github-script@v7
+        env:
+          MOTIVI: ${{ steps.controllo.outputs.motivi }}
+          README: ${{ steps.controllo.outputs.readme }}
+        with:
+          script: |
+            const segno = '<!-- readme-allineato -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const commenti = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const vecchio = commenti.find((c) => c.body && c.body.includes(segno));
+            let body;
+            if (process.env.README === 'si') {
+              if (!vecchio) return;
+              body = `${segno}\n### README allineato\n\nREADME.md aggiornato in questa PR. Grazie.`;
+            } else {
+              body = [
+                segno,
+                '### README da verificare',
+                '',
+                `Questa PR cambia${process.env.MOTIVI} ma non tocca \`README.md\`.`,
+                'Se il README descrive qualcosa che cambia (comandi, ambienti, indirizzi, pubblicazione, struttura), aggiornalo in questa PR.',
+                'Se è già tutto vero, puoi ignorare questo avviso: non blocca il merge.',
+              ].join('\n');
+            }
+            if (vecchio) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: vecchio.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

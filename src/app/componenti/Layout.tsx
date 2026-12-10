@@ -71,8 +71,8 @@ export function Layout() {
     <>
       <header className={pieno ? 'pieno' : ''}>
         <div className="barra">
-          <Link className="logo" to="/">
-            <img src={img('marchio-bianco.png')} alt="Tre Quinti Trekking" />
+          <Link className="logo" to="/" aria-label="Tre Quinti Trekking, pagina iniziale">
+            <img src={img('marchio-bianco.png')} alt="" />
             <span>Tre Quinti Trekking</span>
           </Link>
           <button id="menuBtn" aria-label="Menu" aria-expanded={aperto} onClick={() => setAperto((x) => !x)}>
@@ -116,7 +116,7 @@ export function Layout() {
       <footer>
         <div className="dati">
           <div>
-            <img className="logo-piede" src={img('marchio-bianco.png')} alt="Tre Quinti Trekking" />
+            <img className="logo-piede" src={img('marchio-bianco.png')} alt="" />
             <b>Tre Quinti Trekking APS</b>
             <br />
             55100 Lucca

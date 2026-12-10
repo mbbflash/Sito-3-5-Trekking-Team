@@ -3,6 +3,17 @@
 Problemi noti e miglioramenti emersi dalla revisione del codice (dicembre 2026).
 Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 
+## Da riprendere (stato al 10 dicembre 2026, notte)
+- La PR 47 (rinnovi sulla stessa email nel foglio soci) è online sulla beta dalla versione `v2026.12.10-7374f55`.
+- Foglio soci: premere "Sincronizza ora" e controllare che resti segnalata solo la riga 97
+  (email condivisa da due persone: serve un'email personale nel modulo). Aggiungere il secret
+  `FOGLIO_VOLONTARI_SCHEDA` = "Libro Volontari" se non c'è. Verificare sul foglio vero che un telefono approvato
+  finisca nelle risposte del modulo (vedi docs/foglio-soci.md, "Libro Soci con formule").
+- Archiviare le change finite e verificate sulla beta: `fasce-fotografiche` (manca il controllo da telefono, task 4.2)
+  e `sincronizzazione-soci` (manca il task 6.2, prima sincronizzazione controllata: fatta il 9 dicembre).
+- `import-vecchio-sito`: resta l'import soci da xlsx (sostituito dalla sincronizzazione con il foglio, da chiudere
+  nella change) e la cancellazione del branch `claude/foto-vecchio-sito` (task 5.2, da fare a mano su GitHub).
+
 ## Configurazione e deploy
 - Nessun ambiente di staging; il deploy è manuale. I test automatici coprono per ora solo le API pubbliche e la home (crescono con la fase 1 della migrazione).
 - Il dominio `trequintitrekking.it` punta ancora a Google Sites; la migrazione è descritta in LEGGIMI.md ma non fatta.

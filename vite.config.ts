@@ -1,20 +1,12 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Worker (Hono) e nuovo frontend React sotto /nuovo/ (change migrazione-stack, fase 2).
-
-// Impronta della pagina del sito storico: entra nel service worker, così ogni modifica a src/pagina.html
-// (o una nuova versione pubblicata) produce un /sw.js diverso e l'avviso "Nuova versione disponibile".
-const impronta = createHash('sha256')
-  .update(readFileSync('src/pagina.html'))
-  .update(process.env.VITE_VERSIONE_SITO ?? '')
-  .digest('hex')
-  .slice(0, 16);
+// Worker (Hono) e frontend React del sito, servito su / (change migrazione-stack, fase 4).
+// Ogni pubblicazione cambia almeno i file js (la versione nel piè di pagina è scritta nel bundle), quindi
+// produce un /sw.js diverso e l'avviso "Nuova versione disponibile".
 
 export default defineConfig({
   plugins: [
@@ -30,15 +22,14 @@ export default defineConfig({
       manifest: false,
       injectRegister: false,
       injectManifest: {
-        globPatterns: ['nuovo/index.html', 'assets/*.{js,css}', 'img/{marchio-bianco,logo,icona-192}.png'],
-        additionalManifestEntries: [{ url: '/', revision: impronta }],
+        globPatterns: ['index.html', 'assets/*.{js,css}', 'img/{marchio-bianco,logo,icona-192}.png'],
       },
       devOptions: { enabled: false },
     }),
   ],
   environments: {
     client: {
-      build: { rolldownOptions: { input: 'nuovo/index.html' } },
+      build: { rolldownOptions: { input: 'index.html' } },
     },
   },
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Nuovo frontend React sotto /nuovo/ (change migrazione-stack, fase 2): stesse schermate pubbliche del sito attuale.
+// Schermate pubbliche del frontend React (change migrazione-stack), con le stesse funzioni del sito storico.
 
 const senzaErrori = (page: Page) => {
   const errori: string[] = [];
@@ -10,7 +10,7 @@ const senzaErrori = (page: Page) => {
 
 test('la home React mostra il blocco in alto, le uscite successive e la cena del seed', async ({ page }) => {
   const errori = senzaErrori(page);
-  await page.goto('/nuovo/');
+  await page.goto('/');
   await expect(page).toHaveTitle('Tre Quinti Trekking');
   await expect(page.getByRole('heading', { level: 1, name: /Camminiamo insieme dal 2018/ })).toBeVisible();
   await expect(page.locator('.cartello')).toContainText('Cena di fine anno');
@@ -20,10 +20,10 @@ test('la home React mostra il blocco in alto, le uscite successive e la cena del
 });
 
 test('il menu porta alle uscite e le viste cambiano indirizzo', async ({ page, isMobile }) => {
-  await page.goto('/nuovo/');
+  await page.goto('/');
   if (isMobile) await page.locator('#menuBtn').click();
   await page.locator('nav').getByRole('link', { name: 'Uscite' }).click();
-  await expect(page).toHaveURL(/\/nuovo\/uscite$/);
+  await expect(page).toHaveURL(/\/uscite$/);
   await expect(page.getByRole('heading', { name: 'Prossime uscite' })).toBeVisible();
   await page.getByRole('button', { name: 'Archivio' }).click();
   await expect(page).toHaveURL(/vista=archivio/);
@@ -34,17 +34,35 @@ test('il menu porta alle uscite e le viste cambiano indirizzo', async ({ page, i
 
 test('un indirizzo profondo si apre anche ricaricando la pagina', async ({ page }) => {
   const errori = senzaErrori(page);
-  await page.goto('/nuovo/faq');
+  await page.goto('/faq');
   await expect(page.getByRole('heading', { name: 'Domande frequenti' })).toBeVisible();
-  await page.goto('/nuovo/contatti');
+  await page.goto('/contatti');
   await expect(page.getByRole('heading', { name: 'Contatti e social' })).toBeVisible();
-  await page.goto('/nuovo/pagina-che-non-esiste');
+  await page.goto('/pagina-che-non-esiste');
   await expect(page.getByRole('heading', { name: 'Pagina non trovata' })).toBeVisible();
   expect(errori).toEqual([]);
 });
 
-test("l'ospite si iscrive alla cena dal modulo", async ({ page }) => {
+// Spec sito-pubblico, "Nessuna conversione dei vecchi indirizzi" (change migrazione-stack, decisione 6b).
+test('i vecchi link con hash portano alla home e /nuovo/ non esiste più', async ({ page }) => {
+  const errori = senzaErrori(page);
+  await page.goto('/#uscita-12');
+  await expect(page.getByRole('heading', { level: 1, name: /Camminiamo insieme dal 2018/ })).toBeVisible();
   await page.goto('/nuovo/uscite');
+  await expect(page.getByRole('heading', { name: 'Pagina non trovata' })).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('il menu non ha la voce Home e il logo porta alla home', async ({ page }) => {
+  await page.goto('/faq');
+  await expect(page.locator('nav').getByRole('link', { name: 'Home', exact: true })).toHaveCount(0);
+  await page.locator('.logo').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: /Camminiamo insieme dal 2018/ })).toBeVisible();
+});
+
+test("l'ospite si iscrive alla cena dal modulo", async ({ page }) => {
+  await page.goto('/uscite');
   const card = page.locator('.card.evento', { hasText: 'Cena di fine anno' });
   await expect(card).toBeVisible();
   const pulsante = card.getByRole('button', { name: 'Iscriviti a questa uscita' });
@@ -60,7 +78,7 @@ test("l'ospite si iscrive alla cena dal modulo", async ({ page }) => {
 
 test("il modulo d'iscrizione React guida in 3 passaggi e mostra IBAN e causale", async ({ page }) => {
   const errori = senzaErrori(page);
-  await page.goto('/nuovo/associazione');
+  await page.goto('/associazione');
   const modulo = page.locator('.modulo-isc');
   await expect(modulo.getByRole('button', { name: 'Indietro' })).toHaveCount(0);
   await expect(modulo.getByRole('button', { name: 'Invia la richiesta' })).toHaveCount(0);
@@ -103,10 +121,10 @@ test("il modulo d'iscrizione React guida in 3 passaggi e mostra IBAN e causale",
 });
 
 test('Diventa socio nel menu apre il modulo React già in vista', async ({ page, isMobile }) => {
-  await page.goto('/nuovo/faq');
+  await page.goto('/faq');
   if (isMobile) await page.locator('#menuBtn').click();
   await page.locator('nav .cta-nav').click();
-  await expect(page).toHaveURL(/\/nuovo\/associazione#adesione$/);
+  await expect(page).toHaveURL(/\/associazione#adesione$/);
   await expect(page.getByRole('heading', { name: 'Iscriviti a Tre Quinti Trekking' })).toBeVisible();
   await expect(page.locator('#adesione')).toBeInViewport();
 });
@@ -114,7 +132,7 @@ test('Diventa socio nel menu apre il modulo React già in vista', async ({ page,
 test('il riquadro della ricevuta React mostra il file scelto, lo toglie e rifiuta i file troppo grandi', async ({
   page,
 }) => {
-  await page.goto('/nuovo/associazione');
+  await page.goto('/associazione');
   const modulo = page.locator('.modulo-isc');
   await page.locator('#i-email').fill('prova@example.com');
   await page.locator('[name=maggiorenne]').check();
@@ -150,10 +168,10 @@ test('il riquadro della ricevuta React mostra il file scelto, lo toglie e rifiut
 
 test('fasce fotografiche in home e intestazione con foto in Convenzioni (React)', async ({ page }) => {
   const errori = senzaErrori(page);
-  await page.goto('/nuovo/');
+  await page.goto('/');
   await expect(page.locator('main .fascia')).toHaveCount(2);
   await expect(page.locator('main .fascia img').first()).toHaveAttribute('srcset', /fascia-valle-800\.jpg 800w/);
-  await page.goto('/nuovo/convenzioni');
+  await page.goto('/convenzioni');
   await expect(page.getByRole('heading', { level: 1, name: 'Convenzioni' })).toBeVisible();
   await expect(page.locator('.hero.hero-corto')).toHaveClass(/foto/);
   expect(errori).toEqual([]);

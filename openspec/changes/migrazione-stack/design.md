@@ -35,7 +35,9 @@ Vincoli: piano gratuito Cloudflare (Worker sotto 3 MB compressi, D1, R2), sito i
 - Tailwind 4 con i token di DESIGN.md in `@theme` (colori `primario`, `tenue`, `pietra`..., scala `--fs-*`, spaziature `--sp-*`, raggi). Le icone disegnate a mano (`ico()`) diventano un componente `<Icona nome>` con gli stessi SVG.
 - Testi e messaggi restano in italiano nel codice, senza libreria di traduzione.
 
-**6. Beta su `/nuovo/` durante la fase 2.** La nuova interfaccia viene servita sotto `/nuovo/` (basename del router) mentre `/` continua a servire `pagina.html`. Il direttivo prova la nuova versione sui dati veri; stessa origine, quindi stessi cookie e stesse API. Al passaggio (fase 4) la SPA va su `/` e `/nuovo/*` reindirizza a `/`. Alternativa scartata: un Worker di staging con database separato, che richiederebbe copie dei dati personali.
+**6. Beta su `/nuovo/` durante la fase 2.** La nuova interfaccia viene servita sotto `/nuovo/` (basename del router) mentre `/` continua a servire `pagina.html`. Il direttivo prova la nuova versione sui dati veri; stessa origine, quindi stessi cookie e stesse API. Al passaggio (fase 4) la SPA va su `/` e `/nuovo/` sparisce. Alternativa scartata: un Worker di staging con database separato, che richiederebbe copie dei dati personali.
+
+**6b. Passaggio senza compatibilità con i vecchi indirizzi.** Il sito non è ancora pubblico (solo `beta.trequintitrekking.it`, protetta da password), quindi al passaggio non si reindirizzano né i vecchi link con hash né `/nuovo/*`: un vecchio link porta alla home, `/nuovo/...` mostra "Pagina non trovata". Il Worker risponde con `index.html` (con la CSP senza script inline) a ogni GET fuori da `/api/` che non sia un file, come faceva per `/nuovo/*`; per farlo si toccano `src/worker/index.ts`, `vite.config.ts` (pagina d'ingresso `index.html`, niente più impronta di `src/pagina.html`) e i commenti di `wrangler.jsonc` (la configurazione degli assets resta uguale). Nell'accesso con Google (`src/worker/rotte/google.ts`) cambiano solo gli indirizzi a cui si torna dopo l'esito (`/area`, `/area/profilo`, `/associazione` invece di `/nuovo/...`): controlli, cookie e sessioni restano identici. La checklist di parità l'ha approvata Matteo, senza sessione di prova formale del direttivo (decisione del 10 dicembre 2026).
 
 **7. Editor delle pagine.** Si conserva il modello a blocchi JSON e la sintassi di formattazione già salvata nel database, così le pagine esistenti restano valide senza migrazioni. Il trascinamento dei blocchi usa `@dnd-kit`; il testo formattato usa `contentEditable` con la stessa conversione da/verso la sintassi attuale, portata in TypeScript con test. Alternativa scartata: Tiptap/ProseMirror, potente ma pesante e con un formato diverso da quello salvato.
 
@@ -60,7 +62,7 @@ public/       icone, manifest, immagini
 - [Editor grafico: è la parte più complessa e più usata dal direttivo] → lo si porta per ultimo, con test sulla conversione del testo e una sessione di prova con il direttivo in beta prima del passaggio.
 - [Differenze sottili nel comportamento delle API] → test di contratto eseguiti prima sul vecchio codice; nessuna rotta portata senza test verdi.
 - [Due interfacce in parallelo durante la beta] → nessuna nuova feature sul vecchio frontend dalla fase 2, salvo correzioni urgenti; le nuove feature si fanno direttamente sul nuovo.
-- [Link con hash in giro (Telegram, QR code)] → reindirizzamento lato client coperto da test e2e.
+- [Link con hash in giro (Telegram, QR code)] → accettato: il sito non è ancora pubblico, i vecchi link portano alla home (decisione 6b).
 - [Peso del bundle sul telefono] → obiettivo sotto 200 KB gzip per il primo caricamento, editor caricato a parte solo per il direttivo; controllato in CI.
 - [Dati personali sul dispositivo per l'area soci] → solo dati del socio stesso, cancellati al logout e su 401, nessun dato del direttivo; descritto in `specs/pwa/spec.md`.
 - [Aggiornamento del service worker dalla versione scritta a mano] → stesso percorso `/sw.js`; la nuova versione pulisce le cache con prefisso `tq-` della precedente.
@@ -73,7 +75,7 @@ public/       icone, manifest, immagini
 2. **Fase 1, backend.** Test di contratto, poi porting di un gruppo di rotte per PR. Deploy dopo ogni gruppo.
 3. **Fase 2, frontend in beta su `/nuovo/`** con anteprima generata dal codice. Schermate pubbliche, poi area soci, poi pannello direttivo, poi editor.
 4. **Fase 3, PWA** con area soci offline (dopo l'archiviazione di `pwa-installabile`).
-5. **Fase 4, passaggio.** Checklist di parità firmata dal direttivo, SPA su `/`, reindirizzamenti, rimozione dei file vecchi, documentazione.
+5. **Fase 4, passaggio.** Checklist di parità approvata, SPA su `/`, rimozione di `/nuovo/` e dei file vecchi, documentazione.
 
 Rollback in ogni fase con `wrangler rollback` alla versione precedente; nessuna fase modifica i dati, quindi il rollback è sempre sicuro.
 

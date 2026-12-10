@@ -20,8 +20,8 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 | Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima) | da sola a ogni push, link in un commento della PR |
 | In locale | http://localhost:5173 | locali | `npm run dev` |
 
-Il sito pubblico attuale `trequintitrekking.it` resta su Google Sites finché il nuovo non lo sostituisce (fase 4 della
-change `migrazione-stack`). Su ogni ambiente il frontend storico è su `/`, il nuovo frontend React su `/nuovo/`.
+Il sito pubblico attuale `trequintitrekking.it` resta su Google Sites finché il nuovo non lo sostituisce. Su ogni
+ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, `/uscite/12`, `/area`.
 
 ## Stack
 
@@ -29,9 +29,8 @@ change `migrazione-stack`). Su ogni ambiente il frontend storico è su `/`, il n
 |---|---|---|
 | Backend | [Hono](https://hono.dev) su Cloudflare Workers, TypeScript strict, input validati con Zod | completo (fase 1) |
 | Database e file | Cloudflare D1 (SQLite, `schema.sql`) e R2 per le foto | |
-| Frontend storico | `src/pagina.html`, JavaScript senza framework, servito su `/` | in uso, verrà rimosso nella fase 4 |
-| Frontend nuovo | React 19 + Vite + Tailwind 4 + TanStack Query, su `/nuovo/` | in prova (fase 2) |
-| App installabile | service worker generato dal build (`src/app/pwa/sw.ts`, Workbox) e manifest | attivo su entrambi i frontend |
+| Frontend | React 19 + Vite + Tailwind 4 + TanStack Query, servito su `/` | in uso (il frontend storico `src/pagina.html` è stato rimosso nella fase 4) |
+| App installabile | service worker generato dal build (`src/app/pwa/sw.ts`, Workbox) e manifest | attivo |
 | Build e test | Vite con `@cloudflare/vite-plugin`, Vitest nel runtime Workers, Playwright con axe | |
 | Strumenti | Node 24 con npm 11, OpenSpec, GitHub Actions | |
 
@@ -49,24 +48,22 @@ Avanzamento della migrazione in [openspec/changes/migrazione-stack/tasks.md](ope
 | Direttivo | Richieste, soci (quota, tessera, ruolo, reset password, metodi di accesso e rimozione del collegamento Google), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
-| App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione; su `/nuovo/` anche i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
+| App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
 | Privacy | Informativa e statuto con link da piè di pagina e moduli, caratteri serviti dal sito, pulizia giornaliera dei dati scaduti | [privacy](openspec/changes/privacy-e-statuto/specs/privacy/spec.md) (in corso) |
 | Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
 
 ## Struttura della repo
 
 ```
-src/worker/index.ts   Entry point del Worker (Hono): middleware, pagina storica su /, nuovo frontend su /nuovo/, pulizia giornaliera
+src/worker/index.ts   Entry point del Worker (Hono): middleware, API, index.html per gli indirizzi del frontend, pulizia giornaliera
 src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
 src/worker/lib/       Password, sessioni, risposte JSON, feed .ics
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
 src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine, utilità di testo (usati da Worker e React)
-src/app/              Nuovo frontend React: pagine/, componenti/, dati con TanStack Query
+src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, contenuti fissi in dati.ts
 src/app/anteprima/    Server finto per l'anteprima statica del frontend React
-nuovo/index.html      Pagina d'ingresso del frontend React (/nuovo/)
+index.html            Pagina d'ingresso del frontend React
 anteprima.html        Pagina d'ingresso dell'anteprima React con dati di esempio (vite.anteprima.config.ts)
-src/pagina.html       Frontend storico (HTML + CSS + JS inline), servito su /
-anteprima/index.html  Copia del frontend storico con server finto in memoria, si apre senza server
 scripts/              Controllo del peso del bundle e import dell'archivio del vecchio sito
 schema.sql            Tabelle del database D1
 seed.sql              Contenuti iniziali presi dal vecchio sito
@@ -105,13 +102,12 @@ Controlli (gli stessi della CI su ogni PR):
 npm run check        # tipi, lint, test API, spec OpenSpec
 npm run test:e2e     # test end-to-end con Playwright
 npm run bundle:check # dopo `npm run build`: peso del primo caricamento del frontend React (limite 200 KB gzip)
-npm run build:anteprima # anteprima del nuovo frontend con dati di esempio, file statici in dist-anteprima/
+npm run build:anteprima # anteprima del sito con dati di esempio, file statici in dist-anteprima/
 ```
 
 Alla prima apertura di **Area soci** compare "Primo avvio" per creare l'account del direttivo.
-Per vedere il sito senza installare nulla basta aprire `anteprima/index.html` nel browser
-(area soci: `demo@trequinti.it` / `sentieri`). L'anteprima del nuovo frontend React si genera con
-`npm run build:anteprima` e si apre servendo la cartella `dist-anteprima/` con un qualsiasi server di file statici.
+L'anteprima con dati di esempio si genera con `npm run build:anteprima` e si apre servendo la cartella
+`dist-anteprima/` con un qualsiasi server di file statici (area soci: `demo@trequinti.it` / `sentieri`).
 
 ## Pubblicazione
 

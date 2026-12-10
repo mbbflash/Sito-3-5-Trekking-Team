@@ -6,13 +6,14 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   Progetto: sito e area soci di Tre Quinti Trekking APS (associazione escursionistica, Lucca).
-  Stack attuale: un Cloudflare Worker in JavaScript senza framework (src/index.js), database
-  Cloudflare D1 (SQLite, schema in schema.sql), foto su Cloudflare R2, frontend a pagina singola
-  in src/pagina.html (HTML, CSS e JS inline, routing con #hash). Unica dipendenza: wrangler.
+  Stack: un Cloudflare Worker in TypeScript con Hono (src/worker/), database Cloudflare D1
+  (SQLite, schema in schema.sql), foto su Cloudflare R2, frontend React + Vite + Tailwind in
+  src/app/ servito su / con indirizzi a percorso (/uscite, /area, ...), installabile come PWA.
+  Tipi e schemi Zod comuni in src/shared/. Test API con Vitest, test end-to-end con Playwright.
   Vincoli: deve restare nel piano gratuito di Cloudflare; utenti non tecnici (direttivo e soci)
-  che usano soprattutto il telefono; obiettivo futuro di rendere il sito una PWA.
-  Regole grafiche in DESIGN.md. anteprima/index.html è una copia della SPA con dati finti:
-  ogni modifica a src/pagina.html va riportata anche lì.
+  che usano soprattutto il telefono.
+  Regole grafiche in DESIGN.md. L'anteprima con dati finti (npm run build:anteprima) si genera
+  dallo stesso codice di src/app/: non c'è niente da copiare a mano.
 
 rules:
   proposal:
@@ -23,4 +24,3 @@ rules:
     - Indica se il cambiamento resta nei limiti del piano gratuito di Cloudflare
   tasks:
     - Includi un task per aggiornare README.md o docs/ se cambia un comportamento documentato
-    - Includi un task per allineare anteprima/index.html quando si tocca src/pagina.html

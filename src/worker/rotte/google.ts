@@ -135,7 +135,13 @@ async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaG
 
 async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle, via: string) {
   const entra = async (uid: number, percorso: string, extra: D1PreparedStatement[] = []) => {
-    const token = await creaSessione(c.env, uid, extra);
+    // chi ha ancora solo la password temporanea (per esempio un socio creato dal foglio soci, che non l'ha mai
+    // ricevuta) entra con Google senza doverla cambiare: la temporanea smette di valere e dal Profilo può
+    // impostare una password sua entro 10 minuti
+    const temporanea = c.env.DB.prepare(
+      'UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ? AND cambio_password = 1',
+    ).bind(uid);
+    const token = await creaSessione(c.env, uid, [...extra, temporanea]);
     return vai(c, percorso, [via, cookieSessione(token), await cookieRecente(segreto, uid)]);
   };
 

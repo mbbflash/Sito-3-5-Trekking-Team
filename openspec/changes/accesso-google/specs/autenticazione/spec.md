@@ -41,3 +41,7 @@ Un socio SHALL poter avere solo Google come metodo di accesso. In quel caso il l
 #### Scenario: Impostare la prima password
 - **WHEN** un socio entrato con Google sceglie "Imposta una password" con una password di almeno 10 caratteri
 - **THEN** da quel momento può entrare anche con email e password
+
+#### Scenario: Password temporanea mai usata
+- **WHEN** un socio che ha ancora solo una password temporanea (per esempio creato dal foglio soci) entra con Google
+- **THEN** entra direttamente nell'area soci senza la richiesta di cambiare la password temporanea, che smette di valere, e dal Profilo può impostare una password sua

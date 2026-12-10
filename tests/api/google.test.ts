@@ -275,6 +275,32 @@ describe('Collegamento automatico per email verificata', () => {
     expect(dati).toEqual({ dati: { nome: 'Mario', cognome: 'Rossi', email: 'mario@gmail.com' } });
   });
 
+  it('password temporanea mai usata: entra con Google senza doverla cambiare', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d, 'mario@gmail.com', { cambia: false });
+    const r = await conGoogle({});
+    expect(destinazione(r)).toBe('/area?accesso=collegato');
+    const cookie = [cookieDi(r, 'tq_sessione'), cookieDi(r, 'tq_google_recente')].join('; ');
+    const me = await (
+      await chiama('/api/me', { cookie })
+    ).json<{
+      utente: { cambio_password: number };
+      accesso: unknown;
+    }>();
+    expect(me.utente.cambio_password).toBe(0);
+    expect(me.accesso).toEqual({ password: false, google: 'mario@gmail.com' });
+    // le API dell'area soci non chiedono più il cambio della temporanea, che non vale più
+    expect((await chiama('/api/mie', { cookie })).status).toBe(200);
+    const vecchia = await chiama('/api/login', {
+      method: 'POST',
+      body: { email: 'mario@gmail.com', password: s.password },
+    });
+    expect(vecchia.status).toBe(401);
+    // dal Profilo imposta una password sua
+    const p = await chiama('/api/password', { method: 'POST', cookie, body: { nuova: 'la-mia-password' } });
+    expect(p.status).toBe(200);
+  });
+
   it('il socio ha già un altro Google collegato: non collega il secondo', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d, 'mario@gmail.com');

@@ -4,9 +4,8 @@ Problemi noti e miglioramenti emersi dalla revisione del codice (dicembre 2026).
 Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 
 ## Da riprendere (stato al 10 dicembre 2026, notte)
-- Pubblicare sulla beta la PR 47 (rinnovi sulla stessa email nel foglio soci): è su `main` ma non ancora online.
-  Si lancia "Pubblica in produzione" solo su richiesta di Matteo.
-- Foglio soci: dopo la pubblicazione premere "Sincronizza ora" e controllare che resti segnalata solo la riga 97
+- La PR 47 (rinnovi sulla stessa email nel foglio soci) è online sulla beta dalla versione `v2026.12.10-7374f55`.
+- Foglio soci: premere "Sincronizza ora" e controllare che resti segnalata solo la riga 97
   (email condivisa da due persone: serve un'email personale nel modulo). Aggiungere il secret
   `FOGLIO_VOLONTARI_SCHEDA` = "Libro Volontari" se non c'è. Verificare sul foglio vero che un telefono approvato
   finisca nelle risposte del modulo (vedi docs/foglio-soci.md, "Libro Soci con formule").

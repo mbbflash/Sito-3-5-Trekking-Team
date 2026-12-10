@@ -27,7 +27,7 @@ Un socio SHALL poter annullare la propria iscrizione o uscire dalla lista d'atte
 - **THEN** esce dalla coda e nessun altro cambia stato, salvo scalare di posizione
 
 ### Requirement: Iscrizione ospite
-Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nome, email, telefono, note e consenso privacy (`POST /api/eventi/:id/ospite`). La stessa email SHALL NOT potersi iscrivere due volte alla stessa uscita, né in coda. Valgono scadenza, posti e campo trappola anti-spam; a uscita piena l'ospite SHALL poter entrare in lista d'attesa con `attesa: true`.
+Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nome, email, telefono, note e consenso privacy (`POST /api/eventi/:id/ospite`). La stessa email SHALL NOT potersi iscrivere due volte alla stessa uscita, né in coda. Valgono scadenza, posti e campo trappola anti-spam; a uscita piena l'ospite SHALL poter entrare in lista d'attesa con `attesa: true`. Il consenso SHALL rimandare con un link a `/privacy` e i dati dell'ospite SHALL essere cancellati 12 mesi dopo l'uscita.
 
 #### Scenario: Uscita riservata
 - **WHEN** un ospite prova a iscriversi a un'uscita solo soci
@@ -36,6 +36,10 @@ Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nom
 #### Scenario: Ospite in lista d'attesa
 - **WHEN** un'uscita aperta è piena e un ospite invia la richiesta con `attesa: true`
 - **THEN** riceve `{ ok: true, in_attesa: true, posizione: n }` e il messaggio che il direttivo lo contatterà se si libera un posto
+
+#### Scenario: Scadenza dei dati dell'ospite
+- **WHEN** sono passati più di 12 mesi dall'uscita
+- **THEN** l'iscrizione dell'ospite non esiste più
 
 ### Requirement: Le mie uscite
 `GET /api/mie` SHALL restituire tutte le iscrizioni del socio con dati dell'uscita, compresi lo stato di attesa, la posizione in coda e la data dell'eventuale subentro, e l'interfaccia SHALL mostrare un riepilogo delle uscite fatte e di quelle in programma. Le uscite in cui il socio è solo in coda SHALL NOT contare tra quelle fatte.

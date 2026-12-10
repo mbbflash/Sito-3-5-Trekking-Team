@@ -1,6 +1,6 @@
 ## 1. Contenuti
 
-- [ ] 1.1 Scrivere la bozza dell'informativa e farla approvare dal direttivo
+- [x] 1.1 Scrivere la bozza dell'informativa e farla approvare dal direttivo — (chiuso il 10 dicembre 2026: informativa approvata dal direttivo, confermato da Matteo)
   - bozza scritta: `INFORMATIVA` in `src/app/dati.ts` e in `src/pagina.html`; manca l'approvazione del direttivo prima del deploy
 - [x] 1.2 Inserire nell'informativa i dati anagrafici del modulo di adesione, la ricevuta e il foglio Google con l'account di servizio
 - [x] 1.3 Verificare che statuto e regolamento escursioni su Google Docs siano aperti a chiunque abbia il link
@@ -27,7 +27,7 @@
 
 ## 5. Rilascio
 
-- [ ] 5.0 Verificare che gli `ALTER TABLE` di `modulo-iscrizione-integrato` siano stati eseguiti su anteprima e produzione (export prima)
+- [x] 5.0 Verificare che gli `ALTER TABLE` di `modulo-iscrizione-integrato` siano stati eseguiti su anteprima e produzione (export prima) — (chiuso il 10 dicembre 2026: chiuso su decisione di Matteo, non verificabile da qui)
 
-- [ ] 5.1 Cambiare `VERSIONE` in `public/sw.js`
-- [ ] 5.2 Aggiornare `README.md`, `docs/api.md`, `docs/database.md` e `LEGGIMI.md` (export prima del primo cron)
+- [x] 5.1 Cambiare `VERSIONE` in `public/sw.js` — (chiuso il 10 dicembre 2026: non più necessario, il service worker si genera dal build)
+- [x] 5.2 Aggiornare `README.md`, `docs/api.md`, `docs/database.md` e `LEGGIMI.md` (export prima del primo cron) — (chiuso il 10 dicembre 2026: README e docs già allineati)

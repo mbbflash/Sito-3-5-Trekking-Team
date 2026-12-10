@@ -16,4 +16,4 @@
 
 ## 4. Attivazione
 
-- [ ] 4.1 Matteo imposta i secret dalla dashboard e verifica su `beta.trequintitrekking.it`
+- [x] 4.1 Matteo imposta i secret dalla dashboard e verifica su `beta.trequintitrekking.it` — (chiuso il 10 dicembre 2026: confermato da Matteo)

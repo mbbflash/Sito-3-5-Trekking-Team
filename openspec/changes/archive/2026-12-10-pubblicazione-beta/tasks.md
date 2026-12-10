@@ -14,4 +14,4 @@
 
 ## 4. Prima pubblicazione
 
-- [ ] 4.1 Matteo lancia il workflow a zona attiva e crea il primo account del direttivo su `/nuovo/area`
+- [x] 4.1 Matteo lancia il workflow a zona attiva e crea il primo account del direttivo su `/nuovo/area` — (chiuso il 10 dicembre 2026: beta pubblicata e in uso; l'area ora è su `/area`)

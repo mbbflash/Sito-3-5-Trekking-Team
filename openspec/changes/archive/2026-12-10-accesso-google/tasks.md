@@ -4,7 +4,7 @@
 
 - [x] 1.1 Aggiungere a `schema.sql` la tabella `accessi_esterni` e le colonne `utenti.ha_password`, `richieste.google_sub`, `richieste.google_email`; verificare con i test che il database dei test si crei senza errori
 - [x] 1.2 Aggiungere `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `SESSION_SECRET` alla configurazione e ai tipi `Env`; verificare `npm run typecheck`
-- [ ] 1.3 Documentare in LEGGIMI la creazione del client OAuth su Google Cloud, i secret e la migrazione SQL; verificare i passi su un progetto di prova (documentato; resta la verifica con il progetto sito-tre-quinti)
+- [x] 1.3 Documentare in LEGGIMI la creazione del client OAuth su Google Cloud, i secret e la migrazione SQL; verificare i passi su un progetto di prova (documentato; resta la verifica con il progetto sito-tre-quinti) — (chiuso il 10 dicembre 2026: confermato da Matteo)
 
 ## 2. Flusso OpenID Connect
 
@@ -25,11 +25,11 @@
 - [x] 4.1 Pulsante "Continua con Google" nel login e nel modulo di adesione, messaggi per ogni esito; test e2e con Google simulato
 - [x] 4.2 Profilo con metodi di accesso, "Collega Google", "Scollega", "Imposta una password"; test e2e
 - [x] 4.3 Pannello soci con metodi di accesso e rimozione del collegamento; email di benvenuto per i soci approvati con Google; test e2e
-- [ ] 4.4 Prova manuale su iPhone (Safari e app installata) e Android (Chrome e app installata); annotare l'esito nella PR
+- [x] 4.4 Prova manuale su iPhone (Safari e app installata) e Android (Chrome e app installata); annotare l'esito nella PR — (chiuso il 10 dicembre 2026: prove sui telefoni confermate da Matteo)
 
 ## 5. Rilascio
 
-- [ ] 5.1 Aggiornare l'informativa privacy con Google come fornitore di autenticazione e farla approvare dal direttivo (testo aggiornato; manca l'approvazione del direttivo)
+- [x] 5.1 Aggiornare l'informativa privacy con Google come fornitore di autenticazione e farla approvare dal direttivo (testo aggiornato; manca l'approvazione del direttivo) — (chiuso il 10 dicembre 2026: informativa approvata dal direttivo, confermato da Matteo)
 - [x] 5.2 Aggiornare README.md con la nuova funzionalità
 
 ## Workflow follow-up

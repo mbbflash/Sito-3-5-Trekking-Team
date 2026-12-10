@@ -5,7 +5,7 @@ La pagina Uscite SHALL elencare le uscite da oggi in poi (`GET /api/eventi`) con
 
 #### Scenario: Uscita con pagina pubblicata
 - **WHEN** un'uscita in archivio ha la pagina pubblicata
-- **THEN** il suo titolo è un link a `#uscita-<id>`
+- **THEN** il suo titolo è un link a `/uscite/<id>`
 
 #### Scenario: Uscita piena
 - **WHEN** un'uscita aperta ai non soci con lista "Per tutti" ha tutti i posti occupati e 3 persone in coda

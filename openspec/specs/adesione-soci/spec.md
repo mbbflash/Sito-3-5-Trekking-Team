@@ -17,7 +17,7 @@ Percorso con cui una persona chiede di diventare socia dal sito e il direttivo l
 - **THEN** la risposta è `ok` ma nulla viene salvato
 
 ### Requirement: Approvazione o rifiuto
-Il direttivo SHALL poter approvare o rifiutare una richiesta. L'approvazione SHALL creare l'utente con quota dell'anno corrente, tessera scelta e `cambio_password = 1`, generare una password temporanea leggibile (formato `xxxx-xxxx-xxxx`, senza caratteri ambigui) e restituirla una sola volta. Se esiste già un utente con la stessa email l'approvazione SHALL fallire.
+Il direttivo SHALL poter approvare o rifiutare una richiesta. L'approvazione SHALL creare l'utente con quota dell'anno corrente e tessera scelta. Per una richiesta senza account Google SHALL impostare `cambio_password = 1` e restituire una sola volta una password temporanea leggibile (formato `xxxx-xxxx-xxxx`, senza caratteri ambigui). Se esiste già un utente con la stessa email l'approvazione SHALL fallire.
 
 #### Scenario: Approvazione
 - **WHEN** il direttivo approva una richiesta dopo aver incassato la quota
@@ -51,3 +51,35 @@ Il modulo d'iscrizione SHALL offrire un riquadro per caricare la ricevuta del bo
 #### Scenario: Ricevuta scelta
 - **WHEN** il visitatore sceglie un PDF valido
 - **THEN** il riquadro mostra nome e dimensione del file e il pulsante "Togli"
+
+### Requirement: Adesione con Google
+Il modulo di adesione SHALL offrire "Continua con Google", che dopo la conferma su Google SHALL precompilare nome, cognome ed email (non modificabile) e SHALL associare alla richiesta l'account Google. Tutti gli altri campi e il consenso privacy SHALL restare obbligatori come nel modulo normale. Una persona entrata con Google che non è socia SHALL NOT accedere all'area soci finché la richiesta non è approvata.
+
+#### Scenario: Non socio entra con Google dal login
+- **WHEN** una persona che non è socia usa "Continua con Google" nella pagina di login
+- **THEN** vede che non risulta socia e il modulo di adesione già precompilato
+
+#### Scenario: Richiesta in attesa
+- **WHEN** una persona con richiesta ancora da approvare riprova ad entrare con Google
+- **THEN** vede che la richiesta è in attesa di approvazione del direttivo
+
+### Requirement: Approvazione con Google
+Per una richiesta avviata con Google l'approvazione SHALL collegare l'account Google al nuovo socio e SHALL NOT generare una password temporanea. Se l'account Google è già collegato a un altro socio l'approvazione SHALL fallire.
+
+#### Scenario: Approvazione di una richiesta con Google
+- **WHEN** il direttivo approva una richiesta avviata con Google
+- **THEN** non viene mostrata nessuna password e l'email di benvenuto preparata invita a entrare con "Continua con Google"
+
+### Requirement: Informativa e statuto dal modulo di adesione
+Nel modulo di adesione le parole "informativa privacy" e "statuto" SHALL essere link alle pagine `/privacy` e `/statuto`, che si aprono senza perdere i dati già scritti nel modulo.
+
+#### Scenario: Lettura dell'informativa dal modulo
+- **WHEN** chi compila il modulo di adesione tocca "informativa privacy"
+- **THEN** l'informativa si apre senza perdere i dati già scritti nel modulo
+
+### Requirement: Scadenza dei dati anagrafici sul sito
+I dati anagrafici di una richiesta di adesione SHALL restare sul sito al massimo 12 mesi dopo l'approvazione o il rifiuto, secondo la cancellazione automatica descritta nella capability `privacy`.
+
+#### Scenario: Richiesta rifiutata da 13 mesi
+- **WHEN** una richiesta è stata rifiutata 13 mesi fa
+- **THEN** alla pulizia giornaliera la richiesta e la sua ricevuta vengono cancellate

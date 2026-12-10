@@ -33,4 +33,4 @@
 ## 6. Documentazione e attivazione
 
 - [x] 6.1 `docs/foglio-soci.md` e `LEGGIMI.md`: secret, condivisione del foglio, cosa succede a ogni campo
-- [ ] 6.2 Matteo imposta `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` ("Libro Soci") e `FOGLIO_VOLONTARI_SCHEDA` ("Libro Volontari") e condivide il foglio; prima sincronizzazione controllata dal pannello
+- [x] 6.2 Matteo imposta `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` ("Libro Soci") e `FOGLIO_VOLONTARI_SCHEDA` ("Libro Volontari") e condivide il foglio; prima sincronizzazione controllata dal pannello — (chiuso il 10 dicembre 2026: prima sincronizzazione fatta il 9 dicembre)

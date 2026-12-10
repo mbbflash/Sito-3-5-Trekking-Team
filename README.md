@@ -34,7 +34,7 @@ ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, 
 | Build e test | Vite con `@cloudflare/vite-plugin`, Vitest nel runtime Workers, Playwright con axe | |
 | Strumenti | Node 24 con npm 11, OpenSpec, GitHub Actions | |
 
-Avanzamento della migrazione in [openspec/changes/migrazione-stack/tasks.md](openspec/changes/migrazione-stack/tasks.md).
+La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in `openspec/changes/archive/2026-12-10-migrazione-stack/`).
 
 ## Funzionalità
 
@@ -49,8 +49,12 @@ Avanzamento della migrazione in [openspec/changes/migrazione-stack/tasks.md](ope
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
-| Privacy | Informativa e statuto con link da piè di pagina e moduli, caratteri serviti dal sito, pulizia giornaliera dei dati scaduti | [privacy](openspec/changes/privacy-e-statuto/specs/privacy/spec.md) (in corso) |
+| Privacy | Informativa e statuto con link da piè di pagina e moduli, caratteri serviti dal sito, pulizia giornaliera dei dati scaduti | [privacy](openspec/specs/privacy/spec.md) |
 | Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
+| Foglio soci | Sincronizzazione oraria degli account con il foglio soci del direttivo su Google Drive | [sincronizzazione-soci](openspec/specs/sincronizzazione-soci/spec.md) |
+| Anteprima | Versione dimostrativa con dati finti, dallo stesso codice | [anteprima](openspec/specs/anteprima/spec.md) |
+| Archivio storico | Import ripetibile delle uscite e delle foto del vecchio sito (workflow manuale **Importa vecchio sito**, fatto il 10 dicembre 2026) | [import-dati](openspec/specs/import-dati/spec.md) |
+| Contributi | Come si propone, verifica, unisce e registra una modifica alla repo | [flusso-contributi](openspec/specs/flusso-contributi/spec.md) |
 
 ## Struttura della repo
 

@@ -6,11 +6,19 @@ Parte del sito visibile a chiunque senza login: home, calendario delle uscite, a
 ## Requirements
 
 ### Requirement: Applicazione a pagina singola
-Il sito SHALL essere servito come una sola pagina HTML (`src/pagina.html`) su `/` e `/index.html`, con navigazione tramite hash (`#home`, `#uscite`, `#associazione`, `#convenzioni`, `#faq`, `#contatti`, `#area`, `#uscita-<id>`). Un hash sconosciuto SHALL mostrare la home; `#associati` SHALL essere un alias di `#associazione`.
+Il sito SHALL essere un'applicazione a pagina singola con indirizzi a percorso: `/`, `/uscite` (con le viste scelte da `?vista=`, compreso l'archivio), `/uscite/<id>`, `/associazione`, `/convenzioni`, `/faq`, `/contatti`, `/privacy`, `/statuto` e `/area` con le sue sottosezioni. Ogni percorso sconosciuto che non sia un'API o un file SHALL mostrare "Pagina non trovata" con il link alla home.
 
 #### Scenario: Hash sconosciuto
-- **WHEN** un visitatore apre `/#qualcosa`
+- **WHEN** un visitatore apre `/#qualcosa` oppure un vecchio link come `/#uscite`
 - **THEN** viene mostrata la home
+
+#### Scenario: Percorso inesistente
+- **WHEN** un visitatore apre `/pagina-che-non-esiste`
+- **THEN** vede "Pagina non trovata" con il link alla home
+
+#### Scenario: Ricarica su una sottopagina
+- **WHEN** un utente ricarica il browser su `/uscite`
+- **THEN** il server restituisce l'applicazione e viene mostrato il calendario
 
 ### Requirement: Home con prossima uscita
 La home SHALL mostrare la prossima uscita in programma come "cartello" da sentiero (meta, quando, ritrovo, difficoltà, percorso, posti) con un unico pulsante di azione, seguita dalle uscite successive (fino a 6) in una fila scorrevole, dai numeri della comunità e dall'ultima escursione svolta.
@@ -31,14 +39,18 @@ La pagina Uscite SHALL elencare le uscite da oggi in poi (`GET /api/eventi`) con
 
 #### Scenario: Uscita con pagina pubblicata
 - **WHEN** un'uscita in archivio ha la pagina pubblicata
-- **THEN** il suo titolo è un link a `#uscita-<id>`
+- **THEN** il suo titolo è un link a `/uscite/<id>`
 
 ### Requirement: Contenuti informativi fissi
-Le pagine Associazione, Convenzioni, FAQ e Contatti SHALL usare contenuti definiti come costanti nel codice (`DIRETTIVO`, `CONVENZIONI`, `FAQ`) e SHALL richiedere un nuovo deploy per essere modificate.
+Le pagine Associazione, Convenzioni, FAQ, Contatti, Privacy e Statuto SHALL usare contenuti definiti come costanti nel codice (`DIRETTIVO`, `CONVENZIONI`, `FAQ`, testo dell'informativa e sintesi dello statuto) e SHALL richiedere un nuovo deploy per essere modificate.
 
 #### Scenario: Cambio del direttivo
 - **WHEN** cambia la composizione del direttivo
-- **THEN** si aggiorna la costante `DIRETTIVO` in `src/pagina.html` e si ripubblica
+- **THEN** si aggiorna la costante `DIRETTIVO` in `src/app/dati.ts` e si ripubblica
+
+#### Scenario: Link nel piè di pagina
+- **WHEN** un visitatore scorre fino in fondo a qualsiasi pagina
+- **THEN** trova i link "Privacy" e "Statuto" accanto ai dati legali dell'associazione
 
 ### Requirement: Immagini di riserva
 Se le foto facoltative (`home.jpg`, `associazione.jpg`, `ultima.jpg`) non sono presenti in `public/img/`, il sito SHALL mostrare una grafica di riserva senza errori visibili.
@@ -53,3 +65,64 @@ Il menu del sito SHALL contenere le voci Uscite, Associazione, Convenzioni, FAQ,
 #### Scenario: Ritorno alla home
 - **WHEN** un visitatore clicca il logo
 - **THEN** viene mostrata la home
+
+### Requirement: Nessuna conversione dei vecchi indirizzi
+I vecchi indirizzi con hash (`/#uscite`, `/#uscita-<id>`, ...) e quelli provvisori della beta (`/nuovo/...`) SHALL NOT essere convertiti nei nuovi percorsi: il sito non era ancora pubblico quando li ha cambiati.
+
+#### Scenario: Vecchio link a una pagina uscita
+- **WHEN** un visitatore apre `/#uscita-12`
+- **THEN** viene mostrata la home, non la pagina dell'uscita
+
+#### Scenario: Indirizzo provvisorio della beta
+- **WHEN** un visitatore apre `/nuovo/uscite`
+- **THEN** vede "Pagina non trovata" con il link alla home
+
+### Requirement: Versione nel piè di pagina
+Il piè di pagina del sito, storico e nuovo, SHALL mostrare la versione pubblicata e la data di pubblicazione, per
+esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9 dicembre 2026". Fuori dalla produzione SHALL mostrare
+"Versione di sviluppo" oppure, nelle anteprime con dati di esempio, "Versione di anteprima".
+
+#### Scenario: Sito pubblicato
+- **WHEN** qualcuno apre il sito pubblicato dal workflow
+- **THEN** in fondo alla pagina legge versione e data dell'ultima pubblicazione
+
+#### Scenario: Sviluppo
+- **WHEN** il sito gira con `npm run dev` o nei test
+- **THEN** il piè di pagina mostra "Versione di sviluppo"
+
+### Requirement: Fasce fotografiche
+La home SHALL avere due fasce fotografiche a tutta larghezza tra le sezioni, e le pagine Uscite, Convenzioni, FAQ
+e Contatti SHALL avere in alto un'intestazione con foto e titolo, come nel vecchio sito. Se una foto manca, la
+pagina SHALL mostrare la grafica di riserva senza errori visibili.
+
+#### Scenario: Home da computer
+- **WHEN** un visitatore apre la home su uno schermo largo
+- **THEN** vede la foto grande in alto e, scorrendo, due fasce fotografiche tra le sezioni
+
+#### Scenario: Intestazione di una pagina
+- **WHEN** un visitatore apre Convenzioni
+- **THEN** in alto vede il titolo della pagina sopra una foto con la velatura scura
+
+#### Scenario: Foto mancante
+- **WHEN** il file di una fascia non esiste in `public/img/`
+- **THEN** la fascia o l'intestazione usa la grafica di riserva e la console non mostra errori dell'applicazione
+
+### Requirement: Peso delle foto
+Le foto delle fasce SHALL essere file statici in `public/img/` in due larghezze (800 e 1600 px), scelte dal browser
+in base allo schermo; le fasce sotto la piega SHALL essere caricate solo quando servono.
+
+#### Scenario: Home da telefono
+- **WHEN** un visitatore apre la home su un telefono
+- **THEN** il browser scarica le fasce nella versione a 800 px e solo quando ci si avvicina scorrendo
+
+### Requirement: Inquadratura delle foto
+Le foto di intestazioni e fasce SHALL essere ritagliate attorno al soggetto scelto per ciascuna foto (persone o cime),
+non sul centro geometrico, sia da computer sia da telefono. Una foto senza punto scelto SHALL restare centrata.
+
+#### Scenario: Home da telefono
+- **WHEN** un visitatore apre la home su un telefono
+- **THEN** nell'intestazione si vede la persona in primo piano della foto e non solo il pendio vuoto
+
+#### Scenario: Foto senza punto scelto
+- **WHEN** una foto non ha un punto di inquadratura
+- **THEN** viene ritagliata dal centro come prima

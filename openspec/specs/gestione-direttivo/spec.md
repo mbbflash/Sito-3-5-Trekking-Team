@@ -41,14 +41,14 @@ Il direttivo SHALL poter leggere e archiviare le proposte dei soci, pubblicare e
 - **THEN** la risposta è "Servono un titolo e un link https."
 
 ### Requirement: Organizzazione del pannello
-Per un utente con ruolo `direttivo` l'area soci SHALL mostrare un interruttore "Area soci / Direttivo". In modalità Direttivo SHALL mostrare quattro schede: Richieste, Soci, Uscite e pagine, Bacheca e documenti; il nuovo frontend SHALL mostrare anche una quinta scheda, Consumi. La scheda Richieste SHALL mostrare le richieste di adesione e, sotto, le proposte di uscita dei soci. Il pannello SHALL NOT essere mostrato agli utenti con ruolo `socio`.
+Per un utente con ruolo `direttivo` l'area soci SHALL mostrare un interruttore "Area soci / Direttivo". In modalità Direttivo SHALL mostrare le schede Richieste, Soci, Uscite e pagine, Bacheca e documenti e, dopo queste, la scheda Consumi. La scheda Richieste SHALL mostrare le richieste di adesione e, sotto, le proposte di uscita dei soci. Il pannello SHALL NOT essere mostrato agli utenti con ruolo `socio`.
 
 #### Scenario: Passaggio al pannello
 - **WHEN** un membro del direttivo preme "Direttivo" nell'interruttore
 - **THEN** compaiono le schede Richieste, Soci, Uscite e pagine, Bacheca e documenti, con Richieste selezionata
 
 #### Scenario: Scheda Consumi nel nuovo frontend
-- **WHEN** un membro del direttivo apre il pannello in `/nuovo/area/direttivo`
+- **WHEN** un membro del direttivo apre il pannello in `/area/direttivo`
 - **THEN** dopo Bacheca e documenti compare la scheda Consumi
 
 #### Scenario: Proposte dei soci
@@ -84,3 +84,10 @@ La scheda Consumi del direttivo SHALL mostrare ogni voce di `/api/admin/consumi`
 #### Scenario: Voce oltre l'80%
 - **WHEN** le righe D1 lette oggi sono 4,5 milioni su 5
 - **THEN** la voce è evidenziata come vicina al limite
+
+### Requirement: Metodi di accesso dei soci
+L'elenco soci del direttivo SHALL indicare per ogni socio i metodi di accesso attivi (password, Google). Il direttivo SHALL poter rimuovere il collegamento Google di un socio, chiudendone le sessioni; se il socio non ha una password, la rimozione SHALL generare una password temporanea da consegnare come per un nuovo socio. "Nuova password" SHALL funzionare anche per i soci che hanno solo Google.
+
+#### Scenario: Telefono perso
+- **WHEN** un socio segnala che il suo account Google è compromesso e il direttivo rimuove il collegamento
+- **THEN** le sessioni del socio vengono chiuse e, se serve, compare una password temporanea da consegnargli

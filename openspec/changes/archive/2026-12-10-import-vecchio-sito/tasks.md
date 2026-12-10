@@ -13,9 +13,9 @@
 
 ## 3. Script soci
 
-- [ ] 3.1 `scripts/importa-soci.mjs`: lettura del foglio `.xlsx` con `read-excel-file`, validazione righe, password temporanee, hash compatibile con il Worker, file credenziali in `import/privato/`
-- [ ] 3.2 Test: un utente importato in locale riesce a entrare con la password temporanea e gli viene chiesto di cambiarla
-- [ ] 3.3 Test di ripetibilità: secondo lancio senza duplicati
+- [x] 3.1 `scripts/importa-soci.mjs`: lettura del foglio `.xlsx` con `read-excel-file`, validazione righe, password temporanee, hash compatibile con il Worker, file credenziali in `import/privato/` — (chiuso il 10 dicembre 2026: non fatto, sostituito dalla sincronizzazione con il foglio soci, change sincronizzazione-soci; requisito tolto dalla delta spec)
+- [x] 3.2 Test: un utente importato in locale riesce a entrare con la password temporanea e gli viene chiesto di cambiarla — (chiuso il 10 dicembre 2026: non fatto, sostituito dalla sincronizzazione con il foglio soci, change sincronizzazione-soci; requisito tolto dalla delta spec)
+- [x] 3.3 Test di ripetibilità: secondo lancio senza duplicati — (chiuso il 10 dicembre 2026: non fatto, sostituito dalla sincronizzazione con il foglio soci, change sincronizzazione-soci; requisito tolto dalla delta spec)
 
 ## 4. Foto del sito
 
@@ -25,4 +25,4 @@
 ## 5. Documentazione e produzione
 
 - [x] 5.1 Procedura di import in `LEGGIMI.md` e `docs/`
-- [ ] 5.2 Import in produzione dopo il primo deploy, poi cancellazione del branch `claude/foto-vecchio-sito`
+- [x] 5.2 Import in produzione dopo il primo deploy, poi cancellazione del branch `claude/foto-vecchio-sito` — (chiuso il 10 dicembre 2026: import in produzione fatto, 70 uscite e 90 foto; su decisione di Matteo il branch delle foto resta come copia dell'archivio)

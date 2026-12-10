@@ -1,0 +1,101 @@
+# flusso-contributi Specification
+
+## Purpose
+
+Regole con cui chiunque, persona o assistente AI, propone, verifica, pubblica e registra una modifica alla repo, senza livelli di approvazione e con controlli automatici.
+
+## Requirements
+
+### Requirement: Modifiche solo tramite pull request
+Ogni modifica a `main` SHALL arrivare da una pull request unita con squash merge, così che ogni PR diventi un solo commit con il titolo della PR. Nessuna PR SHALL richiedere review o approvazione di altre persone: l'autore SHALL poter fare il merge da solo appena i controlli della CI sono verdi. La repo SHALL NOT contenere un file CODEOWNERS che renda obbligatoria una review.
+
+#### Scenario: Merge in autonomia
+- **WHEN** un contributor apre una PR e la CI è verde
+- **THEN** può fare il merge da solo, senza attendere nessuno
+
+#### Scenario: CI rossa
+- **WHEN** uno dei controlli della CI fallisce
+- **THEN** la PR non va unita finché il problema non è corretto
+
+### Requirement: Merge fatto dall'autore
+Chi apre una PR, persona o assistente AI, SHALL farne il merge senza attendere nessuno appena la CI è verde, dopo aver aggiornato il branch da `main` e riverificato se `main` è cambiato, e SHALL cancellare il branch dopo il merge. AGENTS.md, CLAUDE.md, CONTRIBUTING.md e PREREQUISITI.md SHALL riportare la procedura con i comandi `gh`.
+
+#### Scenario: Assistente AI con CI verde
+- **WHEN** un assistente AI ha aperto una PR e tutti i controlli sono verdi
+- **THEN** fa squash merge e cancella il branch, salvo che la persona gli abbia chiesto di aspettare
+
+#### Scenario: Main cambiato mentre la PR era aperta
+- **WHEN** i controlli sono verdi ma `main` ha ricevuto altri commit
+- **THEN** l'autore unisce `main` nel branch, rilancia `npm run check`, fa push e fa il merge solo quando la nuova CI è verde
+
+### Requirement: Proposta OpenSpec auto-approvata
+Ogni nuova feature o modifica di comportamento SHALL avere una change OpenSpec prima del codice. La change SHALL essere considerata approvata dal suo autore e SHALL NOT richiedere l'approvazione del direttivo o di altri.
+
+#### Scenario: Nuova funzione proposta da un contributor
+- **WHEN** un contributor vuole aggiungere una funzione
+- **THEN** crea la change, la valida con `npm run spec:validate` e procede con il codice senza attendere approvazioni
+
+### Requirement: Anteprima per ogni pull request
+Per ogni PR aperta da un branch della repo, un workflow SHALL pubblicare il codice della PR come versione del Worker `tre-quinti-trekking-anteprima`, che usa un database D1 e un bucket R2 separati dalla produzione, con indirizzo stabile `pr-<numero>-tre-quinti-trekking-anteprima.<sottodominio>.workers.dev`, e SHALL scrivere o aggiornare nella PR un commento con l'indirizzo. Il database di anteprima SHALL contenere solo dati finti.
+
+#### Scenario: Nuovo push su una PR
+- **WHEN** un contributor fa push su una PR aperta
+- **THEN** l'anteprima si aggiorna allo stesso indirizzo e il commento nella PR riporta il link
+
+#### Scenario: Anteprima non ancora configurata
+- **WHEN** mancano i secret Cloudflare o l'id del database di anteprima
+- **THEN** il job termina senza errore con un avviso che spiega cosa configurare
+
+#### Scenario: PR da fork
+- **WHEN** la PR arriva da un fork
+- **THEN** nessuna anteprima viene pubblicata e nessun secret viene esposto
+
+### Requirement: Registro dei cambiamenti
+A ogni push su `main` un workflow SHALL rigenerare `REGISTRO.md` sul branch `registro` con, per ogni commit di `main` dal più recente: data, titolo, autore, numero della PR se presente, concetto principale preso dalla sezione "Cosa cambia" della PR, righe aggiunte e tolte e file toccati, escluso `package-lock.json`, più il totale complessivo.
+
+#### Scenario: Merge di una PR
+- **WHEN** una PR viene unita in `main`
+- **THEN** entro pochi minuti `REGISTRO.md` sul branch `registro` contiene una voce per quella PR con le righe aggiunte e tolte
+
+### Requirement: Guardrail per gli assistenti AI
+AGENTS.md SHALL elencare le regole che un assistente AI MUST seguire: lavorare su un branch, scrivere la change OpenSpec prima del codice, non modificare schema del database, login, permessi, segreti, workflow GitHub o configurazione Cloudflare se la change non lo dice esplicitamente, eseguire `npm run check` prima di aprire una PR, non committare mai segreti, non fare push diretti su `main`.
+
+#### Scenario: Richiesta che tocca una zona sensibile
+- **WHEN** un contributor chiede all'assistente una modifica che cambia lo schema del database senza una change che lo preveda
+- **THEN** l'assistente si ferma, lo spiega e propone prima la change
+
+### Requirement: Segreti
+I segreti SHALL stare solo nei secret di Cloudflare (`wrangler secret put`) e di GitHub Actions, mai nel codice, nei file di configurazione o nel devcontainer. Il token Cloudflare usato dalla CI SHALL avere solo i permessi necessari alle anteprime.
+
+#### Scenario: Segreto incollato nel codice
+- **WHEN** una PR contiene un token o una password
+- **THEN** la PR va chiusa, il segreto va considerato compromesso e ruotato subito
+
+### Requirement: Ambiente pronto all'uso
+La repo SHALL includere una configurazione devcontainer che apra in GitHub Codespaces un ambiente con Node 22, dipendenze installate e database locale pronto, senza installare nulla sul proprio computer.
+
+#### Scenario: Primo avvio in Codespaces
+- **WHEN** un contributor apre la repo in Codespaces
+- **THEN** può lanciare `npm run dev` senza altri passaggi
+
+### Requirement: Versioni e lockfile allineati
+Il progetto SHALL fissare Node.js 24 e npm 11 in `.nvmrc`, nel campo `engines` di `package.json`, nella CI e nel devcontainer, con `engine-strict=true` in `.npmrc` così che versioni diverse fermino l'installazione. La CI SHALL ricalcolare `package-lock.json` con npm 11 e fallire se non coincide con quello della PR. `PREREQUISITI.md` SHALL descrivere versioni, installazione, regole sul lockfile e controlli da eseguire a inizio sessione, e AGENTS.md, CLAUDE.md e CONTRIBUTING.md SHALL rimandarvi.
+
+#### Scenario: Lockfile riscritto da un npm diverso
+- **WHEN** una PR contiene un `package-lock.json` scritto da npm 10
+- **THEN** il controllo "Lockfile coerente" della CI fallisce e indica come correggere
+
+#### Scenario: Versione di npm sbagliata in locale
+- **WHEN** un contributor lancia `npm ci` con npm 10
+- **THEN** npm si ferma con un errore di versione invece di installare
+
+### Requirement: README allineato alla realtà
+`README.md` SHALL descrivere lo stato attuale del sito: stack, ambienti e indirizzi, struttura, comandi e pubblicazione. Ogni PR che cambia uno di questi aspetti SHALL aggiornare il README nella stessa PR. Un workflow SHALL lasciare un avviso non bloccante nella PR quando cambiano gli `scripts` di `package.json`, `wrangler.jsonc`, i workflow, `.nvmrc` o `schema.sql` senza modifiche a `README.md`.
+
+#### Scenario: Nuovo comando senza README
+- **WHEN** una PR aggiunge uno script in `package.json` e non tocca `README.md`
+- **THEN** nella PR compare un commento che chiede di verificare e aggiornare il README
+
+#### Scenario: README aggiornato dopo l'avviso
+- **WHEN** l'autore aggiorna `README.md` nella stessa PR
+- **THEN** il commento viene aggiornato per dire che il controllo è a posto

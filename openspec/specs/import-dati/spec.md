@@ -1,4 +1,10 @@
-## ADDED Requirements
+# import-dati Specification
+
+## Purpose
+
+Importazione ripetibile nel nuovo sito dell'archivio delle escursioni e delle foto del vecchio sito su Google Sites.
+
+## Requirements
 
 ### Requirement: Import dell'archivio storico
 Lo script di import dell'archivio SHALL creare per ogni escursione del vecchio sito una riga in `eventi` con tipo `escursione`, titolo e data originali, e una pagina pubblicata che contiene almeno un blocco `foto` con la foto dell'escursione e un titolo.
@@ -24,17 +30,6 @@ Ogni foto importata SHALL avere in R2 un nome stabile nella forma `foto/vs-<AAAA
 #### Scenario: Titolo con accenti e apostrofi
 - **WHEN** l'escursione è "L'osservatorio Astronomico del Monte Agliale" del 06/07/2024
 - **THEN** la foto si chiama `foto/vs-2024-07-06-l-osservatorio-astronomico-del-monte-agliale.png`
-
-### Requirement: Import dei soci dal foglio Google
-Lo script di import soci SHALL leggere il foglio soci scaricato da Google Drive in formato `.xlsx`, con almeno le colonne nome, cognome ed email, SHALL creare ogni socio come utente attivo con ruolo `socio`, una password temporanea casuale di almeno 12 caratteri e `cambio_password = 1`, e SHALL scrivere le credenziali solo in un file locale riservato, mai a video né in git.
-
-#### Scenario: Socio nuovo
-- **WHEN** il foglio contiene un socio con email non presente
-- **THEN** viene creato l'utente con password temporanea e la riga con email e password finisce nel file delle credenziali
-
-#### Scenario: Riga non valida
-- **WHEN** una riga ha un'email non valida o manca il cognome
-- **THEN** la riga viene saltata, l'import continua e il riepilogo indica la riga scartata e il motivo
 
 ### Requirement: Dati personali fuori dalla repo
 I file con dati dei soci usati o prodotti dagli import (foglio `.xlsx` di partenza e file delle credenziali) MUST stare in una cartella ignorata da git e la procedura MUST indicare di cancellarli dopo la consegna delle credenziali.

@@ -18,4 +18,4 @@
 
 ## 4. Verifica
 
-- [ ] 4.1 Alla prossima pubblicazione: versione visibile su `beta.trequintitrekking.it` e release creata
+- [x] 4.1 Alla prossima pubblicazione: versione visibile su `beta.trequintitrekking.it` e release creata — (chiuso il 10 dicembre 2026: release create a ogni pubblicazione, da v2026.12.09-772f1fa)

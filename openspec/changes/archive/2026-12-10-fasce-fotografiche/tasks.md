@@ -17,5 +17,5 @@
 ## 4. Verifica
 
 - [x] 4.1 Test e2e: le fasce ci sono in home e l'intestazione con foto in Convenzioni, nei due frontend
-- [ ] 4.2 `npm run check` e `npm run test:e2e` verdi; controllo dell'anteprima da telefono e computer
+- [x] 4.2 `npm run check` e `npm run test:e2e` verdi; controllo dell'anteprima da telefono e computer — (chiuso il 10 dicembre 2026: confermato da Matteo)
 - [x] 4.3 Aggiornare README o `docs/` se descrivono le immagini del sito

@@ -1,4 +1,4 @@
-// Chiamate alle API del Worker, stesso comportamento di api() in src/pagina.html.
+// Chiamate alle API del Worker, stesso comportamento di api() del sito storico.
 import { cancellaDatiSoci } from './pwa/dati-soci';
 
 export const SERVE_RETE = 'Serve la connessione a internet per questa operazione.';

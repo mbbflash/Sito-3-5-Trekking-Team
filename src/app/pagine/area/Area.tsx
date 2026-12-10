@@ -9,7 +9,7 @@ import { Messaggio, Principale } from '../../componenti/Pagina';
 import { dimenticaSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 
-// Area soci (change migrazione-stack, fase 2), come pagArea in src/pagina.html.
+// Area soci (change migrazione-stack, fase 2), come pagArea del sito storico.
 // Ogni scheda ha il suo indirizzo (/area/uscite, ...) invece di una variabile in memoria.
 
 export const useIo = () => useOutletContext<Utente>();

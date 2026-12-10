@@ -14,7 +14,7 @@ import { useInLinea } from '../../pwa/rete';
 import type { Avviso, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
 import { CambioPassword, useIo } from './Area';
 
-// Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo in src/pagina.html.
+// Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const useMie = () => useQuery({ queryKey: ['mie'], queryFn: () => apiSocio<MiaIscrizione[]>('/api/mie') });

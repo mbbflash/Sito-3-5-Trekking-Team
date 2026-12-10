@@ -1,6 +1,6 @@
 import { pulisciBlocchi, type Blocco } from '../../../shared/blocchi';
 
-// Funzioni dell'editor delle pagine, stesse regole di modello(), inMd() e caricaFoto() in src/pagina.html.
+// Funzioni dell'editor delle pagine, stesse regole di modello(), inMd() e caricaFoto() del sito storico.
 
 export type TipoBlocco = Blocco['tipo'];
 

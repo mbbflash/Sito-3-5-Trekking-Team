@@ -7,33 +7,25 @@ Gira su Cloudflare Workers con database D1 (gratuito per questi volumi).
 Il sito vero è su **https://beta.trequintitrekking.it** (change `pubblicazione-beta`). Si pubblica solo dal workflow
 manuale **Pubblica in produzione** su GitHub: nessun merge pubblica da solo.
 
-Una volta sola:
-1. Cloudflare > **Storage & Databases > D1** > *Create database*, nome `tre-quinti-db`. Copia il **Database ID** e
-   mettilo in `wrangler.jsonc` al posto di `INCOLLA-QUI-L-ID-DEL-DATABASE`, con una PR (l'id non è un segreto).
-2. Cloudflare > **R2** > *Create bucket*, nome `tre-quinti-foto` (foto delle pagine delle uscite e ricevute).
-3. Token di GitHub: Cloudflare > **My Profile > API Tokens**, modifica il token usato da GitHub e aggiungi in
-   *Permissions* **Zone > Workers Routes > Edit** e **Zone > DNS > Edit**, con *Zone Resources* = `trequintitrekking.it`.
-   Senza questi due permessi Cloudflare non può creare l'indirizzo `beta`.
-4. GitHub > Settings > Secrets and variables > Actions > *New repository secret*: `SETUP_CODE_PRODUZIONE`, un codice
-   inventato lungo (per esempio quattro parole a caso). Serve una volta sola, al primo avvio.
+Preparazione già fatta a dicembre 2026, da rifare solo se si ricrea tutto da zero: database D1 `tre-quinti-db`
+(id in `wrangler.jsonc`), bucket R2 `tre-quinti-foto`, token Cloudflare usato da GitHub con i permessi
+**Zone > Workers Routes > Edit**, **Zone > DNS > Edit** e **Account > Workers R2 Storage > Edit**, secret GitHub
+`SETUP_CODE_PRODUZIONE` e primo account del direttivo creato da `/area` ("Primo avvio").
 
-A ogni pubblicazione:
-5. GitHub > **Actions > Pubblica in produzione > Run workflow**, scrivi `PUBBLICA` e conferma. Il workflow esegue i
-   controlli, aggiorna lo schema del database (`schema.sql`, mai dati finti), pubblica e imposta `SETUP_CODE`.
-   In alternativa chiedi a un assistente AI che lavora sulla repo di pubblicare: lo lancia lui, solo su tua richiesta.
-   Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9
-   dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.
-   Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
-   dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
-6. La prima volta: apri `https://beta.trequintitrekking.it/area`, compare "Primo avvio", crea il tuo account del
-   direttivo con il codice del punto 4. Dopo il primo account il codice non serve più.
+A ogni pubblicazione: GitHub > **Actions > Pubblica in produzione > Run workflow**, scrivi `PUBBLICA` e conferma. Il workflow esegue i
+controlli, aggiorna lo schema del database (`schema.sql`, mai dati finti), pubblica e imposta `SETUP_CODE`.
+In alternativa chiedi a un assistente AI che lavora sulla repo di pubblicare: lo lancia lui, solo su tua richiesta.
+Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9
+dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.
+Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
+dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
 
 Password della beta (change `beta-protetta`), finché il sito è in prova:
-7. Cloudflare > **Workers & Pages** > `tre-quinti-trekking` > **Settings > Variables and Secrets** > *Add*, tipo
+1. Cloudflare > **Workers & Pages** > `tre-quinti-trekking` > **Settings > Variables and Secrets** > *Add*, tipo
    **Secret**: `BETA_UTENTE` con il nome utente e `BETA_PASSWORD` con la password (almeno 12 caratteri: la finestra
    del browser non limita i tentativi). *Deploy* per salvare. Vale subito, senza rilanciare il workflow, e resta anche
    dopo le pubblicazioni successive.
-8. Per togliere la password: cancella i due secret. Restano sempre liberi solo `/img/`, `/fonts/` e il manifest.
+2. Per togliere la password: cancella i due secret. Restano sempre liberi solo `/img/`, `/fonts/` e il manifest.
 
 Tornare indietro: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deployments**, scegli la versione
 precedente e *Rollback*. Per spegnere la beta: Settings > Domains & Routes, togli `beta.trequintitrekking.it`.
@@ -67,19 +59,11 @@ il Worker ha i secret di Google. Tutto dalla dashboard, con l'account Google **d
 3. **Cloudflare** > Workers & Pages > `tre-quinti-trekking` (e poi `tre-quinti-trekking-anteprima`) > Settings >
    Variables and Secrets > *Add*, tipo **Secret**: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Facoltativo
    `SESSION_SECRET` (una frase lunga a caso) per firmare i cookie temporanei del login; senza si usa il client secret.
-4. **Database**, una volta sola per `tre-quinti-db-anteprima` e per `tre-quinti-db` (Storage & Databases > D1 >
-   database > *Console*), dopo un backup. Le righe vanno lanciate una alla volta:
-   ```sql
-   CREATE TABLE IF NOT EXISTS accessi_esterni (id INTEGER PRIMARY KEY AUTOINCREMENT, utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE, provider TEXT NOT NULL, soggetto TEXT NOT NULL, email TEXT, creato TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(provider, soggetto), UNIQUE(utente_id, provider));
-   ALTER TABLE utenti ADD COLUMN ha_password INTEGER NOT NULL DEFAULT 1;
-   ALTER TABLE richieste ADD COLUMN google_sub TEXT;
-   ALTER TABLE richieste ADD COLUMN google_email TEXT;
-   ```
-   Vanno fatte **prima** di pubblicare la versione con l'accesso Google: senza le colonne nuove login e pannello soci
-   danno errore. Sul sito attuale non cambiano nulla.
+4. **Database**: le tabelle e le colonne dell'accesso con Google sono già su anteprima e produzione (dicembre 2026);
+   le istruzioni SQL sono nella change archiviata `openspec/changes/archive/2026-12-10-accesso-google/`.
 
 Per spegnere l'accesso con Google basta cancellare `GOOGLE_CLIENT_ID`: il pulsante sparisce e restano le password.
-Prova manuale da fare prima di annunciarlo ai soci: iPhone (Safari e app installata) e Android (Chrome e app installata).
+Prove su iPhone e Android fatte a dicembre 2026.
 
 ## App installabile (PWA)
 Il sito si può installare sul telefono (pulsante "Installa l'app" nel menu, su iPhone Condividi > Aggiungi alla schermata Home) e mostra calendario e pagine delle uscite anche senza rete.
@@ -102,11 +86,11 @@ Password cifrate (PBKDF2), cookie HttpOnly/Secure, blocco dopo 8 tentativi errat
 
 ## Import del vecchio sito
 Archivio escursioni e foto di trequintitrekking.it (change `import-vecchio-sito`): 70 uscite passate con la loro
-pagina e foto, più tutte le altre immagini delle pagine in R2 come `/foto/vs-pagina-...`.
-1. Una volta sola: al token Cloudflare usato da GitHub aggiungi **Account > Workers R2 Storage > Edit**.
-2. GitHub > **Actions > Importa vecchio sito > Run workflow**, scrivi `IMPORTA`. Si può rilanciare: nessun doppione.
+pagina e foto, più tutte le altre immagini delle pagine in R2 come `/foto/vs-pagina-...`. **Importato sulla beta il
+10 dicembre 2026**; le foto originali restano sul branch `claude/foto-vecchio-sito`. I passi servono solo per rifarlo.
+1. GitHub > **Actions > Importa vecchio sito > Run workflow**, scrivi `IMPORTA`. Si può rilanciare: nessun doppione.
    Un assistente AI lo lancia solo se glielo chiedi.
-3. Prova in locale (chi usa il terminale): prendi le foto con
+2. Prova in locale (chi usa il terminale): prendi le foto con
    `git fetch origin claude/foto-vecchio-sito && git checkout FETCH_HEAD -- import/vecchio-sito/foto`, poi
    `node scripts/importa-archivio.ts --local` e `npm run dev`.
 Per togliere tutto: `DELETE FROM eventi WHERE pagina LIKE '%/foto/vs-%'` dalla console D1 e i file `foto/vs-*` da R2.
@@ -115,8 +99,7 @@ Per togliere tutto: `DELETE FROM eventi WHERE pagina LIKE '%/foto/vs-%'` dalla c
 `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`
 
 Il Worker fa ogni notte la pulizia dei dati personali scaduti (`triggers.crons` in `wrangler.jsonc`, vedi
-[docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md#dati-personali)): prima del primo deploy che la attiva fare
-l'export qui sopra e tenerlo finché non si è controllato il risultato.
+[docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md#dati-personali)).
 
 ## Dominio trequintitrekking.it
 Il dominio oggi punta a Google Sites. Per spostarlo:
@@ -136,5 +119,3 @@ Area soci → ⚙ Gestisci uscite → **Crea pagina** su un'uscita.
 - **Riusa una pagina già fatta**: copia testi e foto di un'uscita precedente (utile per i percorsi che si ripetono).
 - Le foto si caricano dal telefono o dal PC e vengono rimpicciolite in automatico (max 1600 px).
 - Spunta "Pubblicata" e salva: la pagina compare nel calendario e nell'archivio.
-- Per una pagina già esistente nel database (schema vecchio) aggiungere le colonne:
-  `ALTER TABLE eventi ADD COLUMN pagina TEXT; ALTER TABLE eventi ADD COLUMN pagina_pubblicata INTEGER NOT NULL DEFAULT 0;`

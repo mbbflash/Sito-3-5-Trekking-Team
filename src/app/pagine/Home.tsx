@@ -6,7 +6,7 @@ import { CardEvento, Cartello } from '../componenti/Uscite';
 import { MESI, dataIt, giorno } from '../date';
 import { useArchivio, useEventi, useNumeri } from '../query';
 
-/** Home: stessi contenuti di pagHome in src/pagina.html. */
+/** Home: stessi contenuti di pagHome del sito storico. */
 export function Home() {
   const eventi = useEventi();
   const archivio = useArchivio();

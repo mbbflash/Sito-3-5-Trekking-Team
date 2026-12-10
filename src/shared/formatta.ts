@@ -1,5 +1,5 @@
 // Conversione del testo formattato delle pagine delle uscite in HTML (task 3.6 di migrazione-stack).
-// Porta fedele di `formatta`/`inLinea` di src/pagina.html: le pagine già salvate nel database
+// Porta fedele di `formatta`/`inLinea` del sito storico: le pagine già salvate nel database
 // devono apparire identiche. Sintassi: **grassetto**, *corsivo*, __sottolineato__, ==evidenziato==,
 // ^^rosso^^, righe che iniziano con "- " = elenco, riga vuota = nuovo paragrafo, link https automatici.
 

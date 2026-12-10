@@ -5,7 +5,7 @@ import { dataIt } from '../date';
 import { PulsanteGoogle, useEsitoAccesso, useMe } from './Google';
 import { LinkScheda, Messaggio } from './Pagina';
 
-// Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione in src/pagina.html.
+// Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione del sito storico.
 // I campi restano "non controllati": i valori vivono nel form e passano al server con FormData (ricevuta compresa).
 
 const IBAN = 'IT28D0503470110000000001860';

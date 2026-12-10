@@ -9,7 +9,7 @@ import { dataIt, quandoRoma } from '../../date';
 import type { Avviso, Credenziali, Documento, EventoPubblico, Iscritto, Proposta, Richiesta, Socio } from '../../tipi';
 
 // Pannello del direttivo (change migrazione-stack, fase 2, task 3.5), come sRichieste, sSoci, sGestUscite e
-// sGestContenuti in src/pagina.html. Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
+// sGestContenuti del sito storico. Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const avvisaErrore = (e: unknown) => alert(messaggioDi(e));

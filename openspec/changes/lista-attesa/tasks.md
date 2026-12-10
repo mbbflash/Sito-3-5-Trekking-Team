@@ -1,7 +1,7 @@
 ## 1. Database
 
 - [x] 1.1 Colonne `lista_attesa`, `conferma_subentro` (eventi), `in_attesa`, `subentrato`, `conferma_entro` (iscrizioni) e indice `iscrizioni_coda` in `schema.sql`; dati di prova con una coda in `seed.sql`
-- [ ] 1.2 Matteo esegue l'SQL di `design.md` su `tre-quinti-db-anteprima` e poi su `tre-quinti-db` (dopo l'export), prima del deploy
+- [x] 1.2 Matteo esegue l'SQL di `design.md` su `tre-quinti-db-anteprima` e poi su `tre-quinti-db` (dopo l'export), prima del deploy
 
 ## 2. Backend
 

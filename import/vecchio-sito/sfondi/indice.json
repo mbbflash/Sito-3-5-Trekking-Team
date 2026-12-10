@@ -1,0 +1,33 @@
+{
+  "home-page": [
+    "home-page-01.jpg",
+    "home-page-02.jpg",
+    "home-page-03.jpg",
+    "home-page-04.jpg"
+  ],
+  "associazione": [
+    "associazione-01.jpg",
+    "home-page-04.jpg"
+  ],
+  "associazione/storia": [
+    "associazione-01.jpg"
+  ],
+  "associazione/comitato-direttivo": [
+    "associazione_comitato-direttivo-01.jpg"
+  ],
+  "convenzioni": [
+    "associazione-01.jpg"
+  ],
+  "contatti": [
+    "associazione-01.jpg"
+  ],
+  "faq": [
+    "associazione-01.jpg"
+  ],
+  "cena-fine-anno": [
+    "associazione-01.jpg"
+  ],
+  "archivio-escursioni": [
+    "associazione-01.jpg"
+  ]
+}

@@ -27,7 +27,7 @@ import type { EventoPubblico } from '../../tipi';
 import { NOMI_BLOCCO, TIPI_AGG, caricaFoto, inMd, modello, nuovoBlocco, type TipoBlocco } from './editor-util';
 
 // Editor a blocchi delle pagine delle uscite (spec pagine-uscite, change migrazione-stack task 3.7).
-// Stesso comportamento di editorPagina in src/pagina.html. Si carica a parte, solo quando il direttivo lo apre.
+// Stesso comportamento di editorPagina del sito storico. Si carica a parte, solo quando il direttivo lo apre.
 
 type Voce = { id: number; b: Blocco };
 type PaginaArchivio = { id: number; titolo: string; data: string };

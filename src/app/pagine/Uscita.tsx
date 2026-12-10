@@ -5,7 +5,7 @@ import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
 import { usePagina } from '../query';
 
-/** Pagina di un'uscita, come pagUscita in src/pagina.html. */
+/** Pagina di un'uscita, come pagUscita del sito storico. */
 export function Uscita() {
   const { id = '' } = useParams();
   const q = usePagina(id);

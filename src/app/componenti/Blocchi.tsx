@@ -11,7 +11,7 @@ const Html = ({ html, className }: { html: string; className?: string }) => (
   <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
 );
 
-/** Pagina di un'uscita: stessi blocchi e stesse regole di renderBlocchi in src/pagina.html. */
+/** Pagina di un'uscita: stessi blocchi e stesse regole di renderBlocchi del sito storico. */
 export function Blocchi({ blocchi, evento }: { blocchi: Blocco[]; evento: Partial<EventoPubblico> }) {
   const [luce, setLuce] = useState<number | null>(null);
   const foto: FotoLuce[] = [];

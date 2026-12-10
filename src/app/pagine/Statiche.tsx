@@ -17,7 +17,7 @@ import {
   TELEGRAM_CHAT,
 } from '../dati';
 
-// Pagine con contenuti fissi, stessi testi di src/pagina.html.
+// Pagine con contenuti fissi, stessi testi del sito storico.
 
 const iniziali = (n: string) =>
   n

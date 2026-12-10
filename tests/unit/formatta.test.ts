@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatta, linkifica } from '../../src/shared/formatta';
 
-// Casi presi dalle pagine esistenti: l'HTML atteso è quello prodotto da formatta() di src/pagina.html.
+// Casi presi dalle pagine esistenti: l'HTML atteso è quello prodotto da formatta() del sito storico.
 
 describe('formatta', () => {
   it('paragrafi, a capo e formattazione in linea', () => {

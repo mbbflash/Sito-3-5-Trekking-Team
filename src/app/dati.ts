@@ -1,4 +1,4 @@
-// Contenuti fissi del sito (spec sito-pubblico, "Contenuti informativi fissi"), copiati da src/pagina.html.
+// Contenuti fissi del sito (spec sito-pubblico, "Contenuti informativi fissi"), copiati dal sito storico.
 // Si cambiano qui e si ripubblica. Le risposte delle FAQ possono contenere <b>: sono testi nostri, non dei soci.
 
 export const DIRETTIVO: [string, string][] = [

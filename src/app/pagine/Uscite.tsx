@@ -16,7 +16,7 @@ const VISTE: [Vista, string][] = [
   ['archivio', 'Archivio'],
 ];
 
-/** Uscite: elenco, mese e archivio, come pagUscite in src/pagina.html. La vista sta nell'indirizzo (?vista=). */
+/** Uscite: elenco, mese e archivio, come pagUscite del sito storico. La vista sta nell'indirizzo (?vista=). */
 export function Uscite() {
   const [parametri, setParametri] = useSearchParams();
   const v = parametri.get('vista');

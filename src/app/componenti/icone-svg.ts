@@ -1,4 +1,4 @@
-// Icone a tratto e grafiche delle pagine, copiate da src/pagina.html (DESIGN.md: niente emoji come icone).
+// Icone a tratto e grafiche delle pagine, copiate dal sito storico (DESIGN.md: niente emoji come icone).
 // Sono stringhe costanti scritte nel codice, mai dati degli utenti: per questo si possono inserire come HTML.
 
 export const ICONE: Record<string, string> = {

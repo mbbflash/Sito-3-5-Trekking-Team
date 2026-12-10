@@ -4,14 +4,14 @@ import { expect, test } from '@playwright/test';
 // Accessibilità di base del frontend React (change migrazione-stack, task 3.8): contrasto, etichette, focus,
 // ruoli. Regole WCAG 2.1 livello A e AA controllate con axe-core.
 const PAGINE = [
-  '/nuovo/',
-  '/nuovo/uscite',
-  '/nuovo/uscite?vista=archivio',
-  '/nuovo/associazione',
-  '/nuovo/convenzioni',
-  '/nuovo/faq',
-  '/nuovo/contatti',
-  '/nuovo/area',
+  '/',
+  '/uscite',
+  '/uscite?vista=archivio',
+  '/associazione',
+  '/convenzioni',
+  '/faq',
+  '/contatti',
+  '/area',
 ];
 
 // Nelle pagine con il blocco in alto il menu è trasparente sopra il bordeaux e diventa pieno quando si scorre.
@@ -19,7 +19,7 @@ const PAGINE = [
 // bianco del contenuto, prima che la transizione lo riempia, e il controllo segnala un falso problema.
 // Lì il menu si esclude; lo stesso menu su sfondo pieno è controllato nell'area soci, l'unica senza blocco in alto
 // (con la change fasce-fotografiche anche Uscite, Convenzioni, FAQ e Contatti hanno il blocco con foto).
-const CON_HERO = new Set(PAGINE.filter((p) => p !== '/nuovo/area'));
+const CON_HERO = new Set(PAGINE.filter((p) => p !== '/area'));
 
 for (const indirizzo of PAGINE)
   test(`nessun problema di accessibilità in ${indirizzo}`, async ({ page }) => {

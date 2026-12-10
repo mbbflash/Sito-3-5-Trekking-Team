@@ -29,20 +29,20 @@ async function googleAttivo(page: Page, accesso?: { password: boolean; google: s
 
 test('login: pulsante "Continua con Google" accanto a email e password e messaggi di esito', async ({ page }) => {
   await googleAttivo(page);
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   const pulsante = page.getByRole('link', { name: 'Continua con Google' });
   await expect(pulsante).toBeVisible();
   await expect(pulsante).toHaveAttribute('href', '/api/auth/google?scopo=login');
   await expect(page.getByLabel('Email')).toBeVisible();
 
-  await page.goto('/nuovo/area?accesso=in-attesa');
+  await page.goto('/area?accesso=in-attesa');
   await expect(page.locator('.msg.err')).toContainText('in attesa di approvazione del direttivo');
-  await page.goto('/nuovo/area?accesso=errore');
+  await page.goto('/area?accesso=errore');
   await expect(page.locator('.msg.err')).toContainText('Accesso con Google non riuscito');
 });
 
 test('senza configurazione Google il pulsante non compare', async ({ page }) => {
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Continua con Google' })).toHaveCount(0);
 });
@@ -52,7 +52,7 @@ test('non socio: modulo di adesione precompilato con email non modificabile', as
   await page.route('**/api/auth/google/adesione', (route) =>
     route.fulfill({ json: { dati: { nome: 'Lucia', cognome: 'Prova', email: 'lucia.prova@example.com' } } }),
   );
-  await page.goto('/nuovo/associazione?accesso=non-socio#adesione');
+  await page.goto('/associazione?accesso=non-socio#adesione');
   await expect(page.locator('.modulo-isc')).toContainText('Non risulta un socio con questo account Google');
   const email = page.locator('#i-email');
   await expect(email).toHaveValue('lucia.prova@example.com');
@@ -63,7 +63,7 @@ test('non socio: modulo di adesione precompilato con email non modificabile', as
 
 test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"', async ({ page }) => {
   await googleAttivo(page);
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();

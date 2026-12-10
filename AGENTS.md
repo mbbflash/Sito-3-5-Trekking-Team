@@ -103,6 +103,7 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 - Eseguire `npm run check` prima di aprire la PR e correggere ogni errore. Mai disattivare, saltare o
   cancellare un test o una regola di lint per farli passare.
 - Compilare il template della PR, sezione "Cosa cambia" compresa.
+- Rileggere `README.md` prima della PR e aggiornarlo se la modifica cambia qualcosa che descrive.
 - Portare la PR fino al merge come in [Merge in autonomia](#merge-in-autonomia): controlli verdi, branch aggiornato a `main`, squash merge e branch cancellato.
 - Se qualcosa non è chiaro, chiedere invece di indovinare.
 
@@ -128,17 +129,20 @@ prima di aggiornare la change.
 
 ## Regole del progetto
 
-- TypeScript strict per tutto il codice nuovo (`src/worker/`, `tests/`). Il frontend storico (`src/pagina.html`) resta JavaScript finché non viene sostituito dalle fasi della change `migrazione-stack`.
+- TypeScript strict per tutto il codice (`src/worker/`, `src/app/`, `src/shared/`, `tests/`). Il frontend è React in `src/app/`, servito su `/`: il vecchio `src/pagina.html` è stato rimosso e non va rimesso.
 - Ogni rotta portata in Hono deve avere test in `tests/api/` scritti dagli scenari delle spec e verdi prima e dopo il porting.
 - Restare nel piano gratuito di Cloudflare (Workers, D1, R2). Se una feature lo supera, va detto nella proposta.
 - Niente framework o dipendenze nuove senza una change OpenSpec che lo motivi.
-- Ogni modifica a `src/pagina.html` va riportata in `anteprima/index.html` (copia con dati finti).
-- Il service worker si genera dal build (`src/app/pwa/sw.ts`, pubblicato come `/sw.js`) con l'impronta dei file e di `src/pagina.html`: non c'è più una `VERSIONE` da cambiare a mano. Non va rimesso un `public/sw.js`, che prenderebbe il suo posto.
+- L'anteprima con dati finti (`npm run build:anteprima`) nasce dallo stesso codice: una schermata nuova che chiama un'API nuova va aggiunta anche al server finto `src/app/anteprima/server.ts`.
+- Il service worker si genera dal build (`src/app/pwa/sw.ts`, pubblicato come `/sw.js`) con l'impronta dei file: non c'è più una `VERSIONE` da cambiare a mano. Non va rimesso un `public/sw.js`, che prenderebbe il suo posto.
 - Modifiche allo schema: aggiornare `schema.sql` **e** scrivere nella change l'`ALTER TABLE` per il database già in produzione e per quello di anteprima.
 - Grafica: seguire `DESIGN.md` (bordeaux #730B2D, Barlow, niente emoji come icone).
-- Sicurezza: query sempre con `prepare().bind()`, input sempre limitati con `testo()`, output sempre escapato con `esc()`.
+- Sicurezza: query sempre con `prepare().bind()`, input sempre limitati con `testo()`, output sempre escapato (in React ci pensa JSX; dove si usa `dangerouslySetInnerHTML` il testo passa da `esc()` o `formatta()` di `src/shared/formatta.ts`).
 - Segreti solo nei secret di Cloudflare (`wrangler secret put`) e di GitHub Actions; i valori locali in `.dev.vars` (ignorato da git). Dettagli in [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).
-- Aggiornare `README.md` e `docs/` quando cambia un comportamento documentato.
+- **README sempre allineato alla realtà**: ogni PR che cambia comportamento visibile, architettura o struttura delle
+  cartelle, comandi (`scripts` in `package.json`), versioni, ambienti, indirizzi o pubblicazione (workflow,
+  `wrangler.jsonc`) aggiorna `README.md` nella stessa PR, insieme a `docs/` se pertinente. Il controllo "README
+  allineato" della CI lascia un avviso nella PR quando questi file cambiano e il README no.
 
 ## Comandi utili
 
@@ -153,5 +157,5 @@ npm run build:anteprima  # anteprima del frontend React con dati di esempio (fil
 npm run spec:list        # change aperte
 npm run spec:validate    # valida spec e change (strict)
 npx openspec show <nome> # mostra una change o una spec
-npm run deploy           # pubblica in produzione su Cloudflare (solo chi gestisce il sito)
+npm run deploy           # pubblica in produzione dal terminale (di norma si usa il workflow "Pubblica in produzione")
 ```

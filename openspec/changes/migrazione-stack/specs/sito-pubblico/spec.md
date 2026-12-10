@@ -3,11 +3,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Applicazione a pagina singola
-Il sito SHALL essere un'applicazione a pagina singola con indirizzi a percorso: `/`, `/uscite`, `/uscite/archivio`, `/uscite/<id>`, `/associazione`, `/convenzioni`, `/faq`, `/contatti` e `/area` con le sue sottosezioni. Ogni percorso sconosciuto che non sia un'API o un file SHALL mostrare "Pagina non trovata" con il link alla home.
+Il sito SHALL essere un'applicazione a pagina singola con indirizzi a percorso: `/`, `/uscite` (con le viste scelte da `?vista=`, compreso l'archivio), `/uscite/<id>`, `/associazione`, `/convenzioni`, `/faq`, `/contatti`, `/privacy`, `/statuto` e `/area` con le sue sottosezioni. Ogni percorso sconosciuto che non sia un'API o un file SHALL mostrare "Pagina non trovata" con il link alla home.
 
 #### Scenario: Hash sconosciuto
-- **WHEN** un visitatore apre `/#qualcosa`
-- **THEN** viene mostrata la home all'indirizzo `/`
+- **WHEN** un visitatore apre `/#qualcosa` oppure un vecchio link come `/#uscite`
+- **THEN** viene mostrata la home
 
 #### Scenario: Percorso inesistente
 - **WHEN** un visitatore apre `/pagina-che-non-esiste`
@@ -24,11 +24,22 @@ La pagina Uscite SHALL elencare le uscite da oggi in poi (`GET /api/eventi`) con
 - **WHEN** un'uscita in archivio ha la pagina pubblicata
 - **THEN** il suo titolo è un link a `/uscite/<id>`
 
+### Requirement: Contenuti informativi fissi
+Le pagine Associazione, Convenzioni, FAQ e Contatti SHALL usare contenuti definiti come costanti nel codice (`DIRETTIVO`, `CONVENZIONI`, `FAQ` in `src/app/dati.ts`) e SHALL richiedere un nuovo deploy per essere modificate.
+
+#### Scenario: Cambio del direttivo
+- **WHEN** cambia la composizione del direttivo
+- **THEN** si aggiorna la costante `DIRETTIVO` in `src/app/dati.ts` e si ripubblica
+
 ## ADDED Requirements
 
-### Requirement: Reindirizzamento dei vecchi link
-I vecchi indirizzi con hash (`/#home`, `/#uscite`, `/#associazione`, `/#associati`, `/#convenzioni`, `/#faq`, `/#contatti`, `/#area`, `/#uscita-<id>`) SHALL essere reindirizzati al percorso corrispondente senza ricaricare la pagina; un hash sconosciuto SHALL portare alla home.
+### Requirement: Nessuna conversione dei vecchi indirizzi
+I vecchi indirizzi con hash (`/#uscite`, `/#uscita-<id>`, ...) e quelli provvisori della beta (`/nuovo/...`) SHALL NOT essere convertiti nei nuovi percorsi: il sito non era ancora pubblico quando li ha cambiati.
 
 #### Scenario: Vecchio link a una pagina uscita
-- **WHEN** un utente apre un vecchio link `/#uscita-12` da un messaggio Telegram
-- **THEN** viene portato a `/uscite/12` e vede la pagina dell'uscita
+- **WHEN** un visitatore apre `/#uscita-12`
+- **THEN** viene mostrata la home, non la pagina dell'uscita
+
+#### Scenario: Indirizzo provvisorio della beta
+- **WHEN** un visitatore apre `/nuovo/uscite`
+- **THEN** vede "Pagina non trovata" con il link alla home

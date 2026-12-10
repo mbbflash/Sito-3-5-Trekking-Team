@@ -49,7 +49,7 @@ export function Home() {
           <div className="punto">
             <Icona nome="scarpone" />
             <div>
-              <h3>Mai camminato in montagna?</h3>
+              <h2>Mai camminato in montagna?</h2>
               <p>
                 Siamo nati per chi vuole iniziare e non ha compagni con cui farlo. Ti aiutiamo con attrezzatura,
                 abbigliamento e tecnica in salita e in discesa.
@@ -59,7 +59,7 @@ export function Home() {
           <div className="punto">
             <Icona nome="calendario" />
             <div>
-              <h3>Escursioni gratuite</h3>
+              <h2>Escursioni gratuite</h2>
               <p>
                 Ogni fine mese pubblichiamo il programma del mese dopo. Per i soci le uscite sono gratuite: serve solo
                 la tessera annuale con assicurazione.
@@ -69,7 +69,7 @@ export function Home() {
           <div className="punto">
             <Icona nome="idea" />
             <div>
-              <h3>Proponi un percorso</h3>
+              <h2>Proponi un percorso</h2>
               <p>
                 I soci possono proporre un&apos;escursione dall&apos;<Link to="/area">area soci</Link>. Il direttivo la
                 valuta e la mette in calendario.

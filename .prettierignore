@@ -2,9 +2,6 @@ dist/
 dist-anteprima/
 node_modules/
 .wrangler/
-src/index.js
-src/pagina.html
-anteprima/
 public/
 openspec/
 .agents/

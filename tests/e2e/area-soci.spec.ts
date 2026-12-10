@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Account di prova creato con il "primo avvio" sul database locale (solo dati finti).
+// Area soci del frontend React su /area (change migrazione-stack). Solo dati finti.
 const PROVA = {
   nome: 'Prova',
   cognome: 'Direttivo',
@@ -13,32 +13,143 @@ test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
 
-test('area soci con poche schede e interruttore del direttivo', async ({ page }) => {
+test(
+  'accesso, schede dei soci, iscrizione con auto e interruttore del direttivo',
+  { tag: '@telefono' },
+  async ({ page }) => {
+    const errori: string[] = [];
+    page.on('pageerror', (e) => errori.push(e.message));
+    await page.goto('/area');
+    await page.getByLabel('Email').fill(PROVA.email);
+    await page.getByLabel('Password').fill('sbagliata-di-sicuro');
+    await page.getByRole('button', { name: 'Entra' }).click();
+    await expect(page.locator('.msg.err')).toBeVisible();
+    await page.getByLabel('Password').fill(PROVA.password);
+    await page.getByRole('button', { name: 'Entra' }).click();
+
+    const schede = page.locator('.schede a');
+    await expect(schede).toHaveText(['Bacheca', 'Uscite', 'Le mie uscite']);
+    await expect(page.locator('#corpo')).toContainText('Documenti');
+
+    await schede.filter({ hasText: 'Uscite' }).first().click();
+    await expect(page).toHaveURL(/\/area\/uscite$/);
+    const cena = page.locator('.card.evento', { hasText: 'Cena di fine anno' });
+    const iscriviti = cena.getByRole('button', { name: /Iscriviti|Modifica/ });
+    if (await iscriviti.isVisible()) {
+      await iscriviti.click();
+      await page.getByLabel(/Vengo con la mia auto/).check();
+      await page.getByLabel(/Posti liberi in auto/).fill('2');
+      await page.getByRole('button', { name: 'Conferma' }).click();
+      await expect(cena).toContainText("porti l'auto (2 posti liberi)");
+    }
+
+    await page.getByRole('link', { name: 'Le mie uscite' }).click();
+    await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+
+    await page
+      .locator('.interruttore')
+      .getByRole('tab', { name: /Direttivo/ })
+      .click();
+    await expect(schede).toHaveText([
+      'Richieste',
+      'Soci',
+      'Uscite e pagine',
+      'Bacheca e documenti',
+      'Foglio soci',
+      'Consumi',
+    ]);
+    await expect(page.locator('#corpo')).toContainText('Richieste di iscrizione');
+
+    // in locale i secret delle analitiche non ci sono: la scheda spiega come collegarla (change controllo-consumi)
+    await schede.filter({ hasText: 'Consumi' }).click();
+    await expect(page).toHaveURL(/\/area\/direttivo\/consumi$/);
+    await expect(page.locator('#corpo')).toContainText('non è ancora collegata a Cloudflare');
+    expect(errori).toEqual([]);
+  },
+);
+
+test('profilo e proposta raggiungibili dal loro indirizzo', async ({ page }) => {
+  await page.goto('/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await expect(page.locator('.schede a')).toHaveCount(3);
+  await page.goto('/area/profilo');
+  await expect(page.getByRole('heading', { name: 'Cambia password' })).toBeVisible();
+  await page.goto('/area/proponi');
+  await page.getByLabel('Dove / che cosa *').fill('Anello di prova');
+  await page.getByLabel('Descrizione *').fill('Percorso inventato per il test.');
+  await page.getByRole('button', { name: 'Invia proposta' }).click();
+  await expect(page.locator('.msg.ok')).toContainText('Proposta inviata');
+});
+
+test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova una nuova uscita', async ({
+  page,
+  request,
+}) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
-  await page.goto('/#area');
-  await page.locator('input[name=email]').fill(PROVA.email);
-  await page.locator('input[name=password]').fill(PROVA.password);
-  await page.locator('form button').click();
+  page.on('dialog', (d) => void d.accept());
+  const email = `richiesta-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  const r = await request.post('/api/richiesta', {
+    multipart: {
+      email,
+      tessera: 'partecipante',
+      maggiorenne: 'on',
+      nome: 'Lucia',
+      cognome: 'Verdi',
+      luogo_nascita: 'Pisa',
+      data_nascita: '1990-05-04',
+      indirizzo: 'Via Inventata 3',
+      cap: '56100',
+      comune: 'Pisa',
+      provincia: 'PI',
+      codice_fiscale: 'RSSMRA85T10A562S',
+      telefono: '3330000000',
+      accetta_condizioni: 'on',
+      foto_riprese: 'si',
+      pubblicazione: 'no',
+      bonifico_confermato: 'on',
+    },
+  });
+  expect(r.ok()).toBe(true);
 
-  const schede = page.locator('.schede button');
-  await expect(schede).toHaveText(['Bacheca', 'Uscite', 'Le mie uscite']);
-  await expect(page.locator('#corpo')).toContainText('Documenti');
-  await expect(page.locator('button[data-s="profilo"]')).toBeVisible();
+  await page.goto('/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  const riga = page.locator('tr', { hasText: email });
+  await riga.getByRole('button', { name: 'Approva' }).click();
+  await expect(page.getByRole('heading', { name: 'Credenziali create' })).toBeVisible();
+  await expect(page.locator('.pw')).not.toBeEmpty();
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(riga).toContainText('approvata');
 
-  await page.locator('.interruttore button[data-s="richieste"]').click();
-  await expect(schede).toHaveText(['Richieste', 'Soci', 'Uscite e pagine', 'Bacheca e documenti', 'Foglio soci']);
-  await expect(page.locator('#corpo')).toContainText('Proposte di uscita dei soci');
+  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  await page.getByLabel('Cerca socio').fill(email);
+  await expect(page.locator('tbody tr')).toHaveCount(1);
 
-  // senza secret del foglio la scheda spiega come collegarlo (change sincronizzazione-soci)
-  await page.locator('.schede button[data-s="foglio"]').click();
-  await expect(page.locator('#corpo')).toContainText('non è ancora collegato al foglio Google');
+  await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
+  await page.getByRole('button', { name: '+ Nuova uscita' }).click();
+  const titolo = `Uscita di prova ${Date.now()}`;
+  await page.getByLabel('Titolo *').fill(titolo);
+  await page.getByLabel('Data *').fill('2030-06-15');
+  await page.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.locator('.card.evento', { hasText: titolo })).toBeVisible();
   expect(errori).toEqual([]);
 });
 
-test('il menu non ha la voce Home e il logo porta alla home', async ({ page }) => {
-  await page.goto('/#faq');
-  await expect(page.locator('nav button[data-vai="home"]')).toHaveCount(0);
-  await page.locator('.logo').click();
-  await expect(page).toHaveURL(/#home$/);
+test('scheda Foglio soci: senza foglio collegato spiega cosa serve', async ({ page }) => {
+  await page.goto('/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await expect(page.locator('.schede a').first()).toBeVisible();
+  await page.goto('/area/direttivo/foglio-soci');
+  await expect(page.locator('.schede a', { hasText: 'Foglio soci' })).toHaveClass(/attivo/);
+  await expect(page.locator('#corpo')).toContainText('non è ancora collegato al foglio Google dei soci');
 });

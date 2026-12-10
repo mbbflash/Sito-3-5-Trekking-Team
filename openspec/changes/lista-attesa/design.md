@@ -81,7 +81,7 @@ lo scavalca. Se il subentro avviene dopo quel limite il posto è confermato subi
 dell'uscita: il posto era già stato chiesto in tempo.
 
 ### Interfaccia
-- Nuovo frontend (React) e sito attuale (`src/pagina.html`, copiato in `anteprima/index.html`): stesse etichette.
+- Frontend React su `/` (il sito storico `src/pagina.html` è stato rimosso nella fase 4 della migrazione).
   "Completa, 3 in lista d'attesa"; pulsante "Mettiti in lista d'attesa"; in "Le mie uscite" l'etichetta
   "In lista d'attesa, posizione 2" oppure "Posto confermato dalla lista d'attesa" (colore `--accento`, come le altre
   etichette informative di DESIGN.md).

@@ -379,7 +379,9 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris({
       utente: S.io,
       google: false,
-      accesso: S.io ? { password: S.io.ha_password !== 0, google: S.io.google ? (S.io.google_email ?? '') : null } : null,
+      accesso: S.io
+        ? { password: S.io.ha_password !== 0, google: S.io.google ? (S.io.google_email ?? '') : null }
+        : null,
     });
 
   const io = S.io;
@@ -500,7 +502,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
   // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
-  if (p === '/api/admin/foglio-soci') return ris({ configurato: true, ultima: ultimaSincro(), modifiche: modificheFoglio });
+  if (p === '/api/admin/foglio-soci')
+    return ris({ configurato: true, ultima: ultimaSincro(), modifiche: modificheFoglio });
   if (p === '/api/admin/foglio-soci/sincronizza') return ris(ultimaSincro());
   if ((x = p.match(/^\/api\/admin\/modifiche-foglio\/(\d+)\/(approva|rifiuta)$/))) {
     const id = Number(x[1]);
@@ -511,7 +514,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris(
       S.eventi
         .filter((e) => (e.pagina ?? []).length)
-        .map((e) => ({ id: e.id, titolo: e.titolo, tipo: e.tipo, data: e.data, pagina_pubblicata: e.pagina_pubblicata ?? 0 })),
+        .map((e) => ({
+          id: e.id,
+          titolo: e.titolo,
+          tipo: e.tipo,
+          data: e.data,
+          pagina_pubblicata: e.pagina_pubblicata ?? 0,
+        })),
     );
   if (p === '/api/admin/eventi-tutti') return ris([...S.eventi].sort((a, c) => c.data.localeCompare(a.data)).map(pub));
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/bozza$/))) {
@@ -592,12 +601,20 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     if (tolta && !tolta.in_attesa) promuovi(tolta.evento_id);
     return ris({ ok: true });
   }
-  if (p === '/api/admin/soci' && m === 'GET') return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));
+  if (p === '/api/admin/soci' && m === 'GET')
+    return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));
   if (p === '/api/admin/soci') {
     const email = s(b.email).toLowerCase();
     if (S.utenti.some((u) => u.email === email)) return err('Esiste già un socio con questa email.');
     S.utenti.push(
-      socio({ id: ++S.nid, email, nome: s(b.nome), cognome: s(b.cognome), telefono: s(b.telefono), cambio_password: 1 }),
+      socio({
+        id: ++S.nid,
+        email,
+        nome: s(b.nome),
+        cognome: s(b.cognome),
+        telefono: s(b.telefono),
+        cambio_password: 1,
+      }),
     );
     return ris({ ok: true, email, nome: s(b.nome), password: pw() });
   }
@@ -708,7 +725,15 @@ function consumiFinti(): Consumi {
     limite: number,
     periodo: VoceConsumo['periodo'],
     unita: VoceConsumo['unita'] = 'numero',
-  ): VoceConsumo => ({ chiave, nome, uso, limite, unita, periodo, percentuale: Math.round((uso / limite) * 1000) / 10 });
+  ): VoceConsumo => ({
+    chiave,
+    nome,
+    uso,
+    limite,
+    unita,
+    periodo,
+    percentuale: Math.round((uso / limite) * 1000) / 10,
+  });
   return {
     configurato: true,
     aggiornato: new Date().toISOString(),

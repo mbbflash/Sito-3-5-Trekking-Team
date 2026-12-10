@@ -1,6 +1,6 @@
 import { expect, request as nuovaRichiesta, test } from '@playwright/test';
 
-// Lista d'attesa nel nuovo frontend (change lista-attesa): ci si mette in coda e si subentra dopo un annullamento.
+// Lista d'attesa nel frontend React (change lista-attesa): ci si mette in coda e si subentra dopo un annullamento.
 // Solo dati finti, creati per ogni prova con nomi unici.
 const PROVA = {
   nome: 'Prova',
@@ -36,7 +36,7 @@ test('un socio entra in lista d’attesa e subentra quando un iscritto rinuncia'
   await altro.post('/api/login', { data: { email, password: 'nuova-password-occupa' } });
   expect((await altro.post(`/api/eventi/${ev?.id}/iscrivi`, { data: {} })).ok()).toBe(true);
 
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();

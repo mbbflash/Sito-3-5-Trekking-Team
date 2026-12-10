@@ -26,47 +26,40 @@ const indirizziInCache = (page: Page) =>
     return tutti;
   });
 
-test('il sito storico è installabile: manifest e service worker', async ({ page }) => {
+test('il sito è installabile e si apre senza rete con l avviso offline', async ({ page, context }) => {
   await conServiceWorker(page, '/');
   const manifest = await page.evaluate(async () => (await fetch('/manifest.webmanifest')).json());
   expect(manifest.short_name).toBe('3/5 Trekking');
-  const cdp = await page.context().newCDPSession(page);
-  expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
-});
-
-test('il nuovo frontend è installabile e si apre senza rete con l avviso offline', async ({ page, context }) => {
-  await conServiceWorker(page, '/nuovo/');
+  expect(manifest.start_url).toBe('/');
   const cdp = await context.newCDPSession(page);
   expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
-  await page.goto('/nuovo/uscite');
+  await page.goto('/uscite');
   await expect(page.getByRole('heading', { name: 'Prossime uscite' })).toBeVisible();
   await expect(page.locator('#prossima, .card.evento, .vuoto-msg').first()).toBeVisible();
 
   await context.setOffline(true);
-  await page.goto('/nuovo/uscite');
+  await page.goto('/uscite');
   await expect(page.getByRole('heading', { name: 'Prossime uscite' })).toBeVisible();
   await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline');
   await page.goto('/');
-  await expect(page.locator('#hero h1')).toBeVisible();
-  await page.goto('/nuovo/area');
+  await expect(page.getByRole('heading', { level: 1, name: /Camminiamo insieme dal 2018/ })).toBeVisible();
+  // anche un indirizzo mai aperto si apre senza rete: è la stessa pagina del build
+  await page.goto('/faq');
+  await expect(page.getByRole('heading', { name: 'Domande frequenti' })).toBeVisible();
+  await page.goto('/area');
   await expect(page.getByText("L'area soci richiede la connessione a internet.")).toBeVisible();
   await context.setOffline(false);
 });
 
 test('area soci e pannello direttivo non finiscono nella copia offline', async ({ page }) => {
-  await conServiceWorker(page, '/nuovo/');
+  await conServiceWorker(page, '/');
   await page.request.post('/api/setup', { data: PROVA });
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
   await expect(page.locator('.schede a').first()).toBeVisible();
-  for (const scheda of [
-    '/nuovo/area/mie',
-    '/nuovo/area/profilo',
-    '/nuovo/area/direttivo',
-    '/nuovo/area/direttivo/soci',
-  ]) {
+  for (const scheda of ['/area/mie', '/area/profilo', '/area/direttivo', '/area/direttivo/soci']) {
     await page.goto(scheda);
     await expect(page.locator('#corpo')).not.toContainText('Caricamento');
   }
@@ -91,7 +84,7 @@ test('area soci e pannello direttivo non finiscono nella copia offline', async (
 
 async function entra(page: Page): Promise<void> {
   await page.request.post('/api/setup', { data: PROVA });
-  await page.goto('/nuovo/area');
+  await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
@@ -102,15 +95,15 @@ const ciSonoDatiSoci = (page: Page) =>
   page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'tq-soci'));
 
 test('area soci offline: le mie uscite dalla copia, iscrizione disattivata', async ({ page, context }) => {
-  await conServiceWorker(page, '/nuovo/');
+  await conServiceWorker(page, '/');
   await entra(page);
-  await page.goto('/nuovo/area/mie');
+  await page.goto('/area/mie');
   await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
-  await page.goto('/nuovo/area/uscite');
+  await page.goto('/area/uscite');
   await expect(page.locator('.card.evento').first()).toBeVisible();
 
   await context.setOffline(true);
-  await page.goto('/nuovo/area/mie');
+  await page.goto('/area/mie');
   await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
   await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline');
   await page.getByRole('link', { name: 'Uscite', exact: true }).last().click();
@@ -124,9 +117,9 @@ test('area soci offline: le mie uscite dalla copia, iscrizione disattivata', asy
 });
 
 test('telefono condiviso: dopo il logout senza rete non resta nulla del socio', async ({ page, context }) => {
-  await conServiceWorker(page, '/nuovo/');
+  await conServiceWorker(page, '/');
   await entra(page);
-  await page.goto('/nuovo/area/mie');
+  await page.goto('/area/mie');
   await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
   expect(await ciSonoDatiSoci(page)).toBe(true);
   await page.getByRole('button', { name: 'Esci' }).click();
@@ -134,19 +127,19 @@ test('telefono condiviso: dopo il logout senza rete non resta nulla del socio', 
   expect(await ciSonoDatiSoci(page)).toBe(false);
 
   await context.setOffline(true);
-  await page.goto('/nuovo/area/mie');
+  await page.goto('/area/mie');
   await expect(page.getByText("L'area soci richiede la connessione a internet.")).toBeVisible();
   await context.setOffline(false);
 });
 
 test('sessione scaduta: con la rete i dati offline spariscono e torna il login', async ({ page, context }) => {
-  await conServiceWorker(page, '/nuovo/');
+  await conServiceWorker(page, '/');
   await entra(page);
-  await page.goto('/nuovo/area/mie');
+  await page.goto('/area/mie');
   await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
   expect(await ciSonoDatiSoci(page)).toBe(true);
   await context.clearCookies();
-  await page.goto('/nuovo/area/mie');
+  await page.goto('/area/mie');
   await expect(page.getByLabel('Email')).toBeVisible();
   expect(await ciSonoDatiSoci(page)).toBe(false);
 });

@@ -16,7 +16,7 @@
 
 - [x] 3.1 Nuovo frontend: schede uscita, cartello, modulo ospite, Le mie uscite, elenco iscritti del direttivo
 - [x] 3.2 Server finto dell'anteprima React (`src/app/anteprima/server.ts`)
-- [x] 3.3 Sito attuale `src/pagina.html` e copia in `anteprima/index.html`
+- [x] 3.3 Sito storico `src/pagina.html` e copia in `anteprima/index.html` (poi rimossi con la fase 4 della migrazione: resta solo il frontend React)
 - [x] 3.4 Test end-to-end: mettersi in coda, subentro dopo un annullamento
 
 ## 4. Chiusura

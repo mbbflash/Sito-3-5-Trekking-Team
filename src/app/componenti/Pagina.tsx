@@ -82,7 +82,7 @@ export function Fascia({ nome }: { nome: string }) {
   );
 }
 
-/** Contenuto principale; `classe` va sul body come nel sito attuale (area, pag-associazione). */
+/** Contenuto principale; `classe` va sul body come nel sito storico (area, pag-associazione). */
 export function Principale({ children, classe }: { children: ReactNode; classe?: string }) {
   useEffect(() => {
     if (!classe) return;

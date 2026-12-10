@@ -25,8 +25,8 @@ function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }
   const [copiato, setCopiato] = useState(false);
   const oggetto = 'Benvenuto in Tre Quinti Trekking - accesso area soci';
   const testoMail = d.google
-    ? `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/nuovo/area\n\nPremi "Continua con Google" e scegli l'account Google che hai usato per la richiesta: non serve nessuna password. Se vuoi, dal Profilo puoi aggiungere anche una password.\n\nA presto sui sentieri!\nIl direttivo`
-    : `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/#area\n\nEmail: ${d.email}\nPassword temporanea: ${d.password}\n\nAl primo accesso ti verrà chiesto di scegliere una password personale.\n\nA presto sui sentieri!\nIl direttivo`;
+    ? `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/area\n\nPremi "Continua con Google" e scegli l'account Google che hai usato per la richiesta: non serve nessuna password. Se vuoi, dal Profilo puoi aggiungere anche una password.\n\nA presto sui sentieri!\nIl direttivo`
+    : `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/area\n\nEmail: ${d.email}\nPassword temporanea: ${d.password}\n\nAl primo accesso ti verrà chiesto di scegliere una password personale.\n\nA presto sui sentieri!\nIl direttivo`;
   return (
     <Modale chiudi={chiudi}>
       <h2>{d.google ? 'Socio creato' : 'Credenziali create'}</h2>

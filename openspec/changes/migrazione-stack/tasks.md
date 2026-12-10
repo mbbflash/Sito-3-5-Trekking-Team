@@ -35,7 +35,8 @@
   - fatto: `src/app/pagine/area/Editor.tsx` (indirizzo `/nuovo/area/direttivo/uscite/<id>/pagina`, scaricato a parte con la rotta lazy) e `editor-util.ts`; i testi si modificano sul posto e tornano nel formato salvato con la stessa conversione del sito attuale; conferma se si esce con modifiche non salvate; test in `tests/e2e/nuovo-editor.spec.ts`
 - [x] 3.8 Controllo del peso del bundle in CI (sotto 200 KB gzip per il primo caricamento) e accessibilità di base (contrasto, focus, etichette) con axe in Playwright
   - fatto: `npm run bundle:check` in CI dopo il build (oggi circa 134 KB gzip); `tests/e2e/accessibilita.spec.ts` con axe-core sulle pagine pubbliche e sull'accesso all'area soci
-- [ ] 3.9 Sessione di prova con il direttivo su `/nuovo/` in produzione; raccogliere e correggere le differenze segnalate; aggiornare README.md e `docs/`
+- [x] 3.9 Sessione di prova con il direttivo su `/nuovo/` in produzione; raccogliere e correggere le differenze segnalate; aggiornare README.md e `docs/`
+  - superato: Matteo ha deciso il 10 dicembre di passare senza sessione formale (design, decisione 6b); le differenze che emergono si correggono direttamente sul sito unico
 
 ## 4. Fase 3: PWA
 
@@ -51,9 +52,10 @@
 
 ## 5. Fase 4: passaggio e pulizia
 
-- [ ] 5.1 Checklist di parità schermata per schermata confrontata con le spec e approvata dal direttivo
-- [ ] 5.2 Servire la SPA su `/`, reindirizzare `/nuovo/*` e i vecchi hash; test Playwright su `/#uscita-<id>`, `/#associati` e hash sconosciuto
-- [ ] 5.3 Rimuovere `src/index.js`, `src/pagina.html` e `anteprima/index.html`; verificare CI verde e deploy in produzione
+- [x] 5.1 Checklist di parità schermata per schermata confrontata con le spec e approvata
+  - fatto: lista del 10 dicembre (schermate pubbliche, area soci e pannello: tutte presenti nel nuovo frontend, con le stesse chiamate alle API), approvata da Matteo
+- [ ] 5.2 Servire la SPA su `/` e togliere `/nuovo/` senza reindirizzamenti (decisione 6b); test Playwright su un vecchio link con hash, su `/nuovo/` e su un indirizzo profondo ricaricato
+- [ ] 5.3 Rimuovere `src/pagina.html` e `anteprima/index.html` (`src/index.js` è già stato tolto nella fase 1) e i test e2e del sito storico, che hanno già il loro gemello sul nuovo frontend; verificare CI verde e deploy in produzione
 - [ ] 5.4 Aggiornare README.md, `docs/`, LEGGIMI.md, DESIGN.md (componenti React e token Tailwind) e AGENTS.md (togliere la regola sull'anteprima manuale)
 
 ## Workflow follow-up

@@ -1,4 +1,4 @@
-// Registrazione del service worker /sw.js nel nuovo frontend (change migrazione-stack, fase 3).
+// Registrazione del service worker /sw.js (change migrazione-stack, fase 3).
 // Stesso comportamento del sito storico: la versione nuova resta in attesa, la pagina mostra
 // "Nuova versione disponibile" e al clic su Aggiorna la attiva e ricarica.
 

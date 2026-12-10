@@ -18,7 +18,7 @@ export const completo = (e: EventoPubblico): string =>
       ? `completa, ${e.in_attesa} in lista d'attesa`
       : "completa, lista d'attesa aperta";
 
-/** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito attuale). */
+/** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito storico). */
 export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNode }) {
   const d = giorno(e.data);
   const titolo = e.ha_pagina ? (

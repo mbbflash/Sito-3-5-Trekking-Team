@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // Test end-to-end sul sito servito da `vite dev` con il database D1 locale
 // (inizializzato con `npm run db:local`). I test della PWA (tests/e2e/pwa.spec.ts) girano invece sul build di
 // produzione servito da `vite preview`, perché solo il build genera il service worker.
+// Tutti i test girano su computer; su telefono girano solo quelli con il tag `@telefono` (menu, layout delle pagine
+// principali, modulo d'iscrizione, area soci), perché il resto non cambia con lo schermo e raddoppierebbe i tempi.
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -11,7 +13,7 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: 'http://localhost:5173', trace: 'off' },
   projects: [
-    { name: 'telefono', use: { ...devices['Pixel 7'] }, testIgnore: /pwa\.spec\.ts/ },
+    { name: 'telefono', use: { ...devices['Pixel 7'] }, testIgnore: /pwa\.spec\.ts/, grep: /@telefono/ },
     { name: 'computer', use: { ...devices['Desktop Chrome'] }, testIgnore: /pwa\.spec\.ts/ },
     {
       name: 'pwa',

@@ -33,6 +33,7 @@
 - [x] 5.3 Scrivere `PREREQUISITI.md` e collegarlo da AGENTS.md, CLAUDE.md, CONTRIBUTING.md e README.md
 
 - [x] 5.4 Procedura "Merge in autonomia" con comandi `gh` in AGENTS.md, CLAUDE.md, CONTRIBUTING.md e PREREQUISITI.md
+- [x] 5.5 README riallineato allo stato attuale, regola in AGENTS/CLAUDE/CONTRIBUTING/PREREQUISITI e template, workflow `readme.yml` con avviso
 
 ## 6. Verifica
 

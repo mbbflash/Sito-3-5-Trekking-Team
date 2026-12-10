@@ -90,8 +90,7 @@ export const FAQ: [string, string][] = [
 
 export const TELEGRAM_CHAT = 'https://t.me/+UYGcBGLzDH_jbrRc';
 
-// Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni:
-// tenerli allineati alle costanti con lo stesso nome in src/pagina.html finché il sito storico esiste.
+// Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni.
 export const INFORMATIVA_AGGIORNATA = '9 dicembre 2026';
 export const INFORMATIVA: [string, string[]][] = [
   [

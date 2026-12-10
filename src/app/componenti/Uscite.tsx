@@ -9,7 +9,7 @@ import { LinkScheda, Messaggio, Modale } from './Pagina';
 
 const pieno = (e: EventoPubblico) => !!e.posti && e.iscritti >= e.posti;
 
-/** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito attuale). */
+/** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito storico). */
 export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNode }) {
   const d = giorno(e.data);
   const titolo = e.ha_pagina ? (

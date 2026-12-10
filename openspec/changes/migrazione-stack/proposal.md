@@ -8,7 +8,7 @@ Tutto il sito sta in due file da oltre mille righe ciascuno (`src/index.js` e `s
 
 - **Backend** riscritto in TypeScript con Hono, mantenendo **identico** il contratto delle API attuali (percorsi, metodi, JSON, codici e messaggi di errore), verificato da test automatici scritti a partire dagli scenari delle spec.
 - **Frontend** riscritto in React + TypeScript + Tailwind, con la grafica di DESIGN.md resa come token di Tailwind. Tutte le schermate e le funzioni attuali, compreso l'editor grafico delle pagine delle uscite.
-- **BREAKING (per i link)**: gli indirizzi passano da hash (`/#uscite`, `/#uscita-12`) a percorsi veri (`/uscite`, `/uscite/12`). I vecchi link con hash vengono reindirizzati automaticamente, così QR code, messaggi Telegram e preferiti continuano a funzionare.
+- **BREAKING (per i link)**: gli indirizzi passano da hash (`/#uscite`, `/#uscita-12`) a percorsi veri (`/uscite`, `/uscite/12`). I vecchi link con hash **non** vengono convertiti e portano alla home: il sito non è ancora pubblico, quindi non ci sono QR code o messaggi da salvare (decisione di Matteo del 10 dicembre 2026). Anche l'indirizzo provvisorio `/nuovo/` della beta sparisce senza reindirizzamenti.
 - **PWA** generata dal build (manifest e service worker), con lo stesso comportamento della change `pwa-installabile` più la consultazione offline dei dati dell'area soci del socio collegato, cancellati al logout.
 - **Anteprima** generata dallo stesso codice con dati finti, al posto della copia manuale `anteprima/index.html`.
 - **Qualità**: TypeScript strict, ESLint, test delle API e test end-to-end delle schermate principali, tutto in GitHub Actions su ogni PR.
@@ -28,7 +28,8 @@ Impatto su dati personali e sicurezza: nessun nuovo dato raccolto. Novità: i da
 - `anteprima`: demo navigabile del sito con dati finti, generata dallo stesso codice di produzione, apribile senza backend.
 
 ### Modified Capabilities
-- `sito-pubblico`: la navigazione passa da hash a percorsi veri, con reindirizzamento dei vecchi link.
+- `sito-pubblico`: la navigazione passa da hash a percorsi veri, senza conversione dei vecchi link; i contenuti fissi stanno in `src/app/dati.ts`.
+- `gestione-direttivo`: il pannello è uno solo, su `/area/direttivo`, con la scheda Consumi.
 - `pwa`: si aggiunge la consultazione offline dei dati dell'area soci del socio collegato e la loro cancellazione al logout (capability introdotta dalla change `pwa-installabile`, che va archiviata prima di questa).
 - `pagine-uscite`: lo scenario di pubblicazione usa il nuovo indirizzo `/uscite/<id>`.
 - `piattaforma-sicurezza`: l'infrastruttura include il fallback delle rotte della SPA e i controlli automatici obbligatori prima del deploy.

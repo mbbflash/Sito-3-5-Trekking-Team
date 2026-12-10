@@ -23,7 +23,6 @@ Questo paragrafo finisce nel registro dei cambiamenti (REGISTRO.md). -->
 - [ ] Tutti i controlli della CI sono verdi
 - [ ] Ho aperto l'anteprima (link nel commento automatico) e la modifica funziona da telefono e computer
 - [ ] Nessun segreto e nessun dato reale dei soci nel codice
-- [ ] `anteprima/index.html` allineata se è cambiato `src/pagina.html`
 - [ ] `README.md` ancora vero dopo questa PR (comportamento, architettura, comandi, indirizzi, pubblicazione) e `docs/` aggiornati se serve
 
 <!-- A CI verde: "Squash and merge", senza attendere approvazioni. -->

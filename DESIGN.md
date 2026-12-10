@@ -5,6 +5,11 @@ Sensazione: **all'aperto, caldo, tra amici**. Un gruppo vero, non un'agenzia di 
 Le foto delle persone in cammino fanno il lavoro; la grafica resta sobria e non le copre.
 Nessuna modalità scura (sito di consultazione rapida, soprattutto di giorno e all'aperto).
 
+## Dove stanno nel codice
+- Le variabili qui sotto (`--primario`, `--fs-*`, `--sp-*`, `--r-*`) sono in `src/app/stili-storici.css`, il foglio di stile del sito.
+- Gli stessi colori, caratteri e raggi sono anche token di Tailwind 4 (`@theme` in `src/app/stili.css`: `bg-primario`, `text-grigio`, `font-titoli`, `rounded-s`...), da usare nei componenti nuovi.
+- I componenti React comuni sono in `src/app/componenti/` (layout con menu e piè di pagina, schede delle uscite e cartello, blocchi delle pagine, modulo di adesione, icone).
+
 ## Colore
 | Nome | Valore | Ruolo |
 |---|---|---|
@@ -48,7 +53,7 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 
 ## Immagini e icone
 - Foto reali del gruppo in cammino (mai foto da archivio). Orizzontali, velatura scura a sinistra per il testo.
-- Icone: un solo set a tratto disegnato nel codice (funzione `ico()`, tratto 1,75 px, colore del testo o bordeaux). **Niente emoji come icone.**
+- Icone: un solo set a tratto disegnato nel codice (componente `<Icona nome>` in `src/app/componenti/Icona.tsx`, SVG in `icone-svg.ts`, tratto 1,75 px, colore del testo o bordeaux). **Niente emoji come icone.**
 - I tre punti della home sono una riga di icona + testo, non tre schede uguali.
 - Il profilo delle montagne in SVG è il segno grafico del sito: si usa solo come chiusura del blocco in alto.
 

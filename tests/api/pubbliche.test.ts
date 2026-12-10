@@ -170,8 +170,32 @@ describe('Iscrizione ospite', () => {
 });
 
 describe('Rotte sconosciute', () => {
-  it('fuori da /api risponde 404 testuale', async () => {
-    const r = await chiama('/qualcosa');
+  // spec sito-pubblico, "Applicazione a pagina singola": la pagina "non trovata" la mostra il frontend
+  it('un indirizzo fuori da /api riceve il frontend, che mostra "Pagina non trovata"', async () => {
+    for (const p of ['/qualcosa', '/uscite/12', '/area/direttivo/soci', '/nuovo/uscite']) {
+      const r = await chiama(p);
+      expect(r.status, p).toBe(200);
+      expect(r.headers.get('content-security-policy'), p).toContain("default-src 'self'");
+      expect(r.headers.get('x-frame-options'), p).toBe('DENY');
+      expect(await r.text(), p).toContain('<div id="radice">');
+    }
+  });
+
+  it('un file inesistente risponde 404 e non con la pagina', async () => {
+    const r = await chiama('/qualcosa.txt');
     expect(r.status).toBe(404);
+    expect(await r.text()).not.toContain('<div id="radice">');
+  });
+
+  it('le richieste diverse da GET fuori da /api non ricevono la pagina', async () => {
+    const r = await chiama('/area', { method: 'POST' });
+    expect(await r.text()).not.toContain('<div id="radice">');
+  });
+
+  it('una API inesistente risponde con un errore JSON e non con la pagina', async () => {
+    // senza accesso le API non pubbliche rispondono 401 prima di arrivare al 404
+    const r = await chiama('/api/qualcosa-che-non-esiste');
+    expect(r.headers.get('content-type')).toContain('application/json');
+    expect(await r.json()).toHaveProperty('errore');
   });
 });

@@ -56,7 +56,7 @@ Facoltativo: un secondo avviso a `5` per distinguere "qualche centesimo" da "c'Ã
 
 ## 3. Scheda Consumi nel pannello del direttivo
 
-La scheda **Consumi** (`/nuovo/area/direttivo/consumi`) mostra gli stessi numeri con una barra per voce, evidenziando
+La scheda **Consumi** (`/area/direttivo/consumi`) mostra gli stessi numeri con una barra per voce, evidenziando
 quelle oltre l'80%. Per accenderla servono un token in sola lettura e due secret sul Worker.
 
 ### 3.1 Token in sola lettura

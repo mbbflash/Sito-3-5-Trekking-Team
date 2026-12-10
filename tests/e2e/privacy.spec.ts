@@ -1,10 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // Spec privacy, sito-pubblico e adesione-soci (change privacy-e-statuto): informativa, statuto e link dai moduli.
-const SITI = [
-  { nome: 'sito attuale', privacy: '/#privacy', statuto: '/#statuto', adesione: '/#associazione' },
-  { nome: 'nuovo frontend', privacy: '/nuovo/privacy', statuto: '/nuovo/statuto', adesione: '/nuovo/associazione' },
-];
+const SITI = [{ nome: 'sito', privacy: '/privacy', statuto: '/statuto', adesione: '/associazione' }];
 
 for (const s of SITI) {
   test(`${s.nome}: informativa con data di aggiornamento e link nel piè di pagina`, async ({ page }) => {

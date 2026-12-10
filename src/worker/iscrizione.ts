@@ -7,7 +7,7 @@ import { frenoR2 } from './consumi';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
 import { chiaveFirma, cookieVia, verifica } from './lib/firma';
-import { leggiCookie } from './lib/sessione';
+import { FINESTRA, leggiCookie } from './lib/sessione';
 import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
 
 export const PAGAMENTO = {
@@ -143,7 +143,9 @@ export function controllaRichiesta(b: Campi): Controllo {
  * - richieste approvate da più di MESI_CONSERVAZIONE mesi e già copiate nel foglio Google: tolti dati anagrafici,
  *   telefono e ricevuta; restano nome, cognome, email, tessera e date. Se il foglio non è "ok" non si toccano.
  */
-export async function pulisciDatiScaduti(env: Env): Promise<{ ospiti: number; rifiutate: number; svuotate: number }> {
+export async function pulisciDatiScaduti(
+  env: Env,
+): Promise<{ ospiti: number; rifiutate: number; svuotate: number; tentativi: number }> {
   const limite = `-${MESI_CONSERVAZIONE} months`;
   const ospiti = await env.DB.prepare(
     `DELETE FROM iscrizioni WHERE utente_id IS NULL
@@ -180,7 +182,12 @@ export async function pulisciDatiScaduti(env: Env): Promise<{ ospiti: number; ri
       .bind(r.id)
       .run();
   }
+  // contatori del limite tentativi fermi da più della finestra di 15 minuti (change rinforzi-sicurezza)
+  const tentativi = await env.DB.prepare('DELETE FROM tentativi_login WHERE dal < ?')
+    .bind(Date.now() - FINESTRA)
+    .run();
   return {
+    tentativi: tentativi.meta.changes ?? 0,
     ospiti: ospiti.meta.changes ?? 0,
     rifiutate: rifiutate.results.length,
     svuotate: approvate.results.length,

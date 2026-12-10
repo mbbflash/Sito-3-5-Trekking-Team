@@ -1,6 +1,7 @@
 // Funzioni comuni alle rotte portate in Hono (stesse regole del Worker storico src/index.js).
 import type { Context } from 'hono';
 import type { AppEnv } from './index';
+import { hashToken } from './lib/sessione';
 
 /** Testo pulito e limitato, come `testo()` del Worker storico. */
 export const testo = (v: unknown, max = 500): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -28,7 +29,7 @@ export async function direttivo(c: Context<AppEnv>): Promise<{ id: number } | nu
     `SELECT u.id, u.ruolo, u.cambio_password FROM sessioni s JOIN utenti u ON u.id = s.utente_id
      WHERE s.token = ? AND s.scadenza > ? AND u.attivo = 1`,
   )
-    .bind(m[1], Date.now())
+    .bind(await hashToken(m[1] ?? ''), Date.now())
     .first<{ id: number; ruolo: string; cambio_password: number }>();
   return u && u.ruolo === 'direttivo' && !u.cambio_password ? { id: u.id } : null;
 }

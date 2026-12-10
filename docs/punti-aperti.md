@@ -18,18 +18,16 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 - Il dominio `trequintitrekking.it` punta ancora a Google Sites; la migrazione è descritta in LEGGIMI.md ma non fatta.
 
 ## Sicurezza
-- `SETUP_CODE` è facoltativo nel codice: se non viene impostato, chiunque arrivi per primo sul sito appena pubblicato può creare l'account del direttivo.
+- `SETUP_CODE` è facoltativo nel codice: se non viene impostato, chiunque arrivi per primo sul sito appena pubblicato può creare l'account del direttivo. Mitigato: il workflow di pubblicazione imposta il secret e il database di produzione ha già gli utenti.
 - Il limite tentativi è per IP + email: non frena attacchi distribuiti su una stessa email né password spraying su molte email.
-- I token di sessione sono salvati in chiaro nel database (meglio salvarne l'hash) e durano 30 giorni.
-- Mancano `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`; la CSP permette `'unsafe-inline'` negli stili (negli script no, tranne in `vite dev`).
+- Le sessioni durano 30 giorni senza rinnovo né scadenza per inattività.
+- La CSP permette `'unsafe-inline'` negli stili (negli script no, tranne in `vite dev`): serve a React per gli attributi `style`.
 - Il controllo CSRF accetta richieste senza intestazione `Origin` (mitigato da `SameSite=Lax`).
 - I moduli pubblici hanno solo un campo trappola: valutare Cloudflare Turnstile.
-- L'esportazione CSV non neutralizza le celle che iniziano con `=`, `+`, `-`, `@` (CSV injection in Excel).
 - PBKDF2 a 100.000 iterazioni è il massimo consentito dai Workers ma sotto le raccomandazioni OWASP attuali.
 
 ## Dati personali (GDPR)
 - La pulizia automatica (12 mesi) cancella iscrizioni degli ospiti e richieste rifiutate e svuota le richieste approvate; i soci disattivati invece restano per sempre.
-- La tabella `tentativi_login` viene ripulita solo dopo un login riuscito.
 
 ## Manutenzione
 - Le foto su R2 non vengono mai cancellate, anche se nessuna pagina le usa più.

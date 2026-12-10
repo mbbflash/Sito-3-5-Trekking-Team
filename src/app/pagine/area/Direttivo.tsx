@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { cellaCsv } from '../../../shared/csv';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
@@ -659,8 +660,6 @@ function FormUscita({
   );
 }
 
-const cella = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-
 function ElencoIscritti({
   e,
   chiudi,
@@ -711,7 +710,7 @@ function ElencoIscritti({
           (x.note ?? '').replace(/\n/g, ' '),
           statoDi(x),
         ]
-          .map(cella)
+          .map(cellaCsv)
           .join(';'),
       )
       .join('\n');

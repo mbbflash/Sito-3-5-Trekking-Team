@@ -29,6 +29,25 @@ app.onError((e) => {
   return errore('Errore del server.', 500);
 });
 
+// Intestazioni di sicurezza su ogni risposta del Worker, comprese protezione beta ed errori (change rinforzi-sicurezza).
+// Niente includeSubDomains: gli altri sottodomini di trequintitrekking.it non dipendono da questo sito.
+const INTESTAZIONI_SICUREZZA = {
+  'strict-transport-security': 'max-age=31536000',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+};
+app.use('*', async (c, next) => {
+  await next();
+  // le risposte di ASSETS.fetch hanno intestazioni immutabili: in quel caso si ricrea la risposta
+  try {
+    for (const [k, v] of Object.entries(INTESTAZIONI_SICUREZZA)) c.res.headers.set(k, v);
+  } catch {
+    const r = new Response(c.res.body, c.res);
+    for (const [k, v] of Object.entries(INTESTAZIONI_SICUREZZA)) r.headers.set(k, v);
+    c.res = r;
+  }
+});
+
 // Prima di tutto: password del sito in prova, se i secret BETA_UTENTE e BETA_PASSWORD sono impostati (change beta-protetta).
 app.use('*', protezioneBeta);
 

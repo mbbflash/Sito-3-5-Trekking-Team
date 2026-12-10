@@ -10,8 +10,8 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `richieste` | Richieste di iscrizione dal modulo del sito | domande del modulo d'iscrizione (anagrafica, residenza, codice fiscale, consensi), ricevuta (chiave R2), stato (`nuova`/`approvata`/`rifiutata`), `deciso`, stato della copia nel foglio (`foglio_stato`, `foglio_errore`), account Google della richiesta (`google_sub`, `google_email`). Pulizia giornaliera 12 mesi dopo `deciso`: le rifiutate si cancellano, alle approvate già copiate nel foglio si tolgono anagrafica, telefono e ricevuta |
 | `eventi` | Uscite ed eventi | titolo, tipo (`escursione`/`evento`), data, ora, ritrovo, difficoltà, km, dislivello, descrizione, posti, aperto_non_soci, lista_attesa (`no`/`tutti`/`soci`), conferma_subentro, prezzo, scadenza, pagina (JSON), pagina_pubblicata |
 | `iscrizioni` | Iscrizioni a un'uscita | evento_id, utente_id **oppure** nome/email/telefono ospite, auto, posti_auto, note, in_attesa (lista d'attesa), subentrato e conferma_entro (subentro dalla coda). Unica per (evento, utente). Le iscrizioni degli ospiti si cancellano 12 mesi dopo l'uscita |
-| `sessioni` | Sessioni attive | token, utente_id, scadenza |
-| `tentativi_login` | Limite tentativi | chiave (IP + email), conteggio, dal |
+| `sessioni` | Sessioni attive | token (hash SHA-256 del cookie, mai il cookie stesso), utente_id, scadenza |
+| `tentativi_login` | Limite tentativi (righe vecchie tolte dalla pulizia notturna) | chiave (IP + email), conteggio, dal |
 | `documenti` | Link a documenti | titolo, url, categoria |
 | `avvisi` | Bacheca | titolo, testo |
 | `proposte` | Proposte dei soci | utente_id, titolo, periodo, descrizione |

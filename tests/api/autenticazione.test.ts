@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { chiama } from './helpers';
 import { PW_DIRETTIVO, cookieDa, creaDirettivo, creaSocio, entra, svuota } from './utenti';
+import { hashToken } from '../../src/worker/lib/sessione';
 
 // Scenari dalla spec autenticazione.
 
@@ -109,6 +110,28 @@ describe('Login e sessione', () => {
       body: { email: 'presidente@esempio.it', password: PW_DIRETTIVO },
     });
     expect(r.status).toBe(401);
+  });
+});
+
+describe('Token di sessione protetti', () => {
+  // change rinforzi-sicurezza: nel database c'è solo l'hash del token del cookie
+  it("salva solo l'hash e il valore del database non vale come cookie", async () => {
+    const cookie = await creaDirettivo();
+    const token = cookie.split('=')[1] ?? '';
+    const righe = await env.DB.prepare('SELECT token FROM sessioni').all<{ token: string }>();
+    expect(righe.results).toHaveLength(1);
+    const salvato = righe.results[0]?.token ?? '';
+    expect(salvato).not.toBe(token);
+    expect(salvato).toBe(await hashToken(token));
+    const me = await chiama('/api/me', { cookie: 'tq_sessione=' + salvato });
+    expect((await me.json<{ utente: unknown }>()).utente).toBeNull();
+    expect((await (await chiama('/api/me', { cookie })).json<{ utente: unknown }>()).utente).not.toBeNull();
+  });
+
+  it('il logout cancella la sessione dal database', async () => {
+    const cookie = await creaDirettivo();
+    await chiama('/api/logout', { method: 'POST', cookie });
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM sessioni').first<{ n: number }>())?.n).toBe(0);
   });
 });
 

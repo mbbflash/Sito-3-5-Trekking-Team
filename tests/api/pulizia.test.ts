@@ -118,3 +118,17 @@ describe('Richieste di adesione', () => {
 it('il Worker ha il gestore della pulizia giornaliera', () => {
   expect(typeof worker.scheduled).toBe('function');
 });
+
+describe('Contatori del limite tentativi', () => {
+  // change rinforzi-sicurezza, spec autenticazione "Limite tentativi"
+  it('cancella i contatori fermi da più di 15 minuti e lascia quelli recenti', async () => {
+    const ora = Date.now();
+    await env.DB.prepare('INSERT INTO tentativi_login (chiave, conteggio, dal) VALUES (?, 3, ?), (?, 2, ?)')
+      .bind('1.2.3.4|vecchio@esempio.it', ora - 16 * 60 * 1000, '1.2.3.4|recente@esempio.it', ora - 60 * 1000)
+      .run();
+    const n = await pulisciDatiScaduti(env);
+    expect(n.tentativi).toBe(1);
+    const restano = await env.DB.prepare('SELECT chiave FROM tentativi_login').all<{ chiave: string }>();
+    expect(restano.results.map((r) => r.chiave)).toEqual(['1.2.3.4|recente@esempio.it']);
+  });
+});

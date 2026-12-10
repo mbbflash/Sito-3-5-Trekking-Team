@@ -9,6 +9,7 @@ import {
   scriviNelFoglio,
 } from '../../src/worker/foglio';
 import { BASE, chiama } from './helpers';
+import { hashToken } from '../../src/worker/lib/sessione';
 
 // Scenari dalle spec adesione-soci e foglio-iscrizioni (change modulo-iscrizione-integrato).
 // Solo dati inventati: il codice fiscale è l'esempio pubblico "Mario Rossi".
@@ -146,7 +147,7 @@ describe('rotte del direttivo', () => {
       .bind(ruolo + '@example.com')
       .first<{ id: number }>();
     await env.DB.prepare('INSERT INTO sessioni (token, utente_id, scadenza) VALUES (?, ?, ?)')
-      .bind('tok-' + ruolo, u?.id, Date.now() + 864e5)
+      .bind(await hashToken('tok-' + ruolo), u?.id, Date.now() + 864e5)
       .run();
     return 'tq_sessione=tok-' + ruolo;
   }

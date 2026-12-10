@@ -7,6 +7,7 @@ import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password'
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiBlocchi } from './pubbliche';
+import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaNuovoSocio, configSoci, sincronizzaSoci } from '../soci-foglio';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
@@ -233,16 +234,20 @@ export function rotteDirettivo(app: App): void {
       b.aperto_non_soci,
       b.prezzo,
       b.scadenza,
+      b.lista_attesa,
+      b.conferma_subentro,
     ];
     if (b.id) {
       await c.env.DB.prepare(
-        'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=? WHERE id=?',
+        'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=? WHERE id=?',
       )
         .bind(...v, b.id)
         .run();
+      // più posti (o nessun limite) fanno subentrare chi è in coda
+      await promuoviDaCoda(c.env.DB, Number(b.id));
     } else {
       await c.env.DB.prepare(
-        'INSERT INTO eventi (titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO eventi (titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza, lista_attesa, conferma_subentro) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
       )
         .bind(...v)
         .run();
@@ -260,12 +265,14 @@ export function rotteDirettivo(app: App): void {
   });
 
   app.get(`/api/admin/eventi/${ID}/iscritti`, async (c) => {
+    await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
       `SELECT i.id, COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome,
               COALESCE(u.telefono, i.telefono_ospite) AS telefono, COALESCE(u.email, i.email_ospite) AS email,
-              i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note
+              i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note,
+              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato
        FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
-       WHERE i.evento_id = ? ORDER BY i.creato`,
+       WHERE i.evento_id = ? ORDER BY i.in_attesa, i.creato, i.id`,
     )
       .bind(idDa(c))
       .all();
@@ -273,14 +280,25 @@ export function rotteDirettivo(app: App): void {
   });
 
   app.delete(`/api/admin/iscrizioni/${ID}`, async (c) => {
-    await c.env.DB.prepare('DELETE FROM iscrizioni WHERE id = ?').bind(idDa(c)).run();
+    const tolta = await c.env.DB.prepare('DELETE FROM iscrizioni WHERE id = ? RETURNING evento_id, in_attesa')
+      .bind(idDa(c))
+      .first<{ evento_id: number; in_attesa: number }>();
+    if (tolta && !tolta.in_attesa) await promuoviDaCoda(c.env.DB, tolta.evento_id);
+    return json({ ok: true });
+  });
+
+  // il direttivo conferma il posto al posto del socio subentrato (change lista-attesa)
+  app.post(`/api/admin/iscrizioni/${ID}/conferma`, async (c) => {
+    await c.env.DB.prepare('UPDATE iscrizioni SET conferma_entro = NULL WHERE id = ?').bind(idDa(c)).run();
     return json({ ok: true });
   });
 
   app.get('/api/admin/eventi-tutti', async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti, e.aperto_non_soci, e.prezzo, e.scadenza,
-              e.pagina_pubblicata AS ha_pagina, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id) AS iscritti
+              e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS iscritti,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi e ORDER BY e.data DESC LIMIT 300`,
     ).all();
     return json(results);

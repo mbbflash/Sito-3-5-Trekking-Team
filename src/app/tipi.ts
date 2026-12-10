@@ -17,6 +17,10 @@ export interface EventoPubblico {
   scadenza: string | null;
   ha_pagina: number;
   iscritti: number;
+  /** change lista-attesa; facoltativi per le copie offline salvate prima */
+  lista_attesa?: 'no' | 'tutti' | 'soci';
+  conferma_subentro?: number;
+  in_attesa?: number;
 }
 
 export interface VoceArchivio {
@@ -51,6 +55,10 @@ export interface MiaIscrizione {
   auto: number;
   posti_auto: number;
   note: string | null;
+  in_attesa?: number;
+  posizione?: number | null;
+  subentrato?: string | null;
+  conferma_entro?: string | null;
 }
 
 export interface Avviso {
@@ -141,4 +149,9 @@ export interface Iscritto {
   auto: number;
   posti_auto: number;
   note: string | null;
+  in_attesa?: number;
+  posizione?: number | null;
+  subentrato?: string | null;
+  conferma_entro?: string | null;
+  creato?: string;
 }

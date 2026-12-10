@@ -55,6 +55,8 @@ export interface RigaEvento {
   descrizione: string | null;
   posti: number | null;
   aperto_non_soci: number;
+  lista_attesa: 'no' | 'tutti' | 'soci';
+  conferma_subentro: number;
 }
 
 export interface RigaRichiesta {

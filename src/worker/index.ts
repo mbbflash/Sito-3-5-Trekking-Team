@@ -1,5 +1,6 @@
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
+import { scadiConferme } from './lista-attesa';
 import { sincronizzaSoci } from './soci-foglio';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
@@ -81,7 +82,8 @@ export default {
   // pulizia giornaliera dei dati scaduti (triggers.crons in wrangler.jsonc, change privacy-e-statuto)
   // sincronizzazione oraria con il foglio soci (change sincronizzazione-soci): non fa nulla senza i secret
   scheduled(controllo, env, ctx) {
-    if (controllo.cron === CRON_SOCI) ctx.waitUntil(sincronizzaSoci(env));
+    // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
+    if (controllo.cron === CRON_SOCI) ctx.waitUntil(Promise.all([sincronizzaSoci(env), scadiConferme(env.DB)]));
     else ctx.waitUntil(pulisciDatiScaduti(env).then((n) => console.log('Pulizia dati scaduti', JSON.stringify(n))));
   },
 } satisfies ExportedHandler<Env>;

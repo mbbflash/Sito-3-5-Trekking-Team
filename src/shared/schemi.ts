@@ -45,6 +45,7 @@ export const ospiteZ = z.object({
   note: testoZ(500),
   privacy: siNoZ,
   sito: testoZ(),
+  attesa: siNoZ,
 });
 
 export const setupZ = z.object({
@@ -60,6 +61,8 @@ export const cambioPasswordZ = z.object({ vecchia: passwordZ, nuova: passwordZ }
 export const profiloZ = z.object({ telefono: testoZ(30) });
 
 export const iscrizioneZ = z.object({
+  /** true = se l'uscita è piena, mettimi in lista d'attesa (change lista-attesa) */
+  attesa: siNoZ,
   auto: siNoZ,
   posti_auto: interoZ,
   note: testoZ(500),
@@ -120,6 +123,14 @@ export const eventoZ = z.object({
     .optional()
     .transform((v) => (v ? parseInt(String(v), 10) : null)),
   aperto_non_soci: z
+    .unknown()
+    .optional()
+    .transform((v) => (v ? 1 : 0)),
+  lista_attesa: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'tutti' || v === 'soci' ? v : 'no')),
+  conferma_subentro: z
     .unknown()
     .optional()
     .transform((v) => (v ? 1 : 0)),

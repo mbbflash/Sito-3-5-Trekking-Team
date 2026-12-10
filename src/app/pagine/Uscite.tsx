@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Icona } from '../componenti/Icona';
 import { Hero, Messaggio, Modale, Principale, Segnaposto } from '../componenti/Pagina';
 import { img } from '../img';
-import { CardEvento, FormOspite, puoIscriversiOspite } from '../componenti/Uscite';
+import { CardEvento, FormOspite, puoAttendereOspite, puoIscriversiOspite } from '../componenti/Uscite';
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
 import { useArchivio, useEventi } from '../query';
 import type { EventoPubblico } from '../tipi';
@@ -31,10 +31,10 @@ export function Uscite() {
       <div style={{ marginTop: '.7rem' }} className="meta">
         Iscrizioni chiuse.
       </div>
-    ) : puoIscriversiOspite(e) ? (
+    ) : puoIscriversiOspite(e) || puoAttendereOspite(e) ? (
       <div style={{ marginTop: '.7rem' }}>
         <button className="btn pic" onClick={() => setOspite(e)}>
-          Iscriviti a questa uscita
+          {puoAttendereOspite(e) ? 'Mettiti in lista d’attesa' : 'Iscriviti a questa uscita'}
         </button>
       </div>
     ) : !e.aperto_non_soci ? (
@@ -211,7 +211,7 @@ function Mese({ eventi, iscrivi }: { eventi: EventoPubblico[]; iscrivi: (e: Even
           <CardEvento
             e={aperto}
             azioni={
-              puoIscriversiOspite(aperto) ? (
+              puoIscriversiOspite(aperto) || puoAttendereOspite(aperto) ? (
                 <button
                   className="btn pic"
                   style={{ marginTop: '.6rem' }}
@@ -220,7 +220,7 @@ function Mese({ eventi, iscrivi }: { eventi: EventoPubblico[]; iscrivi: (e: Even
                     iscrivi(aperto);
                   }}
                 >
-                  Iscriviti
+                  {puoAttendereOspite(aperto) ? 'Mettiti in lista d’attesa' : 'Iscriviti'}
                 </button>
               ) : null
             }

@@ -74,14 +74,14 @@ lo scavalca. Se il subentro avviene dopo quel limite il posto è confermato subi
 - Scadenza: una funzione `scadiConferme(db)` cancella le righe con `conferma_entro` passato e richiama
   `promuoviDaCoda` per le uscite coinvolte. Si esegue all'inizio delle rotte che leggono o cambiano le iscrizioni
   (`/api/eventi`, `/api/eventi/:id`, `/api/mie`, iscrizione, annullamento, elenco del direttivo) e nel cron
-  giornaliero già esistente: niente cron nuovi e nessun costo, perché senza visite nessuno ha bisogno del dato.
+  orario già esistente (quello del foglio soci): niente cron nuovi e nessun costo, perché senza visite nessuno ha bisogno del dato.
 - Gli ospiti promossi non hanno `conferma_entro`: senza account non possono confermare dal sito.
 - In "Le mie uscite" il socio vede "Si è liberato un posto: confermalo entro <giorno e ora>" con il pulsante.
  Dopo la scadenza delle iscrizioni il subentro continua fino al giorno
 dell'uscita: il posto era già stato chiesto in tempo.
 
 ### Interfaccia
-- Nuovo frontend (React) e sito attuale (`src/pagina.html`, copiato in `anteprima/index.html`): stesse etichette.
+- Frontend React su `/` (il sito storico `src/pagina.html` è stato rimosso nella fase 4 della migrazione).
   "Completa, 3 in lista d'attesa"; pulsante "Mettiti in lista d'attesa"; in "Le mie uscite" l'etichetta
   "In lista d'attesa, posizione 2" oppure "Posto confermato dalla lista d'attesa" (colore `--accento`, come le altre
   etichette informative di DESIGN.md).

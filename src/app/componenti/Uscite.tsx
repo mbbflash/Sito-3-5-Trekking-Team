@@ -7,7 +7,16 @@ import type { EventoPubblico } from '../tipi';
 import { Icona } from './Icona';
 import { LinkScheda, Messaggio, Modale } from './Pagina';
 
-const pieno = (e: EventoPubblico) => !!e.posti && e.iscritti >= e.posti;
+export const pieno = (e: EventoPubblico) => !!e.posti && e.iscritti >= e.posti;
+/** L'uscita ha la lista d'attesa attiva (change lista-attesa). */
+export const conCoda = (e: EventoPubblico) => !!e.lista_attesa && e.lista_attesa !== 'no';
+/** "completa, 3 in lista d'attesa" per le uscite piene con la lista attiva, altrimenti "completo" come prima. */
+export const completo = (e: EventoPubblico): string =>
+  !conCoda(e)
+    ? 'completo'
+    : e.in_attesa
+      ? `completa, ${e.in_attesa} in lista d'attesa`
+      : "completa, lista d'attesa aperta";
 
 /** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito storico). */
 export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNode }) {
@@ -54,7 +63,7 @@ export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNod
           )}
           {!!e.posti &&
             (pieno(e) ? (
-              <span className="tag">completo</span>
+              <span className="tag">{completo(e)}</span>
             ) : (
               <span className="tag liberi">{e.posti - e.iscritti} posti liberi</span>
             ))}
@@ -92,7 +101,7 @@ export function Cartello({ e }: { e: EventoPubblico }) {
   if (e.posti)
     righe.push([
       'Posti',
-      e.posti - e.iscritti > 0 ? <span className="liberi">{e.posti - e.iscritti} liberi</span> : 'completo',
+      e.posti - e.iscritti > 0 ? <span className="liberi">{e.posti - e.iscritti} liberi</span> : completo(e),
     ]);
   return (
     <div className="cartello">
@@ -120,12 +129,19 @@ export function Cartello({ e }: { e: EventoPubblico }) {
 export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: () => void; fatto: () => void }) {
   const [errore, setErrore] = useState('');
   const [inviato, setInviato] = useState(false);
+  const [posizione, setPosizione] = useState(0);
+  const attesa = puoAttendereOspite(e);
   const invia = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(ev.currentTarget)) as Record<string, unknown>;
     f.privacy = !!f.privacy;
+    f.attesa = attesa;
     try {
-      await api(`/api/eventi/${e.id}/ospite`, { method: 'POST', body: f });
+      const r = await api<{ in_attesa?: boolean; posizione?: number }>(`/api/eventi/${e.id}/ospite`, {
+        method: 'POST',
+        body: f,
+      });
+      setPosizione(r.in_attesa ? (r.posizione ?? 1) : 0);
       setInviato(true);
       fatto();
     } catch (err) {
@@ -134,7 +150,18 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
   };
   return (
     <Modale chiudi={chiudi}>
-      {inviato ? (
+      {inviato && posizione ? (
+        <>
+          <h2>Sei in lista d&apos;attesa</h2>
+          <p>
+            Sei in posizione <b>{posizione}</b>. Se si libera un posto subentri in automatico e il direttivo ti contatta
+            all&apos;email o al telefono che hai indicato.
+          </p>
+          <button className="btn" onClick={chiudi}>
+            Chiudi
+          </button>
+        </>
+      ) : inviato ? (
         <>
           <h2>Iscrizione ricevuta</h2>
           <p>Sei nella lista. Se serve, gli organizzatori ti scrivono all&apos;email che hai indicato.</p>
@@ -144,8 +171,13 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
         </>
       ) : (
         <>
-          <h2>Iscrizione: {e.titolo}</h2>
+          <h2>
+            {attesa ? 'Lista d’attesa' : 'Iscrizione'}: {e.titolo}
+          </h2>
           <p className="meta">{dataIt(e.data)}</p>
+          {attesa && (
+            <p>L&apos;uscita è al completo. Ti mettiamo in coda: se qualcuno rinuncia, il primo della fila subentra.</p>
+          )}
           <form onSubmit={invia}>
             <label htmlFor="o-nome">Nome e cognome *</label>
             <input id="o-nome" name="nome" required maxLength={160} />
@@ -170,7 +202,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
             </label>
             {errore && <Messaggio testo={errore} />}
             <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-              <button className="btn">Invia iscrizione</button>
+              <button className="btn">{attesa ? 'Mettimi in lista d’attesa' : 'Invia iscrizione'}</button>
               <button type="button" className="btn sec" onClick={chiudi}>
                 Annulla
               </button>
@@ -183,3 +215,6 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
 }
 
 export const puoIscriversiOspite = (e: EventoPubblico): boolean => !!e.aperto_non_soci && !pieno(e);
+/** Uscita aperta, piena, con la lista d'attesa "Per tutti": l'ospite può mettersi in coda. */
+export const puoAttendereOspite = (e: EventoPubblico): boolean =>
+  !!e.aperto_non_soci && pieno(e) && e.lista_attesa === 'tutti';

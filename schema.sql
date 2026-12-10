@@ -64,7 +64,9 @@ CREATE TABLE IF NOT EXISTS eventi (
   dislivello INTEGER,
   descrizione TEXT,
   posti INTEGER,
-  aperto_non_soci INTEGER NOT NULL DEFAULT 0
+  aperto_non_soci INTEGER NOT NULL DEFAULT 0,
+  lista_attesa TEXT NOT NULL DEFAULT 'no',     -- 'no' | 'tutti' | 'soci' (change lista-attesa)
+  conferma_subentro INTEGER NOT NULL DEFAULT 0 -- 1 = chi subentra conferma entro 24 ore
 );
 
 CREATE TABLE IF NOT EXISTS iscrizioni (
@@ -78,8 +80,12 @@ CREATE TABLE IF NOT EXISTS iscrizioni (
   posti_auto INTEGER NOT NULL DEFAULT 0,
   note TEXT,
   creato TEXT NOT NULL DEFAULT (datetime('now')),
+  in_attesa INTEGER NOT NULL DEFAULT 0,      -- 1 = in lista d'attesa (change lista-attesa)
+  subentrato TEXT,                           -- quando è passato dalla coda agli iscritti (UTC)
+  conferma_entro TEXT,                       -- scadenza della conferma del subentro (UTC), NULL = confermato
   UNIQUE(evento_id, utente_id)
 );
+CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, creato);
 
 CREATE TABLE IF NOT EXISTS sessioni (
   token TEXT PRIMARY KEY,

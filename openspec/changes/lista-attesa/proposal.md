@@ -48,6 +48,5 @@ e se chi subentra deve confermare, con la lista **disattivata di default** come 
   `GET /api/eventi`, `GET /api/eventi/:id` e `GET /api/mie` restituiscono i campi della coda; rotte del direttivo su
   iscritti ed eventi.
 - File: `src/worker/rotte/soci.ts`, `pubbliche.ts`, `direttivo.ts`, `src/shared/schemi.ts`, frontend React
-  (`src/app`), anteprima React (`src/app/anteprima/server.ts`), sito attuale `src/pagina.html` e
-  `anteprima/index.html`, test in `tests/api/` e `tests/e2e/`.
+  (`src/app`), anteprima React (`src/app/anteprima/server.ts`), test in `tests/api/` e `tests/e2e/`.
 - Costi: nessuno, resta tutto nel piano gratuito (qualche riga in più su D1).

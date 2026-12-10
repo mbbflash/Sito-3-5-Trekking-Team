@@ -13,56 +13,60 @@ test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
 
-test('accesso, schede dei soci, iscrizione con auto e interruttore del direttivo', async ({ page }) => {
-  const errori: string[] = [];
-  page.on('pageerror', (e) => errori.push(e.message));
-  await page.goto('/area');
-  await page.getByLabel('Email').fill(PROVA.email);
-  await page.getByLabel('Password').fill('sbagliata-di-sicuro');
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(page.locator('.msg.err')).toBeVisible();
-  await page.getByLabel('Password').fill(PROVA.password);
-  await page.getByRole('button', { name: 'Entra' }).click();
+test(
+  'accesso, schede dei soci, iscrizione con auto e interruttore del direttivo',
+  { tag: '@telefono' },
+  async ({ page }) => {
+    const errori: string[] = [];
+    page.on('pageerror', (e) => errori.push(e.message));
+    await page.goto('/area');
+    await page.getByLabel('Email').fill(PROVA.email);
+    await page.getByLabel('Password').fill('sbagliata-di-sicuro');
+    await page.getByRole('button', { name: 'Entra' }).click();
+    await expect(page.locator('.msg.err')).toBeVisible();
+    await page.getByLabel('Password').fill(PROVA.password);
+    await page.getByRole('button', { name: 'Entra' }).click();
 
-  const schede = page.locator('.schede a');
-  await expect(schede).toHaveText(['Bacheca', 'Uscite', 'Le mie uscite']);
-  await expect(page.locator('#corpo')).toContainText('Documenti');
+    const schede = page.locator('.schede a');
+    await expect(schede).toHaveText(['Bacheca', 'Uscite', 'Le mie uscite']);
+    await expect(page.locator('#corpo')).toContainText('Documenti');
 
-  await schede.filter({ hasText: 'Uscite' }).first().click();
-  await expect(page).toHaveURL(/\/area\/uscite$/);
-  const cena = page.locator('.card.evento', { hasText: 'Cena di fine anno' });
-  const iscriviti = cena.getByRole('button', { name: /Iscriviti|Modifica/ });
-  if (await iscriviti.isVisible()) {
-    await iscriviti.click();
-    await page.getByLabel(/Vengo con la mia auto/).check();
-    await page.getByLabel(/Posti liberi in auto/).fill('2');
-    await page.getByRole('button', { name: 'Conferma' }).click();
-    await expect(cena).toContainText("porti l'auto (2 posti liberi)");
-  }
+    await schede.filter({ hasText: 'Uscite' }).first().click();
+    await expect(page).toHaveURL(/\/area\/uscite$/);
+    const cena = page.locator('.card.evento', { hasText: 'Cena di fine anno' });
+    const iscriviti = cena.getByRole('button', { name: /Iscriviti|Modifica/ });
+    if (await iscriviti.isVisible()) {
+      await iscriviti.click();
+      await page.getByLabel(/Vengo con la mia auto/).check();
+      await page.getByLabel(/Posti liberi in auto/).fill('2');
+      await page.getByRole('button', { name: 'Conferma' }).click();
+      await expect(cena).toContainText("porti l'auto (2 posti liberi)");
+    }
 
-  await page.getByRole('link', { name: 'Le mie uscite' }).click();
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+    await page.getByRole('link', { name: 'Le mie uscite' }).click();
+    await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
 
-  await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
-    .click();
-  await expect(schede).toHaveText([
-    'Richieste',
-    'Soci',
-    'Uscite e pagine',
-    'Bacheca e documenti',
-    'Foglio soci',
-    'Consumi',
-  ]);
-  await expect(page.locator('#corpo')).toContainText('Richieste di iscrizione');
+    await page
+      .locator('.interruttore')
+      .getByRole('tab', { name: /Direttivo/ })
+      .click();
+    await expect(schede).toHaveText([
+      'Richieste',
+      'Soci',
+      'Uscite e pagine',
+      'Bacheca e documenti',
+      'Foglio soci',
+      'Consumi',
+    ]);
+    await expect(page.locator('#corpo')).toContainText('Richieste di iscrizione');
 
-  // in locale i secret delle analitiche non ci sono: la scheda spiega come collegarla (change controllo-consumi)
-  await schede.filter({ hasText: 'Consumi' }).click();
-  await expect(page).toHaveURL(/\/area\/direttivo\/consumi$/);
-  await expect(page.locator('#corpo')).toContainText('non è ancora collegata a Cloudflare');
-  expect(errori).toEqual([]);
-});
+    // in locale i secret delle analitiche non ci sono: la scheda spiega come collegarla (change controllo-consumi)
+    await schede.filter({ hasText: 'Consumi' }).click();
+    await expect(page).toHaveURL(/\/area\/direttivo\/consumi$/);
+    await expect(page.locator('#corpo')).toContainText('non è ancora collegata a Cloudflare');
+    expect(errori).toEqual([]);
+  },
+);
 
 test('profilo e proposta raggiungibili dal loro indirizzo', async ({ page }) => {
   await page.goto('/area');

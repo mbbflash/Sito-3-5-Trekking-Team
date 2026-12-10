@@ -71,7 +71,8 @@ Per lo sviluppo si usa `npm run dev` (Vite) con D1 locale.
 
 GitHub Actions (`.github/workflows/ci.yml`) su ogni PR: typecheck, ESLint e Prettier, test delle API con Vitest
 nel runtime Workers (`tests/api/`, D1 locale inizializzato da `schema.sql`), validazione OpenSpec, build, e test
-end-to-end con Playwright su telefono e computer (`tests/e2e/`).
+end-to-end con Playwright su computer (`tests/e2e/`); su telefono girano solo i test con il tag `@telefono`
+(menu, layout delle pagine principali, modulo d'iscrizione, area soci).
 
 ## Limiti del piano gratuito (indicativi, da verificare sulla documentazione Cloudflare)
 

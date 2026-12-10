@@ -279,7 +279,7 @@ describe('Collegamento automatico per email verificata', () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d, 'mario@gmail.com', { cambia: false });
     const r = await conGoogle({});
-    expect(destinazione(r)).toBe('/nuovo/area?accesso=collegato');
+    expect(destinazione(r)).toBe('/area?accesso=collegato');
     const cookie = [cookieDi(r, 'tq_sessione'), cookieDi(r, 'tq_google_recente')].join('; ');
     const me = await (
       await chiama('/api/me', { cookie })

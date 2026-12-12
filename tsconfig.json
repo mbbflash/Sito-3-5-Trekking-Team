@@ -17,5 +17,5 @@
     "allowJs": false
   },
   "include": ["src/**/*.ts", "tests/api/**/*.ts", "tests/unit/**/*.ts", "tests/*.ts"],
-  "exclude": ["node_modules", "dist", "src/app"]
+  "exclude": ["node_modules", "dist", "src/app", "src/quiz"]
 }

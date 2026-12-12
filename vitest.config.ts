@@ -12,6 +12,9 @@ const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 const ASSETS = mkdtempSync(join(tmpdir(), 'tq-assets-'));
 cpSync('public', ASSETS, { recursive: true });
 cpSync('index.html', join(ASSETS, 'index.html'));
+// pagine del quiz della serata (change quiz-annuale)
+cpSync('quiz.html', join(ASSETS, 'quiz.html'));
+cpSync('quiz-accesso.html', join(ASSETS, 'quiz-accesso.html'));
 
 export default defineConfig({
   plugins: [

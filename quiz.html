@@ -1,0 +1,1128 @@
+<!doctype html>
+<!-- Quiz della cena sociale (change quiz-annuale, spec quiz-serata). Il Worker la serve solo dopo la password
+     della serata; il gioco è public/quiz-file/quiz.js, la grafica src/quiz/quiz.css. -->
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiz di Fine Anno - Tre Quinti Trekking Team</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#730b2d" />
+    <link rel="icon" href="/img/logo.png" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <link href="/fonts/caratteri.css" rel="stylesheet" />
+    <link href="./src/quiz/quiz.css" rel="stylesheet" />
+    <!-- Firebase 9.23 (compat) e qrcodejs serviti dal sito: niente CDN esterni -->
+    <script src="/quiz-file/vendor/firebase-app-compat.js"></script>
+    <script src="/quiz-file/vendor/firebase-auth-compat.js"></script>
+    <script src="/quiz-file/vendor/firebase-database-compat.js"></script>
+    <script src="/quiz-file/vendor/qrcode.min.js"></script>
+  </head>
+  <body class="font-sans min-h-screen flex flex-col antialiased selection:bg-tq-sage selection:text-tq-forest">
+    <!-- Canvas Coriandoli Celebrazione Podio -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Container Notifiche Toast (sostituisce alert) -->
+    <div
+      id="toast-container"
+      class="fixed top-4 right-4 z-[140] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"
+    ></div>
+
+    <!-- =========================================================
+       MODALE PIN ACCESSO AREA ORGANIZZATORI
+       ========================================================= -->
+    <div
+      id="pin-modal"
+      class="fixed inset-0 z-[110] hidden items-center justify-center bg-tq-ink/60 backdrop-blur-sm p-4"
+    >
+      <div class="tq-card-elevated rounded-3xl max-w-sm w-full p-6 sm:p-7 animate-pop">
+        <div class="text-center mb-5">
+          <div
+            class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-tq-sage text-tq-forest flex items-center justify-center text-2xl border border-cardborder"
+          >
+            🧭
+          </div>
+          <h3 class="font-display text-lg font-extrabold uppercase tracking-wide text-tq-forest">Area Organizzatori</h3>
+          <p class="text-sm text-slate-600 mt-1">Inserisci il PIN staff per accedere alla regia live</p>
+        </div>
+        <form id="pin-form" class="space-y-4">
+          <div>
+            <input
+              type="password"
+              id="pin-input"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="Inserisci PIN"
+              class="w-full text-center text-2xl tracking-[0.3em] font-bold px-4 py-3.5 rounded-2xl bg-stonebg border border-cardborder text-tq-forest placeholder:text-slate-400 placeholder:text-sm placeholder:tracking-normal focus:outline-none focus:border-tq-pine focus:ring-2 focus:ring-tq-pine/20"
+            />
+            <p id="pin-error" class="text-tq-err text-xs text-center mt-2 hidden font-semibold">PIN errato. Riprova.</p>
+          </div>
+          <div class="flex gap-3 pt-1">
+            <button
+              type="button"
+              data-clic="closePinModal()"
+              class="flex-1 py-3 px-4 rounded-xl bg-stonebg hover:bg-cardborder/70 text-tq-ink font-semibold text-sm transition"
+            >
+              Annulla
+            </button>
+            <button
+              type="submit"
+              class="flex-1 py-3 px-4 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-bold text-sm shadow-md transition"
+            >
+              Accedi
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       MODALE CONFERMA PERSONALIZZATA (con opzione Doppia Conferma)
+       ========================================================= -->
+    <div
+      id="confirm-modal"
+      class="fixed inset-0 z-[120] hidden items-center justify-center bg-tq-ink/60 backdrop-blur-sm p-4"
+    >
+      <div class="tq-card-elevated rounded-3xl max-w-md w-full p-6 animate-pop">
+        <div class="flex items-start gap-3.5">
+          <div
+            class="w-11 h-11 shrink-0 rounded-2xl bg-red-50 text-tq-err border border-red-200 flex items-center justify-center text-xl"
+          >
+            ⚠️
+          </div>
+          <div>
+            <h3 id="confirm-title" class="font-display text-base font-extrabold uppercase text-tq-ink">Conferma</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Checkbox Doppia Conferma (mostrata solo per azioni critiche come Reset Partita) -->
+        <label
+          id="confirm-double-wrap"
+          class="hidden mt-4 p-3 rounded-2xl bg-red-50/70 border border-red-200 flex items-center gap-2.5 cursor-pointer select-none"
+        >
+          <input type="checkbox" id="confirm-double-check" class="w-4 h-4 accent-red-600 rounded" />
+          <span class="text-xs font-bold text-red-900">
+            Confermo di voler azzerare definitivamente tutti i punteggi e i partecipanti.
+          </span>
+        </label>
+
+        <div class="flex justify-end gap-2.5 mt-6">
+          <button
+            id="confirm-cancel-btn"
+            class="px-4 py-2.5 rounded-xl bg-stonebg hover:bg-cardborder text-tq-ink font-semibold text-sm transition"
+          >
+            Annulla
+          </button>
+          <button
+            id="confirm-ok-btn"
+            class="px-4 py-2.5 rounded-xl bg-tq-err hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-bold text-sm shadow transition"
+          >
+            Conferma
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       MODALE GUIDA RAPIDA CONFIGURAZIONE FIREBASE
+       ========================================================= -->
+    <div
+      id="firebase-help-modal"
+      class="fixed inset-0 z-[125] hidden items-center justify-center bg-tq-ink/60 backdrop-blur-sm p-4"
+    >
+      <div class="tq-card-elevated rounded-3xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto animate-pop space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="font-display text-base sm:text-lg font-extrabold uppercase text-tq-forest">
+            ☁️ Configura Firebase per più cellulari
+          </h3>
+          <button
+            data-clic="closeFirebaseHelp()"
+            class="w-8 h-8 rounded-full bg-stonebg hover:bg-cardborder text-slate-600 font-bold flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+          <p>
+            Il gioco in diretta usa Firebase Realtime Database (progetto quiz-tre-quinti). Se compare la modalità
+            locale:
+          </p>
+          <ol class="list-decimal pl-5 space-y-2">
+            <li>
+              Apri <strong>console.firebase.google.com</strong>, progetto del quiz,
+              <strong>Build → Authentication → Metodo di accesso</strong>: <strong>Anonimo</strong> deve essere attivo.
+            </li>
+            <li>
+              In <strong>Authentication → Impostazioni → Domini autorizzati</strong> deve esserci
+              <code class="font-mono text-tq-forest">quiz.beta.trequintitrekking.it</code>.
+            </li>
+            <li>
+              In <strong>Realtime Database → Regole</strong> incolla il file
+              <code class="font-mono text-tq-forest">docs/quiz/database.rules.json</code> della repo del sito e
+              pubblica.
+            </li>
+          </ol>
+        </div>
+        <div class="pt-2 text-right">
+          <button
+            data-clic="closeFirebaseHelp()"
+            class="px-5 py-2.5 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-bold text-xs uppercase"
+          >
+            Ho capito
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       MODALE ANTEPRIMA & CONDIVISIONE IMMAGINE SOCIAL
+       ========================================================= -->
+    <div
+      id="share-card-modal"
+      class="fixed inset-0 z-[130] hidden items-center justify-center bg-tq-ink/70 backdrop-blur-sm p-4"
+    >
+      <div class="tq-card-elevated rounded-3xl max-w-md w-full p-5 max-h-[92vh] overflow-y-auto animate-pop space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-base font-extrabold uppercase text-tq-forest">📸 Story Risultati Social</h3>
+            <p class="text-xs text-slate-500">Formato 9:16 (1080×1920) per Instagram Stories e WhatsApp</p>
+          </div>
+          <button
+            type="button"
+            data-clic="closeSocialCardModal()"
+            class="w-8 h-8 rounded-full bg-stonebg hover:bg-cardborder text-slate-600 font-bold flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Selettore Didascalia Story (solo vista partecipante) -->
+        <div id="story-caption-controls" class="hidden p-3 rounded-2xl bg-stonebg border border-cardborder space-y-2.5">
+          <p class="text-[11px] font-display font-extrabold uppercase tracking-wider text-tq-forest">
+            💬 Frase sulla tua Story
+          </p>
+          <div id="story-caption-presets" class="flex flex-wrap gap-1.5"></div>
+          <input
+            type="text"
+            id="story-custom-caption-input"
+            maxlength="58"
+            placeholder="Oppure scrivi una tua frase breve..."
+            class="w-full px-3 py-2 rounded-xl bg-white border border-cardborder text-xs font-semibold text-tq-ink placeholder:text-slate-400 focus:outline-none focus:border-tq-forest"
+          />
+        </div>
+
+        <div
+          class="rounded-2xl overflow-hidden border border-cardborder bg-stonebg shadow-inner flex items-center justify-center p-2"
+        >
+          <img
+            id="social-card-preview"
+            alt="Anteprima story risultati quiz Tre Quinti"
+            class="max-h-[48vh] w-auto mx-auto rounded-xl block shadow-sm"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button
+            type="button"
+            id="btn-native-share-card"
+            data-clic="shareSocialCardNative()"
+            class="w-full py-3.5 px-4 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-extrabold uppercase text-xs sm:text-sm shadow-md transition active:scale-[0.98]"
+          >
+            📤 Condividi sui Social
+          </button>
+          <button
+            type="button"
+            data-clic="downloadSocialCardPNG()"
+            class="w-full py-3 px-4 rounded-xl bg-tq-amber hover:bg-tq-amberHover text-white font-display font-bold uppercase text-xs sm:text-sm shadow-sm transition active:scale-[0.98]"
+          >
+            ⬇️ Scarica Immagine PNG
+          </button>
+        </div>
+        <p class="text-[11px] text-center text-slate-400">
+          Su smartphone puoi anche tenere premuto sull'immagine per salvarla in galleria.
+        </p>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       VISTA 1: PARTECIPANTE (APERTA DIRETTAMENTE SU "/")
+       ========================================================= -->
+    <section id="view-player" class="flex-1 flex flex-col min-h-screen">
+      <!-- Topbar Mobile -->
+      <header class="w-full px-4 py-2.5 bg-white/95 backdrop-blur-md border-b border-cardborder sticky top-0 z-30">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="logo-slot h-9 shrink-0 flex items-center"></div>
+            <div class="min-w-0 leading-tight">
+              <p class="text-[10px] font-display font-extrabold uppercase tracking-wider text-tq-pine">
+                Tre Quinti Trekking
+              </p>
+              <p id="player-topbar-title" class="font-display text-xs font-extrabold text-tq-forest truncate">
+                Quiz di Fine Anno
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="player-header-stats" class="hidden items-center gap-2 shrink-0">
+              <span id="player-header-name" class="text-xs font-semibold text-slate-600 truncate max-w-[105px]"></span>
+              <span
+                class="px-2.5 py-1 rounded-full bg-tq-sage border border-tq-pine/20 text-tq-forest text-xs font-extrabold"
+              >
+                <span id="player-header-score">0</span> pt
+              </span>
+            </div>
+            <button
+              type="button"
+              data-clic="SoundFX.toggle()"
+              aria-label="Attiva o disattiva audio"
+              title="Audio on/off"
+              class="audio-toggle-btn w-9 h-9 rounded-xl bg-stonebg hover:bg-tq-sage border border-cardborder text-tq-forest flex items-center justify-center text-base transition active:scale-95 shrink-0"
+            >
+              🔊
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Contenuto Mobile Centrato -->
+      <main class="flex-1 flex flex-col justify-center p-4 sm:p-5 max-w-lg w-full mx-auto">
+        <!-- 1A: ACCESSO PARTECIPANTE SINGOLO -->
+        <div id="player-join" class="tq-card-elevated rounded-3xl overflow-hidden animate-fade-up">
+          <!-- Hero Header Bordeaux coordinato al logo -->
+          <div
+            class="relative bg-gradient-to-br from-[#730B2D] via-[#5C0921] to-[#3B0414] px-5 pt-7 pb-8 text-center text-white overflow-hidden"
+          >
+            <!-- Profilo montagne decorativo sullo sfondo -->
+            <svg
+              viewBox="0 0 400 90"
+              preserveAspectRatio="none"
+              class="absolute bottom-0 left-0 w-full h-16 opacity-15 pointer-events-none"
+              aria-hidden="true"
+            >
+              <path d="M0 90 L75 32 L145 64 L235 16 L325 58 L400 28 L400 90 Z" fill="#FFFFFF" />
+            </svg>
+
+            <div class="relative z-10 flex flex-col items-center">
+              <!-- Riquadro bianco pulito per il logo rettangolare Tre Quinti -->
+              <div
+                class="bg-white rounded-2xl px-5 py-3 shadow-lg shadow-black/20 mb-4 inline-flex items-center justify-center"
+              >
+                <div class="logo-slot-hero h-20 sm:h-24 flex items-center justify-center"></div>
+              </div>
+
+              <span
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-amber-200 text-[10px] sm:text-[11px] font-display font-extrabold uppercase tracking-widest"
+              >
+                ✨ Cena Sociale di Fine Anno
+              </span>
+
+              <h1
+                id="join-event-title"
+                class="font-display text-xl sm:text-2xl font-black uppercase text-white mt-2.5 leading-tight tracking-tight"
+              >
+                Quiz Tre Quinti Trekking Team
+              </h1>
+              <p class="text-xs sm:text-sm text-rose-100/85 mt-1.5 max-w-xs leading-relaxed">
+                Inserisci il tuo nome, scegli il tuo avatar da escursionista e gioca dal tuo cellulare!
+              </p>
+            </div>
+          </div>
+
+          <!-- Corpo Form Accesso -->
+          <form id="join-form" class="p-5 sm:p-7 space-y-5 bg-white">
+            <div>
+              <label
+                for="player-name-input"
+                class="block text-xs font-display font-extrabold uppercase tracking-wider text-tq-forest mb-1.5"
+              >
+                Il tuo Nome o Soprannome
+              </label>
+              <input
+                type="text"
+                id="player-name-input"
+                maxlength="24"
+                required
+                autocomplete="given-name"
+                placeholder="Es. Giulia, Marco, Elena..."
+                class="w-full px-4 py-3.5 rounded-2xl bg-stonebg border-2 border-cardborder text-tq-ink text-base font-bold placeholder:text-slate-400 placeholder:font-medium focus:outline-none focus:bg-white focus:border-tq-forest focus:ring-4 focus:ring-tq-forest/10 transition"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2.5 gap-2">
+                <div class="flex items-center gap-3">
+                  <div
+                    id="avatar-selected-preview"
+                    class="w-16 h-16 rounded-full bg-tq-sage border-2 border-tq-forest flex items-center justify-center overflow-hidden shadow-md shrink-0"
+                  ></div>
+                  <div>
+                    <span class="block text-xs font-display font-extrabold uppercase tracking-wider text-tq-forest">
+                      Costruisci il tuo avatar
+                    </span>
+                    <span class="block text-[11px] text-slate-500 mt-0.5">
+                      Personalizza tratti, capelli e accessori
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-clic="randomizePlayerAvatar()"
+                  class="px-3 py-1.5 rounded-xl bg-tq-sage hover:bg-cardborder text-tq-forest text-xs font-display font-extrabold transition active:scale-95 shrink-0"
+                >
+                  🎲 Casuale
+                </button>
+              </div>
+              <div id="avatar-picker" class="p-3.5 rounded-2xl bg-stonebg/80 border border-cardborder space-y-3"></div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-tq-forest to-tq-pine hover:from-tq-pine hover:to-tq-forest text-white font-display font-extrabold uppercase tracking-wide text-base shadow-lg shadow-tq-forest/25 transition active:scale-[0.98]"
+            >
+              Entra nel Quiz 🥾
+            </button>
+          </form>
+        </div>
+
+        <!-- 1B: LOBBY PARTECIPANTE -->
+        <div id="player-lobby" class="hidden tq-card-elevated rounded-3xl p-6 text-center animate-fade-up">
+          <div id="player-lobby-avatar" class="w-20 h-20 mx-auto mb-2 flex items-center justify-center"></div>
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tq-sage text-tq-forest text-xs font-bold"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            Sei connesso al Quiz
+          </span>
+          <h2 class="font-display text-xl sm:text-2xl font-black uppercase text-tq-forest mt-3">
+            Ciao <span id="player-lobby-name" class="text-tq-amber"></span>!
+          </h2>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+            Tieni aperta questa pagina sul cellulare: appena gli organizzatori daranno il via, la prima domanda apparirà
+            qui automaticamente.
+          </p>
+
+          <!-- Lista compatta soci connessi -->
+          <div class="mt-5 p-4 rounded-2xl bg-stonebg border border-cardborder text-left">
+            <div class="flex items-center justify-between text-xs font-display font-bold text-tq-forest mb-2.5">
+              <span class="uppercase tracking-wider">Soci collegati</span>
+              <span id="player-lobby-count" class="px-2.5 py-0.5 rounded-full bg-tq-forest text-white">1</span>
+            </div>
+            <div id="player-lobby-pills" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto"></div>
+          </div>
+
+          <button
+            type="button"
+            data-clic="leaveLobbyAndChangeName()"
+            class="mt-5 inline-block text-xs font-semibold text-slate-400 hover:text-tq-forest underline underline-offset-4 transition"
+          >
+            Cambia nome / Esci
+          </button>
+        </div>
+
+        <!-- 1C: DOMANDA ATTIVA & SOLUZIONE SU SMARTPHONE -->
+        <div id="player-quiz" class="hidden space-y-3.5 animate-fade-up">
+          <!-- Barra Numero Domanda + Categoria + Timer -->
+          <div class="tq-card rounded-2xl p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2.5 py-0.5 rounded-lg bg-tq-forest text-white font-display font-bold text-xs shrink-0">
+                  <span id="p-q-num">1</span>/<span id="p-q-total">10</span>
+                </span>
+                <span
+                  id="p-q-cat"
+                  class="px-2.5 py-0.5 rounded-lg bg-tq-sage text-tq-forest text-xs font-bold truncate"
+                >
+                  Categoria
+                </span>
+              </div>
+              <span
+                id="p-timer-pill"
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-tq-amber text-xs font-extrabold shrink-0"
+              >
+                ⏱️ <span id="p-timer-sec">25</span>s
+              </span>
+            </div>
+            <div class="w-full h-2 bg-stonebg rounded-full overflow-hidden border border-cardborder">
+              <div
+                id="p-timer-bar"
+                class="h-full bg-tq-pine transition-all duration-200 rounded-full"
+                style="width: 100%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Card Domanda + 4 Opzioni A/B/C/D -->
+          <div class="tq-card-elevated rounded-3xl p-5">
+            <h2 id="p-question-text" class="text-lg sm:text-xl font-extrabold text-tq-ink leading-snug mb-4">
+              Domanda...
+            </h2>
+
+            <div id="p-options-list" class="space-y-2.5"></div>
+
+            <!-- Conferma immediata dopo risposta (in Regia Live) -->
+            <div
+              id="p-waiting-reveal"
+              class="hidden mt-4 p-4 rounded-2xl bg-tq-sage border border-tq-pine/25 text-center animate-pop"
+            >
+              <p class="font-display font-extrabold text-tq-forest text-sm">✅ Risposta registrata!</p>
+              <p class="text-xs text-slate-600 mt-0.5">Attendi la chiusura della domanda...</p>
+            </div>
+
+            <!-- Box Soluzione + Nota Tre Quinti -->
+            <div id="p-feedback-box" class="hidden mt-4 space-y-3 animate-pop">
+              <div id="p-fb-banner" class="p-4 rounded-2xl border flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span id="p-fb-icon" class="text-2xl shrink-0">🎉</span>
+                  <div class="min-w-0">
+                    <p id="p-fb-title" class="font-display font-extrabold text-sm sm:text-base"></p>
+                    <p id="p-fb-sub" class="text-xs opacity-90 mt-0.5 leading-snug"></p>
+                  </div>
+                </div>
+                <span
+                  id="p-fb-pts"
+                  class="font-display font-black text-base sm:text-lg whitespace-nowrap shrink-0"
+                ></span>
+              </div>
+
+              <div
+                id="p-fb-note-wrap"
+                class="hidden p-4 rounded-2xl bg-tq-sage/85 border border-tq-pine/25 text-xs sm:text-sm text-tq-ink leading-relaxed"
+              >
+                <p class="font-display font-extrabold text-xs uppercase tracking-wider text-tq-forest mb-1">
+                  🌿 Lo sapevi? (Nota Tre Quinti)
+                </p>
+                <p id="p-fb-note"></p>
+              </div>
+
+              <button
+                type="button"
+                id="p-free-next-btn"
+                data-clic="freeModeNextQuestion()"
+                class="hidden w-full py-3.5 px-5 rounded-2xl bg-tq-amber hover:bg-tq-amberHover text-white font-display font-extrabold uppercase text-sm shadow-md transition"
+              >
+                Prossima Domanda →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1D: CLASSIFICA INTERMEDIA SU SMARTPHONE -->
+        <div id="player-leaderboard" class="hidden tq-card-elevated rounded-3xl p-5 sm:p-6 animate-fade-up space-y-4">
+          <div class="text-center">
+            <span
+              class="px-3 py-1 rounded-full bg-tq-sage text-tq-forest text-xs font-display font-extrabold uppercase tracking-wider"
+            >
+              Classifica Live
+            </span>
+            <h2 class="font-display text-xl font-black uppercase text-tq-forest mt-2">🏔️ La Salita verso la Vetta</h2>
+          </div>
+
+          <!-- Banner evidenziato propria posizione -->
+          <div class="p-4 rounded-2xl bg-tq-forest text-white flex items-center justify-between shadow-md">
+            <div class="min-w-0 pr-2">
+              <p class="text-[11px] uppercase tracking-wider text-tq-sage/80 font-bold">La tua posizione</p>
+              <p id="p-lb-my-name" class="font-extrabold text-base mt-0.5 truncate"></p>
+            </div>
+            <div class="text-right shrink-0">
+              <p id="p-lb-my-rank" class="font-display text-2xl font-black text-amber-300">#1</p>
+              <p class="text-xs font-bold text-tq-sage"><span id="p-lb-my-score">0</span> pt</p>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-display font-bold uppercase tracking-wider text-slate-500 mb-2">Top 5 del Gruppo</p>
+            <div id="p-lb-top5" class="space-y-2"></div>
+          </div>
+
+          <p class="text-center text-xs text-slate-500 pt-1">In attesa della prossima domanda...</p>
+        </div>
+
+        <!-- 1E: PODIO FINALE SU SMARTPHONE -->
+        <div id="player-finish" class="hidden space-y-4 animate-fade-up">
+          <div class="tq-card-elevated rounded-3xl p-5 sm:p-6 text-center">
+            <div class="text-4xl mb-1">🏆</div>
+            <p class="text-xs font-display font-extrabold uppercase tracking-widest text-tq-amber">Podio Finale</p>
+            <h2 class="font-display text-2xl font-black uppercase text-tq-forest mt-1">Vetta Raggiunta!</h2>
+
+            <!-- Top 3 -->
+            <div id="p-finish-podium" class="grid grid-cols-3 gap-2 items-end mt-5 mb-5"></div>
+
+            <!-- Riconoscimento Speciale Personale (se conquistato) -->
+            <div
+              id="p-finish-award-wrap"
+              class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-left flex items-center gap-3"
+            >
+              <span id="p-finish-award-icon" class="text-2xl shrink-0">🧭</span>
+              <div class="min-w-0">
+                <p class="text-[10px] font-display font-extrabold uppercase tracking-wider text-tq-amber">
+                  Riconoscimento Speciale
+                </p>
+                <p id="p-finish-award-title" class="font-display font-black text-sm text-tq-forest"></p>
+                <p id="p-finish-award-desc" class="text-xs text-slate-600 mt-0.5"></p>
+              </div>
+            </div>
+
+            <!-- Riepilogo Personale -->
+            <div class="p-4 rounded-2xl bg-tq-sage border border-tq-pine/20 text-left">
+              <p class="text-xs font-display font-extrabold uppercase tracking-wider text-tq-forest mb-2 text-center">
+                Il tuo risultato
+              </p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-white rounded-xl p-2.5 border border-cardborder">
+                  <p class="text-[10px] uppercase font-bold text-slate-500">Posizione</p>
+                  <p id="p-finish-rank" class="font-display text-lg font-black text-tq-forest mt-0.5">#1</p>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-cardborder">
+                  <p class="text-[10px] uppercase font-bold text-slate-500">Corrette</p>
+                  <p id="p-finish-correct" class="font-display text-lg font-black text-emerald-600 mt-0.5">0/10</p>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-cardborder">
+                  <p class="text-[10px] uppercase font-bold text-slate-500">Punti</p>
+                  <p id="p-finish-score" class="font-display text-lg font-black text-tq-amber mt-0.5">0</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Box Proposta Meta 2027 -->
+            <div class="mt-4 p-4 rounded-2xl bg-stonebg border border-cardborder text-left space-y-2.5">
+              <div>
+                <p class="font-display text-xs font-extrabold uppercase tracking-wider text-tq-forest">
+                  🗺️ Dove andiamo nel 2027?
+                </p>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  Proponi una vetta, un sentiero o una zona che vorresti nel prossimo calendario:
+                </p>
+              </div>
+              <form id="wish-2027-form" class="flex gap-2">
+                <input
+                  type="text"
+                  id="wish-2027-input"
+                  maxlength="60"
+                  placeholder="Es. Dolomiti, Monte Prado, Elba..."
+                  class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white border border-cardborder text-xs sm:text-sm font-semibold text-tq-ink placeholder:text-slate-400 focus:outline-none focus:border-tq-forest"
+                />
+                <button
+                  type="submit"
+                  id="wish-2027-btn"
+                  class="px-4 py-2.5 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-bold text-xs uppercase shrink-0 transition active:scale-95"
+                >
+                  Invia
+                </button>
+              </form>
+              <p id="wish-2027-saved-msg" class="hidden text-[11px] font-bold text-emerald-700">
+                ✅ Proposta registrata per gli organizzatori!
+              </p>
+            </div>
+
+            <div class="mt-4 flex flex-col gap-2">
+              <button
+                data-clic="openSocialCardModal('player')"
+                class="w-full py-3.5 px-4 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-extrabold uppercase text-xs sm:text-sm shadow-md transition active:scale-[0.98]"
+              >
+                📸 Condividi Risultato sui Social
+              </button>
+              <button
+                data-clic="fireConfetti(140)"
+                class="w-full py-3 px-4 rounded-xl bg-tq-amber hover:bg-tq-amberHover text-white font-display font-bold text-sm shadow transition"
+              >
+                🎉 Festeggia!
+              </button>
+              <button
+                data-clic="returnToStart()"
+                class="w-full py-2.5 px-4 rounded-xl bg-stonebg hover:bg-cardborder text-slate-700 font-semibold text-xs transition"
+              >
+                Torna all'inizio
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Footer pulito con link discreto Area Organizzatori -->
+      <footer
+        class="py-3.5 px-4 text-center text-xs text-slate-500 border-t border-cardborder bg-white/75 flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
+      >
+        <span>Tre Quinti Trekking APS • Lucca</span>
+        <span class="text-slate-300">|</span>
+        <button
+          type="button"
+          data-clic="openPinModal()"
+          class="text-slate-400 hover:text-tq-forest font-medium transition"
+        >
+          Area Organizzatori
+        </button>
+      </footer>
+    </section>
+
+    <!-- =========================================================
+       VISTA 2: AREA ORGANIZZATORI (?admin=1 o link footer + PIN)
+       ========================================================= -->
+    <section id="view-organizer" class="hidden flex-1 flex flex-col min-h-screen">
+      <!-- Topbar Organizzatori -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cardborder">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="logo-slot h-9 shrink-0 flex items-center"></div>
+            <div class="min-w-0">
+              <h1
+                id="org-header-title"
+                class="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-tq-forest truncate"
+              >
+                Regia Tre Quinti Trekking
+              </h1>
+              <div id="sync-status-badge" class="mt-0.5 flex items-center gap-2 flex-wrap"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-clic="SoundFX.toggle()"
+              aria-label="Attiva o disattiva audio"
+              title="Audio on/off"
+              class="audio-toggle-btn w-9 h-9 rounded-xl bg-stonebg hover:bg-tq-sage border border-cardborder text-tq-forest flex items-center justify-center text-base transition active:scale-95 shrink-0"
+            >
+              🔊
+            </button>
+            <button
+              data-clic="exitOrganizerArea()"
+              class="px-3.5 py-2 rounded-xl bg-stonebg hover:bg-cardborder text-tq-ink text-xs font-bold transition shrink-0"
+            >
+              ← Vista Partecipante
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Tab Pulite -->
+        <div class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto border-t border-cardborder/70">
+          <button
+            data-clic="switchOrgTab('live')"
+            id="tab-btn-live"
+            class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap"
+          >
+            🎬 Regia Live & Risultati
+          </button>
+          <button
+            data-clic="switchOrgTab('share')"
+            id="tab-btn-share"
+            class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap"
+          >
+            📱 Condividi & QR Code
+          </button>
+          <button
+            data-clic="switchOrgTab('questions')"
+            id="tab-btn-questions"
+            class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap"
+          >
+            ⚙️ Gestione Domande
+          </button>
+        </div>
+      </header>
+
+      <div class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+        <!-- =====================================================
+           TAB 1: REGIA LIVE & RISULTATI
+           ===================================================== -->
+        <div id="org-tab-live" class="space-y-5 animate-fade-up">
+          <!-- Pannello Controllo Sequenziale -->
+          <div class="tq-card-elevated rounded-3xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span
+                  id="org-phase-badge"
+                  class="px-3 py-1 rounded-full bg-tq-forest text-white font-display text-xs font-extrabold uppercase tracking-wider"
+                >
+                  LOBBY
+                </span>
+                <span id="org-phase-desc" class="text-sm font-bold text-tq-ink"> In attesa dei soci </span>
+              </div>
+
+              <!-- Interruttore Regia Live / Ritmo Libero -->
+              <div
+                class="inline-flex items-center rounded-xl bg-stonebg border border-cardborder p-1 text-xs font-bold"
+              >
+                <button
+                  id="mode-btn-synced"
+                  data-clic="setPlayMode('synced')"
+                  class="px-3 py-1.5 rounded-lg transition"
+                >
+                  🎬 Regia Live (consigliata)
+                </button>
+                <button id="mode-btn-free" data-clic="setPlayMode('free')" class="px-3 py-1.5 rounded-lg transition">
+                  🥾 Ritmo Libero
+                </button>
+              </div>
+            </div>
+
+            <!-- Pulsanti Grandi di Controllo Fase -->
+            <div id="org-controls-bar" class="flex flex-wrap gap-2.5 pt-1"></div>
+
+            <!-- Monitor Domanda Attiva + Contatore Risposte + Grafico a Barre Live -->
+            <div id="org-live-monitor" class="pt-3 border-t border-cardborder"></div>
+          </div>
+
+          <!-- Riconoscimenti Speciali & Mete Desiderate 2027 -->
+          <div id="org-extras-panel" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Riconoscimenti Speciali -->
+            <div class="tq-card rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-display text-sm sm:text-base font-extrabold uppercase text-tq-forest">
+                  🏅 Riconoscimenti Speciali
+                </h3>
+                <span class="text-[11px] font-semibold text-slate-400">Calcolati in automatico</span>
+              </div>
+              <div id="org-awards-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Mete Proposte per il 2027 -->
+            <div class="tq-card rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-display text-sm sm:text-base font-extrabold uppercase text-tq-forest">
+                  🗺️ Mete Proposte per il 2027
+                </h3>
+                <span
+                  id="org-wishes-count"
+                  class="px-2.5 py-0.5 rounded-full bg-tq-sage text-tq-forest text-xs font-extrabold"
+                  >0</span
+                >
+              </div>
+              <div id="org-wishes-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- Classifica Completa Live -->
+          <div class="tq-card rounded-3xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-cardborder flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-base sm:text-lg font-extrabold uppercase text-tq-forest">
+                  🏆 Classifica Completa Live
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  <span id="org-kpi-count" class="font-bold text-tq-forest">0</span> soci connessi • Aggiornamento in
+                  tempo reale
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  data-clic="saveResultsToSheet()"
+                  class="px-3.5 py-2 rounded-xl bg-tq-amber hover:bg-tq-amberHover text-white font-display font-bold text-xs shadow-sm transition flex items-center gap-1.5"
+                >
+                  <span>📄</span> Salva su Google Sheet
+                </button>
+                <button
+                  data-clic="exportResultsCSV()"
+                  class="px-3.5 py-2 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-bold text-xs shadow-sm transition flex items-center gap-1.5"
+                >
+                  <span>📥</span> Esporta Risultati CSV
+                </button>
+                <button
+                  data-clic="confirmResetMatch()"
+                  class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-tq-err font-display font-bold text-xs transition"
+                >
+                  🗑️ Nuova Partita / Reset
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-stonebg text-[11px] uppercase tracking-wider text-slate-500 border-b border-cardborder">
+                    <th class="py-3 px-4 font-bold w-12">#</th>
+                    <th class="py-3 px-4 font-bold">Partecipante</th>
+                    <th class="py-3 px-4 font-bold text-center">Stato</th>
+                    <th class="py-3 px-4 font-bold text-center">Esatte</th>
+                    <th class="py-3 px-4 font-bold text-right">Punteggio</th>
+                  </tr>
+                </thead>
+                <tbody id="org-leaderboard-tbody" class="divide-y divide-cardborder/70 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+           TAB 2: CONDIVIDI & QR CODE
+           ===================================================== -->
+        <div id="org-tab-share" class="hidden animate-fade-up">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="tq-card-elevated rounded-3xl p-6 flex flex-col items-center text-center">
+              <span
+                class="px-3 py-1 rounded-full bg-tq-sage text-tq-forest text-xs font-display font-extrabold uppercase tracking-wider mb-2"
+              >
+                Accesso Diretto Partecipanti
+              </span>
+              <h2 class="font-display text-xl font-black uppercase text-tq-forest">QR Code per i Soci</h2>
+              <p class="text-sm text-slate-600 mt-1 max-w-sm">
+                Inquadrando questo QR Code con il cellulare, ogni partecipante entra subito nel quiz senza passaggi
+                intermedi.
+              </p>
+
+              <div
+                class="mt-5 p-4 bg-white rounded-3xl border-2 border-tq-forest/15 shadow-md inline-flex items-center justify-center"
+              >
+                <div id="share-qr-box" class="w-[210px] h-[210px] flex items-center justify-center"></div>
+              </div>
+
+              <div class="w-full mt-5 space-y-2.5">
+                <input
+                  type="text"
+                  id="share-link-input"
+                  readonly
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-stonebg border border-cardborder text-tq-forest text-xs font-mono text-center focus:outline-none"
+                />
+
+                <button
+                  data-clic="copyShareLink()"
+                  class="w-full py-3 px-4 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-bold text-xs uppercase tracking-wide shadow-sm transition"
+                >
+                  📋 Copia Link Partecipanti
+                </button>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    data-clic="shareOnTelegram()"
+                    class="py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-display font-bold text-xs shadow-sm transition"
+                  >
+                    ✈️ Condividi su Telegram
+                  </button>
+                  <button
+                    data-clic="shareOnWhatsApp()"
+                    class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-xs shadow-sm transition"
+                  >
+                    💬 Condividi su WhatsApp
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="tq-card rounded-3xl p-6 space-y-4">
+              <h3 class="font-display text-lg font-extrabold uppercase text-tq-forest">📋 Promemoria per la Cena</h3>
+              <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <div class="p-3.5 rounded-2xl bg-stonebg border border-cardborder">
+                  <p class="font-bold text-tq-forest mb-1">1. Link pulito per i soci</p>
+                  <p>
+                    L'indirizzo condiviso qui a sinistra apre direttamente la schermata Partecipante. I soci inseriscono
+                    solo nome e avatar e attendono in Lobby.
+                  </p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-stonebg border border-cardborder">
+                  <p class="font-bold text-tq-forest mb-1">2. Link diretto Organizzatori</p>
+                  <p>
+                    Aggiungendo <code class="font-mono text-tq-forest font-semibold">?admin=1</code> all'URL (o
+                    cliccando "Area Organizzatori" nel footer) accedi sempre alla regia inserendo il PIN.
+                  </p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-stonebg border border-cardborder">
+                  <p class="font-bold text-tq-forest mb-1">3. Gestione a voce senza proiettore</p>
+                  <p>
+                    Ogni cellulare mostra domande, timer, percentuali del gruppo, "Nota Tre Quinti" e classifica. Tu
+                    conduci il ritmo dalla scheda <strong>Regia Live</strong>!
+                  </p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-tq-sage/60 border border-tq-pine/20">
+                  <p class="font-bold text-tq-forest mb-1">4. Persistenza automatica</p>
+                  <p>
+                    Se un socio blocca il telefono o apre Telegram per sbaglio, al rientro sulla pagina ritrova
+                    automaticamente il proprio nome e punteggio.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+           TAB 3: GESTIONE DOMANDE & IMPOSTAZIONI
+           ===================================================== -->
+        <div id="org-tab-questions" class="hidden space-y-5 animate-fade-up">
+          <!-- Impostazioni Evento + JSON -->
+          <div class="tq-card rounded-3xl p-5 grid grid-cols-1 lg:grid-cols-3 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-display font-bold uppercase tracking-wider text-tq-forest mb-1.5">
+                Titolo della Serata
+              </label>
+              <input
+                type="text"
+                id="cfg-event-title"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm font-semibold focus:outline-none focus:border-tq-pine"
+              />
+            </div>
+            <div class="flex gap-2.5 items-end">
+              <div class="flex-1">
+                <label class="block text-xs font-display font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Timer Domanda (sec)
+                </label>
+                <input
+                  type="number"
+                  id="cfg-question-time"
+                  min="10"
+                  max="120"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm font-bold focus:outline-none focus:border-tq-pine"
+                />
+              </div>
+              <button
+                data-clic="saveEventSettings()"
+                class="px-4 py-2.5 rounded-xl bg-tq-forest hover:bg-tq-pine text-white font-display font-bold text-sm transition whitespace-nowrap"
+              >
+                Salva
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-2 lg:justify-end">
+              <button
+                data-clic="loadQuestionsFromSheet()"
+                class="px-3.5 py-2.5 rounded-xl bg-tq-amber hover:bg-tq-amberHover text-white font-bold text-xs transition"
+              >
+                📄 Carica dal foglio
+              </button>
+              <button
+                data-clic="saveQuestionsToSheet()"
+                class="px-3.5 py-2.5 rounded-xl bg-tq-sage hover:bg-cardborder text-tq-forest font-bold text-xs transition"
+              >
+                📄 Salva nel foglio
+              </button>
+              <button
+                data-clic="exportQuestionsJSON()"
+                class="px-3.5 py-2.5 rounded-xl bg-stonebg hover:bg-cardborder text-tq-forest font-bold text-xs transition"
+              >
+                📤 Esporta JSON
+              </button>
+              <label
+                class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-tq-sage hover:bg-cardborder text-tq-forest font-bold text-xs transition"
+              >
+                📥 Importa JSON
+                <input type="file" id="import-json-file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button
+                data-clic="confirmResetDefaultQuestions()"
+                class="px-3.5 py-2.5 rounded-xl bg-white border border-cardborder hover:bg-stonebg text-slate-600 font-semibold text-xs transition"
+              >
+                ↺ Default
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+            <!-- Form Nuova / Modifica Domanda -->
+            <div class="lg:col-span-2 tq-card rounded-3xl p-5 h-fit">
+              <h3 id="q-form-title" class="font-display text-base font-extrabold uppercase text-tq-forest mb-4">
+                ➕ Nuova Domanda
+              </h3>
+              <form id="question-form" class="space-y-3">
+                <input type="hidden" id="q-edit-index" value="-1" />
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Categoria</label>
+                  <input
+                    type="text"
+                    id="q-cat-input"
+                    required
+                    placeholder="Es. Storia, Escursioni 2026, Associazione"
+                    class="w-full px-3.5 py-2 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm font-medium focus:outline-none focus:border-tq-pine"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Testo della domanda</label>
+                  <textarea
+                    id="q-text-input"
+                    rows="3"
+                    required
+                    placeholder="Scrivi la domanda..."
+                    class="w-full px-3.5 py-2 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm focus:outline-none focus:border-tq-pine"
+                  ></textarea>
+                </div>
+                <div class="space-y-2">
+                  <input
+                    type="text"
+                    id="q-opt-0"
+                    required
+                    placeholder="Opzione A"
+                    class="w-full px-3.5 py-2 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm focus:outline-none focus:border-tq-pine"
+                  />
+                  <input
+                    type="text"
+                    id="q-opt-1"
+                    required
+                    placeholder="Opzione B"
+                    class="w-full px-3.5 py-2 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm focus:outline-none focus:border-tq-pine"
+                  />
+                  <input
+                    type="text"
+                    id="q-opt-2"
+                    required
+                    placeholder="Opzione C"
+                    class="w-full px-3.5 py-2 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm focus:outline-none focus:border-tq-pine"
+                  />
+                  <input
+                    type="text"
+                    id="q-opt-3"
+                    required
+                    placeholder="Opzione D"
+                    class="w-full px-3.5 py-2 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm focus:outline-none focus:border-tq-pine"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-tq-forest mb-1">Risposta Corretta</label>
+                  <select
+                    id="q-correct-input"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-sm font-bold focus:outline-none focus:border-tq-pine"
+                  >
+                    <option value="0">Opzione A</option>
+                    <option value="1">Opzione B</option>
+                    <option value="2">Opzione C</option>
+                    <option value="3">Opzione D</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Nota Tre Quinti (opzionale)</label>
+                  <textarea
+                    id="q-note-input"
+                    rows="2"
+                    placeholder="Curiosità mostrata dopo la risposta..."
+                    class="w-full px-3.5 py-2 rounded-xl bg-stonebg border border-cardborder text-tq-ink text-xs focus:outline-none focus:border-tq-pine"
+                  ></textarea>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button
+                    type="submit"
+                    class="flex-1 py-2.5 px-4 rounded-xl bg-tq-amber hover:bg-tq-amberHover text-white font-display font-bold text-sm shadow-sm transition"
+                  >
+                    Salva Domanda
+                  </button>
+                  <button
+                    type="button"
+                    id="q-cancel-edit-btn"
+                    data-clic="resetQuestionForm()"
+                    class="hidden px-4 py-2.5 rounded-xl bg-stonebg hover:bg-cardborder text-slate-700 font-bold text-sm transition"
+                  >
+                    Annulla
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Elenco Domande Riordinabile -->
+            <div class="lg:col-span-3 tq-card rounded-3xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-base font-extrabold uppercase text-tq-forest">Domande in Scaletta</h3>
+                <span
+                  id="manage-q-count"
+                  class="px-3 py-1 rounded-full bg-tq-sage text-tq-forest text-xs font-extrabold"
+                >
+                  10 domande
+                </span>
+              </div>
+              <div id="manage-questions-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="py-3.5 text-center text-xs text-slate-500 border-t border-cardborder bg-white/75">
+        Tre Quinti Trekking APS • Lucca
+      </footer>
+    </section>
+
+    <script src="/quiz-file/quiz.js"></script>
+  </body>
+</html>

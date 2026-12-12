@@ -2,6 +2,11 @@
    I token di DESIGN.md sono disponibili come classi Tailwind (bg-primario, text-grigio, rounded-m...). */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
+/* il quiz della serata ha il suo foglio (src/quiz/quiz.css, change quiz-annuale) */
+@source not '../../public/quiz-file';
+@source not '../../quiz.html';
+@source not '../../quiz-accesso.html';
+@source not '../quiz';
 @import './stili-storici.css';
 
 @theme {

@@ -45,11 +45,12 @@ interface Tentativi {
   dal: number;
 }
 
-export async function puoProvare(env: Env, chiave: string): Promise<boolean> {
+/** false se la chiave ha già `massimo` errori nella finestra (8 per il login dei soci, di più per il quiz). */
+export async function puoProvare(env: Env, chiave: string, massimo = MASSIMO): Promise<boolean> {
   const r = await env.DB.prepare('SELECT conteggio, dal FROM tentativi_login WHERE chiave = ?')
     .bind(chiave)
     .first<Tentativi>();
-  return !(r && Date.now() - r.dal < FINESTRA && r.conteggio >= MASSIMO);
+  return !(r && Date.now() - r.dal < FINESTRA && r.conteggio >= massimo);
 }
 
 export async function registraFallimento(env: Env, chiave: string): Promise<void> {

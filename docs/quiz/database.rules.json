@@ -1,0 +1,42 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "adminPin": {
+      ".read": false,
+      ".write": false
+    },
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('adminPin').val()"
+      }
+    },
+    "rooms": {
+      "cena-tre-quinti-2026": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('adminPin').exists() && root.child('admins').child(auth.uid).val() === root.child('adminPin').val()",
+        "players": {
+          "$pid": {
+            ".write": "auth != null && auth.uid === $pid",
+            ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('id').val() === $pid)"
+          }
+        },
+        "answers": {
+          "$q": {
+            "$pid": {
+              ".write": "auth != null && auth.uid === $pid && !data.exists() && root.child('rooms/cena-tre-quinti-2026/players').child($pid).exists() && (root.child('rooms/cena-tre-quinti-2026/config/playMode').val() === 'free' || (root.child('rooms/cena-tre-quinti-2026/live/phase').val() === 'question' && root.child('rooms/cena-tre-quinti-2026/live/questionIndex').val() + '' === $q && now <= root.child('rooms/cena-tre-quinti-2026/live/questionStartedAt').val() + (root.child('rooms/cena-tre-quinti-2026/config/questionTime').val() + 3) * 1000))",
+              ".validate": "newData.hasChildren(['chosen','points']) && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 1500"
+            }
+          }
+        },
+        "wishes2027": {
+          "$pid": {
+            ".write": "auth != null && auth.uid === $pid",
+            ".validate": "!newData.exists() || (newData.child('text').isString() && newData.child('text').val().length <= 300)"
+          }
+        }
+      }
+    }
+  }
+}

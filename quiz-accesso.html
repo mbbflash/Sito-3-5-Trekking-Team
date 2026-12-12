@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Schermata di accesso al quiz della serata (change quiz-annuale, spec quiz-serata). -->
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiz di Fine Anno - Tre Quinti Trekking Team</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#730b2d" />
+    <link rel="icon" href="/img/logo.png" />
+    <link href="/fonts/caratteri.css" rel="stylesheet" />
+    <link href="./src/quiz/quiz.css" rel="stylesheet" />
+  </head>
+  <body class="font-sans min-h-screen flex flex-col antialiased">
+    <main class="flex-1 flex items-center justify-center p-4">
+      <div class="tq-card-elevated rounded-3xl max-w-sm w-full overflow-hidden">
+        <div class="bg-tq-forest px-6 pt-7 pb-6 text-center text-white">
+          <img src="/img/logo-completo-bianco.png" alt="Tre Quinti Trekking Team" class="h-16 w-auto mx-auto mb-4" />
+          <h1 class="font-display text-2xl font-bold">Quiz di Fine Anno</h1>
+          <p class="text-sm text-white/85 mt-1">Cena sociale Tre Quinti Trekking</p>
+        </div>
+        <form id="accesso" class="p-6 space-y-4" novalidate>
+          <div>
+            <label for="password" class="block font-display font-semibold text-tq-ink mb-1.5"
+              >Password della serata</label
+            >
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="200"
+              class="w-full h-12 px-4 rounded-lg bg-white border border-cardborder text-lg text-tq-ink focus:outline-none focus:border-tq-forest focus:ring-2 focus:ring-tq-forest/20"
+            />
+            <p id="errore" class="hidden text-tq-err text-sm font-semibold mt-2" role="alert"></p>
+          </div>
+          <button
+            id="entra"
+            type="submit"
+            class="w-full h-12 rounded-full bg-tq-forest hover:bg-tq-pine disabled:opacity-50 text-white font-display font-semibold text-lg transition"
+          >
+            Entra nel quiz
+          </button>
+          <p class="text-xs text-slate-500 text-center">
+            La trovi sul QR proiettato in sala o chiedila agli organizzatori.
+          </p>
+        </form>
+      </div>
+    </main>
+    <footer class="py-3.5 text-center text-xs text-slate-500">Tre Quinti Trekking APS • Lucca</footer>
+    <script type="module" src="./src/quiz/accesso.ts"></script>
+  </body>
+</html>

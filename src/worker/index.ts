@@ -8,6 +8,7 @@ import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rottePubbliche } from './rotte/pubbliche';
+import { dominioQuiz, rotteQuiz } from './rotte/quiz';
 import { rotteSoci } from './rotte/soci';
 
 export type { AppEnv } from './app';
@@ -48,7 +49,10 @@ app.use('*', async (c, next) => {
   }
 });
 
-// Prima di tutto: password del sito in prova, se i secret BETA_UTENTE e BETA_PASSWORD sono impostati (change beta-protetta).
+// Sul dominio del quiz (change quiz-annuale) risponde solo il quiz, con la sua schermata di accesso e senza basic auth.
+app.use('*', dominioQuiz);
+
+// Poi: password del sito in prova, se i secret BETA_UTENTE e BETA_PASSWORD sono impostati (change beta-protetta).
 app.use('*', protezioneBeta);
 
 // protezione CSRF semplice: le richieste che modificano devono venire dallo stesso sito
@@ -62,6 +66,9 @@ app.use('/api/*', async (c, next) => {
 
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
 // Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
+// Quiz della serata sugli altri indirizzi: /quiz, /api/quiz/*, /quiz-file/* (change quiz-annuale).
+rotteQuiz(app);
+
 app.route('/', iscrizione);
 
 rottePubbliche(app);

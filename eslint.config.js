@@ -28,7 +28,7 @@ export default tseslint.config(
   },
   {
     // nuovo frontend React: gira nel browser
-    files: ['src/app/**/*.{ts,tsx}'],
+    files: ['src/app/**/*.{ts,tsx}', 'src/quiz/**/*.ts'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {

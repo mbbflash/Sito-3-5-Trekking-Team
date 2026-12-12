@@ -1,46 +1,45 @@
-# Quiz della cena sociale
+# Quiz della serata
 
-Quiz in diretta per la cena di fine anno (change `quiz-annuale`, spec `quiz-serata`). I soci giocano dal telefono,
-la regia lancia una domanda alla volta e vede le statistiche; alla fine c'è il podio e ognuno può scaricare la sua
-Story 1080x1920. Arriva dalla repo `mbbflash/app-quiz-annuale-3-5` (GitHub Pages), portata nel sito il 12 dicembre 2026.
+Change OpenSpec: `openspec/changes/quiz-annuale/` (proposta, design, spec e `tasks.md` con lo stato dei lavori).
+Spec di riferimento: `openspec/changes/quiz-annuale/specs/quiz-serata/spec.md`.
 
-- Indirizzo: `https://quiz.beta.trequintitrekking.it` (soci) e `https://quiz.beta.trequintitrekking.it/?admin=1` (regia, chiede il PIN).
-  Negli altri ambienti è su `/quiz` (per esempio nell'anteprima di una PR).
-- Accesso: password della serata, chiesta da una schermata del sito. Il QR della regia (scheda "Condividi & QR Code")
-  contiene la password, quindi chi lo inquadra entra subito. Va mostrato solo in sala.
-- Gioco in diretta: Firebase Realtime Database, progetto `quiz-tre-quinti-7b2a0`, piano gratuito (massimo 100
-  telefoni collegati insieme).
-- Domande e risultati: Google Sheet tramite Apps Script (`Code.gs`), pulsanti "Carica dal foglio", "Salva nel foglio"
-  e "Salva su Google Sheet" nella regia.
+Il quiz gira nello stesso Worker del sito, su un secondo dominio `quiz.trequintitrekking.it` (negli altri ambienti
+sotto `/quiz`). Una partita è un Durable Object `PartitaQuiz` che calcola tempi e punti; domande, risultati e
+organizzatori stanno in D1; il foglio Google si usa con l'account di servizio del sito.
 
-## Passi dalla dashboard (una volta)
+## Dove sta il codice
 
-1. **Password della serata.** dash.cloudflare.com > Workers & Pages > `tre-quinti-trekking` > Settings >
-   Variables and Secrets > Add. Tipo **Secret**, nome `QUIZ_PASSWORD`, valore una frase facile da dettare (non serve
-   lunghissima: dopo 30 errori dallo stesso IP il quiz blocca i tentativi per 15 minuti). Deploy.
-   Cambiarla chiude tutti gli accessi già dati.
-2. **Firebase, dominio autorizzato.** console.firebase.google.com > progetto del quiz > Authentication > Impostazioni >
-   Domini autorizzati > Aggiungi dominio: `quiz.beta.trequintitrekking.it`.
-3. **Chiave API, se è limitata.** console.cloud.google.com, stesso progetto > API e servizi > Credenziali > la chiave
-   "Browser key (auto created by Firebase)". Se in "Restrizioni delle applicazioni" ci sono siti web, aggiungi
-   `https://quiz.beta.trequintitrekking.it/*` e salva. Senza questo passo il quiz resta in "modalità locale".
-4. **Regole del database.** Firebase > Realtime Database > Regole: incolla il contenuto di
-   [database.rules.json](database.rules.json) e pubblica. Rispetto a prima accettano una risposta solo per la domanda
-   aperta e entro il suo tempo (più 3 secondi). Il PIN della regia (`adminPin`) resta quello di prima.
-5. **Pubblicazione.** GitHub > Actions > Pubblica in produzione, scrivendo `PUBBLICA`. Il dominio
-   `quiz.beta.trequintitrekking.it` e il suo certificato li crea la pubblicazione.
+| Parte | File |
+| --- | --- |
+| Logica di gioco pura (riduttore, punti, classifica, avatar, messaggi) | `src/shared/quiz/` |
+| Durable Object della partita | `src/worker/quiz/partita.ts` |
+| Rotte (dominio, codice della serata, area amministrativa, impostazioni) | `src/worker/quiz/rotte.ts` |
+| Foglio Google (schede Domande e Risultati) | `src/worker/quiz/foglio.ts` |
+| Interfaccia React (telefono, proiettore facoltativo, area amministrativa) | `src/quiz/`, pagina `quiz.html` |
+| Pulsante "Quiz" nel sito e interruttore del direttivo | `src/app/componenti/Layout.tsx`, `src/app/pagine/Home.tsx`, `src/app/pagine/area/Direttivo.tsx` |
+| Test | `tests/unit/quiz-*.test.ts`, `tests/api/quiz.test.ts` |
 
-## Prima della serata
+## Provarlo in locale
 
-- Apri il link regia, inserisci il PIN: la prima volta la regia crea la stanza.
-- Controlla le domande (scheda Gestione Domande, o "Carica dal foglio") e fai una prova con 2 o 3 telefoni.
-- A fine prova usa "Nuova Partita / Reset".
+```bash
+export PATH=/opt/node24/bin:$PATH   # solo nel container di Claude
+npm ci
+npm run db:local                     # crea anche le tabelle quiz_*
+npm run dev                          # http://localhost:5173
+```
 
-## Limiti noti (fino alla migrazione su Cloudflare)
+1. Crea il primo account del direttivo (pagina del sito, primo avvio) ed entra.
+2. Vai su `http://localhost:5173/quiz/admin`: crea una partita, scrivi il codice (almeno 4 caratteri), aggiungi
+   domande, salva, poi "Apri ai giocatori".
+3. In un'altra finestra (o in incognito) apri `http://localhost:5173/quiz`, metti il codice, scegli nome e avatar.
+4. Dall'area amministrativa: "Prima domanda", "Rivela", "Classifica", "Podio"; la stanza permette di togliere o
+   rinominare un giocatore, azzerare i punteggi o svuotare la stanza.
 
-- Punteggio e risposta giusta sono calcolati sul telefono: chi sa usare gli strumenti del browser può barare.
-- Firebase gratuito regge al massimo 100 connessioni insieme.
-- Il codice del gioco è ancora JavaScript (`public/quiz-file/quiz.js`) e non passa da TypeScript e lint.
+## Passi dalla dashboard prima del primo uso (Matteo)
 
-La migrazione prevista: quiz in React e TypeScript, gioco su un Durable Object di Cloudflare con punteggi calcolati
-dal server, Google Sheet tramite l'account di servizio del sito.
+1. Cloudflare: nessun record DNS `quiz` già presente su trequintitrekking.it (il dominio lo crea la pubblicazione).
+2. Foglio Google del quiz: condividerlo come Editor con l'email dell'account di servizio (la stessa del foglio soci).
+3. Worker > Settings > Variables and Secrets: secret `QUIZ_FOGLIO_ID` con l'id del foglio (la parte dopo `/d/`).
+4. Pannello del direttivo, scheda Contenuti: accendere "Mostra il pulsante Quiz nel sito" quando serve.
+
+Senza `QUIZ_FOGLIO_ID` il quiz funziona lo stesso; solo i pulsanti del foglio restano spenti.

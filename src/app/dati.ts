@@ -1,12 +1,21 @@
 // Contenuti fissi del sito (spec sito-pubblico, "Contenuti informativi fissi"), copiati dal sito storico.
 // Si cambiano qui e si ripubblica. Le risposte delle FAQ possono contenere <b>: sono testi nostri, non dei soci.
 
-export const DIRETTIVO: [string, string][] = [
-  ['Mattia Simonetti', 'Presidente'],
-  ['Lorenzo Del Prete', 'Vicepresidente'],
-  ['Matteo Busatti Bei', 'Segretario'],
-  ['Fabrizio Valentini', 'Tesoriere'],
-  ['Veronica Iacopi', 'Consigliera · Promozione ed eventi'],
+export interface MembroDirettivo {
+  nome: string;
+  ruolo: string;
+  /** Foto quadrata in public/img/ (es. 'direttivo/nome.jpg', 240 px); se manca si mostrano le iniziali. */
+  foto?: string;
+}
+export const DIRETTIVO: MembroDirettivo[] = [
+  { nome: 'Mattia Simonetti', ruolo: 'Presidente', foto: 'direttivo/mattia-simonetti.jpg' },
+  { nome: 'Lorenzo Del Prete', ruolo: 'Vicepresidente', foto: 'direttivo/lorenzo-del-prete.jpg' },
+  { nome: 'Matteo Busatti Bei', ruolo: 'Segretario', foto: 'direttivo/matteo-busatti-bei.jpg' },
+  {
+    nome: 'Veronica Iacopi',
+    ruolo: 'Consigliera · Tesoriera · Promozione ed eventi',
+    foto: 'direttivo/veronica-iacopi.jpg',
+  },
 ];
 export const FONDATORI: string[] = ['Edoardo Poggi', 'Andrea Crocetti'];
 

@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { colonne, leggiRighe, lettera, sincronizzaSoci } from '../../src/worker/soci-foglio';
+import { improntaParola } from '../../src/worker/lib/beta';
+import { colonne, leggiImpostazioniSito, leggiRighe, lettera, sincronizzaSoci } from '../../src/worker/soci-foglio';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
 
@@ -457,5 +458,71 @@ describe('Libro Soci con formule', () => {
       delete segreti.FOGLIO_ISCRIZIONI_ID;
       delete segreti.FOGLIO_ISCRIZIONI_GID;
     }
+  });
+});
+
+// Change beta-parola-segreta: scheda "Sito" con interruttore e parola segreta della beta.
+describe('scheda Sito del foglio soci', () => {
+  it('legge Protezione e Parola segreta; tutto ciò che non è spento vale come acceso', () => {
+    expect(
+      leggiImpostazioniSito([
+        ['Protezione', 'OFF'],
+        ['Parola segreta', ' Rifugio '],
+      ]),
+    ).toEqual({
+      protezione: false,
+      parola: 'Rifugio',
+    });
+    for (const v of ['ON', 'on', 'Sì', 'ONN', ''])
+      expect(leggiImpostazioniSito([['protezione', v]]).protezione, v).toBe(true);
+    for (const v of ['off', 'No', '0']) expect(leggiImpostazioniSito([['PROTEZIONE', v]]).protezione, v).toBe(false);
+    expect(leggiImpostazioniSito([['Altro', 'x']])).toEqual({});
+  });
+
+  /** Foglio soci finto con anche la scheda Sito; null = scheda assente (Sheets risponde 400). */
+  function conScheda(sito: string[][] | null) {
+    const soci = foglioFinto([INTESTAZIONE, ['Rossi', 'Mario', 'mario@esempio.it', '', '', 'Partecipante', '2026']]);
+    return (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (decodeURIComponent(String(input)).includes("'Sito'!"))
+        return sito ? Response.json({ values: sito }) : new Response('{}', { status: 400 });
+      return soci(input, init);
+    }) as typeof fetch;
+  }
+  const valore = (chiave: string) =>
+    env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(chiave).first<{ valore: string }>();
+
+  it('copia interruttore e impronta della parola, mai la parola in chiaro', async () => {
+    await sincronizzaSoci(
+      env,
+      conScheda([
+        ['Protezione', 'ON'],
+        ['Parola segreta', 'Rifugio Segreto'],
+      ]),
+    );
+    expect((await valore('beta_protezione'))?.valore).toBe('1');
+    expect((await valore('beta_parola'))?.valore).toBe(await improntaParola('rifugio segreto'));
+    const tutto = await env.DB.prepare('SELECT valore FROM impostazioni').all<{ valore: string }>();
+    expect(JSON.stringify(tutto.results).toLowerCase()).not.toContain('rifugio');
+  });
+
+  it('scheda assente: restano gli ultimi valori e i soci si sincronizzano lo stesso', async () => {
+    await sincronizzaSoci(
+      env,
+      conScheda([
+        ['Protezione', 'OFF'],
+        ['Parola segreta', 'rifugio'],
+      ]),
+    );
+    const r = await sincronizzaSoci(env, conScheda(null));
+    expect(r?.errore).toBeUndefined();
+    expect(r?.letti).toBe(1);
+    expect((await valore('beta_protezione'))?.valore).toBe('0');
+    expect(await valore('beta_parola')).not.toBeNull();
+  });
+
+  it('parola cancellata dal foglio: torna a valere il secret del Worker', async () => {
+    await sincronizzaSoci(env, conScheda([['Parola segreta', 'rifugio']]));
+    await sincronizzaSoci(env, conScheda([['Parola segreta', '']]));
+    expect(await valore('beta_parola')).toBeNull();
   });
 });

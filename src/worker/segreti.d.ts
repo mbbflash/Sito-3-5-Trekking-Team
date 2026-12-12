@@ -14,9 +14,9 @@ declare namespace Cloudflare {
     CF_ACCOUNT_ID?: string;
     /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
     CF_ANALYTICS_TOKEN?: string;
-    /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
-    BETA_UTENTE?: string;
-    /** Password della protezione del sito in prova. */
+    /** Parola segreta del sito in prova (change beta-parola-segreta); la scheda Sito del foglio soci la sostituisce. */
+    BETA_PAROLA?: string;
+    /** Password della vecchia protezione HTTP Basic (change beta-protetta): vale come parola se BETA_PAROLA manca. */
     BETA_PASSWORD?: string;
     /** ID client OAuth di Google (change accesso-google). Senza, il pulsante "Continua con Google" non compare. */
     GOOGLE_CLIENT_ID?: string;
@@ -49,9 +49,9 @@ interface Env {
   CF_ACCOUNT_ID?: string;
   /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
   CF_ANALYTICS_TOKEN?: string;
-  /** Nome utente della protezione del sito in prova (change beta-protetta). Senza, la protezione è spenta. */
-  BETA_UTENTE?: string;
-  /** Password della protezione del sito in prova. */
+  /** Parola segreta del sito in prova (change beta-parola-segreta); la scheda Sito del foglio soci la sostituisce. */
+  BETA_PAROLA?: string;
+  /** Password della vecchia protezione HTTP Basic (change beta-protetta): vale come parola se BETA_PAROLA manca. */
   BETA_PASSWORD?: string;
   /** ID client OAuth di Google (change accesso-google). Senza, il pulsante "Continua con Google" non compare. */
   GOOGLE_CLIENT_ID?: string;

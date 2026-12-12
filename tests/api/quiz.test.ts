@@ -103,8 +103,7 @@ beforeEach(async () => {
   direttivo = await creaDirettivo();
 });
 afterEach(() => {
-  delete segreti.BETA_UTENTE;
-  delete segreti.BETA_PASSWORD;
+  delete segreti.BETA_PAROLA;
 });
 
 describe('indirizzo e dominio del quiz', () => {
@@ -128,9 +127,8 @@ describe('indirizzo e dominio del quiz', () => {
     expect((await apri(BASE + '/api/eventi')).status).toBe(200);
   });
 
-  it('con la protezione beta attiva il dominio del quiz non chiede basic auth, il sito sì', async () => {
-    segreti.BETA_UTENTE = 'prova-beta';
-    segreti.BETA_PASSWORD = 'una-password-di-prova-lunga';
+  it('con la protezione beta attiva il dominio del quiz non chiede la parola segreta, il sito sì', async () => {
+    segreti.BETA_PAROLA = 'una parola di prova';
     expect((await apri(QUIZ + '/')).status).toBe(200);
     expect((await apri(QUIZ + '/api/me')).status).toBe(200);
     expect((await apri(BASE + '/')).status).toBe(401);

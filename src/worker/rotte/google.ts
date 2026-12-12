@@ -9,6 +9,7 @@ import {
   verificaIdToken,
   type IdentitaGoogle,
 } from '../lib/google';
+import { COOKIE_INVITO, consumaInvito, invitoUsabile, PERCORSO_PRIMO_ACCESSO } from '../inviti';
 import { json } from '../lib/risposte';
 import { cookieSessione, creaSessione, leggiCookie, utenteCorrente } from '../lib/sessione';
 
@@ -23,13 +24,15 @@ const DURATA_OAUTH = 600;
 const DURATA_ADESIONE = 900;
 export const DURATA_RECENTE = 600;
 
-type Scopo = 'login' | 'adesione' | 'collega' | 'quiz';
+type Scopo = 'login' | 'adesione' | 'collega' | 'quiz' | 'invito';
 interface StatoOAuth extends Record<string, unknown> {
   state: string;
   nonce: string;
   verificatore: string;
   scopo: Scopo;
   uid?: number;
+  /** invito di primo accesso da usare al ritorno (scopo 'invito', change email-primo-accesso) */
+  invito?: number;
 }
 /** Dati Google per il modulo di adesione (email solo se verificata da Google). */
 export interface DatiAdesione extends Record<string, unknown> {
@@ -77,9 +80,17 @@ export function rotteGoogle(app: App): void {
   app.get('/api/auth/google', async (c) => {
     const segreto = chiaveFirma(c.env);
     const s = c.req.query('scopo');
-    const scopo: Scopo = s === 'adesione' || s === 'collega' || s === 'quiz' ? s : 'login';
+    const scopo: Scopo = s === 'adesione' || s === 'collega' || s === 'quiz' || s === 'invito' ? s : 'login';
     const ritorno =
-      scopo === 'collega' ? PROFILO : scopo === 'adesione' ? ADESIONE : scopo === 'quiz' ? adminQuiz(c.req.url) : AREA;
+      scopo === 'collega'
+        ? PROFILO
+        : scopo === 'adesione'
+          ? ADESIONE
+          : scopo === 'quiz'
+            ? adminQuiz(c.req.url)
+            : scopo === 'invito'
+              ? PERCORSO_PRIMO_ACCESSO
+              : AREA;
     if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(ritorno, 'non-disponibile'));
     let uid: number | undefined;
     if (scopo === 'collega') {
@@ -87,7 +98,21 @@ export function rotteGoogle(app: App): void {
       if (!io) return vai(c, conEsito(AREA, 'errore'));
       uid = io.id;
     }
-    const stato: StatoOAuth = { state: casualeUrl(), nonce: casualeUrl(), verificatore: casualeUrl(), scopo, uid };
+    // dal link dell'email: l'invito arriva dal cookie firmato lasciato dalla pagina /primo-accesso
+    let invito: number | undefined;
+    if (scopo === 'invito') {
+      const v = await verifica<{ invito: number }>(segreto, leggiCookie(c.req.raw, COOKIE_INVITO));
+      if (!v || typeof v.invito !== 'number') return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'));
+      invito = v.invito;
+    }
+    const stato: StatoOAuth = {
+      state: casualeUrl(),
+      nonce: casualeUrl(),
+      verificatore: casualeUrl(),
+      scopo,
+      uid,
+      invito,
+    };
     const valore = await firma(segreto, stato, DURATA_OAUTH);
     return vai(c, await urlAutorizzazione(c.env, c.req.url, stato), [
       cookieTemporaneo(COOKIE_OAUTH, valore, DURATA_OAUTH),
@@ -98,7 +123,8 @@ export function rotteGoogle(app: App): void {
     const segreto = chiaveFirma(c.env);
     const via = cookieVia(COOKIE_OAUTH);
     const stato = segreto ? await verifica<StatoOAuth>(segreto, leggiCookie(c.req.raw, COOKIE_OAUTH)) : null;
-    const base = stato?.scopo === 'quiz' ? adminQuiz(c.req.url) : AREA;
+    const base =
+      stato?.scopo === 'quiz' ? adminQuiz(c.req.url) : stato?.scopo === 'invito' ? PERCORSO_PRIMO_ACCESSO : AREA;
     if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(base, 'non-disponibile'), [via]);
     const ritorno = stato?.scopo === 'collega' ? PROFILO : base;
     if (c.req.query('error')) return vai(c, conEsito(ritorno, 'annullato'), [via]);
@@ -110,6 +136,7 @@ export function rotteGoogle(app: App): void {
     if (!id) return vai(c, conEsito(ritorno, 'errore'), [via]);
 
     if (stato.scopo === 'collega') return collega(c, segreto, stato, id, via);
+    if (stato.scopo === 'invito') return primoAccesso(c, segreto, stato, id, via);
     return accedi(c, segreto, stato.scopo, id, via);
   });
 
@@ -135,6 +162,39 @@ async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaG
     ).bind(io.id, id.sub, id.email),
   ]);
   return vai(c, conEsito(PROFILO, 'google-collegato'), [via, await cookieRecente(segreto, io.id)]);
+}
+
+/**
+ * Primo accesso dal link dell'email (change email-primo-accesso): collega questo account Google al socio
+ * dell'invito anche con un'email diversa, perché il link prova che la casella del socio è sua.
+ */
+async function primoAccesso(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaGoogle, via: string) {
+  const viaInvito = cookieVia(COOKIE_INVITO);
+  const inv = stato.invito ? await invitoUsabile(c.env, stato.invito) : null;
+  if (!stato.invito || !inv) return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'), [via, viaInvito]);
+  const gia = await c.env.DB.prepare("SELECT utente_id FROM accessi_esterni WHERE provider = 'google' AND soggetto = ?")
+    .bind(id.sub)
+    .first<{ utente_id: number }>();
+  // l'invito resta valido: il socio può riprovare con un altro account o scegliere la password
+  if (gia && gia.utente_id !== inv.utente) return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'google-gia-usato'), [via]);
+  if (!(await consumaInvito(c.env, stato.invito)))
+    return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'), [via, viaInvito]);
+  // prima si chiudono le sessioni vecchie (per esempio con la password temporanea), poi nasce quella nuova
+  await c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(inv.utente).run();
+  const token = await creaSessione(c.env, inv.utente, 'google', [
+    c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(inv.utente),
+    c.env.DB.prepare(
+      "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
+    ).bind(inv.utente, id.sub, id.email),
+    // la password temporanea mai usata smette di valere, come nel primo accesso con Google
+    c.env.DB.prepare('UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ?').bind(inv.utente),
+  ]);
+  return vai(c, conEsito(AREA, 'collegato'), [
+    via,
+    viaInvito,
+    cookieSessione(token),
+    await cookieRecente(segreto, inv.utente),
+  ]);
 }
 
 async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle, via: string) {

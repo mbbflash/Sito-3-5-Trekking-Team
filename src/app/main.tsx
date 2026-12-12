@@ -11,6 +11,7 @@ import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Dirett
 import { Consumi } from './pagine/area/Consumi';
 import { FoglioSoci } from './pagine/area/FoglioSoci';
 import { Bacheca, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
+import { PrimoAccesso } from './pagine/PrimoAccesso';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
@@ -36,6 +37,7 @@ const rotte: RouteObject[] = [
       { path: 'contatti', element: <Contatti /> },
       { path: 'privacy', element: <Privacy /> },
       { path: 'statuto', element: <Statuto /> },
+      { path: 'primo-accesso', element: <PrimoAccesso /> },
       {
         path: 'area',
         element: <Area />,

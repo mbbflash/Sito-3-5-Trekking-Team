@@ -1,5 +1,7 @@
 // Forme delle risposte delle API usate dall'interfaccia (vedi docs/api.md).
 
+import type { StatoInvito } from '../shared/tipi';
+
 export interface EventoPubblico {
   id: number;
   titolo: string;
@@ -114,6 +116,8 @@ export interface Credenziali {
   nome: string;
   password?: string;
   google?: boolean;
+  /** id del socio creato, per l'email di primo accesso */
+  id?: number;
 }
 
 export interface Socio {
@@ -134,6 +138,9 @@ export interface Socio {
   /** ultimo login riuscito, UTC, e metodo usato (change accessi-soci-direttivo) */
   ultimo_accesso?: string | null;
   ultimo_metodo?: 'password' | 'google' | null;
+  /** ultimo invito di primo accesso: stato e data (change email-primo-accesso) */
+  invito_stato?: StatoInvito | null;
+  invito_data?: string | null;
   /** Presente nella scheda dei volontari del foglio soci (change sincronizzazione-soci). */
   volontario?: number;
 }

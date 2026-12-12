@@ -80,6 +80,36 @@ export interface Credenziali {
   email: string;
   nome: string;
   password: string;
+  /** id del socio, per inviargli subito l'email di primo accesso (change email-primo-accesso) */
+  id?: number;
+}
+
+/** Stato dell'ultimo invito di primo accesso di un socio (change email-primo-accesso). */
+export type StatoInvito = 'in_coda' | 'inviato' | 'scaduto' | 'usato' | 'annullato' | 'errore';
+
+/** Esito di "Invia email primo accesso" su un socio. */
+export interface EsitoInvito {
+  ok: true;
+  stato: 'inviato' | 'in_coda' | 'errore';
+}
+
+/** Riepilogo degli inviti per il pannello Soci. */
+export interface RiepilogoInviti {
+  configurato: boolean;
+  in_coda: number;
+  inviati_24h: number;
+  errori: number;
+  limite: number;
+  da_invitare: number;
+}
+
+/** Risposta di POST /api/primo-accesso/verifica con un link valido. */
+export interface RispostaPrimoAccesso {
+  ok: true;
+  nome: string;
+  email: string;
+  /** vero se si può scegliere "Continua con Google" */
+  google: boolean;
 }
 
 /** Esito dell'approvazione di una richiesta avviata con Google: nessuna password temporanea. */

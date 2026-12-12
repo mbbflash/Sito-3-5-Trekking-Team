@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { b64url, firma, verifica } from '../../src/worker/lib/firma';
 import { CHIAVI, TOKEN, svuotaCacheChiavi } from '../../src/worker/lib/google';
+import { hashToken } from '../../src/worker/lib/sessione';
 import { chiama } from './helpers';
 import { cookieDa, creaDirettivo, creaSocio, richiestaValida, svuota } from './utenti';
 
@@ -550,6 +551,63 @@ describe('Metodi di accesso nel pannello del direttivo', () => {
     const { password } = await r.json<{ password: string }>();
     const login = await chiama('/api/login', { method: 'POST', body: { email: 'mario@gmail.com', password } });
     expect(login.status).toBe(200);
+  });
+});
+
+describe('Primo accesso con Google dal link dell email (change email-primo-accesso)', () => {
+  /** Socio mai entrato con un invito già inviato; restituisce id e cookie tq_invito lasciato dalla verifica. */
+  async function invitato(email = 'lavoro@esempio.it'): Promise<{ id: number; invito: string; token: string }> {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d, email, { cambia: false });
+    const token = 'token-di-prova-'.padEnd(43, 'x');
+    await env.DB.prepare(
+      "INSERT INTO inviti (utente_id, stato, token_hash, origine, inviato, scade) VALUES (?, 'inviato', ?, 'https://trequinti.test', datetime('now'), datetime('now', '+7 days'))",
+    )
+      .bind(s.id, await hashToken(token))
+      .run();
+    const v = await chiama('/api/primo-accesso/verifica', { method: 'POST', body: { token } });
+    expect(await v.json()).toMatchObject({ ok: true, google: true });
+    return { id: s.id, invito: cookieDi(v, 'tq_invito') ?? '', token };
+  }
+
+  it('Google con email diversa: collegato al socio dell invito, che entra', async () => {
+    const { id, invito, token } = await invitato();
+    const r = await conGoogle({ sub: 'g-777', email: 'mario@gmail.com' }, { scopo: 'invito', cookie: invito });
+    expect(destinazione(r)).toBe('/area?accesso=collegato');
+    const cookie = cookieDi(r, 'tq_sessione') ?? '';
+    const me = await (await chiama('/api/me', { cookie })).json<{ utente: { id: number; cambio_password: number } }>();
+    expect(me.utente).toMatchObject({ id, cambio_password: 0 });
+    expect(await env.DB.prepare('SELECT stato FROM inviti').first('stato')).toBe('usato');
+    // il link non vale più
+    const di_nuovo = await chiama('/api/primo-accesso/verifica', { method: 'POST', body: { token } });
+    expect(await di_nuovo.json()).toMatchObject({ codice: 'usato' });
+    // da ora entra anche dal login normale con Google
+    expect(destinazione(await conGoogle({ sub: 'g-777', email: 'mario@gmail.com' }))).toBe('/area');
+  });
+
+  it('Google già di un altro socio: rifiutato e il link resta valido', async () => {
+    const { invito, token } = await invitato();
+    const altro = await env.DB.prepare('SELECT id FROM utenti WHERE ruolo = ?')
+      .bind('direttivo')
+      .first<{ id: number }>();
+    await collegaGoogle(altro?.id ?? 0, 'g-altro', 'altro@gmail.com');
+    const r = await conGoogle({ sub: 'g-altro', email: 'altro@gmail.com' }, { scopo: 'invito', cookie: invito });
+    expect(destinazione(r)).toBe('/primo-accesso?accesso=google-gia-usato');
+    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect((await chiama('/api/primo-accesso/verifica', { method: 'POST', body: { token } })).status).toBe(200);
+  });
+
+  it('senza il cookie dell invito non parte nulla', async () => {
+    const r = await chiama('/api/auth/google?scopo=invito');
+    expect(destinazione(r)).toBe('/primo-accesso?accesso=invito-scaduto');
+  });
+
+  it('invito scaduto nel frattempo: nessuna sessione', async () => {
+    const { invito } = await invitato();
+    await env.DB.prepare("UPDATE inviti SET scade = datetime('now', '-1 minute')").run();
+    const r = await conGoogle({ sub: 'g-777' }, { scopo: 'invito', cookie: invito });
+    expect(destinazione(r)).toBe('/primo-accesso?accesso=invito-scaduto');
+    expect(cookieDi(r, 'tq_sessione')).toBeNull();
   });
 });
 

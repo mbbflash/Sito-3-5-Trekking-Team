@@ -22,11 +22,12 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `quiz_domande` | Domande di una partita | partita_id, ordine, categoria, testo, opzioni (JSON, 2-4), corretta (indice), nota ("Lo sapevi?") |
 | `quiz_risultati` | Classifica salvata a fine partita | partita_id, posizione, nome (scelto dal giocatore), punti, corrette, risposte, riconoscimento, meta |
 | `quiz_organizzatori` | Soci che entrano nell'area amministrativa del quiz senza essere del direttivo | utente_id, dal |
+| `inviti` | Email di primo accesso chieste dal direttivo (change email-primo-accesso) | utente_id, stato (`in_coda`/`inviato`/`usato`/`annullato`/`errore`), token_hash (impronta SHA-256 del link, mai il link), origine, richiesto_da, tentativi, errore (solo codice tecnico), creato, inviato, scade (7 giorni), usato. Le righe chiuse si cancellano 12 mesi dopo `creato` |
 | `impostazioni` | Impostazioni del sito decise dal direttivo | chiave (`quiz_pulsante`), valore, aggiornato |
 
 ## Dati personali
 
-Contengono dati personali: `quiz_risultati` (nome o soprannome scelto dal giocatore, meta), `utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono).
+Contengono dati personali: `quiz_risultati` (nome o soprannome scelto dal giocatore, meta), `utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono). `inviti` collega un socio alle email ricevute, senza indirizzi né link.
 Oggi non c'è una cancellazione automatica: vedi [punti-aperti.md](punti-aperti.md).
 
 ## Migrazioni

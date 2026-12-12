@@ -35,10 +35,12 @@ Matteo ha scelto che l'invio non sia automatico ma parta sempre da un pulsante d
 Fuori da questa change (si può fare dopo con la stessa base): "Password dimenticata" chiesta dal socio, invio
 automatico senza pulsante.
 
-## Decisioni da confermare con Matteo
+## Decisioni di Matteo (12 dicembre 2026)
 
-- **Mittente**: `Tre Quinti Trekking <noreply@trequintitrekking.it>`, con "Rispondi a" su una casella letta dal
-  direttivo (indirizzo da salvare nel secret `EMAIL_RISPONDI_A`, mai nel codice).
+- Si implementa subito; la configurazione di Resend si fa dopo.
+- **Mittente**: `Tre Quinti Trekking <noreply@trequintitrekking.it>`.
+- **Risposte dei soci**: alla casella dell'associazione `trequintitrekking@gmail.com` (predefinita nel codice,
+  modificabile con il secret `EMAIL_RISPONDI_A`).
 - **Validità del link**: 7 giorni.
 
 ## Impact
@@ -46,7 +48,9 @@ automatico senza pulsante.
 - Zone sensibili toccate e previste da questa change: **login** (nuovo modo di creare il primo accesso e una
   sessione, nuovo scopo del flusso Google) e **schema del database** (tabella nuova `inviti`). Nessun cambio a
   permessi, durata delle sessioni, controlli sulle password esistenti, CSP, workflow o `wrangler.jsonc`.
-- Prima della pubblicazione Matteo esegue su produzione e su anteprima:
+- La tabella nuova nasce da `schema.sql` (`CREATE TABLE IF NOT EXISTS`), che il workflow Pubblica in produzione applica
+  da solo al database di produzione e il workflow delle anteprime a quello di anteprima dopo il merge: nessun comando
+  a mano. Per riferimento, lo schema è:
 
   ```sql
   CREATE TABLE IF NOT EXISTS inviti (

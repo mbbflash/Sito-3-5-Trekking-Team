@@ -27,11 +27,15 @@ socio ha ottenuto un accesso in altro modo) ed `errore` (3 tentativi falliti).
 - Funzione `inviaCoda(env, max)`: conta gli inviti con `inviato` nelle ultime 24 ore; se sono meno di 90 prende i
   più vecchi `in_coda` fino al margine, genera il token, chiama Resend e aggiorna la riga. Ricontrolla prima di
   ogni invio che il socio sia ancora attivo e "Mai entrato"; se no, annulla l'invito.
+- Al massimo 25 email per esecuzione (`PER_GIRO`), con una pausa di 600 ms tra due invii: il piano gratuito dei
+  Workers ammette 50 sottorichieste per esecuzione e Resend poche richieste al secondo. Un 429 o un errore 5xx
+  ferma il giro; il resto aspetta il cron successivo.
 - Chiamata subito dopo i due pulsanti (dentro `waitUntil` per il pulsante "a tutti", per non far aspettare il
   browser) e a ogni cron orario, accanto alla sincronizzazione.
 - Resend: `POST https://api.resend.com/emails` con `Authorization: Bearer RESEND_API_KEY`, header
   `Idempotency-Key: invito-<id>` (Resend non spedisce due volte la stessa email se una richiesta viene ripetuta),
-  testo semplice + HTML minimale, `reply_to` se `EMAIL_RISPONDI_A` è impostato. Errore → `tentativi + 1`, la riga
+  testo semplice + HTML minimale, `reply_to` alla casella dell'associazione (`trequintitrekking@gmail.com`, o il
+  secret `EMAIL_RISPONDI_A`). Errore → `tentativi + 1`, la riga
   resta `in_coda` fino al terzo tentativo, poi `errore`.
 - Due cron sovrapposti: l'aggiornamento della riga usa `WHERE id = ? AND stato = 'in_coda'` e si invia solo se ha
   cambiato una riga (la riga passa prima a `inviato` con il token, poi parte la chiamata; se la chiamata fallisce
@@ -46,7 +50,11 @@ socio o non ti aspettavi questa email, ignorala". Nessun altro dato personale. G
 
 ## Pagina `/primo-accesso`
 
-- Il token sta nel frammento (`/primo-accesso#<token>`): non finisce nei log del server né nel Referer.
+- Il token sta nella query (`/primo-accesso?t=<token>`), non nel frammento: durante la prova la pagina "Vetta in
+  costruzione" riporta dopo la parola segreta a percorso e query, mentre un frammento andrebbe perso. La pagina toglie
+  subito il token dall'indirizzo (resta solo in memoria) e il Referer verso altri siti porta solo l'origine
+  (`strict-origin-when-cross-origin`). Il token può comparire nei log del Worker: vale 7 giorni, una volta sola, e i
+  log li vede solo chi amministra l'account Cloudflare.
 - La pagina manda il token a `POST /api/primo-accesso/verifica` → `{ nome, email }` se valido, altrimenti un codice
   (`scaduto`, `usato`, `non-valido`, `ha-gia-accesso`) con un testo chiaro e il link per entrare o per chiedere un
   nuovo invito al direttivo. La verifica imposta il cookie firmato `tq_invito` (15 minuti, `HttpOnly`) con l'id
@@ -65,10 +73,13 @@ socio o non ti aspettavi questa email, ignorala". Nessun altro dato personale. G
 
 - `POST /api/admin/soci/:id/invito` → `{ ok, stato }` (`inviato` o `in_coda` se il limite del giorno è finito).
   409 se il socio ha già un accesso; 503 "Invio email non configurato" senza `RESEND_API_KEY`.
-- `GET /api/admin/inviti/tutti` → `{ quanti, oggi_disponibili }` per la conferma.
+- `GET /api/admin/inviti/tutti` → `{ quanti, oggi, configurato }` per la conferma.
 - `POST /api/admin/inviti/tutti` → mette in coda e risponde `{ in_coda }`.
-- `GET /api/admin/soci` aggiunge per ogni socio `invito: { stato, data } | null` (ultimo invito) e il riepilogo
-  `inviti: { in_coda, inviati_24h, errori }`.
+- `GET /api/admin/soci` aggiunge per ogni socio `invito_stato` (con `scaduto` calcolato) e `invito_data` dell'ultimo
+  invito; l'elenco resta un array.
+- `GET /api/admin/inviti` → `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }`.
+- Approvazione di una richiesta e aggiunta a mano restituiscono anche l'`id` del socio, per il pulsante nel riquadro
+  delle credenziali.
 
 ## Interfaccia del pannello
 

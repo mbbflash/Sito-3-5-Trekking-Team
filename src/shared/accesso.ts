@@ -37,3 +37,27 @@ export function dataAccesso(utc: string | null | undefined): string | null {
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
+
+/** Soci a cui il direttivo può mandare l'email di primo accesso (change email-primo-accesso). */
+export const puoRicevereInvito = (s: DatiAccesso & { attivo: number }): boolean =>
+  !!s.attivo && (metodoAccesso(s) === 'Mai entrato' || metodoAccesso(s) === 'Nessun accesso');
+
+/** Stato dell'ultimo invito di primo accesso, in parole, oppure null se non c'è nulla da dire. */
+export function etichettaInvito(stato: string | null | undefined, data: string | null | undefined): string | null {
+  const quando = dataAccesso(data);
+  const il = quando ? ` il ${quando}` : '';
+  switch (stato) {
+    case 'in_coda':
+      return 'Email in coda';
+    case 'inviato':
+      return `Email inviata${il}`;
+    case 'scaduto':
+      return `Link scaduto (inviato${il})`;
+    case 'usato':
+      return `Link usato${il}`;
+    case 'errore':
+      return 'Email non partita';
+    default:
+      return null;
+  }
+}

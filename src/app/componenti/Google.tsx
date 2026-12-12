@@ -19,7 +19,7 @@ export function PulsanteGoogle({
   scopo = 'login',
   testo,
 }: {
-  scopo?: 'login' | 'adesione' | 'collega';
+  scopo?: 'login' | 'adesione' | 'collega' | 'invito';
   testo?: string;
 }) {
   return (

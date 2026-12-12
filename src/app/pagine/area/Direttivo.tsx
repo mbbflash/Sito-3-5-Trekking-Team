@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { dataAccesso, METODI_ACCESSO, metodoAccesso } from '../../../shared/accesso';
+import {
+  dataAccesso,
+  etichettaInvito,
+  METODI_ACCESSO,
+  metodoAccesso,
+  puoRicevereInvito,
+} from '../../../shared/accesso';
+import type { EsitoInvito, RiepilogoInviti } from '../../../shared/tipi';
 import { cellaCsv } from '../../../shared/csv';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
@@ -32,9 +39,27 @@ function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error 
   return null;
 }
 
+/** Testo per l'esito di "Invia email primo accesso" (change email-primo-accesso). */
+const testoEsitoInvito = (r: EsitoInvito): string =>
+  r.stato === 'inviato'
+    ? 'Email di primo accesso inviata.'
+    : r.stato === 'in_coda'
+      ? 'Email in coda: il limite di oggi è raggiunto, partirà da sola appena possibile.'
+      : 'Email non partita: il servizio di invio ha dato un errore. Riprova più tardi.';
+
+/** Invia l'email di primo accesso a un socio; restituisce il messaggio da mostrare. */
+async function inviaInvito(id: number): Promise<string> {
+  try {
+    return testoEsitoInvito(await api<EsitoInvito>(`/api/admin/soci/${id}/invito`, { method: 'POST' }));
+  } catch (e) {
+    return messaggioDi(e);
+  }
+}
+
 /** Password temporanea mostrata una sola volta, con email di benvenuto già scritta. */
 function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }) {
   const [copiato, setCopiato] = useState(false);
+  const [invito, setInvito] = useState('');
   const oggetto = 'Benvenuto in Tre Quinti Trekking - accesso area soci';
   const testoMail = d.google
     ? `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/area\n\nPremi "Continua con Google" e scegli l'account Google che hai usato per la richiesta: non serve nessuna password. Se vuoi, dal Profilo puoi aggiungere anche una password.\n\nA presto sui sentieri!\nIl direttivo`
@@ -56,9 +81,21 @@ function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }
           <p className="meta">Il socio dovrà cambiarla al primo accesso.</p>
         </>
       )}
+      {!!d.id && !d.google && (
+        <p className="meta">
+          Invece di consegnare la password puoi mandargli l&apos;email di primo accesso: con il link sceglie da solo
+          Google o una password sua.
+        </p>
+      )}
+      {invito && <Messaggio testo={invito} ok={invito.startsWith('Email di primo accesso inviata')} />}
       <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+        {!!d.id && !d.google && (
+          <button className="btn" onClick={() => void inviaInvito(d.id ?? 0).then(setInvito)}>
+            <Icona nome="posta" /> Invia email primo accesso
+          </button>
+        )}
         <a
-          className="btn"
+          className={d.id && !d.google ? 'btn sec' : 'btn'}
           href={`mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(oggetto)}&body=${encodeURIComponent(testoMail)}`}
         >
           <Icona nome="posta" /> Prepara email di benvenuto
@@ -295,6 +332,50 @@ function Proposte() {
 
 // ---------- Soci ----------
 
+/** Riepilogo delle email di primo accesso e invio a tutti i soci in regola mai entrati (change email-primo-accesso). */
+function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['admin', 'inviti'], queryFn: () => api<RiepilogoInviti>('/api/admin/inviti') });
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const r = q.data;
+  if (!r) return null;
+  const tutti = async () => {
+    try {
+      const c = await api<{ quanti: number; oggi: number }>('/api/admin/inviti/tutti');
+      if (!c.quanti)
+        return setMsg({ testo: 'Nessun socio in regola da invitare: hanno già un accesso o un invito valido.' });
+      const quando = c.oggi < c.quanti ? ` Ne partono ${c.oggi} oggi, le altre nei prossimi giorni.` : '';
+      if (!confirm(`Partiranno ${c.quanti} email di primo accesso.${quando} Confermi?`)) return;
+      const e = await api<{ in_coda: number }>('/api/admin/inviti/tutti', { method: 'POST' });
+      setMsg({ testo: `${e.in_coda} email messe in coda: partono in pochi minuti.`, ok: true });
+      await qc.invalidateQueries({ queryKey: ['admin', 'inviti'] });
+      await aggiorna();
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    }
+  };
+  return (
+    <div className="card" data-testid="inviti-primo-accesso">
+      <h3>Email di primo accesso</h3>
+      {r.configurato ? (
+        <p className="meta">
+          Il socio riceve un link valido 7 giorni per scegliere Google o una password. In coda {r.in_coda} · inviate
+          nelle ultime 24 ore {r.inviati_24h} su {r.limite}
+          {r.errori > 0 ? ` · non partite ${r.errori}` : ''}.
+        </p>
+      ) : (
+        <p className="meta">
+          Invio email non ancora configurato: manca la chiave di Resend (vedi docs/contributi-e-segreti.md).
+        </p>
+      )}
+      <button className="btn" disabled={!r.configurato || !r.da_invitare} onClick={() => void tutti()}>
+        <Icona nome="posta" /> Invia a tutti i soci in regola mai entrati ({r.da_invitare})
+      </button>
+      {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+    </div>
+  );
+}
+
 export function Soci() {
   const qc = useQueryClient();
   const s = useQuery({ queryKey: ['admin', 'soci'], queryFn: () => api<Socio[]>('/api/admin/soci') });
@@ -347,6 +428,16 @@ export function Soci() {
       avvisaErrore(e);
     }
   };
+  const invita = async (x: Socio) => {
+    if (
+      x.invito_stato &&
+      !confirm(`Reinviare l'email di primo accesso a ${x.nome}? Il link precedente smetterà di valere.`)
+    )
+      return;
+    alert(await inviaInvito(x.id));
+    await qc.invalidateQueries({ queryKey: ['admin', 'inviti'] });
+    await aggiorna();
+  };
   const lista = s.data ?? [];
   const testo = cerca.toLowerCase();
   // conteggi per metodo di accesso sui soci attivi (change accessi-soci-direttivo); i metodi a zero non compaiono
@@ -381,6 +472,7 @@ export function Soci() {
         </form>
         {msg && <Messaggio testo={msg} />}
       </div>
+      <InvitiPrimoAccesso aggiorna={aggiorna} />
       {!s.data ? (
         <Stato q={s} />
       ) : (
@@ -446,6 +538,20 @@ export function Soci() {
                         <>
                           <br />
                           <small>{x.google_email}</small>
+                        </>
+                      )}
+                      {etichettaInvito(x.invito_stato, x.invito_data) && (
+                        <>
+                          <br />
+                          <small data-testid="stato-invito">{etichettaInvito(x.invito_stato, x.invito_data)}</small>
+                        </>
+                      )}
+                      {puoRicevereInvito(x) && (
+                        <>
+                          <br />
+                          <button className="btn sec pic" onClick={() => void invita(x)}>
+                            {x.invito_stato && x.invito_stato !== 'annullato' ? 'Reinvia email' : 'Invia email'}
+                          </button>
                         </>
                       )}
                       <br />

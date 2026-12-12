@@ -26,8 +26,10 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/login` | Login, imposta il cookie |
 | POST | `/api/logout` | Chiude la sessione |
 | GET | `/api/me` | `{ utente, google, accesso }`: utente corrente (o `null`), `google` vero se l'accesso con Google è configurato, `accesso` con i metodi del socio (`{ password: boolean, google: email \| null }`) |
-| GET | `/api/auth/google?scopo=login\|adesione\|collega` | Avvia l'accesso con Google (OpenID Connect con `state`, `nonce` e PKCE in un cookie firmato `tq_oauth` di 10 minuti) e reindirizza a Google; `collega` richiede la sessione |
+| GET | `/api/auth/google?scopo=login\|adesione\|collega\|invito` | Avvia l'accesso con Google (OpenID Connect con `state`, `nonce` e PKCE in un cookie firmato `tq_oauth` di 10 minuti) e reindirizza a Google; `collega` richiede la sessione, `invito` il cookie `tq_invito` della pagina di primo accesso |
 | GET | `/api/auth/google/callback` | Ritorno da Google: verifica `state` e `id_token`, poi sessione, collegamento o modulo di adesione. Torna al sito con `?accesso=<esito>` (`collegato`, `non-socio`, `in-attesa`, `negato`, `errore`, `annullato`, `google-collegato`, `google-gia-usato`...), mai con dati personali nell'URL |
+| POST | `/api/primo-accesso/verifica` | `{ token }` del link dell'email di primo accesso: `{ ok, nome, email, google }` senza consumarlo, e cookie firmato `tq_invito` (15 minuti) per il flusso Google; altrimenti 400 con `codice` `non-valido`, `scaduto`, `usato` o `ha-gia-accesso`. 20 token sbagliati ogni 15 minuti per IP |
+| POST | `/api/primo-accesso` | `{ token, password }` (almeno 10 caratteri): imposta la password, consuma il link e apre la sessione (cookie `tq_sessione`) |
 | GET | `/api/auth/google/adesione` | Nome, cognome ed email (se verificata) dell'account Google per precompilare il modulo, dal cookie firmato `tq_google_adesione` (15 minuti); `POST /api/richiesta` usa lo stesso cookie per salvare l'account Google con la richiesta |
 
 ## Soci (login richiesto)
@@ -52,12 +54,16 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | Metodo | Percorso | Descrizione |
 |---|---|---|
 | GET | `/api/admin/richieste` | Richieste di adesione (prima le nuove) |
-| POST | `/api/admin/richieste/:id/approva` | Crea il socio, restituisce la password temporanea; per una richiesta fatta con Google collega l'account e restituisce `google: true` senza password |
+| POST | `/api/admin/richieste/:id/approva` | Crea il socio, restituisce la password temporanea e l'`id` del socio (per l'email di primo accesso); per una richiesta fatta con Google collega l'account e restituisce `google: true` senza password |
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
 | POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
 | GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
-| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`) e l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) |
-| POST | `/api/admin/soci` | Aggiunge un socio a mano |
+| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) e l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) |
+| POST | `/api/admin/soci` | Aggiunge un socio a mano; restituisce anche il suo `id` |
+| POST | `/api/admin/soci/:id/invito` | Email di primo accesso a un socio attivo senza un accesso suo: annulla il link precedente, risponde `{ stato: 'inviato' \| 'in_coda' \| 'errore' }`; 409 se il socio ha già un accesso, 503 senza `RESEND_API_KEY` |
+| GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
+| GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
+| POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |

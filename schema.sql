@@ -166,6 +166,25 @@ CREATE TABLE IF NOT EXISTS modifiche_foglio (
 );
 CREATE INDEX IF NOT EXISTS modifiche_foglio_stato ON modifiche_foglio (stato);
 
+-- Email di primo accesso chieste dal direttivo (change email-primo-accesso). Del link si salva solo l'impronta
+-- SHA-256 del token, creata al momento dell'invio; errore contiene solo un codice tecnico, mai dati del socio.
+CREATE TABLE IF NOT EXISTS inviti (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'usato' | 'annullato' | 'errore'
+  token_hash TEXT UNIQUE,
+  origine TEXT NOT NULL,                      -- indirizzo del sito da mettere nel link
+  richiesto_da INTEGER,                       -- utente del direttivo che ha chiesto l'invio
+  tentativi INTEGER NOT NULL DEFAULT 0,
+  errore TEXT,
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  inviato TEXT,
+  scade TEXT,
+  usato TEXT
+);
+CREATE INDEX IF NOT EXISTS inviti_stato ON inviti (stato, creato);
+CREATE INDEX IF NOT EXISTS inviti_utente ON inviti (utente_id);
+
 -- Soci presenti nella scheda dei volontari dello stesso foglio (letta, mai scritta dal sito).
 CREATE TABLE IF NOT EXISTS volontari (
   utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,

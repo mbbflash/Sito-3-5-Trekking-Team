@@ -1,14 +1,24 @@
-import { StrictMode } from 'react';
+import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BASE } from './api';
+import { Giocatore } from './Giocatore';
+import { Schermo } from './Schermo';
 import './quiz.css';
 
-// App del quiz della serata (change quiz-annuale). L'interfaccia giocosa arriva dopo l'approvazione del prototipo.
+// App del quiz della serata (change quiz-annuale): telefono dei giocatori su /, proiettore su /schermo,
+// area amministrativa su /admin (caricata a parte). Negli altri ambienti gli stessi percorsi sono sotto /quiz.
+const Admin = lazy(() => import('./admin/Admin'));
+
 function Quiz() {
-  return (
-    <main className="min-h-dvh grid place-items-center bg-cielo font-sans text-inchiostro">
-      <h1 className="font-display text-3xl font-bold">Quiz della serata</h1>
-    </main>
-  );
+  const percorso = location.pathname.slice(BASE.length) || '/';
+  if (percorso.startsWith('/admin'))
+    return (
+      <Suspense fallback={<p className="p-5">Carico l&apos;area amministrativa…</p>}>
+        <Admin />
+      </Suspense>
+    );
+  if (percorso.startsWith('/schermo')) return <Schermo />;
+  return <Giocatore />;
 }
 
 const radice = document.getElementById('quiz');

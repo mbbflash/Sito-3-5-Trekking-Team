@@ -1,0 +1,161 @@
+// Cosa vede ogni connessione (design "Vista per ruolo"): giocatori e proiettore non ricevono mai la risposta
+// giusta di una domanda aperta; la regia riceve tutto tranne i gettoni dei telefoni.
+import { classifica, distribuzione, riconoscimenti } from './classifica';
+import type { Fase, Modalita, Riconoscimento, RigaClassifica, StatoPartita } from './tipi';
+
+export interface DomandaVista {
+  indice: number;
+  categoria: string;
+  testo: string;
+  opzioni: string[];
+  /** Tempo che resta, calcolato dal server al momento dell'invio (gli orologi dei telefoni non contano). */
+  restaMs: number | null;
+  /** Solo dopo la rivelazione (o sempre per la regia). */
+  corretta?: number;
+  nota?: string;
+  distribuzione?: number[];
+}
+
+export interface VistaComune {
+  partitaId: number;
+  titolo: string;
+  fase: Fase;
+  modalita: Modalita;
+  secondi: number;
+  totaleDomande: number;
+  giocatori: number;
+  risposteDate: number;
+  domanda: DomandaVista | null;
+  classifica: RigaClassifica[] | null;
+  riconoscimenti: Riconoscimento[] | null;
+}
+
+export interface VistaGiocatore extends VistaComune {
+  ruolo: 'giocatore';
+  io: {
+    id: string;
+    nome: string;
+    avatar: string;
+    meta: string;
+    punti: number;
+    posizione: number;
+    /** La mia risposta alla domanda mostrata, se c'è. */
+    risposta: { scelta: number; giusta?: boolean; punti?: number } | null;
+    /** Modalità libera: ho finito tutte le domande. */
+    finito: boolean;
+  } | null;
+}
+
+export interface VistaSchermo extends VistaComune {
+  ruolo: 'schermo';
+  /** Chi è in sala, per la schermata d'attesa. */
+  presenti: { id: string; nome: string; avatar: string }[];
+}
+
+export interface VistaRegia extends VistaComune {
+  ruolo: 'regia';
+  presenti: { id: string; nome: string; avatar: string; meta: string; rispostoOra: boolean }[];
+  domande: { categoria: string; testo: string; opzioni: string[]; corretta: number; nota: string }[];
+  indice: number;
+}
+
+export type Vista = VistaGiocatore | VistaSchermo | VistaRegia;
+
+const resta = (s: StatoPartita, aperta: number | null, adesso: number): number | null =>
+  aperta === null ? null : Math.max(0, aperta + s.secondi * 1000 - adesso);
+
+function domandaVista(s: StatoPartita, indice: number, aperta: number | null, adesso: number, svela: boolean) {
+  const d = s.domande[indice];
+  if (!d) return null;
+  const vista: DomandaVista = {
+    indice,
+    categoria: d.categoria,
+    testo: d.testo,
+    opzioni: d.opzioni,
+    restaMs: s.fase === 'domanda' ? resta(s, aperta, adesso) : null,
+  };
+  if (svela) {
+    vista.corretta = d.corretta;
+    vista.nota = d.nota;
+    vista.distribuzione = distribuzione(s, indice);
+  }
+  return vista;
+}
+
+function comune(s: StatoPartita, adesso: number, svelaSempre: boolean): VistaComune {
+  const mostraClassifica = s.fase === 'classifica' || s.fase === 'podio';
+  const righe = classifica(s);
+  const diretta = s.modalita === 'diretta' && s.indice >= 0 && s.fase !== 'attesa' && s.fase !== 'podio';
+  return {
+    partitaId: s.partitaId,
+    titolo: s.titolo,
+    fase: s.fase,
+    modalita: s.modalita,
+    secondi: s.secondi,
+    totaleDomande: s.domande.length,
+    giocatori: Object.keys(s.giocatori).length,
+    risposteDate: s.indice >= 0 ? Object.keys(s.risposte[s.indice] ?? {}).length : 0,
+    domanda: diretta ? domandaVista(s, s.indice, s.apertaIl, adesso, svelaSempre || s.fase !== 'domanda') : null,
+    classifica: mostraClassifica || svelaSempre ? righe : null,
+    riconoscimenti: s.fase === 'podio' ? riconoscimenti(s, righe) : null,
+  };
+}
+
+export function vistaGiocatore(s: StatoPartita, id: string | null, adesso: number): VistaGiocatore {
+  const base = comune(s, adesso, false);
+  const g = id ? s.giocatori[id] : undefined;
+  if (!g) return { ...base, ruolo: 'giocatore', io: null };
+  const riga = classifica(s).find((r) => r.id === g.id);
+  let domanda = base.domanda;
+  let indiceMio = s.indice;
+  if (s.modalita === 'libera' && s.fase === 'domanda') {
+    indiceMio = g.indiceLibero;
+    const mia = s.risposte[indiceMio]?.[g.id];
+    const scaduta = g.apertaLibera !== null && resta(s, g.apertaLibera, adesso) === 0;
+    domanda = domandaVista(s, indiceMio, g.apertaLibera, adesso, Boolean(mia) || scaduta);
+    if (domanda && (mia || scaduta)) domanda.restaMs = null;
+  }
+  const r = indiceMio >= 0 ? s.risposte[indiceMio]?.[g.id] : undefined;
+  const svelata = domanda?.corretta !== undefined;
+  return {
+    ...base,
+    ruolo: 'giocatore',
+    domanda,
+    io: {
+      id: g.id,
+      nome: g.nome,
+      avatar: g.avatar,
+      meta: g.meta,
+      punti: riga?.punti ?? 0,
+      posizione: riga?.posizione ?? 0,
+      risposta:
+        r && domanda ? (svelata ? { scelta: r.scelta, giusta: r.giusta, punti: r.punti } : { scelta: r.scelta }) : null,
+      finito: s.modalita === 'libera' && g.indiceLibero >= s.domande.length,
+    },
+  };
+}
+
+export function vistaSchermo(s: StatoPartita, adesso: number): VistaSchermo {
+  return {
+    ...comune(s, adesso, false),
+    ruolo: 'schermo',
+    presenti: Object.values(s.giocatori).map((g) => ({ id: g.id, nome: g.nome, avatar: g.avatar })),
+  };
+}
+
+export function vistaRegia(s: StatoPartita, adesso: number): VistaRegia {
+  const date = s.risposte[s.indice] ?? {};
+  return {
+    ...comune(s, adesso, true),
+    ruolo: 'regia',
+    indice: s.indice,
+    presenti: Object.values(s.giocatori).map((g) => ({
+      id: g.id,
+      nome: g.nome,
+      avatar: g.avatar,
+      meta: g.meta,
+      rispostoOra: Boolean(date[g.id]),
+    })),
+    domande: s.domande.map((d) => ({ ...d })),
+  };
+}

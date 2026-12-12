@@ -2,7 +2,7 @@
 // La password arriva scritta dal socio oppure dal frammento #accesso=... del link nel QR, che non arriva al server.
 // Dopo l'accesso la pagina si ricarica e il Worker serve il quiz.
 
-import { passwordDalFrammento } from '../shared/quiz';
+import { codiceDalFrammento } from '../shared/quiz';
 
 /** Chiave in cui il quiz trova la password per metterla nel QR della regia. */
 const CHIAVE_PASSWORD = 'tq_quiz_accesso';
@@ -64,7 +64,7 @@ function avvia(): void {
     void entra(password);
   });
 
-  const dalQr = passwordDalFrammento(window.location.hash);
+  const dalQr = codiceDalFrammento(window.location.hash);
   if (dalQr) {
     // il frammento sparisce dalla barra degli indirizzi e dalla cronologia
     history.replaceState(null, '', window.location.pathname + window.location.search);

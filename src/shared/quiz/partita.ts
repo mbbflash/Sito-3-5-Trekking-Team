@@ -1,0 +1,213 @@
+// Riduttore puro della partita (change quiz-annuale, design "Logica di gioco condivisa").
+// Il Durable Object lo chiama per ogni messaggio; l'anteprima con dati finti usa lo stesso codice.
+// Niente casualità e niente orologio qui dentro: id, gettoni e ora arrivano dall'esterno.
+import { avatarNormale } from './avatar';
+import { inTempo, punti } from './punti';
+import {
+  MAX_GIOCATORI,
+  META_MAX,
+  NOME_MAX,
+  SECONDI_MAX,
+  SECONDI_MIN,
+  type Domanda,
+  type Modalita,
+  type StatoPartita,
+} from './tipi';
+
+export type Azione =
+  | { tipo: 'entra'; nome: string; avatar: string; gettone?: string | undefined; nuovoId: string; nuovoGettone: string }
+  | { tipo: 'rispondi'; giocatore: string; domanda: number; scelta: number }
+  | { tipo: 'prossima'; giocatore: string }
+  | { tipo: 'meta'; giocatore: string; testo: string }
+  | { tipo: 'attesa' }
+  | { tipo: 'lancia'; indice: number }
+  | { tipo: 'rivela' }
+  | { tipo: 'classifica' }
+  | { tipo: 'podio' }
+  | { tipo: 'modalita'; modalita: Modalita }
+  | { tipo: 'togli'; giocatore: string }
+  | { tipo: 'azzera' }
+  | { tipo: 'scadenza' };
+
+export interface Esito {
+  stato: StatoPartita;
+  errore?: string;
+  /** Per `entra`: il giocatore entrato o ripreso. */
+  giocatore?: { id: string; gettone: string };
+}
+
+export const limitaSecondi = (s: number): number =>
+  Math.min(SECONDI_MAX, Math.max(SECONDI_MIN, Math.round(Number.isFinite(s) ? s : 25)));
+
+export function nuovaPartita(partitaId: number, titolo: string, secondi: number, domande: Domanda[]): StatoPartita {
+  return {
+    partitaId,
+    titolo,
+    secondi: limitaSecondi(secondi),
+    domande,
+    fase: 'attesa',
+    modalita: 'diretta',
+    indice: -1,
+    apertaIl: null,
+    scadenza: null,
+    giocatori: {},
+    risposte: {},
+  };
+}
+
+const no = (stato: StatoPartita, errore: string): Esito => ({ stato, errore });
+
+/** Tutti i giocatori hanno risposto alla domanda corrente (diretta). */
+const tuttiRisposto = (s: StatoPartita): boolean => {
+  const ids = Object.keys(s.giocatori);
+  const date = s.risposte[s.indice] ?? {};
+  return ids.length > 0 && ids.every((id) => date[id]);
+};
+
+const apri = (s: StatoPartita, indice: number, adesso: number) => {
+  s.fase = 'domanda';
+  s.indice = indice;
+  s.apertaIl = adesso;
+  s.scadenza = adesso + s.secondi * 1000;
+  s.risposte[indice] = {};
+};
+
+const chiudi = (s: StatoPartita) => {
+  s.fase = 'rivelazione';
+  s.scadenza = null;
+};
+
+export function applica(stato: StatoPartita, azione: Azione, adesso: number): Esito {
+  const s: StatoPartita = structuredClone(stato);
+  switch (azione.tipo) {
+    case 'entra': {
+      const esistente = azione.gettone
+        ? Object.values(s.giocatori).find((g) => g.gettone === azione.gettone)
+        : undefined;
+      if (esistente) return { stato: s, giocatore: { id: esistente.id, gettone: esistente.gettone } };
+      const nome = azione.nome.trim().replace(/\s+/g, ' ').slice(0, NOME_MAX);
+      if (!nome) return no(stato, 'Scrivi il tuo nome o un soprannome.');
+      if (s.fase === 'podio') return no(stato, 'La partita è finita.');
+      const giocatori = Object.values(s.giocatori);
+      if (giocatori.length >= MAX_GIOCATORI) return no(stato, 'La partita è al completo.');
+      if (giocatori.some((g) => g.nome.toLocaleLowerCase('it') === nome.toLocaleLowerCase('it')))
+        return no(stato, 'Questo nome è già in gara: aggiungi un soprannome.');
+      s.giocatori[azione.nuovoId] = {
+        id: azione.nuovoId,
+        gettone: azione.nuovoGettone,
+        nome,
+        avatar: avatarNormale(azione.avatar),
+        entrato: adesso,
+        meta: '',
+        indiceLibero: 0,
+        apertaLibera: s.modalita === 'libera' && s.fase === 'domanda' ? adesso : null,
+      };
+      return { stato: s, giocatore: { id: azione.nuovoId, gettone: azione.nuovoGettone } };
+    }
+
+    case 'rispondi': {
+      const g = s.giocatori[azione.giocatore];
+      if (!g) return no(stato, 'Giocatore sconosciuto.');
+      const domanda = s.domande[azione.domanda];
+      if (!domanda || azione.scelta < 0 || azione.scelta >= domanda.opzioni.length)
+        return no(stato, 'Risposta non valida.');
+      if (s.fase !== 'domanda') return no(stato, 'La domanda è chiusa.');
+      const aperta = s.modalita === 'libera' ? g.apertaLibera : s.apertaIl;
+      const corrente = s.modalita === 'libera' ? g.indiceLibero : s.indice;
+      if (azione.domanda !== corrente || aperta === null) return no(stato, 'Questa domanda non è aperta.');
+      if (s.risposte[azione.domanda]?.[g.id]) return no(stato, 'Hai già risposto.');
+      const ms = adesso - aperta;
+      if (!inTempo(ms, s.secondi)) return no(stato, 'Tempo scaduto.');
+      const giusta = azione.scelta === domanda.corretta;
+      s.risposte[azione.domanda] = {
+        ...s.risposte[azione.domanda],
+        [g.id]: { scelta: azione.scelta, ms, giusta, punti: punti(giusta, ms, s.secondi) },
+      };
+      if (s.modalita === 'diretta' && tuttiRisposto(s)) chiudi(s);
+      return { stato: s };
+    }
+
+    case 'prossima': {
+      const g = s.giocatori[azione.giocatore];
+      if (!g || s.modalita !== 'libera' || s.fase !== 'domanda') return no(stato, 'Non puoi andare avanti adesso.');
+      const aperta = g.apertaLibera;
+      const scaduta = aperta !== null && !inTempo(adesso - aperta, s.secondi);
+      if (!s.risposte[g.indiceLibero]?.[g.id] && !scaduta) return no(stato, 'Rispondi prima di andare avanti.');
+      g.indiceLibero += 1;
+      g.apertaLibera = g.indiceLibero < s.domande.length ? adesso : null;
+      return { stato: s };
+    }
+
+    case 'meta': {
+      const g = s.giocatori[azione.giocatore];
+      if (!g) return no(stato, 'Giocatore sconosciuto.');
+      g.meta = azione.testo.trim().slice(0, META_MAX);
+      return { stato: s };
+    }
+
+    case 'attesa':
+      s.fase = 'attesa';
+      s.scadenza = null;
+      return { stato: s };
+
+    case 'lancia': {
+      if (s.modalita !== 'diretta') return no(stato, 'In modalità libera ogni giocatore va avanti da solo.');
+      if (!s.domande[azione.indice]) return no(stato, 'Domanda inesistente.');
+      apri(s, azione.indice, adesso);
+      return { stato: s };
+    }
+
+    case 'rivela':
+      if (s.fase !== 'domanda' || s.modalita !== 'diretta') return no(stato, 'Nessuna domanda aperta.');
+      chiudi(s);
+      return { stato: s };
+
+    case 'scadenza':
+      if (s.fase !== 'domanda' || s.modalita !== 'diretta' || s.scadenza === null || adesso < s.scadenza)
+        return { stato };
+      chiudi(s);
+      return { stato: s };
+
+    case 'classifica':
+      if (s.indice < 0 && s.modalita === 'diretta') return no(stato, 'La partita non è ancora iniziata.');
+      s.fase = 'classifica';
+      s.scadenza = null;
+      return { stato: s };
+
+    case 'podio':
+      s.fase = 'podio';
+      s.scadenza = null;
+      for (const g of Object.values(s.giocatori)) g.apertaLibera = null;
+      return { stato: s };
+
+    case 'modalita': {
+      if (s.fase !== 'attesa') return no(stato, 'La modalità si cambia solo in attesa.');
+      s.modalita = azione.modalita;
+      if (azione.modalita === 'libera') {
+        // in libera la partita parte subito: ognuno apre la sua prima domanda adesso
+        s.fase = 'domanda';
+        s.indice = -1;
+        s.scadenza = null;
+        for (const g of Object.values(s.giocatori)) {
+          g.apertaLibera = g.indiceLibero < s.domande.length ? adesso : null;
+        }
+      }
+      return { stato: s };
+    }
+
+    case 'togli': {
+      if (!s.giocatori[azione.giocatore]) return no(stato, 'Giocatore sconosciuto.');
+      delete s.giocatori[azione.giocatore];
+      for (const r of Object.values(s.risposte)) delete r[azione.giocatore];
+      if (s.modalita === 'diretta' && s.fase === 'domanda' && tuttiRisposto(s)) chiudi(s);
+      return { stato: s };
+    }
+
+    case 'azzera': {
+      const pulita = nuovaPartita(s.partitaId, s.titolo, s.secondi, s.domande);
+      for (const g of Object.values(s.giocatori))
+        pulita.giocatori[g.id] = { ...g, meta: '', indiceLibero: 0, apertaLibera: null };
+      return { stato: pulita };
+    }
+  }
+}

@@ -1,0 +1,78 @@
+// Tipi della partita del quiz (change quiz-annuale). Lo stato completo vive nel Durable Object;
+// giocatori, proiettore e regia ricevono solo la loro vista (vedi viste.ts).
+
+export type Fase = 'attesa' | 'domanda' | 'rivelazione' | 'classifica' | 'podio';
+export type Modalita = 'diretta' | 'libera';
+export type Ruolo = 'giocatore' | 'schermo' | 'regia';
+
+export interface Domanda {
+  categoria: string;
+  testo: string;
+  /** Da 2 a 4 risposte. */
+  opzioni: string[];
+  /** Indice della risposta giusta. */
+  corretta: number;
+  /** "Lo sapevi?" mostrato alla rivelazione. */
+  nota: string;
+}
+
+export interface Giocatore {
+  id: string;
+  /** Segreto del telefono per riprendere il giocatore: non esce mai dal server. */
+  gettone: string;
+  nome: string;
+  avatar: string;
+  entrato: number;
+  meta: string;
+  /** Solo modalità libera: domanda a cui è arrivato e quando l'ha aperta. */
+  indiceLibero: number;
+  apertaLibera: number | null;
+}
+
+export interface Risposta {
+  scelta: number;
+  ms: number;
+  giusta: boolean;
+  punti: number;
+}
+
+export interface StatoPartita {
+  partitaId: number;
+  titolo: string;
+  secondi: number;
+  domande: Domanda[];
+  fase: Fase;
+  modalita: Modalita;
+  /** Domanda corrente in diretta, -1 prima della prima. */
+  indice: number;
+  apertaIl: number | null;
+  scadenza: number | null;
+  giocatori: Record<string, Giocatore>;
+  /** Risposte per indice di domanda e poi per giocatore. */
+  risposte: Record<number, Record<string, Risposta>>;
+}
+
+export interface Riconoscimento {
+  chiave: 'veloce' | 'serie' | 'regolare' | 'terzo-tempo';
+  titolo: string;
+  descrizione: string;
+  giocatore: string;
+}
+
+export interface RigaClassifica {
+  id: string;
+  nome: string;
+  avatar: string;
+  punti: number;
+  corrette: number;
+  risposte: number;
+  tempoMs: number;
+  serie: number;
+  posizione: number;
+}
+
+export const MAX_GIOCATORI = 100;
+export const NOME_MAX = 40;
+export const META_MAX = 300;
+export const SECONDI_MIN = 10;
+export const SECONDI_MAX = 120;

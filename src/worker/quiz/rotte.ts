@@ -12,7 +12,14 @@ import { testo } from '../comuni';
 import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
 import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
-import { aggiungiRisultati, configFoglioQuiz, leggiDomande, righeRisultati, scriviDomande } from './foglio';
+import {
+  SCHEDA_DOMANDE,
+  aggiungiRisultati,
+  configFoglioQuiz,
+  leggiDomande,
+  righeRisultati,
+  scriviDomande,
+} from './foglio';
 import { INTESTAZIONE_RUOLO } from './partita';
 
 // Quiz della serata (change quiz-annuale, spec quiz-serata). Sul dominio quiz.trequintitrekking.it il Worker serve
@@ -345,9 +352,9 @@ export function rotteQuiz(app: App): void {
     } catch (e) {
       return errore(e instanceof Error ? e.message : 'Foglio non raggiungibile.', 502);
     }
-    if (domande.length === 0) return errore('Nella scheda Domande del foglio non ci sono domande.');
+    if (domande.length === 0) return errore(`Nella scheda ${SCHEDA_DOMANDE} del foglio non ci sono domande.`);
     const e = controllaDomande(domande);
-    if (e) return errore(`${e} (scheda Domande del foglio)`);
+    if (e) return errore(`${e} (scheda ${SCHEDA_DOMANDE} del foglio)`);
     await sostituisciDomande(c.env, p.id, domande);
     return json({ domande: domande.length });
   });

@@ -231,11 +231,37 @@ function Partite({ apri }: { apri: (id: number) => void }) {
   );
 }
 
+type Messaggio = { testo: string; errore: boolean };
+
+/** Avviso fisso in basso, nella parte di schermo che si sta guardando: le conferme spariscono da sole, gli errori restano. */
+function Avviso({ m, chiudi }: { m: Messaggio | null; chiudi: () => void }) {
+  useEffect(() => {
+    if (!m || m.errore) return;
+    const t = setTimeout(chiudi, 5000);
+    return () => clearTimeout(t);
+  }, [m]);
+  if (!m) return null;
+  return (
+    <div
+      role={m.errore ? 'alert' : 'status'}
+      className={`fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl items-start gap-3 rounded-2xl p-4 font-semibold shadow-2xl ${
+        m.errore ? 'bg-red-700 text-white' : 'bg-bosco text-white'
+      }`}
+    >
+      <p className="flex-1">{m.testo}</p>
+      <button type="button" onClick={chiudi} className="underline" aria-label="Chiudi l'avviso">
+        Chiudi
+      </button>
+    </div>
+  );
+}
+
 function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => void }) {
   const [p, setP] = useState<Dettaglio | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
+  const [avviso, setMessaggio] = useState<Messaggio | null>(null);
+  const setAvviso = (testo: string | null, errore = false) => setMessaggio(testo === null ? null : { testo, errore });
   const carica = () =>
-    api<Dettaglio>(`/api/quiz/admin/partite/${id}`).then(setP, (e: unknown) => setAvviso(messaggio(e)));
+    api<Dettaglio>(`/api/quiz/admin/partite/${id}`).then(setP, (e: unknown) => setAvviso(messaggio(e), true));
   useEffect(() => {
     void carica();
   }, [id]);
@@ -248,20 +274,16 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
       if ('domande' in r) setAvviso(`Domande: ${String(r.domande)}.`);
       await carica();
     } catch (e) {
-      setAvviso(messaggio(e));
+      setAvviso(messaggio(e), true);
     }
   };
-  if (!p) return <p>{avviso ?? 'Carico…'}</p>;
+  if (!p) return <p>{avviso?.testo ?? 'Carico…'}</p>;
   return (
     <>
       <button onClick={indietro} className="justify-self-start underline">
         Tutte le partite
       </button>
-      {avviso && (
-        <p role="status" className="rounded-2xl bg-sole/30 p-3 font-semibold">
-          {avviso}
-        </p>
-      )}
+      <Avviso m={avviso} chiudi={() => setAvviso(null)} />
       <Impostazioni p={p} salvato={(t) => (setAvviso(t), void carica())} />
       <Riquadro titolo="Partita">
         <div className="flex flex-wrap gap-2">
@@ -295,7 +317,7 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
           <button
             className={secondario}
             disabled={!io.foglio}
-            onClick={() => confirm('Riscrivere la scheda Domande del foglio?') && void azione('/foglio/salva')}
+            onClick={() => confirm('Riscrivere la scheda Domandev2 del foglio?') && void azione('/foglio/salva')}
           >
             Salva nel foglio
           </button>
@@ -448,11 +470,7 @@ function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => vo
           Aggiungi una domanda
         </button>
       </Riquadro>
-      {errore && (
-        <p role="alert" className="rounded-2xl bg-red-50 p-3 font-semibold text-red-800">
-          {errore}
-        </p>
-      )}
+      <Avviso m={errore ? { testo: errore, errore: true } : null} chiudi={() => setErrore(null)} />
       <button className={`${primario} justify-self-start`}>Salva la partita</button>
     </form>
   );
@@ -476,11 +494,7 @@ function Regia({ p }: { p: Dettaglio }) {
           {v.fase === 'domanda' && `, ${v.risposteDate} di ${v.giocatori} risposte`}
           {!c.collegato && ' (mi ricollego…)'}
         </p>
-        {c.errore && (
-          <p role="alert" className="text-red-800">
-            {c.errore}
-          </p>
-        )}
+        <Avviso m={c.errore ? { testo: c.errore, errore: true } : null} chiudi={c.pulisciErrore} />
         <div className="flex flex-wrap gap-2">
           {v.modalita === 'diretta' && prossima < v.totaleDomande && (
             <button className={primario} onClick={() => c.manda({ tipo: 'lancia', indice: prossima })}>

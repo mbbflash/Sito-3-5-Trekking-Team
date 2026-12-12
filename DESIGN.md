@@ -89,5 +89,7 @@ Tre Quinti. Le regole sopra su animazioni e decorazioni valgono per il sito, non
   anteprima grande che saltella e pulsante "A caso".
 - **Dispositivi**: tutto deve stare bene sul telefono di ognuno (alla serata non c'è schermo comune) e allargarsi
   sul pc; la vista `/schermo` per un eventuale proiettore è facoltativa.
+- **Avvisi**: conferme ed errori dell'area amministrativa compaiono fissi in basso, nella parte di schermo che si
+  sta guardando (verde bosco le conferme, che spariscono dopo 5 secondi; rosso gli errori, che restano finché si chiudono).
 - **Movimento**: solo CSS, mai bloccante; tutto spento con "riduci movimento". Suoni generati al momento,
   disattivabili, mai prima di un tocco. Anche qui niente emoji come icone.

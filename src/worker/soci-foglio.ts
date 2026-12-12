@@ -4,6 +4,7 @@
 // Nei log e nel riepilogo finiscono solo conteggi e numeri di riga, mai dati dei soci.
 
 import { configDaEnv, tokenGoogle } from './foglio';
+import { azzeraCacheBeta, improntaParola } from './lib/beta';
 import { b64, casuale } from './lib/password';
 
 export interface ConfigSoci {
@@ -360,6 +361,10 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
   const rie: Riepilogo = { letti: 0, creati: 0, aggiornati: 0, disattivati: 0, scritti: 0, volontari: 0, scartate: [] };
   try {
     const fo = await apri(cfg, f);
+    // scheda "Sito" (change beta-parola-segreta): un suo errore non ferma la sincronizzazione dei soci
+    await allineaSchedaSito(env, fo, f).catch((e: unknown) =>
+      console.log('Scheda Sito non letta:', e instanceof Error ? e.message : 'errore sconosciuto'),
+    );
     const valori = await leggiValori(fo, f);
     const col = colonne(valori[0] ?? []);
     const mancano = OBBLIGATORI.filter((c) => col[c] === undefined);
@@ -502,4 +507,58 @@ export async function accodaNuovoSocio(env: Env, email: string): Promise<void> {
   )
     .bind(email)
     .run();
+}
+
+/** Nome della scheda del foglio soci con le impostazioni del sito (change beta-parola-segreta). */
+export const SCHEDA_SITO = 'Sito';
+
+export interface ImpostazioniSito {
+  /** true = protezione accesa; undefined se la riga manca. */
+  protezione?: boolean;
+  /** Parola segreta; '' se la cella è vuota, undefined se la riga manca. */
+  parola?: string;
+}
+
+const SPENTA = new Set(['off', 'no', '0', 'falso', 'false', 'spenta', 'spento', 'disattiva', 'disattivata']);
+
+/**
+ * Righe "Protezione | ON/OFF" e "Parola segreta | parola" della scheda Sito, in qualunque ordine.
+ * Tutto ciò che non è chiaramente spento (OFF, NO, 0, ...) vale come acceso: un refuso non apre il sito.
+ */
+export function leggiImpostazioniSito(valori: string[][]): ImpostazioniSito {
+  const out: ImpostazioniSito = {};
+  for (const riga of valori) {
+    const nome = normalizza(String(riga[0] ?? ''));
+    const valore = String(riga[1] ?? '').trim();
+    if (nome === 'protezione' || nome === 'protezione beta' || nome === 'password')
+      out.protezione = !SPENTA.has(normalizza(valore));
+    else if (nome === 'parola segreta' || nome === 'parola') out.parola = valore;
+  }
+  return out;
+}
+
+/** Copia la scheda Sito nella tabella impostazioni: interruttore e impronta della parola, mai la parola in chiaro. */
+async function allineaSchedaSito(env: Env, fo: Foglio, f: typeof fetch): Promise<void> {
+  const r = await f(`${fo.base}/values/${encodeURIComponent(traApici(SCHEDA_SITO) + '!A1:B20')}`, {
+    headers: { authorization: 'Bearer ' + fo.token },
+  });
+  // scheda assente o foglio non raggiungibile: restano i valori letti l'ultima volta
+  if (!r.ok) throw new Error(`scheda ${SCHEDA_SITO} non raggiungibile (${r.status})`);
+  const imp = leggiImpostazioniSito((await r.json<{ values?: string[][] }>()).values ?? []);
+  const metti = (chiave: string, valore: string) =>
+    env.DB.prepare(
+      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
+       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
+    ).bind(chiave, valore);
+  const istr: D1PreparedStatement[] = [];
+  if (imp.protezione !== undefined) istr.push(metti('beta_protezione', imp.protezione ? '1' : '0'));
+  if (imp.parola !== undefined)
+    istr.push(
+      imp.parola
+        ? metti('beta_parola', await improntaParola(imp.parola))
+        : // cella vuota: torna a valere il secret del Worker
+          env.DB.prepare("DELETE FROM impostazioni WHERE chiave = 'beta_parola'"),
+    );
+  if (istr.length) await env.DB.batch(istr);
+  azzeraCacheBeta();
 }

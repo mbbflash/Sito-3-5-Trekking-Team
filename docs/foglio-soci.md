@@ -27,6 +27,19 @@ sincronizzazione il sito legge anche quella scheda: i soci la cui email è lì c
 Soci del pannello; chi viene tolto dalla scheda perde il segno. Il sito non scrive mai nella scheda dei volontari e non
 crea account da lì: un'email che non è tra i soci viene segnalata nel riepilogo.
 
+## Scheda Sito: parola segreta della beta
+
+Una scheda chiamata `Sito` nello stesso file (change `beta-parola-segreta`) accende o spegne la pagina "Vetta in
+costruzione" davanti al sito in prova:
+
+| A | B |
+|---|---|
+| Protezione | ON oppure OFF |
+| Parola segreta | la parola da dare ai visitatori |
+
+Il sito la legge a ogni sincronizzazione (o con **Sincronizza ora**) e salva solo l'impronta della parola, mai il
+testo. Se la scheda manca o non si legge restano gli ultimi valori. Dettagli in [LEGGIMI.md](../LEGGIMI.md).
+
 ## Colonne riconosciute
 
 Dal titolo, senza badare a maiuscole e accenti; vale il titolo identico e anche quello che inizia con la parola

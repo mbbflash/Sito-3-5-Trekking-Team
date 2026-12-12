@@ -176,15 +176,19 @@ export function Podio({
   grande?: boolean;
 }) {
   const ordine = [righe[1], righe[0], righe[2]];
-  const altezze = [62, 82, 48];
   const nome = (id: string) => righe.find((r) => r.id === id)?.nome ?? '';
   // gli altri, seduti sul prato sotto le cime
   const altri = righe.slice(3, grande ? 13 : 8);
+  // altezze in pixel: la cima del primo prende tutto lo spazio sotto escursionista, nome e salto; le altre scalano
+  const alto = grande ? 460 : 360;
+  const sopra = (grande ? 130 : 92) + 28 + 36;
+  const spazio = alto - sopra - (altri.length > 0 ? 56 : 0);
+  const altezze = [spazio * 0.72, spazio, spazio * 0.5];
   return (
     <div className="grid gap-4">
       <div
         className="relative overflow-hidden rounded-3xl bg-linear-to-b from-[#F9D9A8] via-[#F3B9A0] to-[#B4476A]"
-        style={{ height: grande ? 460 : 340 }}
+        style={{ height: alto }}
       >
         <Foglie />
         <div
@@ -195,7 +199,7 @@ export function Podio({
             r ? (
               <div
                 key={r.id}
-                className="cima flex w-1/3 flex-col items-center"
+                className="cima flex w-1/3 max-w-52 flex-col items-center"
                 style={{ animationDelay: `${[300, 900, 0][i]}ms` }}
               >
                 <Escursionista
@@ -211,7 +215,7 @@ export function Podio({
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
                   className="w-full"
-                  style={{ height: `${altezze[i] ?? 50}%`, minHeight: grande ? 140 : 90 }}
+                  style={{ height: altezze[i] ?? spazio * 0.5 }}
                   aria-hidden="true"
                 >
                   <path d="M0 100 L50 0 L100 100Z" fill={['#7A1F2B', '#730B2D', '#8F1A3F'][i]} />
@@ -220,7 +224,7 @@ export function Podio({
                 <span className="-mt-10 mb-3 font-display text-3xl font-bold text-white">{[2, 1, 3][i]}</span>
               </div>
             ) : (
-              <div key={i} className="w-1/3" />
+              <div key={i} className="w-1/3 max-w-52" />
             ),
           )}
         </div>

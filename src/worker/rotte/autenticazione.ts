@@ -60,7 +60,7 @@ export function rotteAccesso(app: App): void {
       await registraFallimento(c.env, chiave);
       return errore('Email o password non corretti.', 401);
     }
-    const token = await creaSessione(c.env, u.id, [
+    const token = await creaSessione(c.env, u.id, 'password', [
       c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave = ?').bind(chiave),
     ]);
     return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });

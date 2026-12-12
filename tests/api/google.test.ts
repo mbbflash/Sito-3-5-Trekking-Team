@@ -180,6 +180,11 @@ describe('Accesso con Google', () => {
     }>();
     expect(me.utente.email).toBe('lavoro@esempio.it');
     expect(me.accesso).toEqual({ password: true, google: 'mario@gmail.com' });
+    const u = await env.DB.prepare('SELECT ultimo_accesso, ultimo_metodo FROM utenti WHERE id = ?')
+      .bind(s.id)
+      .first<{ ultimo_accesso: string | null; ultimo_metodo: string | null }>();
+    expect(u?.ultimo_metodo).toBe('google');
+    expect(u?.ultimo_accesso).not.toBeNull();
   });
 
   it('risposta manomessa: state diverso, nessuna sessione', async () => {

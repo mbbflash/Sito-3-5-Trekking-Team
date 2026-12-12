@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS utenti (
   tessera TEXT NOT NULL DEFAULT 'partecipante',
   attivo INTEGER NOT NULL DEFAULT 1,
   creato TEXT NOT NULL DEFAULT (datetime('now')),
-  ha_password INTEGER NOT NULL DEFAULT 1     -- 0 = entra solo con Google (change accesso-google)
+  ha_password INTEGER NOT NULL DEFAULT 1,    -- 0 = entra solo con Google (change accesso-google)
+  ultimo_accesso TEXT,                       -- ultimo login riuscito, UTC (change accessi-soci-direttivo)
+  ultimo_metodo TEXT                         -- 'password' | 'google', metodo dell'ultimo login
 );
 
 CREATE TABLE IF NOT EXISTS richieste (

@@ -7,11 +7,15 @@
 - [x] 1.3 Chromium headless in cache con chiave sulla versione di Playwright
 - [x] 1.4 Job finale "Esito CI"
 
-## 2. Documentazione
+## 2. Test indipendenti dall'ordine
+
+- [x] 2.0 Il test PWA "area soci offline" crea la sua uscita futura invece di contare su quelle create da altri test
+
+## 3. Documentazione
 
 - [x] 2.1 `docs/architettura.md` e `docs/contributi-e-segreti.md` (controllo obbligatorio "Esito CI")
 
-## 3. Verifica
+## 4. Verifica
 
-- [ ] 3.1 `npm run check` e `npm run spec:validate`
+- [x] 3.1 `npm run check` e `npm run spec:validate`
 - [ ] 3.2 Tempi misurati sulla CI della PR e riportati nella PR

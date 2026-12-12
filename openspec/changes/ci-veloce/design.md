@@ -22,3 +22,6 @@
   è nuova a ogni job.
 - **Esito CI**: un job con `needs` su tutti e `if: always()` che fallisce se uno solo non è `success`; con la matrice i
   nomi dei job e2e cambiano ("parte 1 di 3"), così basta un solo nome stabile da richiedere.
+- **Test indipendenti**: con le parti su macchine diverse ogni test vede solo il database del seed più i dati creati
+  dai test della sua parte. Il test PWA "area soci offline" contava su un'uscita futura creata da altri test (il seed
+  ne ha solo una, la cena del 12 dicembre 2026): ora crea la sua, come già fa il test della lista d'attesa.

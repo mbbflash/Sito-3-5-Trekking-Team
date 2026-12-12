@@ -73,6 +73,9 @@ GitHub Actions (`.github/workflows/ci.yml`) su ogni PR: typecheck, ESLint e Pret
 nel runtime Workers (`tests/api/`, D1 locale inizializzato da `schema.sql`), validazione OpenSpec, build, e test
 end-to-end con Playwright su computer (`tests/e2e/`); su telefono girano solo i test con il tag `@telefono`
 (menu, layout delle pagine principali, modulo d'iscrizione, area soci).
+I controlli girano in job paralleli: typecheck, lint, spec e build in uno, test API in un altro, test end-to-end
+divisi in 3 parti su macchine separate (`--shard`), con Chromium in cache. Il job finale **Esito CI** è verde solo se
+lo sono tutti (change `ci-veloce`).
 
 ## Limiti del piano gratuito (indicativi, da verificare sulla documentazione Cloudflare)
 

@@ -18,4 +18,4 @@
 ## 4. Verifica
 
 - [x] 4.1 `npm run check` e `npm run spec:validate`
-- [ ] 4.2 Tempi misurati sulla CI della PR e riportati nella PR
+- [x] 4.2 Tempi misurati sulla CI della PR e riportati nella PR

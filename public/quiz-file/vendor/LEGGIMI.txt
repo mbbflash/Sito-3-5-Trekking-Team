@@ -1,3 +1,0 @@
-Librerie del quiz (change quiz-annuale), copiate dai pacchetti npm; tolto solo il commento finale sourceMappingURL:
-- firebase 9.23.0 (firebase-app-compat.js, firebase-auth-compat.js, firebase-database-compat.js): Apache License 2.0, testo in LICENSE-firebase-apache-2.0.txt, https://github.com/firebase/firebase-js-sdk
-- qrcodejs 1.0.0 (qrcode.min.js): licenza MIT, testo in LICENSE-qrcodejs.txt

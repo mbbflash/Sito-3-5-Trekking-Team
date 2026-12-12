@@ -26,7 +26,9 @@ export type Azione =
   | { tipo: 'podio' }
   | { tipo: 'modalita'; modalita: Modalita }
   | { tipo: 'togli'; giocatore: string }
+  | { tipo: 'rinomina'; giocatore: string; nome: string }
   | { tipo: 'azzera' }
+  | { tipo: 'svuota' }
   | { tipo: 'scadenza' };
 
 export interface Esito {
@@ -52,8 +54,15 @@ export function nuovaPartita(partitaId: number, titolo: string, secondi: number,
     scadenza: null,
     giocatori: {},
     risposte: {},
+    bloccati: [],
   };
 }
+
+const pulisciNome = (nome: string): string => nome.trim().replace(/\s+/g, ' ').slice(0, NOME_MAX);
+const nomeUsato = (s: StatoPartita, nome: string, tranne?: string): boolean =>
+  Object.values(s.giocatori).some(
+    (g) => g.id !== tranne && g.nome.toLocaleLowerCase('it') === nome.toLocaleLowerCase('it'),
+  );
 
 const no = (stato: StatoPartita, errore: string): Esito => ({ stato, errore });
 
@@ -85,13 +94,12 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
         ? Object.values(s.giocatori).find((g) => g.gettone === azione.gettone)
         : undefined;
       if (esistente) return { stato: s, giocatore: { id: esistente.id, gettone: esistente.gettone } };
-      const nome = azione.nome.trim().replace(/\s+/g, ' ').slice(0, NOME_MAX);
+      if (azione.gettone && s.bloccati.includes(azione.gettone)) return no(stato, 'Sei stato tolto da questa partita.');
+      const nome = pulisciNome(azione.nome);
       if (!nome) return no(stato, 'Scrivi il tuo nome o un soprannome.');
       if (s.fase === 'podio') return no(stato, 'La partita è finita.');
-      const giocatori = Object.values(s.giocatori);
-      if (giocatori.length >= MAX_GIOCATORI) return no(stato, 'La partita è al completo.');
-      if (giocatori.some((g) => g.nome.toLocaleLowerCase('it') === nome.toLocaleLowerCase('it')))
-        return no(stato, 'Questo nome è già in gara: aggiungi un soprannome.');
+      if (Object.keys(s.giocatori).length >= MAX_GIOCATORI) return no(stato, 'La partita è al completo.');
+      if (nomeUsato(s, nome)) return no(stato, 'Questo nome è già in gara: aggiungi un soprannome.');
       s.giocatori[azione.nuovoId] = {
         id: azione.nuovoId,
         gettone: azione.nuovoGettone,
@@ -196,18 +204,39 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     }
 
     case 'togli': {
-      if (!s.giocatori[azione.giocatore]) return no(stato, 'Giocatore sconosciuto.');
-      delete s.giocatori[azione.giocatore];
-      for (const r of Object.values(s.risposte)) delete r[azione.giocatore];
+      const tolto = s.giocatori[azione.giocatore];
+      if (!tolto) return no(stato, 'Giocatore sconosciuto.');
+      s.bloccati.push(tolto.gettone);
+      const senza = <T>(o: Record<string, T>) =>
+        Object.fromEntries(Object.entries(o).filter(([id]) => id !== azione.giocatore));
+      s.giocatori = senza(s.giocatori);
+      s.risposte = Object.fromEntries(Object.entries(s.risposte).map(([i, r]) => [i, senza(r)]));
       if (s.modalita === 'diretta' && s.fase === 'domanda' && tuttiRisposto(s)) chiudi(s);
+      return { stato: s };
+    }
+
+    case 'rinomina': {
+      const g = s.giocatori[azione.giocatore];
+      if (!g) return no(stato, 'Giocatore sconosciuto.');
+      const nome = pulisciNome(azione.nome);
+      if (!nome) return no(stato, 'Scrivi il nuovo nome.');
+      if (nomeUsato(s, nome, g.id)) return no(stato, 'Questo nome è già in gara.');
+      g.nome = nome;
       return { stato: s };
     }
 
     case 'azzera': {
       const pulita = nuovaPartita(s.partitaId, s.titolo, s.secondi, s.domande);
+      pulita.bloccati = s.bloccati;
       for (const g of Object.values(s.giocatori))
         pulita.giocatori[g.id] = { ...g, meta: '', indiceLibero: 0, apertaLibera: null };
       return { stato: pulita };
+    }
+
+    case 'svuota': {
+      const vuota = nuovaPartita(s.partitaId, s.titolo, s.secondi, s.domande);
+      vuota.bloccati = s.bloccati;
+      return { stato: vuota };
     }
   }
 }

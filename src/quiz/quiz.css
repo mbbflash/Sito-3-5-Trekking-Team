@@ -1,107 +1,14 @@
-/* Quiz della serata (change quiz-annuale): Tailwind 4 completo, con i colori e i caratteri del sito (DESIGN.md).
-   I nomi tq-* vengono dal quiz originale e qui puntano ai token del sito. */
+/* Quiz della serata (change quiz-annuale): Tailwind 4 con i colori del mondo del quiz (DESIGN.md, sezione Quiz). */
 @import 'tailwindcss' source(none);
 @source '../../quiz.html';
-@source '../../quiz-accesso.html';
-@source '../../public/quiz-file/quiz.js';
-@source './accesso.ts';
+@source './';
 
 @theme {
   --font-sans: Barlow, system-ui, sans-serif;
   --font-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --color-stonebg: #faf7f8;
-  --color-cardborder: #e6dcdf;
-  --color-tq-forest: #730b2d;
-  --color-tq-pine: #8f1a3f;
-  --color-tq-sage: #f6e7ec;
-  --color-tq-ink: #33292c;
-  --color-tq-amber: #7a4f0c;
-  --color-tq-amberHover: #5c3b09;
-  --color-tq-err: #b3261e;
-}
-
-/* Come Tailwind 3, per cui il quiz era scritto: bordi grigio chiaro e pulsanti con la manina. */
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-  button:not(:disabled),
-  [role='button']:not(:disabled) {
-    cursor: pointer;
-  }
-}
-
-body {
-  background-color: #faf7f8;
-  color: #33292c;
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button,
-a,
-input,
-select,
-textarea {
-  touch-action: manipulation;
-}
-
-.tq-card {
-  background: #ffffff;
-  border: 1px solid #e6dcdf;
-  box-shadow: 0 6px 20px -6px rgba(115, 11, 45, 0.08);
-}
-
-.tq-card-elevated {
-  background: #ffffff;
-  border: 1px solid #e2cdd3;
-  box-shadow: 0 16px 38px -12px rgba(115, 11, 45, 0.16);
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-fade-up {
-  animation: fadeUp 0.25s ease-out forwards;
-}
-
-@keyframes popIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.93);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-.animate-pop {
-  animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-up,
-  .animate-pop {
-    animation: none;
-  }
-}
-
-#confetti-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 100;
+  --color-bordeaux: #730b2d;
+  --color-bosco: #2f6b45;
+  --color-sole: #f2b632;
+  --color-cielo: #9fd0ee;
+  --color-inchiostro: #2b1d22;
 }

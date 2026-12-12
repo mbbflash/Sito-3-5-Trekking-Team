@@ -50,6 +50,8 @@ export interface StatoPartita {
   giocatori: Record<string, Giocatore>;
   /** Risposte per indice di domanda e poi per giocatore. */
   risposte: Record<number, Record<string, Risposta>>;
+  /** Gettoni dei telefoni tolti dall'organizzazione: non rientrano in questa partita. */
+  bloccati: string[];
 }
 
 export interface Riconoscimento {

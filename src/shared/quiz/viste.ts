@@ -54,7 +54,15 @@ export interface VistaSchermo extends VistaComune {
 
 export interface VistaRegia extends VistaComune {
   ruolo: 'regia';
-  presenti: { id: string; nome: string; avatar: string; meta: string; rispostoOra: boolean }[];
+  presenti: {
+    id: string;
+    nome: string;
+    avatar: string;
+    meta: string;
+    punti: number;
+    collegato: boolean;
+    rispostoOra: boolean;
+  }[];
   domande: { categoria: string; testo: string; opzioni: string[]; corretta: number; nota: string }[];
   indice: number;
 }
@@ -143,10 +151,13 @@ export function vistaSchermo(s: StatoPartita, adesso: number): VistaSchermo {
   };
 }
 
-export function vistaRegia(s: StatoPartita, adesso: number): VistaRegia {
+/** `collegati`: giocatori con almeno una connessione aperta, contati dal Durable Object. */
+export function vistaRegia(s: StatoPartita, adesso: number, collegati: ReadonlySet<string> = new Set()): VistaRegia {
   const date = s.risposte[s.indice] ?? {};
+  const base = comune(s, adesso, true);
+  const punti = new Map((base.classifica ?? []).map((r) => [r.id, r.punti]));
   return {
-    ...comune(s, adesso, true),
+    ...base,
     ruolo: 'regia',
     indice: s.indice,
     presenti: Object.values(s.giocatori).map((g) => ({
@@ -154,6 +165,8 @@ export function vistaRegia(s: StatoPartita, adesso: number): VistaRegia {
       nome: g.nome,
       avatar: g.avatar,
       meta: g.meta,
+      punti: punti.get(g.id) ?? 0,
+      collegato: collegati.has(g.id),
       rispostoOra: Boolean(date[g.id]),
     })),
     domande: s.domande.map((d) => ({ ...d })),

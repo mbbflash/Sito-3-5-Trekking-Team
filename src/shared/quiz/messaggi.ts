@@ -30,7 +30,9 @@ export const daRegiaZ = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('podio') }),
   z.object({ tipo: z.literal('modalita'), modalita: z.enum(['diretta', 'libera']) }),
   z.object({ tipo: z.literal('togli'), giocatore: z.string().max(40) }),
+  z.object({ tipo: z.literal('rinomina'), giocatore: z.string().max(40), nome: testoMax(NOME_MAX) }),
   z.object({ tipo: z.literal('azzera') }),
+  z.object({ tipo: z.literal('svuota') }),
 ]);
 
 export type DaGiocatore = z.infer<typeof daGiocatoreZ>;

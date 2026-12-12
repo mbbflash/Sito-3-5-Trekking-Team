@@ -7,7 +7,7 @@ export const PW_DIRETTIVO = 'direttivo-segreto-1';
 /** Svuota tutte le tabelle tra un test e l'altro. */
 export async function svuota(): Promise<void> {
   await env.DB.exec(
-    'DELETE FROM iscrizioni; DELETE FROM eventi; DELETE FROM sessioni; DELETE FROM proposte; DELETE FROM richieste; DELETE FROM documenti; DELETE FROM avvisi; DELETE FROM tentativi_login; DELETE FROM modifiche_foglio; DELETE FROM sincronizzazioni; DELETE FROM volontari; DELETE FROM accessi_esterni; DELETE FROM utenti;',
+    'DELETE FROM iscrizioni; DELETE FROM eventi; DELETE FROM sessioni; DELETE FROM proposte; DELETE FROM richieste; DELETE FROM documenti; DELETE FROM avvisi; DELETE FROM tentativi_login; DELETE FROM modifiche_foglio; DELETE FROM sincronizzazioni; DELETE FROM volontari; DELETE FROM accessi_esterni; DELETE FROM quiz_risultati; DELETE FROM quiz_domande; DELETE FROM quiz_partite; DELETE FROM quiz_organizzatori; DELETE FROM impostazioni; DELETE FROM utenti;',
   );
 }
 

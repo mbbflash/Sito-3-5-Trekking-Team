@@ -7,3 +7,4 @@ export * from './partita';
 export * from './punti';
 export * from './tipi';
 export * from './viste';
+export * from './schemi';

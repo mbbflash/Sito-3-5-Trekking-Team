@@ -5,6 +5,8 @@ import {
   classifica,
   codificaAvatar,
   AVATAR_BASE,
+  avatarACaso,
+  decodificaAvatar,
   daGiocatoreZ,
   daRegiaZ,
   leggi,
@@ -46,7 +48,7 @@ function giro(stato: StatoPartita, azioni: [Azione, number][]): StatoPartita {
     return e.stato;
   }, stato);
 }
-const entra = (nome: string, n: number): Azione => ({
+const entra = (nome: string, n: number): Extract<Azione, { tipo: 'entra' }> => ({
   tipo: 'entra',
   nome,
   avatar: 'custom:m:2:short:0:none:sun:cap:1:2',
@@ -140,7 +142,9 @@ describe('giocatori senza account', () => {
   });
   it('un avatar rotto diventa quello di base', () => {
     expect(avatarNormale('<script>')).toBe(codificaAvatar(AVATAR_BASE));
-    expect(avatarNormale('custom:m:99:afro:3:full:round:beanie:2:1')).toBe('custom:m:5:afro:3:full:round:beanie:2:1');
+    expect(avatarNormale('v2:m:99:afro:3:full:round:beanie:2:1:risata:grande:2:1:mappa:lago')).toBe(
+      'v2:m:0:afro:3:full:round:beanie:2:1:risata:grande:2:1:mappa:lago',
+    );
   });
 });
 
@@ -173,28 +177,23 @@ describe('classifica e riconoscimenti', () => {
       [entra('Stambecco', 3), T0],
       [entra('Scarpone', 4), T0],
     ]);
+    // Camoscio sempre giusto e veloce, Marmotta sempre giusta ma lenta, Stambecco giusto solo alla prima,
+    // Scarpone sempre sbagliato
+    const giuste = [0, 0, 2];
+    const sbagliate = [1, 1, 0];
     for (const [i, t] of [
       [0, 10_000],
       [1, 30_000],
       [2, 60_000],
     ] as const) {
+      const g = giuste[i] ?? 0;
+      const b = sbagliate[i] ?? 0;
       s = giro(s, [
         [{ tipo: 'lancia', indice: i }, T0 + t],
-        [{ tipo: 'rispondi', giocatore: 'g1', domanda: i, scelta: DOMANDE[i]!.corretta }, T0 + t + 1000],
-        [{ tipo: 'rispondi', giocatore: 'g2', domanda: i, scelta: DOMANDE[i]!.corretta }, T0 + t + 8000],
-        [
-          { tipo: 'rispondi', giocatore: 'g3', domanda: i, scelta: i === 0 ? DOMANDE[i]!.corretta : 1 - (i % 2) },
-          T0 + t + 3000,
-        ],
-        [
-          {
-            tipo: 'rispondi',
-            giocatore: 'g4',
-            domanda: i,
-            scelta: 3 % DOMANDE[i]!.opzioni.length === DOMANDE[i]!.corretta ? 1 : 3 % DOMANDE[i]!.opzioni.length,
-          },
-          T0 + t + 2000,
-        ],
+        [{ tipo: 'rispondi', giocatore: 'g1', domanda: i, scelta: g }, T0 + t + 1000],
+        [{ tipo: 'rispondi', giocatore: 'g2', domanda: i, scelta: g }, T0 + t + 8000],
+        [{ tipo: 'rispondi', giocatore: 'g3', domanda: i, scelta: i === 0 ? g : b }, T0 + t + 3000],
+        [{ tipo: 'rispondi', giocatore: 'g4', domanda: i, scelta: b }, T0 + t + 2000],
       ]);
     }
     s = giro(s, [[{ tipo: 'podio' }, T0 + 90_000]]);
@@ -223,5 +222,68 @@ describe('messaggi', () => {
       nome: 'x'.repeat(40),
       avatar: '',
     });
+  });
+});
+
+describe('gestione della stanza', () => {
+  const stanza = () =>
+    giro(nuovaPartita(1, 'Cena', 20, DOMANDE), [
+      [entra('Camoscio', 1), T0],
+      [entra('Marmotta', 2), T0],
+      [{ tipo: 'lancia', indice: 0 }, T0 + 1000],
+      [{ tipo: 'rispondi', giocatore: 'g1', domanda: 0, scelta: 0 }, T0 + 2000],
+    ]);
+
+  it('un giocatore tolto sparisce e il suo telefono non rientra', () => {
+    const s = giro(stanza(), [[{ tipo: 'togli', giocatore: 'g1' }, T0 + 3000]]);
+    expect(classifica(s).map((r) => r.nome)).toEqual(['Marmotta']);
+    expect(applica(s, { ...entra('Camoscio', 9), gettone: '1'.repeat(32) }, T0 + 4000).errore).toBe(
+      'Sei stato tolto da questa partita.',
+    );
+  });
+
+  it('il nome cambiato resta con i suoi punti', () => {
+    const s = giro(stanza(), [[{ tipo: 'rinomina', giocatore: 'g1', nome: '  Stambecco ' }, T0 + 3000]]);
+    expect(classifica(s)[0]).toMatchObject({ nome: 'Stambecco', punti: 1475 });
+    expect(applica(s, { tipo: 'rinomina', giocatore: 'g2', nome: 'stambecco' }, T0).errore).toBeDefined();
+  });
+
+  it('azzera tiene i giocatori, svuota li toglie tutti', () => {
+    const a = giro(stanza(), [[{ tipo: 'azzera' }, T0 + 3000]]);
+    expect(a.fase).toBe('attesa');
+    expect(Object.keys(a.giocatori)).toEqual(['g1', 'g2']);
+    expect(a.risposte).toEqual({});
+    const v = giro(stanza(), [[{ tipo: 'svuota' }, T0 + 3000]]);
+    expect(v.giocatori).toEqual({});
+    expect(applica(v, { ...entra('Camoscio', 7), gettone: '1'.repeat(32) }, T0).errore).toBeUndefined();
+  });
+
+  it('la regia vede chi è collegato e chi ha risposto', () => {
+    const r = vistaRegia(stanza(), T0 + 2500, new Set(['g2']));
+    expect(r.presenti).toEqual([
+      expect.objectContaining({ id: 'g1', collegato: false, rispostoOra: true }),
+      expect.objectContaining({ id: 'g2', collegato: true, rispostoOra: false }),
+    ]);
+  });
+});
+
+describe('avatar', () => {
+  it('legge il formato del quiz originale con le parti nuove di base', () => {
+    expect(decodificaAvatar('custom:m:2:afro:3:full:round:beanie:2:1')).toMatchObject({
+      genere: 'm',
+      capelli: 'afro',
+      cappello: 'beanie',
+      zaino: AVATAR_BASE.zaino,
+      sfondo: AVATAR_BASE.sfondo,
+    });
+  });
+  it('una parte fuori elenco torna di base e le altre restano', () => {
+    const a = decodificaAvatar('v2:m:9:short:0:none:sun:alpino:3:1:risata:grande:2:1:razzo:vetta');
+    expect(a).toMatchObject({ pelle: AVATAR_BASE.pelle, cappello: 'alpino', accessorio: 'nessuno', sfondo: 'vetta' });
+  });
+  it('un avatar a caso è sempre valido', () => {
+    let x = 0;
+    const a = avatarACaso(() => (x = (x + 0.37) % 1));
+    expect(decodificaAvatar(codificaAvatar(a))).toEqual(a);
   });
 });

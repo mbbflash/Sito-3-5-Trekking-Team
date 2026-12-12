@@ -58,6 +58,8 @@ export const setupZ = z.object({
 
 export const loginZ = z.object({ email: emailZ, password: passwordZ });
 export const cambioPasswordZ = z.object({ vecchia: passwordZ, nuova: passwordZ });
+/** Primo accesso dal link dell'email (change email-primo-accesso): token del link e, per la password, la password scelta. */
+export const primoAccessoZ = z.object({ token: testoZ(200), password: passwordZ });
 export const profiloZ = z.object({ telefono: testoZ(30) });
 
 export const iscrizioneZ = z.object({

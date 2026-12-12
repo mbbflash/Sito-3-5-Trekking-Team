@@ -116,7 +116,7 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
   await expect(conteggi).toContainText('Solo password 1');
   await expect(conteggi).toContainText('Solo Google 1');
   await expect(conteggi).toContainText('Google + password 1');
-  await expect(conteggi).toContainText('Mai entrato 1');
+  await expect(conteggi).toContainText('Mai entrato 2');
   const riga = (nome: string) => page.locator('tbody tr', { hasText: nome });
   await expect(riga('Prova Luca')).toContainText('Mai entrato');
   await expect(riga('Prova Luca')).toContainText('Ultimo accesso: —');
@@ -128,4 +128,38 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await expect(riga('Campione Marta')).toContainText('Solo Google');
   await expect(conteggi).toContainText('Google + password 1');
+});
+
+test('email di primo accesso: stato nel pannello, invio a tutti e pagina del link', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  const riga = (nome: string) => page.locator('tbody tr', { hasText: nome });
+  await expect(riga('Nuova Giulia')).toContainText(/Email inviata il \d{2}\/\d{2}\/\d{4}/);
+  await expect(riga('Nuova Giulia').getByRole('button', { name: 'Reinvia email' })).toBeVisible();
+  // Luca ha la quota dell'anno scorso: niente invio a tutti, ma il pulsante sul singolo c'è
+  await expect(riga('Prova Luca').getByRole('button', { name: 'Invia email' })).toBeVisible();
+  await expect(riga('Campione Marta').getByRole('button', { name: /Invia email|Reinvia email/ })).toHaveCount(0);
+  const inviti = page.getByTestId('inviti-primo-accesso');
+  await expect(inviti.getByRole('button', { name: /Invia a tutti i soci in regola mai entrati \(0\)/ })).toBeDisabled();
+  await riga('Prova Luca').getByRole('button', { name: 'Invia email' }).click();
+  await expect(riga('Prova Luca')).toContainText('Email inviata il');
+
+  // il link dell'email: il socio sceglie la password ed entra
+  // il socio apre il link dell'email in una pagina nuova (i dati di esempio ripartono da capo)
+  await page.goto(base + '#/primo-accesso?t=esempio');
+  await page.reload();
+  await expect(page.getByText('Ciao Giulia')).toBeVisible();
+  await expect(page).not.toHaveURL(/t=esempio/);
+  await page.getByLabel('Password (min. 10 caratteri)').fill('password-di-giulia');
+  await page.getByLabel('Ripeti la password').fill('password-di-giulia');
+  await page.getByRole('button', { name: /Crea l.accesso ed entra/ }).click();
+  await expect(page.getByRole('heading', { name: 'Ciao Giulia' })).toBeVisible();
 });

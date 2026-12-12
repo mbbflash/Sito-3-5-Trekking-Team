@@ -17,6 +17,10 @@ export const MESSAGGI_ACCESSO: Record<string, { testo: string; ok?: boolean }> =
   'non-socio': { testo: 'Questo account Google non è collegato a nessun socio. Entra con email e password.' },
   collegato: { testo: 'Il tuo account Google è stato collegato: da ora puoi entrare anche con Google.', ok: true },
   'google-collegato': { testo: 'Account Google collegato.', ok: true },
+  'invito-scaduto': {
+    testo:
+      'Il tempo per completare il primo accesso è finito oppure il link non vale più. Riapri il link dall’email; se è scaduto chiedine uno nuovo al direttivo.',
+  },
   'google-gia-usato': {
     testo: 'Questo account Google è già collegato a un altro socio. Scegli un altro account o scrivi al direttivo.',
   },

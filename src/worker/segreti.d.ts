@@ -32,6 +32,12 @@ declare namespace Cloudflare {
     FOGLIO_VOLONTARI_SCHEDA?: string;
     /** ID del foglio Google del quiz (change quiz-annuale). Senza, i pulsanti del foglio spiegano cosa manca. */
     QUIZ_FOGLIO_ID?: string;
+    /** Chiave API di Resend per le email di primo accesso (change email-primo-accesso). Senza, non parte nessuna email. */
+    RESEND_API_KEY?: string;
+    /** Mittente delle email, per esempio "Tre Quinti Trekking <noreply@trequintitrekking.it>" (facoltativo). */
+    EMAIL_MITTENTE?: string;
+    /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
+    EMAIL_RISPONDI_A?: string;
   }
 }
 
@@ -67,4 +73,10 @@ interface Env {
   FOGLIO_VOLONTARI_SCHEDA?: string;
   /** ID del foglio Google del quiz (change quiz-annuale). Senza, i pulsanti del foglio spiegano cosa manca. */
   QUIZ_FOGLIO_ID?: string;
+  /** Chiave API di Resend per le email di primo accesso (change email-primo-accesso). Senza, non parte nessuna email. */
+  RESEND_API_KEY?: string;
+  /** Mittente delle email, per esempio "Tre Quinti Trekking <noreply@trequintitrekking.it>" (facoltativo). */
+  EMAIL_MITTENTE?: string;
+  /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
+  EMAIL_RISPONDI_A?: string;
 }

@@ -74,7 +74,8 @@ export function rotteDirettivo(app: App): void {
     ]);
     // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci)
     await accodaNuovoSocio(c.env, r.email);
-    return json({ ok: true, email: r.email, nome: r.nome, password } satisfies Credenziali);
+    const nuovo = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first<{ id: number }>();
+    return json({ ok: true, email: r.email, nome: r.nome, password, id: nuovo?.id } satisfies Credenziali);
   });
 
   // ----- foglio soci (change sincronizzazione-soci) -----
@@ -124,8 +125,16 @@ export function rotteDirettivo(app: App): void {
     const { results } = await c.env.DB.prepare(
       `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.quota_anno, u.tessera, u.attivo, u.cambio_password,
               EXISTS (SELECT 1 FROM volontari v WHERE v.utente_id = u.id) AS volontario,
-              u.ha_password, a.email AS google_email, a.id IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo
-       FROM utenti u LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
+              u.ha_password, a.email AS google_email, a.id IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo,
+              i.invito_stato, i.invito_data
+       FROM utenti u
+       LEFT JOIN (
+         -- ultimo invito di primo accesso di ogni socio (change email-primo-accesso)
+         SELECT utente_id,
+                CASE WHEN stato = 'inviato' AND scade <= datetime('now') THEN 'scaduto' ELSE stato END AS invito_stato,
+                COALESCE(usato, inviato, creato) AS invito_data
+         FROM inviti WHERE id IN (SELECT MAX(id) FROM inviti GROUP BY utente_id)
+       ) i ON i.utente_id = u.id LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
        ORDER BY u.cognome, u.nome`,
     ).all();
     return json(results);
@@ -138,13 +147,13 @@ export function rotteDirettivo(app: App): void {
     const esiste = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(b.email).first();
     if (esiste) return errore('Esiste già un socio con questa email.');
     const { password, hash, salt } = await credenzialiNuove();
-    await c.env.DB.prepare(
-      'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno) VALUES (?,?,?,?,?,?,?)',
+    const nuovo = await c.env.DB.prepare(
+      'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno) VALUES (?,?,?,?,?,?,?) RETURNING id',
     )
       .bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, new Date().getFullYear())
-      .run();
+      .first<{ id: number }>();
     await accodaNuovoSocio(c.env, b.email);
-    return json({ ok: true, email: b.email, nome: b.nome, password } satisfies Credenziali);
+    return json({ ok: true, email: b.email, nome: b.nome, password, id: nuovo?.id } satisfies Credenziali);
   });
 
   app.post(`/api/admin/soci/${ID}/reset`, async (c) => {

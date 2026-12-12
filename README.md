@@ -42,11 +42,11 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Area | Cosa fa | Spec |
 |---|---|---|
 | Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio uscite, pagine Associazione, Convenzioni, FAQ, Contatti | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
-| Adesione | Modulo "Diventa socio" (anche precompilato con Google), approvazione dal direttivo con password temporanea o account Google già collegato ed email di benvenuto precompilata | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
-| Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio | [autenticazione](openspec/specs/autenticazione/spec.md) |
+| Adesione | Modulo "Diventa socio" (anche precompilato con Google), approvazione dal direttivo con password temporanea o account Google già collegato, email di benvenuto precompilata o email di primo accesso inviata dal sito | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
+| Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio, primo accesso del socio da un link via email (Google o password, 7 giorni, una volta sola) | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale, proposte, documenti, profilo | [area-soci](openspec/specs/area-soci/spec.md) |
-| Direttivo | Richieste, soci (quota, tessera, ruolo, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
+| Direttivo | Richieste, soci (quota, tessera, ruolo, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google, email di primo accesso al singolo socio o a tutti i soci in regola mai entrati, con Resend e al massimo 90 al giorno), uscite, iscritti con CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
@@ -65,6 +65,7 @@ src/worker/index.ts   Entry point del Worker (Hono): middleware, API, index.html
 src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
 src/worker/lib/       Password, sessioni, risposte JSON, feed .ics
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
+src/worker/inviti.ts  Email di primo accesso: coda, limite giornaliero e link (invio con Resend in lib/email.ts)
 src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine, utilità di testo (usati da Worker e React)
 src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, contenuti fissi in dati.ts
 src/app/anteprima/    Server finto per l'anteprima statica del frontend React
@@ -142,6 +143,7 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
 - [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md): collegare il modulo d'iscrizione al foglio Google (account di servizio e segreti)
 - [docs/foglio-soci.md](docs/foglio-soci.md): foglio soci collegato al sito, sincronizzato ogni ora (comanda il foglio)
+- [docs/email.md](docs/email.md): email di primo accesso ai soci con Resend (account, dominio, secret, limiti)
 - [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della serata, dove sta il codice, prova in locale, passi dalla dashboard
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [DESIGN.md](DESIGN.md): colori, caratteri, componenti

@@ -170,6 +170,16 @@ const S = {
       tessera: 'sostenitore',
       cambio_password: 1,
     }),
+    // socio in regola mai entrato, con l'email di primo accesso già inviata (change email-primo-accesso)
+    socio({
+      id: 5,
+      email: 'giulia.n@esempio.it',
+      nome: 'Giulia',
+      cognome: 'Nuova',
+      cambio_password: 1,
+      invito_stato: 'inviato',
+      invito_data: `${giorno(-2)} 09:00:00`,
+    }),
   ],
   eventi: [
     evento({
@@ -410,6 +420,24 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         : null,
     });
 
+  // primo accesso dal link dell'email (change email-primo-accesso): nell'anteprima vale il link
+  // #/primo-accesso?t=esempio, per Giulia Nuova
+  if (p === '/api/primo-accesso/verifica' || p === '/api/primo-accesso') {
+    const u = S.utenti.find((x) => x.id === 5);
+    if (s(b.token) !== 'esempio' || !u || u.invito_stato !== 'inviato')
+      return ris(
+        { ok: false, codice: 'non-valido', errore: 'Questo link non è valido (nell’anteprima prova con t=esempio).' },
+        400,
+      );
+    if (p === '/api/primo-accesso/verifica') return ris({ ok: true, nome: u.nome, email: u.email, google: false });
+    if (s(b.password).length < 10) return err('La password deve avere almeno 10 caratteri.');
+    Object.assign(u, { cambio_password: 0, ha_password: 1, invito_stato: 'usato', invito_data: ora() });
+    u.ultimo_accesso = ora();
+    u.ultimo_metodo = 'password';
+    S.io = u;
+    return ris({ ok: true });
+  }
+
   const io = S.io;
   if (!io) return err('Accesso richiesto.', 401);
   if (p === '/api/password') {
@@ -526,7 +554,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         cambio_password: 1,
       }),
     );
-    return ris({ ok: true, email: r.email, nome: r.nome, password: pw() });
+    return ris({ ok: true, email: r.email, nome: r.nome, password: pw(), id: S.nid });
   }
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
@@ -646,7 +674,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         cambio_password: 1,
       }),
     );
-    return ris({ ok: true, email, nome: s(b.nome), password: pw() });
+    return ris({ ok: true, email, nome: s(b.nome), password: pw(), id: S.nid });
   }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/collegamenti\/google$/))) {
     const u = trova(S.utenti, x[1]);
@@ -657,6 +685,41 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     u.ha_password = 1;
     u.cambio_password = 1;
     return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
+  }
+  // email di primo accesso (change email-primo-accesso): nell'anteprima l'invio è simulato
+  const daInvitare = () =>
+    S.utenti.filter(
+      (u) =>
+        u.attivo &&
+        u.cambio_password &&
+        !u.google &&
+        (u.quota_anno ?? 0) >= anno &&
+        u.invito_stato !== 'in_coda' &&
+        u.invito_stato !== 'inviato',
+    );
+  if (p === '/api/admin/inviti')
+    return ris({
+      configurato: true,
+      in_coda: 0,
+      inviati_24h: S.utenti.filter((u) => u.invito_stato === 'inviato' && (u.invito_data ?? '') > `${giorno(-1)}`)
+        .length,
+      errori: 0,
+      limite: 90,
+      da_invitare: daInvitare().length,
+    });
+  if (p === '/api/admin/inviti/tutti') {
+    const lista = daInvitare();
+    if (m === 'GET') return ris({ quanti: lista.length, oggi: lista.length, configurato: true });
+    for (const u of lista) Object.assign(u, { invito_stato: 'inviato', invito_data: ora() });
+    return ris({ ok: true, in_coda: lista.length });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/invito$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    if (!u.attivo || u.google || !u.cambio_password)
+      return err('Questo socio ha già un accesso suo, oppure non è attivo: nessuna email inviata.', 409);
+    Object.assign(u, { invito_stato: 'inviato', invito_data: ora() });
+    return ris({ ok: true, stato: 'inviato' });
   }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/reset$/))) {
     const u = trova(S.utenti, x[1]);

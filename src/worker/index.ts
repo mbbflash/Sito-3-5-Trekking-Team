@@ -7,6 +7,8 @@ import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
+import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
+import { inviaCoda, pulisciInviti } from './inviti';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
@@ -78,9 +80,12 @@ app.route('/', iscrizione);
 rottePubbliche(app);
 rotteAccesso(app);
 rotteGoogle(app);
+// pagina /primo-accesso dal link dell'email (change email-primo-accesso): pubblica, prima del login obbligatorio
+rottePrimoAccesso(app);
 richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);
+rotteInviti(app);
 rotteImpostazioniQuiz(app);
 
 // Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, assets/...) e li servono gli assets,
@@ -114,7 +119,14 @@ export default {
   // sincronizzazione oraria con il foglio soci (change sincronizzazione-soci): non fa nulla senza i secret
   scheduled(controllo, env, ctx) {
     // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
-    if (controllo.cron === CRON_SOCI) ctx.waitUntil(Promise.all([sincronizzaSoci(env), scadiConferme(env.DB)]));
-    else ctx.waitUntil(pulisciDatiScaduti(env).then((n) => console.log('Pulizia dati scaduti', JSON.stringify(n))));
+    // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
+    if (controllo.cron === CRON_SOCI)
+      ctx.waitUntil(Promise.all([sincronizzaSoci(env), scadiConferme(env.DB), inviaCoda(env)]));
+    else
+      ctx.waitUntil(
+        Promise.all([pulisciDatiScaduti(env), pulisciInviti(env)]).then(([n, inviti]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti })),
+        ),
+      );
   },
 } satisfies ExportedHandler<Env>;

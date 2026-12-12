@@ -124,7 +124,7 @@ export function rotteDirettivo(app: App): void {
     const { results } = await c.env.DB.prepare(
       `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.quota_anno, u.tessera, u.attivo, u.cambio_password,
               EXISTS (SELECT 1 FROM volontari v WHERE v.utente_id = u.id) AS volontario,
-              u.ha_password, a.email AS google_email, a.id IS NOT NULL AS google
+              u.ha_password, a.email AS google_email, a.id IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo
        FROM utenti u LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
        ORDER BY u.cognome, u.nome`,
     ).all();

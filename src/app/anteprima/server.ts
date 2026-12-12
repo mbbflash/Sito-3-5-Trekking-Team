@@ -128,7 +128,15 @@ const S = {
   io: null as Socio | null,
   nid: 100,
   utenti: [
-    socio({ id: 1, email: EMAIL_DEMO, nome: 'Demo', cognome: 'Direttivo', ruolo: 'direttivo' }),
+    socio({
+      id: 1,
+      email: EMAIL_DEMO,
+      nome: 'Demo',
+      cognome: 'Direttivo',
+      ruolo: 'direttivo',
+      ultimo_accesso: ora(),
+      ultimo_metodo: 'password',
+    }),
     socio({
       id: 2,
       email: 'giulia.r@esempio.it',
@@ -137,6 +145,19 @@ const S = {
       telefono: '333 0000000',
       google: 1,
       google_email: 'giulia.esempio@gmail.com',
+      ultimo_accesso: `${giorno(-3)} 18:20:00`,
+      ultimo_metodo: 'google',
+    }),
+    socio({
+      id: 4,
+      email: 'marta.c@esempio.it',
+      nome: 'Marta',
+      cognome: 'Campione',
+      ha_password: 0,
+      google: 1,
+      google_email: 'marta.campione@gmail.com',
+      ultimo_accesso: `${giorno(-12)} 08:05:00`,
+      ultimo_metodo: 'google',
     }),
     socio({
       id: 3,
@@ -368,6 +389,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     if (!u || b.password !== PASSWORD_DEMO)
       return err(`Email o password non corretti. Nell'anteprima usa ${EMAIL_DEMO} / ${PASSWORD_DEMO}`, 401);
     S.io = u;
+    u.ultimo_accesso = ora();
+    u.ultimo_metodo = 'password';
     return ris({ ok: true });
   }
   if (p === '/api/logout') {

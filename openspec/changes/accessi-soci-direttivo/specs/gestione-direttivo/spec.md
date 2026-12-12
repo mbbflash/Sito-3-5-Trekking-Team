@@ -17,6 +17,13 @@ L'elenco soci del direttivo SHALL indicare per ogni socio un solo metodo di acce
 
 ## ADDED Requirements
 
+### Requirement: Ultimo accesso nell'elenco soci
+L'elenco soci del direttivo SHALL mostrare per ogni socio la data (ora italiana) e il metodo del suo ultimo accesso, oppure un trattino se non è mai entrato da quando il sito lo registra.
+
+#### Scenario: Socio entrato con Google
+- **WHEN** un socio è entrato l'ultima volta con Google il 12 dicembre 2026
+- **THEN** l'elenco mostra "12/12/2026" e "Google" nella colonna dell'ultimo accesso
+
 ### Requirement: Riepilogo dei metodi di accesso
 L'elenco soci del direttivo SHALL mostrare quanti soci attivi hanno ciascun metodo di accesso e SHALL permettere di filtrare per metodo, insieme alla ricerca per nome o email.
 

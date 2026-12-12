@@ -125,6 +125,9 @@ export interface Socio {
   ha_password?: number;
   google?: number;
   google_email?: string | null;
+  /** ultimo login riuscito, UTC, e metodo usato (change accessi-soci-direttivo) */
+  ultimo_accesso?: string | null;
+  ultimo_metodo?: 'password' | 'google' | null;
   /** Presente nella scheda dei volontari del foglio soci (change sincronizzazione-soci). */
   volontario?: number;
 }

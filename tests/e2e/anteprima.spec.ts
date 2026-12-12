@@ -101,3 +101,31 @@ test("con l'account dimostrativo si entra nel pannello e ricaricando i dati torn
   await expect(page.getByText('Il Giro del Diavolo').first()).toBeVisible();
   await expect(page.getByText('Uscita inventata in anteprima')).toHaveCount(0);
 });
+
+test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per metodo', async ({ page }) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  const conteggi = page.getByTestId('conteggi-accesso');
+  await expect(conteggi).toContainText('Solo password 1');
+  await expect(conteggi).toContainText('Solo Google 1');
+  await expect(conteggi).toContainText('Google + password 1');
+  await expect(conteggi).toContainText('Mai entrato 1');
+  const riga = (nome: string) => page.locator('tbody tr', { hasText: nome });
+  await expect(riga('Prova Luca')).toContainText('Mai entrato');
+  await expect(riga('Prova Luca')).toContainText('Ultimo accesso: —');
+  await expect(riga('Esempio Giulia')).toContainText('Google + password');
+  await expect(riga('Esempio Giulia')).toContainText('giulia.esempio@gmail.com');
+  await expect(riga('Esempio Giulia')).toContainText(/Ultimo accesso: \d{2}\/\d{2}\/\d{4} con Google/);
+
+  await page.getByLabel('Metodo di accesso').selectOption('Solo Google');
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await expect(riga('Campione Marta')).toContainText('Solo Google');
+  await expect(conteggi).toContainText('Google + password 1');
+});

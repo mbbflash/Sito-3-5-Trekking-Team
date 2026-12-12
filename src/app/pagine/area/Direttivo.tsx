@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { dataAccesso, METODI_ACCESSO, metodoAccesso } from '../../../shared/accesso';
 import { cellaCsv } from '../../../shared/csv';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
@@ -290,6 +291,7 @@ export function Soci() {
   const [cred, setCred] = useState<Credenziali | null>(null);
   const [msg, setMsg] = useState('');
   const [cerca, setCerca] = useState('');
+  const [metodo, setMetodo] = useState('');
   const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'soci'] });
   const anno = new Date().getFullYear();
   const crea = async (ev: FormEvent<HTMLFormElement>) => {
@@ -337,6 +339,11 @@ export function Soci() {
   };
   const lista = s.data ?? [];
   const testo = cerca.toLowerCase();
+  // conteggi per metodo di accesso sui soci attivi (change accessi-soci-direttivo); i metodi a zero non compaiono
+  const conteggi = METODI_ACCESSO.map((m) => ({
+    m,
+    n: lista.filter((x) => x.attivo && metodoAccesso(x) === m).length,
+  })).filter((c) => c.n > 0);
   return (
     <>
       <div className="card">
@@ -372,18 +379,29 @@ export function Soci() {
             Soci ({lista.filter((x) => x.attivo).length} attivi ·{' '}
             {lista.filter((x) => x.attivo && (x.quota_anno ?? 0) >= anno).length} in regola {anno})
           </h3>
-          <input
-            placeholder="Cerca…"
-            aria-label="Cerca socio"
-            style={{ marginBottom: '.6rem' }}
-            value={cerca}
-            onChange={(e) => setCerca(e.target.value)}
-          />
+          <p data-testid="conteggi-accesso">
+            <small>Accesso dei soci attivi: {conteggi.map((c) => `${c.m} ${c.n}`).join(' · ') || 'nessuno'}</small>
+          </p>
+          <div className="riga" style={{ marginBottom: '.6rem' }}>
+            <input
+              placeholder="Cerca…"
+              aria-label="Cerca socio"
+              value={cerca}
+              onChange={(e) => setCerca(e.target.value)}
+            />
+            <select aria-label="Metodo di accesso" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
+              <option value="">Tutti i metodi</option>
+              {METODI_ACCESSO.map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </div>
           <table>
             <thead>
               <tr>
                 <th>Nome</th>
                 <th>Contatti</th>
+                <th>Accesso</th>
                 <th>Tessera</th>
                 <th>Quota (anno)</th>
                 <th>Ruolo</th>
@@ -393,6 +411,7 @@ export function Soci() {
             <tbody>
               {lista
                 .filter((x) => `${x.nome} ${x.cognome} ${x.email}`.toLowerCase().includes(testo))
+                .filter((x) => !metodo || metodoAccesso(x) === metodo)
                 .map((x) => (
                   <tr key={x.id} style={x.attivo ? undefined : { opacity: 0.5 }}>
                     <td>
@@ -403,24 +422,29 @@ export function Soci() {
                           <span className="tag">volontario</span>
                         </>
                       )}
-                      {!!x.cambio_password && (
-                        <>
-                          <br />
-                          <span className="tag terra">mai entrato</span>
-                        </>
-                      )}
                     </td>
                     <td>
                       {x.email}
                       <br />
                       {x.telefono ?? ''}
-                      <br />
-                      {x.ha_password !== 0 && <span className="tag">password</span>}{' '}
-                      {!!x.google && (
-                        <span className="tag" title={x.google_email ?? undefined}>
-                          Google
-                        </span>
+                    </td>
+                    <td>
+                      <span className={metodoAccesso(x) === 'Mai entrato' ? 'tag terra' : 'tag'}>
+                        {metodoAccesso(x)}
+                      </span>
+                      {!!x.google && x.google_email && (
+                        <>
+                          <br />
+                          <small>{x.google_email}</small>
+                        </>
                       )}
+                      <br />
+                      <small>
+                        Ultimo accesso:{' '}
+                        {dataAccesso(x.ultimo_accesso)
+                          ? `${dataAccesso(x.ultimo_accesso)} con ${x.ultimo_metodo === 'google' ? 'Google' : 'password'}`
+                          : '—'}
+                      </small>
                     </td>
                     <td>
                       <select

@@ -67,6 +67,17 @@ describe('Gestione soci', () => {
     expect(soci[0]).not.toHaveProperty('salt');
   });
 
+  it('include metodi e ultimo accesso di ogni socio', async () => {
+    await creaSocio(d);
+    const soci = await (await chiama('/api/admin/soci', { cookie: d })).json<Record<string, unknown>[]>();
+    const io = soci.find((x) => x.email === 'presidente@esempio.it');
+    expect(io).toMatchObject({ ha_password: 1, google: 0, ultimo_metodo: 'password' });
+    expect(io?.ultimo_accesso).toEqual(expect.any(String));
+    const altro = soci.find((x) => x.email !== 'presidente@esempio.it');
+    expect(altro).toHaveProperty('ultimo_accesso');
+    expect(altro).toHaveProperty('ultimo_metodo');
+  });
+
   it('aggiunta manuale: rifiuta dati mancanti o email doppia', async () => {
     expect((await chiama('/api/admin/soci', { method: 'POST', cookie: d, body: { email: 'x@y.it' } })).status).toBe(
       400,

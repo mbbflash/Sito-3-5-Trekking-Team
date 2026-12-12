@@ -29,7 +29,8 @@ export default defineConfig({
   ],
   environments: {
     client: {
-      build: { rolldownOptions: { input: 'index.html' } },
+      // quiz.html e quiz-accesso.html: quiz della cena sociale (change quiz-annuale), serviti dal Worker su quiz.beta
+      build: { rolldownOptions: { input: ['index.html', 'quiz.html', 'quiz-accesso.html'] } },
     },
   },
 });

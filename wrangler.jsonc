@@ -7,7 +7,11 @@
   "observability": { "enabled": true },
   // produzione solo su beta.trequintitrekking.it (change pubblicazione-beta), senza indirizzo workers.dev.
   // Pubblicazione dal workflow manuale "Pubblica in produzione" (.github/workflows/produzione.yml).
-  "routes": [{ "pattern": "beta.trequintitrekking.it", "custom_domain": true }],
+  // quiz.beta.trequintitrekking.it: quiz della cena sociale, stesso Worker (change quiz-annuale)
+  "routes": [
+    { "pattern": "beta.trequintitrekking.it", "custom_domain": true },
+    { "pattern": "quiz.beta.trequintitrekking.it", "custom_domain": true },
+  ],
   "workers_dev": false,
   // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto) e sincronizzazione oraria del foglio
   // soci (change sincronizzazione-soci); il gestore scheduled in src/worker/index.ts sceglie in base al cron

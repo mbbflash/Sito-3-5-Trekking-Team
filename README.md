@@ -16,6 +16,7 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 | Ambiente | Indirizzo | Dati | Come si aggiorna |
 |---|---|---|---|
 | Produzione (prova del direttivo) | https://beta.trequintitrekking.it | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
+| Quiz della cena sociale | https://quiz.beta.trequintitrekking.it | gioco su Firebase, domande e risultati su Google Sheet | insieme alla produzione; password della serata nel secret `QUIZ_PASSWORD` |
 | Anteprima di `main` | https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev | finti | da sola a ogni merge su `main` |
 | Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima) | da sola a ogni push, link in un commento della PR |
 | In locale | http://localhost:5173 | locali | `npm run dev` |
@@ -54,6 +55,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Foglio soci | Sincronizzazione oraria degli account con il foglio soci del direttivo su Google Drive | [sincronizzazione-soci](openspec/specs/sincronizzazione-soci/spec.md) |
 | Anteprima | Versione dimostrativa con dati finti, dallo stesso codice | [anteprima](openspec/specs/anteprima/spec.md) |
 | Archivio storico | Import ripetibile delle uscite e delle foto del vecchio sito (workflow manuale **Importa vecchio sito**, fatto il 10 dicembre 2026) | [import-dati](openspec/specs/import-dati/spec.md) |
+| Quiz della serata | Quiz in diretta della cena sociale su `quiz.beta.trequintitrekking.it` (o `/quiz`), con password della serata chiesta dal sito, regia, classifica e Story; gioco su Firebase, domande e risultati su Google Sheet. Il gioco è ancora JavaScript in `public/quiz-file/` (change `quiz-annuale`) | quiz-serata (change in corso) |
 | Contributi | Come si propone, verifica, unisce e registra una modifica alla repo | [flusso-contributi](openspec/specs/flusso-contributi/spec.md) |
 
 ## Struttura della repo
@@ -67,6 +69,7 @@ src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine, utilit
 src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, contenuti fissi in dati.ts
 src/app/anteprima/    Server finto per l'anteprima statica del frontend React
 index.html            Pagina d'ingresso del frontend React
+quiz.html, quiz-accesso.html  Pagine del quiz della serata e della sua schermata di accesso (src/quiz/, public/quiz-file/)
 anteprima.html        Pagina d'ingresso dell'anteprima React con dati di esempio (vite.anteprima.config.ts)
 scripts/              Controllo del peso del bundle e import dell'archivio del vecchio sito
 schema.sql            Tabelle del database D1
@@ -74,7 +77,7 @@ seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
 public/manifest.webmanifest  Manifest dell'app installabile
-wrangler.jsonc        Configurazione Cloudflare: produzione su beta.trequintitrekking.it, ambiente anteprima, D1, R2, cron
+wrangler.jsonc        Configurazione Cloudflare: produzione su beta.trequintitrekking.it e quiz.beta.trequintitrekking.it, ambiente anteprima, D1, R2, cron
 vite.config.ts        Build con Vite, React, Tailwind e @cloudflare/vite-plugin
 tests/api/            Test delle API (Vitest nel runtime Workers)
 tests/e2e/            Test end-to-end (Playwright)
@@ -121,7 +124,9 @@ AGENTS.md). Il workflow esegue i controlli, applica `schema.sql` al database di 
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
 [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito chiede nome utente e password se nel Worker
-ci sono i secret `BETA_UTENTE` e `BETA_PASSWORD` (change `beta-protetta`).
+ci sono i secret `BETA_UTENTE` e `BETA_PASSWORD` (change `beta-protetta`). Il quiz su `quiz.beta.trequintitrekking.it`
+non usa questa protezione: chiede la password della serata (secret `QUIZ_PASSWORD`, guida in
+[docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md)).
 
 Le anteprime non richiedono niente: si pubblicano da sole (vedi [Dove si vede](#dove-si-vede)). Configurazione e
 segreti in [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).
@@ -136,6 +141,7 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
 - [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md): collegare il modulo d'iscrizione al foglio Google (account di servizio e segreti)
 - [docs/foglio-soci.md](docs/foglio-soci.md): foglio soci collegato al sito, sincronizzato ogni ora (comanda il foglio)
+- [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della cena sociale, password della serata, Firebase e Google Sheet
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [DESIGN.md](DESIGN.md): colori, caratteri, componenti
 

@@ -38,3 +38,10 @@
 - [x] 6.1 README, `docs/quiz/LEGGIMI.md` (passi dalla dashboard), `docs/api.md`, `docs/database.md`
 - [x] 6.2 `npm run check`, `npm run test:e2e` con una partita completa e axe
 - [ ] 6.3 Dopo la pubblicazione: secret, foglio condiviso, prova con più telefoni e proiettore (Matteo), poi archiviazione
+
+## 7. Escursionista a figura intera
+
+- [ ] 7.1 Prototipo dell'escursionista (pose ferma, in cammino, busto) e dell'editor a schede, approvato da Matteo
+- [ ] 7.2 Formato `v3:` in `src/shared/quiz/avatar.ts` con lettura di `v2:` e `custom:`, test
+- [ ] 7.3 Componente `Escursionista` al posto di `Avatar` (barra del tempo, salita, podio, stanza, Story, schermo) ed editor con scheda Vestiti
+- [ ] 7.4 `npm run check`, e2e della partita completa, DESIGN.md e anteprime aggiornate

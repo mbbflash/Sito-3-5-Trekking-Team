@@ -121,18 +121,27 @@ tenendo i giocatori e svuotare la stanza. Togliere, azzerare e svuotare MUST chi
 - **THEN** tutti i giocatori escono e chi vuole giocare deve rientrare con nome e avatar
 
 ### Requirement: Avatar personalizzabile
-Il giocatore SHALL comporre l'avatar con un editor a schede e anteprima, scegliendo genere, carnagione, capelli e
-colore, barba, occhiali, cappello e colore, espressione, zaino e colore, bastoncini, un accessorio da escursione e
-uno sfondo a paesaggio, oppure con un pulsante "a caso". Il server MUST accettare solo valori dell'elenco e SHALL
-leggere anche gli avatar nel formato del quiz originale.
+Il giocatore SHALL comporre il suo escursionista, un personaggio a figura intera, con un editor a schede e anteprima,
+scegliendo genere, carnagione, capelli e colore, barba, occhiali, cappello e colore, espressione, maglia, pantaloni e
+colore, scarponi e colore, zaino e colore, bastoncini, un accessorio da escursione e uno sfondo a paesaggio, oppure con
+un pulsante "a caso". Il server MUST accettare solo valori dell'elenco e SHALL leggere anche gli avatar dei formati
+precedenti.
 
 #### Scenario: Valore non previsto
 - **WHEN** arriva un avatar con un valore fuori elenco
 - **THEN** il server usa il valore di base per quella parte e tiene le altre
 
-#### Scenario: Avatar del quiz originale
-- **WHEN** arriva un avatar nel formato `custom:...` del quiz originale
-- **THEN** viene letto con le parti nuove al valore di base
+#### Scenario: Avatar dei formati precedenti
+- **WHEN** arriva un avatar nel formato `custom:...` del quiz originale o nel formato `v2:`
+- **THEN** viene letto tenendo le parti che ha e con le parti nuove al valore di base
+
+### Requirement: Escursionista che cammina
+Sulla barra del tempo e nella salita l'escursionista SHALL camminare muovendo gambe e braccia, e restare fermo con
+"riduci movimento"; negli elenchi piccoli (stanza, classifica) SHALL comparire il suo busto.
+
+#### Scenario: Escursionista in cammino
+- **WHEN** una domanda è aperta
+- **THEN** sulla barra del tempo l'escursionista del giocatore cammina verso la fine del tempo
 
 ### Requirement: Partita in diretta calcolata dal server
 Lo stato della partita SHALL stare in un Durable Object di Cloudflare. Tempi e punti MUST essere calcolati dal

@@ -81,15 +81,20 @@ stesso giocatore con il suo punteggio. Nessun account: bastano nome (o soprannom
 - `svuota`: chiude con 4002 tutte le connessioni dei giocatori e toglie tutti i giocatori (senza bloccarli).
 - Le conferme sono nell'interfaccia (finestra con il nome del giocatore o il numero di giocatori).
 
-### Avatar
-- Formato nuovo `v2:` seguito da parti separate da `:` nell'ordine genere, pelle, capelli, colore capelli, barba,
-  occhiali, cappello, colore cappello, maglia, espressione, zaino, colore zaino, bastoncini, accessorio, sfondo.
+### Avatar (escursionista a figura intera)
+- Richiesta di Matteo sul prototipo: al posto dell'avatar tondo un omino stilizzato che cammina, configurabile per
+  intero. Si fa prima un prototipo dell'omino e del suo editor, poi il codice.
+- Formato `v3:` seguito da parti separate da `:` nell'ordine genere, pelle, capelli, colore capelli, barba, occhiali,
+  cappello, colore cappello, maglia, espressione, zaino, colore zaino, bastoncini, accessorio, sfondo, pantaloni,
+  colore pantaloni, colore scarponi. `v2:` e `custom:` si leggono con le parti mancanti di base; si scrive sempre `v3:`.
 - Elenchi in `src/shared/quiz/avatar.ts`: cappelli anche alpino, paglia e pompon; espressioni sorriso, risata,
   occhiolino, concentrato; zaini nessuno, piccolo, grande; accessori nessuno, borraccia, binocolo, mappa, fiore;
-  sfondi bosco, vetta, lago, tramonto. Ogni parte fuori elenco torna al valore di base; `custom:` del quiz originale
-  si legge con le parti nuove di base.
-- Disegno in SVG nel componente `Avatar` (stesso per telefono, proiettore, salita e Story); editor a schede (Viso,
-  Capelli, Testa, Zaino e accessori, Sfondo) con anteprima grande e "a caso".
+  sfondi bosco, vetta, lago, tramonto; pantaloni lunghi, corti, zip-off; colori di pantaloni e scarponi da una tavolozza
+  fissa. Ogni parte fuori elenco torna al valore di base.
+- Disegno in SVG stile piatto, figura intera in proporzioni da cartone (testa grande), nel componente `Escursionista`
+  con le pose `fermo`, `cammina` (gambe e braccia animate in CSS, spente con "riduci movimento") e `busto` per gli
+  elenchi piccoli (stanza, classifica, Story). Editor "Prepara il tuo escursionista" a schede (Viso, Capelli, Testa,
+  Vestiti, Zaino e accessori, Sfondo) con anteprima grande che cammina sul posto e "a caso".
 
 ## Indirizzi e accesso
 Percorsi sul dominio del quiz; sugli altri host le pagine sono sotto `/quiz` (`/quiz`, `/quiz/schermo`,

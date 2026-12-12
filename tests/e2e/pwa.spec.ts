@@ -97,6 +97,11 @@ const ciSonoDatiSoci = (page: Page) =>
 test('area soci offline: le mie uscite dalla copia, iscrizione disattivata', async ({ page, context }) => {
   await conServiceWorker(page, '/');
   await entra(page);
+  // un'uscita futura tutta sua: il test non dipende dalle date del seed né dai dati creati da altri test
+  // (con la CI divisa in parti, change ci-veloce, gli altri test possono girare su un'altra macchina)
+  const quando = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10);
+  const titolo = `Uscita offline ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  expect((await page.request.post('/api/admin/eventi', { data: { titolo, data: quando } })).ok()).toBe(true);
   await page.goto('/area/mie');
   await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
   await page.goto('/area/uscite');
@@ -107,10 +112,7 @@ test('area soci offline: le mie uscite dalla copia, iscrizione disattivata', asy
   await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
   await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline');
   await page.getByRole('link', { name: 'Uscite', exact: true }).last().click();
-  const pulsante = page
-    .locator('.card.evento')
-    .getByRole('button', { name: /Iscriviti|Modifica/ })
-    .first();
+  const pulsante = page.locator('.card.evento', { hasText: titolo }).getByRole('button', { name: 'Iscriviti' });
   await expect(pulsante).toBeDisabled();
   await expect(page.getByText('Serve la connessione a internet per iscriversi').first()).toBeVisible();
   await context.setOffline(false);

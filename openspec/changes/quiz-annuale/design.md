@@ -181,11 +181,11 @@ Solo tabelle nuove in `schema.sql`: le creano i workflow di pubblicazione (sito 
 
 ## Google Sheet
 Secret nuovo `QUIZ_FOGLIO_ID` (id del foglio del quiz); si usano `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY` e `tokenGoogle()`
-già presenti. Il foglio va condiviso con l'email dell'account di servizio come Editor. Stesse schede e colonne di
-oggi, così il foglio esistente resta valido:
-- `Domande`: categoria, domanda, A, B, C, D, corretta (A-D), nota. "Carica" sostituisce le domande della partita,
+già presenti. Il foglio va condiviso con l'email dell'account di servizio come Editor. Stesse colonne di
+oggi, ma in schede proprie (`Domandev2`, `Risultativ2`): `Domande`, `Risultati` e `Config` restano all'app vecchia, che le può ancora usare. `Configv2` non serve, la configurazione sta nell'area amministrativa:
+- `Domandev2`: categoria, domanda, A, B, C, D, corretta (A-D), nota. "Carica" sostituisce le domande della partita,
   "Salva" riscrive la scheda.
-- `Risultati`: data, evento, posizione, socio, punteggio, corrette, risposte date, riconoscimento, meta.
+- `Risultativ2`: data, evento, posizione, socio, punteggio, corrette, risposte date, riconoscimento, meta.
 Senza secret i pulsanti spiegano cosa manca; il resto del quiz funziona.
 
 ## Mondo del quiz (grafica)

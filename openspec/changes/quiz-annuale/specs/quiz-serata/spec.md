@@ -167,17 +167,17 @@ segreto che il telefono conserva; ricollegandosi con il gettone SHALL ritrovare 
 
 ### Requirement: Domande e risultati nel sito e nel foglio
 Domande e risultati SHALL essere salvati nel database del sito, divisi per partita. Con i secret `QUIZ_FOGLIO_ID`,
-`GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` l'area amministrativa SHALL poter caricare le domande dalla scheda `Domande` del foglio,
-salvarle nella stessa scheda e aggiungere la classifica finale alla scheda `Risultati`, con le colonne del quiz
+`GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` l'area amministrativa SHALL poter caricare le domande dalla scheda `Domandev2` del foglio,
+salvarle nella stessa scheda e aggiungere la classifica finale alla scheda `Risultativ2`, con le colonne del quiz
 originale. Senza secret i pulsanti del foglio SHALL spiegare cosa manca.
 
 #### Scenario: Carica dal foglio
 - **WHEN** un amministratore preme "Carica dal foglio" su una partita
-- **THEN** le domande della partita diventano quelle della scheda Domande
+- **THEN** le domande della partita diventano quelle della scheda Domandev2
 
 #### Scenario: Salva risultati
 - **WHEN** la partita è al podio e un amministratore preme "Salva risultati"
-- **THEN** la classifica con riconoscimenti e mete è in `quiz_risultati` e in fondo alla scheda Risultati
+- **THEN** la classifica con riconoscimenti e mete è in `quiz_risultati` e in fondo alla scheda Risultativ2
 
 ### Requirement: Tutto sul dispositivo di ciascuno
 Il quiz MUST funzionare senza uno schermo comune: ogni giocatore SHALL vedere sul proprio telefono o pc, in

@@ -16,7 +16,7 @@ export function configFoglioQuiz(env: Env): ConfigFoglioQuiz | null {
   return { email: env.GOOGLE_SA_EMAIL, chiave: env.GOOGLE_SA_KEY, foglioId: env.QUIZ_FOGLIO_ID };
 }
 
-/** Righe della scheda Domande (senza intestazione) → domande; le righe senza testo si saltano. */
+/** Righe della scheda Domandev2 (senza intestazione) → domande; le righe senza testo si saltano. */
 export function domandeDaRighe(righe: unknown[][]): Domanda[] {
   const cella = (r: unknown[], i: number, max: number) =>
     String(r[i] ?? '')
@@ -46,7 +46,7 @@ export const righeDaDomande = (domande: Domanda[]): string[][] =>
     return [d.categoria, d.testo, ...o, LETTERE[d.corretta] ?? 'A', d.nota];
   });
 
-/** Righe per la scheda Risultati: data, evento, posizione, socio, punteggio, corrette, risposte, riconoscimento, meta. */
+/** Righe per la scheda Risultativ2: data, evento, posizione, socio, punteggio, corrette, risposte, riconoscimento, meta. */
 export function righeRisultati(
   data: string,
   evento: string,
@@ -80,19 +80,23 @@ async function chiamaFoglio(cfg: ConfigFoglioQuiz, percorso: string, init: Reque
   return r;
 }
 
+/** Schede del quiz nuovo: le schede Domande e Risultati senza v2 restano all'app vecchia. */
+export const SCHEDA_DOMANDE = 'Domandev2';
+export const SCHEDA_RISULTATI = 'Risultativ2';
+
 const intervallo = (scheda: string, celle: string) => encodeURIComponent(`'${scheda}'!${celle}`);
 
 export async function leggiDomande(cfg: ConfigFoglioQuiz, f: typeof fetch = fetch): Promise<Domanda[]> {
-  const r = await chiamaFoglio(cfg, `/values/${intervallo('Domande', 'A2:H')}`, { method: 'GET' }, f);
+  const r = await chiamaFoglio(cfg, `/values/${intervallo(SCHEDA_DOMANDE, 'A2:H')}`, { method: 'GET' }, f);
   return domandeDaRighe((await r.json<{ values?: unknown[][] }>()).values ?? []);
 }
 
 export async function scriviDomande(cfg: ConfigFoglioQuiz, domande: Domanda[], f: typeof fetch = fetch): Promise<void> {
-  await chiamaFoglio(cfg, `/values/${intervallo('Domande', 'A2:H')}:clear`, { method: 'POST', body: '{}' }, f);
+  await chiamaFoglio(cfg, `/values/${intervallo(SCHEDA_DOMANDE, 'A2:H')}:clear`, { method: 'POST', body: '{}' }, f);
   if (domande.length === 0) return;
   await chiamaFoglio(
     cfg,
-    `/values/${intervallo('Domande', 'A2:H')}?valueInputOption=RAW`,
+    `/values/${intervallo(SCHEDA_DOMANDE, 'A2:H')}?valueInputOption=RAW`,
     { method: 'PUT', body: JSON.stringify({ majorDimension: 'ROWS', values: righeDaDomande(domande) }) },
     f,
   );
@@ -106,7 +110,7 @@ export async function aggiungiRisultati(
   if (righe.length === 0) return;
   await chiamaFoglio(
     cfg,
-    `/values/${intervallo('Risultati', 'A:I')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    `/values/${intervallo(SCHEDA_RISULTATI, 'A:I')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     { method: 'POST', body: JSON.stringify({ majorDimension: 'ROWS', values: righe }) },
     f,
   );

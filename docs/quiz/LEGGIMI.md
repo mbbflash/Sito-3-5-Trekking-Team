@@ -14,7 +14,7 @@ organizzatori stanno in D1; il foglio Google si usa con l'account di servizio de
 | Logica di gioco pura (riduttore, punti, classifica, avatar, messaggi) | `src/shared/quiz/` |
 | Durable Object della partita | `src/worker/quiz/partita.ts` |
 | Rotte (dominio, codice della serata, area amministrativa, impostazioni) | `src/worker/quiz/rotte.ts` |
-| Foglio Google (schede Domande e Risultati) | `src/worker/quiz/foglio.ts` |
+| Foglio Google (schede Domandev2 e Risultativ2; Domande, Risultati e Config restano all'app vecchia) | `src/worker/quiz/foglio.ts` |
 | Interfaccia React (telefono, proiettore facoltativo, area amministrativa) | `src/quiz/`, pagina `quiz.html` |
 | Pulsante "Quiz" nel sito e interruttore del direttivo | `src/app/componenti/Layout.tsx`, `src/app/pagine/Home.tsx`, `src/app/pagine/area/Direttivo.tsx` |
 | Test | `tests/unit/quiz-*.test.ts`, `tests/api/quiz.test.ts` |

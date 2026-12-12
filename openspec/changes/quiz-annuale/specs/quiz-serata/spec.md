@@ -1,16 +1,38 @@
 ## ADDED Requirements
 
-### Requirement: Indirizzo del quiz
-Il Worker SHALL servire il quiz su `quiz.beta.trequintitrekking.it` (giocatori su `/`, proiettore su `/schermo`) e,
-su ogni altro indirizzo, sotto `/quiz`. Sul dominio del quiz MUST rispondere 404 a ogni indirizzo che non sia una
-pagina del quiz, `/api/quiz/*`, i file del build, le immagini e i caratteri.
+### Requirement: App separata dal sito
+Il quiz SHALL essere un'app a sé su `quiz.trequintitrekking.it`, servita dal Worker `tre-quinti-quiz` e non dal
+Worker del sito, con giocatori su `/`, proiettore su `/schermo` e area amministrativa su `/admin`. Il Worker del quiz
+MUST rispondere 404 agli indirizzi che non sono del quiz. Il Worker del sito MUST NOT servire il quiz.
 
-#### Scenario: Pagina del sito sul dominio del quiz
-- **WHEN** qualcuno apre `https://quiz.beta.trequintitrekking.it/api/eventi`
+#### Scenario: Indirizzo del sito sul dominio del quiz
+- **WHEN** qualcuno apre `https://quiz.trequintitrekking.it/api/eventi`
 - **THEN** la risposta è 404
 
+#### Scenario: Quiz sul sito
+- **WHEN** qualcuno apre `https://beta.trequintitrekking.it/quiz`
+- **THEN** riceve il sito, non il quiz
+
+### Requirement: Pubblicazione e release del quiz
+Il quiz SHALL pubblicarsi solo dal workflow manuale "Pubblica quiz" con conferma `PUBBLICA`, separato da quello del
+sito. Ogni pubblicazione SHALL creare una release GitHub con tag `quiz-v<data>-<commit>` non segnata come ultima
+release, e il piè di pagina del quiz SHALL mostrare versione e data. Le PR SHALL avere anche un'anteprima del quiz.
+
+#### Scenario: Pubblicazione del quiz
+- **WHEN** qualcuno lancia "Pubblica quiz" scrivendo `PUBBLICA`
+- **THEN** si aggiorna solo `quiz.trequintitrekking.it` e compare la release `quiz-v...`, mentre la release più recente del sito resta "latest"
+
+### Requirement: Identità dell'app
+Il quiz SHALL avere nome ("Quiz Tre Quinti"), intestazione, icona e manifest propri, e SHALL usare caratteri,
+colori, icone e componenti del sito. Il piè di pagina SHALL dire che è un'app di Tre Quinti Trekking con un link al
+sito.
+
+#### Scenario: Riconoscibile come app a sé
+- **WHEN** un socio apre il quiz
+- **THEN** vede il nome "Quiz Tre Quinti" nell'intestazione e il link al sito nel piè di pagina
+
 ### Requirement: Accesso con la password della serata
-Giocatori e proiettore SHALL entrare con la password della serata chiesta da una schermata del sito, mai con la basic
+Giocatori e proiettore SHALL entrare con la password della serata chiesta da una schermata dell'app, mai con la basic
 auth del browser. La password MUST stare solo nel secret `QUIZ_PASSWORD` e il confronto MUST avvenire in tempo
 costante. Una password giusta SHALL dare un cookie firmato `tq_quiz` (HttpOnly, Secure, SameSite=Lax) di 24 ore.
 Senza `QUIZ_PASSWORD` il quiz SHALL restare chiuso. Dopo 30 password sbagliate dallo stesso IP in 15 minuti il
@@ -40,17 +62,23 @@ Worker SHALL rispondere 429.
 - **WHEN** il socio apre il link del QR con `#accesso=<password>`
 - **THEN** entra senza scriverla e il frammento sparisce dalla barra degli indirizzi
 
-### Requirement: Regia dal pannello del direttivo
-La regia SHALL stare nell'area del direttivo del sito e MUST essere accessibile solo a un utente collegato con ruolo
-direttivo. Da lì il direttivo SHALL creare, modificare e cancellare partite e domande, aprire e chiudere una partita
-e condurla. Una sola partita SHALL essere aperta alla volta.
+### Requirement: Area amministrativa
+L'area amministrativa del quiz SHALL avere un login proprio con email e password degli account del sito, con
+sessione sul solo dominio del quiz e lo stesso limite di tentativi del sito. MUST entrare solo chi ha ruolo
+direttivo o è organizzatore del quiz. Solo il direttivo SHALL nominare e togliere gli organizzatori. Da lì si SHALL
+poter creare, modificare e cancellare partite e domande, aprire e chiudere una partita e condurla. Una sola partita
+SHALL essere aperta alla volta.
 
-#### Scenario: Socio senza ruolo direttivo
-- **WHEN** un socio collegato chiama un'API della regia del quiz o il suo WebSocket
-- **THEN** la risposta è 403
+#### Scenario: Socio non organizzatore
+- **WHEN** un socio senza ruolo direttivo e non organizzatore prova a entrare nell'area amministrativa
+- **THEN** il login risponde 403 "Non sei tra gli organizzatori del quiz"
+
+#### Scenario: Organizzatore nominato
+- **WHEN** il direttivo nomina organizzatore un socio
+- **THEN** quel socio entra nell'area amministrativa ma non vede la scheda Organizzatori
 
 #### Scenario: Apertura di una partita
-- **WHEN** il direttivo apre una partita con almeno una domanda
+- **WHEN** un amministratore apre una partita con almeno una domanda
 - **THEN** la partita diventa quella dei giocatori e un'eventuale altra partita aperta passa a chiusa
 
 ### Requirement: Partita in diretta calcolata dal server
@@ -86,16 +114,16 @@ segreto che il telefono conserva; ricollegandosi con il gettone SHALL ritrovare 
 
 ### Requirement: Domande e risultati nel sito e nel foglio
 Domande e risultati SHALL essere salvati nel database del sito, divisi per partita. Con i secret `QUIZ_FOGLIO_ID`,
-`GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` la regia SHALL poter caricare le domande dalla scheda `Domande` del foglio,
+`GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY` l'area amministrativa SHALL poter caricare le domande dalla scheda `Domande` del foglio,
 salvarle nella stessa scheda e aggiungere la classifica finale alla scheda `Risultati`, con le colonne del quiz
 originale. Senza secret i pulsanti del foglio SHALL spiegare cosa manca.
 
 #### Scenario: Carica dal foglio
-- **WHEN** il direttivo preme "Carica dal foglio" su una partita
+- **WHEN** un amministratore preme "Carica dal foglio" su una partita
 - **THEN** le domande della partita diventano quelle della scheda Domande
 
 #### Scenario: Salva risultati
-- **WHEN** la partita è al podio e il direttivo preme "Salva risultati"
+- **WHEN** la partita è al podio e un amministratore preme "Salva risultati"
 - **THEN** la classifica con riconoscimenti e mete è in `quiz_risultati` e in fondo alla scheda Risultati
 
 ### Requirement: Vista da proiettore
@@ -108,7 +136,7 @@ podio.
 - **THEN** il proiettore mostra la risposta giusta e quante persone hanno scelto ogni risposta
 
 ### Requirement: Grafica del quiz
-Il quiz SHALL usare caratteri, colori, icone e logo del sito (DESIGN.md) e MUST NOT caricare risorse da origini
+Il quiz MUST NOT caricare risorse da origini
 esterne. Le pagine del quiz SHALL avere una Content-Security-Policy limitata al sito e `X-Frame-Options: DENY`.
 
 #### Scenario: Nessuna origine esterna

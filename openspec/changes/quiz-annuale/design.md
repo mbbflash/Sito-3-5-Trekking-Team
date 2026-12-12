@@ -2,14 +2,48 @@
 
 ## Quadro
 ```
-telefoni (quiz.beta)  ──WebSocket──┐
-proiettore (quiz.beta/schermo) ─WS─┤   Worker (Hono)  ──►  Durable Object PartitaQuiz (una per partita)
-regia (beta/area/direttivo/quiz) ─WS┘        │                    stato in archiviazione SQLite, alarm per il tempo
-                                             ├──►  D1: quiz_partite, quiz_domande, quiz_risultati
-                                             └──►  Google Sheet del quiz (account di servizio del sito)
+telefoni         quiz.trequintitrekking.it/          ─┐
+proiettore       quiz.trequintitrekking.it/schermo   ─┼─ Worker tre-quinti-quiz (Hono) ──► Durable Object PartitaQuiz
+area admin       quiz.trequintitrekking.it/admin     ─┘          │                         (una per partita)
+                                                                 ├──► D1 tre-quinti-db (condiviso col sito)
+                                                                 └──► Google Sheet del quiz (account di servizio)
+sito             beta.trequintitrekking.it  ─── Worker tre-quinti-trekking (invariato, senza il ponte)
 ```
-Il Durable Object non è raggiungibile da fuori: ci arriva solo il Worker, che controlla l'accesso e passa al
-Durable Object il ruolo della connessione in un'intestazione interna.
+Il Durable Object non è raggiungibile da fuori: ci arriva solo il Worker del quiz, che controlla l'accesso e passa
+il ruolo della connessione in un'intestazione interna.
+
+## Due app nella stessa repo
+| | Sito | Quiz |
+|---|---|---|
+| Worker | `tre-quinti-trekking` (`wrangler.jsonc`) | `tre-quinti-quiz` (`wrangler.quiz.jsonc`) |
+| Indirizzo | `beta.trequintitrekking.it` | `quiz.trequintitrekking.it` |
+| Codice | `src/worker/`, `src/app/` | `src/quiz/worker/`, `src/quiz/app/` |
+| Build | `vite.config.ts` | `vite.quiz.config.ts` (`npm run build:quiz`) |
+| Anteprima PR | `pr-<n>-tre-quinti-trekking-anteprima` | `pr-<n>-tre-quinti-quiz-anteprima` (D1 di anteprima) |
+| Pubblicazione | "Pubblica in produzione" | "Pubblica quiz" (`.github/workflows/quiz.yml`, conferma `PUBBLICA`) |
+| Release | `v<data>-<commit>`, latest | `quiz-v<data>-<commit>`, `--latest=false` |
+| Condiviso | `src/shared/` (testo, schemi, `src/shared/quiz/`), token grafici, `<Icona>`, `lib/password.ts`, `lib/sessione.ts`, `lib/firma.ts`, `foglio.ts` (`tokenGoogle`) | |
+
+- `npm run check` controlla entrambe le app (tipi, lint, test API di sito e quiz, spec). Il workflow "Pubblica quiz"
+  applica `schema.sql` (idempotente) prima del deploy, come quello del sito.
+- Il ponte della PR 60 esce dal Worker del sito: via `quiz.beta` da `wrangler.jsonc`, `rotte/quiz.ts`,
+  `dominioQuiz`, pagine `quiz*.html` e `public/quiz-file/`. Le parti utili (accesso con password, cookie, CSP)
+  passano nel Worker del quiz.
+
+## Identità
+Nome "Quiz Tre Quinti". Stessi caratteri, colori e componenti; intestazione propria (marchio bianco su bordeaux con
+il nome dell'app e un'icona "quiz"), favicon e icona dell'app proprie, `manifest` del quiz (installabile a parte,
+`start_url` `/`), piè di pagina con "un'app di Tre Quinti Trekking", link al sito, versione e data
+(`VITE_VERSIONE_QUIZ`). Niente service worker per ora: il quiz serve solo collegato.
+
+## Area amministrativa
+- `quiz.trequintitrekking.it/admin`: login con email e password degli account del sito (stessa tabella `utenti`,
+  stessa verifica PBKDF2 e stesso limite di 8 tentativi). La sessione è una riga di `sessioni` (token con hash
+  SHA-256, 30 giorni) con cookie `tq_quiz_admin` sul solo dominio del quiz. Chi ha `cambio_password` deve prima
+  cambiarla sul sito (messaggio con link).
+- Può entrare chi ha ruolo `direttivo` oppure è in `quiz_organizzatori`. Solo il direttivo nomina e toglie gli
+  organizzatori, scegliendo tra i soci attivi.
+- "Continua con Google" resta fuori: richiede un nuovo indirizzo di ritorno nel client OAuth. Possibile in seguito.
 
 ## Logica di gioco condivisa
 `src/shared/quiz/` contiene tipi dei messaggi, calcolo dei punti, riconoscimenti, codifica dell'avatar e un
@@ -24,7 +58,7 @@ gira nell'anteprima con dati finti (simulatore in memoria), così l'anteprima mo
   nella fase di rivelazione; la regia riceve tutto.
 
 ## Durable Object `PartitaQuiz`
-- Classe esportata da `src/worker/index.ts`, binding `PARTITE` in `wrangler.jsonc` (produzione e `env.anteprima`),
+- Classe esportata da `src/quiz/worker/index.ts`, binding `PARTITE` in `wrangler.quiz.jsonc` (produzione e anteprima),
   migrazione `new_sqlite_classes: ["PartitaQuiz"]` con tag `v1`.
 - Nome dell'oggetto = id della partita in D1 (`idFromName("partita-<id>")`).
 - WebSocket con ibernazione: `ctx.acceptWebSocket(ws, [ruolo])`, ruolo e giocatore in `serializeAttachment`.
@@ -47,17 +81,19 @@ A `entra` il server crea un id e un gettone casuale (16 byte) e li manda al tele
 stesso giocatore con il suo punteggio. Nessun account: bastano nome (o soprannome) e avatar.
 
 ## Indirizzi e accesso
-- Dominio del quiz (`quiz.`, come nel ponte): `/` giocatori, `/schermo` proiettore, `/api/quiz/accesso`,
-  `/api/quiz/uscita`, `/api/quiz/partita` (partita aperta: id, titolo, o 404), `/api/quiz/partite/:id/ws`
-  (WebSocket, ruolo `giocatore` o `schermo`). Serve il cookie `tq_quiz` (password della serata, come nel ponte).
-  Su ogni altro host gli stessi indirizzi sono sotto `/quiz`, `/quiz/schermo`.
-- Regia: `/api/admin/quiz/...` con la sessione del sito e ruolo direttivo (funzione `direttivo()`), CSRF come il resto:
-  `GET/POST /partite`, `GET/PUT/DELETE /partite/:id` (titolo, secondi, domande), `POST /partite/:id/apri` (carica
-  le domande nel Durable Object e la segna aperta; una sola partita aperta alla volta), `POST /partite/:id/chiudi`,
-  `GET /partite/:id/ws` (WebSocket della regia), `POST /partite/:id/foglio/carica`, `POST /partite/:id/foglio/salva`,
-  `POST /partite/:id/risultati` (copia la classifica dal Durable Object in D1 e nel foglio).
-- CSP della pagina del quiz: `default-src 'self'; connect-src 'self'` (WebSocket sullo stesso host), niente origini
-  esterne. Il proiettore e i telefoni non registrano il service worker del sito.
+- Giocatori e proiettore: `/`, `/schermo`, `/api/accesso`, `/api/uscita`, `/api/partita` (partita aperta: id e
+  titolo, o 404), `/api/partite/:id/ws` (WebSocket, ruolo `giocatore` o `schermo`). Serve il cookie `tq_quiz`
+  (password della serata, come nel ponte: 24 ore, firmato, si invalida cambiando la password, 30 errori per IP in
+  15 minuti).
+- Area amministrativa: `/admin` (pagina), `/api/admin/accesso`, `/api/admin/uscita`, `/api/admin/io`,
+  `GET/POST /api/admin/partite`, `GET/PUT/DELETE /api/admin/partite/:id` (titolo, secondi, domande),
+  `POST /api/admin/partite/:id/apri` (carica le domande nel Durable Object e la segna aperta; una sola aperta alla
+  volta), `POST /api/admin/partite/:id/chiudi`, `GET /api/admin/partite/:id/ws` (WebSocket della regia),
+  `POST /api/admin/partite/:id/foglio/carica`, `POST /api/admin/partite/:id/foglio/salva`,
+  `POST /api/admin/partite/:id/risultati`, `GET/POST/DELETE /api/admin/organizzatori` (solo direttivo).
+  Le richieste che modificano passano dal controllo dell'origine, come nel sito.
+- Ogni pagina ha CSP `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'
+  'unsafe-inline'`, `X-Frame-Options: DENY`, `x-robots-tag: noindex` e le intestazioni di sicurezza del sito.
 
 ## Database
 ```sql
@@ -92,7 +128,13 @@ CREATE TABLE IF NOT EXISTS quiz_risultati (
 );
 CREATE INDEX IF NOT EXISTS quiz_domande_partita ON quiz_domande(partita_id, ordine);
 ```
-Solo tabelle nuove: le crea `schema.sql` nel workflow di pubblicazione e in quello dell'anteprima, senza
+```sql
+CREATE TABLE IF NOT EXISTS quiz_organizzatori (
+  utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
+  dal TEXT NOT NULL DEFAULT (datetime('now'))
+);
+```
+Solo tabelle nuove in `schema.sql`: le creano i workflow di pubblicazione (sito e quiz) e dell'anteprima, senza
 `ALTER TABLE`. Cancellando una partita si cancellano domande e risultati.
 
 ## Google Sheet
@@ -105,23 +147,26 @@ oggi, così il foglio esistente resta valido:
 Senza secret i pulsanti spiegano cosa manca; il resto del quiz funziona.
 
 ## Interfaccia
-- `quiz.html` → `src/quiz/main.tsx` (React, router per `/` e `/schermo`), `quiz-accesso.html` resta.
-- Componenti in `src/quiz/`: Ingresso (nome e avatar), Attesa, Domanda, Rivelazione, Classifica, Podio, Fine con
+- `quiz.html` → `src/quiz/app/main.tsx` (React, router per `/`, `/schermo`, `/admin/*`), schermata d'accesso dei
+  giocatori in React (non più pagina separata). L'area amministrativa è caricata a parte.
+- Componenti in `src/quiz/app/`: Ingresso (nome e avatar), Attesa, Domanda, Rivelazione, Classifica, Podio, Fine con
   meta e Story, Proiettore. Logica di connessione in `src/quiz/connessione.ts` (riconnessione automatica con attesa
   crescente, indicatore "collegato").
-- Regia: `src/app/pagine/area/direttivo/Quiz.tsx` caricata a parte (come l'editor), con elenco partite, editor delle
-  domande, pulsanti foglio, conduzione live (fasi, distribuzione risposte, chi ha risposto), QR per i giocatori e
-  link al proiettore. Voce "Quiz" nel menu del direttivo.
+- Area amministrativa: elenco partite, editor delle domande, pulsanti foglio, conduzione live (fasi, distribuzione
+  risposte, chi ha risposto), QR per i giocatori, link al proiettore, scheda Organizzatori per il direttivo.
 - Grafica: token del sito (Tailwind 4 `@theme` di `stili.css`), Barlow, icone `<Icona>` al posto delle emoji; la
   Story usa i caratteri del sito.
 - QR: libreria `uqr` (SVG, nessuna dipendenza).
 
-## Anteprima con dati finti
-`src/app/anteprima/server.ts` risponde alle API della regia con partite finte; la connessione live usa il
-simulatore in memoria con il riduttore condiviso (un giocatore finto risponde da solo), così si vede tutto il flusso.
+## Anteprima
+Ogni PR pubblica anche l'anteprima del quiz (Worker `tre-quinti-quiz-anteprima` su workers.dev, D1 e Durable Object
+di anteprima, password della serata di prova nei secret dell'anteprima): lì il gioco gira davvero. Il sito resta
+con la sua anteprima statica a parte; il quiz non ha una versione statica con server finto, perché l'anteprima vera
+lo sostituisce.
 
 ## Test
 - Unitari sul riduttore: punti, tempo scaduto, risposta doppia, vista senza risposta giusta, libera, riconoscimenti.
-- API (Vitest nel runtime Workers): accesso, permessi della regia, CRUD partite e domande, WebSocket con il Durable
+- API (Vitest nel runtime Workers, progetto separato con `wrangler.quiz.jsonc`): accesso, login admin, permessi
+  (direttivo, organizzatore, socio qualunque), CRUD partite e domande, WebSocket con il Durable
   Object (entra, rispondi, rivela, ripresa con gettone), foglio con `fetch` finto.
 - e2e: regia lancia una domanda, un giocatore risponde, il proiettore mostra la distribuzione.

@@ -82,14 +82,18 @@ rispondere 429.
 - **THEN** il tentativo successivo risponde 429
 
 ### Requirement: Area amministrativa
-L'area amministrativa del quiz SHALL avere il login del sito (email e password, stesso limite di tentativi) con la
-sessione valida solo sul dominio del quiz. MUST entrare solo chi ha ruolo direttivo o è organizzatore del quiz. Solo
-il direttivo SHALL nominare e togliere gli organizzatori. Da lì si SHALL poter creare, modificare e cancellare
-partite e domande, aprire e chiudere una partita e condurla. Una sola partita SHALL essere aperta alla volta.
+L'area amministrativa del quiz SHALL avere il login del sito (email e password, stesso limite di tentativi, oppure
+"Continua con Google") con la sessione valida solo sul dominio del quiz. MUST entrare solo chi ha ruolo direttivo o
+è organizzatore del quiz; solo il direttivo SHALL nominare e togliere gli organizzatori. Da lì si SHALL gestire e
+condurre le partite, con una sola partita aperta alla volta.
 
 #### Scenario: Socio non organizzatore
 - **WHEN** un socio senza ruolo direttivo e non organizzatore entra nell'area amministrativa
 - **THEN** vede "Non sei tra gli organizzatori del quiz" e le API dell'area rispondono 403
+
+#### Scenario: Accesso con Google
+- **WHEN** un organizzatore con account Google collegato preme "Continua con Google" nell'area amministrativa
+- **THEN** Google lo riporta su `/admin` del dominio del quiz già dentro
 
 #### Scenario: Organizzatore nominato
 - **WHEN** il direttivo nomina organizzatore un socio
@@ -136,12 +140,22 @@ precedenti.
 - **THEN** viene letto tenendo le parti che ha e con le parti nuove al valore di base
 
 ### Requirement: Escursionista che cammina
-Sulla barra del tempo e nella salita l'escursionista SHALL camminare muovendo gambe e braccia, e restare fermo con
-"riduci movimento"; negli elenchi piccoli (stanza, classifica) SHALL comparire il suo busto.
+L'escursionista SHALL comparire al posto dell'avatar tondo in tutte le schermate, con pose che seguono il gioco;
+negli elenchi piccoli (stanza, classifica) SHALL comparire il suo busto. Con "riduci movimento" MUST restare fermo.
 
 #### Scenario: Escursionista in cammino
 - **WHEN** una domanda è aperta
-- **THEN** sulla barra del tempo l'escursionista del giocatore cammina verso la fine del tempo
+- **THEN** sulla barra del tempo l'escursionista del giocatore cammina verso la fine del tempo, più veloce negli
+  ultimi 5 secondi, e dopo la risposta si siede e beve dalla borraccia
+
+#### Scenario: Rivelazione
+- **WHEN** la risposta viene rivelata
+- **THEN** se è giusta l'escursionista salta alzando i bastoncini, se è sbagliata si gratta la testa e scivola
+  indietro di un passo
+
+#### Scenario: Podio
+- **WHEN** compare il podio
+- **THEN** il primo salta con una bandierina, il secondo applaude, il terzo saluta e gli altri sono seduti sul prato
 
 ### Requirement: Partita in diretta calcolata dal server
 Lo stato della partita SHALL stare in un Durable Object di Cloudflare. Tempi e punti MUST essere calcolati dal

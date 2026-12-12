@@ -41,7 +41,13 @@
 
 ## 7. Escursionista a figura intera
 
-- [ ] 7.1 Prototipo dell'escursionista (pose ferma, in cammino, busto) e dell'editor a schede, approvato da Matteo
+- [x] 7.1 Prototipo dell'escursionista (pose ferma, in cammino, busto) e dell'editor a schede, approvato da Matteo
 - [ ] 7.2 Formato `v3:` in `src/shared/quiz/avatar.ts` con lettura di `v2:` e `custom:`, test
-- [ ] 7.3 Componente `Escursionista` al posto di `Avatar` (barra del tempo, salita, podio, stanza, Story, schermo) ed editor con scheda Vestiti
+- [ ] 7.3 Componente `Escursionista` con le pose (fermo, cammina, siede, salta, gratta, applaude, saluta, busto) ed editor con scheda Vestiti
+- [ ] 7.5 Escursionista in tutte le schermate con le pose approvate (codice, editor, attesa, domanda, rivelazione, salita, podio, meta, Story, area amministrativa, schermo)
 - [ ] 7.4 `npm run check`, e2e della partita completa, DESIGN.md e anteprime aggiornate
+
+## 8. Continua con Google nell'area amministrativa
+
+- [ ] 8.1 `scopo=quiz` nel flusso Google con ritorno su `/admin`, pulsante nell'area amministrativa, test
+- [ ] 8.2 URI di reindirizzamento del dominio del quiz nella console Google (Matteo)

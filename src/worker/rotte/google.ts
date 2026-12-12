@@ -141,7 +141,7 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     const temporanea = c.env.DB.prepare(
       'UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ? AND cambio_password = 1',
     ).bind(uid);
-    const token = await creaSessione(c.env, uid, [...extra, temporanea]);
+    const token = await creaSessione(c.env, uid, 'google', [...extra, temporanea]);
     return vai(c, percorso, [via, cookieSessione(token), await cookieRecente(segreto, uid)]);
   };
 

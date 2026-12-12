@@ -31,7 +31,7 @@ export function usePartita() {
 
 export function Schermata({ children, sole }: { children: ReactNode; sole?: number | null }) {
   return (
-    <main className="mx-auto min-h-dvh max-w-md bg-white font-sans text-inchiostro">
+    <main className="mx-auto min-h-dvh max-w-md bg-white md:max-w-3xl font-sans text-inchiostro">
       <Paesaggio sole={sole} altezza={200} />
       <div className="grid gap-4 px-5 py-5">{children}</div>
     </main>

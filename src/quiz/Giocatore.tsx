@@ -64,7 +64,7 @@ function Partita({ partita }: { partita: PartitaAperta }) {
 
   const v = c.vista;
   return (
-    <div className="mx-auto min-h-dvh max-w-md bg-white font-sans text-inchiostro">
+    <div className="mx-auto min-h-dvh max-w-md md:max-w-3xl bg-white font-sans text-inchiostro">
       <Stato collegato={c.collegato} />
       {c.errore && (
         <button
@@ -213,7 +213,8 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
   const sole = rimasti === null ? (svelata ? 0 : null) : rimasti / v.secondi;
   const libera = v.modalita === 'libera';
   return (
-    <div>
+    <div className="relative">
+      {svelata && mia?.giusta && <Foglie />}
       <Paesaggio sole={sole} altezza={210}>
         <div className="flex items-center justify-between p-4 pr-44">
           <Pillola>
@@ -247,7 +248,7 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
           <p className="font-display text-sm font-bold uppercase tracking-widest text-bosco">{d.categoria}</p>
         )}
         <h1 className="font-display text-2xl font-bold leading-tight">{d.testo}</h1>
-        <div className="grid gap-2.5">
+        <div className="grid gap-2.5 md:grid-cols-2">
           {d.opzioni.map((o, i) => {
             const scelta = mia?.scelta === i;
             const esatta = svelata && d.corretta === i;
@@ -276,6 +277,12 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
                 </span>
                 <span className="flex-1">{o}</span>
                 {esatta && <span className="font-display text-sm font-bold">giusta</span>}
+                {d.distribuzione && (
+                  // senza schermo comune ognuno vede quante persone hanno scelto ogni risposta
+                  <span className="rounded-full bg-white/90 px-2 font-display text-sm font-bold text-inchiostro">
+                    {d.distribuzione[i] ?? 0}
+                  </span>
+                )}
               </button>
             );
           })}

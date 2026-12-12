@@ -21,13 +21,13 @@
 
 ## 4. Mondo del quiz e interfaccia
 
-- [ ] 4.1 Prototipo navigabile delle schermate (telefono e proiettore) approvato da Matteo
+- [x] 4.1 Prototipo navigabile delle schermate (telefono e proiettore) approvato da Matteo
 - [x] 4.2 Sezione "Quiz" in `DESIGN.md`
-- [ ] 4.3 Giocatori in React (accesso, ingresso con avatar, tappe, rivelazione, salita, podio, meta, Story)
-- [ ] 4.4 Vista da proiettore
-- [ ] 4.5 Area amministrativa caricata a parte, con QR (`uqr`) e scheda Organizzatori
-- [ ] 4.6 Paesaggio, animazioni e suoni, spenti con "riduci movimento"
-- [ ] 4.7 Pannello della stanza nell'area amministrativa (con conferme) ed editor dell'avatar a schede
+- [x] 4.3 Giocatori in React (accesso, ingresso con avatar, tappe, rivelazione, salita, podio, meta, Story)
+- [x] 4.4 Vista da proiettore
+- [x] 4.5 Area amministrativa caricata a parte, con QR (`uqr`) e scheda Organizzatori
+- [x] 4.6 Paesaggio, animazioni e suoni, spenti con "riduci movimento"
+- [x] 4.7 Pannello della stanza nell'area amministrativa (con conferme) ed editor dell'avatar a schede
 
 ## 5. Pubblicazione
 

@@ -35,6 +35,12 @@ export interface VoceArchivio {
   partecipanti: number;
 }
 
+/** Impostazioni pubbliche del sito (change quiz-annuale). */
+export interface Impostazioni {
+  quizPulsante: boolean;
+  quizIndirizzo: string;
+}
+
 export interface Numeri {
   soci: number;
   uscite: number;

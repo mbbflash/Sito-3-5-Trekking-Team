@@ -81,3 +81,27 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | DELETE | `/api/admin/documenti/:id` | Elimina un documento |
 | POST | `/api/admin/avvisi` | Pubblica un avviso |
 | DELETE | `/api/admin/avvisi/:id` | Elimina un avviso |
+
+## Quiz della serata (change quiz-annuale)
+
+Sul dominio `quiz.trequintitrekking.it` rispondono solo queste API, più `/api/login`, `/api/logout` e `/api/me`.
+Le partite vivono in un Durable Object `PartitaQuiz`; giocatori, proiettore e regia parlano con lui via WebSocket
+(messaggi in `src/shared/quiz/messaggi.ts`).
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| GET | `/api/impostazioni` | `{ quizPulsante, quizIndirizzo }`: pulsante "Quiz" acceso dal direttivo (cache 60 s) |
+| PUT | `/api/admin/impostazioni/quiz` | Direttivo: `{ acceso }` accende o spegne il pulsante |
+| GET | `/api/quiz/partita` | Partita aperta `{ id, titolo, accesso }`, 404 se nessuna |
+| POST | `/api/quiz/accesso` | `{ codice }` della serata (maiuscole indifferenti): cookie `tq_quiz` di 24 ore legato a partita e codice; 503 senza partita aperta, 429 dopo 30 errori per IP in 15 minuti |
+| POST | `/api/quiz/uscita` | Cancella il cookie `tq_quiz` |
+| GET | `/api/quiz/partite/:id/ws[?ruolo=schermo]` | WebSocket di giocatore o proiettore (serve `tq_quiz`) |
+| GET | `/api/quiz/admin/io` | Area amministrativa (direttivo o organizzatori): `{ nome, cognome, direttivo, foglio }` |
+| GET, POST | `/api/quiz/admin/partite` | Elenco e creazione delle partite |
+| GET, PUT, DELETE | `/api/quiz/admin/partite/:id` | Partita con domande; modifica di titolo, codice, secondi e domande; cancellazione (non se aperta) |
+| POST | `/api/quiz/admin/partite/:id/apri`, `/chiudi` | Apre la partita (l'altra aperta si chiude) o la chiude |
+| GET | `/api/quiz/admin/partite/:id/ws` | WebSocket della regia (comandi e gestione della stanza) |
+| POST | `/api/quiz/admin/partite/:id/risultati` | Salva la classifica in D1 e, se collegato, nella scheda Risultati del foglio |
+| POST | `/api/quiz/admin/partite/:id/foglio/carica`, `/foglio/salva` | Domande dalla o verso la scheda Domande del foglio (secret `QUIZ_FOGLIO_ID`) |
+| GET, POST | `/api/quiz/admin/organizzatori` | Solo direttivo: elenco e nomina per email |
+| DELETE | `/api/quiz/admin/organizzatori/:utente` | Solo direttivo: toglie un organizzatore |

@@ -8,8 +8,10 @@ import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rottePubbliche } from './rotte/pubbliche';
-import { dominioQuiz, rotteQuiz } from './rotte/quiz';
 import { rotteSoci } from './rotte/soci';
+import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
+
+export { PartitaQuiz } from './quiz/partita';
 
 export type { AppEnv } from './app';
 
@@ -39,6 +41,8 @@ const INTESTAZIONI_SICUREZZA = {
 };
 app.use('*', async (c, next) => {
   await next();
+  // un WebSocket accettato (101) non ha intestazioni da aggiungere e non si può ricreare
+  if (c.res.status === 101) return;
   // le risposte di ASSETS.fetch hanno intestazioni immutabili: in quel caso si ricrea la risposta
   try {
     for (const [k, v] of Object.entries(INTESTAZIONI_SICUREZZA)) c.res.headers.set(k, v);
@@ -49,7 +53,7 @@ app.use('*', async (c, next) => {
   }
 });
 
-// Sul dominio del quiz (change quiz-annuale) risponde solo il quiz, con la sua schermata di accesso e senza basic auth.
+// Sul dominio del quiz (change quiz-annuale) passano solo quiz e login del sito, senza basic auth.
 app.use('*', dominioQuiz);
 
 // Poi: password del sito in prova, se i secret BETA_UTENTE e BETA_PASSWORD sono impostati (change beta-protetta).
@@ -66,7 +70,7 @@ app.use('/api/*', async (c, next) => {
 
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
 // Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
-// Quiz della serata sugli altri indirizzi: /quiz, /api/quiz/*, /quiz-file/* (change quiz-annuale).
+// Quiz della serata: pagine /quiz, /api/quiz/* con la sua area amministrativa, /api/impostazioni (change quiz-annuale).
 rotteQuiz(app);
 
 app.route('/', iscrizione);
@@ -77,6 +81,7 @@ rotteGoogle(app);
 richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);
+rotteImpostazioniQuiz(app);
 
 // Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, assets/...) e li servono gli assets,
 // oppure pagine del frontend React (/uscite, /area/...), che ricevono index.html (change migrazione-stack, fase 4).

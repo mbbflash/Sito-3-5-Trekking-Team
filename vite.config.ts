@@ -29,8 +29,8 @@ export default defineConfig({
   ],
   environments: {
     client: {
-      // quiz.html e quiz-accesso.html: quiz della cena sociale (change quiz-annuale), serviti dal Worker su quiz.beta
-      build: { rolldownOptions: { input: ['index.html', 'quiz.html', 'quiz-accesso.html'] } },
+      // quiz.html: app del quiz della serata (change quiz-annuale), servita dal Worker su quiz.trequintitrekking.it
+      build: { rolldownOptions: { input: ['index.html', 'quiz.html'] } },
     },
   },
 });

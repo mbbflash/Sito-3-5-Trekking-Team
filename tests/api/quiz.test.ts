@@ -1,22 +1,23 @@
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BASE } from './helpers';
+import type { DalServer, VistaGiocatore, VistaRegia } from '../../src/shared/quiz';
+import { BASE, creaDirettivo, creaSocio, svuota } from './utenti';
 
-// Spec quiz-serata e piattaforma-sicurezza "Dominio del quiz senza basic auth" (change quiz-annuale).
-// Valori di prova inventati, non quelli veri del Worker.
+// Spec quiz-serata, piattaforma-sicurezza "Dominio del quiz senza basic auth", sito-pubblico "Pulsante Quiz" e
+// gestione-direttivo "Interruttore del pulsante Quiz" (change quiz-annuale). Solo dati inventati.
 const QUIZ = 'https://quiz.trequinti.test';
-const PASSWORD = 'password-di-prova-della-serata';
+const CODICE = 'Sentiero2026';
 const segreti = env as unknown as Record<string, string | undefined>;
 
 function apri(
   indirizzo: string,
-  opz: { method?: string; body?: unknown; cookie?: string; origin?: string; ip?: string; auth?: string } = {},
+  opz: { method?: string; body?: unknown; cookie?: string; origin?: string; ip?: string; ws?: boolean } = {},
 ): Promise<Response> {
   const headers = new Headers();
   if (opz.body !== undefined) headers.set('content-type', 'application/json');
   if (opz.cookie) headers.set('cookie', opz.cookie);
   if (opz.origin) headers.set('origin', opz.origin);
-  if (opz.auth) headers.set('authorization', opz.auth);
+  if (opz.ws) headers.set('upgrade', 'websocket');
   headers.set('cf-connecting-ip', opz.ip ?? '203.0.113.7');
   return exports.default.fetch(
     new Request(indirizzo, {
@@ -27,128 +28,339 @@ function apri(
   );
 }
 
-const accedi = (password: string, ip?: string, base = QUIZ): Promise<Response> =>
-  apri(base + '/api/quiz/accesso', { method: 'POST', body: { password }, ip });
+const accedi = (codice: string, ip?: string): Promise<Response> =>
+  apri(QUIZ + '/api/quiz/accesso', { method: 'POST', body: { codice }, ip });
 
-/** Cookie tq_quiz=... della risposta, pronto per l'intestazione Cookie. */
-function cookieDa(r: Response): string {
-  const c = r.headers.get('set-cookie') ?? '';
-  return c.split(';')[0] ?? '';
+const cookieQuiz = (r: Response): string => (r.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+
+const DOMANDE = [
+  {
+    categoria: 'Sentieri',
+    testo: 'Quanto è alta la Pania della Croce?',
+    opzioni: ['1859 m', '1500 m'],
+    corretta: 0,
+    nota: 'Regina delle Apuane.',
+  },
+  { categoria: 'Natura', testo: 'Il camoscio è un?', opzioni: ['Bovide', 'Cervide', 'Felino'], corretta: 0, nota: '' },
+];
+
+/** Partita con domande e codice, aperta; restituisce il suo id. */
+async function partitaAperta(direttivo: string, titolo = 'Cena 2026', codice = CODICE): Promise<number> {
+  const r = await apri(QUIZ + '/api/quiz/admin/partite', {
+    method: 'POST',
+    cookie: direttivo,
+    body: { titolo, codice, secondi: 20 },
+  });
+  expect(r.status).toBe(200);
+  const { id } = await r.json<{ id: number }>();
+  const m = await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
+    method: 'PUT',
+    cookie: direttivo,
+    body: { titolo, codice, secondi: 20, domande: DOMANDE },
+  });
+  expect(m.status).toBe(200);
+  expect((await apri(`${QUIZ}/api/quiz/admin/partite/${id}/apri`, { method: 'POST', cookie: direttivo })).status).toBe(
+    200,
+  );
+  return id;
 }
 
-beforeEach(() => {
-  segreti.QUIZ_PASSWORD = PASSWORD;
-});
+/** WebSocket di prova che raccoglie i messaggi del server. */
+async function collega(indirizzo: string, cookie: string) {
+  const r = await apri(indirizzo, { cookie, ws: true });
+  expect(r.status).toBe(101);
+  const ws = r.webSocket as WebSocket;
+  ws.accept();
+  const arrivati: DalServer[] = [];
+  const attese: { prova: (m: DalServer) => boolean; fatto: (m: DalServer) => void }[] = [];
+  ws.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data as string) as DalServer;
+    arrivati.push(m);
+    for (const a of [...attese]) {
+      if (!a.prova(m)) continue;
+      attese.splice(attese.indexOf(a), 1);
+      a.fatto(m);
+    }
+  });
+  return {
+    manda: (m: unknown) => ws.send(JSON.stringify(m)),
+    /** Primo messaggio (già arrivato da `dopo` in poi, o in arrivo) che soddisfa la prova. */
+    aspetta: (prova: (m: DalServer) => boolean, dopo = 0): Promise<DalServer> => {
+      const gia = arrivati.slice(dopo).find(prova);
+      if (gia) return Promise.resolve(gia);
+      return new Promise((fatto) => attese.push({ prova, fatto }));
+    },
+    quanti: () => arrivati.length,
+    chiudi: () => ws.close(1000),
+  };
+}
 
+const vista = <T>(m: DalServer): T => (m as unknown as { vista: T }).vista;
+
+let direttivo = '';
+beforeEach(async () => {
+  await svuota();
+  direttivo = await creaDirettivo();
+});
 afterEach(() => {
-  delete segreti.QUIZ_PASSWORD;
   delete segreti.BETA_UTENTE;
   delete segreti.BETA_PASSWORD;
 });
 
-describe('accesso con la password della serata', () => {
-  it('prima visita: schermata di accesso e file del gioco chiusi', async () => {
-    const r = await apri(QUIZ + '/');
+describe('indirizzo e dominio del quiz', () => {
+  it('pagine del quiz con CSP solo self, il resto del sito è 404', async () => {
+    for (const p of ['/', '/schermo', '/admin', '/admin/partite/3']) {
+      const r = await apri(QUIZ + p);
+      expect(r.status, p).toBe(200);
+      expect(await r.text()).toContain('src/quiz/main.tsx');
+      expect(r.headers.get('content-security-policy')).toContain("connect-src 'self';");
+      expect(r.headers.get('content-security-policy')).not.toContain('firebase');
+      expect(r.headers.get('x-frame-options')).toBe('DENY');
+      expect(r.headers.get('x-robots-tag')).toBe('noindex');
+    }
+    for (const p of ['/api/eventi', '/area', '/uscite', '/quiz-file/quiz.js', '/api/quiz/altro'])
+      expect((await apri(QUIZ + p)).status, p).toBe(404);
+  });
+
+  it('sugli altri indirizzi il quiz è sotto /quiz', async () => {
+    for (const p of ['/quiz', '/quiz/schermo', '/quiz/admin'])
+      expect(await (await apri(BASE + p)).text(), p).toContain('src/quiz/main.tsx');
+    expect((await apri(BASE + '/api/eventi')).status).toBe(200);
+  });
+
+  it('con la protezione beta attiva il dominio del quiz non chiede basic auth, il sito sì', async () => {
+    segreti.BETA_UTENTE = 'prova-beta';
+    segreti.BETA_PASSWORD = 'una-password-di-prova-lunga';
+    expect((await apri(QUIZ + '/')).status).toBe(200);
+    expect((await apri(QUIZ + '/api/me')).status).toBe(200);
+    expect((await apri(BASE + '/')).status).toBe(401);
+  });
+});
+
+describe('codice della serata', () => {
+  it('senza partita aperta non c’è nessun quiz in corso', async () => {
+    expect((await apri(QUIZ + '/api/quiz/partita')).status).toBe(404);
+    expect((await accedi(CODICE)).status).toBe(503);
+  });
+
+  it('codice giusto (maiuscole indifferenti) dà l’accesso, sbagliato no', async () => {
+    await partitaAperta(direttivo);
+    expect((await accedi('altro-codice')).status).toBe(401);
+    const r = await accedi('  sentiero2026 ');
     expect(r.status).toBe(200);
-    const html = await r.text();
-    expect(html).toContain('Password della serata');
-    expect(html).not.toContain('quiz-file/quiz.js');
-    expect(r.headers.get('content-security-policy')).toContain("script-src 'self' https://*.firebasedatabase.app");
-    expect(r.headers.get('x-frame-options')).toBe('DENY');
-    expect((await apri(QUIZ + '/quiz-file/quiz.js')).status).toBe(401);
+    const cookie = cookieQuiz(r);
+    expect(r.headers.get('set-cookie')).toContain('HttpOnly');
+    const p = await (await apri(QUIZ + '/api/quiz/partita', { cookie })).json<{ titolo: string; accesso: boolean }>();
+    expect(p).toMatchObject({ titolo: 'Cena 2026', accesso: true });
+    expect(JSON.stringify(p)).not.toContain('entiero');
   });
 
-  it('password giusta: cookie firmato e pagina del quiz', async () => {
-    const r = await accedi(PASSWORD);
-    expect(r.status).toBe(200);
-    const intestazione = r.headers.get('set-cookie') ?? '';
-    expect(intestazione).toMatch(/^tq_quiz=[^;]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=86400$/);
-    const cookie = cookieDa(r);
-    const pagina = await apri(QUIZ + '/', { cookie });
-    const html = await pagina.text();
-    expect(html).toContain('quiz-file/quiz.js');
-    expect(html).not.toContain('Password della serata');
-    const gioco = await apri(QUIZ + '/quiz-file/quiz.js', { cookie });
-    expect(gioco.status).toBe(200);
-    expect(await gioco.text()).toContain('getCleanParticipantUrl');
+  it('se il codice cambia o la partita si chiude l’accesso decade', async () => {
+    const id = await partitaAperta(direttivo);
+    const cookie = cookieQuiz(await accedi(CODICE));
+    await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
+      method: 'PUT',
+      cookie: direttivo,
+      body: { titolo: 'Cena 2026', codice: 'NuovoCodice', secondi: 20 },
+    });
+    expect((await (await apri(QUIZ + '/api/quiz/partita', { cookie })).json<{ accesso: boolean }>()).accesso).toBe(
+      false,
+    );
+    const nuovo = cookieQuiz(await accedi('nuovocodice'));
+    await apri(`${QUIZ}/api/quiz/admin/partite/${id}/chiudi`, { method: 'POST', cookie: direttivo });
+    expect((await apri(`${QUIZ}/api/quiz/partite/${id}/ws`, { cookie: nuovo, ws: true })).status).toBe(401);
   });
 
-  it('password sbagliata: 401 e nessun cookie', async () => {
-    const r = await accedi('sbagliata');
-    expect(r.status).toBe(401);
-    expect(r.headers.get('set-cookie')).toBeNull();
-    expect((await accedi('')).status).toBe(401);
-  });
-
-  it('password cambiata: i cookie già dati non valgono più', async () => {
-    const cookie = cookieDa(await accedi(PASSWORD));
-    segreti.QUIZ_PASSWORD = 'nuova-password-di-prova';
-    expect(await (await apri(QUIZ + '/', { cookie })).text()).toContain('Password della serata');
-    expect((await apri(QUIZ + '/quiz-file/quiz.js', { cookie })).status).toBe(401);
-  });
-
-  it('cookie contraffatto non vale', async () => {
-    const cookie = 'tq_quiz=eyJxdWl6IjoxLCJzY2FkZSI6OTk5OTk5OTk5OTk5OX0.firma-finta';
-    expect((await apri(QUIZ + '/quiz-file/quiz.js', { cookie })).status).toBe(401);
-  });
-
-  it('quiz non configurato: accesso 503', async () => {
-    delete segreti.QUIZ_PASSWORD;
-    expect((await accedi(PASSWORD)).status).toBe(503);
-  });
-
-  it('dopo 30 errori dallo stesso IP risponde 429, gli altri IP no', async () => {
+  it('dopo 30 errori dallo stesso IP risponde 429', async () => {
+    await partitaAperta(direttivo);
     for (let i = 0; i < 30; i++) expect((await accedi('no', '198.51.100.9')).status).toBe(401);
-    expect((await accedi(PASSWORD, '198.51.100.9')).status).toBe(429);
-    expect((await accedi(PASSWORD, '198.51.100.10')).status).toBe(200);
+    expect((await accedi(CODICE, '198.51.100.9')).status).toBe(429);
+    expect((await accedi(CODICE, '198.51.100.10')).status).toBe(200);
   });
 
   it('richiesta da un altro sito: 403', async () => {
+    await partitaAperta(direttivo);
     const r = await apri(QUIZ + '/api/quiz/accesso', {
       method: 'POST',
-      body: { password: PASSWORD },
+      body: { codice: CODICE },
       origin: 'https://esempio.it',
     });
     expect(r.status).toBe(403);
   });
-
-  it('uscita: cancella il cookie', async () => {
-    const r = await apri(QUIZ + '/api/quiz/uscita', { method: 'POST' });
-    expect(r.headers.get('set-cookie')).toContain('tq_quiz=; Path=/');
-  });
 });
 
-describe('indirizzo del quiz', () => {
-  it('sul dominio del quiz le pagine e le API del sito rispondono 404', async () => {
-    for (const p of ['/api/eventi', '/area', '/uscite', '/calendario.ics', '/api/quiz/altro']) {
-      expect((await apri(QUIZ + p)).status, p).toBe(404);
-    }
+describe('area amministrativa', () => {
+  it('senza login 401, socio qualsiasi 403, organizzatore nominato entra ma non nomina', async () => {
+    expect((await apri(QUIZ + '/api/quiz/admin/partite')).status).toBe(401);
+    const socio = await creaSocio(direttivo);
+    const no = await apri(QUIZ + '/api/quiz/admin/partite', { cookie: socio.cookie });
+    expect(no.status).toBe(403);
+    expect((await no.json<{ errore: string }>()).errore).toBe('Non sei tra gli organizzatori del quiz.');
+    const nomina = await apri(QUIZ + '/api/quiz/admin/organizzatori', {
+      method: 'POST',
+      cookie: direttivo,
+      body: { email: 'socio@esempio.it' },
+    });
+    expect(nomina.status).toBe(200);
+    expect((await apri(QUIZ + '/api/quiz/admin/partite', { cookie: socio.cookie })).status).toBe(200);
+    expect((await apri(QUIZ + '/api/quiz/admin/organizzatori', { cookie: socio.cookie })).status).toBe(403);
+    const io = await (await apri(QUIZ + '/api/quiz/admin/io', { cookie: socio.cookie })).json<{ direttivo: boolean }>();
+    expect(io.direttivo).toBe(false);
   });
 
-  it('sugli altri indirizzi il quiz è su /quiz e il sito resta com’è', async () => {
-    const r = await apri(BASE + '/quiz');
-    expect(await r.text()).toContain('Password della serata');
-    const cookie = cookieDa(await accedi(PASSWORD, undefined, BASE));
-    expect(await (await apri(BASE + '/quiz', { cookie })).text()).toContain('quiz-file/quiz.js');
-    expect((await apri(BASE + '/api/eventi')).status).toBe(200);
-  });
-});
-
-describe('dominio del quiz senza basic auth', () => {
-  it('con la protezione beta attiva il dominio del quiz mostra la sua schermata', async () => {
-    segreti.BETA_UTENTE = 'prova-beta';
-    segreti.BETA_PASSWORD = 'una-password-di-prova-lunga';
-    const r = await apri(QUIZ + '/');
+  it('il login del sito funziona sul dominio del quiz con cookie solo per quel dominio', async () => {
+    const r = await apri(QUIZ + '/api/login', {
+      method: 'POST',
+      body: { email: 'presidente@esempio.it', password: 'direttivo-segreto-1' },
+    });
     expect(r.status).toBe(200);
-    expect(r.headers.get('www-authenticate')).toBeNull();
-    expect((await accedi(PASSWORD)).status).toBe(200);
+    expect(r.headers.get('set-cookie')).not.toContain('Domain=');
   });
 
-  it('con la protezione beta attiva /quiz sugli altri indirizzi chiede la basic auth', async () => {
-    segreti.BETA_UTENTE = 'prova-beta';
-    segreti.BETA_PASSWORD = 'una-password-di-prova-lunga';
-    const r = await apri(BASE + '/quiz');
-    expect(r.status).toBe(401);
-    expect(r.headers.get('www-authenticate')).toMatch(/^Basic realm=/);
+  it('domande non valide sono rifiutate con un messaggio chiaro', async () => {
+    const { id } = await (
+      await apri(QUIZ + '/api/quiz/admin/partite', { method: 'POST', cookie: direttivo, body: { titolo: 'Prova' } })
+    ).json<{ id: number }>();
+    const r = await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
+      method: 'PUT',
+      cookie: direttivo,
+      body: { titolo: 'Prova', codice: '', secondi: 20, domande: [{ testo: 'Sola?', opzioni: ['Sì'], corretta: 0 }] },
+    });
+    expect(r.status).toBe(400);
+    expect((await r.json<{ errore: string }>()).errore).toContain('Domanda 1');
+    expect(
+      (await apri(`${QUIZ}/api/quiz/admin/partite/${id}/apri`, { method: 'POST', cookie: direttivo })).status,
+    ).toBe(400);
+  });
+
+  it('aprendo una partita l’altra aperta passa a chiusa', async () => {
+    const prima = await partitaAperta(direttivo, 'Prima');
+    const seconda = await partitaAperta(direttivo, 'Seconda', 'altro-codice');
+    const elenco = await (
+      await apri(QUIZ + '/api/quiz/admin/partite', { cookie: direttivo })
+    ).json<{ id: number; stato: string }[]>();
+    expect(elenco.find((p) => p.id === prima)?.stato).toBe('chiusa');
+    expect(elenco.find((p) => p.id === seconda)?.stato).toBe('aperta');
+  });
+
+  it('senza secret del foglio i pulsanti spiegano cosa manca', async () => {
+    const id = await partitaAperta(direttivo);
+    const r = await apri(`${QUIZ}/api/quiz/admin/partite/${id}/foglio/carica`, { method: 'POST', cookie: direttivo });
+    expect(r.status).toBe(503);
+    expect((await r.json<{ errore: string }>()).errore).toContain('QUIZ_FOGLIO_ID');
+  });
+});
+
+describe('partita in diretta', () => {
+  it('giocatore, regia e proiettore: risposta nascosta fino alla rivelazione, punti dal server, risultati salvati', async () => {
+    const id = await partitaAperta(direttivo);
+    const cookie = cookieQuiz(await accedi(CODICE));
+    expect((await apri(`${QUIZ}/api/quiz/partite/${id}/ws`, { ws: true })).status).toBe(401);
+    expect((await apri(`${QUIZ}/api/quiz/admin/partite/${id}/ws`, { cookie, ws: true })).status).toBe(401);
+
+    const regia = await collega(`${QUIZ}/api/quiz/admin/partite/${id}/ws`, direttivo);
+    const schermo = await collega(`${QUIZ}/api/quiz/partite/${id}/ws?ruolo=schermo`, cookie);
+    const tel = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+
+    tel.manda({
+      tipo: 'entra',
+      nome: 'Camoscio',
+      avatar: 'v2:m:1:short:0:none:sun:alpino:0:1:risata:grande:2:1:mappa:vetta',
+    });
+    const benvenuto = await tel.aspetta((m) => m.tipo === 'benvenuto');
+    expect(benvenuto).toMatchObject({ tipo: 'benvenuto', gettone: expect.stringMatching(/^[0-9a-f]{32}$/) });
+    await regia.aspetta((m) => m.tipo === 'stato' && vista<VistaRegia>(m).presenti.some((p) => p.collegato));
+
+    // la regia non può essere imitata dal telefono
+    const n = tel.quanti();
+    tel.manda({ tipo: 'lancia', indice: 0 });
+    expect(await tel.aspetta((m) => m.tipo === 'errore', n)).toMatchObject({ testo: 'Messaggio non valido.' });
+
+    let s = schermo.quanti();
+    let t = tel.quanti();
+    regia.manda({ tipo: 'lancia', indice: 0 });
+    const aperta = await tel.aspetta((m) => m.tipo === 'stato' && vista<VistaGiocatore>(m).fase === 'domanda', t);
+    expect(vista<VistaGiocatore>(aperta).domanda).toMatchObject({ testo: DOMANDE[0]?.testo });
+    expect(vista<VistaGiocatore>(aperta).domanda?.corretta).toBeUndefined();
+    const suSchermo = await schermo.aspetta(
+      (m) => m.tipo === 'stato' && vista<VistaGiocatore>(m).fase === 'domanda',
+      s,
+    );
+    expect(JSON.stringify(suSchermo)).not.toContain('Regina');
+
+    // unico giocatore: rispondendo la domanda si rivela da sola
+    t = tel.quanti();
+    tel.manda({ tipo: 'rispondi', domanda: 0, scelta: 0 });
+    const rivelata = await tel.aspetta((m) => m.tipo === 'stato' && vista<VistaGiocatore>(m).fase === 'rivelazione', t);
+    const io = vista<VistaGiocatore>(rivelata).io;
+    expect(io?.risposta?.giusta).toBe(true);
+    expect(io?.punti).toBeGreaterThan(1400);
+    expect(vista<VistaGiocatore>(rivelata).domanda?.corretta).toBe(0);
+
+    // un altro telefono con lo stesso gettone ritrova lo stesso giocatore
+    const altro = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    altro.manda({ tipo: 'entra', nome: '', avatar: '', gettone: (benvenuto as { gettone: string }).gettone });
+    expect(await altro.aspetta((m) => m.tipo === 'benvenuto')).toMatchObject({
+      giocatore: (benvenuto as { giocatore: string }).giocatore,
+    });
+
+    s = schermo.quanti();
+    regia.manda({ tipo: 'podio' });
+    const podio = await schermo.aspetta((m) => m.tipo === 'stato' && vista<VistaGiocatore>(m).fase === 'podio', s);
+    expect(vista<VistaGiocatore>(podio).classifica?.[0]?.nome).toBe('Camoscio');
+
+    const salva = await apri(`${QUIZ}/api/quiz/admin/partite/${id}/risultati`, { method: 'POST', cookie: direttivo });
+    expect(await salva.json()).toMatchObject({ salvati: 1, foglio: 'non collegato' });
+    const riga = await env.DB.prepare('SELECT nome, posizione, corrette FROM quiz_risultati WHERE partita_id = ?')
+      .bind(id)
+      .first();
+    expect(riga).toEqual({ nome: 'Camoscio', posizione: 1, corrette: 1 });
+
+    for (const x of [regia, schermo, tel, altro]) x.chiudi();
+  });
+
+  it('un giocatore tolto riceve il messaggio e con lo stesso telefono non rientra', async () => {
+    const id = await partitaAperta(direttivo);
+    const cookie = cookieQuiz(await accedi(CODICE));
+    const regia = await collega(`${QUIZ}/api/quiz/admin/partite/${id}/ws`, direttivo);
+    const tel = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    tel.manda({ tipo: 'entra', nome: 'Marmotta', avatar: '' });
+    const b = (await tel.aspetta((m) => m.tipo === 'benvenuto')) as { giocatore: string; gettone: string };
+    regia.manda({ tipo: 'togli', giocatore: b.giocatore });
+    expect(await tel.aspetta((m) => m.tipo === 'errore')).toMatchObject({
+      testo: "L'organizzazione ti ha tolto dalla partita.",
+    });
+    const di_nuovo = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    di_nuovo.manda({ tipo: 'entra', nome: 'Marmotta', avatar: '', gettone: b.gettone });
+    expect(await di_nuovo.aspetta((m) => m.tipo === 'errore')).toMatchObject({
+      testo: 'Sei stato tolto da questa partita.',
+    });
+    for (const x of [regia, di_nuovo]) x.chiudi();
+  });
+});
+
+describe('pulsante Quiz nel sito', () => {
+  it('spento di default, lo accende solo il direttivo', async () => {
+    const prima = await (
+      await apri(BASE + '/api/impostazioni')
+    ).json<{ quizPulsante: boolean; quizIndirizzo: string }>();
+    expect(prima).toEqual({ quizPulsante: false, quizIndirizzo: '/quiz' });
+    const socio = await creaSocio(direttivo);
+    expect(
+      (
+        await apri(BASE + '/api/admin/impostazioni/quiz', {
+          method: 'PUT',
+          cookie: socio.cookie,
+          body: { acceso: true },
+        })
+      ).status,
+    ).toBe(403);
+    const r = await apri(BASE + '/api/admin/impostazioni/quiz', {
+      method: 'PUT',
+      cookie: direttivo,
+      body: { acceso: true },
+    });
+    expect(r.status).toBe(200);
+    expect((await (await apri(BASE + '/api/impostazioni')).json<{ quizPulsante: boolean }>()).quizPulsante).toBe(true);
   });
 });

@@ -1,0 +1,655 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { renderSVG } from 'uqr';
+import { CODICE_MIN, type Domanda, type VistaRegia } from '../../shared/quiz';
+import { api, BASE, ErroreApi } from '../api';
+import { Avatar } from '../Avatar';
+import { useConnessione, useRimasti } from '../connessione';
+
+// Area amministrativa del quiz (spec quiz-serata, "Area amministrativa" e "Gestione della stanza"), caricata a parte.
+// Login con l'account del sito; entrano il direttivo e gli organizzatori che il direttivo nomina.
+
+interface Io {
+  nome: string;
+  cognome: string;
+  direttivo: boolean;
+  foglio: boolean;
+}
+interface Riga {
+  id: number;
+  titolo: string;
+  codice: string;
+  secondi: number;
+  stato: 'bozza' | 'aperta' | 'chiusa';
+  creata: string;
+  domande: number;
+}
+interface Dettaglio extends Omit<Riga, 'domande'> {
+  domande: Domanda[];
+}
+
+const pulsante = 'min-h-11 rounded-xl px-4 font-display text-lg font-bold disabled:opacity-50';
+const primario = `${pulsante} bg-bordeaux text-white`;
+const secondario = `${pulsante} border-2 border-bordeaux text-bordeaux`;
+const campo = 'min-h-11 w-full rounded-xl border-2 border-stone-300 px-3 focus:border-bordeaux focus:outline-none';
+
+function Riquadro({ titolo, children }: { titolo: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3 rounded-3xl bg-white p-5 shadow-sm">
+      <h2 className="font-display text-2xl font-bold">{titolo}</h2>
+      {children}
+    </section>
+  );
+}
+
+const messaggio = (e: unknown) => (e instanceof Error ? e.message : 'Errore');
+
+export default function Admin() {
+  const [io, setIo] = useState<Io | null | undefined>(undefined);
+  const [vietato, setVietato] = useState<string | null>(null);
+  const carica = async () => {
+    try {
+      setIo(await api<Io>('/api/quiz/admin/io'));
+      setVietato(null);
+    } catch (e) {
+      if (e instanceof ErroreApi && e.stato === 403) setVietato(e.message);
+      setIo(null);
+    }
+  };
+  useEffect(() => {
+    void carica();
+  }, []);
+
+  return (
+    <main className="min-h-dvh bg-stone-100 font-sans text-inchiostro">
+      <header className="flex items-center justify-between bg-bosco px-5 py-3 text-white">
+        <p className="font-display text-xl font-bold">Quiz Tre Quinti, area amministrativa</p>
+        {io && (
+          <button
+            className="text-sm underline"
+            onClick={() => void api('/api/logout', { method: 'POST' }).then(() => location.reload())}
+          >
+            Esci ({io.nome})
+          </button>
+        )}
+      </header>
+      <div className="mx-auto grid max-w-5xl gap-5 p-5">
+        {io === undefined ? (
+          <p>Carico…</p>
+        ) : vietato ? (
+          <Riquadro titolo="Accesso negato">
+            <p>{vietato}</p>
+            <button
+              className={secondario}
+              onClick={() => void api('/api/logout', { method: 'POST' }).then(() => location.reload())}
+            >
+              Entra con un altro account
+            </button>
+          </Riquadro>
+        ) : io === null ? (
+          <Login fatto={() => void carica()} />
+        ) : (
+          <Pannello io={io} />
+        )}
+      </div>
+    </main>
+  );
+}
+
+function Login({ fatto }: { fatto: () => void }) {
+  const [errore, setErrore] = useState<string | null>(null);
+  const invia = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const dati = Object.fromEntries(new FormData(e.currentTarget));
+    try {
+      await api('/api/login', { method: 'POST', body: dati });
+      fatto();
+    } catch (x) {
+      setErrore(messaggio(x));
+    }
+  };
+  return (
+    <Riquadro titolo="Entra con l'account del sito">
+      <form onSubmit={(e) => void invia(e)} className="grid max-w-sm gap-2">
+        <label htmlFor="email">Email</label>
+        <input id="email" name="email" type="email" required autoComplete="username" className={campo} />
+        <label htmlFor="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          className={campo}
+        />
+        {errore && (
+          <p role="alert" className="text-red-800">
+            {errore}
+          </p>
+        )}
+        <button className={primario}>Entra</button>
+      </form>
+    </Riquadro>
+  );
+}
+
+function Pannello({ io }: { io: Io }) {
+  const [scheda, setScheda] = useState<'partite' | 'organizzatori'>('partite');
+  const [aperta, setAperta] = useState<number | null>(null);
+  if (aperta !== null) return <Partita id={aperta} io={io} indietro={() => setAperta(null)} />;
+  return (
+    <>
+      {io.direttivo && (
+        <div role="tablist" className="flex gap-2">
+          {(['partite', 'organizzatori'] as const).map((s) => (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={scheda === s}
+              onClick={() => setScheda(s)}
+              className={scheda === s ? primario : secondario}
+            >
+              {s === 'partite' ? 'Partite' : 'Organizzatori'}
+            </button>
+          ))}
+        </div>
+      )}
+      {scheda === 'partite' ? <Partite apri={setAperta} /> : <Organizzatori />}
+    </>
+  );
+}
+
+function Partite({ apri }: { apri: (id: number) => void }) {
+  const [righe, setRighe] = useState<Riga[] | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  const carica = () => api<Riga[]>('/api/quiz/admin/partite').then(setRighe, (e: unknown) => setErrore(messaggio(e)));
+  useEffect(() => {
+    void carica();
+  }, []);
+  const crea = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    try {
+      const { id } = await api<{ id: number }>('/api/quiz/admin/partite', {
+        method: 'POST',
+        body: { titolo: f.get('titolo'), secondi: 25, codice: '' },
+      });
+      apri(id);
+    } catch (x) {
+      setErrore(messaggio(x));
+    }
+  };
+  return (
+    <>
+      <Riquadro titolo="Nuova partita">
+        <form onSubmit={(e) => void crea(e)} className="flex flex-wrap gap-2">
+          <label htmlFor="titolo" className="sr-only">
+            Titolo
+          </label>
+          <input
+            id="titolo"
+            name="titolo"
+            required
+            maxLength={80}
+            placeholder="Cena sociale 2027"
+            className={`${campo} flex-1`}
+          />
+          <button className={primario}>Crea</button>
+        </form>
+        {errore && (
+          <p role="alert" className="text-red-800">
+            {errore}
+          </p>
+        )}
+      </Riquadro>
+      <Riquadro titolo="Partite">
+        {!righe ? (
+          <p>Carico…</p>
+        ) : righe.length === 0 ? (
+          <p>Nessuna partita.</p>
+        ) : (
+          <ul className="grid gap-2">
+            {righe.map((r) => (
+              <li key={r.id}>
+                <button
+                  onClick={() => apri(r.id)}
+                  className="flex w-full items-center gap-3 rounded-2xl border-2 border-stone-200 p-3 text-left hover:border-bordeaux"
+                >
+                  <span className="flex-1 font-semibold">{r.titolo}</span>
+                  <span className="text-sm">{r.domande} domande</span>
+                  <span
+                    className={`rounded-full px-3 py-1 text-sm font-bold ${r.stato === 'aperta' ? 'bg-bosco text-white' : 'bg-stone-200'}`}
+                  >
+                    {r.stato}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Riquadro>
+    </>
+  );
+}
+
+function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => void }) {
+  const [p, setP] = useState<Dettaglio | null>(null);
+  const [avviso, setAvviso] = useState<string | null>(null);
+  const carica = () =>
+    api<Dettaglio>(`/api/quiz/admin/partite/${id}`).then(setP, (e: unknown) => setAvviso(messaggio(e)));
+  useEffect(() => {
+    void carica();
+  }, [id]);
+  const azione = async (percorso: string, testo?: string) => {
+    setAvviso(null);
+    try {
+      const r = await api<Record<string, unknown>>(`/api/quiz/admin/partite/${id}${percorso}`, { method: 'POST' });
+      setAvviso(testo ?? 'Fatto.');
+      if ('salvati' in r) setAvviso(`Risultati salvati: ${String(r.salvati)}. Foglio: ${String(r.foglio)}.`);
+      if ('domande' in r) setAvviso(`Domande: ${String(r.domande)}.`);
+      await carica();
+    } catch (e) {
+      setAvviso(messaggio(e));
+    }
+  };
+  if (!p) return <p>{avviso ?? 'Carico…'}</p>;
+  return (
+    <>
+      <button onClick={indietro} className="justify-self-start underline">
+        Tutte le partite
+      </button>
+      {avviso && (
+        <p role="status" className="rounded-2xl bg-sole/30 p-3 font-semibold">
+          {avviso}
+        </p>
+      )}
+      <Impostazioni p={p} salvato={(t) => (setAvviso(t), void carica())} />
+      <Riquadro titolo="Partita">
+        <div className="flex flex-wrap gap-2">
+          {p.stato !== 'aperta' ? (
+            <button
+              className={primario}
+              onClick={() => void azione('/apri', 'Partita aperta: i giocatori possono entrare.')}
+            >
+              Apri ai giocatori
+            </button>
+          ) : (
+            <button
+              className={secondario}
+              onClick={() =>
+                confirm('Chiudere la partita? I giocatori escono.') && void azione('/chiudi', 'Partita chiusa.')
+              }
+            >
+              Chiudi la partita
+            </button>
+          )}
+          <button className={secondario} onClick={() => void azione('/risultati')}>
+            Salva i risultati
+          </button>
+          <button
+            className={secondario}
+            disabled={!io.foglio}
+            onClick={() => confirm('Sostituire le domande con quelle del foglio?') && void azione('/foglio/carica')}
+          >
+            Carica dal foglio
+          </button>
+          <button
+            className={secondario}
+            disabled={!io.foglio}
+            onClick={() => confirm('Riscrivere la scheda Domande del foglio?') && void azione('/foglio/salva')}
+          >
+            Salva nel foglio
+          </button>
+        </div>
+        {!io.foglio && (
+          <p className="text-sm">
+            Foglio Google non collegato: i pulsanti del foglio si accendono con i secret indicati in
+            docs/quiz/LEGGIMI.md.
+          </p>
+        )}
+      </Riquadro>
+      {p.stato === 'aperta' && <Regia p={p} />}
+    </>
+  );
+}
+
+function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => void }) {
+  const [titolo, setTitolo] = useState(p.titolo);
+  const [codice, setCodice] = useState(p.codice);
+  const [secondi, setSecondi] = useState(p.secondi);
+  const [domande, setDomande] = useState<Domanda[]>(p.domande);
+  const [errore, setErrore] = useState<string | null>(null);
+  const cambia = (i: number, d: Partial<Domanda>) => setDomande((x) => x.map((y, k) => (k === i ? { ...y, ...d } : y)));
+  const salva = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrore(null);
+    try {
+      await api(`/api/quiz/admin/partite/${p.id}`, { method: 'PUT', body: { titolo, codice, secondi, domande } });
+      salvato('Partita salvata.');
+    } catch (x) {
+      setErrore(messaggio(x));
+    }
+  };
+  return (
+    <form onSubmit={(e) => void salva(e)} className="grid gap-5">
+      <Riquadro titolo="Impostazioni">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="grid gap-1">
+            Titolo
+            <input
+              value={titolo}
+              onChange={(e) => setTitolo(e.currentTarget.value)}
+              required
+              maxLength={80}
+              className={campo}
+            />
+          </label>
+          <label className="grid gap-1">
+            Codice della serata
+            <input
+              value={codice}
+              onChange={(e) => setCodice(e.currentTarget.value)}
+              minLength={CODICE_MIN}
+              maxLength={40}
+              className={campo}
+            />
+          </label>
+          <label className="grid gap-1">
+            Secondi per domanda
+            <input
+              type="number"
+              min={10}
+              max={120}
+              value={secondi}
+              onChange={(e) => setSecondi(Number(e.currentTarget.value))}
+              className={campo}
+            />
+          </label>
+        </div>
+        <p className="text-sm">
+          Il codice lo date di persona in sala; cambiandolo, chi è entrato con quello vecchio deve rimetterlo.
+        </p>
+      </Riquadro>
+      <Riquadro titolo={`Domande (${domande.length})`}>
+        {domande.map((d, i) => (
+          <fieldset key={i} className="grid gap-2 rounded-2xl border-2 border-stone-200 p-3">
+            <legend className="px-1 font-display font-bold">Domanda {i + 1}</legend>
+            <input
+              aria-label="Categoria"
+              placeholder="Categoria"
+              value={d.categoria}
+              onChange={(e) => cambia(i, { categoria: e.currentTarget.value })}
+              className={campo}
+            />
+            <textarea
+              aria-label="Testo della domanda"
+              value={d.testo}
+              onChange={(e) => cambia(i, { testo: e.currentTarget.value })}
+              className={`${campo} min-h-16 py-2`}
+            />
+            {[0, 1, 2, 3].map((k) => (
+              <label key={k} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name={`giusta-${i}`}
+                  checked={d.corretta === k}
+                  onChange={() => cambia(i, { corretta: k })}
+                  aria-label={`Risposta ${k + 1} giusta`}
+                  className="size-5"
+                />
+                <input
+                  aria-label={`Risposta ${k + 1}`}
+                  value={d.opzioni[k] ?? ''}
+                  onChange={(e) => {
+                    const o = [...d.opzioni, '', '', '', ''].slice(0, 4);
+                    o[k] = e.currentTarget.value;
+                    cambia(i, { opzioni: o });
+                  }}
+                  className={campo}
+                />
+              </label>
+            ))}
+            <input
+              aria-label="Lo sapevi?"
+              placeholder="Lo sapevi? (facoltativo)"
+              value={d.nota}
+              onChange={(e) => cambia(i, { nota: e.currentTarget.value })}
+              className={campo}
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="underline"
+                disabled={i === 0}
+                onClick={() =>
+                  setDomande((x) =>
+                    x.map((y, k) => (k === i - 1 ? (x[i] as Domanda) : k === i ? (x[i - 1] as Domanda) : y)),
+                  )
+                }
+              >
+                Sposta su
+              </button>
+              <button
+                type="button"
+                className="underline text-red-800"
+                onClick={() => confirm('Togliere questa domanda?') && setDomande((x) => x.filter((_, k) => k !== i))}
+              >
+                Togli
+              </button>
+            </div>
+          </fieldset>
+        ))}
+        <button
+          type="button"
+          className={secondario}
+          onClick={() =>
+            setDomande((x) => [...x, { categoria: '', testo: '', opzioni: ['', ''], corretta: 0, nota: '' }])
+          }
+        >
+          Aggiungi una domanda
+        </button>
+      </Riquadro>
+      {errore && (
+        <p role="alert" className="rounded-2xl bg-red-50 p-3 font-semibold text-red-800">
+          {errore}
+        </p>
+      )}
+      <button className={`${primario} justify-self-start`}>Salva la partita</button>
+    </form>
+  );
+}
+
+function Regia({ p }: { p: Dettaglio }) {
+  const c = useConnessione<VistaRegia>(`/api/quiz/admin/partite/${p.id}/ws`);
+  const v = c.vista;
+  const rimasti = useRimasti(v?.domanda?.restaMs, v?.domanda?.indice);
+  const link = `${location.origin}${BASE || ''}/#accesso=${encodeURIComponent(p.codice)}`;
+  const qr = `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(link, { border: 2 }))}`;
+  if (!v) return <Riquadro titolo="Conduzione">{c.fine ? 'Partita chiusa.' : 'Mi collego alla partita…'}</Riquadro>;
+  const prossima = v.indice + 1;
+  return (
+    <>
+      <Riquadro titolo="Conduzione">
+        <p role="status">
+          Fase: <strong>{v.fase}</strong>, modalità {v.modalita}
+          {v.indice >= 0 && `, domanda ${v.indice + 1} di ${v.totaleDomande}`}
+          {rimasti !== null && `, ${rimasti} s`}
+          {v.fase === 'domanda' && `, ${v.risposteDate} di ${v.giocatori} risposte`}
+          {!c.collegato && ' (mi ricollego…)'}
+        </p>
+        {c.errore && (
+          <p role="alert" className="text-red-800">
+            {c.errore}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {v.modalita === 'diretta' && prossima < v.totaleDomande && (
+            <button className={primario} onClick={() => c.manda({ tipo: 'lancia', indice: prossima })}>
+              {v.indice < 0 ? 'Prima domanda' : 'Prossima domanda'}
+            </button>
+          )}
+          <button
+            className={secondario}
+            disabled={v.fase !== 'domanda' || v.modalita !== 'diretta'}
+            onClick={() => c.manda({ tipo: 'rivela' })}
+          >
+            Rivela
+          </button>
+          <button className={secondario} onClick={() => c.manda({ tipo: 'classifica' })}>
+            Classifica
+          </button>
+          <button
+            className={secondario}
+            onClick={() => confirm('Mostrare il podio finale?') && c.manda({ tipo: 'podio' })}
+          >
+            Podio
+          </button>
+          {v.fase === 'attesa' && (
+            <button
+              className={secondario}
+              onClick={() => c.manda({ tipo: 'modalita', modalita: v.modalita === 'diretta' ? 'libera' : 'diretta' })}
+            >
+              {v.modalita === 'diretta' ? 'Passa a modalità libera' : 'Torna alla diretta'}
+            </button>
+          )}
+        </div>
+        {v.domanda && (
+          <p className="rounded-2xl bg-stone-50 p-3">
+            <strong>{v.domanda.testo}</strong> Giusta: {v.domanda.opzioni[v.domanda.corretta ?? 0]}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-4">
+          <img src={qr} alt="QR per entrare nel quiz con il codice" className="size-40 rounded-xl bg-white" />
+          <div className="grid gap-1 text-sm">
+            <p>Il QR contiene il codice: proiettalo solo in sala.</p>
+            <a className="underline" href={`${BASE}/schermo`} target="_blank" rel="noreferrer">
+              Apri la vista da proiettore
+            </a>
+          </div>
+        </div>
+      </Riquadro>
+      <Stanza v={v} manda={c.manda} />
+    </>
+  );
+}
+
+function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
+  return (
+    <Riquadro titolo={`Stanza (${v.presenti.length} giocatori)`}>
+      <ul className="grid gap-2">
+        {v.presenti.map((g) => (
+          <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-stone-200 p-2">
+            <Avatar valore={g.avatar} dimensione={40} />
+            <span className="flex-1 font-semibold">{g.nome}</span>
+            <span
+              className={`rounded-full px-2 text-sm font-bold ${g.collegato ? 'bg-bosco text-white' : 'bg-stone-200'}`}
+            >
+              {g.collegato ? 'collegato' : 'scollegato'}
+            </span>
+            {v.fase === 'domanda' && (
+              <span className="text-sm">{g.rispostoOra ? 'ha risposto' : 'deve rispondere'}</span>
+            )}
+            <span className="font-display font-bold">{g.punti}</span>
+            <button
+              className="underline"
+              onClick={() => {
+                const nome = prompt(`Nuovo nome per ${g.nome}`, g.nome);
+                if (nome) manda({ tipo: 'rinomina', giocatore: g.id, nome });
+              }}
+            >
+              Rinomina
+            </button>
+            <button
+              className="underline text-red-800"
+              onClick={() =>
+                confirm(`Togliere ${g.nome} dalla partita? Da questo telefono non potrà rientrare.`) &&
+                manda({ tipo: 'togli', giocatore: g.id })
+              }
+            >
+              Togli
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <button
+          className={secondario}
+          onClick={() => confirm('Azzerare i punteggi? I giocatori restano dentro.') && manda({ tipo: 'azzera' })}
+        >
+          Azzera i punteggi
+        </button>
+        <button
+          className={`${pulsante} border-2 border-red-800 text-red-800`}
+          onClick={() =>
+            confirm(`Svuotare la stanza? Escono tutti i ${v.presenti.length} giocatori.`) && manda({ tipo: 'svuota' })
+          }
+        >
+          Svuota la stanza
+        </button>
+      </div>
+    </Riquadro>
+  );
+}
+
+function Organizzatori() {
+  const [righe, setRighe] = useState<{ id: number; nome: string; cognome: string; email: string }[] | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  const carica = () =>
+    api<typeof righe>('/api/quiz/admin/organizzatori').then(setRighe, (e: unknown) => setErrore(messaggio(e)));
+  useEffect(() => {
+    void carica();
+  }, []);
+  const aggiungi = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      await api('/api/quiz/admin/organizzatori', { method: 'POST', body: { email: new FormData(form).get('email') } });
+      form.reset();
+      setErrore(null);
+      await carica();
+    } catch (x) {
+      setErrore(messaggio(x));
+    }
+  };
+  return (
+    <Riquadro titolo="Organizzatori del quiz">
+      <p>Gli organizzatori entrano qui con il loro account del sito, senza essere nel direttivo.</p>
+      <form onSubmit={(e) => void aggiungi(e)} className="flex flex-wrap gap-2">
+        <label htmlFor="org-email" className="sr-only">
+          Email del socio
+        </label>
+        <input
+          id="org-email"
+          name="email"
+          type="email"
+          required
+          placeholder="email del socio"
+          className={`${campo} flex-1`}
+        />
+        <button className={primario}>Nomina</button>
+      </form>
+      {errore && (
+        <p role="alert" className="text-red-800">
+          {errore}
+        </p>
+      )}
+      <ul className="grid gap-2">
+        {righe?.map((r) => (
+          <li key={r.id} className="flex items-center gap-3">
+            <span className="flex-1">
+              {r.nome} {r.cognome} ({r.email})
+            </span>
+            <button
+              className="underline text-red-800"
+              onClick={() =>
+                confirm(`Togliere ${r.nome} dagli organizzatori?`) &&
+                void api(`/api/quiz/admin/organizzatori/${r.id}`, { method: 'DELETE' }).then(carica)
+              }
+            >
+              Togli
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Riquadro>
+  );
+}

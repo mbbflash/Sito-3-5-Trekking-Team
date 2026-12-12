@@ -1,107 +1,115 @@
-/* Quiz della serata (change quiz-annuale): Tailwind 4 completo, con i colori e i caratteri del sito (DESIGN.md).
-   I nomi tq-* vengono dal quiz originale e qui puntano ai token del sito. */
+/* Quiz della serata (change quiz-annuale): Tailwind 4 con i colori del mondo del quiz (DESIGN.md, sezione Quiz). */
 @import 'tailwindcss' source(none);
 @source '../../quiz.html';
-@source '../../quiz-accesso.html';
-@source '../../public/quiz-file/quiz.js';
-@source './accesso.ts';
+@source './';
 
 @theme {
   --font-sans: Barlow, system-ui, sans-serif;
   --font-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --color-stonebg: #faf7f8;
-  --color-cardborder: #e6dcdf;
-  --color-tq-forest: #730b2d;
-  --color-tq-pine: #8f1a3f;
-  --color-tq-sage: #f6e7ec;
-  --color-tq-ink: #33292c;
-  --color-tq-amber: #7a4f0c;
-  --color-tq-amberHover: #5c3b09;
-  --color-tq-err: #b3261e;
+  --color-bordeaux: #730b2d;
+  --color-bosco: #2f6b45;
+  --color-sole: #f2b632;
+  --color-cielo: #9fd0ee;
+  --color-inchiostro: #2b1d22;
 }
 
-/* Come Tailwind 3, per cui il quiz era scritto: bordi grigio chiaro e pulsanti con la manina. */
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-  button:not(:disabled),
-  [role='button']:not(:disabled) {
-    cursor: pointer;
-  }
-}
-
-body {
-  background-color: #faf7f8;
-  color: #33292c;
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button,
-a,
-input,
-select,
-textarea {
-  touch-action: manipulation;
-}
-
-.tq-card {
-  background: #ffffff;
-  border: 1px solid #e6dcdf;
-  box-shadow: 0 6px 20px -6px rgba(115, 11, 45, 0.08);
-}
-
-.tq-card-elevated {
-  background: #ffffff;
-  border: 1px solid #e2cdd3;
-  box-shadow: 0 16px 38px -12px rgba(115, 11, 45, 0.16);
-}
-
-@keyframes fadeUp {
+/* Movimento del mondo del quiz: niente librerie, tutto spento con "riduci movimento". */
+@keyframes nuvole {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(-30px);
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateX(30px);
   }
 }
-.animate-fade-up {
-  animation: fadeUp 0.25s ease-out forwards;
+@keyframes parallasse {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(6px);
+  }
 }
-
-@keyframes popIn {
+@keyframes foglia {
   0% {
+    transform: translate(0, 0) rotate(0deg);
     opacity: 0;
-    transform: scale(0.93);
+  }
+  10% {
+    opacity: 1;
   }
   100% {
-    opacity: 1;
-    transform: scale(1);
+    transform: translate(40px, 520px) rotate(540deg);
+    opacity: 0;
   }
 }
-.animate-pop {
-  animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes salta {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
 }
-
+@keyframes cammina {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(4deg);
+  }
+}
+@keyframes sorgi {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.nuvole {
+  animation: nuvole 18s ease-in-out infinite alternate;
+}
+.strato-lontano {
+  animation: parallasse 14s ease-in-out infinite alternate;
+}
+.strato-vicino {
+  animation: parallasse 9s ease-in-out infinite alternate-reverse;
+}
+.foglia {
+  animation: foglia linear infinite;
+}
+.salta {
+  animation: salta 1.6s ease-in-out infinite;
+}
+.cima {
+  animation: sorgi 0.8s ease-out both;
+}
+.salita-avatar {
+  transition:
+    top 1.2s cubic-bezier(0.3, 1.4, 0.5, 1),
+    left 1.2s ease;
+}
+.entra {
+  animation: sorgi 0.4s ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-up,
-  .animate-pop {
+  .nuvole,
+  .strato-lontano,
+  .strato-vicino,
+  .salta,
+  .cima,
+  .entra {
     animation: none;
   }
-}
-
-#confetti-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 100;
+  .foglia {
+    display: none;
+  }
+  .salita-avatar {
+    transition: none;
+  }
 }

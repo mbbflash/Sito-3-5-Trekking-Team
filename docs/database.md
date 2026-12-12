@@ -18,10 +18,15 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `sincronizzazioni` | Esito di ogni sincronizzazione col foglio soci (solo conteggi e numeri di riga) | quando, letti, creati, aggiornati, disattivati, scritti, scartate, errore |
 | `volontari` | Soci presenti nella scheda dei volontari del foglio soci | utente_id, dal |
 | `modifiche_foglio` | Modifiche nate sul sito da scrivere nel foglio soci dopo l'approvazione | utente_id, campo, valore, precedente, stato |
+| `quiz_partite` | Partite del quiz della serata (change quiz-annuale) | titolo, codice della serata, secondi per domanda, stato (`bozza`/`aperta`/`chiusa`); una sola aperta alla volta |
+| `quiz_domande` | Domande di una partita | partita_id, ordine, categoria, testo, opzioni (JSON, 2-4), corretta (indice), nota ("Lo sapevi?") |
+| `quiz_risultati` | Classifica salvata a fine partita | partita_id, posizione, nome (scelto dal giocatore), punti, corrette, risposte, riconoscimento, meta |
+| `quiz_organizzatori` | Soci che entrano nell'area amministrativa del quiz senza essere del direttivo | utente_id, dal |
+| `impostazioni` | Impostazioni del sito decise dal direttivo | chiave (`quiz_pulsante`), valore, aggiornato |
 
 ## Dati personali
 
-Contengono dati personali: `utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono).
+Contengono dati personali: `quiz_risultati` (nome o soprannome scelto dal giocatore, meta), `utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono).
 Oggi non c'è una cancellazione automatica: vedi [punti-aperti.md](punti-aperti.md).
 
 ## Migrazioni

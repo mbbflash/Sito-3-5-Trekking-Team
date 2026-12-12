@@ -8,7 +8,17 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
 import { dataIt, quandoRoma } from '../../date';
-import type { Avviso, Credenziali, Documento, EventoPubblico, Iscritto, Proposta, Richiesta, Socio } from '../../tipi';
+import type {
+  Avviso,
+  Credenziali,
+  Documento,
+  EventoPubblico,
+  Impostazioni,
+  Iscritto,
+  Proposta,
+  Richiesta,
+  Socio,
+} from '../../tipi';
 
 // Pannello del direttivo (change migrazione-stack, fase 2, task 3.5), come sRichieste, sSoci, sGestUscite e
 // sGestContenuti del sito storico. Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
@@ -892,6 +902,34 @@ function ElencoIscritti({
 
 // ---------- Bacheca e documenti ----------
 
+/** Pulsante "Quiz" nel menu e in home, acceso o spento dal direttivo (change quiz-annuale). */
+function InterruttoreQuiz() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['impostazioni'], queryFn: () => api<Impostazioni>('/api/impostazioni') });
+  const cambia = async (acceso: boolean) => {
+    try {
+      await api('/api/admin/impostazioni/quiz', { method: 'PUT', body: { acceso } });
+      await qc.invalidateQueries({ queryKey: ['impostazioni'] });
+    } catch (e) {
+      avvisaErrore(e);
+    }
+  };
+  return (
+    <div className="card">
+      <h3>Quiz della serata</h3>
+      {!q.data ? (
+        <Stato q={q} />
+      ) : (
+        <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+          <input type="checkbox" checked={q.data.quizPulsante} onChange={(e) => void cambia(e.currentTarget.checked)} />
+          Mostra il pulsante Quiz nel sito
+        </label>
+      )}
+      <p className="meta">Il pulsante porta a {q.data?.quizIndirizzo ?? 'quiz.trequintitrekking.it'}.</p>
+    </div>
+  );
+}
+
 export function Contenuti() {
   const qc = useQueryClient();
   const a = useQuery({ queryKey: ['avvisi'], queryFn: () => api<Avviso[]>('/api/avvisi') });
@@ -921,6 +959,7 @@ export function Contenuti() {
   };
   return (
     <div className="griglia">
+      <InterruttoreQuiz />
       <div className="card">
         <h3>Nuovo avviso</h3>
         <form onSubmit={invia('/api/admin/avvisi', 'avvisi')}>

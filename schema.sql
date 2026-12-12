@@ -171,3 +171,47 @@ CREATE TABLE IF NOT EXISTS volontari (
   utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
   dal TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Quiz della serata (change quiz-annuale): partite, domande, risultati salvati e organizzatori nominati dal direttivo.
+CREATE TABLE IF NOT EXISTS quiz_partite (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  titolo TEXT NOT NULL,
+  codice TEXT NOT NULL DEFAULT '',            -- codice della serata, dato di persona in sala
+  secondi INTEGER NOT NULL DEFAULT 25,        -- tempo per domanda, 10-120
+  stato TEXT NOT NULL DEFAULT 'bozza',        -- 'bozza' | 'aperta' | 'chiusa'
+  creata TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS quiz_domande (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  partita_id INTEGER NOT NULL REFERENCES quiz_partite(id) ON DELETE CASCADE,
+  ordine INTEGER NOT NULL,
+  categoria TEXT NOT NULL DEFAULT '',
+  testo TEXT NOT NULL,
+  opzioni TEXT NOT NULL,                      -- JSON con 2-4 risposte
+  corretta INTEGER NOT NULL,                  -- indice della risposta giusta
+  nota TEXT NOT NULL DEFAULT ''               -- "Lo sapevi?" mostrato alla rivelazione
+);
+CREATE INDEX IF NOT EXISTS quiz_domande_partita ON quiz_domande (partita_id, ordine);
+CREATE TABLE IF NOT EXISTS quiz_risultati (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  partita_id INTEGER NOT NULL REFERENCES quiz_partite(id) ON DELETE CASCADE,
+  posizione INTEGER NOT NULL,
+  nome TEXT NOT NULL,
+  punti INTEGER NOT NULL,
+  corrette INTEGER NOT NULL,
+  risposte INTEGER NOT NULL,
+  riconoscimento TEXT NOT NULL DEFAULT '',
+  meta TEXT NOT NULL DEFAULT '',
+  salvato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS quiz_organizzatori (
+  utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
+  dal TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Impostazioni del sito decise dal direttivo (change quiz-annuale): oggi solo 'quiz_pulsante' = '1' o '0'.
+CREATE TABLE IF NOT EXISTS impostazioni (
+  chiave TEXT PRIMARY KEY,
+  valore TEXT NOT NULL,
+  aggiornato TEXT NOT NULL DEFAULT (datetime('now'))
+);

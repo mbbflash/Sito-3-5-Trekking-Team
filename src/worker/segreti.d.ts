@@ -30,8 +30,8 @@ declare namespace Cloudflare {
     FOGLIO_SOCI_SCHEDA?: string;
     /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
     FOGLIO_VOLONTARI_SCHEDA?: string;
-    /** Password della serata per il quiz (change quiz-annuale). Senza, il quiz resta chiuso. */
-    QUIZ_PASSWORD?: string;
+    /** ID del foglio Google del quiz (change quiz-annuale). Senza, i pulsanti del foglio spiegano cosa manca. */
+    QUIZ_FOGLIO_ID?: string;
   }
 }
 
@@ -65,6 +65,6 @@ interface Env {
   FOGLIO_SOCI_SCHEDA?: string;
   /** Nome della scheda dei volontari nello stesso foglio (facoltativo). */
   FOGLIO_VOLONTARI_SCHEDA?: string;
-  /** Password della serata per il quiz (change quiz-annuale). Senza, il quiz resta chiuso. */
-  QUIZ_PASSWORD?: string;
+  /** ID del foglio Google del quiz (change quiz-annuale). Senza, i pulsanti del foglio spiegano cosa manca. */
+  QUIZ_FOGLIO_ID?: string;
 }

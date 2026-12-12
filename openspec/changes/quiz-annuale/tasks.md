@@ -16,7 +16,7 @@
 - [x] 3.2 Login sul dominio del quiz, permessi direttivo/organizzatori, test
 - [x] 3.3 API partite, domande, apri/chiudi, WebSocket della regia, risultati, organizzatori, test
 - [x] 3.4 Codice della serata per partita (accesso, cookie legato a partita e codice), test
-- [ ] 3.5 Interruttore del pulsante Quiz (tabella `impostazioni`, API pubblica e del direttivo, scheda Contenuti, menu e home, anteprima), test
+- [x] 3.5 Interruttore del pulsante Quiz (tabella `impostazioni`, API pubblica e del direttivo, scheda Contenuti, menu e home, anteprima), test
 - [x] 3.6 Foglio Google con l'account di servizio (carica, salva domande, salva risultati), test
 
 ## 4. Mondo del quiz e interfaccia

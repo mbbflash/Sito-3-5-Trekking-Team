@@ -1,3 +1,5 @@
+# Controlli di ogni PR, in job paralleli (change ci-veloce): controlli statici, test API e test end-to-end divisi
+# in 3 parti. "Esito CI" è verde solo se lo sono tutti gli altri: è il controllo da richiedere per main.
 name: CI
 
 on:
@@ -14,7 +16,7 @@ env:
 
 jobs:
   controlli:
-    name: Tipi, lint, test API e spec
+    name: Tipi, lint, spec e build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,14 +35,13 @@ jobs:
           fi
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
       - run: npm run spec:validate
       - run: npm run build
       - name: Peso del primo caricamento del frontend React (sotto 200 KB gzip)
         run: npm run bundle:check
 
-  e2e:
-    name: Test end-to-end
+  test-api:
+    name: Test API
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +50,54 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  e2e:
+    name: Test end-to-end (parte ${{ matrix.parte }} di 3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Versione di Playwright
+        id: playwright
+        run: echo "versione=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Browser in cache
+        id: cache-browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.versione }}
+      - name: Installa Chromium
+        if: steps.cache-browser.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Librerie di sistema per Chromium
+        if: steps.cache-browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - run: npm run db:local
-      - run: npx playwright test --trace off
+      - run: npx playwright test --trace off --shard ${{ matrix.parte }}/3
+
+  esito:
+    name: Esito CI
+    if: always()
+    needs: [controlli, test-api, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tutti i controlli sono verdi
+        env:
+          ESITI: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Esiti: $ESITI"
+          for e in $ESITI; do
+            if [ "$e" != "success" ]; then
+              echo "::error title=CI rossa::Almeno un controllo non è verde ($ESITI)."
+              exit 1
+            fi
+          done

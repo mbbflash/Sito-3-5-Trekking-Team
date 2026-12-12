@@ -99,6 +99,41 @@ partite e domande, aprire e chiudere una partita e condurla. Una sola partita SH
 - **WHEN** un amministratore apre una partita con almeno una domanda
 - **THEN** la partita diventa quella dei giocatori e un'eventuale altra partita aperta passa a chiusa
 
+### Requirement: Gestione della stanza
+L'area amministrativa SHALL mostrare durante la partita l'elenco dei giocatori con chi è collegato e chi ha risposto
+alla domanda aperta. Da lì SHALL poter togliere un singolo giocatore, cambiargli il nome, azzerare i punteggi
+tenendo i giocatori e svuotare la stanza. Togliere, azzerare e svuotare MUST chiedere conferma.
+
+#### Scenario: Giocatore tolto
+- **WHEN** un amministratore toglie un giocatore
+- **THEN** il giocatore sparisce da classifica e proiettore, il suo telefono vede "L'organizzazione ti ha tolto dalla partita" e con lo stesso telefono non rientra in quella partita
+
+#### Scenario: Nome cambiato
+- **WHEN** un amministratore cambia il nome di un giocatore
+- **THEN** il nuovo nome compare subito su telefono, classifica e proiettore e i punti restano
+
+#### Scenario: Punteggi azzerati
+- **WHEN** un amministratore azzera i punteggi
+- **THEN** la partita torna in attesa con gli stessi giocatori collegati e nessuna risposta
+
+#### Scenario: Stanza svuotata
+- **WHEN** un amministratore svuota la stanza
+- **THEN** tutti i giocatori escono e chi vuole giocare deve rientrare con nome e avatar
+
+### Requirement: Avatar personalizzabile
+Il giocatore SHALL comporre l'avatar con un editor a schede e anteprima, scegliendo genere, carnagione, capelli e
+colore, barba, occhiali, cappello e colore, espressione, zaino e colore, bastoncini, un accessorio da escursione e
+uno sfondo a paesaggio, oppure con un pulsante "a caso". Il server MUST accettare solo valori dell'elenco e SHALL
+leggere anche gli avatar nel formato del quiz originale.
+
+#### Scenario: Valore non previsto
+- **WHEN** arriva un avatar con un valore fuori elenco
+- **THEN** il server usa il valore di base per quella parte e tiene le altre
+
+#### Scenario: Avatar del quiz originale
+- **WHEN** arriva un avatar nel formato `custom:...` del quiz originale
+- **THEN** viene letto con le parti nuove al valore di base
+
 ### Requirement: Partita in diretta calcolata dal server
 Lo stato della partita SHALL stare in un Durable Object di Cloudflare. Tempi e punti MUST essere calcolati dal
 server: risposta giusta = 1000 + 500 × tempo rimasto / tempo della domanda, arrotondato; sbagliata = 0. Ogni giocatore

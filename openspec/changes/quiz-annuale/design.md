@@ -65,13 +65,31 @@ gira nell'anteprima con dati finti (simulatore in memoria), così l'anteprima mo
 ### Messaggi
 Dal giocatore: `entra {nome, avatar, gettone?}`, `rispondi {domanda, scelta}`, `prossima` (solo libera),
 `meta {testo}`. Dalla regia: `attesa`, `lancia {indice}`, `rivela`, `classifica`, `podio`, `modalita {tipo}`,
-`togli {giocatore}`, `azzera`. Dal server: `stato {...}`, `benvenuto {giocatore, gettone}`, `errore {testo}`.
+`togli {giocatore}`, `rinomina {giocatore, nome}`, `azzera` (punteggi a zero, giocatori tenuti), `svuota` (via tutti i giocatori). Dal server: `stato {...}`, `benvenuto {giocatore, gettone}`, `errore {testo}`.
 Ogni messaggio è validato con Zod; i testi passano da `testo()` (nome 40 caratteri, meta 300).
 
 ### Identità dei giocatori
 A `entra` il server crea un id e un gettone casuale (16 byte) e li manda al telefono, che li tiene in
 `localStorage` per quella partita. Se la pagina si ricarica o la rete cade, `entra` con il gettone riprende lo
 stesso giocatore con il suo punteggio. Nessun account: bastano nome (o soprannome) e avatar.
+
+### Gestione della stanza
+- La vista della regia ha per ogni giocatore `collegato` (almeno un WebSocket aperto, contato dal Durable Object
+  dai legami delle connessioni) e `rispostoOra`.
+- `togli`: il giocatore e le sue risposte spariscono, le sue connessioni si chiudono con codice 4001 e il suo gettone
+  va in `bloccati` dello stato: un `entra` con quel gettone risponde "Sei stato tolto da questa partita".
+- `svuota`: chiude con 4002 tutte le connessioni dei giocatori e toglie tutti i giocatori (senza bloccarli).
+- Le conferme sono nell'interfaccia (finestra con il nome del giocatore o il numero di giocatori).
+
+### Avatar
+- Formato nuovo `v2:` seguito da parti separate da `:` nell'ordine genere, pelle, capelli, colore capelli, barba,
+  occhiali, cappello, colore cappello, maglia, espressione, zaino, colore zaino, bastoncini, accessorio, sfondo.
+- Elenchi in `src/shared/quiz/avatar.ts`: cappelli anche alpino, paglia e pompon; espressioni sorriso, risata,
+  occhiolino, concentrato; zaini nessuno, piccolo, grande; accessori nessuno, borraccia, binocolo, mappa, fiore;
+  sfondi bosco, vetta, lago, tramonto. Ogni parte fuori elenco torna al valore di base; `custom:` del quiz originale
+  si legge con le parti nuove di base.
+- Disegno in SVG nel componente `Avatar` (stesso per telefono, proiettore, salita e Story); editor a schede (Viso,
+  Capelli, Testa, Zaino e accessori, Sfondo) con anteprima grande e "a caso".
 
 ## Indirizzi e accesso
 Percorsi sul dominio del quiz; sugli altri host le pagine sono sotto `/quiz` (`/quiz`, `/quiz/schermo`,

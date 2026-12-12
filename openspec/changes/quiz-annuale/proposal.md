@@ -53,6 +53,13 @@ il quiz del prossimo anno. Decisioni di Matteo dello stesso giorno:
   solo quando il direttivo la accende dal pannello (scheda Contenuti). Spento di default.
 - **Vista da proiettore** (`quiz.trequintitrekking.it/schermo`): domanda, timer, risposte arrivate, distribuzione
   dopo la rivelazione, classifica e podio, per lo schermo grande in sala.
+- **Gestione della stanza** nell'area amministrativa: elenco dei giocatori con chi è collegato e chi ha risposto,
+  togliere un singolo giocatore (il suo telefono non rientra in quella partita), cambiare un nome poco adatto,
+  azzerare i punteggi tenendo i giocatori e svuotare la stanza. Le azioni che cancellano chiedono conferma.
+- **Avatar più ricco**: editor a schede con anteprima grande e pulsante "a caso"; oltre a genere, pelle, capelli,
+  barba, occhiali e cappello arrivano espressione, zaino, bastoncini, accessori da escursione (borraccia, binocolo,
+  mappa, fiore all'occhiello), colori di cappello e zaino e uno sfondo a paesaggio (bosco, vetta, lago, tramonto).
+  Gli avatar salvati col formato vecchio restano validi.
 - Restano dal quiz originale: avatar disegnato, nome, suoni, coriandoli, modalità sincronizzata e libera,
   riconoscimenti speciali, meta del prossimo anno, Story 1080x1920 da scaricare o condividere.
 - **Via il ponte**: tolti `public/quiz-file/` (gioco JavaScript, Firebase e qrcodejs copiati), le regole Firebase,

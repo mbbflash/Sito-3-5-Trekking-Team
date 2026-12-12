@@ -8,6 +8,7 @@
 - [x] 2.1 `src/shared/quiz/`: tipi, messaggi Zod, punti, riconoscimenti, avatar, riduttore puro con test unitari
 - [ ] 2.2 Durable Object `PartitaQuiz` (WebSocket con ibernazione, archiviazione, alarm), binding e migrazione in `wrangler.jsonc`
 - [ ] 2.3 Rotte di giocatori e proiettore (partita aperta, WebSocket), CSP, test API
+- [ ] 2.4 Gestione della stanza (collegati, togli con blocco, rinomina, azzera, svuota) e avatar `v2` con test
 
 ## 3. Area amministrativa e dati
 
@@ -26,6 +27,7 @@
 - [ ] 4.4 Vista da proiettore
 - [ ] 4.5 Area amministrativa caricata a parte, con QR (`uqr`) e scheda Organizzatori
 - [ ] 4.6 Paesaggio, animazioni e suoni, spenti con "riduci movimento"
+- [ ] 4.7 Pannello della stanza nell'area amministrativa (con conferme) ed editor dell'avatar a schede
 
 ## 5. Pubblicazione
 

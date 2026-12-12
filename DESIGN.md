@@ -69,3 +69,25 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - Pulsanti a pillola; schede senza bordo con ombra morbida (raggio 20 px); leggero sollevamento al passaggio del mouse (spento con "riduci movimento").
 - Uscite successive in una fila scorrevole.
 - Fascia bordeaux "Diventa socio" prima del piè di pagina (nascosta in Associazione e Area soci); piè di pagina scuro #2b1d22 con il marchio bianco.
+
+## Quiz della serata (change quiz-annuale)
+Il quiz su `quiz.trequintitrekking.it` è un mondo a parte, giocoso e in movimento, che resta riconoscibile come
+Tre Quinti. Le regole sopra su animazioni e decorazioni valgono per il sito, non per il quiz.
+- **Dove sta**: `src/quiz/` (Tailwind 4 in `src/quiz/quiz.css`), componenti del mondo in `src/quiz/Mondo.tsx`,
+  avatar in `src/quiz/Avatar.tsx`. Prototipo approvato: https://claude.ai/artifact/KDQ3Wqi2Zahws4SL7KAmWt
+- **Colori**: bordeaux #730B2D (montagne, pulsanti principali), verde bosco #2F6B45 (prati, scelte attive,
+  "collegato"), giallo sole #F2B632 (sole, evidenza del proprio avatar, "A caso"), azzurro cielo #9FD0EE/#BFE0F4,
+  inchiostro #2B1D22. Stessi caratteri del sito (Barlow e Barlow Semi Condensed, locali).
+- **Paesaggio**: strati di montagne in SVG con cime innevate che seguono i versanti, nuvole e parallasse lenta.
+  Il sole scende durante la domanda e fa da timer; l'avatar del giocatore cammina lungo il sentiero del tempo.
+- **Contatore**: "Tappa N di M" con il segnavia bianco-rosso-bianco.
+- **Classifica**: salita verso la vetta con gli avatar sul sentiero (primi 8 al telefono, 12 sullo schermo), che
+  partono dalla posizione precedente; il proprio avatar ha un alone giallo. Sotto, l'elenco completo.
+- **Podio**: tre cime al tramonto che sorgono una dopo l'altra, foglie che cadono, riconoscimenti speciali in
+  riquadri con bordo giallo. Foglie anche alla risposta giusta.
+- **Avatar**: tondo con sfondo a paesaggio, editor a schede (Viso, Capelli, Testa, Zaino e accessori, Sfondo) con
+  anteprima grande che saltella e pulsante "A caso".
+- **Dispositivi**: tutto deve stare bene sul telefono di ognuno (alla serata non c'è schermo comune) e allargarsi
+  sul pc; la vista `/schermo` per un eventuale proiettore è facoltativa.
+- **Movimento**: solo CSS, mai bloccante; tutto spento con "riduci movimento". Suoni generati al momento,
+  disattivabili, mai prima di un tocco. Anche qui niente emoji come icone.

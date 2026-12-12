@@ -22,7 +22,7 @@
 ## 4. Mondo del quiz e interfaccia
 
 - [ ] 4.1 Prototipo navigabile delle schermate (telefono e proiettore) approvato da Matteo
-- [ ] 4.2 Sezione "Quiz" in `DESIGN.md`
+- [x] 4.2 Sezione "Quiz" in `DESIGN.md`
 - [ ] 4.3 Giocatori in React (accesso, ingresso con avatar, tappe, rivelazione, salita, podio, meta, Story)
 - [ ] 4.4 Vista da proiettore
 - [ ] 4.5 Area amministrativa caricata a parte, con QR (`uqr`) e scheda Organizzatori
@@ -31,7 +31,7 @@
 
 ## 5. Pubblicazione
 
-- [ ] 5.1 Sezione "Quiz" nelle note della release di "Pubblica in produzione"
+- [x] 5.1 Sezione "Quiz" nelle note della release di "Pubblica in produzione"
 
 ## 6. Documentazione e verifica
 

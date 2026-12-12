@@ -39,6 +39,9 @@ jobs:
           fi
 
       - uses: actions/checkout@v4
+        with:
+          # storia completa: la sezione "Quiz" della release elenca i commit del quiz dall'ultima pubblicazione
+          fetch-depth: 0
 
       - name: Controlla la configurazione
         env:
@@ -105,6 +108,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # sezione "Quiz" (change quiz-annuale): commit che toccano il quiz dall'ultima release
+          PRIMA=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          QUIZ=$(git log --format='- %s' ${PRIMA:+"$PRIMA"..}HEAD -- src/quiz src/worker/quiz src/shared/quiz quiz.html)
+          if [ -n "$QUIZ" ]; then printf '## Quiz\n\n%s\n' "$QUIZ" > note-quiz.md; else printf '' > note-quiz.md; fi
           gh release create "v${VITE_VERSIONE_SITO}" --target "$GITHUB_SHA" \
-            --title "Sito pubblicato: versione ${VITE_VERSIONE_SITO}" --generate-notes --latest \
+            --title "Sito pubblicato: versione ${VITE_VERSIONE_SITO}" --generate-notes --notes-file note-quiz.md --latest \
             || echo "::warning title=Release non creata::Il sito è pubblicato, ma la release non è stata creata."

@@ -292,7 +292,9 @@ describe('avatar', () => {
   it('il formato v3 tiene pantaloni e scarponi e scarta i valori fuori elenco', () => {
     const v3 = 'v3:m:1:short:0:none:sun:alpino:0:1:risata:grande:2:1:mappa:vetta:zip:3:4';
     expect(avatarNormale(v3)).toBe(v3);
-    expect(decodificaAvatar('v3:m:1:short:0:none:sun:alpino:0:1:risata:grande:2:1:mappa:vetta:gonna:9:2')).toMatchObject({
+    expect(
+      decodificaAvatar('v3:m:1:short:0:none:sun:alpino:0:1:risata:grande:2:1:mappa:vetta:gonna:9:2'),
+    ).toMatchObject({
       pantaloni: AVATAR_BASE.pantaloni,
       colorePantaloni: AVATAR_BASE.colorePantaloni,
       coloreScarponi: 2,

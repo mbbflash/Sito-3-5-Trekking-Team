@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { renderSVG } from 'uqr';
 import { CODICE_MIN, type Domanda, type VistaRegia } from '../../shared/quiz';
 import { api, BASE, ErroreApi } from '../api';
-import { Avatar } from '../Avatar';
+import { MESSAGGI_ACCESSO } from '../../shared/esitiGoogle';
+import { LogoGoogle } from '../../app/componenti/LogoGoogle';
+import { Busto } from '../Escursionista';
 import { useConnessione, useRimasti } from '../connessione';
 
 // Area amministrativa del quiz (spec quiz-serata, "Area amministrativa" e "Gestione della stanza"), caricata a parte.
@@ -96,7 +98,13 @@ export default function Admin() {
 }
 
 function Login({ fatto }: { fatto: () => void }) {
-  const [errore, setErrore] = useState<string | null>(null);
+  // esito del ritorno da Google (?accesso=...), mostrato una volta e tolto dall'indirizzo
+  const [errore, setErrore] = useState<string | null>(() => {
+    const esito = new URLSearchParams(location.search).get('accesso');
+    if (!esito) return null;
+    history.replaceState(null, '', location.pathname);
+    return MESSAGGI_ACCESSO[esito]?.testo ?? null;
+  });
   const invia = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const dati = Object.fromEntries(new FormData(e.currentTarget));
@@ -127,6 +135,13 @@ function Login({ fatto }: { fatto: () => void }) {
           </p>
         )}
         <button className={primario}>Entra</button>
+        <a
+          href="/api/auth/google?scopo=quiz"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#747775] bg-white px-4 font-semibold text-[#1f1f1f] hover:bg-[#f8f9fa]"
+        >
+          <LogoGoogle />
+          <span>Continua con Google</span>
+        </a>
       </form>
     </Riquadro>
   );
@@ -552,7 +567,7 @@ function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
       <ul className="grid gap-2">
         {v.presenti.map((g) => (
           <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-stone-200 p-2">
-            <Avatar valore={g.avatar} dimensione={40} />
+            <Busto valore={g.avatar} dimensione={40} />
             <span className="flex-1 font-semibold">{g.nome}</span>
             <span
               className={`rounded-full px-2 text-sm font-bold ${g.collegato ? 'bg-bosco text-white' : 'bg-stone-200'}`}

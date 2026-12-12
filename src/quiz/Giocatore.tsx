@@ -222,9 +222,24 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
           </Pillola>
         </div>
         {rimasti !== null && (
-          <div className="absolute bottom-3 left-4">
-            <Pillola scura>{rimasti} s</Pillola>
-          </div>
+          <>
+            <div className="absolute bottom-14 left-4">
+              <Pillola scura>{rimasti} s</Pillola>
+            </div>
+            {/* tempo passato: il proprio avatar cammina lungo il sentiero */}
+            <div className="absolute inset-x-6 bottom-4 h-2 rounded-full bg-white/50" aria-hidden="true">
+              <div
+                className="h-2 rounded-full bg-sole"
+                style={{ width: `${(1 - (sole ?? 1)) * 100}%`, transition: 'width 1s linear' }}
+              />
+              <div
+                className="cammina absolute -top-9"
+                style={{ left: `calc(${(1 - (sole ?? 1)) * 100}% - 17px)`, transition: 'left 1s linear' }}
+              >
+                <Avatar valore={v.io.avatar} dimensione={34} />
+              </div>
+            </div>
+          </>
         )}
       </Paesaggio>
       <div className="grid gap-3 px-5 py-5">

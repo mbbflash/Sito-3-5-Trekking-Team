@@ -52,6 +52,15 @@
     transform: translateY(-6px);
   }
 }
+@keyframes cammina {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(4deg);
+  }
+}
 @keyframes sorgi {
   from {
     transform: translateY(40px);

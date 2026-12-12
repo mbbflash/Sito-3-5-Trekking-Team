@@ -36,7 +36,7 @@ export function Paesaggio({
           opacity="0.45"
         />
         <path d="M0 165 L80 105 L140 145 L195 82 L260 140 L320 108 L390 155 L390 230 L0 230Z" fill="#730B2D" />
-        <path d="M195 82 L182 100 L192 97 L196 106 L202 98 L210 101Z" fill="#FFFFFF" />
+        <path d="M195 82 L179.3 100 L186 97 L192 104 L199 97 L206 102 L216.3 101Z" fill="#FFFFFF" />
         <path className="strato-vicino" d="M-20 205 Q110 172 210 198 T410 188 L410 230 L-20 230Z" fill="#2F6B45" />
         {[30, 70, 330, 360].map((x) => (
           <path key={x} d={`M${x} 214 l8 -22 l8 22Z`} fill="#1F4D31" />
@@ -86,7 +86,7 @@ export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: st
       >
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
           <path d="M0 100 L50 8 L100 100Z" fill="#730B2D" opacity="0.9" />
-          <path d="M50 8 L44 20 L48 19 L50 24 L53 19 L57 21Z" fill="#FFFFFF" />
+          <path d="M50 8 L43.5 20 L48 19 L50 24 L53 19 L57.1 21Z" fill="#FFFFFF" />
           <path
             d="M20 100 Q35 70 45 60 T52 30 T50 10"
             stroke="#FFFFFF"
@@ -178,7 +178,7 @@ export function Podio({
                   aria-hidden="true"
                 >
                   <path d="M0 100 L50 0 L100 100Z" fill={['#7A1F2B', '#730B2D', '#8F1A3F'][i]} />
-                  <path d="M50 0 L40 18 L47 16 L50 24 L54 16 L60 19Z" fill="#FFFFFF" />
+                  <path d="M50 0 L41 18 L47 16 L50 24 L54 16 L59.5 19Z" fill="#FFFFFF" />
                 </svg>
                 <span className="-mt-10 mb-3 font-display text-3xl font-bold text-white">{[2, 1, 3][i]}</span>
               </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Riconoscimento, RigaClassifica } from '../shared/quiz';
 import { Avatar } from './Avatar';
 
@@ -74,7 +74,19 @@ export function Pillola({ children, scura }: { children: ReactNode; scura?: bool
 }
 
 /** Classifica come salita: più punti, più in alto sul sentiero. */
+// Punti mostrati l'ultima volta: alla classifica successiva gli avatar partono da lì e salgono.
+const ultimiPunti = new Map<string, number>();
+
 export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: string | undefined; grande?: boolean }) {
+  const [partiti, setPartiti] = useState(false);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setPartiti(true));
+    return () => {
+      cancelAnimationFrame(t);
+      for (const r of righe) ultimiPunti.set(r.id, r.punti);
+    };
+  }, [righe]);
+  const punti = (r: RigaClassifica) => (partiti ? r.punti : (ultimiPunti.get(r.id) ?? 0));
   const massimo = Math.max(1, ...righe.map((r) => r.punti));
   const mostrati = righe.slice(0, grande ? 12 : 8);
   const mia = righe.find((r) => r.id === io);
@@ -96,7 +108,7 @@ export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: st
           />
         </svg>
         {mostrati.map((r, i) => {
-          const f = r.punti / massimo;
+          const f = punti(r) / massimo;
           const top = 92 - f * 78;
           const left = 22 + f * 26 + ((i % 3) - 1) * 9;
           return (

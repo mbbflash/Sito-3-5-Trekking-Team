@@ -46,3 +46,7 @@ HTML generato dal Worker (`lib/pagina-beta.ts`), CSS nel `<style>` della pagina,
 logo da `/img/`, montagne in SVG nel codice. CSP propria: `default-src 'none'`, stili e caratteri da `'self'`,
 `form-action 'self'`, `frame-ancestors 'none'`. Testi in tema: "Vetta in costruzione", sentiero ancora da segnare,
 "Incamminati".
+
+Disposizione (rivista dopo la prima prova di Matteo sulla beta, 12 dicembre): da computer (da 900 px) le montagne
+riempiono lo schermo e la scheda con il campo sta a sinistra, centrata in altezza, con la vetta a destra; campo e
+pulsante restano nella prima schermata. Da telefono le montagne stanno in alto e la scheda si sovrappone sotto.

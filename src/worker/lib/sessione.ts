@@ -67,8 +67,19 @@ export async function registraFallimento(env: Env, chiave: string): Promise<void
   }
 }
 
-/** Crea una sessione di 30 giorni per l'utente (login con password o con Google) e restituisce il token. */
-export async function creaSessione(env: Env, utenteId: number, extra: D1PreparedStatement[] = []): Promise<string> {
+export type MetodoLogin = 'password' | 'google';
+
+/**
+ * Crea una sessione di 30 giorni per l'utente (login con password o con Google) e restituisce il token.
+ * Poi registra data e metodo dell'ultimo accesso (change accessi-soci-direttivo): a parte e senza bloccare il
+ * login, così una colonna mancante (ALTER TABLE non ancora eseguito) non impedisce a nessuno di entrare.
+ */
+export async function creaSessione(
+  env: Env,
+  utenteId: number,
+  metodo: MetodoLogin,
+  extra: D1PreparedStatement[] = [],
+): Promise<string> {
   const token = nuovoToken();
   await env.DB.batch([
     env.DB.prepare('DELETE FROM sessioni WHERE scadenza < ?').bind(Date.now()),
@@ -79,5 +90,13 @@ export async function creaSessione(env: Env, utenteId: number, extra: D1Prepared
     ),
     ...extra,
   ]);
+  try {
+    await env.DB.prepare("UPDATE utenti SET ultimo_accesso = datetime('now'), ultimo_metodo = ? WHERE id = ?")
+      .bind(metodo, utenteId)
+      .run();
+  } catch (e) {
+    // nel log solo il motivo tecnico, mai dati del socio
+    console.error('ultimo accesso non registrato:', e instanceof Error ? e.message : String(e));
+  }
   return token;
 }

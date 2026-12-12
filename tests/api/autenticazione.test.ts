@@ -60,6 +60,42 @@ describe('Login e sessione', () => {
     expect(await r.json()).toEqual({ errore: 'Email o password non corretti.' });
   });
 
+  it("registra data e metodo dell'ultimo accesso solo per un login riuscito", async () => {
+    await creaDirettivo();
+    const leggi = () =>
+      env.DB.prepare("SELECT ultimo_accesso, ultimo_metodo FROM utenti WHERE email = 'presidente@esempio.it'").first<{
+        ultimo_accesso: string | null;
+        ultimo_metodo: string | null;
+      }>();
+    await env.DB.prepare('UPDATE utenti SET ultimo_accesso = NULL, ultimo_metodo = NULL').run();
+    await chiama('/api/login', { method: 'POST', body: { email: 'presidente@esempio.it', password: 'no' } });
+    expect(await leggi()).toEqual({ ultimo_accesso: null, ultimo_metodo: null });
+    await chiama('/api/login', { method: 'POST', body: { email: 'presidente@esempio.it', password: PW_DIRETTIVO } });
+    const u = await leggi();
+    expect(u?.ultimo_metodo).toBe('password');
+    expect(Date.now() - Date.parse(`${u?.ultimo_accesso ?? ''}Z`)).toBeLessThan(60_000);
+  });
+
+  it("senza le colonne dell'ultimo accesso (ALTER TABLE non ancora eseguito) il login riesce lo stesso", async () => {
+    await creaDirettivo();
+    await env.DB.batch([
+      env.DB.prepare('ALTER TABLE utenti DROP COLUMN ultimo_accesso'),
+      env.DB.prepare('ALTER TABLE utenti DROP COLUMN ultimo_metodo'),
+    ]);
+    try {
+      const r = await chiama('/api/login', {
+        method: 'POST',
+        body: { email: 'presidente@esempio.it', password: PW_DIRETTIVO },
+      });
+      expect(r.status).toBe(200);
+    } finally {
+      await env.DB.batch([
+        env.DB.prepare('ALTER TABLE utenti ADD COLUMN ultimo_accesso TEXT'),
+        env.DB.prepare('ALTER TABLE utenti ADD COLUMN ultimo_metodo TEXT'),
+      ]);
+    }
+  });
+
   it('blocca dopo 8 tentativi falliti con 429', async () => {
     await creaDirettivo();
     for (let i = 0; i < 8; i++) {

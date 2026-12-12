@@ -56,7 +56,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
 | POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
 | GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
-| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`) |
+| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`) e l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) |
 | POST | `/api/admin/soci` | Aggiunge un socio a mano |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |

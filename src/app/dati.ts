@@ -91,7 +91,7 @@ export const FAQ: [string, string][] = [
 export const TELEGRAM_CHAT = 'https://t.me/+UYGcBGLzDH_jbrRc';
 
 // Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni.
-export const INFORMATIVA_AGGIORNATA = '9 dicembre 2026';
+export const INFORMATIVA_AGGIORNATA = '12 dicembre 2026';
 export const INFORMATIVA: [string, string[]][] = [
   [
     'Chi tratta i tuoi dati',
@@ -123,7 +123,7 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'Area soci e proposte',
     [
-      'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Se scegli di entrare con Google, Google ci comunica nome, cognome, email e un identificativo dell\'account, che usiamo solo per riconoscerti; non riceviamo la tua password Google e non conserviamo altri dati del tuo account. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
+      'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Se scegli di entrare con Google, Google ci comunica nome, cognome, email e un identificativo dell\'account, che usiamo solo per riconoscerti; non riceviamo la tua password Google e non conserviamo altri dati del tuo account. Registriamo la data e il modo (password o Google) del tuo ultimo accesso, che vede solo il direttivo per aiutarti se hai problemi a entrare. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
       "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono.",
     ],
   ],

@@ -1,19 +1,30 @@
-## 1. Worker
+## 1. Ponte (fatto, PR 60, mai pubblicato)
 
-- [x] 1.1 Dominio `quiz.beta.trequintitrekking.it` in `wrangler.jsonc` e secret `QUIZ_PASSWORD` in `segreti.d.ts`
-- [x] 1.2 Rotte del quiz (`src/worker/rotte/quiz.ts`): accesso, uscita, pagina, file protetti, 404 sul dominio del quiz
-- [x] 1.3 Protezione beta spenta sul dominio del quiz
-- [x] 1.4 Test API dagli scenari di `quiz-serata` e della protezione beta
+- [x] 1.1 Dominio `quiz.beta.trequintitrekking.it`, secret `QUIZ_PASSWORD`, schermata di accesso, cookie `tq_quiz`, test
+- [x] 1.2 Protezione beta spenta sul dominio del quiz
 
-## 2. Pagine
+## 2. Logica condivisa e Durable Object
 
-- [x] 2.1 `quiz.html`, `quiz-accesso.html` e `src/quiz/quiz.css` nel build (`vite.config.ts`), schermata `src/quiz/accesso.ts`
-- [x] 2.2 Gioco in `public/quiz-file/quiz.js` con grafica del sito, Firebase e qrcodejs in `public/quiz-file/vendor/`
-- [x] 2.3 Ora del server Firebase per tempi e punti; QR con la password nel frammento
-- [x] 2.4 Regole Firebase e Apps Script in `docs/quiz/`
+- [ ] 2.1 `src/shared/quiz/`: tipi, messaggi Zod, punti, riconoscimenti, avatar, riduttore puro con test unitari
+- [ ] 2.2 Durable Object `PartitaQuiz` (WebSocket con ibernazione, archiviazione, alarm), binding e migrazione in `wrangler.jsonc`
+- [ ] 2.3 Rotte dei giocatori e del proiettore (partita aperta, WebSocket) e test API
 
-## 3. Documentazione e verifica
+## 3. Regia e dati
 
-- [x] 3.1 README e `docs/quiz/LEGGIMI.md` (passi dalla dashboard per Matteo)
-- [x] 3.2 `npm run check` e `npm run test:e2e`
-- [ ] 3.3 Dopo la pubblicazione: prova su `quiz.beta.trequintitrekking.it` con più telefoni (Matteo), poi archiviazione
+- [ ] 3.1 Tabelle `quiz_partite`, `quiz_domande`, `quiz_risultati` in `schema.sql`
+- [ ] 3.2 API della regia (partite, domande, apri/chiudi, WebSocket, risultati) con test dei permessi
+- [ ] 3.3 Foglio Google con l'account di servizio (carica, salva domande, salva risultati) con test
+
+## 4. Interfaccia
+
+- [ ] 4.1 Pagina dei giocatori in React (ingresso con avatar, domanda, rivelazione, classifica, podio, meta, Story)
+- [ ] 4.2 Vista da proiettore
+- [ ] 4.3 Regia nell'area del direttivo, caricata a parte, con QR (`uqr`)
+- [ ] 4.4 Anteprima con dati finti (API della regia e simulatore della partita)
+- [ ] 4.5 Via il ponte: `public/quiz-file/`, `docs/quiz/database.rules.json` e `Code.gs`, CSP senza origini esterne
+
+## 5. Documentazione e verifica
+
+- [ ] 5.1 README, `docs/quiz/LEGGIMI.md` (passi dalla dashboard), `docs/api.md`, `docs/database.md`
+- [ ] 5.2 `npm run check`, `npm run test:e2e` con un test di partita completa
+- [ ] 5.3 Dopo la pubblicazione: prova con più telefoni e proiettore (Matteo), poi archiviazione

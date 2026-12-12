@@ -42,36 +42,44 @@ contrasto di almeno 4,5:1.
 - **WHEN** il telefono ha attivo "riduci movimento"
 - **THEN** il quiz funziona uguale ma senza animazioni
 
-### Requirement: Accesso con la password della serata
-Giocatori e proiettore SHALL entrare con la password della serata chiesta da una schermata dell'app, mai con la basic
-auth del browser. La password MUST stare solo nel secret `QUIZ_PASSWORD` e il confronto MUST avvenire in tempo
-costante. Una password giusta SHALL dare un cookie firmato `tq_quiz` (HttpOnly, Secure, SameSite=Lax) di 24 ore.
-Senza `QUIZ_PASSWORD` il quiz SHALL restare chiuso. Dopo 30 password sbagliate dallo stesso IP in 15 minuti il
-Worker SHALL rispondere 429.
+### Requirement: Codice della serata
+Giocatori e proiettore SHALL entrare con il codice della partita aperta, deciso dall'area amministrativa e dato di
+persona alla serata; la schermata del codice SHALL dirlo. Il codice MUST NOT comparire nelle API dei giocatori e il
+confronto MUST avvenire in tempo costante, senza differenza tra maiuscole e minuscole.
 
 #### Scenario: Prima visita
-- **WHEN** un telefono senza cookie apre il quiz
-- **THEN** vede la schermata di accesso e il collegamento alla partita risponde 401
+#### Scenario: Prima visita
+- **WHEN** un telefono senza cookie apre il quiz con una partita aperta
+- **THEN** vede la schermata del codice con il messaggio sulla serata e il collegamento alla partita risponde 401
 
-#### Scenario: Password giusta
-- **WHEN** il socio scrive la password giusta
+#### Scenario: Codice giusto
+- **WHEN** il socio scrive il codice della partita aperta, anche in minuscolo
 - **THEN** riceve il cookie `tq_quiz` e la pagina mostra il quiz
 
-#### Scenario: Password sbagliata
-- **WHEN** il socio scrive una password sbagliata
-- **THEN** la risposta è 401 e resta sulla schermata di accesso
+#### Scenario: Codice sbagliato
+- **WHEN** il socio scrive un codice sbagliato
+- **THEN** la risposta è 401 e resta sulla schermata del codice
 
-#### Scenario: Password cambiata
-- **WHEN** Matteo cambia `QUIZ_PASSWORD`
+#### Scenario: Codice cambiato
+- **WHEN** un amministratore cambia il codice della partita aperta
 - **THEN** i cookie già dati non valgono più
 
-#### Scenario: Quiz non configurato
-- **WHEN** `QUIZ_PASSWORD` non è impostato
-- **THEN** ogni tentativo di accesso risponde 503
+#### Scenario: Nessun quiz in corso
+- **WHEN** nessuna partita è aperta
+- **THEN** la schermata dice che non c'è nessun quiz in corso e l'accesso risponde 503
 
 #### Scenario: Accesso dal QR
-- **WHEN** il socio apre il link del QR con `#accesso=<password>`
-- **THEN** entra senza scriverla e il frammento sparisce dalla barra degli indirizzi
+- **WHEN** il socio apre il link del QR con `#accesso=<codice>`
+- **THEN** entra senza scriverlo e il frammento sparisce dalla barra degli indirizzi
+
+### Requirement: Accesso dei giocatori
+Un codice giusto SHALL dare un cookie firmato `tq_quiz` (HttpOnly, Secure, SameSite=Lax) di 24 ore, che decade se
+la partita si chiude o il codice cambia. Dopo 30 codici sbagliati dallo stesso IP in 15 minuti il Worker SHALL
+rispondere 429.
+
+#### Scenario: Troppi tentativi
+- **WHEN** dallo stesso IP arrivano 30 codici sbagliati in 15 minuti
+- **THEN** il tentativo successivo risponde 429
 
 ### Requirement: Area amministrativa
 L'area amministrativa del quiz SHALL avere il login del sito (email e password, stesso limite di tentativi) con la

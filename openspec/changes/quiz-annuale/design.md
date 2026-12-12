@@ -78,8 +78,31 @@ Percorsi sul dominio del quiz; sugli altri host le pagine sono sotto `/quiz` (`/
 `/quiz/admin`) e le API restano `/api/quiz/...`.
 - Giocatori e proiettore: `/`, `/schermo`, `POST /api/quiz/accesso`, `POST /api/quiz/uscita`,
   `GET /api/quiz/partita` (partita aperta: id e titolo, o 404), `GET /api/quiz/partite/:id/ws` (WebSocket, ruolo
-  `giocatore` o `schermo`). Serve il cookie `tq_quiz` (password della serata, come nel ponte: 24 ore, firmato, si
-  invalida cambiando la password, 30 errori per IP in 15 minuti).
+  `giocatore` o `schermo`). Serve il cookie `tq_quiz`.
+
+## Codice della serata
+- Colonna `codice` in `quiz_partite`, scritto dall'area amministrativa (4-40 caratteri, spazi ai lati tolti,
+  maiuscole e minuscole indifferenti). L'area amministrativa lo mostra in chiaro a chi organizza; non compare mai
+  nelle API dei giocatori.
+- `POST /api/quiz/accesso {codice}`: confronto in tempo costante con il codice della partita aperta (hash SHA-256 di
+  entrambi in minuscolo). Giusto: cookie `tq_quiz` firmato con `firma()` (chiave `chiaveFirma(env)`), che contiene
+  id della partita e un'impronta del codice; vale 24 ore. Il cookie decade se la partita si chiude o il codice cambia.
+- Senza partita aperta la schermata dice che non c'è nessun quiz in corso (503 dall'API). 30 errori per IP in 15
+  minuti (tabella `tentativi_login`), poi 429.
+- QR in sala: l'area amministrativa genera il link con `#accesso=<codice>`; la schermata lo legge dal frammento e lo
+  toglie dalla barra degli indirizzi, come nel ponte.
+- Il secret `QUIZ_PASSWORD` del ponte non si usa più. La firma usa la chiave già presente nel Worker
+  (`SESSION_SECRET` o `GOOGLE_CLIENT_SECRET`).
+
+## Pulsante "Quiz" nel sito
+- Tabella `impostazioni (chiave TEXT PRIMARY KEY, valore TEXT NOT NULL, aggiornato TEXT NOT NULL DEFAULT
+  (datetime('now')))`, chiave `quiz_pulsante` = `1` o `0` (assente = spento).
+- `GET /api/impostazioni` pubblica (oggi solo `{ quizPulsante: boolean, quizIndirizzo: string }`, con cache breve),
+  `PUT /api/admin/impostazioni/quiz` per il direttivo. L'indirizzo è `https://quiz.trequintitrekking.it` in
+  produzione e `/quiz` negli altri ambienti.
+- Nel frontend React: voce "Quiz" nel menu (prima di "Contatti") e riquadro in home sotto il cartello, solo se acceso.
+  Nel pannello del direttivo, scheda Contenuti: interruttore "Mostra il pulsante Quiz nel sito". L'anteprima con
+  dati finti (`server.ts`) risponde alle due API.
 - Area amministrativa: `/admin`, `GET/POST /api/quiz/admin/partite`, `GET/PUT/DELETE /api/quiz/admin/partite/:id`
   (titolo, secondi, domande), `POST .../:id/apri` (carica le domande nel Durable Object e la segna aperta; una sola
   aperta alla volta), `POST .../:id/chiudi`, `GET .../:id/ws` (WebSocket della regia), `POST .../:id/foglio/carica`,
@@ -95,6 +118,7 @@ Percorsi sul dominio del quiz; sugli altri host le pagine sono sotto `/quiz` (`/
 CREATE TABLE IF NOT EXISTS quiz_partite (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   titolo TEXT NOT NULL,
+  codice TEXT NOT NULL DEFAULT '',           -- codice della serata, dato di persona in sala
   secondi INTEGER NOT NULL DEFAULT 25,       -- tempo per domanda, 10-120
   stato TEXT NOT NULL DEFAULT 'bozza',       -- 'bozza' | 'aperta' | 'chiusa'
   creata TEXT NOT NULL DEFAULT (datetime('now'))
@@ -124,6 +148,11 @@ CREATE TABLE IF NOT EXISTS quiz_risultati (
 CREATE INDEX IF NOT EXISTS quiz_domande_partita ON quiz_domande(partita_id, ordine);
 ```
 ```sql
+CREATE TABLE IF NOT EXISTS impostazioni (
+  chiave TEXT PRIMARY KEY,                   -- 'quiz_pulsante'
+  valore TEXT NOT NULL,
+  aggiornato TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS quiz_organizzatori (
   utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
   dal TEXT NOT NULL DEFAULT (datetime('now'))
@@ -163,7 +192,7 @@ dominio del quiz.
 - `quiz.html` → `src/quiz/main.tsx` (React, router per `/`, `/schermo`, `/admin/*` e gli stessi sotto `/quiz`),
   schermata d'accesso dei giocatori in React (sostituisce `quiz-accesso.html`). L'area amministrativa è caricata a
   parte.
-- Componenti in `src/quiz/`: Accesso, Ingresso (nome e avatar), Attesa, Tappa (domanda), Rivelazione, Salita
+- Componenti in `src/quiz/`: Accesso (con il messaggio "il codice si riceve alla serata"), Ingresso (nome e avatar), Attesa, Tappa (domanda), Rivelazione, Salita
   (classifica), Podio, Fine con meta e Story, Proiettore, Admin. Connessione in `src/quiz/connessione.ts`
   (riconnessione automatica con attesa crescente, indicatore "collegato").
 - Area amministrativa: elenco partite, editor delle domande, pulsanti foglio, conduzione live (fasi, distribuzione

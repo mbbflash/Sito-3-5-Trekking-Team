@@ -16,7 +16,9 @@ il quiz del prossimo anno. Decisioni di Matteo dello stesso giorno:
 - il quiz deve sembrare un **mondo a parte**: più giocoso, dinamico e interattivo, con animazioni a tema trekking,
   in contrasto con il sito tranquillo;
 - un'**area amministrativa** del quiz, invece della regia nel pannello del direttivo;
-- motore e grafica giocosa **in un'unica change**.
+- motore e grafica giocosa **in un'unica change**;
+- dal pannello del direttivo del sito si **accende o spegne il pulsante "Quiz"** che porta al quiz;
+- il **codice d'accesso** lo decide l'area amministrativa e viene dato **di persona alla serata**: gioca solo chi c'è.
 
 ## What Changes
 
@@ -38,12 +40,17 @@ il quiz del prossimo anno. Decisioni di Matteo dello stesso giorno:
   sul solo dominio del quiz): entrano i membri del direttivo e i soci che il direttivo nomina **organizzatori del
   quiz**, senza PIN. Da lì si creano le partite, si scrivono le domande, si conduce la serata e si salvano i risultati.
 - **Domande e risultati nel database del sito** (tabelle nuove `quiz_partite`, `quiz_domande`, `quiz_risultati`,
-  `quiz_organizzatori`), divisi per partita: ogni evento ha la sua partita e resta lo storico.
+  `quiz_organizzatori` e `impostazioni` per l'interruttore del pulsante), divisi per partita: ogni evento ha la sua partita e resta lo storico.
 - **Google Sheet tramite l'account di servizio del sito** (lo stesso di iscrizioni e soci): "Carica dal foglio"
   legge la scheda Domande, "Salva nel foglio" scrive le domande e "Salva risultati" aggiunge le righe alla scheda
   Risultati, con le stesse colonne di oggi. Sparisce l'Apps Script con il PIN.
-- **Accesso dei giocatori con la password della serata** (secret `QUIZ_PASSWORD`, come nel ponte): schermata del
-  quiz, cookie firmato di 24 ore, QR con la password nel frammento. Gli ospiti possono giocare.
+- **Codice della serata deciso dall'area amministrativa**: ogni partita ha il suo codice, scritto da chi la
+  organizza e dato di persona in sala. La schermata d'accesso lo chiede con un messaggio che invita a esserci
+  (testo scelto da Matteo). Cookie firmato di 24 ore legato a partita e codice: cambiando il codice o chiudendo la
+  partita gli accessi decadono. Il QR proiettato in sala può contenere il codice. Gli ospiti possono giocare. Sparisce
+  il secret `QUIZ_PASSWORD` del ponte.
+- **Pulsante "Quiz" nel sito**: voce nel menu (e riquadro in home) che porta a `quiz.trequintitrekking.it`, visibile
+  solo quando il direttivo la accende dal pannello (scheda Contenuti). Spento di default.
 - **Vista da proiettore** (`quiz.trequintitrekking.it/schermo`): domanda, timer, risposte arrivate, distribuzione
   dopo la rivelazione, classifica e podio, per lo schermo grande in sala.
 - Restano dal quiz originale: avatar disegnato, nome, suoni, coriandoli, modalità sincronizzata e libera,
@@ -61,14 +68,14 @@ calcolati dal server servirebbero le Cloud Functions, che richiedono il piano Bl
 
 - Zone sensibili previste: `wrangler.jsonc` (dominio `quiz.trequintitrekking.it` al posto di `quiz.beta`, binding e
   migrazione del Durable Object anche per l'anteprima); `vite.config.ts` (pagina del quiz); workflow "Pubblica in
-  produzione" (sezione Quiz nella release); schema del database (quattro tabelle nuove, solo
-  `CREATE TABLE IF NOT EXISTS`); login e permessi (login sul dominio del quiz, organizzatori, password della serata);
+  produzione" (sezione Quiz nella release); schema del database (cinque tabelle nuove, solo
+  `CREATE TABLE IF NOT EXISTS`); login e permessi (login sul dominio del quiz, organizzatori, codice della serata);
   protezione beta spenta sul dominio del quiz; CSP del quiz; una dipendenza nuova `uqr` (QR in SVG, MIT, nessuna
   dipendenza).
 - Costi: zero. Durable Objects con SQLite sono nel piano Workers Free (100.000 richieste al giorno; i messaggi
   WebSocket in arrivo contano 1 su 20). Una serata con 30 telefoni usa poche migliaia di messaggi.
 - Firebase non serve più: il progetto `quiz-tre-quinti` resta per la versione su GitHub Pages finché serve.
-- Passi manuali di Matteo, dalla dashboard: secret `QUIZ_PASSWORD` e `QUIZ_FOGLIO_ID` sul Worker, condivisione del
+- Passi manuali di Matteo, dalla dashboard: secret `QUIZ_FOGLIO_ID` sul Worker, condivisione del
   foglio del quiz con l'email dell'account di servizio (Editor), nessun record DNS `quiz` già esistente; poi
   "Pubblica in produzione" (il dominio lo crea la pubblicazione).
 
@@ -80,3 +87,5 @@ calcolati dal server servirebbero le Cloud Functions, che richiedono il piano Bl
 
 ### Modified Capabilities
 - `piattaforma-sicurezza`: la protezione della beta non vale sul dominio del quiz.
+- `sito-pubblico`: voce "Quiz" nel menu e riquadro in home, quando il direttivo la accende.
+- `gestione-direttivo`: interruttore del pulsante "Quiz".

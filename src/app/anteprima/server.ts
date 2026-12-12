@@ -126,6 +126,8 @@ const PAGINA_ESEMPIO: Blocco[] = [
 
 const S = {
   io: null as Socio | null,
+  /** pulsante "Quiz" del sito (change quiz-annuale) */
+  quizPulsante: true,
   nid: 100,
   utenti: [
     socio({ id: 1, email: EMAIL_DEMO, nome: 'Demo', cognome: 'Direttivo', ruolo: 'direttivo' }),
@@ -354,6 +356,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     });
     return attesa ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length }) : ris({ ok: true });
   }
+  if (p === '/api/impostazioni') return ris({ quizPulsante: S.quizPulsante, quizIndirizzo: '/quiz' });
   if (p === '/api/numeri') {
     const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
     return ris({
@@ -473,6 +476,10 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
 
   if (io.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+  if (p === '/api/admin/impostazioni/quiz') {
+    S.quizPulsante = Boolean(b.acceso);
+    return ris({ quizPulsante: S.quizPulsante });
+  }
   if (p === '/api/admin/richieste') return ris(S.richieste);
   if (p.match(/^\/api\/admin\/richieste\/\d+\/foglio$/))
     return ris({ ok: false, errore: 'foglio non configurato (anteprima)' });

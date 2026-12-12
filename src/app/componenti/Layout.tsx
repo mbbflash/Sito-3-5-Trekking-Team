@@ -5,6 +5,7 @@ import { suDatiSalvati } from '../api';
 import { aggiorna, suNuovaVersione } from '../pwa/registra';
 import { MESI } from '../date';
 import { VERSIONE_SITO } from '../../shared/versione';
+import { useImpostazioni } from '../query';
 
 const VOCI: [string, string][] = [
   ['/uscite', 'Uscite'],
@@ -30,6 +31,7 @@ export function Layout() {
   const [offline, setOffline] = useState<string | null | undefined>(undefined);
   const [nuovaVersione, setNuovaVersione] = useState(false);
   const { pathname } = useLocation();
+  const impostazioni = useImpostazioni().data;
 
   useEffect(() => {
     setAperto(false);
@@ -79,11 +81,17 @@ export function Layout() {
             ☰
           </button>
           <nav id="menu" className={aperto ? 'aperto' : ''}>
-            {VOCI.map(([a, t]) => (
+            {VOCI.map(([a, t]) => [
+              // voce "Quiz" prima di Contatti, solo se il direttivo l'ha accesa (change quiz-annuale)
+              a === '/contatti' && impostazioni?.quizPulsante ? (
+                <a key="quiz" href={impostazioni.quizIndirizzo}>
+                  Quiz
+                </a>
+              ) : null,
               <NavLink key={a} to={a} className={({ isActive }) => (isActive ? 'attivo' : '')}>
                 {t}
-              </NavLink>
-            ))}
+              </NavLink>,
+            ])}
             {installa && (
               <a href="#installa" onClick={(e) => (e.preventDefault(), void installaApp())}>
                 Installa l&apos;app

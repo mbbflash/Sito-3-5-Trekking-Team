@@ -3,44 +3,36 @@
 ## Quadro
 ```
 telefoni         quiz.trequintitrekking.it/          ─┐
-proiettore       quiz.trequintitrekking.it/schermo   ─┼─ Worker tre-quinti-quiz (Hono) ──► Durable Object PartitaQuiz
-area admin       quiz.trequintitrekking.it/admin     ─┘          │                         (una per partita)
-                                                                 ├──► D1 tre-quinti-db (condiviso col sito)
-                                                                 └──► Google Sheet del quiz (account di servizio)
-sito             beta.trequintitrekking.it  ─── Worker tre-quinti-trekking (invariato, senza il ponte)
+proiettore       quiz.trequintitrekking.it/schermo   ─┼─ Worker tre-quinti-trekking (lo stesso del sito)
+area admin       quiz.trequintitrekking.it/admin     ─┘      │
+sito             beta.trequintitrekking.it  ─────────────────┤
+                                                             ├──► Durable Object PartitaQuiz (una per partita)
+                                                             ├──► D1 tre-quinti-db
+                                                             └──► Google Sheet del quiz (account di servizio)
 ```
-Il Durable Object non è raggiungibile da fuori: ci arriva solo il Worker del quiz, che controlla l'accesso e passa
-il ruolo della connessione in un'intestazione interna.
+Il Durable Object non è raggiungibile da fuori: ci arriva solo il Worker, che controlla l'accesso e passa il ruolo
+della connessione in un'intestazione interna.
 
-## Due app nella stessa repo
-| | Sito | Quiz |
-|---|---|---|
-| Worker | `tre-quinti-trekking` (`wrangler.jsonc`) | `tre-quinti-quiz` (`wrangler.quiz.jsonc`) |
-| Indirizzo | `beta.trequintitrekking.it` | `quiz.trequintitrekking.it` |
-| Codice | `src/worker/`, `src/app/` | `src/quiz/worker/`, `src/quiz/app/` |
-| Build | `vite.config.ts` | `vite.quiz.config.ts` (`npm run build:quiz`) |
-| Anteprima PR | `pr-<n>-tre-quinti-trekking-anteprima` | `pr-<n>-tre-quinti-quiz-anteprima` (D1 di anteprima) |
-| Pubblicazione | "Pubblica in produzione" | "Pubblica quiz" (`.github/workflows/quiz.yml`, conferma `PUBBLICA`) |
-| Release | `v<data>-<commit>`, latest | `quiz-v<data>-<commit>`, `--latest=false` |
-| Condiviso | `src/shared/` (testo, schemi, `src/shared/quiz/`), token grafici, `<Icona>`, `lib/password.ts`, `lib/sessione.ts`, `lib/firma.ts`, `foglio.ts` (`tokenGoogle`) | |
-
-- `npm run check` controlla entrambe le app (tipi, lint, test API di sito e quiz, spec). Il workflow "Pubblica quiz"
-  applica `schema.sql` (idempotente) prima del deploy, come quello del sito.
-- Il ponte della PR 60 esce dal Worker del sito: via `quiz.beta` da `wrangler.jsonc`, `rotte/quiz.ts`,
-  `dominioQuiz`, pagine `quiz*.html` e `public/quiz-file/`. Le parti utili (accesso con password, cookie, CSP)
-  passano nel Worker del quiz.
-
-## Identità
-Nome "Quiz Tre Quinti". Stessi caratteri, colori e componenti; intestazione propria (marchio bianco su bordeaux con
-il nome dell'app e un'icona "quiz"), favicon e icona dell'app proprie, `manifest` del quiz (installabile a parte,
-`start_url` `/`), piè di pagina con "un'app di Tre Quinti Trekking", link al sito, versione e data
-(`VITE_VERSIONE_QUIZ`). Niente service worker per ora: il quiz serve solo collegato.
+## Un Worker, due domini
+- `wrangler.jsonc`: `quiz.trequintitrekking.it` come secondo dominio personalizzato al posto di `quiz.beta` (il
+  certificato lo crea Cloudflare con il dominio). Dominio del quiz = host che inizia con `quiz.`, come nel ponte.
+- Middleware `dominioQuiz` registrato prima della protezione beta (resta dal ponte): sul dominio del quiz risponde
+  solo il quiz, niente basic auth. Sugli altri host il quiz è sotto `/quiz` (dietro l'eventuale basic auth), così le
+  anteprime delle PR e lo sviluppo in locale lo mostrano.
+- Codice: `src/worker/quiz/` (rotte, Durable Object, foglio), `src/quiz/` (React), `src/shared/quiz/` (logica
+  comune). Pagina d'ingresso `quiz.html` nel build del sito (secondo input di Vite), con un bundle suo: il sito non
+  carica nulla del quiz e viceversa.
+- Release: il passo "Release" di "Pubblica in produzione" aggiunge alle note generate una sezione `## Quiz` con le
+  PR uscite dall'ultima release che toccano `src/quiz/`, `src/worker/quiz/` o `src/shared/quiz/` (elenco con
+  `git log` tra il tag precedente e il commit pubblicato). Senza modifiche al quiz la sezione non c'è.
+- L'anteprima statica con dati finti (`npm run build:anteprima`) resta solo del sito: il quiz ha bisogno del Durable
+  Object e si prova nell'anteprima vera della PR, su `/quiz`.
 
 ## Area amministrativa
-- `quiz.trequintitrekking.it/admin`: login con email e password degli account del sito (stessa tabella `utenti`,
-  stessa verifica PBKDF2 e stesso limite di 8 tentativi). La sessione è una riga di `sessioni` (token con hash
-  SHA-256, 30 giorni) con cookie `tq_quiz_admin` sul solo dominio del quiz. Chi ha `cambio_password` deve prima
-  cambiarla sul sito (messaggio con link).
+- `quiz.trequintitrekking.it/admin`. Sul dominio del quiz sono attive anche le rotte di accesso del sito
+  (`POST /api/login`, `POST /api/logout`, `GET /api/me`): stesso codice, stessa verifica, stesso limite di
+  tentativi. Il cookie `tq_sessione` vale solo per il dominio su cui è stato dato, quindi chi entra nel quiz non
+  risulta collegato al sito e viceversa. Chi deve cambiare la password viene mandato al sito.
 - Può entrare chi ha ruolo `direttivo` oppure è in `quiz_organizzatori`. Solo il direttivo nomina e toglie gli
   organizzatori, scegliendo tra i soci attivi.
 - "Continua con Google" resta fuori: richiede un nuovo indirizzo di ritorno nel client OAuth. Possibile in seguito.
@@ -58,7 +50,8 @@ gira nell'anteprima con dati finti (simulatore in memoria), così l'anteprima mo
   nella fase di rivelazione; la regia riceve tutto.
 
 ## Durable Object `PartitaQuiz`
-- Classe esportata da `src/quiz/worker/index.ts`, binding `PARTITE` in `wrangler.quiz.jsonc` (produzione e anteprima),
+- Classe in `src/worker/quiz/partita.ts`, esportata da `src/worker/index.ts`; binding `PARTITE` in `wrangler.jsonc`
+  (produzione e `env.anteprima`),
   migrazione `new_sqlite_classes: ["PartitaQuiz"]` con tag `v1`.
 - Nome dell'oggetto = id della partita in D1 (`idFromName("partita-<id>")`).
 - WebSocket con ibernazione: `ctx.acceptWebSocket(ws, [ruolo])`, ruolo e giocatore in `serializeAttachment`.
@@ -81,19 +74,21 @@ A `entra` il server crea un id e un gettone casuale (16 byte) e li manda al tele
 stesso giocatore con il suo punteggio. Nessun account: bastano nome (o soprannome) e avatar.
 
 ## Indirizzi e accesso
-- Giocatori e proiettore: `/`, `/schermo`, `/api/accesso`, `/api/uscita`, `/api/partita` (partita aperta: id e
-  titolo, o 404), `/api/partite/:id/ws` (WebSocket, ruolo `giocatore` o `schermo`). Serve il cookie `tq_quiz`
-  (password della serata, come nel ponte: 24 ore, firmato, si invalida cambiando la password, 30 errori per IP in
-  15 minuti).
-- Area amministrativa: `/admin` (pagina), `/api/admin/accesso`, `/api/admin/uscita`, `/api/admin/io`,
-  `GET/POST /api/admin/partite`, `GET/PUT/DELETE /api/admin/partite/:id` (titolo, secondi, domande),
-  `POST /api/admin/partite/:id/apri` (carica le domande nel Durable Object e la segna aperta; una sola aperta alla
-  volta), `POST /api/admin/partite/:id/chiudi`, `GET /api/admin/partite/:id/ws` (WebSocket della regia),
-  `POST /api/admin/partite/:id/foglio/carica`, `POST /api/admin/partite/:id/foglio/salva`,
-  `POST /api/admin/partite/:id/risultati`, `GET/POST/DELETE /api/admin/organizzatori` (solo direttivo).
-  Le richieste che modificano passano dal controllo dell'origine, come nel sito.
-- Ogni pagina ha CSP `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'
-  'unsafe-inline'`, `X-Frame-Options: DENY`, `x-robots-tag: noindex` e le intestazioni di sicurezza del sito.
+Percorsi sul dominio del quiz; sugli altri host le pagine sono sotto `/quiz` (`/quiz`, `/quiz/schermo`,
+`/quiz/admin`) e le API restano `/api/quiz/...`.
+- Giocatori e proiettore: `/`, `/schermo`, `POST /api/quiz/accesso`, `POST /api/quiz/uscita`,
+  `GET /api/quiz/partita` (partita aperta: id e titolo, o 404), `GET /api/quiz/partite/:id/ws` (WebSocket, ruolo
+  `giocatore` o `schermo`). Serve il cookie `tq_quiz` (password della serata, come nel ponte: 24 ore, firmato, si
+  invalida cambiando la password, 30 errori per IP in 15 minuti).
+- Area amministrativa: `/admin`, `GET/POST /api/quiz/admin/partite`, `GET/PUT/DELETE /api/quiz/admin/partite/:id`
+  (titolo, secondi, domande), `POST .../:id/apri` (carica le domande nel Durable Object e la segna aperta; una sola
+  aperta alla volta), `POST .../:id/chiudi`, `GET .../:id/ws` (WebSocket della regia), `POST .../:id/foglio/carica`,
+  `POST .../:id/foglio/salva`, `POST .../:id/risultati`, `GET/POST/DELETE /api/quiz/admin/organizzatori` (solo
+  direttivo). Le richieste che modificano passano dal controllo dell'origine, come nel sito.
+- Sul dominio del quiz ogni altro indirizzo risponde 404.
+- Pagine del quiz: CSP `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'
+  'unsafe-inline'; font-src 'self'; script-src 'self'`, `X-Frame-Options: DENY`, `x-robots-tag: noindex` e le
+  intestazioni di sicurezza del sito. Niente service worker sul dominio del quiz.
 
 ## Database
 ```sql
@@ -146,27 +141,39 @@ oggi, così il foglio esistente resta valido:
 - `Risultati`: data, evento, posizione, socio, punteggio, corrette, risposte date, riconoscimento, meta.
 Senza secret i pulsanti spiegano cosa manca; il resto del quiz funziona.
 
-## Interfaccia
-- `quiz.html` → `src/quiz/app/main.tsx` (React, router per `/`, `/schermo`, `/admin/*`), schermata d'accesso dei
-  giocatori in React (non più pagina separata). L'area amministrativa è caricata a parte.
-- Componenti in `src/quiz/app/`: Ingresso (nome e avatar), Attesa, Domanda, Rivelazione, Classifica, Podio, Fine con
-  meta e Story, Proiettore. Logica di connessione in `src/quiz/connessione.ts` (riconnessione automatica con attesa
-  crescente, indicatore "collegato").
-- Area amministrativa: elenco partite, editor delle domande, pulsanti foglio, conduzione live (fasi, distribuzione
-  risposte, chi ha risposto), QR per i giocatori, link al proiettore, scheda Organizzatori per il direttivo.
-- Grafica: token del sito (Tailwind 4 `@theme` di `stili.css`), Barlow, icone `<Icona>` al posto delle emoji; la
-  Story usa i caratteri del sito.
-- QR: libreria `uqr` (SVG, nessuna dipendenza).
+## Mondo del quiz (grafica)
+Il sito è sobrio; il quiz è una gita. Stessi caratteri (Barlow) e icone a tratto del sito, logo e bordeaux come
+filo comune, ma tono, colori e movimento propri. Regole in una sezione "Quiz" di `DESIGN.md`, valida solo sul
+dominio del quiz.
+- **Paesaggio**: montagne in SVG su più piani in parallasse, cielo che cambia con la fase (alba in attesa, giorno
+  durante le domande, tramonto al podio), nuvole lente.
+- **Colori**: bordeaux del sito + verde bosco, giallo sole, azzurro cielo, bianco neve; contrasto del testo almeno
+  4,5:1.
+- **Domande come tappe**: "Tappa 4 di 12" con segnavia bianco-rosso, barra del percorso con i punti tappa.
+- **Timer**: sole che scende dietro il crinale (o borraccia che si svuota) con numeri grandi negli ultimi 5 secondi.
+- **Classifica come salita**: gli avatar camminano su un sentiero verso la vetta; a ogni rivelazione salgono in base
+  ai punti. **Podio a tre cime** con bandierine. **Coriandoli** di foglie e fiori.
+- **Suoni**: passi di scarponi, campanaccio alla risposta giusta, eco al podio; muto con un tocco, ricordato.
+- **Movimento**: animazioni CSS e SVG (niente librerie), spente con `prefers-reduced-motion`; nessuna animazione
+  blocca un comando.
+- **Prototipo**: prima dell'interfaccia vera, un prototipo navigabile (Artifact) con le schermate principali da
+  telefono e da proiettore, da approvare con Matteo.
 
-## Anteprima
-Ogni PR pubblica anche l'anteprima del quiz (Worker `tre-quinti-quiz-anteprima` su workers.dev, D1 e Durable Object
-di anteprima, password della serata di prova nei secret dell'anteprima): lì il gioco gira davvero. Il sito resta
-con la sua anteprima statica a parte; il quiz non ha una versione statica con server finto, perché l'anteprima vera
-lo sostituisce.
+## Interfaccia
+- `quiz.html` → `src/quiz/main.tsx` (React, router per `/`, `/schermo`, `/admin/*` e gli stessi sotto `/quiz`),
+  schermata d'accesso dei giocatori in React (sostituisce `quiz-accesso.html`). L'area amministrativa è caricata a
+  parte.
+- Componenti in `src/quiz/`: Accesso, Ingresso (nome e avatar), Attesa, Tappa (domanda), Rivelazione, Salita
+  (classifica), Podio, Fine con meta e Story, Proiettore, Admin. Connessione in `src/quiz/connessione.ts`
+  (riconnessione automatica con attesa crescente, indicatore "collegato").
+- Area amministrativa: elenco partite, editor delle domande, pulsanti foglio, conduzione live (fasi, distribuzione
+  risposte, chi ha risposto), QR per i giocatori (`uqr`), link al proiettore, scheda Organizzatori per il direttivo.
+- Story 1080x1920 con il paesaggio del quiz e i caratteri del sito.
 
 ## Test
 - Unitari sul riduttore: punti, tempo scaduto, risposta doppia, vista senza risposta giusta, libera, riconoscimenti.
-- API (Vitest nel runtime Workers, progetto separato con `wrangler.quiz.jsonc`): accesso, login admin, permessi
-  (direttivo, organizzatore, socio qualunque), CRUD partite e domande, WebSocket con il Durable
+- API (Vitest nel runtime Workers): accesso, login sul dominio del quiz, permessi (direttivo, organizzatore, socio
+  qualunque), CRUD partite e domande, WebSocket con il Durable
   Object (entra, rispondi, rivela, ripresa con gettone), foglio con `fetch` finto.
-- e2e: regia lancia una domanda, un giocatore risponde, il proiettore mostra la distribuzione.
+- e2e: la regia lancia una domanda, un giocatore risponde, il proiettore mostra la distribuzione; con "riduci
+  movimento" le animazioni sono spente; controllo di accessibilità con axe sulle schermate del quiz.

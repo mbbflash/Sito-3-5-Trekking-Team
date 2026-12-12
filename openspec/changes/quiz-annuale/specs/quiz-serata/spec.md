@@ -1,35 +1,46 @@
 ## ADDED Requirements
 
-### Requirement: App separata dal sito
-Il quiz SHALL essere un'app a sé su `quiz.trequintitrekking.it`, servita dal Worker `tre-quinti-quiz` e non dal
-Worker del sito, con giocatori su `/`, proiettore su `/schermo` e area amministrativa su `/admin`. Il Worker del quiz
-MUST rispondere 404 agli indirizzi che non sono del quiz. Il Worker del sito MUST NOT servire il quiz.
+### Requirement: Indirizzo del quiz
+Il Worker del sito SHALL servire il quiz anche su `quiz.trequintitrekking.it`, con giocatori su `/`, proiettore su
+`/schermo` e area amministrativa su `/admin`; sugli altri indirizzi il quiz SHALL essere sotto `/quiz`. Sul dominio
+del quiz il Worker MUST rispondere 404 a ogni indirizzo che non sia del quiz, tranne le rotte di accesso del sito
+usate dall'area amministrativa, i file del build, le immagini e i caratteri.
 
-#### Scenario: Indirizzo del sito sul dominio del quiz
+#### Scenario: Pagina del sito sul dominio del quiz
 - **WHEN** qualcuno apre `https://quiz.trequintitrekking.it/api/eventi`
 - **THEN** la risposta è 404
 
-#### Scenario: Quiz sul sito
-- **WHEN** qualcuno apre `https://beta.trequintitrekking.it/quiz`
-- **THEN** riceve il sito, non il quiz
+#### Scenario: Quiz nell'anteprima di una PR
+- **WHEN** qualcuno apre `/quiz` sull'anteprima di una PR
+- **THEN** vede il quiz
 
-### Requirement: Pubblicazione e release del quiz
-Il quiz SHALL pubblicarsi solo dal workflow manuale "Pubblica quiz" con conferma `PUBBLICA`, separato da quello del
-sito. Ogni pubblicazione SHALL creare una release GitHub con tag `quiz-v<data>-<commit>` non segnata come ultima
-release, e il piè di pagina del quiz SHALL mostrare versione e data. Le PR SHALL avere anche un'anteprima del quiz.
+### Requirement: Versione del quiz nelle release
+Il quiz SHALL pubblicarsi con il sito, dal workflow "Pubblica in produzione". Quando una pubblicazione contiene
+modifiche al quiz, la release GitHub SHALL elencarle in una sezione "Quiz". Il piè di pagina del quiz SHALL mostrare
+versione e data della pubblicazione.
 
-#### Scenario: Pubblicazione del quiz
-- **WHEN** qualcuno lancia "Pubblica quiz" scrivendo `PUBBLICA`
-- **THEN** si aggiorna solo `quiz.trequintitrekking.it` e compare la release `quiz-v...`, mentre la release più recente del sito resta "latest"
+#### Scenario: Pubblicazione con modifiche al quiz
+- **WHEN** si pubblica una versione che contiene una PR sul quiz
+- **THEN** la release ha la sezione "Quiz" con quella PR
 
-### Requirement: Identità dell'app
-Il quiz SHALL avere nome ("Quiz Tre Quinti"), intestazione, icona e manifest propri, e SHALL usare caratteri,
-colori, icone e componenti del sito. Il piè di pagina SHALL dire che è un'app di Tre Quinti Trekking con un link al
-sito.
+#### Scenario: Pubblicazione senza modifiche al quiz
+- **WHEN** si pubblica una versione che non tocca il quiz
+- **THEN** la release non ha la sezione "Quiz"
 
-#### Scenario: Riconoscibile come app a sé
-- **WHEN** un socio apre il quiz
-- **THEN** vede il nome "Quiz Tre Quinti" nell'intestazione e il link al sito nel piè di pagina
+### Requirement: Mondo del quiz
+Il quiz SHALL avere un tono grafico proprio, più giocoso del sito, a tema escursione: paesaggio di montagna animato,
+domande come tappe con segnavia, timer a tema, classifica come salita verso la vetta, podio a tre cime, coriandoli e
+suoni a tema. SHALL usare i caratteri e le icone del sito e il nome "Quiz Tre Quinti", con nel piè di pagina il link
+al sito. Con la preferenza di sistema "riduci movimento" le animazioni MUST essere spente. Il testo MUST avere un
+contrasto di almeno 4,5:1.
+
+#### Scenario: Classifica come salita
+- **WHEN** la regia mostra la classifica
+- **THEN** gli avatar dei giocatori compaiono sul sentiero, più in alto chi ha più punti
+
+#### Scenario: Riduci movimento
+- **WHEN** il telefono ha attivo "riduci movimento"
+- **THEN** il quiz funziona uguale ma senza animazioni
 
 ### Requirement: Accesso con la password della serata
 Giocatori e proiettore SHALL entrare con la password della serata chiesta da una schermata dell'app, mai con la basic
@@ -63,15 +74,14 @@ Worker SHALL rispondere 429.
 - **THEN** entra senza scriverla e il frammento sparisce dalla barra degli indirizzi
 
 ### Requirement: Area amministrativa
-L'area amministrativa del quiz SHALL avere un login proprio con email e password degli account del sito, con
-sessione sul solo dominio del quiz e lo stesso limite di tentativi del sito. MUST entrare solo chi ha ruolo
-direttivo o è organizzatore del quiz. Solo il direttivo SHALL nominare e togliere gli organizzatori. Da lì si SHALL
-poter creare, modificare e cancellare partite e domande, aprire e chiudere una partita e condurla. Una sola partita
-SHALL essere aperta alla volta.
+L'area amministrativa del quiz SHALL avere il login del sito (email e password, stesso limite di tentativi) con la
+sessione valida solo sul dominio del quiz. MUST entrare solo chi ha ruolo direttivo o è organizzatore del quiz. Solo
+il direttivo SHALL nominare e togliere gli organizzatori. Da lì si SHALL poter creare, modificare e cancellare
+partite e domande, aprire e chiudere una partita e condurla. Una sola partita SHALL essere aperta alla volta.
 
 #### Scenario: Socio non organizzatore
-- **WHEN** un socio senza ruolo direttivo e non organizzatore prova a entrare nell'area amministrativa
-- **THEN** il login risponde 403 "Non sei tra gli organizzatori del quiz"
+- **WHEN** un socio senza ruolo direttivo e non organizzatore entra nell'area amministrativa
+- **THEN** vede "Non sei tra gli organizzatori del quiz" e le API dell'area rispondono 403
 
 #### Scenario: Organizzatore nominato
 - **WHEN** il direttivo nomina organizzatore un socio
@@ -135,9 +145,9 @@ podio.
 - **WHEN** la regia rivela una domanda
 - **THEN** il proiettore mostra la risposta giusta e quante persone hanno scelto ogni risposta
 
-### Requirement: Grafica del quiz
-Il quiz MUST NOT caricare risorse da origini
-esterne. Le pagine del quiz SHALL avere una Content-Security-Policy limitata al sito e `X-Frame-Options: DENY`.
+### Requirement: Nessuna risorsa esterna
+Le pagine del quiz MUST NOT caricare risorse da origini esterne e SHALL avere una Content-Security-Policy limitata
+al sito e `X-Frame-Options: DENY`.
 
 #### Scenario: Nessuna origine esterna
 - **WHEN** si apre il quiz dopo l'accesso

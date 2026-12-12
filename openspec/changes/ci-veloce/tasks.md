@@ -9,13 +9,13 @@
 
 ## 2. Test indipendenti dall'ordine
 
-- [x] 2.0 Il test PWA "area soci offline" crea la sua uscita futura invece di contare su quelle create da altri test
+- [x] 2.1 Il test PWA "area soci offline" crea la sua uscita futura invece di contare su quelle create da altri test
 
 ## 3. Documentazione
 
-- [x] 2.1 `docs/architettura.md` e `docs/contributi-e-segreti.md` (controllo obbligatorio "Esito CI")
+- [x] 3.1 `docs/architettura.md` e `docs/contributi-e-segreti.md` (controllo obbligatorio "Esito CI")
 
 ## 4. Verifica
 
-- [x] 3.1 `npm run check` e `npm run spec:validate`
-- [ ] 3.2 Tempi misurati sulla CI della PR e riportati nella PR
+- [x] 4.1 `npm run check` e `npm run spec:validate`
+- [ ] 4.2 Tempi misurati sulla CI della PR e riportati nella PR

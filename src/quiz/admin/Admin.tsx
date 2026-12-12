@@ -258,7 +258,7 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
         Tutte le partite
       </button>
       {avviso && (
-        <p role="status" className="rounded-2xl bg-sole/30 p-3 font-semibold">
+        <p role="status" className="sticky top-2 z-10 rounded-2xl bg-sole p-3 font-semibold shadow-lg">
           {avviso}
         </p>
       )}
@@ -295,7 +295,7 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
           <button
             className={secondario}
             disabled={!io.foglio}
-            onClick={() => confirm('Riscrivere la scheda Domande del foglio?') && void azione('/foglio/salva')}
+            onClick={() => confirm('Riscrivere la scheda Domandev2 del foglio?') && void azione('/foglio/salva')}
           >
             Salva nel foglio
           </button>

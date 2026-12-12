@@ -1441,6 +1441,15 @@ figure {
   font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   font-weight: 800;
 }
+.persona .iniz {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+img.iniz {
+  object-fit: cover;
+  display: block;
+}
 .canale {
   display: flex;
   gap: 0.9rem;

@@ -123,8 +123,9 @@ Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano
 AGENTS.md). Il workflow esegue i controlli, applica `schema.sql` al database di produzione, fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
-[LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito chiede nome utente e password se nel Worker
-ci sono i secret `BETA_UTENTE` e `BETA_PASSWORD` (change `beta-protetta`). Il quiz su `quiz.trequintitrekking.it`
+[LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito mostra la pagina "Vetta in costruzione" e chiede una parola
+segreta, accesa o spenta dalla scheda `Sito` del foglio soci (change `beta-parola-segreta`, passi in
+[LEGGIMI.md](LEGGIMI.md)). Il quiz su `quiz.trequintitrekking.it`
 non usa questa protezione: chiede il codice della serata deciso nell'area amministrativa (guida in
 [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md)).
 

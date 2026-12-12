@@ -20,12 +20,17 @@ dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.
 Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
 dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
 
-Password della beta (change `beta-protetta`), finché il sito è in prova:
-1. Cloudflare > **Workers & Pages** > `tre-quinti-trekking` > **Settings > Variables and Secrets** > *Add*, tipo
-   **Secret**: `BETA_UTENTE` con il nome utente e `BETA_PASSWORD` con la password (almeno 12 caratteri: la finestra
-   del browser non limita i tentativi). *Deploy* per salvare. Vale subito, senza rilanciare il workflow, e resta anche
-   dopo le pubblicazioni successive.
-2. Per togliere la password: cancella i due secret. Restano sempre liberi solo `/img/`, `/fonts/` e il manifest.
+Parola segreta della beta (change `beta-parola-segreta`), finché il sito è in prova. Chi apre il sito vede la pagina
+"Vetta in costruzione" e scrive la parola; il browser resta sbloccato per 30 giorni.
+1. Nel **foglio soci** crea una scheda chiamata esattamente `Sito` con due righe: in A1 `Protezione` e in B1 `ON`
+   (oppure `OFF` per aprire il sito a tutti), in A2 `Parola segreta` e in B2 la parola. Maiuscole e spazi ai lati non
+   contano. Qualunque valore diverso da OFF, NO o 0 vale come ON.
+2. Il sito rilegge la scheda a ogni sincronizzazione del foglio, cioè ogni ora; per avere subito il cambio:
+   Area soci > Direttivo > Soci > **Sincronizza ora**. Cambiare la parola fa reinserire la parola nuova a tutti.
+3. Se la scheda manca o non si legge restano gli ultimi valori letti. Prima della prima lettura vale il secret
+   `BETA_PAROLA` del Worker (Cloudflare > **Workers & Pages** > `tre-quinti-trekking` > **Settings > Variables and
+   Secrets**), oppure `BETA_PASSWORD` della vecchia protezione. `BETA_UTENTE` non serve più e si può cancellare.
+4. Restano sempre liberi solo `/img/`, `/fonts/`, il manifest e il quiz su `quiz.trequintitrekking.it`.
 
 Tornare indietro: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deployments**, scegli la versione
 precedente e *Rollback*. Per spegnere la beta: Settings > Domains & Routes, togli `beta.trequintitrekking.it`.

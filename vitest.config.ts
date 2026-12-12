@@ -14,7 +14,6 @@ cpSync('public', ASSETS, { recursive: true });
 cpSync('index.html', join(ASSETS, 'index.html'));
 // pagine del quiz della serata (change quiz-annuale)
 cpSync('quiz.html', join(ASSETS, 'quiz.html'));
-cpSync('quiz-accesso.html', join(ASSETS, 'quiz-accesso.html'));
 
 export default defineConfig({
   plugins: [

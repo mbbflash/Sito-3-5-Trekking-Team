@@ -238,3 +238,26 @@ footer .dati a {
   min-height: 24px;
   padding: 0.2rem 0;
 }
+
+/* Riquadro del quiz in home, sotto il cartello (change quiz-annuale): verde bosco, come il mondo del quiz. */
+.riquadro-quiz {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.8rem;
+  max-width: 380px;
+  width: 100%;
+  padding: 0.9rem 1.2rem;
+  border-radius: var(--r-s);
+  background: #2f6b45;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 18px 40px rgba(40, 4, 16, 0.35);
+}
+.riquadro-quiz strong {
+  font-family: 'Barlow Semi Condensed', sans-serif;
+  font-size: 1.3rem;
+}
+.riquadro-quiz:hover,
+.riquadro-quiz:focus-visible {
+  background: #255a39;
+}

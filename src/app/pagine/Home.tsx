@@ -4,13 +4,14 @@ import { Icona } from '../componenti/Icona';
 import { Fascia, Hero, Messaggio, Principale, Segnaposto } from '../componenti/Pagina';
 import { CardEvento, Cartello } from '../componenti/Uscite';
 import { MESI, dataIt, giorno } from '../date';
-import { useArchivio, useEventi, useNumeri } from '../query';
+import { useArchivio, useEventi, useImpostazioni, useNumeri } from '../query';
 
 /** Home: stessi contenuti di pagHome del sito storico. */
 export function Home() {
   const eventi = useEventi();
   const archivio = useArchivio();
   const numeri = useNumeri();
+  const impostazioni = useImpostazioni().data;
   const ev = eventi.data ?? [];
   const prima = ev[0];
   const anni = new Date().getFullYear() - 2018;
@@ -33,7 +34,20 @@ export function Home() {
         titolo="Camminiamo insieme dal 2018. Vieni anche tu."
         testo="Siamo un gruppo di appassionati di montagna di Lucca e dintorni. Non siamo guide: siamo compagni di sentiero, e chi inizia da zero è il benvenuto."
         foto={img('home.jpg')}
-        laterale={prima ? <Cartello e={prima} /> : undefined}
+        laterale={
+          prima || impostazioni?.quizPulsante ? (
+            <>
+              {prima && <Cartello e={prima} />}
+              {impostazioni?.quizPulsante && (
+                // riquadro del quiz sotto il cartello (change quiz-annuale)
+                <a className="riquadro-quiz" href={impostazioni.quizIndirizzo}>
+                  <strong>Quiz della serata</strong>
+                  <span>Il sentiero dei quiz è aperto: entra con il codice che ti danno in sala.</span>
+                </a>
+              )}
+            </>
+          ) : undefined
+        }
       >
         <div className="pulsanti">
           <Link className="btn" to="/associazione#adesione">

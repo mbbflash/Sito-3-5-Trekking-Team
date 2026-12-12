@@ -1,0 +1,416 @@
+import type { MiddlewareHandler } from 'hono';
+import {
+  CODICE_MIN,
+  codiceNormale,
+  domandaNonValida,
+  limitaSecondi,
+  partitaQuizZ,
+  type Domanda,
+} from '../../shared/quiz';
+import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../app';
+import { testo } from '../comuni';
+import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
+import { errore, json } from '../lib/risposte';
+import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
+import { aggiungiRisultati, configFoglioQuiz, leggiDomande, righeRisultati, scriviDomande } from './foglio';
+import { INTESTAZIONE_RUOLO } from './partita';
+
+// Quiz della serata (change quiz-annuale, spec quiz-serata). Sul dominio quiz.trequintitrekking.it il Worker serve
+// solo il quiz; sugli altri indirizzi le pagine sono sotto /quiz. Le API sono sempre /api/quiz/...
+
+export const COOKIE_QUIZ = 'tq_quiz';
+const DURATA = 24 * 60 * 60;
+/** Errori ammessi per IP in 15 minuti: alla cena molti telefoni escono dallo stesso IP del locale. */
+const MASSIMO_ERRORI = 30;
+const ID = ':id{[0-9]+}';
+
+/** Il dominio del quiz è ogni host che inizia con "quiz.". */
+export const suDominioQuiz = (indirizzo: string): boolean => new URL(indirizzo).hostname.startsWith('quiz.');
+
+/** Indirizzo del quiz per il pulsante del sito: il dominio vero in produzione, /quiz altrove. */
+export const indirizzoQuiz = (indirizzo: string): string =>
+  new URL(indirizzo).hostname.endsWith('trequintitrekking.it') ? 'https://quiz.trequintitrekking.it' : '/quiz';
+
+// Solo risorse proprie: niente Firebase, niente CDN (requisito "Nessuna risorsa esterna").
+const CSP_QUIZ = [
+  "default-src 'self'",
+  `script-src 'self'${import.meta.env.DEV ? " 'unsafe-inline'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+/** Percorsi delle pagine del quiz: sul suo dominio dalla radice, altrove sotto /quiz. */
+const PAGINA_DOMINIO = /^\/(schermo|admin(\/.*)?)?$/;
+const PAGINA_ALTROVE = /^\/quiz(\/(schermo|admin(\/.*)?)?)?\/?$/;
+
+async function pagina(c: Ctx): Promise<Response> {
+  // si chiede l'indirizzo senza .html, che gli assets altrimenti reindirizzerebbero
+  const r = await c.env.ASSETS.fetch(new URL('/quiz', c.req.url));
+  return new Response(r.body, {
+    status: r.ok ? 200 : r.status,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': CSP_QUIZ,
+      'x-frame-options': 'DENY',
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex',
+    },
+  });
+}
+
+/** Sul dominio del quiz passano solo pagine, API del quiz, login del sito e file del build. Prima della protezione beta. */
+export const dominioQuiz: MiddlewareHandler<AppEnv> = async (c, next) => {
+  if (!suDominioQuiz(c.req.url)) return next();
+  const p = c.req.path;
+  const lettura = c.req.method === 'GET' || c.req.method === 'HEAD';
+  if (p.startsWith('/api/quiz/') || ['/api/login', '/api/logout', '/api/me'].includes(p)) return next();
+  if (lettura && PAGINA_DOMINIO.test(p)) return pagina(c);
+  if (lettura && /^\/(assets|img|fonts)\//.test(p)) return c.env.ASSETS.fetch(c.req.raw);
+  // in `vite dev` i moduli arrivano da Vite
+  if (import.meta.env.DEV && lettura && /^\/(@|src\/|node_modules\/)/.test(p)) return next();
+  return errore('Non trovato', 404);
+};
+
+// ----- partite e codice della serata -----
+
+interface RigaPartita {
+  id: number;
+  titolo: string;
+  codice: string;
+  secondi: number;
+  stato: 'bozza' | 'aperta' | 'chiusa';
+  creata: string;
+}
+
+const partitaAperta = (env: Env) =>
+  env.DB.prepare("SELECT * FROM quiz_partite WHERE stato = 'aperta' ORDER BY id DESC LIMIT 1").first<RigaPartita>();
+
+/** La chiave del cookie contiene partita e codice: se la partita si chiude o il codice cambia, il cookie decade. */
+const chiaveCookie = (env: Env, p: RigaPartita): string =>
+  `quiz:${p.id}:${codiceNormale(p.codice)}:${chiaveFirma(env) ?? ''}`;
+
+/** Partita aperta a cui la richiesta ha accesso con il cookie del codice, oppure null. */
+async function accessoValido(c: Ctx): Promise<RigaPartita | null> {
+  const p = await partitaAperta(c.env);
+  if (!p?.codice) return null;
+  const dati = await verifica<{ p: number }>(chiaveCookie(c.env, p), leggiCookie(c.req.raw, COOKIE_QUIZ));
+  return dati?.p === p.id ? p : null;
+}
+
+const sha256 = (t: string): Promise<ArrayBuffer> => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+
+const stub = (env: Env, id: number) => env.PARTITE.get(env.PARTITE.idFromName(`partita-${id}`));
+
+/** Passa il WebSocket al Durable Object con il ruolo già verificato. */
+function versoPartita(c: Ctx, id: number, ruolo: 'giocatore' | 'schermo' | 'regia'): Promise<Response> | Response {
+  if (c.req.header('upgrade') !== 'websocket') return errore('Serve un WebSocket.', 426);
+  const origine = c.req.header('origin');
+  if (origine && origine !== new URL(c.req.url).origin) return errore('Origine non valida', 403);
+  const headers = new Headers(c.req.raw.headers);
+  headers.set(INTESTAZIONE_RUOLO, ruolo);
+  return stub(c.env, id).fetch(new Request(c.req.url, { headers }));
+}
+
+async function domandeDi(env: Env, id: number): Promise<Domanda[]> {
+  const { results } = await env.DB.prepare(
+    'SELECT categoria, testo, opzioni, corretta, nota FROM quiz_domande WHERE partita_id = ? ORDER BY ordine',
+  )
+    .bind(id)
+    .all<{ categoria: string; testo: string; opzioni: string; corretta: number; nota: string }>();
+  return results.map((d) => ({ ...d, opzioni: JSON.parse(d.opzioni) as string[] }));
+}
+
+const sostituisciDomande = (env: Env, id: number, domande: Domanda[]) =>
+  env.DB.batch([
+    env.DB.prepare('DELETE FROM quiz_domande WHERE partita_id = ?').bind(id),
+    ...domande.map((d, i) =>
+      env.DB.prepare(
+        'INSERT INTO quiz_domande (partita_id, ordine, categoria, testo, opzioni, corretta, nota) VALUES (?,?,?,?,?,?,?)',
+      ).bind(id, i, d.categoria, d.testo, JSON.stringify(d.opzioni), d.corretta, d.nota),
+    ),
+  ]);
+
+const controllaDomande = (domande: Domanda[]): string | null =>
+  domande.map((d, i) => domandaNonValida(d, i + 1)).find((e) => e !== null) ?? null;
+
+const SENZA_FOGLIO =
+  'Foglio non collegato: servono i secret QUIZ_FOGLIO_ID, GOOGLE_SA_EMAIL e GOOGLE_SA_KEY (vedi docs/quiz/LEGGIMI.md).';
+
+/** Registrate prima del login del sito: giocatori, proiettore e area amministrativa (che controlla da sé l'accesso). */
+export function rotteQuiz(app: App): void {
+  // sugli altri indirizzi le pagine del quiz stanno sotto /quiz
+  app.on(['GET', 'HEAD'], '/quiz/*', async (c, next) => (PAGINA_ALTROVE.test(c.req.path) ? pagina(c) : next()));
+  app.on(['GET', 'HEAD'], '/quiz', (c) => pagina(c));
+
+  // pulsante "Quiz" nel sito (spec sito-pubblico)
+  app.get('/api/impostazioni', async (c) => {
+    const r = await c.env.DB.prepare("SELECT valore FROM impostazioni WHERE chiave = 'quiz_pulsante'").first<{
+      valore: string;
+    }>();
+    return json({ quizPulsante: r?.valore === '1', quizIndirizzo: indirizzoQuiz(c.req.url) }, 200, {
+      'cache-control': 'public, max-age=60',
+    });
+  });
+
+  app.get('/api/quiz/partita', async (c) => {
+    const p = await partitaAperta(c.env);
+    if (!p) return errore('Nessun quiz in corso.', 404);
+    return json({ id: p.id, titolo: p.titolo, accesso: (await accessoValido(c)) !== null });
+  });
+
+  app.post('/api/quiz/accesso', async (c) => {
+    const p = await partitaAperta(c.env);
+    if (!p?.codice) return errore('Nessun quiz in corso.', 503);
+    const tentativi = 'quiz:' + (c.req.header('cf-connecting-ip') || '');
+    if (!(await puoProvare(c.env, tentativi, MASSIMO_ERRORI)))
+      return errore('Troppi tentativi, riprova tra poco.', 429);
+    const scritto = codiceNormale(testo((await corpoGrezzo(c)).codice, 100));
+    const [atteso, arrivato] = await Promise.all([sha256(codiceNormale(p.codice)), sha256(scritto)]);
+    if (!scritto || !crypto.subtle.timingSafeEqual(atteso, arrivato)) {
+      await registraFallimento(c.env, tentativi);
+      return errore('Codice sbagliato: chiedilo agli organizzatori.', 401);
+    }
+    const valore = await firma(chiaveCookie(c.env, p), { p: p.id }, DURATA);
+    return json({ ok: true, id: p.id, titolo: p.titolo }, 200, {
+      'set-cookie': cookieTemporaneo(COOKIE_QUIZ, valore, DURATA),
+    });
+  });
+
+  app.post('/api/quiz/uscita', () => json({ ok: true }, 200, { 'set-cookie': cookieVia(COOKIE_QUIZ) }));
+
+  app.get(`/api/quiz/partite/${ID}/ws`, async (c) => {
+    const p = await accessoValido(c);
+    if (!p || p.id !== idDa(c)) return errore('Serve il codice della serata.', 401);
+    return versoPartita(c, p.id, c.req.query('ruolo') === 'schermo' ? 'schermo' : 'giocatore');
+  });
+
+  // ----- area amministrativa: direttivo e organizzatori nominati -----
+  app.use('/api/quiz/admin/*', async (c, next) => {
+    const io = await utenteCorrente(c.req.raw, c.env);
+    if (!io) return errore('Accesso richiesto.', 401);
+    if (io.cambio_password) return errore('Cambia prima la password dal sito.', 403);
+    if (io.ruolo !== 'direttivo') {
+      const org = await c.env.DB.prepare('SELECT 1 AS si FROM quiz_organizzatori WHERE utente_id = ?')
+        .bind(io.id)
+        .first();
+      if (!org) return errore('Non sei tra gli organizzatori del quiz.', 403);
+    }
+    c.set('io', io);
+    await next();
+  });
+
+  app.get('/api/quiz/admin/io', (c) =>
+    json({
+      nome: c.var.io.nome,
+      cognome: c.var.io.cognome,
+      direttivo: c.var.io.ruolo === 'direttivo',
+      foglio: configFoglioQuiz(c.env) !== null,
+    }),
+  );
+
+  app.get('/api/quiz/admin/partite', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT p.*, (SELECT COUNT(*) FROM quiz_domande d WHERE d.partita_id = p.id) AS domande
+       FROM quiz_partite p ORDER BY p.id DESC`,
+    ).all<RigaPartita & { domande: number }>();
+    return json(results);
+  });
+
+  app.post('/api/quiz/admin/partite', async (c) => {
+    const b = await leggi(c, partitaQuizZ);
+    if (!b.titolo) return errore('Scrivi il titolo della partita.');
+    if (b.codice && b.codice.length < CODICE_MIN) return errore(`Il codice deve avere almeno ${CODICE_MIN} caratteri.`);
+    const r = await c.env.DB.prepare('INSERT INTO quiz_partite (titolo, codice, secondi) VALUES (?,?,?) RETURNING id')
+      .bind(b.titolo, b.codice, limitaSecondi(b.secondi))
+      .first<{ id: number }>();
+    return json({ id: r?.id });
+  });
+
+  const leggiPartita = (env: Env, id: number) =>
+    env.DB.prepare('SELECT * FROM quiz_partite WHERE id = ?').bind(id).first<RigaPartita>();
+
+  app.get(`/api/quiz/admin/partite/${ID}`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    return json({ ...p, domande: await domandeDi(c.env, p.id) });
+  });
+
+  app.put(`/api/quiz/admin/partite/${ID}`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    const b = await leggi(c, partitaQuizZ);
+    if (!b.titolo) return errore('Scrivi il titolo della partita.');
+    if (b.codice.length < CODICE_MIN && (b.codice || p.stato === 'aperta'))
+      return errore(`Il codice deve avere almeno ${CODICE_MIN} caratteri.`);
+    if (b.domande) {
+      const e = controllaDomande(b.domande);
+      if (e) return errore(e);
+      await sostituisciDomande(c.env, p.id, b.domande);
+    }
+    await c.env.DB.prepare('UPDATE quiz_partite SET titolo = ?, codice = ?, secondi = ? WHERE id = ?')
+      .bind(b.titolo, b.codice, limitaSecondi(b.secondi), p.id)
+      .run();
+    if (p.stato === 'aperta')
+      await stub(c.env, p.id).prepara(p.id, b.titolo, limitaSecondi(b.secondi), await domandeDi(c.env, p.id));
+    return json({ ok: true });
+  });
+
+  app.delete(`/api/quiz/admin/partite/${ID}`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    if (p.stato === 'aperta') return errore('Chiudi prima la partita.', 409);
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM quiz_domande WHERE partita_id = ?').bind(p.id),
+      c.env.DB.prepare('DELETE FROM quiz_risultati WHERE partita_id = ?').bind(p.id),
+      c.env.DB.prepare('DELETE FROM quiz_partite WHERE id = ?').bind(p.id),
+    ]);
+    return json({ ok: true });
+  });
+
+  app.post(`/api/quiz/admin/partite/${ID}/apri`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    if (p.codice.length < CODICE_MIN) return errore('Scrivi prima il codice della serata.');
+    const domande = await domandeDi(c.env, p.id);
+    if (domande.length === 0) return errore('Aggiungi almeno una domanda.');
+    // una sola partita aperta: l'altra si chiude e i suoi giocatori escono
+    const { results: altre } = await c.env.DB.prepare("SELECT id FROM quiz_partite WHERE stato = 'aperta' AND id != ?")
+      .bind(p.id)
+      .all<{ id: number }>();
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE quiz_partite SET stato = 'chiusa' WHERE stato = 'aperta' AND id != ?").bind(p.id),
+      c.env.DB.prepare("UPDATE quiz_partite SET stato = 'aperta' WHERE id = ?").bind(p.id),
+    ]);
+    await Promise.all(altre.map((a) => stub(c.env, a.id).chiudi()));
+    await stub(c.env, p.id).prepara(p.id, p.titolo, p.secondi, domande);
+    return json({ ok: true });
+  });
+
+  app.post(`/api/quiz/admin/partite/${ID}/chiudi`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    await c.env.DB.prepare("UPDATE quiz_partite SET stato = 'chiusa' WHERE id = ?").bind(p.id).run();
+    await stub(c.env, p.id).chiudi();
+    return json({ ok: true });
+  });
+
+  app.get(`/api/quiz/admin/partite/${ID}/ws`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    if (p.stato !== 'aperta') return errore('Apri prima la partita.', 409);
+    return versoPartita(c, p.id, 'regia');
+  });
+
+  app.post(`/api/quiz/admin/partite/${ID}/risultati`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    const r = await stub(c.env, p.id).risultati();
+    if (!r || r.classifica.length === 0) return errore('Nessun risultato da salvare.');
+    const premio = (id: string) => r.riconoscimenti.find((x) => x.giocatore === id)?.titolo ?? '';
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM quiz_risultati WHERE partita_id = ?').bind(p.id),
+      ...r.classifica.map((g) =>
+        c.env.DB.prepare(
+          'INSERT INTO quiz_risultati (partita_id, posizione, nome, punti, corrette, risposte, riconoscimento, meta) VALUES (?,?,?,?,?,?,?,?)',
+        ).bind(p.id, g.posizione, g.nome, g.punti, g.corrette, g.risposte, premio(g.id), r.mete[g.id] ?? ''),
+      ),
+    ]);
+    const cfg = configFoglioQuiz(c.env);
+    let foglio = 'non collegato';
+    if (cfg) {
+      const data = new Date().toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
+      try {
+        await aggiungiRisultati(cfg, righeRisultati(data, p.titolo, r.classifica, r.riconoscimenti, r.mete));
+        foglio = 'ok';
+      } catch (e) {
+        foglio = e instanceof Error ? e.message : 'errore';
+      }
+    }
+    return json({ salvati: r.classifica.length, foglio });
+  });
+
+  app.post(`/api/quiz/admin/partite/${ID}/foglio/carica`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    const cfg = configFoglioQuiz(c.env);
+    if (!cfg) return errore(SENZA_FOGLIO, 503);
+    let domande: Domanda[];
+    try {
+      domande = await leggiDomande(cfg);
+    } catch (e) {
+      return errore(e instanceof Error ? e.message : 'Foglio non raggiungibile.', 502);
+    }
+    if (domande.length === 0) return errore('Nella scheda Domande del foglio non ci sono domande.');
+    const e = controllaDomande(domande);
+    if (e) return errore(`${e} (scheda Domande del foglio)`);
+    await sostituisciDomande(c.env, p.id, domande);
+    return json({ domande: domande.length });
+  });
+
+  app.post(`/api/quiz/admin/partite/${ID}/foglio/salva`, async (c) => {
+    const p = await leggiPartita(c.env, idDa(c));
+    if (!p) return errore('Partita non trovata.', 404);
+    const cfg = configFoglioQuiz(c.env);
+    if (!cfg) return errore(SENZA_FOGLIO, 503);
+    const domande = await domandeDi(c.env, p.id);
+    try {
+      await scriviDomande(cfg, domande);
+    } catch (e) {
+      return errore(e instanceof Error ? e.message : 'Foglio non raggiungibile.', 502);
+    }
+    return json({ domande: domande.length });
+  });
+
+  // ----- organizzatori: li nomina solo il direttivo -----
+  app.use('/api/quiz/admin/organizzatori/*', async (c, next) =>
+    c.var.io.ruolo === 'direttivo' ? next() : errore('Riservato al direttivo.', 403),
+  );
+  app.use('/api/quiz/admin/organizzatori', async (c, next) =>
+    c.var.io.ruolo === 'direttivo' ? next() : errore('Riservato al direttivo.', 403),
+  );
+
+  app.get('/api/quiz/admin/organizzatori', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT u.id, u.nome, u.cognome, u.email, o.dal FROM quiz_organizzatori o JOIN utenti u ON u.id = o.utente_id
+       ORDER BY u.cognome, u.nome`,
+    ).all();
+    return json(results);
+  });
+
+  app.post('/api/quiz/admin/organizzatori', async (c) => {
+    const email = testo((await corpoGrezzo(c)).email, 200).toLowerCase();
+    const u = await c.env.DB.prepare('SELECT id, ruolo FROM utenti WHERE email = ? AND attivo = 1')
+      .bind(email)
+      .first<{ id: number; ruolo: string }>();
+    if (!u) return errore('Nessun socio attivo con questa email.', 404);
+    if (u.ruolo === 'direttivo') return errore('Il direttivo entra già nell’area amministrativa.');
+    await c.env.DB.prepare('INSERT OR IGNORE INTO quiz_organizzatori (utente_id) VALUES (?)').bind(u.id).run();
+    return json({ ok: true });
+  });
+
+  app.delete(`/api/quiz/admin/organizzatori/${ID}`, async (c) => {
+    await c.env.DB.prepare('DELETE FROM quiz_organizzatori WHERE utente_id = ?').bind(idDa(c)).run();
+    return json({ ok: true });
+  });
+
+  app.all('/api/quiz/*', () => errore('Non trovato', 404));
+}
+
+/** Interruttore del pulsante Quiz (spec gestione-direttivo): dopo il controllo del ruolo direttivo. */
+export function rotteImpostazioniQuiz(app: App): void {
+  app.put('/api/admin/impostazioni/quiz', async (c) => {
+    const acceso = Boolean((await corpoGrezzo(c)).acceso);
+    await c.env.DB.prepare(
+      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES ('quiz_pulsante', ?, datetime('now'))
+       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
+    )
+      .bind(acceso ? '1' : '0')
+      .run();
+    return json({ quizPulsante: acceso });
+  });
+}

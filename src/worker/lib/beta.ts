@@ -1,5 +1,6 @@
 import type { MiddlewareHandler } from 'hono';
 import type { AppEnv } from '../app';
+import { suDominioQuiz } from '../quiz/rotte';
 
 // Protezione con password durante la beta (change beta-protetta, spec piattaforma-sicurezza).
 // Attiva solo se i secret BETA_UTENTE e BETA_PASSWORD sono impostati nel Worker; si spegne cancellandoli.
@@ -28,7 +29,8 @@ function credenziali(intestazione: string | undefined): string | null {
 export const protezioneBeta: MiddlewareHandler<AppEnv> = async (c, next) => {
   const utente = c.env.BETA_UTENTE;
   const password = c.env.BETA_PASSWORD;
-  if (!utente || !password || libero(c.req.path)) return next();
+  // il dominio del quiz ha il suo codice della serata (change quiz-annuale)
+  if (!utente || !password || libero(c.req.path) || suDominioQuiz(c.req.url)) return next();
 
   const ricevute = credenziali(c.req.header('authorization'));
   // si confrontano gli hash (stessa lunghezza) in tempo costante

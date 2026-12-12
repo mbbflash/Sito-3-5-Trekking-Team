@@ -35,6 +35,6 @@
 
 ## 6. Documentazione e verifica
 
-- [ ] 6.1 README, `docs/quiz/LEGGIMI.md` (passi dalla dashboard), `docs/api.md`, `docs/database.md`
-- [ ] 6.2 `npm run check`, `npm run test:e2e` con una partita completa e axe
+- [x] 6.1 README, `docs/quiz/LEGGIMI.md` (passi dalla dashboard), `docs/api.md`, `docs/database.md`
+- [x] 6.2 `npm run check`, `npm run test:e2e` con una partita completa e axe
 - [ ] 6.3 Dopo la pubblicazione: secret, foglio condiviso, prova con più telefoni e proiettore (Matteo), poi archiviazione

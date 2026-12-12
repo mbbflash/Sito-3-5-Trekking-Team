@@ -23,7 +23,7 @@ const DURATA_OAUTH = 600;
 const DURATA_ADESIONE = 900;
 export const DURATA_RECENTE = 600;
 
-type Scopo = 'login' | 'adesione' | 'collega';
+type Scopo = 'login' | 'adesione' | 'collega' | 'quiz';
 interface StatoOAuth extends Record<string, unknown> {
   state: string;
   nonce: string;
@@ -43,6 +43,8 @@ export interface DatiAdesione extends Record<string, unknown> {
 const AREA = '/area';
 const PROFILO = '/area/profilo';
 const ADESIONE = '/associazione';
+/** Area amministrativa del quiz (change quiz-annuale): `/admin` sul dominio del quiz, `/quiz/admin` sugli altri. */
+const adminQuiz = (url: string): string => (new URL(url).hostname.startsWith('quiz.') ? '/admin' : '/quiz/admin');
 
 function vai(c: Ctx, percorso: string, cookie: string[] = []): Response {
   const h = new Headers({ location: new URL(percorso, c.req.url).toString(), 'cache-control': 'no-store' });
@@ -75,8 +77,9 @@ export function rotteGoogle(app: App): void {
   app.get('/api/auth/google', async (c) => {
     const segreto = chiaveFirma(c.env);
     const s = c.req.query('scopo');
-    const scopo: Scopo = s === 'adesione' || s === 'collega' ? s : 'login';
-    const ritorno = scopo === 'collega' ? PROFILO : scopo === 'adesione' ? ADESIONE : AREA;
+    const scopo: Scopo = s === 'adesione' || s === 'collega' || s === 'quiz' ? s : 'login';
+    const ritorno =
+      scopo === 'collega' ? PROFILO : scopo === 'adesione' ? ADESIONE : scopo === 'quiz' ? adminQuiz(c.req.url) : AREA;
     if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(ritorno, 'non-disponibile'));
     let uid: number | undefined;
     if (scopo === 'collega') {
@@ -94,13 +97,14 @@ export function rotteGoogle(app: App): void {
   app.get('/api/auth/google/callback', async (c) => {
     const segreto = chiaveFirma(c.env);
     const via = cookieVia(COOKIE_OAUTH);
-    if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(AREA, 'non-disponibile'), [via]);
-    const stato = await verifica<StatoOAuth>(segreto, leggiCookie(c.req.raw, COOKIE_OAUTH));
-    const ritorno = stato?.scopo === 'collega' ? PROFILO : AREA;
+    const stato = segreto ? await verifica<StatoOAuth>(segreto, leggiCookie(c.req.raw, COOKIE_OAUTH)) : null;
+    const base = stato?.scopo === 'quiz' ? adminQuiz(c.req.url) : AREA;
+    if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(base, 'non-disponibile'), [via]);
+    const ritorno = stato?.scopo === 'collega' ? PROFILO : base;
     if (c.req.query('error')) return vai(c, conEsito(ritorno, 'annullato'), [via]);
     const codice = c.req.query('code');
     // state diverso da quello avviato da questo browser: risposta manomessa, nessuna sessione
-    if (!stato || !codice || c.req.query('state') !== stato.state) return vai(c, conEsito(AREA, 'errore'), [via]);
+    if (!stato || !codice || c.req.query('state') !== stato.state) return vai(c, conEsito(base, 'errore'), [via]);
     const token = await scambiaCodice(c.env, c.req.url, codice, stato.verificatore);
     const id = token ? await verificaIdToken(c.env, token, stato.nonce) : null;
     if (!id) return vai(c, conEsito(ritorno, 'errore'), [via]);
@@ -134,6 +138,8 @@ async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaG
 }
 
 async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle, via: string) {
+  // dal quiz si torna sempre all'area amministrativa, che controlla da sé direttivo e organizzatori
+  const areaRitorno = scopo === 'quiz' ? adminQuiz(c.req.url) : AREA;
   const entra = async (uid: number, percorso: string, extra: D1PreparedStatement[] = []) => {
     // chi ha ancora solo la password temporanea (per esempio un socio creato dal foglio soci, che non l'ha mai
     // ricevuta) entra con Google senza doverla cambiare: la temporanea smette di valere e dal Profilo può
@@ -153,8 +159,8 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     .bind(id.sub)
     .first<{ id: number; attivo: number }>();
   if (collegato) {
-    if (!collegato.attivo) return vai(c, conEsito(AREA, 'negato'), [via]);
-    return entra(collegato.id, AREA);
+    if (!collegato.attivo) return vai(c, conEsito(areaRitorno, 'negato'), [via]);
+    return entra(collegato.id, areaRitorno);
   }
 
   // collegamento automatico solo con email verificata da Google uguale a quella di un socio
@@ -166,10 +172,10 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     )
       .bind(id.email)
       .first<{ id: number; attivo: number; altro: number | null }>();
-    if (u && !u.attivo) return vai(c, conEsito(AREA, 'negato'), [via]);
-    if (u && u.altro) return vai(c, conEsito(AREA, 'altro-google'), [via]);
+    if (u && !u.attivo) return vai(c, conEsito(areaRitorno, 'negato'), [via]);
+    if (u && u.altro) return vai(c, conEsito(areaRitorno, 'altro-google'), [via]);
     if (u)
-      return entra(u.id, conEsito(AREA, 'collegato'), [
+      return entra(u.id, conEsito(areaRitorno, 'collegato'), [
         c.env.DB.prepare(
           "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
         ).bind(u.id, id.sub, id.email),
@@ -182,7 +188,8 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
   )
     .bind(id.sub, id.email_verificata ? 1 : 0, id.email ?? '')
     .first();
-  if (attesa) return vai(c, conEsito(AREA, 'in-attesa'), [via]);
+  if (attesa) return vai(c, conEsito(areaRitorno, 'in-attesa'), [via]);
+  if (scopo === 'quiz') return vai(c, conEsito(areaRitorno, 'non-socio'), [via]);
 
   // non socio: modulo di adesione precompilato
   const dati: DatiAdesione = {

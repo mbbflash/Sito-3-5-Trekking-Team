@@ -63,6 +63,8 @@ il quiz del prossimo anno. Decisioni di Matteo dello stesso giorno:
   barba, occhiali e cappello arrivano espressione, zaino, bastoncini, accessori da escursione (borraccia, binocolo,
   mappa, fiore all'occhiello), colori di cappello e zaino e uno sfondo a paesaggio (bosco, vetta, lago, tramonto).
   Gli avatar salvati col formato vecchio restano validi.
+- **Escursionista a figura intera** (dal commento di Matteo sul prototipo): al posto dell'avatar tondo un omino
+  stilizzato configurabile per intero, con pantaloni e scarponi, che cammina sulla barra del tempo e nella salita.
 - Restano dal quiz originale: avatar disegnato, nome, suoni, coriandoli, modalità sincronizzata e libera,
   riconoscimenti speciali, meta del prossimo anno, Story 1080x1920 da scaricare o condividere.
 - **Via il ponte**: tolti `public/quiz-file/` (gioco JavaScript, Firebase e qrcodejs copiati), le regole Firebase,

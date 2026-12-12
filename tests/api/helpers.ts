@@ -12,7 +12,7 @@ export async function chiama(
   if (opz.cookie) headers.set('cookie', opz.cookie);
   if (opz.origin) headers.set('origin', opz.origin);
   return exports.default.fetch(
-    new Request(BASE + percorso, {
+    new Request(percorso.startsWith('https://') ? percorso : BASE + percorso, {
       method: opz.method ?? 'GET',
       headers,
       body: opz.body !== undefined ? JSON.stringify(opz.body) : null,

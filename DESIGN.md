@@ -85,8 +85,10 @@ Tre Quinti. Le regole sopra su animazioni e decorazioni valgono per il sito, non
   partono dalla posizione precedente; il proprio avatar ha un alone giallo. Sotto, l'elenco completo.
 - **Podio**: tre cime al tramonto che sorgono una dopo l'altra, foglie che cadono, riconoscimenti speciali in
   riquadri con bordo giallo. Foglie anche alla risposta giusta.
-- **Avatar**: tondo con sfondo a paesaggio, editor a schede (Viso, Capelli, Testa, Zaino e accessori, Sfondo) con
-  anteprima grande che saltella e pulsante "A caso".
+- **Escursionista**: figura intera in stile piatto al posto dell'avatar tondo (componente `src/quiz/Escursionista.tsx`),
+  con pose che seguono il gioco (cammina, accelera, si siede, salta, si gratta la testa, applaude, saluta) e busto tondo
+  negli elenchi piccoli. Editor "Prepara il tuo escursionista" a schede (Viso, Capelli, Testa, Vestiti, Zaino e
+  accessori, Sfondo).
 - **Dispositivi**: tutto deve stare bene sul telefono di ognuno (alla serata non c'è schermo comune) e allargarsi
   sul pc; la vista `/schermo` per un eventuale proiettore è facoltativa.
 - **Avvisi**: conferme ed errori dell'area amministrativa compaiono fissi in basso, nella parte di schermo che si

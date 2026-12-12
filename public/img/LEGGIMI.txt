@@ -7,3 +7,5 @@ Per sostituirle: JPG orizzontale, circa 1600 px di larghezza, sotto 400 KB. Se u
 - fascia-valle.jpg, fascia-pianoro.jpg, fascia-crinale.jpg (e le versioni -800.jpg per i telefoni)
                     fasce fotografiche della home e foto in alto di Uscite, Convenzioni e FAQ (change fasce-fotografiche);
                     16:9, 1600 px sotto 250 KB e 800 px sotto 90 KB
+- direttivo/<nome-cognome>.jpg  foto dei membri del direttivo nella pagina Associazione (change direttivo-con-foto);
+                    quadrate, 240 px, sotto 30 KB. Si collegano in src/app/dati.ts (DIRETTIVO); senza foto si vedono le iniziali

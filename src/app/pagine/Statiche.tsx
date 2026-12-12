@@ -1,5 +1,5 @@
 import { img } from '../img';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Icona } from '../componenti/Icona';
 import { ModuloAdesione } from '../componenti/ModuloAdesione';
@@ -25,6 +25,23 @@ const iniziali = (n: string) =>
     .map((x) => x[0])
     .slice(0, 2)
     .join('');
+
+// Foto del membro del direttivo; senza foto, o se non si carica, le iniziali (change direttivo-con-foto).
+function FotoMembro({ nome, foto }: { nome: string; foto?: string }) {
+  const [rotta, setRotta] = useState(false);
+  if (!foto || rotta) return <div className="iniz">{iniziali(nome)}</div>;
+  return (
+    <img
+      className="iniz foto"
+      src={img(foto)}
+      alt={nome}
+      width={64}
+      height={64}
+      loading="lazy"
+      onError={() => setRotta(true)}
+    />
+  );
+}
 
 export function Associazione() {
   const { hash, key } = useLocation();
@@ -118,12 +135,12 @@ export function Associazione() {
         <div className="sezione">
           <h2>Comitato direttivo</h2>
           <div className="griglia">
-            {DIRETTIVO.map(([n, r]) => (
-              <div key={n} className="card persona">
-                <div className="iniz">{iniziali(n)}</div>
+            {DIRETTIVO.map((m) => (
+              <div key={m.nome} className="card persona">
+                <FotoMembro nome={m.nome} foto={m.foto} />
                 <div>
-                  <b>{n}</b>
-                  <div className="meta">{r}</div>
+                  <b>{m.nome}</b>
+                  <div className="meta">{m.ruolo}</div>
                 </div>
               </div>
             ))}

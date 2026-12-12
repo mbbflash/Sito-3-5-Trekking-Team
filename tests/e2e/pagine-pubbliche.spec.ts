@@ -70,7 +70,6 @@ test("l'ospite si iscrive alla cena dal modulo", async ({ page }) => {
   const card = page.locator('.card.evento', { hasText: 'Cena di fine anno' });
   await expect(card).toBeVisible();
   const pulsante = card.getByRole('button', { name: 'Iscriviti a questa uscita' });
-  test.skip(!(await pulsante.isVisible()), 'iscrizioni della cena chiuse nella data di oggi');
   await pulsante.click();
   const email = `ospite-${Date.now()}-${Math.floor(Math.random() * 1e6)}@esempio.it`;
   await page.getByLabel('Nome e cognome *').fill('Ospite Di Prova');

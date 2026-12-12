@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { codiceDalFrammento } from '../shared/quiz';
+import { AVATAR_BASE, codiceDalFrammento, codificaAvatar } from '../shared/quiz';
 import { api, ErroreApi } from './api';
+import { Escursionista } from './Escursionista';
 import { Paesaggio } from './Mondo';
 
 // Codice della serata (spec quiz-serata, "Codice della serata"): la partita aperta, il codice dato in sala,
@@ -29,10 +30,12 @@ export function usePartita() {
   return { partita, errore, ricarica: carica };
 }
 
-export function Schermata({ children, sole }: { children: ReactNode; sole?: number | null }) {
+export function Schermata({ children, sole, scena }: { children: ReactNode; sole?: number | null; scena?: ReactNode }) {
   return (
     <main className="mx-auto min-h-dvh max-w-md bg-white md:max-w-3xl font-sans text-inchiostro">
-      <Paesaggio sole={sole} altezza={200} />
+      <Paesaggio sole={sole} altezza={200}>
+        {scena}
+      </Paesaggio>
       <div className="grid gap-4 px-5 py-5">{children}</div>
     </main>
   );
@@ -56,13 +59,17 @@ export function Codice({ partita, entrato }: { partita: PartitaAperta; entrato: 
   const [codice, setCodice] = useState('');
   const [errore, setErrore] = useState<string | null>(null);
   const [invio, setInvio] = useState(false);
+  const [aperta, setAperta] = useState(false);
 
   const prova = async (valore: string) => {
     setInvio(true);
     setErrore(null);
     try {
       await api('/api/quiz/accesso', { method: 'POST', body: { codice: valore } });
-      entrato();
+      // la sbarra si alza e l'escursionista parte; con "riduci movimento" si entra subito
+      setAperta(true);
+      const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(entrato, fermo ? 0 : 1300);
     } catch (e) {
       setErrore(e instanceof Error ? e.message : 'Errore');
     } finally {
@@ -86,7 +93,7 @@ export function Codice({ partita, entrato }: { partita: PartitaAperta; entrato: 
   };
 
   return (
-    <Schermata>
+    <Schermata scena={<Sbarra aperta={aperta} />}>
       <p className="font-display text-sm font-bold uppercase tracking-widest text-bosco">{partita.titolo}</p>
       <h1 className="font-display text-3xl font-bold leading-tight">Questo sentiero si apre solo a chi c&apos;è.</h1>
       <p className="text-lg">
@@ -121,5 +128,40 @@ export function Codice({ partita, entrato }: { partita: PartitaAperta; entrato: 
         </button>
       </form>
     </Schermata>
+  );
+}
+
+/** Escursionista che aspetta davanti alla sbarra col segnavia: con il codice giusto la sbarra si alza e lui parte. */
+const ESCURSIONISTA_DI_ATTESA = codificaAvatar({
+  ...AVATAR_BASE,
+  cappello: 'alpino',
+  zaino: 'grande',
+  bastoncini: true,
+});
+
+function Sbarra({ aperta }: { aperta: boolean }) {
+  return (
+    <div aria-hidden="true" className="absolute inset-x-0 bottom-3 flex items-end justify-center gap-2">
+      <div
+        className="transition-transform duration-1000 ease-in"
+        style={{ transform: aperta ? 'translateX(220px)' : 'translateX(0)' }}
+      >
+        <Escursionista valore={ESCURSIONISTA_DI_ATTESA} posa={aperta ? 'cammina' : 'fermo'} altezza={92} />
+      </div>
+      <svg viewBox="0 0 120 80" width="120" height="80" className="overflow-visible">
+        <rect x="6" y="20" width="8" height="60" fill="#475569" />
+        <g
+          style={{ transformOrigin: '10px 30px', transform: aperta ? 'rotate(-80deg)' : 'rotate(0deg)' }}
+          className="transition-transform duration-700"
+        >
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <rect key={i} x={10 + i * 18} y="26" width="18" height="8" fill={i % 2 ? '#FFFFFF' : '#C8102E'} />
+          ))}
+        </g>
+        <rect x="104" y="44" width="10" height="36" fill="#475569" />
+        <rect x="100" y="34" width="18" height="12" fill="#FFFFFF" />
+        <rect x="100" y="38" width="18" height="4" fill="#C8102E" />
+      </svg>
+    </div>
   );
 }

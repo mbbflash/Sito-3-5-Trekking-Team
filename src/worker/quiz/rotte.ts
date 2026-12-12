@@ -75,7 +75,11 @@ export const dominioQuiz: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!suDominioQuiz(c.req.url)) return next();
   const p = c.req.path;
   const lettura = c.req.method === 'GET' || c.req.method === 'HEAD';
-  if (p.startsWith('/api/quiz/') || ['/api/login', '/api/logout', '/api/me'].includes(p)) return next();
+  if (
+    p.startsWith('/api/quiz/') ||
+    ['/api/login', '/api/logout', '/api/me', '/api/auth/google', '/api/auth/google/callback'].includes(p)
+  )
+    return next();
   if (lettura && PAGINA_DOMINIO.test(p)) return pagina(c);
   if (lettura && /^\/(assets|img|fonts)\//.test(p)) return c.env.ASSETS.fetch(c.req.raw);
   // in `vite dev` i moduli arrivano da Vite

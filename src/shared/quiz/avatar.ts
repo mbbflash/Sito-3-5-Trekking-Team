@@ -1,5 +1,6 @@
 // Avatar da escursionista dei giocatori (change quiz-annuale, requisito "Avatar personalizzabile").
-// Formato "v2:" con 15 parti; si legge anche il formato "custom:" del quiz originale, con le parti nuove di base.
+// Escursionista a figura intera: formato "v3:" con 18 parti. Si leggono anche "v2:" (15 parti) e "custom:" del quiz
+// originale, con le parti mancanti di base; si scrive sempre "v3:".
 // Il server normalizza ogni valore prima di salvarlo: una parte fuori elenco torna al valore di base.
 
 export const GENERI = ['f', 'm'] as const;
@@ -15,6 +16,9 @@ export const ESPRESSIONI = ['sorriso', 'risata', 'occhiolino', 'concentrato'] as
 export const ZAINI = ['nessuno', 'piccolo', 'grande'] as const;
 export const ACCESSORI = ['nessuno', 'borraccia', 'binocolo', 'mappa', 'fiore'] as const;
 export const SFONDI = ['bosco', 'vetta', 'lago', 'tramonto'] as const;
+export const PANTALONI = ['lunghi', 'corti', 'zip'] as const;
+export const COLORI_PANTALONI = ['#334155', '#4A3A2A', '#2F6B45', '#0369A1', '#6B7280', '#730B2D'] as const;
+export const COLORI_SCARPONI = ['#4A2E1B', '#1F1B1A', '#7C482B', '#334155', '#B5472A'] as const;
 
 export interface Avatar {
   genere: (typeof GENERI)[number];
@@ -32,6 +36,9 @@ export interface Avatar {
   bastoncini: boolean;
   accessorio: (typeof ACCESSORI)[number];
   sfondo: (typeof SFONDI)[number];
+  pantaloni: (typeof PANTALONI)[number];
+  colorePantaloni: number;
+  coloreScarponi: number;
 }
 
 export const AVATAR_BASE: Avatar = {
@@ -50,6 +57,9 @@ export const AVATAR_BASE: Avatar = {
   bastoncini: false,
   accessorio: 'nessuno',
   sfondo: 'bosco',
+  pantaloni: 'lunghi',
+  colorePantaloni: 0,
+  coloreScarponi: 0,
 };
 
 const indice = (v: string | undefined, lunghezza: number, base: number): number => {
@@ -61,7 +71,7 @@ const scelta = <T extends string>(v: string | undefined, valori: readonly T[], b
 
 export function codificaAvatar(a: Avatar): string {
   return [
-    'v2',
+    'v3',
     a.genere,
     a.pelle,
     a.capelli,
@@ -77,6 +87,9 @@ export function codificaAvatar(a: Avatar): string {
     a.bastoncini ? 1 : 0,
     a.accessorio,
     a.sfondo,
+    a.pantaloni,
+    a.colorePantaloni,
+    a.coloreScarponi,
   ].join(':');
 }
 
@@ -99,7 +112,7 @@ export function decodificaAvatar(valore: unknown): Avatar {
       maglia: indice(p[8], MAGLIE.length, b.maglia),
     };
   }
-  if (p[0] !== 'v2') return { ...b };
+  if (p[0] !== 'v2' && p[0] !== 'v3') return { ...b };
   return {
     genere: scelta(p[1], GENERI, b.genere),
     pelle: indice(p[2], PELLI.length, b.pelle),
@@ -116,6 +129,9 @@ export function decodificaAvatar(valore: unknown): Avatar {
     bastoncini: p[13] === '1',
     accessorio: scelta(p[14], ACCESSORI, b.accessorio),
     sfondo: scelta(p[15], SFONDI, b.sfondo),
+    pantaloni: scelta(p[16], PANTALONI, b.pantaloni),
+    colorePantaloni: indice(p[17], COLORI_PANTALONI.length, b.colorePantaloni),
+    coloreScarponi: indice(p[18], COLORI_SCARPONI.length, b.coloreScarponi),
   };
 }
 
@@ -143,5 +159,8 @@ export function avatarACaso(caso: () => number = Math.random): Avatar {
     bastoncini: caso() < 0.5,
     accessorio: da(ACCESSORI),
     sfondo: da(SFONDI),
+    pantaloni: da(PANTALONI),
+    colorePantaloni: n(COLORI_PANTALONI.length),
+    coloreScarponi: n(COLORI_SCARPONI.length),
   };
 }

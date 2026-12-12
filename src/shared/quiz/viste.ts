@@ -32,6 +32,8 @@ export interface VistaComune {
 
 export interface VistaGiocatore extends VistaComune {
   ruolo: 'giocatore';
+  /** Prima della partenza, gli ultimi arrivati (al massimo 12) da mettere in fila sul sentiero. */
+  compagni: { id: string; nome: string; avatar: string }[];
   io: {
     id: string;
     nome: string;
@@ -112,7 +114,13 @@ function comune(s: StatoPartita, adesso: number, svelaSempre: boolean): VistaCom
 export function vistaGiocatore(s: StatoPartita, id: string | null, adesso: number): VistaGiocatore {
   const base = comune(s, adesso, false);
   const g = id ? s.giocatori[id] : undefined;
-  if (!g) return { ...base, ruolo: 'giocatore', io: null };
+  const compagni =
+    s.fase === 'attesa'
+      ? Object.values(s.giocatori)
+          .slice(-12)
+          .map((x) => ({ id: x.id, nome: x.nome, avatar: x.avatar }))
+      : [];
+  if (!g) return { ...base, ruolo: 'giocatore', compagni, io: null };
   const riga = classifica(s).find((r) => r.id === g.id);
   let domanda = base.domanda;
   let indiceMio = s.indice;
@@ -128,6 +136,7 @@ export function vistaGiocatore(s: StatoPartita, id: string | null, adesso: numbe
   return {
     ...base,
     ruolo: 'giocatore',
+    compagni,
     domanda,
     io: {
       id: g.id,

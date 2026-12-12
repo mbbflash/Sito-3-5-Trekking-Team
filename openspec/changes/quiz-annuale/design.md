@@ -81,15 +81,27 @@ stesso giocatore con il suo punteggio. Nessun account: bastano nome (o soprannom
 - `svuota`: chiude con 4002 tutte le connessioni dei giocatori e toglie tutti i giocatori (senza bloccarli).
 - Le conferme sono nell'interfaccia (finestra con il nome del giocatore o il numero di giocatori).
 
-### Avatar
-- Formato nuovo `v2:` seguito da parti separate da `:` nell'ordine genere, pelle, capelli, colore capelli, barba,
-  occhiali, cappello, colore cappello, maglia, espressione, zaino, colore zaino, bastoncini, accessorio, sfondo.
+### Avatar (escursionista a figura intera)
+- Richiesta di Matteo sul prototipo: al posto dell'avatar tondo un omino stilizzato che cammina, configurabile per
+  intero. Si fa prima un prototipo dell'omino e del suo editor, poi il codice.
+- Formato `v3:` seguito da parti separate da `:` nell'ordine genere, pelle, capelli, colore capelli, barba, occhiali,
+  cappello, colore cappello, maglia, espressione, zaino, colore zaino, bastoncini, accessorio, sfondo, pantaloni,
+  colore pantaloni, colore scarponi. `v2:` e `custom:` si leggono con le parti mancanti di base; si scrive sempre `v3:`.
 - Elenchi in `src/shared/quiz/avatar.ts`: cappelli anche alpino, paglia e pompon; espressioni sorriso, risata,
   occhiolino, concentrato; zaini nessuno, piccolo, grande; accessori nessuno, borraccia, binocolo, mappa, fiore;
-  sfondi bosco, vetta, lago, tramonto. Ogni parte fuori elenco torna al valore di base; `custom:` del quiz originale
-  si legge con le parti nuove di base.
-- Disegno in SVG nel componente `Avatar` (stesso per telefono, proiettore, salita e Story); editor a schede (Viso,
-  Capelli, Testa, Zaino e accessori, Sfondo) con anteprima grande e "a caso".
+  sfondi bosco, vetta, lago, tramonto; pantaloni lunghi, corti, zip-off; colori di pantaloni e scarponi da una tavolozza
+  fissa. Ogni parte fuori elenco torna al valore di base.
+- Disegno in SVG stile piatto, figura intera in proporzioni da cartone (testa grande), nel componente `Escursionista`
+  con le pose `fermo`, `cammina` (gambe e braccia animate in CSS, spente con "riduci movimento") e `busto` per gli
+  elenchi piccoli (stanza, classifica, Story). Editor "Prepara il tuo escursionista" a schede (Viso, Capelli, Testa,
+  Vestiti, Zaino e accessori, Sfondo) con anteprima grande che cammina sul posto e "a caso".
+- Pose per schermata (idee approvate da Matteo): codice, escursionista davanti a una sbarra col segnavia che si alza al
+  codice giusto; editor, cammina sul posto e saltella a ogni cambio; attesa, tutti in fila sul sentiero, chi entra
+  arriva da sinistra, il proprio saluta; domanda, cammina sulla barra del tempo, più veloce negli ultimi 5 secondi, e
+  dopo la risposta si siede su un sasso e beve; rivelazione, salta alzando i bastoncini se giusta, si gratta la testa e
+  scivola indietro se sbagliata; salita, ognuno cammina dal punto di prima al nuovo e chi sorpassa fa uno scatto; podio,
+  il primo salta con la bandierina Tre Quinti, il secondo applaude, il terzo saluta, gli altri seduti sul prato; meta e
+  Story, figura intera con la mappa in mano; area amministrativa e schermo, busto negli elenchi e fila sullo schermo.
 
 ## Indirizzi e accesso
 Percorsi sul dominio del quiz; sugli altri host le pagine sono sotto `/quiz` (`/quiz`, `/quiz/schermo`,
@@ -97,6 +109,14 @@ Percorsi sul dominio del quiz; sugli altri host le pagine sono sotto `/quiz` (`/
 - Giocatori e proiettore: `/`, `/schermo`, `POST /api/quiz/accesso`, `POST /api/quiz/uscita`,
   `GET /api/quiz/partita` (partita aperta: id e titolo, o 404), `GET /api/quiz/partite/:id/ws` (WebSocket, ruolo
   `giocatore` o `schermo`). Serve il cookie `tq_quiz`.
+
+## Continua con Google nell'area amministrativa
+- Stesso flusso del sito (`/api/auth/google`, PKCE, nonce) con `scopo=quiz`: l'indirizzo di ritorno a Google si
+  costruisce dall'host della richiesta, quindi sul dominio del quiz è
+  `https://quiz.trequintitrekking.it/api/auth/google/callback`, da aggiungere agli URI di reindirizzamento del client
+  OAuth (passo di Matteo dalla console Google). Dopo l'accesso si torna su `/admin` (o `/quiz/admin` sugli altri host);
+  la sessione è quella del sito con cookie host-only. Entra solo chi ha già un account con Google collegato; i permessi
+  restano quelli dell'area (direttivo o organizzatore).
 
 ## Codice della serata
 - Colonna `codice` in `quiz_partite`, scritto dall'area amministrativa (4-40 caratteri, spazi ai lati tolti,

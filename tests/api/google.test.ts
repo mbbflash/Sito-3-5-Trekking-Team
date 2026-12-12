@@ -94,9 +94,12 @@ async function conGoogle(
     claims?: Record<string, unknown>;
     state?: string;
     chiave?: CryptoKey;
+    /** Indirizzo del sito, per provare il dominio del quiz. */
+    base?: string;
   } = {},
 ): Promise<Response> {
-  const avvio = await chiama(`/api/auth/google?scopo=${opz.scopo ?? 'login'}`, { cookie: opz.cookie });
+  const base = opz.base ?? '';
+  const avvio = await chiama(`${base}/api/auth/google?scopo=${opz.scopo ?? 'login'}`, { cookie: opz.cookie });
   expect(avvio.status).toBe(302);
   const dove = new URL(avvio.headers.get('location') ?? '');
   const oauth = cookieDi(avvio, 'tq_oauth') ?? '';
@@ -118,7 +121,7 @@ async function conGoogle(
     opz.chiave,
   );
   const state = opz.state ?? dove.searchParams.get('state') ?? '';
-  return chiama(`/api/auth/google/callback?code=codice-finto&state=${state}`, {
+  return chiama(`${base}/api/auth/google/callback?code=codice-finto&state=${state}`, {
     cookie: [oauth, opz.cookie].filter(Boolean).join('; '),
   });
 }
@@ -245,6 +248,36 @@ describe('Accesso con Google', () => {
     await env.DB.prepare('UPDATE utenti SET attivo = 0 WHERE id = ?').bind(s.id).run();
     const r = await conGoogle({});
     expect(destinazione(r)).toBe('/area?accesso=negato');
+    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+  });
+});
+
+const idDi = async (email: string): Promise<number> =>
+  (await env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(email).first<{ id: number }>())?.id ?? 0;
+
+describe('Area amministrativa del quiz (change quiz-annuale)', () => {
+  const QUIZ = 'https://quiz.trequinti.test';
+  it('dal dominio del quiz torna su /admin già dentro, con l indirizzo di ritorno del quiz', async () => {
+    await creaDirettivo('presidente@esempio.it');
+    await collegaGoogle(await idDi('presidente@esempio.it'), 'g-123', 'mario@gmail.com');
+    const avvio = await chiama(`${QUIZ}/api/auth/google?scopo=quiz`);
+    expect(new URL(avvio.headers.get('location') ?? '').searchParams.get('redirect_uri')).toBe(
+      `${QUIZ}/api/auth/google/callback`,
+    );
+    const r = await conGoogle({}, { scopo: 'quiz', base: QUIZ });
+    expect(r.headers.get('location')).toBe(`${QUIZ}/admin`);
+    const sessione = cookieDi(r, 'tq_sessione') ?? '';
+    const io = await chiama(`${QUIZ}/api/quiz/admin/io`, { cookie: sessione });
+    expect(io.status).toBe(200);
+  });
+  it('sugli altri indirizzi torna su /quiz/admin', async () => {
+    await creaDirettivo('presidente@esempio.it');
+    await collegaGoogle(await idDi('presidente@esempio.it'), 'g-123', 'mario@gmail.com');
+    expect(destinazione(await conGoogle({}, { scopo: 'quiz' }))).toBe('/quiz/admin');
+  });
+  it('account Google di nessun socio: torna all area del quiz, niente modulo di adesione', async () => {
+    const r = await conGoogle({ email: 'sconosciuto@gmail.com' }, { scopo: 'quiz', base: QUIZ });
+    expect(r.headers.get('location')).toBe(`${QUIZ}/admin?accesso=non-socio`);
     expect(cookieDi(r, 'tq_sessione')).toBeNull();
   });
 });

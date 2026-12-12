@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Riconoscimento, RigaClassifica } from '../shared/quiz';
-import { Avatar } from './Avatar';
+import { Busto, Escursionista } from './Escursionista';
 
 // Il mondo del quiz (change quiz-annuale, design "Mondo del quiz"): paesaggio a strati con parallasse, sole che
 // tramonta come timer, classifica come salita, podio a tre cime. Animazioni solo CSS, spente con "riduci movimento".
@@ -74,16 +74,27 @@ export function Pillola({ children, scura }: { children: ReactNode; scura?: bool
 }
 
 /** Classifica come salita: più punti, più in alto sul sentiero. */
-// Punti mostrati l'ultima volta: alla classifica successiva gli avatar partono da lì e salgono.
+// Punti e posizioni mostrati l'ultima volta: alla classifica successiva gli escursionisti partono da lì e salgono,
+// e chi ha sorpassato qualcuno fa uno scatto.
 const ultimiPunti = new Map<string, number>();
+const ultimePosizioni = new Map<string, number>();
 
 export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: string | undefined; grande?: boolean }) {
   const [partiti, setPartiti] = useState(false);
+  const [arrivati, setArrivati] = useState(false);
+  const [sorpassi] = useState(
+    () => new Set(righe.filter((r) => r.posizione < (ultimePosizioni.get(r.id) ?? r.posizione)).map((r) => r.id)),
+  );
   useEffect(() => {
     const t = requestAnimationFrame(() => setPartiti(true));
+    const fermi = setTimeout(() => setArrivati(true), 2200);
     return () => {
       cancelAnimationFrame(t);
-      for (const r of righe) ultimiPunti.set(r.id, r.punti);
+      clearTimeout(fermi);
+      for (const r of righe) {
+        ultimiPunti.set(r.id, r.punti);
+        ultimePosizioni.set(r.id, r.posizione);
+      }
     };
   }, [righe]);
   const punti = (r: RigaClassifica) => (partiti ? r.punti : (ultimiPunti.get(r.id) ?? 0));
@@ -117,8 +128,12 @@ export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: st
               className="salita-avatar absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
               style={{ top: `${top}%`, left: `${left}%`, transitionDelay: `${i * 80}ms` }}
             >
-              <div className={r.id === io ? 'rounded-full ring-4 ring-sole' : ''}>
-                <Avatar valore={r.avatar} dimensione={grande ? 56 : 40} />
+              <div className={r.id === io ? 'rounded-2xl bg-sole/50 px-1' : ''}>
+                <Escursionista
+                  valore={r.avatar}
+                  posa={arrivati ? 'fermo' : sorpassi.has(r.id) ? 'veloce' : 'cammina'}
+                  altezza={grande ? 90 : 64}
+                />
               </div>
               <span className="mt-0.5 max-w-24 truncate rounded-full bg-white/90 px-2 text-xs font-bold">{r.nome}</span>
             </div>
@@ -132,7 +147,7 @@ export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: st
             className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${r.id === io ? 'bg-sole/30 ring-2 ring-sole' : 'bg-white'}`}
           >
             <span className="w-6 text-center font-display text-lg font-bold text-bordeaux">{r.posizione}</span>
-            <Avatar valore={r.avatar} dimensione={32} />
+            <Busto valore={r.avatar} dimensione={32} />
             <span className="flex-1 truncate font-semibold">{r.nome}</span>
             <span className="font-display font-bold">{r.punti}</span>
           </li>
@@ -140,7 +155,7 @@ export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: st
         {mia && !mostrati.includes(mia) && (
           <li className="flex items-center gap-3 rounded-2xl bg-sole/30 px-3 py-2 ring-2 ring-sole">
             <span className="w-6 text-center font-display text-lg font-bold text-bordeaux">{mia.posizione}</span>
-            <Avatar valore={mia.avatar} dimensione={32} />
+            <Busto valore={mia.avatar} dimensione={32} />
             <span className="flex-1 truncate font-semibold">{mia.nome}</span>
             <span className="font-display font-bold">{mia.punti}</span>
           </li>
@@ -163,6 +178,8 @@ export function Podio({
   const ordine = [righe[1], righe[0], righe[2]];
   const altezze = [62, 82, 48];
   const nome = (id: string) => righe.find((r) => r.id === id)?.nome ?? '';
+  // gli altri, seduti sul prato sotto le cime
+  const altri = righe.slice(3, grande ? 13 : 8);
   return (
     <div className="grid gap-4">
       <div
@@ -170,7 +187,10 @@ export function Podio({
         style={{ height: grande ? 460 : 340 }}
       >
         <Foglie />
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-2 px-3">
+        <div
+          className="absolute inset-x-0 flex items-end justify-center gap-2 px-3"
+          style={{ bottom: altri.length > 0 ? 56 : 0 }}
+        >
           {ordine.map((r, i) =>
             r ? (
               <div
@@ -178,7 +198,12 @@ export function Podio({
                 className="cima flex w-1/3 flex-col items-center"
                 style={{ animationDelay: `${[300, 900, 0][i]}ms` }}
               >
-                <Avatar valore={r.avatar} dimensione={grande ? 88 : 60} />
+                <Escursionista
+                  valore={r.avatar}
+                  posa={(['applaude', 'salta', 'saluta'] as const)[i]}
+                  bandiera={i === 1}
+                  altezza={grande ? 130 : 92}
+                />
                 <span className="mt-1 max-w-full truncate rounded-full bg-white/90 px-2 text-sm font-bold">
                   {r.nome}
                 </span>
@@ -199,6 +224,13 @@ export function Podio({
             ),
           )}
         </div>
+        {altri.length > 0 && (
+          <div className="absolute inset-x-0 bottom-0 flex h-14 items-end justify-center gap-1 bg-bosco px-2 pb-1">
+            {altri.map((r) => (
+              <Escursionista key={r.id} valore={r.avatar} posa="siede" altezza={52} titolo={r.nome} />
+            ))}
+          </div>
+        )}
       </div>
       {riconoscimenti.length > 0 && (
         <ul className="grid gap-2">

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { VistaSchermo } from '../shared/quiz';
 import { Codice, NessunQuiz, Schermata, usePartita, type PartitaAperta } from './Accesso';
-import { Avatar } from './Avatar';
+import { Escursionista } from './Escursionista';
 import { useConnessione, useRimasti } from './connessione';
 import { Paesaggio, Pillola, Podio, Salita, Segnavia } from './Mondo';
 
@@ -59,8 +59,8 @@ function Proiettore({ partita }: { partita: PartitaAperta }) {
             <p className="text-2xl">Entra dal telefono con il codice della serata: si parte tra poco!</p>
             <div className="flex flex-wrap justify-center gap-4">
               {v.presenti.map((p) => (
-                <div key={p.id} className="entra flex flex-col items-center">
-                  <Avatar valore={p.avatar} dimensione={72} />
+                <div key={p.id} className="arriva flex flex-col items-center">
+                  <Escursionista valore={p.avatar} posa="saluta" altezza={110} />
                   <span className="mt-1 max-w-32 truncate font-bold">{p.nome}</span>
                 </div>
               ))}

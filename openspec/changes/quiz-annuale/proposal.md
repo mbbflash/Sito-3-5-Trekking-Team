@@ -51,7 +51,10 @@ il quiz del prossimo anno. Decisioni di Matteo dello stesso giorno:
   il secret `QUIZ_PASSWORD` del ponte.
 - **Pulsante "Quiz" nel sito**: voce nel menu (e riquadro in home) che porta a `quiz.trequintitrekking.it`, visibile
   solo quando il direttivo la accende dal pannello (scheda Contenuti). Spento di default.
-- **Vista da proiettore** (`quiz.trequintitrekking.it/schermo`): domanda, timer, risposte arrivate, distribuzione
+- **Tutto sul dispositivo di ciascuno**: alla serata (al ristorante) non c'è uno schermo comune, quindi domanda,
+  rivelazione con la distribuzione delle risposte, salita, podio e coriandoli stanno sul telefono o sul pc di ogni
+  giocatore, in sincronia. Il codice si dà a voce o su un biglietto al tavolo; il QR resta facoltativo.
+- **Vista da proiettore facoltativa** (`quiz.trequintitrekking.it/schermo`), per eventuali serate con uno schermo: domanda, timer, risposte arrivate, distribuzione
   dopo la rivelazione, classifica e podio, per lo schermo grande in sala.
 - **Gestione della stanza** nell'area amministrativa: elenco dei giocatori con chi è collegato e chi ha risposto,
   togliere un singolo giocatore (il suo telefono non rientra in quella partita), cambiare un nome poco adatto,

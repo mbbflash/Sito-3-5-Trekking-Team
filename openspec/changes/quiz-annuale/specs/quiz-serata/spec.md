@@ -179,13 +179,23 @@ originale. Senza secret i pulsanti del foglio SHALL spiegare cosa manca.
 - **WHEN** la partita è al podio e un amministratore preme "Salva risultati"
 - **THEN** la classifica con riconoscimenti e mete è in `quiz_risultati` e in fondo alla scheda Risultati
 
-### Requirement: Vista da proiettore
-La pagina `/schermo` SHALL mostrare, senza comandi, la fase della partita: QR e giocatori in attesa, domanda con
-timer e numero di risposte arrivate, distribuzione delle risposte e risposta giusta alla rivelazione, classifica e
-podio.
+### Requirement: Tutto sul dispositivo di ciascuno
+Il quiz MUST funzionare senza uno schermo comune: ogni giocatore SHALL vedere sul proprio telefono o pc, in
+sincronia con gli altri, domanda e tempo, risposta giusta e quante persone hanno scelto ogni risposta alla
+rivelazione, "Lo sapevi?", classifica e podio. L'impaginazione SHALL adattarsi sia al telefono sia allo schermo di
+un pc. L'area amministrativa SHALL essere usabile da telefono per condurre la partita.
+
+#### Scenario: Rivelazione sul telefono
+- **WHEN** la regia rivela una domanda
+- **THEN** ogni giocatore vede sul suo dispositivo la risposta giusta e quante persone hanno scelto ogni risposta
+
+### Requirement: Vista da proiettore facoltativa
+La pagina `/schermo` SHALL restare disponibile, senza comandi, per le serate con un televisore o un proiettore:
+giocatori in attesa, domanda con timer e numero di risposte arrivate, distribuzione e risposta giusta alla
+rivelazione, classifica e podio. Il gioco MUST NOT dipendere da questa pagina.
 
 #### Scenario: Rivelazione sul proiettore
-- **WHEN** la regia rivela una domanda
+- **WHEN** la regia rivela una domanda e la pagina `/schermo` è aperta
 - **THEN** il proiettore mostra la risposta giusta e quante persone hanno scelto ogni risposta
 
 ### Requirement: Nessuna risorsa esterna

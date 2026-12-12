@@ -38,3 +38,16 @@
 - [x] 6.1 README, `docs/quiz/LEGGIMI.md` (passi dalla dashboard), `docs/api.md`, `docs/database.md`
 - [x] 6.2 `npm run check`, `npm run test:e2e` con una partita completa e axe
 - [ ] 6.3 Dopo la pubblicazione: secret, foglio condiviso, prova con più telefoni e proiettore (Matteo), poi archiviazione
+
+## 7. Escursionista a figura intera
+
+- [x] 7.1 Prototipo dell'escursionista (pose ferma, in cammino, busto) e dell'editor a schede, approvato da Matteo
+- [x] 7.2 Formato `v3:` in `src/shared/quiz/avatar.ts` con lettura di `v2:` e `custom:`, test
+- [x] 7.3 Componente `Escursionista` con le pose (fermo, cammina, siede, salta, gratta, applaude, saluta, busto) ed editor con scheda Vestiti
+- [x] 7.5 Escursionista in tutte le schermate con le pose approvate (codice, editor, attesa, domanda, rivelazione, salita, podio, meta, Story, area amministrativa, schermo)
+- [x] 7.4 `npm run check`, e2e della partita completa, DESIGN.md e anteprime aggiornate
+
+## 8. Continua con Google nell'area amministrativa
+
+- [x] 8.1 `scopo=quiz` nel flusso Google con ritorno su `/admin`, pulsante nell'area amministrativa, test
+- [x] 8.2 URI di reindirizzamento del dominio del quiz nella console Google (Matteo)

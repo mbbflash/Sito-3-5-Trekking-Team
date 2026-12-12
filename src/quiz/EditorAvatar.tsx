@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ACCESSORI,
   BARBE,
@@ -6,10 +6,13 @@ import {
   CAPPELLI,
   COLORI,
   COLORI_CAPELLI,
+  COLORI_PANTALONI,
+  COLORI_SCARPONI,
   ESPRESSIONI,
   GENERI,
   MAGLIE,
   OCCHIALI,
+  PANTALONI,
   PELLI,
   SFONDI,
   ZAINI,
@@ -18,9 +21,10 @@ import {
   decodificaAvatar,
   type Avatar as DatiAvatar,
 } from '../shared/quiz';
-import { Avatar } from './Avatar';
+import { Escursionista } from './Escursionista';
 
-// Editor dell'avatar a schede con anteprima grande e "a caso" (requisito "Avatar personalizzabile").
+// Editor "Prepara il tuo escursionista" a schede, con anteprima che cammina sul posto e saltella a ogni cambio, e
+// "a caso" (requisiti "Avatar personalizzabile" ed "Escursionista che cammina").
 
 const NOMI: Record<string, string> = {
   f: 'Donna',
@@ -63,9 +67,12 @@ const NOMI: Record<string, string> = {
   tramonto: 'Tramonto',
   no: 'No',
   si: 'Sì',
+  lunghi: 'Lunghi',
+  corti: 'Corti',
+  zip: 'Zip-off',
 };
 
-const SCHEDE = ['Viso', 'Capelli', 'Testa', 'Zaino e accessori', 'Sfondo'] as const;
+const SCHEDE = ['Viso', 'Capelli', 'Testa', 'Vestiti', 'Zaino e accessori', 'Sfondo'] as const;
 
 function Scelte<T extends string>(props: { titolo: string; valori: readonly T[]; valore: T; cambia: (v: T) => void }) {
   return (
@@ -113,12 +120,15 @@ export function EditorAvatar({ valore, cambia }: { valore: string; cambia: (v: s
   const [scheda, setScheda] = useState<(typeof SCHEDE)[number]>('Viso');
   const a = decodificaAvatar(valore);
   const metti = (parte: Partial<DatiAvatar>) => cambia(codificaAvatar({ ...a, ...parte }));
+  // a ogni cambio l'anteprima fa un saltello (la chiave fa ripartire l'animazione)
+  const [saltello, setSaltello] = useState(0);
+  useEffect(() => setSaltello((n) => n + 1), [valore]);
 
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-4">
-        <div className="salta">
-          <Avatar valore={valore} dimensione={112} titolo="Il tuo avatar" />
+        <div key={saltello} className="esc-saltello rounded-2xl shadow-lg">
+          <Escursionista valore={valore} posa="cammina" altezza={190} sfondo titolo="Il tuo escursionista" />
         </div>
         <button
           type="button"
@@ -128,7 +138,7 @@ export function EditorAvatar({ valore, cambia }: { valore: string; cambia: (v: s
           A caso
         </button>
       </div>
-      <div role="tablist" aria-label="Parti dell'avatar" className="flex gap-1 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Parti dell'escursionista" className="flex gap-1 overflow-x-auto pb-1">
         {SCHEDE.map((s) => (
           <button
             key={s}
@@ -187,7 +197,29 @@ export function EditorAvatar({ valore, cambia }: { valore: string; cambia: (v: s
               valore={a.coloreCappello}
               cambia={(coloreCappello) => metti({ coloreCappello })}
             />
+          </>
+        )}
+        {scheda === 'Vestiti' && (
+          <>
             <Colori titolo="Maglia" colori={MAGLIE} valore={a.maglia} cambia={(maglia) => metti({ maglia })} />
+            <Scelte
+              titolo="Pantaloni"
+              valori={PANTALONI}
+              valore={a.pantaloni}
+              cambia={(pantaloni) => metti({ pantaloni })}
+            />
+            <Colori
+              titolo="Colore dei pantaloni"
+              colori={COLORI_PANTALONI}
+              valore={a.colorePantaloni}
+              cambia={(colorePantaloni) => metti({ colorePantaloni })}
+            />
+            <Colori
+              titolo="Scarponi"
+              colori={COLORI_SCARPONI}
+              valore={a.coloreScarponi}
+              cambia={(coloreScarponi) => metti({ coloreScarponi })}
+            />
           </>
         )}
         {scheda === 'Zaino e accessori' && (

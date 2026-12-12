@@ -76,7 +76,7 @@ export async function creaStory(d: DatiStory): Promise<Blob> {
   g.fillText('Tre Quinti Trekking', 540, 180);
   g.font = '600 52px Barlow, sans-serif';
   g.fillText(d.titolo, 540, 260);
-  if (d.avatar) g.drawImage(await immagineDa(d.avatar), 340, 360, 400, 400);
+  if (d.avatar) g.drawImage(await immagineDa(d.avatar), 399, 330, 282, 480);
   g.font = '700 96px "Barlow Semi Condensed", sans-serif';
   g.fillText(d.nome, 540, 870);
 

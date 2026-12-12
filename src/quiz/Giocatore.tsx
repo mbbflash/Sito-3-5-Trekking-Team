@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AVATAR_BASE, codificaAvatar, type VistaGiocatore } from '../shared/quiz';
 import { Codice, NessunQuiz, Schermata, usePartita, type PartitaAperta } from './Accesso';
-import { Avatar } from './Avatar';
+import { Escursionista } from './Escursionista';
 import { useConnessione, useRimasti } from './connessione';
 import { EditorAvatar } from './EditorAvatar';
 import { Foglie, Paesaggio, Pillola, Podio, Salita, Segnavia } from './Mondo';
@@ -125,7 +125,7 @@ function Ingresso({ manda, titolo }: { manda: (m: unknown) => void; titolo: stri
       }}
     >
       <p className="font-display text-sm font-bold uppercase tracking-widest text-bosco">{titolo}</p>
-      <h1 className="font-display text-3xl font-bold">Prepara lo zaino</h1>
+      <h1 className="font-display text-3xl font-bold">Prepara il tuo escursionista</h1>
       <label htmlFor="nome" className="font-semibold">
         Nome o soprannome
       </label>
@@ -189,8 +189,17 @@ function Attesa({ v }: { v: VistaGiocatore }) {
   return (
     <div>
       <Paesaggio altezza={260}>
-        <div className="absolute inset-x-0 bottom-6 flex justify-center">
-          <div className="salta">{v.io && <Avatar valore={v.io.avatar} dimensione={96} titolo={v.io.nome} />}</div>
+        {/* tutti in fila sul sentiero: chi entra arriva camminando da sinistra, il proprio saluta */}
+        <div className="absolute inset-x-0 bottom-3 flex items-end justify-center gap-1 overflow-hidden px-2">
+          {v.compagni
+            .filter((c) => c.id !== v.io?.id)
+            .slice(-6)
+            .map((c) => (
+              <div key={c.id} className="arriva">
+                <Escursionista valore={c.avatar} posa="fermo" altezza={78} titolo={c.nome} />
+              </div>
+            ))}
+          {v.io && <Escursionista valore={v.io.avatar} posa="saluta" altezza={120} titolo={v.io.nome} />}
         </div>
       </Paesaggio>
       <div className="entra grid gap-3 px-5 py-5 text-center">
@@ -207,11 +216,27 @@ function Attesa({ v }: { v: VistaGiocatore }) {
 function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) {
   const d = v.domanda;
   const rimasti = useRimasti(d?.restaMs, d?.indice);
+  // ultimo punto raggiunto sulla barra: dopo la risposta il tempo può non arrivare più, l'escursionista resta lì
+  const ultimo = useRef({ indice: -1, avanti: 0 });
+  if (d && rimasti !== null) ultimo.current = { indice: d.indice, avanti: 1 - rimasti / v.secondi };
   if (!d || !v.io) return null;
   const mia = v.io.risposta;
   const svelata = d.corretta !== undefined;
   const sole = rimasti === null ? (svelata ? 0 : null) : rimasti / v.secondi;
   const libera = v.modalita === 'libera';
+  // posa dell'escursionista sulla barra del tempo: cammina, accelera negli ultimi 5 secondi, si siede dopo la risposta;
+  // alla rivelazione salta se ha indovinato, si gratta la testa se ha sbagliato
+  const posa = svelata
+    ? mia?.giusta
+      ? 'salta'
+      : 'gratta'
+    : mia
+      ? 'siede'
+      : rimasti !== null && rimasti <= 5
+        ? 'veloce'
+        : 'cammina';
+  const avanti =
+    rimasti !== null ? 1 - rimasti / v.secondi : ultimo.current.indice === d.indice ? ultimo.current.avanti : 0;
   return (
     <div className="relative">
       {svelata && mia?.giusta && <Foglie />}
@@ -223,25 +248,23 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
           </Pillola>
         </div>
         {rimasti !== null && (
-          <>
-            <div className="absolute bottom-14 left-4">
-              <Pillola scura>{rimasti} s</Pillola>
-            </div>
-            {/* tempo passato: il proprio avatar cammina lungo il sentiero */}
-            <div className="absolute inset-x-6 bottom-4 h-2 rounded-full bg-white/50" aria-hidden="true">
-              <div
-                className="h-2 rounded-full bg-sole"
-                style={{ width: `${(1 - (sole ?? 1)) * 100}%`, transition: 'width 1s linear' }}
-              />
-              <div
-                className="cammina absolute -top-9"
-                style={{ left: `calc(${(1 - (sole ?? 1)) * 100}% - 17px)`, transition: 'left 1s linear' }}
-              >
-                <Avatar valore={v.io.avatar} dimensione={34} />
-              </div>
-            </div>
-          </>
+          <div className="absolute bottom-24 left-4">
+            <Pillola scura>{rimasti} s</Pillola>
+          </div>
         )}
+        {/* tempo passato: il proprio escursionista cammina lungo il sentiero */}
+        <div className="absolute inset-x-8 bottom-4 h-2 rounded-full bg-white/50" aria-hidden="true">
+          <div
+            className="h-2 rounded-full bg-sole"
+            style={{ width: `${avanti * 100}%`, transition: 'width 1s linear' }}
+          />
+          <div
+            className="absolute bottom-0"
+            style={{ left: `calc(${avanti * 100}% - 24px)`, transition: 'left 1s linear' }}
+          >
+            <Escursionista valore={v.io.avatar} posa={posa} altezza={82} />
+          </div>
+        </div>
       </Paesaggio>
       <div className="grid gap-3 px-5 py-5">
         {d.categoria && (
@@ -331,7 +354,7 @@ function Fine({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) 
       <h1 className="font-display text-3xl font-bold">Siamo in vetta!</h1>
       <Podio righe={v.classifica ?? []} riconoscimenti={v.riconoscimenti ?? []} />
       <div className="flex items-center gap-3 rounded-2xl bg-sole/25 p-3" ref={avatar}>
-        <Avatar valore={io.avatar} dimensione={64} />
+        <Escursionista valore={io.avatar} posa="mappa" altezza={120} sfondo />
         <p className="text-lg">
           <strong>{io.nome}</strong>: {io.posizione}° con {io.punti} punti
           {mio ? `, ${mio.titolo}` : ''}

@@ -113,3 +113,159 @@
     transition: none;
   }
 }
+
+/* Escursionista a figura intera (change quiz-annuale, requisito "Escursionista che cammina"): le parti mobili
+   ruotano attorno a spalle e anche, indicate nello stile di ogni gruppo. */
+.esc .arto {
+  transform-box: view-box;
+}
+@keyframes passo-a {
+  from {
+    transform: rotate(16deg);
+  }
+  to {
+    transform: rotate(-16deg);
+  }
+}
+@keyframes passo-b {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes molla {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes balzo {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-16px);
+  }
+  60% {
+    transform: translateY(-16px);
+  }
+}
+@keyframes saluto {
+  from {
+    transform: rotate(-135deg);
+  }
+  to {
+    transform: rotate(-165deg);
+  }
+}
+@keyframes applauso-s {
+  from {
+    transform: rotate(-38deg);
+  }
+  to {
+    transform: rotate(-18deg);
+  }
+}
+@keyframes applauso-d {
+  from {
+    transform: rotate(38deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+@keyframes gratta {
+  from {
+    transform: rotate(160deg);
+  }
+  to {
+    transform: rotate(172deg);
+  }
+}
+@keyframes scivola {
+  0% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-8px) rotate(-6deg);
+  }
+  100% {
+    transform: translateX(-6px);
+  }
+}
+@keyframes saltello {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.esc-cammina .gamba-s,
+.esc-cammina .braccio-d {
+  animation: passo-a 0.45s ease-in-out infinite alternate;
+}
+.esc-cammina .gamba-d,
+.esc-cammina .braccio-s {
+  animation: passo-b 0.45s ease-in-out infinite alternate;
+}
+.esc-cammina .corpo {
+  animation: molla 0.45s ease-in-out infinite;
+}
+.esc-veloce .gamba-s,
+.esc-veloce .gamba-d,
+.esc-veloce .braccio-s,
+.esc-veloce .braccio-d,
+.esc-veloce .corpo {
+  animation-duration: 0.22s;
+}
+.esc-salta .corpo {
+  animation: balzo 0.9s ease-in-out infinite;
+}
+.esc-saluta .braccio-d {
+  animation: saluto 0.4s ease-in-out infinite alternate;
+}
+.esc-applaude .braccio-s {
+  animation: applauso-s 0.25s ease-in-out infinite alternate;
+}
+.esc-applaude .braccio-d {
+  animation: applauso-d 0.25s ease-in-out infinite alternate;
+}
+.esc-gratta .braccio-d {
+  animation: gratta 0.3s ease-in-out infinite alternate;
+}
+.esc-gratta .corpo {
+  animation: scivola 0.9s ease-out both;
+}
+.esc-saltello {
+  animation: saltello 0.35s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .esc *,
+  .esc-saltello {
+    animation: none !important;
+  }
+}
+@keyframes arriva {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.arriva {
+  animation: arriva 1.4s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arriva {
+    animation: none;
+  }
+}

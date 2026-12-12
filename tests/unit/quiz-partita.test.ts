@@ -143,7 +143,7 @@ describe('giocatori senza account', () => {
   it('un avatar rotto diventa quello di base', () => {
     expect(avatarNormale('<script>')).toBe(codificaAvatar(AVATAR_BASE));
     expect(avatarNormale('v2:m:99:afro:3:full:round:beanie:2:1:risata:grande:2:1:mappa:lago')).toBe(
-      'v2:m:0:afro:3:full:round:beanie:2:1:risata:grande:2:1:mappa:lago',
+      'v3:m:0:afro:3:full:round:beanie:2:1:risata:grande:2:1:mappa:lago:lunghi:0:0',
     );
   });
 });
@@ -280,6 +280,23 @@ describe('avatar', () => {
   it('una parte fuori elenco torna di base e le altre restano', () => {
     const a = decodificaAvatar('v2:m:9:short:0:none:sun:alpino:3:1:risata:grande:2:1:razzo:vetta');
     expect(a).toMatchObject({ pelle: AVATAR_BASE.pelle, cappello: 'alpino', accessorio: 'nessuno', sfondo: 'vetta' });
+  });
+  it('legge il formato v2 con pantaloni e scarponi di base', () => {
+    expect(decodificaAvatar('v2:m:1:short:0:none:sun:alpino:0:1:risata:grande:2:1:mappa:vetta')).toMatchObject({
+      cappello: 'alpino',
+      sfondo: 'vetta',
+      pantaloni: AVATAR_BASE.pantaloni,
+      coloreScarponi: AVATAR_BASE.coloreScarponi,
+    });
+  });
+  it('il formato v3 tiene pantaloni e scarponi e scarta i valori fuori elenco', () => {
+    const v3 = 'v3:m:1:short:0:none:sun:alpino:0:1:risata:grande:2:1:mappa:vetta:zip:3:4';
+    expect(avatarNormale(v3)).toBe(v3);
+    expect(decodificaAvatar('v3:m:1:short:0:none:sun:alpino:0:1:risata:grande:2:1:mappa:vetta:gonna:9:2')).toMatchObject({
+      pantaloni: AVATAR_BASE.pantaloni,
+      colorePantaloni: AVATAR_BASE.colorePantaloni,
+      coloreScarponi: 2,
+    });
   });
   it('un avatar a caso è sempre valido', () => {
     let x = 0;

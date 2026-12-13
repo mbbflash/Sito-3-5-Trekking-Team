@@ -1,6 +1,6 @@
 ## 1. Database e API
 
-- [ ] 1.1 Migrazione `migrations/0003_uscite_bozza.sql` (colonna `eventi.bozza`, vista `eventi_pubblicati`) e stesse righe in `schema.sql`
+- [ ] 1.1 Migrazione `migrations/NNNN_uscite_bozza.sql` (colonna `eventi.bozza`, vista `eventi_pubblicati`) e stesse righe in `schema.sql`
 - [ ] 1.2 Query pubbliche e dei soci su `eventi_pubblicati`; test che nessuna query fuori dal pannello legga `FROM eventi`
 - [ ] 1.3 `POST/PUT /api/admin/eventi` con il campo `bozza`; blocco del ritorno a bozza con iscritti
 - [ ] 1.4 `GET /api/admin/schede` (riuso della lettura dell'assistente)

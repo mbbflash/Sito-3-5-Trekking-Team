@@ -72,7 +72,7 @@ L'obiettivo dichiarato è fare **meglio di Google Sites** per un gruppo come il 
 
 ## Impact
 
-- **Database**: tabella nuova `pagine` e colonna `eventi.pagina_bozza`, migrazione `0004_pagine_sito.sql`.
+- **Database**: tabella nuova `pagine` e colonna `eventi.pagina_bozza`, migrazione `NNNN_pagine_sito.sql` (numero successivo).
 - **Codice**: `src/shared/blocchi.ts` (tipi nuovi, validazione), `src/shared/pagine-predefinite.ts` (contenuto di
   oggi come blocchi), `src/app/componenti/Blocchi.tsx`, `src/app/pagine/` (Home e pagine informative lette dai
   blocchi), `src/app/pagine/area/Editor.tsx` (editor comune), nuove rotte `src/worker/rotte/pagine.ts`, server finto

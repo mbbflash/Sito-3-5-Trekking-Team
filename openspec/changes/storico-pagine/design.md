@@ -20,7 +20,7 @@ ALTER TABLE pagine ADD COLUMN in_modifica_dal TEXT;
 ALTER TABLE eventi ADD COLUMN in_modifica_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL;
 ALTER TABLE eventi ADD COLUMN in_modifica_dal TEXT;
 ```
-Migrazione `migrations/0005_storico_pagine.sql` con le stesse righe; `schema.sql` aggiornato. La pubblicazione
+Migrazione `migrations/NNNN_storico_pagine.sql` con le stesse righe; `schema.sql` aggiornato. La pubblicazione
 scrive pagina, versione e registro nello stesso `batch` D1.
 
 Alla prima pubblicazione di una pagina di base si salva prima, come versione 0, il contenuto predefinito del codice

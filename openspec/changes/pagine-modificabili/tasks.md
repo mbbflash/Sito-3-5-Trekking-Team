@@ -1,6 +1,6 @@
 ## 1. Modello e database
 
-- [ ] 1.1 Migrazione `migrations/0004_pagine_sito.sql` (tabella `pagine`, colonna `eventi.pagina_bozza`) e `schema.sql`
+- [ ] 1.1 Migrazione `migrations/NNNN_pagine_sito.sql` (tabella `pagine`, colonna `eventi.pagina_bozza`) e `schema.sql`
 - [ ] 1.2 Tipi di blocco nuovi in `src/shared/blocchi.ts` con limiti e valori ammessi; test di `pulisciBlocchi`
 - [ ] 1.3 `src/shared/pagine-predefinite.ts`: blocchi di Home, Associazione, Convenzioni, FAQ, Contatti dalle costanti di oggi
 - [ ] 1.4 `src/shared/controlli-pagina.ts`: controlli prima di pubblicare, con test

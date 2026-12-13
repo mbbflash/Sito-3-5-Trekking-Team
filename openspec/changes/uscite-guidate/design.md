@@ -33,7 +33,7 @@ statistiche, assistente, avvisi e solleciti. Per non dimenticarne una, le query 
 vista SQL `eventi_pubblicati` (`CREATE VIEW ... WHERE bozza = 0`), e un test controlla che in `src/worker/` nessuna
 query fuori dal pannello del direttivo legga direttamente `FROM eventi`.
 
-Migrazione `migrations/0003_uscite_bozza.sql`:
+Migrazione `migrations/NNNN_uscite_bozza.sql`:
 ```sql
 ALTER TABLE eventi ADD COLUMN bozza INTEGER NOT NULL DEFAULT 0;
 CREATE VIEW IF NOT EXISTS eventi_pubblicati AS SELECT * FROM eventi WHERE bozza = 0;

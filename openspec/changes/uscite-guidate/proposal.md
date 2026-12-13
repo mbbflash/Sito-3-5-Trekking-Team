@@ -56,7 +56,7 @@ dati che il sito conosce già (schede tecniche, uscite degli anni passati) e non
 
 ## Impact
 
-- **Database**: una colonna nuova `eventi.bozza` (0/1) con migrazione `0003_uscite_bozza.sql`; le uscite esistenti
+- **Database**: una colonna nuova `eventi.bozza` (0/1) con migrazione `NNNN_uscite_bozza.sql` (numero successivo); le uscite esistenti
   restano pubblicate.
 - **Codice**: `src/app/pagine/area/` (nuovo componente del percorso al posto della finestra "Nuova uscita"),
   `src/worker/rotte/direttivo.ts` e tutte le query pubbliche su `eventi` (filtro `bozza = 0`), `src/shared/schemi.ts`,

@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS pagine (
 );
 ALTER TABLE eventi ADD COLUMN pagina_bozza TEXT;  -- NULL = la bozza coincide con eventi.pagina
 ```
-Migrazione `migrations/0004_pagine_sito.sql` con le stesse righe; `schema.sql` aggiornato. Nessuna riga inserita:
+Migrazione `migrations/NNNN_pagine_sito.sql` con le stesse righe; `schema.sql` aggiornato. Nessuna riga inserita:
 il contenuto di partenza viene dal codice.
 
 ### API

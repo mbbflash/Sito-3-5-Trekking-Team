@@ -41,7 +41,7 @@ in modo semplice.
 ## Impact
 
 - **Database**: tabella `versioni_pagine` e colonne `in_modifica_da`, `in_modifica_dal` su `pagine` ed `eventi`,
-  migrazione `0005_storico_pagine.sql`.
+  migrazione `NNNN_storico_pagine.sql` (numero successivo).
 - **Codice**: rotte in `src/worker/rotte/pagine.ts`, pannello Storico in `EditorBlocchi`, pulizia giornaliera in
   `src/worker/index.ts`, server finto dell'anteprima.
 - **Dati personali (GDPR)**: ogni versione conserva chi l'ha pubblicata (`autore_id`, che diventa vuoto se l'account

@@ -1,6 +1,6 @@
 ## 1. Database e API
 
-- [ ] 1.1 Migrazione `migrations/0005_storico_pagine.sql` e `schema.sql`
+- [ ] 1.1 Migrazione `migrations/NNNN_storico_pagine.sql` e `schema.sql`
 - [ ] 1.2 Versione salvata nella pubblicazione (stesso batch), versione 0 per le pagine di base
 - [ ] 1.3 Rotte elenco versioni, versione singola, ripristina; registro
 - [ ] 1.4 `in_modifica_da` / `in_modifica_dal` aggiornati dal salvataggio della bozza e restituiti dall'editor

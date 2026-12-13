@@ -1,6 +1,7 @@
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { scadiConferme } from './lista-attesa';
+import { pulisciRegistro } from './registro';
 import { sincronizzaSoci } from './soci-foglio';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
@@ -126,8 +127,14 @@ export default {
     else
       ctx.waitUntil(
         // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)
-        Promise.all([pulisciDatiScaduti(env), pulisciInviti(env), pulisciRisultatiQuiz(env)]).then(([n, inviti, q]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q })),
+        // solleciti e registro del direttivo tenuti 24 mesi (change strumenti-direttivo)
+        Promise.all([
+          pulisciDatiScaduti(env),
+          pulisciInviti(env),
+          pulisciRisultatiQuiz(env),
+          pulisciRegistro(env.DB),
+        ]).then(([n, inviti, q, reg]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg })),
         ),
       );
   },

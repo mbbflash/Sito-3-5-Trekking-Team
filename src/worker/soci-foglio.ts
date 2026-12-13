@@ -1,5 +1,5 @@
 // Sincronizzazione tra il foglio Google dei soci e il database (change sincronizzazione-soci).
-// Comanda il foglio su nome, cognome, email, telefono, tessera e quota; il sito comanda su accesso e ruoli.
+// Comanda il foglio su nome, cognome, email, telefono, tessera, quota, scadenza e numero di tessera; il sito comanda su accesso e ruoli.
 // Le modifiche nate sul sito arrivano al foglio solo dopo l'approvazione del direttivo (tabella modifiche_foglio).
 // Nei log e nel riepilogo finiscono solo conteggi e numeri di riga, mai dati dei soci.
 
@@ -27,7 +27,7 @@ export interface Riepilogo {
   errore?: string;
 }
 
-type Campo = 'nome' | 'cognome' | 'email' | 'telefono' | 'tessera' | 'quota';
+type Campo = 'nome' | 'cognome' | 'email' | 'telefono' | 'tessera' | 'quota' | 'scadenza' | 'numero';
 
 export function configSoci(env: Env): ConfigSoci | null {
   const { GOOGLE_SA_EMAIL, GOOGLE_SA_KEY, FOGLIO_SOCI_ID, FOGLIO_SOCI_SCHEDA, FOGLIO_VOLONTARI_SCHEDA } = env;
@@ -54,7 +54,13 @@ const ALIAS: Record<Campo, string[]> = {
   tessera: ['tessera', 'tipo tessera', 'tipo di tessera', 'quale tipo di tessera'],
   // nel Libro Soci l'anno della quota si ricava dalla data del tesseramento
   quota: ['quota', 'anno', 'anno quota', 'ultimo anno pagato', 'quota pagata', 'data tesseramento'],
+  // change strumenti-direttivo: scadenza e numero della tessera dal Libro Soci
+  scadenza: ['data scadenza', 'data di scadenza', 'scadenza', 'scadenza tessera'],
+  numero: ['tessera n', 'tessera n°', 'tessera n.', 'n tessera', 'n° tessera', 'n. tessera', 'numero tessera'],
 };
+/** Colonna del numero di tessera ("Tessera n°", "TESSERA N."): non va confusa con il tipo di tessera. */
+const eNumeroTessera = (h: string): boolean =>
+  /^tessera (n|nr|num|numero)(°|\.|\s|$)/.test(h) || /^(n|n°|n\.|nr|numero) tessera$/.test(h);
 const OBBLIGATORI: Campo[] = ['nome', 'cognome', 'email'];
 
 /** Indice di colonna per ogni campo riconosciuto nell'intestazione. Prima i titoli identici a un alias, poi quelli
@@ -64,8 +70,15 @@ export function colonne(intestazione: string[]): Partial<Record<Campo, number>> 
   const out: Partial<Record<Campo, number>> = {};
   for (const campo of Object.keys(ALIAS) as Campo[]) {
     const alias = ALIAS[campo];
-    let i = h.findIndex((x) => alias.includes(x));
-    if (i < 0) i = h.findIndex((x) => alias.some((a) => x.startsWith(a + ' ')));
+    if (campo === 'numero') {
+      const n = h.findIndex(eNumeroTessera);
+      if (n >= 0) out.numero = n;
+      continue;
+    }
+    // il tipo di tessera non è mai la colonna del numero
+    const ammessa = (x: string) => campo !== 'tessera' || !eNumeroTessera(x);
+    let i = h.findIndex((x) => alias.includes(x) && ammessa(x));
+    if (i < 0) i = h.findIndex((x) => ammessa(x) && alias.some((a) => x.startsWith(a + ' ')));
     if (i >= 0) out[campo] = i;
   }
   return out;
@@ -91,6 +104,32 @@ export interface SocioFoglio {
   telefono?: string | null;
   tessera?: 'partecipante' | 'sostenitore';
   quota?: number | null;
+  /** AAAA-MM-GG, null se la cella è vuota o non è una data; assente se il foglio non ha la colonna. */
+  scadenza?: string | null;
+  numero?: string | null;
+}
+
+/** Data di una cella del foglio: "15/03/2027", "15/3/27", "2027-03-15" o numero seriale dei Fogli. */
+export function dataFoglio(v: string): string | null {
+  const t = v.trim();
+  let g: number, m: number, a: number;
+  let x = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);
+  if (x) {
+    g = Number(x[1]);
+    m = Number(x[2]);
+    a = Number(x[3]);
+    if (a < 100) a += 2000;
+  } else if ((x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t))) {
+    a = Number(x[1]);
+    m = Number(x[2]);
+    g = Number(x[3]);
+  } else if (/^\d{5}$/.test(t)) {
+    // giorni dal 30/12/1899, come nei Fogli Google
+    return new Date(Date.UTC(1899, 11, 30) + Number(t) * 864e5).toISOString().slice(0, 10);
+  } else return null;
+  const d = new Date(Date.UTC(a, m - 1, g));
+  if (d.getUTCFullYear() !== a || d.getUTCMonth() !== m - 1 || d.getUTCDate() !== g) return null;
+  return d.toISOString().slice(0, 10);
 }
 
 /** Righe valide del foglio e righe scartate con il motivo. Le righe vuote si ignorano. */
@@ -142,6 +181,10 @@ export function leggiRighe(valori: string[][]): { soci: SocioFoglio[]; scartate:
       const anno = /(20\d\d)/.exec(quota);
       s.quota = anno?.[1] ? Number(anno[1]) : null;
     }
+    const scad = prendi('scadenza');
+    if (scad !== undefined) s.scadenza = scad ? dataFoglio(scad) : null;
+    const num = prendi('numero');
+    if (num !== undefined) s.numero = num ? num.slice(0, 20) : null;
     if (prima !== undefined && precedente) {
       // stessa persona su più righe (rinnovo con un nuovo numero di tessera): vale la riga con la quota più recente
       if ((s.quota ?? 0) >= (precedente.quota ?? 0)) soci[prima] = s;
@@ -350,9 +393,18 @@ interface UtenteDb {
   telefono: string | null;
   tessera: string;
   quota_anno: number | null;
+  scadenza: string | null;
+  numero_tessera: string | null;
   attivo: number;
   ruolo: string;
 }
+
+/** Chiave in `impostazioni` con le colonne utili che mancano nel foglio (change strumenti-direttivo). */
+export const CHIAVE_AVVISI_FOGLIO = 'foglio_soci_avvisi';
+const COLONNE_CONSIGLIATE: [Campo, string][] = [
+  ['scadenza', 'Data scadenza'],
+  ['numero', 'Tessera n°'],
+];
 
 /** Una sincronizzazione completa: scrive le modifiche approvate, legge il foglio, allinea il database. */
 export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promise<Riepilogo | null> {
@@ -369,6 +421,14 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
     const col = colonne(valori[0] ?? []);
     const mancano = OBBLIGATORI.filter((c) => col[c] === undefined);
     if (mancano.length) throw new Error(`nel foglio mancano le colonne: ${mancano.join(', ')}`);
+    // colonne che non bloccano la sincronizzazione ma servono al direttivo: l'elenco soci lo segnala
+    const consigliate = COLONNE_CONSIGLIATE.filter(([c]) => col[c] === undefined).map(([, t]) => t);
+    await env.DB.prepare(
+      `INSERT INTO impostazioni (chiave, valore) VALUES (?, ?)
+       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = datetime('now')`,
+    )
+      .bind(CHIAVE_AVVISI_FOGLIO, JSON.stringify({ colonneMancanti: consigliate }))
+      .run();
     rie.scritti = await scriviApprovate(env, fo, valori, f);
     const { soci, scartate } = leggiRighe(valori);
     rie.letti = soci.length;
@@ -377,7 +437,7 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
     if (!soci.length) throw new Error('nessun socio valido nel foglio: niente modificato');
 
     const { results: utenti } = await env.DB.prepare(
-      'SELECT id, email, nome, cognome, telefono, tessera, quota_anno, attivo, ruolo FROM utenti',
+      'SELECT id, email, nome, cognome, telefono, tessera, quota_anno, scadenza, numero_tessera, attivo, ruolo FROM utenti',
     ).all<UtenteDb>();
     const perEmail = new Map(utenti.map((u) => [u.email.toLowerCase(), u]));
     const istr: D1PreparedStatement[] = [];
@@ -387,7 +447,7 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
         const segreto = b64(casuale(32));
         istr.push(
           env.DB.prepare(
-            'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, tessera, quota_anno, cambio_password) VALUES (?,?,?,?,?,?,?,?,1)',
+            'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, tessera, quota_anno, scadenza, numero_tessera, cambio_password) VALUES (?,?,?,?,?,?,?,?,?,?,1)',
           ).bind(
             s.email,
             s.nome,
@@ -397,6 +457,8 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
             b64(casuale(16)),
             s.tessera ?? 'partecipante',
             s.quota ?? null,
+            s.scadenza ?? null,
+            s.numero ?? null,
           ),
         );
         rie.creati++;
@@ -408,6 +470,8 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
         telefono: s.telefono === undefined ? u.telefono : s.telefono,
         tessera: s.tessera ?? u.tessera,
         quota_anno: s.quota === undefined ? u.quota_anno : s.quota,
+        scadenza: s.scadenza === undefined ? u.scadenza : s.scadenza,
+        numero_tessera: s.numero === undefined ? u.numero_tessera : s.numero,
         attivo: 1,
       };
       const cambia =
@@ -416,12 +480,23 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
         nuovo.telefono !== u.telefono ||
         nuovo.tessera !== u.tessera ||
         nuovo.quota_anno !== u.quota_anno ||
+        nuovo.scadenza !== u.scadenza ||
+        nuovo.numero_tessera !== u.numero_tessera ||
         u.attivo !== 1;
       if (cambia) {
         istr.push(
           env.DB.prepare(
-            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, attivo = 1 WHERE id = ?',
-          ).bind(nuovo.nome, nuovo.cognome, nuovo.telefono, nuovo.tessera, nuovo.quota_anno, u.id),
+            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, scadenza = ?, numero_tessera = ?, attivo = 1 WHERE id = ?',
+          ).bind(
+            nuovo.nome,
+            nuovo.cognome,
+            nuovo.telefono,
+            nuovo.tessera,
+            nuovo.quota_anno,
+            nuovo.scadenza,
+            nuovo.numero_tessera,
+            u.id,
+          ),
         );
         rie.aggiornati++;
       }

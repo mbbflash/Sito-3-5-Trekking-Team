@@ -561,7 +561,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if (p === '/api/admin/consumi') return ris(consumiFinti());
   // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
   if (p === '/api/admin/foglio-soci')
-    return ris({ configurato: true, ultima: ultimaSincro(), modifiche: modificheFoglio });
+    return ris({
+      configurato: true,
+      ultima: ultimaSincro(),
+      modifiche: modificheFoglio,
+      // dati inventati: un socio senza data di scadenza nel foglio (change strumenti-direttivo)
+      avvisi: { colonneMancanti: [], senzaScadenza: ['n° 128'] },
+    });
   if (p === '/api/admin/foglio-soci/sincronizza') return ris(ultimaSincro());
   if ((x = p.match(/^\/api\/admin\/modifiche-foglio\/(\d+)\/(approva|rifiuta)$/))) {
     const id = Number(x[1]);

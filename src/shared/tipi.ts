@@ -166,4 +166,13 @@ export interface StatoFoglioSoci {
     cognome: string;
     email: string;
   }[];
+  /** Cose da sistemare nel foglio (change strumenti-direttivo). */
+  avvisi: AvvisiFoglioSoci;
+}
+
+export interface AvvisiFoglioSoci {
+  /** Colonne utili che il foglio non ha ("Data scadenza", "Tessera n°"). */
+  colonneMancanti: string[];
+  /** Soci attivi senza data di scadenza nel foglio: numero di tessera, o nome se manca anche quello. */
+  senzaScadenza: string[];
 }

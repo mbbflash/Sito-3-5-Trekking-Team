@@ -15,7 +15,11 @@ CREATE TABLE IF NOT EXISTS utenti (
   creato TEXT NOT NULL DEFAULT (datetime('now')),
   ha_password INTEGER NOT NULL DEFAULT 1,    -- 0 = entra solo con Google (change accesso-google)
   ultimo_accesso TEXT,                       -- ultimo login riuscito, UTC (change accessi-soci-direttivo)
-  ultimo_metodo TEXT                         -- 'password' | 'google', metodo dell'ultimo login
+  ultimo_metodo TEXT,                        -- 'password' | 'google', metodo dell'ultimo login
+  scadenza TEXT,                             -- scadenza della tessera dal Libro Soci, AAAA-MM-GG (change strumenti-direttivo)
+  numero_tessera TEXT,                       -- numero di tessera dal Libro Soci
+  ritrovo_abituale TEXT,                     -- deciso dal direttivo, per le auto delle uscite
+  passaggio_abituale INTEGER REFERENCES utenti(id) ON DELETE SET NULL -- socio con cui viaggia di solito
 );
 
 CREATE TABLE IF NOT EXISTS richieste (
@@ -68,7 +72,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   posti INTEGER,
   aperto_non_soci INTEGER NOT NULL DEFAULT 0,
   lista_attesa TEXT NOT NULL DEFAULT 'no',     -- 'no' | 'tutti' | 'soci' (change lista-attesa)
-  conferma_subentro INTEGER NOT NULL DEFAULT 0 -- 1 = chi subentra conferma entro 24 ore
+  conferma_subentro INTEGER NOT NULL DEFAULT 0, -- 1 = chi subentra conferma entro 24 ore
+  stato TEXT NOT NULL DEFAULT ''               -- '' | 'rimandata' | 'annullata' (change strumenti-direttivo)
 );
 
 CREATE TABLE IF NOT EXISTS iscrizioni (
@@ -85,6 +90,11 @@ CREATE TABLE IF NOT EXISTS iscrizioni (
   in_attesa INTEGER NOT NULL DEFAULT 0,      -- 1 = in lista d'attesa (change lista-attesa)
   subentrato TEXT,                           -- quando è passato dalla coda agli iscritti (UTC)
   conferma_entro TEXT,                       -- scadenza della conferma del subentro (UTC), NULL = confermato
+  confermato INTEGER NOT NULL DEFAULT 0,     -- presenza confermata dal direttivo (change strumenti-direttivo)
+  nota_direttivo TEXT,                       -- mai mostrata al socio
+  disdetto TEXT,                             -- quando il direttivo l'ha segnato come disdetto (UTC)
+  partenza INTEGER NOT NULL DEFAULT 0,       -- 1 = va direttamente alla partenza
+  passaggio_id INTEGER REFERENCES iscrizioni(id) ON DELETE SET NULL, -- auto scelta solo per questa uscita
   UNIQUE(evento_id, utente_id)
 );
 CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, creato);
@@ -234,3 +244,34 @@ CREATE TABLE IF NOT EXISTS impostazioni (
   valore TEXT NOT NULL,
   aggiornato TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Dati del direttivo sul socio (change strumenti-direttivo): tessera cartacea e nota interna, mai mostrati al socio.
+CREATE TABLE IF NOT EXISTS schede_soci (
+  utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
+  tessera_preparata INTEGER NOT NULL DEFAULT 0,
+  tessera_consegnata INTEGER NOT NULL DEFAULT 0,
+  nota TEXT,
+  aggiornato TEXT NOT NULL DEFAULT (datetime('now')),
+  aggiornato_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL
+);
+
+-- Solleciti di rinnovo della tessera; la pulizia giornaliera li cancella dopo 24 mesi.
+CREATE TABLE IF NOT EXISTS solleciti (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  canale TEXT NOT NULL,                      -- 'whatsapp' | 'telegram' | 'email' | 'voce' | 'email_gruppo'
+  autore_id INTEGER REFERENCES utenti(id) ON DELETE SET NULL,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS solleciti_utente ON solleciti(utente_id, creato);
+
+-- Registro delle modifiche del direttivo (chi e quando), senza il testo delle note; cancellato dopo 24 mesi.
+CREATE TABLE IF NOT EXISTS registro_direttivo (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  autore_id INTEGER REFERENCES utenti(id) ON DELETE SET NULL,
+  azione TEXT NOT NULL,
+  oggetto TEXT NOT NULL,
+  dettaglio TEXT,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS registro_creato ON registro_direttivo(creato);

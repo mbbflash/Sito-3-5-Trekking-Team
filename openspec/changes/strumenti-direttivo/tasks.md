@@ -3,11 +3,11 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 
 ## 1. Base dati e funzioni condivise (PR 1)
 
-- [ ] 1.1 `schema.sql` con colonne e tabelle nuove della proposta; `docs/database.md` aggiornato
-- [ ] 1.2 `src/shared/tessera.ts`: `statoTessera` e `daSollecitare`, con test unitari (scadenza dal foglio, fallback quota, 0/30/31 giorni, sollecito a 13 e 14 giorni)
-- [ ] 1.3 `src/shared/telefono.ts`: `normalizzaTelefono` con test (cellulare italiano, `00`, meno di 8 cifre)
-- [ ] 1.4 Sincronizzazione: colonna "Data scadenza" in `soci-foglio.ts` (gg/mm/aaaa e data seriale) e avviso nel riepilogo per scadenze o colonna mancanti, con test
-- [ ] 1.5 Funzione del registro (`src/worker/registro.ts`) da usare nelle `batch` delle rotte; pulizia giornaliera di solleciti e registro oltre 24 mesi, con test
+- [x] 1.1 `schema.sql` con colonne e tabelle nuove della proposta; `docs/database.md` aggiornato
+- [x] 1.2 `src/shared/tessera.ts`: `statoTessera` e `daSollecitare`, con test unitari (scadenza dal foglio, fallback quota, 0/30/31 giorni, sollecito a 13 e 14 giorni)
+- [x] 1.3 `src/shared/telefono.ts`: `normalizzaTelefono` con test (cellulare italiano, `00`, meno di 8 cifre)
+- [x] 1.4 Sincronizzazione: colonna "Data scadenza" in `soci-foglio.ts` (gg/mm/aaaa e data seriale) e avviso nel riepilogo per scadenze o colonna mancanti, con test
+- [x] 1.5 Funzione del registro (`src/worker/registro.ts`) da usare nelle `batch` delle rotte; pulizia giornaliera di solleciti e registro oltre 24 mesi, con test
 
 ## 2. Soci e solleciti (PR 2)
 

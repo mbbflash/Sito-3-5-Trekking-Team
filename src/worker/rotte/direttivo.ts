@@ -1,14 +1,14 @@
 import { pulisciBlocchi } from '../../shared/blocchi';
 import { avvisoZ, documentoZ, eventoZ, modificaSocioZ, nuovoSocioZ, paginaZ } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
-import type { Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
+import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
-import { accodaNuovoSocio, configSoci, sincronizzaSoci } from '../soci-foglio';
+import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -92,6 +92,7 @@ export function rotteDirettivo(app: App): void {
       configurato: !!configSoci(c.env),
       ultima: ultima ? { ...ultima, scartate: JSON.parse(ultima.scartate) as unknown } : null,
       modifiche,
+      avvisi: await avvisiFoglio(c.env.DB),
     });
   });
 
@@ -394,4 +395,29 @@ export function rotteDirettivo(app: App): void {
     await c.env.DB.prepare('DELETE FROM avvisi WHERE id = ?').bind(idDa(c)).run();
     return json({ ok: true });
   });
+}
+
+/** Colonne utili mancanti nel foglio e soci attivi senza scadenza (change strumenti-direttivo). */
+export async function avvisiFoglio(db: D1Database): Promise<AvvisiFoglioSoci> {
+  const salvati = await db
+    .prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
+    .bind(CHIAVE_AVVISI_FOGLIO)
+    .first<{ valore: string }>();
+  let colonneMancanti: string[] = [];
+  try {
+    const v = salvati ? (JSON.parse(salvati.valore) as { colonneMancanti?: unknown }) : {};
+    if (Array.isArray(v.colonneMancanti)) colonneMancanti = v.colonneMancanti.filter((x) => typeof x === 'string');
+  } catch {
+    // valore illeggibile: nessun avviso sulle colonne
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT numero_tessera, nome, cognome FROM utenti WHERE attivo = 1 AND scadenza IS NULL
+       ORDER BY CAST(numero_tessera AS INTEGER), cognome, nome`,
+    )
+    .all<{ numero_tessera: string | null; nome: string; cognome: string }>();
+  return {
+    colonneMancanti,
+    senzaScadenza: results.map((u) => (u.numero_tessera ? `n° ${u.numero_tessera}` : `${u.nome} ${u.cognome}`)),
+  };
 }

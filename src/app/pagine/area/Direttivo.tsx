@@ -10,6 +10,7 @@ import {
 } from '../../../shared/accesso';
 import type { EsitoInvito, RiepilogoInviti } from '../../../shared/tipi';
 import { cellaCsv } from '../../../shared/csv';
+import { possibiliDoppioni } from '../../../shared/persone';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
@@ -383,6 +384,9 @@ export function Soci() {
   const [msg, setMsg] = useState('');
   const [cerca, setCerca] = useState('');
   const [metodo, setMetodo] = useState('');
+  // finestre Email e Unisci (change persone-email-ruoli)
+  const [emailDi, setEmailDi] = useState<number | null>(null);
+  const [unione, setUnione] = useState<{ a: number; b?: number } | null>(null);
   const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'soci'] });
   const anno = new Date().getFullYear();
   const crea = async (ev: FormEvent<HTMLFormElement>) => {
@@ -399,13 +403,15 @@ export function Soci() {
       setMsg(messaggioDi(e));
     }
   };
-  const cambia = async (id: number, body: Record<string, unknown>, ricarica = false) => {
+  const cambia = async (id: number, body: Record<string, unknown>, ricarica = false): Promise<boolean> => {
     try {
       await api(`/api/admin/soci/${id}`, { method: 'POST', body });
       if (ricarica) await aggiorna();
+      return true;
     } catch (e) {
       avvisaErrore(e);
       await aggiorna();
+      return false;
     }
   };
   const reset = async (id: number) => {
@@ -440,10 +446,12 @@ export function Soci() {
   };
   const lista = s.data ?? [];
   const testo = cerca.toLowerCase();
+  const doppioni = possibiliDoppioni(lista);
+  const persona = (id: number | null | undefined) => lista.find((x) => x.id === id);
   // conteggi per metodo di accesso sui soci attivi (change accessi-soci-direttivo); i metodi a zero non compaiono
   const conteggi = METODI_ACCESSO.map((m) => ({
     m,
-    n: lista.filter((x) => x.attivo && metodoAccesso(x) === m).length,
+    n: lista.filter((x) => x.attivo && x.socio !== 0 && metodoAccesso(x) === m).length,
   })).filter((c) => c.n > 0);
   return (
     <>
@@ -478,9 +486,30 @@ export function Soci() {
       ) : (
         <div className="card scorri">
           <h3>
-            Soci ({lista.filter((x) => x.attivo).length} attivi ·{' '}
-            {lista.filter((x) => x.attivo && (x.quota_anno ?? 0) >= anno).length} in regola {anno})
+            Soci ({lista.filter((x) => x.attivo && x.socio !== 0).length} attivi ·{' '}
+            {lista.filter((x) => x.attivo && x.socio !== 0 && (x.quota_anno ?? 0) >= anno).length} in regola {anno})
           </h3>
+          {doppioni.length > 0 && (
+            <div className="card" data-testid="doppioni" style={{ marginBottom: '.6rem' }}>
+              <strong>Possibili doppioni</strong>
+              <p>
+                <small>
+                  Righe con lo stesso nome o lo stesso telefono. Se sono la stessa persona, uniscile: resterà una riga
+                  sola con tutte le email.
+                </small>
+              </p>
+              {doppioni.map((g) => (
+                <p key={g.map((x) => x.id).join('-')}>
+                  {g.map((x) => `${x.cognome} ${x.nome} (${x.email})`).join(' e ')}{' '}
+                  {g.length === 2 && (
+                    <button className="btn sec pic" onClick={() => setUnione({ a: g[0]?.id ?? 0, b: g[1]?.id })}>
+                      Unisci
+                    </button>
+                  )}
+                </p>
+              ))}
+            </div>
+          )}
           <p data-testid="conteggi-accesso">
             <small>Accesso dei soci attivi: {conteggi.map((c) => `${c.m} ${c.n}`).join(' · ') || 'nessuno'}</small>
           </p>
@@ -506,28 +535,28 @@ export function Soci() {
                 <th>Accesso</th>
                 <th>Tessera</th>
                 <th>Quota (anno)</th>
-                <th>Ruolo</th>
+                <th>Ruoli</th>
                 <th />
               </tr>
             </thead>
             <tbody>
               {lista
-                .filter((x) => `${x.nome} ${x.cognome} ${x.email}`.toLowerCase().includes(testo))
+                .filter((x) =>
+                  `${x.nome} ${x.cognome} ${x.email} ${(x.email_altre ?? []).join(' ')}`.toLowerCase().includes(testo),
+                )
                 .filter((x) => !metodo || metodoAccesso(x) === metodo)
                 .map((x) => (
                   <tr key={x.id} style={x.attivo ? undefined : { opacity: 0.5 }}>
                     <td>
                       {x.cognome} {x.nome}
-                      {!!x.volontario && (
-                        <>
-                          {' '}
-                          <span className="tag">volontario</span>
-                        </>
-                      )}
                     </td>
                     <td>
                       {x.email}
-                      <br />
+                      {(x.email_altre ?? []).map((e) => (
+                        <small key={e} style={{ display: 'block' }}>
+                          {e}
+                        </small>
+                      ))}
                       {x.telefono ?? ''}
                     </td>
                     <td>
@@ -582,16 +611,34 @@ export function Soci() {
                       />
                     </td>
                     <td>
-                      <select
-                        aria-label="Ruolo"
-                        defaultValue={x.ruolo}
-                        onChange={(e) => void cambia(x.id, { ruolo: e.target.value })}
-                      >
-                        <option value="socio">socio</option>
-                        <option value="direttivo">direttivo</option>
-                      </select>
+                      {/* ruoli combinabili (change persone-email-ruoli) */}
+                      <div className="ruoli" role="group" aria-label="Ruoli">
+                        <CasellaRuolo
+                          etichetta="Socio"
+                          valore={x.socio !== 0}
+                          salva={(v) => cambia(x.id, { socio: v }, true)}
+                        />
+                        <CasellaRuolo
+                          etichetta="Direttivo"
+                          valore={x.ruolo === 'direttivo'}
+                          salva={(v) => cambia(x.id, { direttivo: v }, true)}
+                        />
+                        <CasellaRuolo
+                          etichetta="Volontario"
+                          nota={x.volontario_foglio ? 'dal foglio' : undefined}
+                          valore={!!x.volontario}
+                          bloccata={!!x.volontario_foglio}
+                          salva={(v) => cambia(x.id, { volontario: v }, true)}
+                        />
+                      </div>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
+                      <button className="btn sec pic" onClick={() => setEmailDi(x.id)}>
+                        Altre email
+                      </button>{' '}
+                      <button className="btn sec pic" onClick={() => setUnione({ a: x.id })}>
+                        Unisci
+                      </button>{' '}
                       <button className="btn sec pic" onClick={() => void reset(x.id)}>
                         Nuova password
                       </button>{' '}
@@ -616,7 +663,223 @@ export function Soci() {
         </div>
       )}
       {cred && <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />}
+      {persona(emailDi) && (
+        <EmailPersona p={persona(emailDi) as Socio} aggiorna={aggiorna} chiudi={() => setEmailDi(null)} />
+      )}
+      {unione && (
+        <UnisciPersone lista={lista} a={unione.a} b={unione.b} aggiorna={aggiorna} chiudi={() => setUnione(null)} />
+      )}
     </>
+  );
+}
+
+/** Casella di un ruolo: cambia subito e torna com'era se il server rifiuta (change persone-email-ruoli). */
+function CasellaRuolo({
+  etichetta,
+  valore,
+  salva,
+  bloccata = false,
+  nota,
+}: {
+  etichetta: string;
+  valore: boolean;
+  salva: (v: boolean) => Promise<boolean>;
+  bloccata?: boolean;
+  nota?: string;
+}) {
+  const [v, setV] = useState(valore);
+  const [prima, setPrima] = useState(valore);
+  // il valore del server è cambiato (ricarica dell'elenco): si riparte da quello
+  if (prima !== valore) {
+    setPrima(valore);
+    setV(valore);
+  }
+  return (
+    <label title={nota ? 'Dalla scheda dei volontari del foglio soci' : undefined}>
+      <input
+        type="checkbox"
+        checked={v}
+        disabled={bloccata}
+        onChange={(e) => {
+          const nuovo = e.currentTarget.checked;
+          setV(nuovo);
+          void salva(nuovo).then((ok) => !ok && setV(!nuovo));
+        }}
+      />{' '}
+      {etichetta}
+      {nota ? <small> ({nota})</small> : null}
+    </label>
+  );
+}
+
+/** Email di una persona: aggiungere, togliere, rendere principale (change persone-email-ruoli). */
+function EmailPersona({ p, aggiorna, chiudi }: { p: Socio; aggiorna: () => Promise<void>; chiudi: () => void }) {
+  const [msg, setMsg] = useState('');
+  const fai = async (percorso: string, method: 'POST' | 'DELETE', email: string) => {
+    try {
+      await api(`/api/admin/soci/${p.id}/email${percorso}`, { method, body: { email } });
+      setMsg('');
+      await aggiorna();
+      return true;
+    } catch (e) {
+      setMsg(messaggioDi(e));
+      return false;
+    }
+  };
+  const aggiungi = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    const email = String(new FormData(form).get('email') ?? '');
+    if (await fai('', 'POST', email)) form.reset();
+  };
+  return (
+    <Modale chiudi={chiudi}>
+      <h3>
+        Email di {p.nome} {p.cognome}
+      </h3>
+      <p>
+        <small>
+          Con ognuna di queste email la persona può entrare, con la sua password o con Google. Il sito scrive alla
+          principale.
+        </small>
+      </p>
+      <ul className="metodi-accesso">
+        <li>
+          <span>{p.email}</span> <span className="tag">principale</span>
+        </li>
+        {(p.email_altre ?? []).map((e) => (
+          <li key={e}>
+            <span>{e}</span>{' '}
+            <button className="btn sec pic" onClick={() => void fai('/principale', 'POST', e)}>
+              Rendi principale
+            </button>{' '}
+            <button
+              className="btn sec pic"
+              onClick={() =>
+                confirm(`Togliere ${e}? Con questa email non si potrà più entrare.`) && void fai('', 'DELETE', e)
+              }
+            >
+              Togli
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form className="riga" onSubmit={(e) => void aggiungi(e)}>
+        <div>
+          <label htmlFor="email-in-piu">Aggiungi email</label>
+          <input id="email-in-piu" name="email" type="email" required />
+        </div>
+        <div style={{ alignSelf: 'end' }}>
+          <button className="btn">Aggiungi</button>
+        </div>
+      </form>
+      {msg && <Messaggio testo={msg} />}
+      <p>
+        <button className="btn sec" onClick={chiudi}>
+          Chiudi
+        </button>
+      </p>
+    </Modale>
+  );
+}
+
+/** Unione di due righe della stessa persona: si sceglie l'altra riga e quale tenere (change persone-email-ruoli). */
+function UnisciPersone({
+  lista,
+  a,
+  b,
+  aggiorna,
+  chiudi,
+}: {
+  lista: Socio[];
+  a: number;
+  b?: number;
+  aggiorna: () => Promise<void>;
+  chiudi: () => void;
+}) {
+  const [altra, setAltra] = useState<number | undefined>(b);
+  const [tieni, setTieni] = useState<number>(a);
+  const [cerca, setCerca] = useState('');
+  const [msg, setMsg] = useState('');
+  const prima = lista.find((x) => x.id === a);
+  const seconda = lista.find((x) => x.id === altra);
+  if (!prima) return null;
+  const sparisce = tieni === prima.id ? seconda : prima;
+  const resta = tieni === prima.id ? prima : seconda;
+  const testo = cerca.toLowerCase();
+  const candidati = testo
+    ? lista
+        .filter((x) => x.id !== a)
+        .filter((x) =>
+          `${x.nome} ${x.cognome} ${x.email} ${(x.email_altre ?? []).join(' ')}`.toLowerCase().includes(testo),
+        )
+        .slice(0, 8)
+    : [];
+  const conferma = async () => {
+    if (!resta || !sparisce) return;
+    try {
+      await api(`/api/admin/soci/${resta.id}/unisci`, { method: 'POST', body: { altro: sparisce.id } });
+      await aggiorna();
+      chiudi();
+    } catch (e) {
+      setMsg(messaggioDi(e));
+    }
+  };
+  const nome = (x: Socio) => `${x.cognome} ${x.nome} (${x.email})`;
+  return (
+    <Modale chiudi={chiudi}>
+      <h3>Unisci due righe della stessa persona</h3>
+      {!seconda ? (
+        <>
+          <p>
+            Prima riga: <strong>{nome(prima)}</strong>. Cerca l&apos;altra riga della stessa persona.
+          </p>
+          <input
+            placeholder="Nome o email…"
+            aria-label="Cerca l'altra riga"
+            value={cerca}
+            onChange={(e) => setCerca(e.target.value)}
+          />
+          <ul className="metodi-accesso">
+            {candidati.map((x) => (
+              <li key={x.id}>
+                <span>{nome(x)}</span>{' '}
+                <button className="btn sec pic" onClick={() => setAltra(x.id)}>
+                  Scegli
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <p>Quale riga tieni? La sua email resta la principale.</p>
+          {[prima, seconda].map((x) => (
+            <label key={x.id} style={{ display: 'block' }}>
+              <input type="radio" name="tieni" checked={tieni === x.id} onChange={() => setTieni(x.id)} /> {nome(x)}
+            </label>
+          ))}
+          {resta && sparisce && (
+            <p data-testid="riepilogo-unione">
+              <small>
+                Su {resta.nome} {resta.cognome} arrivano email, account Google, iscrizioni alle uscite, proposte e ruoli
+                di {sparisce.email}; resta la quota più recente. La riga di {sparisce.email} viene cancellata. Non si
+                può annullare con un pulsante.
+              </small>
+            </p>
+          )}
+          <button className="btn" onClick={() => void conferma()}>
+            Unisci
+          </button>{' '}
+        </>
+      )}
+      {msg && <Messaggio testo={msg} />}
+      <p>
+        <button className="btn sec" onClick={chiudi}>
+          Annulla
+        </button>
+      </p>
+    </Modale>
   );
 }
 

@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS utenti (
   telefono TEXT,
   hash TEXT NOT NULL,
   salt TEXT NOT NULL,
-  ruolo TEXT NOT NULL DEFAULT 'socio',      -- 'socio' | 'direttivo'
+  ruolo TEXT NOT NULL DEFAULT 'socio',      -- permesso del pannello: 'direttivo' | 'socio' (= nessun permesso in più)
   cambio_password INTEGER NOT NULL DEFAULT 1,
   quota_anno INTEGER,                        -- ultimo anno di quota pagata
   tessera TEXT NOT NULL DEFAULT 'partecipante',
@@ -16,11 +16,21 @@ CREATE TABLE IF NOT EXISTS utenti (
   ha_password INTEGER NOT NULL DEFAULT 1,    -- 0 = entra solo con Google (change accesso-google)
   ultimo_accesso TEXT,                       -- ultimo login riuscito, UTC (change accessi-soci-direttivo)
   ultimo_metodo TEXT,                        -- 'password' | 'google', metodo dell'ultimo login
+  socio INTEGER NOT NULL DEFAULT 1,          -- 1 = iscritto al Libro Soci (change persone-email-ruoli)
   scadenza TEXT,                             -- scadenza della tessera dal Libro Soci, AAAA-MM-GG (change strumenti-direttivo)
   numero_tessera TEXT,                       -- numero di tessera dal Libro Soci
   ritrovo_abituale TEXT,                     -- deciso dal direttivo, per le auto delle uscite
   passaggio_abituale INTEGER REFERENCES utenti(id) ON DELETE SET NULL -- socio con cui viaggia di solito
 );
+
+-- Email in più di una persona, oltre alla principale utenti.email (change persone-email-ruoli). Sempre in minuscolo;
+-- un indirizzo appartiene a una sola persona, contando anche le principali (controllo nel codice).
+CREATE TABLE IF NOT EXISTS email_utenti (
+  email TEXT PRIMARY KEY,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS email_utenti_utente ON email_utenti (utente_id);
 
 CREATE TABLE IF NOT EXISTS richieste (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -135,7 +145,8 @@ CREATE TABLE IF NOT EXISTS proposte (
   creato TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- metodi di accesso esterni collegati a un socio (change accesso-google); si collega per soggetto, mai per email
+-- metodi di accesso esterni collegati a un socio (change accesso-google); si collega per soggetto, mai per email.
+-- Una persona può avere più account Google (change persone-email-ruoli), ognuno di una sola persona.
 CREATE TABLE IF NOT EXISTS accessi_esterni (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
@@ -143,9 +154,9 @@ CREATE TABLE IF NOT EXISTS accessi_esterni (
   soggetto TEXT NOT NULL,                    -- claim "sub" di Google, stabile
   email TEXT,                                -- email comunicata da Google, solo da mostrare
   creato TEXT NOT NULL DEFAULT (datetime('now')),
-  UNIQUE(provider, soggetto),
-  UNIQUE(utente_id, provider)
+  UNIQUE(provider, soggetto)
 );
+CREATE INDEX IF NOT EXISTS accessi_esterni_utente ON accessi_esterni (utente_id);
 
 -- Sincronizzazione con il foglio Google dei soci (change sincronizzazione-soci).
 -- Esito di ogni sincronizzazione: solo conteggi e numeri di riga, mai dati dei soci.
@@ -195,10 +206,11 @@ CREATE TABLE IF NOT EXISTS inviti (
 CREATE INDEX IF NOT EXISTS inviti_stato ON inviti (stato, creato);
 CREATE INDEX IF NOT EXISTS inviti_utente ON inviti (utente_id);
 
--- Soci presenti nella scheda dei volontari dello stesso foglio (letta, mai scritta dal sito).
+-- Volontari: dalla scheda dei volontari dello stesso foglio (letta, mai scritta dal sito) o spuntati dal direttivo.
 CREATE TABLE IF NOT EXISTS volontari (
   utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
-  dal TEXT NOT NULL DEFAULT (datetime('now'))
+  dal TEXT NOT NULL DEFAULT (datetime('now')),
+  origine TEXT NOT NULL DEFAULT 'foglio'      -- 'foglio' | 'sito' (change persone-email-ruoli)
 );
 
 -- Quiz della serata (change quiz-annuale): partite, domande, risultati salvati e organizzatori nominati dal direttivo.

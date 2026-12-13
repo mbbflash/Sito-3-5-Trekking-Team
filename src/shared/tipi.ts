@@ -24,10 +24,14 @@ export interface RigaUtente extends Utente {
   ha_password: number;
 }
 
-/** Metodi di accesso di un socio (change accesso-google): google è l'email dell'account collegato, o null. */
+/** Metodi di accesso di un socio (change accesso-google): google è l'email del primo account collegato, o null. */
 export interface MetodiAccesso {
   password: boolean;
   google: string | null;
+  /** email di tutti gli account Google collegati (change persone-email-ruoli) */
+  google_tutti: string[];
+  /** email secondarie della persona, oltre alla principale */
+  email_altre: string[];
 }
 
 /** Risposta di GET /api/me. */

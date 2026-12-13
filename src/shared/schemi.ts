@@ -92,7 +92,25 @@ export const modificaSocioZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (v === undefined ? undefined : v ? 1 : 0)),
+  // ruoli con caselle (change persone-email-ruoli): `undefined` = invariato
+  socio: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : !!v)),
+  direttivo: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : !!v)),
+  volontario: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : !!v)),
 });
+
+/** Email di una persona da aggiungere, togliere o rendere principale (change persone-email-ruoli). */
+export const emailPersonaZ = z.object({ email: emailZ });
+/** Unione di due righe: `altro` è la riga che sparisce. */
+export const unisciZ = z.object({ altro: interoZ });
 
 export const eventoZ = z.object({
   id: z.unknown().optional(),

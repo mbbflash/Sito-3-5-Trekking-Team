@@ -18,4 +18,4 @@
 ## 4. Verifica
 
 - [x] 4.1 Prova nel browser in locale: avviso, OK, ritorno alla pagina chiesta, nessun avviso alla visita successiva
-- [ ] 4.2 Matteo pubblica e prova su `beta.trequintitrekking.it`
+- [x] 4.2 Matteo pubblica e prova su `beta.trequintitrekking.it`

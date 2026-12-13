@@ -1,5 +1,14 @@
 import { pulisciBlocchi } from '../../shared/blocchi';
-import { avvisoZ, documentoZ, eventoZ, modificaSocioZ, nuovoSocioZ, paginaZ } from '../../shared/schemi';
+import {
+  avvisoZ,
+  documentoZ,
+  emailPersonaZ,
+  eventoZ,
+  modificaSocioZ,
+  nuovoSocioZ,
+  paginaZ,
+  unisciZ,
+} from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
 import type { Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App } from '../app';
@@ -9,6 +18,7 @@ import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaNuovoSocio, configSoci, sincronizzaSoci } from '../soci-foglio';
+import { emailLibera, unisci, utentePerEmail } from '../persone';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -38,8 +48,7 @@ export function rotteDirettivo(app: App): void {
         .run();
       return json({ ok: true });
     }
-    const esiste = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first();
-    if (esiste) return errore('Esiste già un socio con questa email.');
+    if (!(await emailLibera(c.env.DB, r.email))) return errore('Esiste già un socio con questa email.');
     const anno = new Date().getFullYear();
     if (r.google_sub) {
       // richiesta avviata con Google: account già collegato, nessuna password temporanea (change accesso-google)
@@ -123,29 +132,35 @@ export function rotteDirettivo(app: App): void {
   // ----- soci -----
   app.get('/api/admin/soci', async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.quota_anno, u.tessera, u.attivo, u.cambio_password,
-              EXISTS (SELECT 1 FROM volontari v WHERE v.utente_id = u.id) AS volontario,
-              u.ha_password, a.email AS google_email, a.id IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo,
+      `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.socio, u.quota_anno, u.tessera, u.attivo, u.cambio_password,
+              v.utente_id IS NOT NULL AS volontario, COALESCE(v.origine = 'foglio', 0) AS volontario_foglio,
+              (SELECT group_concat(e.email, ',') FROM email_utenti e WHERE e.utente_id = u.id) AS email_altre,
+              u.ha_password, g.google_email, g.google_email IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo,
               i.invito_stato, i.invito_data
        FROM utenti u
+       LEFT JOIN volontari v ON v.utente_id = u.id
        LEFT JOIN (
          -- ultimo invito di primo accesso di ogni socio (change email-primo-accesso)
          SELECT utente_id,
                 CASE WHEN stato = 'inviato' AND scade <= datetime('now') THEN 'scaduto' ELSE stato END AS invito_stato,
                 COALESCE(usato, inviato, creato) AS invito_data
          FROM inviti WHERE id IN (SELECT MAX(id) FROM inviti GROUP BY utente_id)
-       ) i ON i.utente_id = u.id LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
+       ) i ON i.utente_id = u.id
+       LEFT JOIN (
+         -- tutti gli account Google della persona (change persone-email-ruoli)
+         SELECT utente_id, group_concat(COALESCE(email, ''), ', ') AS google_email
+         FROM accessi_esterni WHERE provider = 'google' GROUP BY utente_id
+       ) g ON g.utente_id = u.id
        ORDER BY u.cognome, u.nome`,
-    ).all();
-    return json(results);
+    ).all<Record<string, unknown> & { email_altre: string | null }>();
+    return json(results.map((r) => ({ ...r, email_altre: r.email_altre ? r.email_altre.split(',').sort() : [] })));
   });
 
   // aggiunta manuale di un socio (es. iscritto di persona)
   app.post('/api/admin/soci', async (c) => {
     const b = await leggi(c, nuovoSocioZ);
     if (!emailValida(b.email) || !b.nome || !b.cognome) return errore('Servono nome, cognome ed email.');
-    const esiste = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(b.email).first();
-    if (esiste) return errore('Esiste già un socio con questa email.');
+    if (!(await emailLibera(c.env.DB, b.email))) return errore('Esiste già un socio con questa email.');
     const { password, hash, salt } = await credenzialiNuove();
     const nuovo = await c.env.DB.prepare(
       'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno) VALUES (?,?,?,?,?,?,?) RETURNING id',
@@ -205,23 +220,101 @@ export function rotteDirettivo(app: App): void {
   app.post(`/api/admin/soci/${ID}`, async (c) => {
     const id = idDa(c);
     const grezzo = await corpoGrezzo(c);
-    if (id === c.var.io.id && (grezzo.ruolo === 'socio' || grezzo.attivo === 0))
-      return errore('Non puoi togliere a te stesso il ruolo o disattivarti.');
-    const u = await c.env.DB.prepare('SELECT * FROM utenti WHERE id = ?').bind(id).first<RigaUtente>();
-    if (!u) return errore('Socio non trovato.', 404);
     const b = modificaSocioZ.parse(grezzo);
+    // caselle dei ruoli (change persone-email-ruoli); il vecchio campo ruolo vale ancora per Direttivo
+    const direttivo = b.direttivo ?? (b.ruolo ? b.ruolo === 'direttivo' : undefined);
+    if (id === c.var.io.id && (direttivo === false || grezzo.attivo === 0))
+      return errore('Non puoi togliere a te stesso il ruolo o disattivarti.');
+    const u = await c.env.DB.prepare(
+      `SELECT u.*, v.origine AS volontario_origine FROM utenti u LEFT JOIN volontari v ON v.utente_id = u.id WHERE u.id = ?`,
+    )
+      .bind(id)
+      .first<RigaUtente & { socio: number; volontario_origine: string | null }>();
+    if (!u) return errore('Socio non trovato.', 404);
+    const ruoli = {
+      socio: b.socio ?? !!u.socio,
+      direttivo: direttivo ?? u.ruolo === 'direttivo',
+      volontario: b.volontario ?? u.volontario_origine !== null,
+    };
+    if (!ruoli.socio && !ruoli.direttivo && !ruoli.volontario) return errore('Serve almeno un ruolo.');
+    if (b.volontario === false && u.volontario_origine === 'foglio')
+      return errore('È nella scheda dei volontari del foglio soci: toglilo da lì e sincronizza.');
     const istruzioni = [
-      c.env.DB.prepare('UPDATE utenti SET tessera = ?, quota_anno = ?, ruolo = ?, attivo = ? WHERE id = ?').bind(
+      c.env.DB.prepare(
+        'UPDATE utenti SET tessera = ?, quota_anno = ?, ruolo = ?, socio = ?, attivo = ? WHERE id = ?',
+      ).bind(
         b.tessera ?? u.tessera,
         b.quota_anno === undefined ? u.quota_anno : b.quota_anno,
-        b.ruolo ?? u.ruolo,
+        ruoli.direttivo ? 'direttivo' : 'socio',
+        ruoli.socio ? 1 : 0,
         b.attivo ?? u.attivo,
         u.id,
       ),
     ];
+    if (b.volontario === true && u.volontario_origine === null)
+      istruzioni.push(c.env.DB.prepare("INSERT INTO volontari (utente_id, origine) VALUES (?, 'sito')").bind(u.id));
+    if (b.volontario === false && u.volontario_origine === 'sito')
+      istruzioni.push(c.env.DB.prepare('DELETE FROM volontari WHERE utente_id = ?').bind(u.id));
     // come il Worker storico, le sessioni si chiudono quando arriva esattamente attivo: 0
     if (grezzo.attivo === 0) istruzioni.push(c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(u.id));
     await c.env.DB.batch(istruzioni);
+    return json({ ok: true });
+  });
+
+  // ----- email di una persona (change persone-email-ruoli) -----
+  app.post(`/api/admin/soci/${ID}/email`, async (c) => {
+    const id = idDa(c);
+    const { email } = await leggi(c, emailPersonaZ);
+    if (!emailValida(email)) return errore('Scrivi un indirizzo email valido.');
+    if (!(await c.env.DB.prepare('SELECT id FROM utenti WHERE id = ?').bind(id).first()))
+      return errore('Socio non trovato.', 404);
+    const di = await utentePerEmail(c.env.DB, email);
+    if (di === id) return errore('Questa email è già sua.');
+    if (di !== null) return errore("Questa email è già di un'altra persona: se è la stessa, usa Unisci.");
+    await c.env.DB.prepare('INSERT INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(email, id).run();
+    return json({ ok: true });
+  });
+
+  app.delete(`/api/admin/soci/${ID}/email`, async (c) => {
+    const id = idDa(c);
+    const { email } = await leggi(c, emailPersonaZ);
+    const tolta = await c.env.DB.prepare('DELETE FROM email_utenti WHERE email = ? AND utente_id = ? RETURNING email')
+      .bind(email, id)
+      .first();
+    if (!tolta)
+      return errore("Email non trovata tra le secondarie: la principale si toglie dopo averne scelta un'altra.", 404);
+    return json({ ok: true });
+  });
+
+  app.post(`/api/admin/soci/${ID}/email/principale`, async (c) => {
+    const id = idDa(c);
+    const { email } = await leggi(c, emailPersonaZ);
+    const u = await c.env.DB.prepare('SELECT email FROM utenti WHERE id = ?').bind(id).first<{ email: string }>();
+    if (!u) return errore('Socio non trovato.', 404);
+    const sua = await c.env.DB.prepare('SELECT email FROM email_utenti WHERE email = ? AND utente_id = ?')
+      .bind(email, id)
+      .first();
+    if (!sua) return errore('Questa email non è tra le sue email secondarie.', 404);
+    // scambio in un solo batch: la vecchia principale diventa secondaria
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM email_utenti WHERE email = ?').bind(email),
+      c.env.DB.prepare('UPDATE utenti SET email = ? WHERE id = ?').bind(email, id),
+      c.env.DB.prepare('INSERT OR IGNORE INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(
+        u.email.toLowerCase(),
+        id,
+      ),
+    ]);
+    return json({ ok: true });
+  });
+
+  // ----- unione di due righe della stessa persona (change persone-email-ruoli) -----
+  app.post(`/api/admin/soci/${ID}/unisci`, async (c) => {
+    const id = idDa(c);
+    const { altro } = await leggi(c, unisciZ);
+    if (!altro || altro === id) return errore('Scegli due righe diverse.');
+    if (altro === c.var.io.id)
+      return errore('Questa è la riga con cui sei collegato: tienila come principale e unisci l’altra dentro di lei.');
+    if (!(await unisci(c.env.DB, id, altro))) return errore('Socio non trovato.', 404);
     return json({ ok: true });
   });
 

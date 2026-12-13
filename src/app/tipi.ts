@@ -141,8 +141,14 @@ export interface Socio {
   /** ultimo invito di primo accesso: stato e data (change email-primo-accesso) */
   invito_stato?: StatoInvito | null;
   invito_data?: string | null;
-  /** Presente nella scheda dei volontari del foglio soci (change sincronizzazione-soci). */
+  /** Volontario: dalla scheda dei volontari del foglio soci (change sincronizzazione-soci) o spuntato dal sito. */
   volontario?: number;
+  /** 1 se il segno di volontario viene dalla scheda del foglio, che comanda (change persone-email-ruoli). */
+  volontario_foglio?: number;
+  /** 1 = iscritto al Libro Soci; il permesso del pannello è ruolo = 'direttivo' (change persone-email-ruoli). */
+  socio?: number;
+  /** email secondarie, oltre alla principale `email` */
+  email_altre?: string[];
 }
 
 export interface Proposta {

@@ -54,6 +54,10 @@ const socio = (u: Partial<Socio> & Pick<Socio, 'id' | 'email' | 'nome' | 'cognom
   ha_password: 1,
   google: 0,
   google_email: null,
+  socio: 1,
+  volontario: 0,
+  volontario_foglio: 0,
+  email_altre: [],
   ...u,
 });
 const evento = (e: Partial<Ev> & Pick<Ev, 'id' | 'titolo' | 'tipo' | 'data'>): Ev => ({
@@ -136,8 +140,37 @@ const S = {
       nome: 'Demo',
       cognome: 'Direttivo',
       ruolo: 'direttivo',
+      // una persona con più email e tre ruoli (change persone-email-ruoli)
+      email_altre: ['demo.personale@esempio.it'],
+      volontario: 1,
       ultimo_accesso: ora(),
       ultimo_metodo: 'password',
+    }),
+    // stessa persona su due righe, da unire (change persone-email-ruoli)
+    socio({
+      id: 6,
+      email: 'paolo.lavoro@esempio.it',
+      nome: 'Paolo',
+      cognome: 'Doppio',
+      ruolo: 'direttivo',
+      socio: 0,
+      quota_anno: null,
+      google: 1,
+      google_email: 'paolo.lavoro@esempio.it',
+      ultimo_accesso: `${giorno(-1)} 21:10:00`,
+      ultimo_metodo: 'google',
+    }),
+    socio({
+      id: 7,
+      email: 'paolo.doppio@esempio.it',
+      nome: 'Paolo',
+      cognome: 'Doppio',
+      telefono: '333 1111111',
+      volontario: 1,
+      volontario_foglio: 1,
+      ha_password: 0,
+      google: 1,
+      google_email: 'paolo.doppio@esempio.it',
     }),
     socio({
       id: 2,
@@ -307,6 +340,11 @@ const ris = (d: unknown, stato = 200) =>
   new Response(JSON.stringify(d), { status: stato, headers: { 'content-type': 'application/json' } });
 const err = (m: string, stato = 400) => ris({ errore: m }, stato);
 const pw = () => 'demo-' + Math.random().toString(36).slice(2, 6) + '-' + Math.random().toString(36).slice(2, 6);
+/** Persona con questa email, principale o secondaria (change persone-email-ruoli). */
+const perEmail = (email: string) => {
+  const e = email.trim().toLowerCase();
+  return S.utenti.find((u) => u.email === e || (u.email_altre ?? []).includes(e));
+};
 const trova = <T extends { id: number }>(lista: T[], id: string | undefined) => lista.find((x) => String(x.id) === id);
 
 async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null | undefined): Promise<Response> {
@@ -398,7 +436,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   if (p === '/api/setup') return m === 'GET' ? ris({ serve: false }) : err('Configurazione già fatta.', 403);
   if (p === '/api/login') {
-    const u = S.utenti.find((u) => u.email === s(b.email).toLowerCase());
+    const u = perEmail(s(b.email));
     if (!u || b.password !== PASSWORD_DEMO)
       return err(`Email o password non corretti. Nell'anteprima usa ${EMAIL_DEMO} / ${PASSWORD_DEMO}`, 401);
     S.io = u;
@@ -416,7 +454,12 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       utente: S.io,
       google: false,
       accesso: S.io
-        ? { password: S.io.ha_password !== 0, google: S.io.google ? (S.io.google_email ?? '') : null }
+        ? {
+            password: S.io.ha_password !== 0,
+            google: S.io.google ? (S.io.google_email?.split(', ')[0] ?? '') : null,
+            google_tutti: S.io.google ? (S.io.google_email ?? '').split(', ') : [],
+            email_altre: S.io.email_altre ?? [],
+          }
         : null,
     });
 
@@ -663,7 +706,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));
   if (p === '/api/admin/soci') {
     const email = s(b.email).toLowerCase();
-    if (S.utenti.some((u) => u.email === email)) return err('Esiste già un socio con questa email.');
+    if (perEmail(email)) return err('Esiste già un socio con questa email.');
     S.utenti.push(
       socio({
         id: ++S.nid,
@@ -727,9 +770,75 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     u.cambio_password = 1;
     return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
   }
+  // email e unione di una persona (change persone-email-ruoli), con le stesse regole del Worker
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/email(\/principale)?$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    const email = s(b.email).toLowerCase();
+    const altre = u.email_altre ?? [];
+    if (x[2]) {
+      if (!altre.includes(email)) return err('Questa email non è tra le sue email secondarie.', 404);
+      u.email_altre = [...altre.filter((e) => e !== email), u.email].sort();
+      u.email = email;
+    } else if (m === 'DELETE') {
+      if (!altre.includes(email))
+        return err("Email non trovata tra le secondarie: la principale si toglie dopo averne scelta un'altra.", 404);
+      u.email_altre = altre.filter((e) => e !== email);
+    } else {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Scrivi un indirizzo email valido.');
+      const di = perEmail(email);
+      if (di === u) return err('Questa email è già sua.');
+      if (di) return err("Questa email è già di un'altra persona: se è la stessa, usa Unisci.");
+      u.email_altre = [...altre, email].sort();
+    }
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/unisci$/))) {
+    const u = trova(S.utenti, x[1]);
+    const a = S.utenti.find((v) => v.id === n(b.altro));
+    if (!u || !a || u === a) return err('Scegli due righe diverse.');
+    if (a === io)
+      return err('Questa è la riga con cui sei collegato: tienila come principale e unisci l’altra dentro di lei.');
+    const google = [u.google_email, a.google_email].filter(Boolean).join(', ');
+    const quotaAltra = (a.quota_anno ?? 0) > (u.quota_anno ?? 0);
+    Object.assign(u, {
+      email_altre: [...(u.email_altre ?? []), a.email, ...(a.email_altre ?? [])].sort(),
+      ruolo: u.ruolo === 'direttivo' || a.ruolo === 'direttivo' ? 'direttivo' : 'socio',
+      socio: u.socio || a.socio ? 1 : 0,
+      volontario: u.volontario || a.volontario ? 1 : 0,
+      volontario_foglio: u.volontario_foglio || a.volontario_foglio ? 1 : 0,
+      quota_anno: quotaAltra ? a.quota_anno : u.quota_anno,
+      tessera: quotaAltra ? a.tessera : u.tessera,
+      telefono: u.telefono || a.telefono,
+      google: google ? 1 : 0,
+      google_email: google || null,
+      ha_password: u.ha_password || a.ha_password ? 1 : 0,
+    });
+    S.utenti = S.utenti.filter((v) => v !== a);
+    for (const i of S.iscrizioni) if (i.utente_id === a.id) i.utente_id = u.id;
+    return ris({ ok: true });
+  }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)$/))) {
     const u = trova(S.utenti, x[1]);
-    if (u) Object.assign(u, b);
+    if (!u) return err('Socio non trovato.', 404);
+    const ruoli = {
+      socio: b.socio === undefined ? u.socio !== 0 : !!b.socio,
+      direttivo: b.direttivo === undefined ? u.ruolo === 'direttivo' : !!b.direttivo,
+      volontario: b.volontario === undefined ? !!u.volontario : !!b.volontario,
+    };
+    if (u === io && (!ruoli.direttivo || b.attivo === 0))
+      return err('Non puoi togliere a te stesso il ruolo o disattivarti.');
+    if (!ruoli.socio && !ruoli.direttivo && !ruoli.volontario) return err('Serve almeno un ruolo.');
+    if (b.volontario === false && u.volontario_foglio)
+      return err('È nella scheda dei volontari del foglio soci: toglilo da lì e sincronizza.');
+    Object.assign(u, {
+      tessera: b.tessera ?? u.tessera,
+      quota_anno: b.quota_anno === undefined ? u.quota_anno : n(b.quota_anno),
+      attivo: b.attivo === undefined ? u.attivo : b.attivo ? 1 : 0,
+      socio: ruoli.socio ? 1 : 0,
+      ruolo: ruoli.direttivo ? 'direttivo' : 'socio',
+      volontario: ruoli.volontario ? 1 : 0,
+    });
     return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/proposte(?:\/(\d+))?$/))) {

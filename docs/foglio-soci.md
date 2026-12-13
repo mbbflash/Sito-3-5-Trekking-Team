@@ -11,11 +11,15 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
 | nome, cognome, email, tessera, quota | foglio | si cambiano nel foglio, il sito li riprende entro un'ora |
 | telefono | foglio | il socio può chiederne il cambio dal Profilo; vale solo dopo l'approvazione del direttivo |
 | presenza nel foglio | foglio | chi viene tolto non può più entrare (resta lo storico); rimesso nel foglio torna attivo |
-| password, ruolo, iscrizioni | sito | mai nel foglio |
+| password, ruolo Direttivo, email secondarie, iscrizioni | sito | mai nel foglio |
+| casella Socio | foglio | chi ha almeno una email nel foglio viene spuntato Socio |
 
 - Nuovo socio approvato sul sito (richiesta di adesione o aggiunta dal pannello): finisce in fondo al foglio alla
   sincronizzazione successiva. L'approvazione dell'adesione vale anche per la riga nel foglio.
 - Il direttivo non viene mai disattivato dalla sincronizzazione.
+- Una persona si riconosce da qualunque sua email (principale o secondaria, change `persone-email-ruoli`): una riga del
+  foglio con l'email secondaria aggiorna la sua riga sul sito e non crea un account nuovo. Se due righe del foglio
+  portano alla stessa persona vale quella con la quota più recente.
 - Se il foglio risulta vuoto o mancano le colonne obbligatorie, la sincronizzazione si ferma senza toccare nulla.
 - Soci creati dal foglio: l'account non ha password. Per il primo accesso il direttivo preme **Nuova password** nella
   scheda Soci e consegna la password temporanea, che il socio cambia al primo accesso.
@@ -23,8 +27,9 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
 ## Volontari
 
 Se nel Worker c'è anche il secret `FOGLIO_VOLONTARI_SCHEDA` (per esempio `Libro Volontari`, nello stesso file), a ogni
-sincronizzazione il sito legge anche quella scheda: i soci la cui email è lì compaiono come **volontario** nella scheda
-Soci del pannello; chi viene tolto dalla scheda perde il segno. Il sito non scrive mai nella scheda dei volontari e non
+sincronizzazione il sito legge anche quella scheda: le persone con una email lì hanno la casella **Volontario** spuntata
+(e bloccata, con la nota "dal foglio") nella scheda Soci del pannello; chi viene tolto dalla scheda perde il segno.
+Il direttivo può spuntare Volontario anche dal sito per chi non è nella scheda: quel segno resta finché non lo toglie. Il sito non scrive mai nella scheda dei volontari e non
 crea account da lì: un'email che non è tra i soci viene segnalata nel riepilogo.
 
 ## Scheda Sito: avviso della beta

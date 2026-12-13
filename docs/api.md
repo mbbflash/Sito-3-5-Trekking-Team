@@ -58,13 +58,17 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
 | POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
 | GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
-| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) e l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) |
+| GET | `/api/admin/soci` | Elenco delle persone (una riga ciascuna) con email secondarie (`email_altre`), ruoli (`socio`, `ruolo`, `volontario`, `volontario_foglio`), metodi di accesso (`ha_password`, `google`, `google_email` con tutte le email Google separate da virgola), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) e l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) |
 | POST | `/api/admin/soci` | Aggiunge un socio a mano; restituisce anche il suo `id` |
 | POST | `/api/admin/soci/:id/invito` | Email di primo accesso a un socio attivo senza un accesso suo: annulla il link precedente, risponde `{ stato: 'inviato' \| 'in_coda' \| 'errore' }`; 409 se il socio ha già un accesso, 503 senza `RESEND_API_KEY` |
 | GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
 | GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
 | POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |
-| POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
+| POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |
+| POST | `/api/admin/soci/:id/email` | `{ email }`: aggiunge un'email secondaria, se nessuna persona la usa già |
+| DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |
+| POST | `/api/admin/soci/:id/email/principale` | `{ email }`: rende principale una secondaria; la vecchia principale diventa secondaria |
+| POST | `/api/admin/soci/:id/unisci` | `{ altro }`: porta tutto della riga `altro` (email, Google, iscrizioni, ruoli, sessioni...) su `:id` e la cancella; non sulla propria riga |
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
 | GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |

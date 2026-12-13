@@ -6,6 +6,7 @@ import { chiaveFirma, verifica } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
 import { confrontoSicuro, hashPassword } from '../lib/password';
 import { errore, json } from '../lib/risposte';
+import { utentePerEmail } from '../persone';
 import { COOKIE_RECENTE, metodiAccesso } from './google';
 import {
   COOKIE,
@@ -50,9 +51,11 @@ export function rotteAccesso(app: App): void {
     const b = await leggi(c, loginZ);
     const chiave = (c.req.header('cf-connecting-ip') || '') + '|' + b.email;
     if (!(await puoProvare(c.env, chiave))) return errore('Troppi tentativi. Riprova tra 15 minuti.', 429);
-    const u = await c.env.DB.prepare('SELECT * FROM utenti WHERE email = ? AND attivo = 1')
-      .bind(b.email)
-      .first<RigaUtente>();
+    // l'email può essere la principale o una secondaria della persona (change persone-email-ruoli)
+    const uid = await utentePerEmail(c.env.DB, b.email);
+    const u = uid
+      ? await c.env.DB.prepare('SELECT * FROM utenti WHERE id = ? AND attivo = 1').bind(uid).first<RigaUtente>()
+      : null;
     // l'hash si calcola anche se l'utente non esiste, così il tempo di risposta non rivela quali email sono registrate
     const prova = await hashPassword(b.password, u ? u.salt : undefined);
     // un socio solo Google (ha_password = 0) non entra con la password, come per credenziali errate

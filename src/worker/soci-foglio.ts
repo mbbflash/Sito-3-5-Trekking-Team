@@ -6,6 +6,7 @@
 import { configDaEnv, tokenGoogle } from './foglio';
 import { azzeraCacheBeta } from './lib/beta';
 import { b64, casuale } from './lib/password';
+import { emailPerPersona, mappaEmail } from './persone';
 
 export interface ConfigSoci {
   email: string;
@@ -238,6 +239,7 @@ const oggiFoglio = (): string =>
 
 interface Modifica {
   id: number;
+  utente_id: number;
   campo: string;
   valore: string | null;
   email: string;
@@ -251,7 +253,7 @@ interface Modifica {
 /** Scrive nel foglio le modifiche già approvate. Aggiorna `valori` in memoria per la lettura che segue. */
 async function scriviApprovate(env: Env, fo: Foglio, valori: string[][], f: typeof fetch): Promise<number> {
   const { results } = await env.DB.prepare(
-    `SELECT m.id, m.campo, m.valore, u.email, u.nome, u.cognome, u.telefono, u.tessera, u.quota_anno
+    `SELECT m.id, m.utente_id, m.campo, m.valore, u.email, u.nome, u.cognome, u.telefono, u.tessera, u.quota_anno
      FROM modifiche_foglio m JOIN utenti u ON u.id = m.utente_id WHERE m.stato = 'approvata' ORDER BY m.id`,
   ).all<Modifica>();
   if (!results.length) return 0;
@@ -260,13 +262,15 @@ async function scriviApprovate(env: Env, fo: Foglio, valori: string[][], f: type
   const h = { authorization: 'Bearer ' + fo.token, 'content-type': 'application/json' };
   const formule = await colonneFormula(fo, f);
   const colTessera = intest.findIndex((x) => normalizza(x).startsWith('tessera n'));
+  // la riga di una persona si cerca con tutte le sue email (change persone-email-ruoli)
+  const emailDi = emailPerPersona(await mappaEmail(env.DB));
   let scritti = 0;
   for (const m of results) {
     let errore: string | null = null;
+    const sue = emailDi.get(m.utente_id) ?? new Set([m.email.toLowerCase()]);
     try {
       const giaNelFoglio =
-        col.email !== undefined &&
-        valori.some((r, k) => k > 0 && pulito(r[col.email ?? 0]).toLowerCase() === m.email.toLowerCase());
+        col.email !== undefined && valori.some((r, k) => k > 0 && sue.has(pulito(r[col.email ?? 0]).toLowerCase()));
       if (m.campo === 'nuovo' && col.email !== undefined && formule.has(col.email)) {
         // Il Libro Soci prende i dati dalle risposte del modulo: la riga la crea il direttivo con il numero di
         // tessera. La modifica resta aperta e si chiude da sola quando il socio compare nel foglio.
@@ -311,7 +315,7 @@ async function scriviApprovate(env: Env, fo: Foglio, valori: string[][], f: type
         const c = col.email;
         const ct = col.telefono;
         if (c === undefined || ct === undefined) throw new Error('colonna del telefono non trovata');
-        const i = valori.findLastIndex((r, k) => k > 0 && pulito(r[c]).toLowerCase() === m.email.toLowerCase());
+        const i = valori.findLastIndex((r, k) => k > 0 && sue.has(pulito(r[c]).toLowerCase()));
         if (i < 1) throw new Error('socio non trovato nel foglio');
         if (formule.has(ct)) {
           // la cella è una formula che legge le risposte del modulo: si scrive lì, mai sopra la formula
@@ -352,6 +356,7 @@ interface UtenteDb {
   quota_anno: number | null;
   attivo: number;
   ruolo: string;
+  socio: number;
 }
 
 /** Una sincronizzazione completa: scrive le modifiche approvate, legge il foglio, allinea il database. */
@@ -377,31 +382,45 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
     if (!soci.length) throw new Error('nessun socio valido nel foglio: niente modificato');
 
     const { results: utenti } = await env.DB.prepare(
-      'SELECT id, email, nome, cognome, telefono, tessera, quota_anno, attivo, ruolo FROM utenti',
+      'SELECT id, email, nome, cognome, telefono, tessera, quota_anno, attivo, ruolo, socio FROM utenti',
     ).all<UtenteDb>();
-    const perEmail = new Map(utenti.map((u) => [u.email.toLowerCase(), u]));
-    const istr: D1PreparedStatement[] = [];
+    // una persona si riconosce da qualunque sua email, principale o secondaria (change persone-email-ruoli)
+    const perId = new Map(utenti.map((u) => [u.id, u]));
+    const idPerEmail = await mappaEmail(env.DB);
+    // righe che portano alla stessa persona con email diverse: vale quella con la quota più recente
+    const perPersona = new Map<number, SocioFoglio>();
+    const nuovi: SocioFoglio[] = [];
     for (const s of soci) {
-      const u = perEmail.get(s.email);
-      if (!u) {
-        const segreto = b64(casuale(32));
-        istr.push(
-          env.DB.prepare(
-            'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, tessera, quota_anno, cambio_password) VALUES (?,?,?,?,?,?,?,?,1)',
-          ).bind(
-            s.email,
-            s.nome,
-            s.cognome,
-            s.telefono ?? null,
-            segreto,
-            b64(casuale(16)),
-            s.tessera ?? 'partecipante',
-            s.quota ?? null,
-          ),
-        );
-        rie.creati++;
+      const id = idPerEmail.get(s.email);
+      if (id === undefined || !perId.has(id)) {
+        nuovi.push(s);
         continue;
       }
+      const prima = perPersona.get(id);
+      if (!prima || (s.quota ?? 0) > (prima.quota ?? 0)) perPersona.set(id, s);
+    }
+    const istr: D1PreparedStatement[] = [];
+    for (const s of nuovi) {
+      const segreto = b64(casuale(32));
+      istr.push(
+        env.DB.prepare(
+          'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, tessera, quota_anno, cambio_password) VALUES (?,?,?,?,?,?,?,?,1)',
+        ).bind(
+          s.email,
+          s.nome,
+          s.cognome,
+          s.telefono ?? null,
+          segreto,
+          b64(casuale(16)),
+          s.tessera ?? 'partecipante',
+          s.quota ?? null,
+        ),
+      );
+      rie.creati++;
+    }
+    for (const [id, s] of perPersona) {
+      const u = perId.get(id);
+      if (!u) continue;
       const nuovo = {
         nome: s.nome,
         cognome: s.cognome,
@@ -410,30 +429,31 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
         quota_anno: s.quota === undefined ? u.quota_anno : s.quota,
         attivo: 1,
       };
+      // chi è nel Libro Soci è socio (spec sincronizzazione-soci, "Socio dal Libro Soci")
       const cambia =
         nuovo.nome !== u.nome ||
         nuovo.cognome !== u.cognome ||
         nuovo.telefono !== u.telefono ||
         nuovo.tessera !== u.tessera ||
         nuovo.quota_anno !== u.quota_anno ||
-        u.attivo !== 1;
+        u.attivo !== 1 ||
+        u.socio !== 1;
       if (cambia) {
         istr.push(
           env.DB.prepare(
-            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, attivo = 1 WHERE id = ?',
+            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, attivo = 1, socio = 1 WHERE id = ?',
           ).bind(nuovo.nome, nuovo.cognome, nuovo.telefono, nuovo.tessera, nuovo.quota_anno, u.id),
         );
         rie.aggiornati++;
       }
     }
-    // soci non più nel foglio: disattivati, tranne il direttivo e chi aspetta di essere scritto nel foglio
-    const nelFoglio = new Set(soci.map((s) => s.email));
+    // persone con nessuna email nel foglio: disattivate, tranne il direttivo e chi aspetta di essere scritto nel foglio
     const { results: attesa } = await env.DB.prepare(
       "SELECT DISTINCT utente_id FROM modifiche_foglio WHERE campo = 'nuovo' AND stato IN ('in_attesa', 'approvata')",
     ).all<{ utente_id: number }>();
     const inAttesa = new Set(attesa.map((a) => a.utente_id));
     for (const u of utenti) {
-      if (u.ruolo !== 'socio' || u.attivo !== 1 || nelFoglio.has(u.email.toLowerCase()) || inAttesa.has(u.id)) continue;
+      if (u.ruolo !== 'socio' || u.attivo !== 1 || perPersona.has(u.id) || inAttesa.has(u.id)) continue;
       istr.push(env.DB.prepare('UPDATE utenti SET attivo = 0 WHERE id = ?').bind(u.id));
       rie.disattivati++;
     }
@@ -461,7 +481,7 @@ export async function sincronizzaSoci(env: Env, f: typeof fetch = fetch): Promis
 }
 
 /**
- * Scheda dei volontari: segna come volontari i soci la cui email compare nella scheda, toglie gli altri.
+ * Scheda dei volontari: segna come volontari le persone con una email nella scheda, toglie gli altri segnati dal foglio.
  * Solo lettura: il sito non scrive mai in questa scheda. Chi non è socio viene segnalato, non creato.
  */
 async function allineaVolontari(env: Env, fo: Foglio, rie: Riepilogo, f: typeof fetch): Promise<void> {
@@ -470,8 +490,7 @@ async function allineaVolontari(env: Env, fo: Foglio, rie: Riepilogo, f: typeof 
   });
   const col = colonne(valori[0] ?? []);
   if (col.email === undefined) throw new Error('nella scheda dei volontari manca la colonna email');
-  const { results } = await env.DB.prepare('SELECT id, email FROM utenti').all<{ id: number; email: string }>();
-  const perEmail = new Map(results.map((u) => [u.email.toLowerCase(), u.id]));
+  const perEmail = await mappaEmail(env.DB);
   const ids = new Set<number>();
   for (let i = 1; i < valori.length; i++) {
     const r = valori[i] ?? [];
@@ -488,13 +507,18 @@ async function allineaVolontari(env: Env, fo: Foglio, rie: Riepilogo, f: typeof 
     else ids.add(id);
   }
   const lista = [...ids];
+  // si tolgono solo i volontari segnati dal foglio; quelli spuntati dal sito restano (change persone-email-ruoli)
   await env.DB.batch([
     lista.length
-      ? env.DB.prepare(`DELETE FROM volontari WHERE utente_id NOT IN (${lista.map(() => '?').join(',')})`).bind(
-          ...lista,
-        )
-      : env.DB.prepare('DELETE FROM volontari'),
-    ...lista.map((id) => env.DB.prepare('INSERT OR IGNORE INTO volontari (utente_id) VALUES (?)').bind(id)),
+      ? env.DB.prepare(
+          `DELETE FROM volontari WHERE origine = 'foglio' AND utente_id NOT IN (${lista.map(() => '?').join(',')})`,
+        ).bind(...lista)
+      : env.DB.prepare("DELETE FROM volontari WHERE origine = 'foglio'"),
+    ...lista.map((id) =>
+      env.DB.prepare(
+        "INSERT INTO volontari (utente_id, origine) VALUES (?, 'foglio') ON CONFLICT(utente_id) DO UPDATE SET origine = 'foglio'",
+      ).bind(id),
+    ),
   ]);
   rie.volontari = lista.length;
 }

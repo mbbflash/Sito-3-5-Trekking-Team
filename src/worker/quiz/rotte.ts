@@ -11,6 +11,7 @@ import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../ap
 import { testo } from '../comuni';
 import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
+import { utentePerEmail } from '../persone';
 import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
 import {
   SCHEDA_DOMANDE,
@@ -395,9 +396,13 @@ export function rotteQuiz(app: App): void {
 
   app.post('/api/quiz/admin/organizzatori', async (c) => {
     const email = testo((await corpoGrezzo(c)).email, 200).toLowerCase();
-    const u = await c.env.DB.prepare('SELECT id, ruolo FROM utenti WHERE email = ? AND attivo = 1')
-      .bind(email)
-      .first<{ id: number; ruolo: string }>();
+    // anche con una email secondaria della persona (change persone-email-ruoli)
+    const uid = await utentePerEmail(c.env.DB, email);
+    const u = uid
+      ? await c.env.DB.prepare('SELECT id, ruolo FROM utenti WHERE id = ? AND attivo = 1')
+          .bind(uid)
+          .first<{ id: number; ruolo: string }>()
+      : null;
     if (!u) return errore('Nessun socio attivo con questa email.', 404);
     if (u.ruolo === 'direttivo') return errore('Il direttivo entra già nell’area amministrativa.');
     await c.env.DB.prepare('INSERT OR IGNORE INTO quiz_organizzatori (utente_id) VALUES (?)').bind(u.id).run();

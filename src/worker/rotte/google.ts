@@ -11,6 +11,7 @@ import {
 } from '../lib/google';
 import { COOKIE_INVITO, consumaInvito, invitoUsabile, PERCORSO_PRIMO_ACCESSO } from '../inviti';
 import { json } from '../lib/risposte';
+import { emailAltre, utentePerEmail } from '../persone';
 import { cookieSessione, creaSessione, leggiCookie, utenteCorrente } from '../lib/sessione';
 
 // Spec autenticazione e adesione-soci, change accesso-google: avvio del flusso, ritorno da Google e
@@ -57,19 +58,27 @@ function vai(c: Ctx, percorso: string, cookie: string[] = []): Response {
 
 const conEsito = (base: string, esito: string): string => `${base}?accesso=${esito}`;
 
-/** Metodi di accesso di un utente: password sì o no, email dell'account Google collegato. */
+/** Metodi di accesso di un utente: password sì o no, account Google collegati, email secondarie. */
 export async function metodiAccesso(env: Env, utenteId: number): Promise<MetodiAccesso> {
-  const r = await env.DB.prepare(
-    `SELECT u.ha_password, a.email AS google_email, a.id AS google_id FROM utenti u
-     LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google' WHERE u.id = ?`,
+  const r = await env.DB.prepare('SELECT ha_password FROM utenti WHERE id = ?')
+    .bind(utenteId)
+    .first<{ ha_password: number }>();
+  const { results } = await env.DB.prepare(
+    "SELECT email FROM accessi_esterni WHERE utente_id = ? AND provider = 'google' ORDER BY id",
   )
     .bind(utenteId)
-    .first<{ ha_password: number; google_email: string | null; google_id: number | null }>();
+    .all<{ email: string | null }>();
+  const google = results.map((g) => g.email ?? '');
   return {
     password: !!r?.ha_password,
-    google: r?.google_id ? (r.google_email ?? '') : null,
+    google: google.length ? (google[0] ?? '') : null,
+    google_tutti: google,
+    email_altre: await emailAltre(env.DB, utenteId),
   };
 }
+
+/** Account Google che una persona può avere al massimo (change persone-email-ruoli). */
+export const MAX_GOOGLE = 5;
 
 async function cookieRecente(segreto: string, uid: number): Promise<string> {
   return cookieTemporaneo(COOKIE_RECENTE, await firma(segreto, { uid }, DURATA_RECENTE), DURATA_RECENTE);
@@ -155,12 +164,20 @@ async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaG
     .bind(id.sub)
     .first<{ utente_id: number }>();
   if (gia && gia.utente_id !== io.id) return vai(c, conEsito(PROFILO, 'google-gia-usato'), [via]);
-  await c.env.DB.batch([
-    c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(io.id),
-    c.env.DB.prepare(
+  if (!gia) {
+    // un account in più, non al posto di quelli che ci sono (change persone-email-ruoli)
+    const n = await c.env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'",
+    )
+      .bind(io.id)
+      .first<{ n: number }>();
+    if ((n?.n ?? 0) >= MAX_GOOGLE) return vai(c, conEsito(PROFILO, 'google-troppi'), [via]);
+    await c.env.DB.prepare(
       "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
-    ).bind(io.id, id.sub, id.email),
-  ]);
+    )
+      .bind(io.id, id.sub, id.email)
+      .run();
+  }
   return vai(c, conEsito(PROFILO, 'google-collegato'), [via, await cookieRecente(segreto, io.id)]);
 }
 
@@ -182,9 +199,9 @@ async function primoAccesso(c: Ctx, segreto: string, stato: StatoOAuth, id: Iden
   // prima si chiudono le sessioni vecchie (per esempio con la password temporanea), poi nasce quella nuova
   await c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(inv.utente).run();
   const token = await creaSessione(c.env, inv.utente, 'google', [
-    c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(inv.utente),
+    // si aggiunge agli account Google che la persona ha già (change persone-email-ruoli)
     c.env.DB.prepare(
-      "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
+      "INSERT OR IGNORE INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
     ).bind(inv.utente, id.sub, id.email),
     // la password temporanea mai usata smette di valere, come nel primo accesso con Google
     c.env.DB.prepare('UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ?').bind(inv.utente),
@@ -223,17 +240,22 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     return entra(collegato.id, areaRitorno);
   }
 
-  // collegamento automatico solo con email verificata da Google uguale a quella di un socio
+  // collegamento automatico solo con email verificata da Google uguale a una email della persona, principale o
+  // secondaria (change persone-email-ruoli); si aggiunge agli account Google che ha già, tranne se uno ha la stessa email
   if (id.email && id.email_verificata) {
-    const u = await c.env.DB.prepare(
-      `SELECT u.id, u.attivo, a.id AS altro FROM utenti u
-       LEFT JOIN accessi_esterni a ON a.utente_id = u.id AND a.provider = 'google'
-       WHERE lower(u.email) = ?`,
-    )
-      .bind(id.email)
-      .first<{ id: number; attivo: number; altro: number | null }>();
+    const uid = await utentePerEmail(c.env.DB, id.email);
+    const u = uid
+      ? await c.env.DB.prepare(
+          `SELECT u.id, u.attivo, (SELECT COUNT(*) FROM accessi_esterni a WHERE a.utente_id = u.id AND a.provider = 'google'
+             AND lower(a.email) = ?) AS stessa,
+             (SELECT COUNT(*) FROM accessi_esterni a WHERE a.utente_id = u.id AND a.provider = 'google') AS quanti
+           FROM utenti u WHERE u.id = ?`,
+        )
+          .bind(id.email.toLowerCase(), uid)
+          .first<{ id: number; attivo: number; stessa: number; quanti: number }>()
+      : null;
     if (u && !u.attivo) return vai(c, conEsito(areaRitorno, 'negato'), [via]);
-    if (u && u.altro) return vai(c, conEsito(areaRitorno, 'altro-google'), [via]);
+    if (u && (u.stessa || u.quanti >= MAX_GOOGLE)) return vai(c, conEsito(areaRitorno, 'altro-google'), [via]);
     if (u)
       return entra(u.id, conEsito(areaRitorno, 'collegato'), [
         c.env.DB.prepare(

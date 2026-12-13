@@ -2,9 +2,18 @@
 # README.md, lascia un commento che chiede di verificarlo. Regola in AGENTS.md ("README sempre allineato").
 name: README allineato
 
+# Parte solo se la PR tocca i file che controlla (change ci-risparmio-minuti); README.md serve ad aggiornare il commento.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths:
+      - package.json
+      - wrangler.jsonc
+      - '.github/workflows/**'
+      - .nvmrc
+      - .npmrc
+      - schema.sql
+      - README.md
 
 permissions:
   contents: read

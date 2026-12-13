@@ -2,11 +2,14 @@
 # Configurazione una tantum in docs/contributi-e-segreti.md. Finché manca, il job finisce verde con un avviso.
 name: Anteprima
 
+# Niente anteprima per i soli documenti (change ci-risparmio-minuti): il sito non cambia e si risparmiano minuti.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore: ['**.md', 'docs/**', 'openspec/**']
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'openspec/**']
   workflow_dispatch:
 
 permissions:

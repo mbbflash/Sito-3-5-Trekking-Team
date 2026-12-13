@@ -17,8 +17,8 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 |---|---|---|---|
 | Produzione (prova del direttivo) | https://beta.trequintitrekking.it | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
 | Quiz della serata | https://quiz.trequintitrekking.it | stesso Worker del sito, partite in Durable Object, domande e risultati in D1 e nel foglio Google | insieme alla produzione; codice della serata deciso nell'area amministrativa |
-| Anteprima di `main` | https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev | finti | da sola a ogni merge su `main` |
-| Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima) | da sola a ogni push, link in un commento della PR |
+| Anteprima di `main` | https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev | finti | da sola a ogni merge su `main` che non tocca solo documenti |
+| Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima) | da sola a ogni push (non per le PR di soli documenti), link in un commento della PR |
 | In locale | http://localhost:5173 | locali | `npm run dev` |
 
 Il sito pubblico attuale `trequintitrekking.it` resta su Google Sites finché il nuovo non lo sostituisce. Su ogni
@@ -158,7 +158,7 @@ senza approvazioni: chi la apre (persona o assistente AI) fa da solo squash merg
 
 1. Su un branch nuovo, `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec. La approva chi la scrive.
 2. `/openspec-apply-change` implementa seguendo i task; `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README.
-3. Si apre la PR: compaiono i controlli della CI (in parallelo, circa un minuto e mezzo; quello che conta è **Esito CI**, verde solo se lo sono tutti) e il link all'anteprima su Cloudflare.
+3. Si apre la PR: compaiono i controlli della CI (circa 6 minuti, test in fila per risparmiare minuti di Actions; quello che conta è **Esito CI**, verde se nessun controllo è rosso) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo i controlli statici, senza test e senza anteprima.
 4. A CI verde, merge in autonomia (`gh pr merge --squash --delete-branch`). Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo.
 5. `/openspec-archive-change` aggiorna le spec principali e archivia la change.
 

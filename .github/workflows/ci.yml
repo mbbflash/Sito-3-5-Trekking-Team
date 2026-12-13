@@ -1,5 +1,11 @@
-# Controlli di ogni PR, in job paralleli (change ci-veloce): controlli statici, test API e test end-to-end divisi
-# in 3 parti. "Esito CI" è verde solo se lo sono tutti gli altri: è il controllo da richiedere per main.
+# Controlli di ogni PR (change ci-risparmio-minuti, che riprende ci-veloce). La repo è privata: ogni job paga almeno un
+# minuto intero dei 2.000 gratuiti al mese, quindi pochi job e solo quelli che servono.
+# - "Tipi, lint, spec e build" gira sempre e capisce se la PR tocca codice o solo documenti (*.md, docs/, openspec/).
+# - "Test API ed end-to-end" gira dopo, solo sulle PR che toccano codice; su main non gira: lo squash merge di un branch
+#   aggiornato a main produce gli stessi file già provati nella PR.
+# - "Esito CI" è verde solo se nessun job è rosso (un job saltato per i motivi sopra conta come ok): è il controllo
+#   da richiedere per main.
+# Un push nuovo sulla stessa PR annulla la run vecchia.
 name: CI
 
 on:
@@ -10,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   WRANGLER_SEND_METRICS: 'false'
   OPENSPEC_TELEMETRY: '0'
@@ -18,8 +28,33 @@ jobs:
   controlli:
     name: Tipi, lint, spec e build
     runs-on: ubuntu-latest
+    outputs:
+      codice: ${{ steps.cambiamenti.outputs.codice }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # storia completa, per confrontare il branch della PR con main
+          fetch-depth: 0
+      - name: La PR tocca codice o solo documenti?
+        id: cambiamenti
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "codice=no" >> "$GITHUB_OUTPUT"
+            echo "Push su main: i test sono già stati fatti nella PR."
+            exit 0
+          fi
+          CAMBIATI=$(git diff --name-only "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
+          CODICE=$(echo "$CAMBIATI" | grep -vE '\.md$|^docs/|^openspec/' | grep -v '^$' || true)
+          if [ -n "$CODICE" ]; then
+            echo "codice=si" >> "$GITHUB_OUTPUT"
+            echo "File di codice cambiati:"; echo "$CODICE"
+          else
+            echo "codice=no" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Solo documenti::La PR cambia solo documenti, docs/ o openspec/: test API ed end-to-end non servono."
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -40,25 +75,11 @@ jobs:
       - name: Peso del primo caricamento del frontend React (sotto 200 KB gzip)
         run: npm run bundle:check
 
-  test-api:
-    name: Test API
+  test:
+    name: Test API ed end-to-end
+    needs: controlli
+    if: needs.controlli.outputs.codice == 'si'
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test
-
-  e2e:
-    name: Test end-to-end (parte ${{ matrix.parte }} di 3)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,23 +102,33 @@ jobs:
       - name: Librerie di sistema per Chromium
         if: steps.cache-browser.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm run db:local
-      - run: npx playwright test --trace off --shard ${{ matrix.parte }}/3
+      - name: Database locale per i test end-to-end
+        id: db
+        run: npm run db:local
+      - name: Test API
+        run: npm test
+      - name: Test end-to-end
+        # girano anche se i test API falliscono, così una run sola mostra tutti gli errori
+        if: ${{ !cancelled() && steps.db.outcome == 'success' }}
+        run: npx playwright test --trace off
 
   esito:
     name: Esito CI
     if: always()
-    needs: [controlli, test-api, e2e]
+    needs: [controlli, test]
     runs-on: ubuntu-latest
     steps:
-      - name: Tutti i controlli sono verdi
+      - name: Nessun controllo rosso
         env:
-          ESITI: ${{ join(needs.*.result, ' ') }}
+          CONTROLLI: ${{ needs.controlli.result }}
+          TEST: ${{ needs.test.result }}
         run: |
-          echo "Esiti: $ESITI"
-          for e in $ESITI; do
-            if [ "$e" != "success" ]; then
-              echo "::error title=CI rossa::Almeno un controllo non è verde ($ESITI)."
-              exit 1
-            fi
-          done
+          echo "Controlli: $CONTROLLI, test: $TEST"
+          if [ "$CONTROLLI" != success ]; then
+            echo "::error title=CI rossa::Tipi, lint, spec o build non sono verdi ($CONTROLLI)."
+            exit 1
+          fi
+          if [ "$TEST" != success ] && [ "$TEST" != skipped ]; then
+            echo "::error title=CI rossa::I test API o end-to-end non sono verdi ($TEST)."
+            exit 1
+          fi

@@ -1,0 +1,34 @@
+## 1. Modello e database
+
+- [ ] 1.1 Migrazione `migrations/0004_pagine_sito.sql` (tabella `pagine`, colonna `eventi.pagina_bozza`) e `schema.sql`
+- [ ] 1.2 Tipi di blocco nuovi in `src/shared/blocchi.ts` con limiti e valori ammessi; test di `pulisciBlocchi`
+- [ ] 1.3 `src/shared/pagine-predefinite.ts`: blocchi di Home, Associazione, Convenzioni, FAQ, Contatti dalle costanti di oggi
+- [ ] 1.4 `src/shared/controlli-pagina.ts`: controlli prima di pubblicare, con test
+
+## 2. API
+
+- [ ] 2.1 `src/worker/rotte/pagine.ts`: pubbliche (`/api/pagine/:slug`, `/api/menu`) con cache di 60 secondi
+- [ ] 2.2 Rotte del direttivo: elenco, bozza con versione (409), pubblica, scarta, nuova, elimina, menu; registro
+- [ ] 2.3 Bozza, pubblica e scarta per le pagine delle uscite (`eventi.pagina_bozza`)
+- [ ] 2.4 Test API dagli scenari di `pagine-sito`, `sito-pubblico` e `pagine-uscite`
+
+## 3. Sito pubblico
+
+- [ ] 3.1 Rendering dei blocchi nuovi in `Blocchi.tsx`, nello stile di DESIGN.md
+- [ ] 3.2 Home, Associazione, Convenzioni, FAQ e Contatti lette da `/api/pagine/:slug`, con i predefiniti in attesa
+- [ ] 3.3 Pagine nuove su `/<indirizzo>` e voci nel menu
+
+## 4. Editor
+
+- [ ] 4.1 `EditorBlocchi` comune a uscite e pagine; barra con stato, Annulla/Ripeti, Telefono/Computer, Anteprima, Pubblica
+- [ ] 4.2 Pannello Aggiungi con miniature e pannello Impostazioni del blocco; fogli dal basso da telefono
+- [ ] 4.3 Salvataggio automatico con ripresa da `localStorage` in caso di errore di rete
+- [ ] 4.4 Anteprima con fascia, riepilogo delle differenze e controlli prima di pubblicare
+- [ ] 4.5 Scheda "Pagine del sito" nel pannello: elenco con stato, nuova pagina, menu, elimina
+- [ ] 4.6 Server finto dell'anteprima: pagine e rotte nuove
+
+## 5. Verifica e documenti
+
+- [ ] 5.1 Test e2e: modifica di una FAQ, anteprima, pubblicazione; pagina nuova nel menu; modifica da telefono
+- [ ] 5.2 `npm run check` e `npm run test:e2e`
+- [ ] 5.3 README.md (contenuti non più nel codice), DESIGN.md (blocchi del sito), guida del direttivo in `docs/`

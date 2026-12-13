@@ -168,8 +168,9 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
 
   // possibili doppioni e unione
   const doppioni = page.getByTestId('doppioni');
-  await expect(doppioni).toContainText('Doppio Paolo');
-  await doppioni.getByRole('button', { name: 'Unisci' }).click();
+  const gruppo = (testo: string) => page.getByTestId('gruppo-doppioni').filter({ hasText: testo });
+  await expect(gruppo('Doppio Paolo')).toContainText('Stesso nome e cognome');
+  await gruppo('Doppio Paolo').getByRole('button', { name: 'Unisci' }).click();
   await page
     .getByRole('dialog')
     .getByLabel(/paolo\.doppio@esempio\.it/)
@@ -180,7 +181,17 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
   const paolo = riga('Doppio Paolo');
   await expect(paolo).toContainText('paolo.lavoro@esempio.it');
   for (const r of ['Socio', 'Direttivo', 'Volontario']) await expect(paolo.getByLabel(r)).toBeChecked();
+  await expect(gruppo('Doppio Paolo')).toHaveCount(0);
+
+  // stesso telefono ma persone diverse: "Non è un doppione" lo toglie, "Mostrale di nuovo" lo rimette
+  // (change doppioni-scartati)
+  await expect(gruppo('Campione Marta')).toContainText('Stesso telefono (333 0000000)');
+  await gruppo('Campione Marta').getByRole('button', { name: 'Non è un doppione' }).click();
   await expect(doppioni).toHaveCount(0);
+  await expect(page.getByTestId('doppioni-scartati')).toContainText('1 coppia segnata come non doppioni');
+  await page.getByRole('button', { name: 'Mostrale di nuovo' }).click();
+  await expect(gruppo('Campione Marta')).toContainText('Esempio Giulia');
+  await expect(page.getByTestId('doppioni-scartati')).toHaveCount(0);
 });
 
 test('email di primo accesso: stato nel pannello, invio a tutti e pagina del link', async ({ page }) => {

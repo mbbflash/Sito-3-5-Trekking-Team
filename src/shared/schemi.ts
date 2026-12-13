@@ -115,6 +115,8 @@ export const modificaSocioZ = z.object({
 export const emailPersonaZ = z.object({ email: emailZ });
 /** Unione di due righe: `altro` è la riga che sparisce. */
 export const unisciZ = z.object({ altro: interoZ });
+/** Gruppo di righe segnato come "non doppioni" (change doppioni-scartati). */
+export const scartaDoppioniZ = z.object({ ids: z.array(interoZ).max(20) });
 
 export const eventoZ = z.object({
   id: z.unknown().optional(),

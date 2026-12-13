@@ -28,6 +28,7 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `schede_soci` | Dati del direttivo sul socio (change strumenti-direttivo), mai mostrati al socio | utente_id, tessera_preparata, tessera_consegnata, nota, aggiornato, aggiornato_da |
 | `solleciti` | Solleciti di rinnovo della tessera, cancellati dalla pulizia notturna dopo 24 mesi | utente_id, canale (`whatsapp`/`telegram`/`email`/`voce`/`email_gruppo`), autore_id, creato |
 | `registro_direttivo` | Chi e quando delle modifiche del direttivo, senza il testo delle note; cancellato dopo 24 mesi | autore_id, azione, oggetto, dettaglio, creato |
+| `doppioni_scartati` | Coppie di persone segnate dal direttivo come "non doppioni" nell'avviso Possibili doppioni (change doppioni-scartati); spariscono con la persona | a, b (id, sempre a < b), autore_id, creato |
 
 ## Dati personali
 

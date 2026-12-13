@@ -1,4 +1,4 @@
-import { testo, urlSicuro } from './testo';
+import { fotoDelSito, testo, urlSicuro } from './testo';
 
 // Modello a blocchi delle pagine delle uscite (spec pagine-uscite).
 
@@ -85,13 +85,13 @@ function pulisciUno(b: Grezzo): Blocco {
         dim: tra(b.dim, ['grande', 'piccolo'] as const, ''),
       };
     case 'foto':
-      return { tipo: 'foto', url: urlSicuro(b.url) ? b.url : '', didascalia: testo(b.didascalia, 200) };
+      return { tipo: 'foto', url: fotoDelSito(b.url) ? b.url : '', didascalia: testo(b.didascalia, 200) };
     case 'galleria': {
       const foto = Array.isArray(b.foto) ? (b.foto as unknown[]) : [];
       return {
         tipo: 'galleria',
         foto: foto
-          .filter((f): f is Grezzo & { url: string } => !!f && typeof f === 'object' && urlSicuro((f as Grezzo).url))
+          .filter((f): f is Grezzo & { url: string } => !!f && typeof f === 'object' && fotoDelSito((f as Grezzo).url))
           .slice(0, 40)
           .map((f) => ({ url: f.url, didascalia: testo(f.didascalia, 200) })),
       };

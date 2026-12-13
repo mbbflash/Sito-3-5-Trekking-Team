@@ -62,7 +62,7 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
 ## Contenuti
 
 - **Nel database**: uscite, pagine delle uscite (JSON a blocchi in `eventi.pagina`), soci, richieste, iscrizioni, avvisi, documenti, proposte.
-- **Nel codice** (`src/app/dati.ts`): direttivo, convenzioni, FAQ, contatti, link Telegram, informativa e sintesi dello statuto. Per cambiarli serve una pubblicazione.
+- **Nel codice** (`src/app/dati.ts`): direttivo, convenzioni, FAQ, contatti, link Telegram, informativa e sintesi dello statuto. L'informativa del quiz è in `src/quiz/informativa.ts`. Per cambiarli serve una pubblicazione.
 
 ## Deploy e ambienti
 

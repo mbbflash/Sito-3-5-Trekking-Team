@@ -58,6 +58,25 @@ describe('Salvataggio dei blocchi', () => {
     expect(b.blocchi[0].foto).toHaveLength(40);
     expect(b.blocchi[1].url).toBe('/foto/abc-1.webp');
   });
+
+  // change privacy-senza-terzi: un'immagine di un altro sito manderebbe l'IP del visitatore a quel sito
+  it('svuota le foto prese da altri siti e lascia i pulsanti esterni', async () => {
+    const r = await chiama(`/api/admin/eventi/${id}/pagina`, {
+      method: 'POST',
+      cookie: d,
+      body: {
+        blocchi: [
+          { tipo: 'foto', url: 'https://esempio.it/immagine.jpg' },
+          { tipo: 'galleria', foto: [{ url: 'https://esempio.it/a.jpg' }, { url: '/foto/b.png' }] },
+          { tipo: 'pulsante', testo: 'Iscriviti', url: 'https://www.esempio.it/iscrizioni' },
+        ],
+      },
+    });
+    const b = await r.json<{ blocchi: [{ url: string }, { foto: { url: string }[] }, { url: string }] }>();
+    expect(b.blocchi[0].url).toBe('');
+    expect(b.blocchi[1].foto.map((f) => f.url)).toEqual(['/foto/b.png']);
+    expect(b.blocchi[2].url).toBe('https://www.esempio.it/iscrizioni');
+  });
 });
 
 describe('Pubblicazione', () => {

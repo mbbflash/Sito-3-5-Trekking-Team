@@ -58,6 +58,13 @@ test('partita completa: codice, avatar, domanda, rivelazione con distribuzione, 
   tel.on('pageerror', (e) => errori.push(e.message));
   await tel.goto('/quiz');
   await expect(tel.getByRole('heading', { name: /Questo sentiero si apre solo a chi c/ })).toBeVisible();
+  // change privacy-senza-terzi: codice fiscale e informativa del quiz in fondo alla schermata
+  await expect(tel.getByText('C.F. 92073950468')).toBeVisible();
+  await tel.getByRole('button', { name: 'Privacy' }).click();
+  await expect(tel.getByRole('heading', { name: 'Informativa privacy del quiz' })).toBeVisible();
+  await expect(tel.getByText(/restano 2 anni/)).toBeVisible();
+  await tel.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(tel.getByRole('heading', { name: 'Informativa privacy del quiz' })).toBeHidden();
   expect(await axe(tel)).toEqual([]);
   await tel.getByLabel('Codice della serata').fill('SBAGLIATO');
   await tel.getByRole('button', { name: 'Si parte!' }).click();

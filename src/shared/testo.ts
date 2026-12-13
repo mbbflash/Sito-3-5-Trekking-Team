@@ -12,6 +12,10 @@ export const urlSicuro = (u: unknown): u is string =>
   (/^https:\/\/[^\s"'<>]+$/.test(u) || /^\/foto\/[a-z0-9-]+\.(jpg|png|webp)$/.test(u)) &&
   u.length < 600;
 
+/** Foto delle pagine: solo file caricati sul sito, mai immagini di altri domini (change privacy-senza-terzi). */
+export const fotoDelSito = (u: unknown): u is string =>
+  typeof u === 'string' && /^\/foto\/[a-z0-9-]+\.(jpg|png|webp)$/.test(u);
+
 /** Data di oggi (AAAA-MM-GG) nel fuso di Roma. */
 export const oggiRoma = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 

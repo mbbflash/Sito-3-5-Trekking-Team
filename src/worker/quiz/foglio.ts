@@ -115,3 +115,15 @@ export async function aggiungiRisultati(
     f,
   );
 }
+
+/** Mesi di conservazione dei risultati del quiz nel database (change privacy-senza-terzi, scelta di Matteo).
+ * Il foglio Google lo gestiscono a mano gli organizzatori. */
+export const MESI_RISULTATI = 24;
+
+/** Pulizia giornaliera: cancella i risultati del quiz salvati da più di MESI_RISULTATI mesi. Partite e domande restano. */
+export async function pulisciRisultatiQuiz(env: Env): Promise<{ quiz: number }> {
+  const r = await env.DB.prepare("DELETE FROM quiz_risultati WHERE salvato < datetime('now', ?)")
+    .bind(`-${MESI_RISULTATI} months`)
+    .run();
+  return { quiz: r.meta.changes ?? 0 };
+}

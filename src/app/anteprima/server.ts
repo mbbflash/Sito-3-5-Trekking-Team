@@ -723,9 +723,26 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
           nome_sito: null,
           esito: 'senza_socio',
         },
+        {
+          tipo: 'registro',
+          tessera: '',
+          socio: 'presidente@esempio.it',
+          valore: '04/11/2026 18.20.00 · k12 · tessera: SI',
+          nome_sito: 'Demo Direttivo',
+          esito: 'importa',
+        },
+        {
+          tipo: 'registro',
+          tessera: '',
+          socio: 'presidente@esempio.it',
+          valore: '03/03/2023 10.00.00 · k8 · nota',
+          nome_sito: 'Demo Direttivo',
+          esito: 'troppo_vecchia',
+        },
       ],
     });
-  if (p === '/api/admin/vecchia-app/importa') return ris({ tessere: 1, note: 0, solleciti: 0, saltate: 2 });
+  if (p === '/api/admin/vecchia-app/importa')
+    return ris({ tessere: 1, note: 0, solleciti: 0, registro: 1, saltate: 3 });
   if (p === '/api/admin/foglio-soci')
     return ris({
       configurato: true,
@@ -975,6 +992,14 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
           oggetto: 'Luca Verdi',
           dettaglio: 'WhatsApp',
           autore: 'Demo Direttivo',
+        },
+        {
+          id: 4,
+          creato: '2026-11-04 17:20:00',
+          azione: 'vecchia_app',
+          oggetto: 'uscita-3|riga 5',
+          dettaglio: 'conferma: SI (Persona Inventata)',
+          autore: null,
         },
       ],
     });

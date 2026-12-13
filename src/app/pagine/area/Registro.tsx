@@ -29,6 +29,7 @@ export const NOME_AZIONE: Record<string, string> = {
   stato_uscita: "stato dell'uscita",
   foglio_statistiche: 'righe nel foglio statistiche',
   importazione: 'importazione dalla vecchia app',
+  vecchia_app: 'dalla vecchia app',
 };
 
 export function Registro() {
@@ -67,7 +68,9 @@ export function Registro() {
               {voci.map((v) => (
                 <tr key={v.id}>
                   <td data-etichetta="Quando">{quandoRoma(v.creato)}</td>
-                  <td data-etichetta="Chi">{v.autore || 'account cancellato'}</td>
+                  <td data-etichetta="Chi">
+                    {v.autore || (v.azione === 'vecchia_app' ? 'vecchia app' : 'account cancellato')}
+                  </td>
                   <td data-etichetta="Cosa">{NOME_AZIONE[v.azione] ?? v.azione}</td>
                   <td data-etichetta="Su">{v.oggetto}</td>
                   <td data-etichetta="Dettaglio">{v.dettaglio ?? ''}</td>

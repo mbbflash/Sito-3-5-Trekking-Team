@@ -450,6 +450,7 @@ export function ProssimaUscita() {
         <label className="check">
           <input
             type="checkbox"
+            role="switch"
             checked={f.escludiRecenti}
             onChange={(e) => cambia({ escludiRecenti: e.target.checked })}
           />{' '}

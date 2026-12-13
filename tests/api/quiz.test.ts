@@ -127,11 +127,11 @@ describe('indirizzo e dominio del quiz', () => {
     expect((await apri(BASE + '/api/eventi')).status).toBe(200);
   });
 
-  it('con la protezione beta attiva il dominio del quiz non chiede la parola segreta, il sito sì', async () => {
-    segreti.BETA_PAROLA = 'una parola di prova';
-    expect((await apri(QUIZ + '/')).status).toBe(200);
+  it('con l’avviso della beta acceso il dominio del quiz non lo mostra, il sito sì', async () => {
+    segreti.BETA_PAROLA = 'valore di prova';
+    expect(await (await apri(QUIZ + '/')).text()).not.toContain('Vetta in costruzione');
     expect((await apri(QUIZ + '/api/me')).status).toBe(200);
-    expect((await apri(BASE + '/')).status).toBe(401);
+    expect(await (await apri(BASE + '/')).text()).toContain('Vetta in costruzione');
   });
 });
 

@@ -18,6 +18,7 @@ nella storia.
 - **Segnalazioni di sicurezza via GitHub** (Private vulnerability reporting), così non serve pubblicare un indirizzo
   email personale.
 - **MIT solo per il codice.** Titolare "Tre Quinti Trekking APS e chi ha contribuito al codice". Le immagini in
-  `public/img/`, `import/vecchio-sito/` e i testi delle pagine sono esclusi in modo esplicito, così chi riusa il codice
+  `public/img/`, `import/vecchio-sito/` e i testi delle pagine sono esclusi in modo esplicito nella sezione Licenza
+  del README (non in `LICENSE`: con testo aggiunto GitHub non riconosce più la licenza), così chi riusa il codice
   non può riusare foto di persone, logo o contenuti dell'associazione.
 - **Impostazioni descritte, non applicate dal codice**: si attivano da Settings e GitHub non le legge da file.

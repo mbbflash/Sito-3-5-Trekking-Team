@@ -25,21 +25,29 @@ righe.
 | campo | valore |
 | --- | --- |
 | `azione` | `vecchia_app` ("dalla vecchia app") |
-| `oggetto` | `chiave`, altrimenti `tipo` (200 caratteri) |
-| `dettaglio` | `tipo`, più `: valore` se il valore si può copiare, più ` (chi)` se chi non è abbinato |
+| `oggetto` | nome e cognome del socio se la chiave è `tessera_N` e il numero è di un solo socio; altrimenti `chiave`, o `tipo` |
+| `dettaglio` | `tipo`, più `: valore` se il valore si può copiare, più ` · di <nome>` se chi non è abbinato |
 | `autore_id` | account abbinato a `chi`, altrimenti NULL |
 | `creato` | data del Log in UTC |
 
 **Note**: il valore non si copia se `tipo` o `chiave` contengono "not" (nota, note, nota_iscritto...) o se è più lungo
 di 60 caratteri. Così il testo di una nota non entra nel registro anche se il tipo avesse un nome inatteso.
 
-**Chi**: abbinato agli utenti del sito per email (senza maiuscole) o per nome e cognome in entrambi gli ordini, con la
-stessa normalizzazione usata per i soci. Se più account corrispondono, nessun abbinamento.
+**Chi**: nella vecchia app è spesso "Nome (account@...)", con l'account condiviso dell'associazione. Se c'è un nome si
+abbina solo quello agli utenti del sito (nome e cognome in entrambi gli ordini, stessa normalizzazione dei soci);
+se c'è solo l'email, per email senza maiuscole. Se più account corrispondono, nessun abbinamento. Senza abbinamento
+il nome (o l'email, se manca il nome) va in fondo al dettaglio dopo " · di ", e la scheda Registro lo mostra nella
+colonna Chi.
+
+**Oggetto**: il Log usa chiavi come `tessera_154`. Si traduce nel nome del socio con quel numero di tessera, come
+nelle voci scritte dal sito; se il numero non è di un solo socio resta la chiave (prova sulla beta del 13 dicembre
+2026, Matteo).
 
 **Doppioni**: una riga è `gia_presente` se esiste già una voce `vecchia_app` con stessi `creato`, `oggetto` e
 `dettaglio`. L'`INSERT` ripete il controllo con `WHERE NOT EXISTS`, così due importazioni ravvicinate non duplicano.
 
-Nella scheda Registro una voce `vecchia_app` senza autore mostra "vecchia app" invece di "account cancellato".
+Nella scheda Registro una voce `vecchia_app` senza autore mostra il nome dopo " · di " (e il dettaglio senza quella
+parte), oppure "vecchia app", invece di "account cancellato".
 
 ## Ordine
 

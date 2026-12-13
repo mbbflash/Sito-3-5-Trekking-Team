@@ -12,6 +12,11 @@
 - [x] 2.3 Server finto dell'anteprima (`src/app/anteprima/server.ts`)
 - [x] 2.4 `docs/api.md` e README
 
-## 3. Prova
+## 3. Leggibilità dopo la prima anteprima sulla beta
 
-- [ ] 3.1 Matteo lancia l'importazione sulla beta dopo la pubblicazione e controlla l'anteprima prima di confermare
+- [x] 3.0a Chiave `tessera_N` tradotta nel nome del socio
+- [x] 3.0b "Nome (account condiviso)": abbinamento per nome e nome mostrato nella colonna Chi
+
+## 4. Prova
+
+- [ ] 4.1 Matteo lancia l'importazione sulla beta dopo la pubblicazione e controlla l'anteprima prima di confermare

@@ -50,7 +50,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
-| Privacy | Informativa e statuto con link da piè di pagina e moduli, caratteri serviti dal sito, pulizia giornaliera dei dati scaduti | [privacy](openspec/specs/privacy/spec.md) |
+| Privacy | Informativa del sito e informativa separata del quiz, statuto con link da piè di pagina e moduli, caratteri e foto serviti solo dal sito (nessuna richiesta a terzi), pulizia giornaliera dei dati scaduti | [privacy](openspec/specs/privacy/spec.md) |
 | Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
 | Foglio soci | Sincronizzazione oraria degli account con il foglio soci del direttivo su Google Drive | [sincronizzazione-soci](openspec/specs/sincronizzazione-soci/spec.md) |
 | Anteprima | Versione dimostrativa con dati finti, dallo stesso codice | [anteprima](openspec/specs/anteprima/spec.md) |

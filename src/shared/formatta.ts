@@ -54,6 +54,6 @@ export function formatta(t: string): string {
 export const linkifica = (t: string): string =>
   esc(t).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
-/** URL ammessi per immagini e pulsanti nelle pagine (già filtrati dal Worker al salvataggio). */
+/** Foto ammesse nelle pagine: solo dal sito, più blob: e data: per l'anteprima nell'editor (change privacy-senza-terzi). */
 export const urlFoto = (u: unknown): string =>
-  typeof u === 'string' && /^(https:\/\/|\/foto\/|blob:|data:image\/)/.test(u) ? u : '';
+  typeof u === 'string' && /^(\/foto\/|blob:|data:image\/)/.test(u) ? u : '';

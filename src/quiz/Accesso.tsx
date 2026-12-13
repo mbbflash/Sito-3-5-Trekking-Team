@@ -3,6 +3,7 @@ import { AVATAR_BASE, codiceDalFrammento, codificaAvatar } from '../shared/quiz'
 import { api, ErroreApi } from './api';
 import { Escursionista } from './Escursionista';
 import { Paesaggio } from './Mondo';
+import { PiedeLegale } from './Privacy';
 
 // Codice della serata (spec quiz-serata, "Codice della serata"): la partita aperta, il codice dato in sala,
 // il link del QR con #accesso=<codice> che entra da solo e sparisce dalla barra degli indirizzi.
@@ -37,6 +38,7 @@ export function Schermata({ children, sole, scena }: { children: ReactNode; sole
         {scena}
       </Paesaggio>
       <div className="grid gap-4 px-5 py-5">{children}</div>
+      <PiedeLegale />
     </main>
   );
 }

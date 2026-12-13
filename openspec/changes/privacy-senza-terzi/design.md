@@ -22,16 +22,15 @@ WHERE e.pagina IS NOT NULL AND e.pagina <> ''
   AND json_extract(b.value, '$.tipo') IN ('foto', 'galleria');
 ```
 
-## Informativa e quiz
+## Informativa del quiz
 
-- `src/app/dati.ts`: nuova voce "Quiz della serata" in `INFORMATIVA`, `INFORMATIVA_AGGIORNATA` aggiornata.
-  La sezione cookie cita anche il cookie tecnico `tq_quiz` della partita e i dati salvati sul telefono dal quiz.
-- La pagina `/privacy` e il quiz usano la stessa costante, così il testo resta uno solo.
-- `src/quiz/Accesso.tsx`, componente `Schermata`: piè di pagina piccolo con nome, codice fiscale e pulsante
-  "Privacy" che apre un pannello a tutta pagina con l'informativa (HTML dei testi fissi, già scritti da noi).
-  Nessuna rotta nuova nel Worker.
+- `src/quiz/informativa.ts`: `INFORMATIVA_QUIZ` e `INFORMATIVA_QUIZ_AGGIORNATA`, stessa forma di `INFORMATIVA` del sito.
+- `src/app/dati.ts`: voce "Quiz della serata" che rimanda all'informativa del quiz; data di aggiornamento portata al
+  13 dicembre 2026.
+- `src/quiz/Privacy.tsx`: `PiedeLegale` (nome, codice fiscale, pulsante "Privacy") e finestra `<dialog>` a tutta
+  pagina con l'informativa del quiz. `Schermata` di `src/quiz/Accesso.tsx` lo mostra in fondo. Nessuna rotta nuova.
 
 ## Pulizia
 
-- `pulisciDatiScaduti` in `src/worker/iscrizione.ts` aggiunge
-  `DELETE FROM quiz_risultati WHERE salvato < datetime('now', '-12 months')` e restituisce il conteggio `quiz`.
+- `pulisciRisultatiQuiz` in `src/worker/quiz/foglio.ts`, chiamata dal cron giornaliero accanto a `pulisciDatiScaduti`:
+  `DELETE FROM quiz_risultati WHERE salvato < datetime('now', '-24 months')`. Il foglio Google non viene toccato.

@@ -12,6 +12,7 @@ import { inviaCoda, pulisciInviti } from './inviti';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
+import { pulisciRisultatiQuiz } from './quiz/foglio';
 
 export { PartitaQuiz } from './quiz/partita';
 
@@ -25,7 +26,7 @@ export type { AppEnv } from './app';
 // Il frontend non ha script inline; solo `vite dev` ne aggiunge uno per il ricaricamento a caldo.
 const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'${
   import.meta.env.DEV ? " 'unsafe-inline'" : ''
-}; img-src 'self' data: blob: https:`;
+}; img-src 'self' data: blob:`;
 
 const app = nuovaApp();
 
@@ -124,8 +125,9 @@ export default {
       ctx.waitUntil(Promise.all([sincronizzaSoci(env), scadiConferme(env.DB), inviaCoda(env)]));
     else
       ctx.waitUntil(
-        Promise.all([pulisciDatiScaduti(env), pulisciInviti(env)]).then(([n, inviti]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti })),
+        // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)
+        Promise.all([pulisciDatiScaduti(env), pulisciInviti(env), pulisciRisultatiQuiz(env)]).then(([n, inviti, q]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q })),
         ),
       );
   },

@@ -63,6 +63,9 @@ describe('Pagina e calendario', () => {
     expect(r.headers.get('content-type')).toContain('text/html');
     expect(r.headers.get('x-frame-options')).toBe('DENY');
     expect(r.headers.get('content-security-policy')).toContain("default-src 'self'");
+    // change privacy-senza-terzi: nessuna immagine da altri domini
+    expect(r.headers.get('content-security-policy')).toContain("img-src 'self' data: blob:");
+    expect(r.headers.get('content-security-policy')).not.toMatch(/img-src[^;]*https:/);
     expect(await r.text()).toContain('Tre Quinti Trekking');
   });
 

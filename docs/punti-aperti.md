@@ -27,7 +27,7 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 - PBKDF2 a 100.000 iterazioni è il massimo consentito dai Workers ma sotto le raccomandazioni OWASP attuali.
 
 ## Dati personali (GDPR)
-- La pulizia automatica (12 mesi) cancella iscrizioni degli ospiti e richieste rifiutate e svuota le richieste approvate; i soci disattivati invece restano per sempre.
+- La pulizia automatica (12 mesi) cancella iscrizioni degli ospiti e richieste rifiutate e svuota le richieste approvate; i risultati del quiz restano 2 anni nel database (dal foglio Google li toglie a mano chi organizza). I soci disattivati invece restano per sempre.
 
 ## Manutenzione
 - Le foto su R2 non vengono mai cancellate, anche se nessuna pagina le usa più.

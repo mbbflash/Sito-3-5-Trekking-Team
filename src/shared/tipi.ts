@@ -147,6 +147,12 @@ export type Consumi =
   | { configurato: true; errore: string }
   | { configurato: true; aggiornato: string; voci: VoceConsumo[] };
 
+/** Risposta di GET /api/admin/consumi-github (change consumi-github-actions): minuti e spesa in dollari del mese. */
+export type ConsumiGithub =
+  | { configurato: false }
+  | { configurato: true; errore: string }
+  | { configurato: true; aggiornato: string; minuti: number; spesa: number };
+
 /** Scheda "Foglio soci" del direttivo (change sincronizzazione-soci), da GET /api/admin/foglio-soci. */
 export interface StatoFoglioSoci {
   configurato: boolean;

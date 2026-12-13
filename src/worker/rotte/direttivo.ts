@@ -15,6 +15,7 @@ import { corpoGrezzo, idDa, leggi, type App } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
+import { leggiConsumiGithub } from '../consumi-github';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
@@ -468,6 +469,8 @@ export function rotteDirettivo(app: App): void {
 
   // ----- consumi dell'account Cloudflare (change controllo-consumi) -----
   app.get('/api/admin/consumi', async (c) => json(await leggiConsumi(c.env, c.req.url)));
+  // ----- minuti e spesa di GitHub Actions (change consumi-github-actions) -----
+  app.get('/api/admin/consumi-github', async (c) => json(await leggiConsumiGithub(c.env, c.req.url)));
 
   // ----- proposte, documenti, avvisi -----
   app.get('/api/admin/proposte', async (c) => {

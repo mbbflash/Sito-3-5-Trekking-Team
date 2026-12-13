@@ -30,23 +30,47 @@ Le fa il proprietario della repo da **Settings**. Non si possono applicare dal c
 
 ### Protezione di `main`
 
-Sulle repo **private** del piano gratuito GitHub non offre la protezione dei branch. Per ora (decisione del
-9 dicembre 2026) la repo resta privata e la regola "solo PR con CI verde" è scritta in AGENTS.md e CONTRIBUTING.md.
+Dal 13 dicembre 2026 la repo è **pubblica** (Actions gratuito), quindi GitHub permette la protezione dei branch.
+Finché non viene attivata, la regola "solo PR con CI verde" è quella scritta in AGENTS.md e CONTRIBUTING.md.
 
-Se un giorno si passa a GitHub Pro o si rende pubblica la repo, la configurazione consigliata è
+La configurazione consigliata è
 (Settings > Branches > Add rule su `main`, oppure Settings > Rules):
 - **Require a pull request before merging**, con **Required approvals: 0** e senza "Require review from Code Owners";
 - **Require status checks to pass**: `Esito CI`, che è verde solo se nessun altro controllo della CI è rosso (i test saltati sulle PR di soli documenti contano come ok);
 - **Do not allow bypassing** disattivato, così gli amministratori possono intervenire in emergenza;
 - nessuna regola sui commit firmati o sulla storia lineare (lo squash la rende già lineare).
 
+### Sicurezza della repo pubblica
+
+Su una repo pubblica GitHub offre gratis questi controlli. Si attivano da
+[Settings > Advanced Security](https://github.com/mbbflash/Sito-3-5-Trekking-Team/settings/security_analysis)
+(change `repo-pubblica`):
+- **Private vulnerability reporting**: abilita il pulsante "Report a vulnerability" citato in [SECURITY.md](../SECURITY.md).
+- **Dependabot alerts** e **Dependabot security updates**: avvisano se una dipendenza ha una falla nota e aprono
+  da soli la PR che la aggiorna (la PR va trattata come le altre: CI verde, poi merge).
+- **Secret Protection**: **Secret scanning** e **Push protection**, che blocca un push contenente un token o una
+  chiave riconosciuti.
+
+Per la protezione di `main` vedi la sezione sopra.
+
+**Storia di git.** La storia non si riscrive: le copie resterebbero comunque (GitHub conserva i commit delle PR,
+cloni e cache) e si romperebbero link delle PR, release e registro. Nella storia restano gli autori dei commit con
+le loro email e il codice del vecchio quiz (progetto Firebase e script Google): se non servono più, conviene spegnere
+il deploy dello script Google e il progetto Firebase dalle rispettive console. Per non mostrare la propria email
+nei commit futuri: [Settings > Emails](https://github.com/settings/emails) > **Keep my email addresses private**.
+
 ## Anteprime delle PR su Cloudflare
 
-Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come versione del Worker
-**`tre-quinti-trekking-anteprima`**, separato dalla produzione, con database e foto propri.
+Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come Worker Preview `pr-<numero>` del Worker
+**`tre-quinti-trekking-anteprima`**, separato dalla produzione, con database e foto propri (change
+`anteprima-worker-previews`).
 
 - Su ogni PR: indirizzo fisso `https://pr-<numero>-tre-quinti-trekking-anteprima.<tuo-sottodominio>.workers.dev`,
-  scritto in un commento nella PR e aggiornato a ogni push.
+  scritto in un commento nella PR e aggiornato a ogni push. Ogni Preview ha il suo Durable Object del quiz; database
+  e bucket sono quelli dell'anteprima (blocco `previews` di `env.anteprima` in `wrangler.jsonc`). Cloudflare tiene
+  al massimo 100 Preview nel piano gratuito e cancella da sola le più vecchie.
+- Le Preview non hanno i secret del Worker di anteprima (`SETUP_CODE`, Google): sull'anteprima di una PR si entra con
+  email e password degli account di prova.
 - Su `main` (e con *Run workflow* manuale): aggiorna la versione principale dell'anteprima, che fa anche da sito di prova di `main`.
 - Finché non è configurato, il job finisce verde con un avviso e non blocca niente.
 - PR da fork: niente anteprima, GitHub non passa i segreti.
@@ -100,7 +124,7 @@ anche se un giorno `main` verrà protetto. Non va modificato a mano: viene riscr
 
 | Dove | Cosa | Come |
 |---|---|---|
-| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_PAROLA` o la vecchia `BETA_PASSWORD` (ora accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare, solo produzione, dalla dashboard), `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` e `FOGLIO_VOLONTARI_SCHEDA` (foglio soci, docs/foglio-soci.md), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e il facoltativo `SESSION_SECRET` dell'accesso con Google ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)), `RESEND_API_KEY` e i facoltativi `EMAIL_MITTENTE` ed `EMAIL_RISPONDI_A` delle email di primo accesso ([email.md](email.md)), i facoltativi `FOGLIO_STATISTICHE_ID` (foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio) e `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso in sola lettura) delle schede Statistiche e Prossima uscita, il facoltativo `FOGLIO_DIRETTIVO_ID` (foglio "NON TOCCARE - DATABASE APP DI GESTIONE" della vecchia app direttivo, condiviso in modifica con l'account di servizio: copia nelle schede `Sito_*` e importazione una tantum) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
+| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_PAROLA` o la vecchia `BETA_PASSWORD` (ora accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare, solo produzione, dalla dashboard), `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` e `FOGLIO_VOLONTARI_SCHEDA` (foglio soci, docs/foglio-soci.md), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), `GH_BILLING_TOKEN` e `GH_BILLING_UTENTE` della sezione GitHub Actions della scheda Consumi ([costi-github.md](costi-github.md)), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e il facoltativo `SESSION_SECRET` dell'accesso con Google ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)), `RESEND_API_KEY` e i facoltativi `EMAIL_MITTENTE` ed `EMAIL_RISPONDI_A` delle email di primo accesso ([email.md](email.md)), i facoltativi `FOGLIO_STATISTICHE_ID` (foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio) e `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso in sola lettura) delle schede Statistiche e Prossima uscita, il facoltativo `FOGLIO_DIRETTIVO_ID` (foglio "NON TOCCARE - DATABASE APP DI GESTIONE" della vecchia app direttivo, condiviso in modifica con l'account di servizio: copia nelle schede `Sito_*` e importazione una tantum) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
 | GitHub Actions (repository secrets) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione) | Settings > Secrets and variables > Actions |
 
 In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in codice, `wrangler.jsonc`,
@@ -110,13 +134,14 @@ devcontainer, commit, issue, PR o chat con l'AI.
 - Token Cloudflare solo con i permessi Workers e D1 sull'account dell'associazione, più Workers Routes e DNS sulla sola
   zona `trequintitrekking.it` (servono al dominio `beta`), con scadenza.
 - Token della scheda Consumi (`CF_ANALYTICS_TOKEN`) solo con Account Analytics Read sull'account dell'associazione.
+- Token GitHub della scheda Consumi (`GH_BILLING_TOKEN`) fine-grained, con il solo permesso utente Plan: Read e nessuna repository privata.
 - Cloudflare non permette di limitare un token a un solo Worker: in teoria chi ha accesso in scrittura alla repo
   può usarlo anche sul Worker di produzione. Per questo l'accesso Write va solo a persone fidate.
 - Chi contribuisce non ha bisogno di un account Cloudflare: lavora con l'anteprima. L'accesso a Cloudflare
   (con ruolo minimo, per esempio *Workers Admin* solo se deve pubblicare) va solo a chi fa i deploy.
 
 **Se un segreto finisce nel posto sbagliato**
-1. Considerarlo compromesso anche se la repo è privata: revocarlo e crearne uno nuovo (Cloudflare > API Tokens >
+1. Considerarlo compromesso (la repo è pubblica): revocarlo e crearne uno nuovo (Cloudflare > API Tokens >
    Roll, oppure `wrangler secret put` con un valore nuovo).
 2. Aggiornare il secret su GitHub o Cloudflare.
 3. Chiudere la PR o togliere il valore con un nuovo commit; la storia di git lo conserva comunque, per questo il punto 1 è obbligatorio.

@@ -288,6 +288,7 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
         <label className="check ve-pub">
           <input
             type="checkbox"
+            role="switch"
             checked={pub}
             onChange={(ev) => {
               setPub(ev.target.checked);

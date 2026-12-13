@@ -74,6 +74,9 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |
 | POST | `/api/admin/soci/:id/email/principale` | `{ email }`: rende principale una secondaria; la vecchia principale diventa secondaria |
 | POST | `/api/admin/soci/:id/unisci` | `{ altro }`: porta tutto della riga `altro` (email, Google, iscrizioni, ruoli, sessioni...) su `:id` e la cancella; non sulla propria riga |
+| GET | `/api/admin/doppioni-scartati` | coppie `[{ a, b }]` segnate come "non doppioni" (change doppioni-scartati); `[]` se la tabella non c'è ancora |
+| POST | `/api/admin/doppioni-scartati` | `{ ids }` (2-20 id): segna come "non doppioni" tutte le coppie del gruppo |
+| DELETE | `/api/admin/doppioni-scartati` | rimette tutte le coppie scartate ("Mostrale di nuovo") |
 =======
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
 | POST | `/api/admin/soci/:id/scheda` | Tessera cartacea (`tessera_preparata`, `tessera_consegnata`: consegnata implica preparata), `nota` (max 1000, vuota = cancellata), `ritrovo_abituale` (max 80), `passaggio_abituale` (id di un altro socio o `null`); i campi non inviati restano. Scrive nel registro, mai il testo della nota |
@@ -84,12 +87,12 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/statistiche/mancanti` | Escursioni passate del sito senza righe nel foglio con la stessa data, con i presenti proposti (confermati o tutti gli iscritti validi) nella grafia del foglio |
 | POST | `/api/admin/statistiche/aggiungi` | Scrive `{ evento_id, righe: [{ socio, ore, km, disl }] }` (max 80) in fondo alla scheda dell'anno, nel formato `Socio \| =UPPER(A) \| Data \| NomeEscursione \| Ore \| Km \| Dislivello`; senza la scheda dell'anno non scrive |
 | GET | `/api/admin/assistente` | Schede tecniche (`FOGLIO_SCHEDE_ID`, cache 15 minuti) e uscite note (sito e foglio statistiche) per la scheda Prossima uscita; il punteggio si calcola nel pannello (`src/shared/assistente.ts`) |
-| GET | `/api/admin/registro` | Registro delle modifiche del direttivo dalla più recente, 100 per pagina (`?pagina=2`): `{ voci: [{ creato, azione, oggetto, dettaglio, autore }], altre, pagina }`, mai il testo delle note |
+| GET | `/api/admin/registro` | Registro delle modifiche del direttivo dalla più recente per data della modifica, 100 per pagina (`?pagina=2`): `{ voci: [{ creato, azione, oggetto, dettaglio, autore }], altre, pagina }`, mai il testo delle note |
 | GET | `/api/admin/novita` | Novità per la campanella dopo `?dal=AAAA-MM-GG HH:MM:SS` (al massimo 7 giorni): iscrizioni con titolo, nome breve e totale, numero di nuove richieste e proposte, e `adesso` da usare al controllo successivo |
 | GET | `/api/admin/copia-fogli` | Stato della copia sul foglio della vecchia app (`FOGLIO_DIRETTIVO_ID`): `{ configurato, ultima, tentativo, errore, sospesa }`. La copia parte da sola dopo ogni modifica riuscita sotto `/api/admin/` (al massimo una al minuto) e ogni ora dal cron |
 | POST | `/api/admin/copia-fogli` | Copia ora: riscrive per intero le schede `Sito_Tessere`, `Sito_Note`, `Sito_Solleciti`, `Sito_Conferme_Escursioni`, `Sito_Log` e `Sito_Info`, creando quelle che mancano; non tocca le altre schede; 400 senza secret |
-| POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note` e `Solleciti` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome: `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con esito `importa`, `gia_presente`, `senza_socio` o `non_valida` |
-| POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale) e lascia una voce `importazione` nel registro |
+| POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note`, `Solleciti` e `Log` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome (per il `Log`, chi ha fatto la modifica per email o nome): `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con tipo `tessera`, `nota`, `sollecito` o `registro` ed esito `importa`, `gia_presente`, `senza_socio`, `non_valida` o `troppo_vecchia` (Log oltre 24 mesi) |
+| POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale, righe del `Log` come voci `vecchia_app` con la loro data, la chiave `tessera_N` tradotta nel nome del socio, chi abbinato per nome (o per email se manca il nome), senza il valore se parla di note o supera 60 caratteri, mai due volte) e lascia una voce `importazione` nel registro: `{ tessere, note, solleciti, registro, saltate }` |
 >>>>>>> Stashed changes
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
@@ -107,6 +110,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
 | POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB; sospeso oltre il 90% della quota R2) |
 | GET | `/api/admin/consumi` | Uso dell'account Cloudflare rispetto ai limiti gratuiti (cache 15 minuti) |
+| GET | `/api/admin/consumi-github` | Minuti di GitHub Actions e spesa del mese (cache 15 minuti) |
 | GET | `/api/admin/foglio-soci` | Stato del collegamento al foglio soci, ultima sincronizzazione, modifiche da approvare e `avvisi` (colonne mancanti, soci senza data di scadenza) ([foglio-soci.md](foglio-soci.md)) |
 | POST | `/api/admin/foglio-soci/sincronizza` | Sincronizza subito con il foglio soci e restituisce il riepilogo |
 | POST | `/api/admin/modifiche-foglio/:id/approva` · `/rifiuta` | Decide una modifica nata sul sito (telefono dal Profilo) |

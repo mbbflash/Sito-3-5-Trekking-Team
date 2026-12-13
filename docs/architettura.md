@@ -73,13 +73,13 @@ GitHub Actions (`.github/workflows/ci.yml`) su ogni PR: typecheck, ESLint e Pret
 nel runtime Workers (`tests/api/`, D1 locale inizializzato da `schema.sql`), validazione OpenSpec, build, e test
 end-to-end con Playwright su computer (`tests/e2e/`); su telefono girano solo i test con il tag `@telefono`
 (menu, layout delle pagine principali, modulo d'iscrizione, area soci).
-Per consumare pochi minuti di Actions (repo privata, 2.000 minuti gratuiti al mese, ogni job paga almeno un minuto)
-i job sono tre (change `ci-risparmio-minuti`): "Tipi, lint, spec e build" gira sempre; "Test API ed end-to-end" gira
-dopo, in una sola macchina con Chromium in cache, e solo se la PR tocca codice (non per soli `*.md`, `docs/`,
-`openspec/`); il job finale **Esito CI** è verde se nessuno dei due è rosso. Sul push di `main` dopo il merge girano
-solo i controlli statici, perché i file sono gli stessi già provati nella PR. Un push nuovo sulla PR annulla la run
-vecchia. Anche l'anteprima su Cloudflare salta le PR di soli documenti, e il controllo "README allineato" parte solo
-quando la PR tocca i file che controlla.
+La repo è pubblica, quindi Actions è gratuito: la CI punta sulla velocità (change `ci-veloce-pubblica`). Un job
+rapido guarda se la PR tocca codice; poi partono insieme "Tipi, lint, spec e build", "Test API" e i test end-to-end
+divisi in 3 parti, con npm e Chromium in cache; il job finale **Esito CI** è verde se nessuno è rosso. Le PR di soli
+`*.md`, `docs/`, `openspec/` fanno solo lockfile, lint e spec. Sul push di `main` dopo il merge non si rifà nulla,
+perché i file sono gli stessi già provati nella PR. Un push nuovo sulla PR annulla la run vecchia. Anche l'anteprima su
+Cloudflare salta le PR di soli documenti, e il controllo "README allineato" parte solo quando la PR tocca i file che
+controlla. La pubblicazione salta `npm run check` se il commit arriva da una PR con "Esito CI" verde.
 
 ## Limiti del piano gratuito (indicativi, da verificare sulla documentazione Cloudflare)
 

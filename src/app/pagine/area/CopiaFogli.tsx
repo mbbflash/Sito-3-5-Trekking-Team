@@ -4,8 +4,8 @@ import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { quandoRoma } from '../../date';
 
-// Copia dei dati del direttivo sul foglio della vecchia app e importazione una tantum (change strumenti-direttivo,
-// gruppo 6). Il sito scrive solo nelle schede Sito_* e non rilegge mai la copia.
+// Copia dei dati del direttivo sul foglio della vecchia app e importazione (change strumenti-direttivo, gruppo 6;
+// Log nel registro: change registro-vecchia-app). Il sito scrive solo nelle schede Sito_* e non rilegge mai la copia.
 
 interface EsitoCopia {
   configurato: boolean;
@@ -16,12 +16,12 @@ interface EsitoCopia {
 }
 
 interface RigaVecchia {
-  tipo: 'tessera' | 'nota' | 'sollecito';
+  tipo: 'tessera' | 'nota' | 'sollecito' | 'registro';
   tessera: string;
   socio: string;
   valore: string;
   nome_sito: string | null;
-  esito: 'importa' | 'gia_presente' | 'senza_socio' | 'non_valida';
+  esito: 'importa' | 'gia_presente' | 'senza_socio' | 'non_valida' | 'troppo_vecchia';
 }
 
 const NOME_ESITO: Record<RigaVecchia['esito'], string> = {
@@ -29,7 +29,11 @@ const NOME_ESITO: Record<RigaVecchia['esito'], string> = {
   gia_presente: 'già presente nel sito, resta quello del sito',
   senza_socio: 'nessun socio corrispondente',
   non_valida: 'data non leggibile',
+  troppo_vecchia: 'più vecchia di 24 mesi, non si importa',
 };
+
+/** Righe del registro mostrate nell'anteprima: il Log può averne migliaia. */
+const MAX_REGISTRO = 100;
 
 const UN_GIORNO = 864e5;
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
@@ -67,18 +71,29 @@ export function CopiaFogli() {
     });
   const importa = () =>
     lancia(async () => {
-      if (!confirm('Importare spunte, note e solleciti dalla vecchia app? I dati già presenti nel sito non cambiano.'))
+      if (
+        !confirm(
+          'Importare spunte, note, solleciti e registro dalla vecchia app? I dati già presenti nel sito non cambiano.',
+        )
+      )
         return;
-      const r = await api<{ tessere: number; note: number; solleciti: number }>('/api/admin/vecchia-app/importa', {
-        method: 'POST',
-      });
+      const r = await api<{ tessere: number; note: number; solleciti: number; registro: number }>(
+        '/api/admin/vecchia-app/importa',
+        { method: 'POST' },
+      );
       setRighe(null);
-      setMsg({ testo: `Importati ${r.tessere} tessere, ${r.note} note e ${r.solleciti} solleciti.`, ok: true });
+      setMsg({
+        testo: `Importati ${r.tessere} tessere, ${r.note} note, ${r.solleciti} solleciti e ${r.registro} voci del registro.`,
+        ok: true,
+      });
       await qc.invalidateQueries({ queryKey: ['admin', 'soci'] });
+      await qc.invalidateQueries({ queryKey: ['registro'] });
     });
 
   const vecchia = d.ultima && Date.now() - Date.parse(d.ultima.replace(' ', 'T') + 'Z') > UN_GIORNO;
   const daImportare = righe?.filter((r) => r.esito === 'importa').length ?? 0;
+  const delRegistro = righe?.filter((r) => r.tipo === 'registro') ?? [];
+  const visibili = righe ? [...righe.filter((r) => r.tipo !== 'registro'), ...delRegistro.slice(0, MAX_REGISTRO)] : [];
   return (
     <div className="card" style={{ maxWidth: 720, marginTop: '1rem' }} data-testid="copia-fogli">
       <h3>Copia sui Fogli della vecchia app</h3>
@@ -124,8 +139,10 @@ export function CopiaFogli() {
           <h4>Anteprima dell&apos;importazione</h4>
           <p className="meta">
             Spunte delle tessere, note e solleciti della vecchia app, abbinati per numero di tessera o per cognome e
-            nome. Si importa solo dove il sito non ha già un dato. Da fare una volta sola, il giorno del passaggio al
-            sito, poi la vecchia app si spegne.
+            nome, e le righe del suo Log come voci del registro, con la loro data (per il registro, nelle colonne dei
+            soci c&apos;è chi ha fatto la modifica). Si importa solo dove il sito non ha già un dato e rifarlo non crea
+            doppioni; il testo delle note non entra nel registro. Da fare il giorno del passaggio al sito, poi la
+            vecchia app si spegne.
           </p>
           {righe.length === 0 ? (
             <p className="meta">Nella vecchia app non ci sono dati da importare.</p>
@@ -142,7 +159,7 @@ export function CopiaFogli() {
                   </tr>
                 </thead>
                 <tbody>
-                  {righe.map((r, i) => (
+                  {visibili.map((r, i) => (
                     <tr key={i}>
                       <td data-etichetta="Tipo">{r.tipo}</td>
                       <td data-etichetta="Vecchia app">
@@ -155,6 +172,11 @@ export function CopiaFogli() {
                   ))}
                 </tbody>
               </table>
+              {delRegistro.length > MAX_REGISTRO && (
+                <p className="meta">
+                  E altre {delRegistro.length - MAX_REGISTRO} righe del registro, non mostrate qui.
+                </p>
+              )}
             </div>
           )}
           <div style={{ display: 'flex', gap: '.5rem', marginTop: '.6rem' }}>

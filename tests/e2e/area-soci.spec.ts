@@ -67,6 +67,7 @@ test(
     await schede.filter({ hasText: 'Consumi' }).click();
     await expect(page).toHaveURL(/\/area\/direttivo\/consumi$/);
     await expect(page.locator('#corpo')).toContainText('non è ancora collegata a Cloudflare');
+    await expect(page.locator('#corpo')).toContainText('non è ancora collegata a GitHub');
     expect(errori).toEqual([]);
   },
 );

@@ -2,10 +2,10 @@
 // D1 resta la base: qui si scrive una copia completa, in una sola direzione, nelle schede Sito_* del file
 // "NON TOCCARE - DATABASE APP DI GESTIONE" (secret FOGLIO_DIRETTIVO_ID), con le colonne della vecchia app.
 // Le schede della vecchia app non si toccano mai e la copia non viene mai riletta.
-// Per l'importazione una tantum si leggono invece Tessere, Note e Solleciti della vecchia app.
+// Per l'importazione si leggono invece Tessere, Note, Solleciti e Log della vecchia app (change registro-vecchia-app).
 
 import { dataOraFoglio, tokenGoogle } from './foglio';
-import { voceRegistro } from './registro';
+import { MESI_REGISTRO, voceRegistro } from './registro';
 
 const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 const CHIAVE_ESITO = 'copia_fogli_esito';
@@ -93,7 +93,7 @@ export async function righeDaCopiare(db: D1Database, adesso = ora()): Promise<Re
     ),
     db.prepare(
       `SELECT r.creato, ${AUTORE} AS autore, r.azione, r.oggetto, r.dettaglio
-       FROM registro_direttivo r LEFT JOIN utenti a ON a.id = r.autore_id ORDER BY r.id`,
+       FROM registro_direttivo r LEFT JOIN utenti a ON a.id = r.autore_id ORDER BY r.creato, r.id`,
     ),
   ]);
   type Scheda = {
@@ -325,21 +325,83 @@ export function dataVecchia(s: string): string | null {
   return `${m[3]}-${(m[2] ?? '').padStart(2, '0')}-${(m[1] ?? '').padStart(2, '0')}`;
 }
 
+/** Giorno del mese dell'ultima domenica del mese (0 = gennaio). */
+const ultimaDomenica = (anno: number, mese: number) => {
+  const ultimo = new Date(Date.UTC(anno, mese + 1, 0));
+  return ultimo.getUTCDate() - ultimo.getUTCDay();
+};
+
+/**
+ * Ora di Roma in millisecondi UTC, senza Intl (costa troppa CPU per migliaia di righe): ora legale dall'ultima
+ * domenica di marzo all'ultima di ottobre, con il cambio alle 01:00 UTC.
+ */
+export function romaInUtc(anno: number, mese: number, giorno: number, ore: number, minuti: number, secondi: number) {
+  const locale = Date.UTC(anno, mese - 1, giorno, ore, minuti, secondi);
+  const estiva = locale - 2 * 3600e3;
+  const inizio = Date.UTC(anno, 2, ultimaDomenica(anno, 2), 1);
+  const fine = Date.UTC(anno, 9, ultimaDomenica(anno, 9), 1);
+  return estiva >= inizio && estiva < fine ? estiva : locale - 3600e3;
+}
+
+const ISTANTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/;
+const ORA_ROMA = '(?:[ ,T]+(\\d{1,2})[:.](\\d{2})(?:[:.](\\d{2}))?)?';
+const DATA_IT = new RegExp(`^(\\d{1,2})/(\\d{1,2})/(\\d{4})${ORA_ROMA}$`);
+const DATA_ISO = new RegExp(`^(\\d{4})-(\\d{2})-(\\d{2})${ORA_ROMA}$`);
+
+/**
+ * "quando" del Log della vecchia app in UTC "AAAA-MM-GG HH:MM:SS", o null se non si legge. Un istante con fuso si
+ * prende com'è; "gg/mm/aaaa" o "aaaa-mm-gg", con o senza ora, è ora di Roma (senza ora: mezzogiorno).
+ */
+export function quandoVecchio(testo: string): string | null {
+  const t = testo.trim();
+  let ms: number;
+  if (ISTANTE.test(t)) ms = Date.parse(t);
+  else {
+    const it = DATA_IT.exec(t);
+    const iso = it ? null : DATA_ISO.exec(t);
+    const m = it ?? iso;
+    if (!m) return null;
+    const [anno, mese, giorno] = it ? [m[3], m[2], m[1]].map(Number) : [m[1], m[2], m[3]].map(Number);
+    const [ore, minuti, secondi] = [m[4] ?? '12', m[5] ?? '0', m[6] ?? '0'].map(Number);
+    if (!anno || !mese || !giorno || mese > 12 || giorno > 31 || (ore ?? 0) > 23 || (minuti ?? 0) > 59) return null;
+    ms = romaInUtc(anno, mese, giorno, ore ?? 12, minuti ?? 0, secondi ?? 0);
+  }
+  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 19).replace('T', ' ') : null;
+}
+
+/**
+ * "chi" del Log della vecchia app: "Nome (account@esempio.it)", solo il nome o solo l'email. La vecchia app usava
+ * spesso l'account condiviso dell'associazione, quindi quando c'è un nome conta quello.
+ */
+export function chiVecchio(chi: string): { nome: string; email: string } {
+  const m = /^(.*?)\s*\(([^()\s]+@[^()\s]+)\)$/.exec(chi.trim());
+  if (m) return { nome: (m[1] ?? '').trim(), email: (m[2] ?? '').trim() };
+  return chi.includes('@') ? { nome: '', email: chi.trim() } : { nome: chi.trim(), email: '' };
+}
+
+/** Valori del Log più lunghi di così non entrano nel registro: potrebbero essere testo libero, come una nota. */
+const MAX_VALORE_LOG = 60;
+
 export interface RigaVecchia {
-  tipo: 'tessera' | 'nota' | 'sollecito';
+  tipo: 'tessera' | 'nota' | 'sollecito' | 'registro';
   tessera: string;
+  /** socio, o per il registro chi ha fatto la modifica nella vecchia app */
   socio: string;
   /** testo mostrato nell'anteprima */
   valore: string;
   utente_id: number | null;
   nome_sito: string | null;
-  esito: 'importa' | 'gia_presente' | 'senza_socio' | 'non_valida';
+  esito: 'importa' | 'gia_presente' | 'senza_socio' | 'non_valida' | 'troppo_vecchia';
   /** dati da salvare */
   preparata?: boolean;
   consegnata?: boolean;
   nota?: string;
   canale?: string;
   data?: string;
+  /** voce del registro: UTC, oggetto e dettaglio */
+  creato?: string;
+  oggetto?: string;
+  dettaglio?: string;
 }
 
 /** Ultima riga per chiave, come faceva la vecchia app. */
@@ -352,24 +414,30 @@ function ultimePerChiave(valori: unknown[][]): unknown[][] {
   return [...per.values()];
 }
 
-/** Legge Tessere, Note e Solleciti della vecchia app e abbina le righe ai soci del sito. */
+/** Legge Tessere, Note, Solleciti e Log della vecchia app e abbina le righe ai soci e al direttivo del sito. */
 export async function anteprimaVecchiaApp(env: Env, f: typeof fetch = fetch): Promise<RigaVecchia[]> {
   const cfg = config(env);
   if (!cfg) throw new Error('Manca il secret FOGLIO_DIRETTIVO_ID');
   const token = await tokenGoogle(cfg, f);
-  const q = ['Tessere', 'Note', 'Solleciti'].map((n) => `ranges=${encodeURIComponent(`${tra(n)}!A1:G`)}`).join('&');
+  const q = ['Tessere', 'Note', 'Solleciti', 'Log']
+    .map((n) => `ranges=${encodeURIComponent(`${tra(n)}!A1:${n === 'Log' ? 'E' : 'G'}`)}`)
+    .join('&');
   const r = (await chiamaGoogle(
     f,
     token,
     `${API}/${encodeURIComponent(cfg.id)}/values:batchGet?${q}&valueRenderOption=FORMATTED_VALUE`,
   )) as { valueRanges?: { values?: unknown[][] }[] };
-  const [tessere, note, solleciti] = (r.valueRanges ?? []).map((v) => ultimePerChiave(v.values ?? []));
+  const vr = r.valueRanges ?? [];
+  const [tessere, note, solleciti] = vr.slice(0, 3).map((v) => ultimePerChiave(v.values ?? []));
+  // il Log non si riduce per chiave: ogni riga è una modifica
+  const log = (vr[3]?.values ?? []).slice(1);
 
   const { results: soci } = await env.DB.prepare(
-    `SELECT u.id, u.nome, u.cognome, u.numero_tessera, s.tessera_preparata, s.tessera_consegnata, s.nota
+    `SELECT u.id, u.nome, u.cognome, u.email, u.numero_tessera, s.tessera_preparata, s.tessera_consegnata, s.nota
      FROM utenti u LEFT JOIN schede_soci s ON s.utente_id = u.id`,
   ).all<{
     id: number;
+    email: string | null;
     nome: string;
     cognome: string;
     numero_tessera: string | null;
@@ -381,6 +449,10 @@ export async function anteprimaVecchiaApp(env: Env, f: typeof fetch = fetch): Pr
     'SELECT utente_id, canale, date(creato) AS giorno FROM solleciti',
   ).all<{ utente_id: number; canale: string; giorno: string }>();
   const sollecitati = new Set(giaSollecitati.map((s) => `${s.utente_id}|${s.canale}|${s.giorno}`));
+  const { results: giaImportate } = await env.DB.prepare(
+    "SELECT creato, oggetto, COALESCE(dettaglio, '') AS dettaglio FROM registro_direttivo WHERE azione = 'vecchia_app'",
+  ).all<{ creato: string; oggetto: string; dettaglio: string }>();
+  const importate = new Set(giaImportate.map((v) => `${v.creato}|${v.oggetto}|${v.dettaglio}`));
 
   const perTessera = new Map<string, (typeof soci)[number][]>();
   const perNome = new Map<string, (typeof soci)[number][]>();
@@ -390,6 +462,22 @@ export async function anteprimaVecchiaApp(env: Env, f: typeof fetch = fetch): Pr
     for (const n of [`${s.cognome} ${s.nome}`, `${s.nome} ${s.cognome}`])
       perNome.set(normale(n), [...(perNome.get(normale(n)) ?? []), s]);
   }
+  const perEmail = new Map<string, (typeof soci)[number][]>();
+  for (const s of soci) {
+    const e = (s.email ?? '').trim().toLowerCase();
+    if (e) perEmail.set(e, [...(perEmail.get(e) ?? []), s]);
+  }
+  const trovaChi = ({ nome, email }: { nome: string; email: string }) => {
+    // con un nome si cerca solo quello: l'email accanto è di solito l'account condiviso
+    const trovati = nome ? perNome.get(normale(nome)) : perEmail.get(email.toLowerCase());
+    return trovati?.length === 1 ? trovati[0] : undefined;
+  };
+  /** "tessera_154" della vecchia app nel nome del socio, come nelle voci scritte dal sito. */
+  const socioDaChiave = (chiave: string) => {
+    const n = /^tessera[_ ]?(\d+)$/i.exec(chiave)?.[1];
+    const s = n ? perTessera.get(tesseraNormale(n)) : undefined;
+    return s?.length === 1 && s[0] ? `${s[0].nome} ${s[0].cognome}` : null;
+  };
   const trova = (tessera: string, socio: string) => {
     const t = perTessera.get(tesseraNormale(tessera));
     if (t?.length === 1) return t[0];
@@ -454,6 +542,44 @@ export async function anteprimaVecchiaApp(env: Env, f: typeof fetch = fetch): Pr
             : 'importa',
     });
   }
+  const limite = new Date();
+  limite.setUTCMonth(limite.getUTCMonth() - MESI_REGISTRO);
+  const daQuando = limite.toISOString().slice(0, 19).replace('T', ' ');
+  for (const r of log) {
+    const testo = (i: number) => String(r[i] ?? '').trim();
+    const [quando, chi, tipo, chiave, valore] = [0, 1, 2, 3, 4].map(testo) as [string, string, string, string, string];
+    if (!tipo && !chiave && !valore) continue;
+    const creato = quandoVecchio(quando);
+    const persona = chiVecchio(chi);
+    const autore = chi ? trovaChi(persona) : undefined;
+    // mai il testo delle note: niente valore per i tipi che parlano di note e per i valori lunghi
+    const copiabile = valore && !/not/i.test(tipo) && !/not/i.test(chiave) && valore.length <= MAX_VALORE_LOG;
+    const oggetto = (socioDaChiave(chiave) ?? (chiave || tipo || 'vecchia app')).slice(0, 200);
+    const chiNonTrovato = !autore && chi ? ` · di ${persona.nome || persona.email}` : '';
+    const dettaglio =
+      `${tipo || 'modifica'}${copiabile ? `: ${valore}` : ''}`.slice(0, 150) + chiNonTrovato.slice(0, 50);
+    const doppione = `${creato}|${oggetto}|${dettaglio}`;
+    const e: RigaVecchia['esito'] = !creato
+      ? 'non_valida'
+      : creato < daQuando
+        ? 'troppo_vecchia'
+        : importate.has(doppione)
+          ? 'gia_presente'
+          : 'importa';
+    if (e === 'importa') importate.add(doppione);
+    esito.push({
+      tipo: 'registro',
+      tessera: '',
+      socio: chi,
+      utente_id: autore?.id ?? null,
+      nome_sito: autore ? `${autore.nome} ${autore.cognome}` : null,
+      valore: `${quando} · ${oggetto} · ${dettaglio}`,
+      esito: e,
+      creato: creato ?? undefined,
+      oggetto,
+      dettaglio,
+    });
+  }
   return esito;
 }
 
@@ -462,13 +588,28 @@ export async function importaVecchiaApp(
   env: Env,
   autore: number,
   f: typeof fetch = fetch,
-): Promise<{ tessere: number; note: number; solleciti: number; saltate: number }> {
+): Promise<{ tessere: number; note: number; solleciti: number; registro: number; saltate: number }> {
   const righe = await anteprimaVecchiaApp(env, f);
   const db = env.DB;
   const istruzioni: D1PreparedStatement[] = [];
-  const conta = { tessere: 0, note: 0, solleciti: 0, saltate: 0 };
+  const conta = { tessere: 0, note: 0, solleciti: 0, registro: 0, saltate: 0 };
   for (const r of righe) {
-    if (r.esito !== 'importa' || !r.utente_id) {
+    if (r.tipo === 'registro' && r.esito === 'importa' && r.creato) {
+      conta.registro++;
+      const [creato, oggetto, dettaglio] = [r.creato, r.oggetto ?? '', r.dettaglio ?? ''];
+      istruzioni.push(
+        db
+          .prepare(
+            `INSERT INTO registro_direttivo (autore_id, azione, oggetto, dettaglio, creato)
+             SELECT ?, 'vecchia_app', ?, ?, ? WHERE NOT EXISTS
+               (SELECT 1 FROM registro_direttivo WHERE azione = 'vecchia_app' AND creato = ? AND oggetto = ?
+                  AND COALESCE(dettaglio, '') = ?)`,
+          )
+          .bind(r.utente_id, oggetto, dettaglio, creato, creato, oggetto, dettaglio),
+      );
+      continue;
+    }
+    if (r.esito !== 'importa' || !r.utente_id || r.tipo === 'registro') {
       conta.saltate++;
       continue;
     }
@@ -522,7 +663,7 @@ export async function importaVecchiaApp(
       autore,
       'importazione',
       'vecchia app direttivo',
-      `${conta.tessere} tessere, ${conta.note} note, ${conta.solleciti} solleciti`,
+      `${conta.tessere} tessere, ${conta.note} note, ${conta.solleciti} solleciti, ${conta.registro} voci del registro`,
     ),
   );
   await db.batch(istruzioni);

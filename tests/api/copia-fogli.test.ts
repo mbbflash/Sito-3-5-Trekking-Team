@@ -2,9 +2,11 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   anteprimaVecchiaApp,
+  chiVecchio,
   copiaSuiFogli,
   importaVecchiaApp,
   leggiEsito,
+  quandoVecchio,
   scriviCopia,
 } from '../../src/worker/copia-fogli';
 import { voceRegistro } from '../../src/worker/registro';
@@ -140,7 +142,9 @@ describe('copia sui Fogli', () => {
     delete segreti.FOGLIO_DIRETTIVO_ID;
     const d = await creaDirettivo();
     const s = await creaSocio(d);
-    expect(await (await chiama('/api/admin/copia-fogli', { cookie: d })).json()).toEqual({ configurato: false });
+    // toMatchObject e non toEqual: una copia in background di un test precedente (waitUntil) può finire dopo il
+    // beforeEach e lasciare "errore" e "tentativo" dell'ultimo giro; qui conta che la copia risulti spenta.
+    expect(await (await chiama('/api/admin/copia-fogli', { cookie: d })).json()).toMatchObject({ configurato: false });
     expect((await chiama('/api/admin/copia-fogli', { method: 'POST', cookie: d })).status).toBe(400);
     expect((await chiama('/api/admin/copia-fogli', { cookie: s.cookie })).status).toBe(403);
     expect((await chiama('/api/admin/vecchia-app/importa', { method: 'POST', cookie: s.cookie })).status).toBe(403);
@@ -179,6 +183,7 @@ describe('importazione dalla vecchia app', () => {
       tessere: 1,
       note: 1,
       solleciti: 1,
+      registro: 0,
       saltate: 2,
     });
     const scheda = (id: number) =>
@@ -195,5 +200,107 @@ describe('importazione dalla vecchia app', () => {
     expect(
       await env.DB.prepare("SELECT COUNT(*) n FROM registro_direttivo WHERE azione = 'importazione'").first('n'),
     ).toBe(2);
+  });
+});
+
+// Change registro-vecchia-app: la scheda Log della vecchia app entra nel registro con la sua data.
+describe('Log della vecchia app nel registro', () => {
+  it('separa nome ed email di chi ha agito', () => {
+    expect(chiVecchio('Anna (condiviso@esempio.it)')).toEqual({ nome: 'Anna', email: 'condiviso@esempio.it' });
+    expect(chiVecchio('condiviso@esempio.it')).toEqual({ nome: '', email: 'condiviso@esempio.it' });
+    expect(chiVecchio('Anna Prova')).toEqual({ nome: 'Anna Prova', email: '' });
+  });
+
+  it('legge le date della vecchia app come ora di Roma o come istante', () => {
+    expect(quandoVecchio('13/12/2026 22.10.05')).toBe('2026-12-13 21:10:05');
+    expect(quandoVecchio('1/7/2026 12:00')).toBe('2026-07-01 10:00:00');
+    expect(quandoVecchio('2026-07-01')).toBe('2026-07-01 10:00:00');
+    expect(quandoVecchio('2026-03-29 03:30')).toBe('2026-03-29 01:30:00');
+    expect(quandoVecchio('2026-10-25 03:30:00')).toBe('2026-10-25 02:30:00');
+    expect(quandoVecchio('2026-12-13T21:10:05.123Z')).toBe('2026-12-13 21:10:05');
+    expect(quandoVecchio('22/11/2026, 16:25:26')).toBe('2026-11-22 15:25:26');
+    expect(quandoVecchio('ieri')).toBeNull();
+    expect(quandoVecchio('31/13/2026')).toBeNull();
+  });
+
+  it('importa con data, autore e senza testo delle note, salta le righe vecchie e non crea doppioni', async () => {
+    const cookie = await creaDirettivo();
+    const io = await idDirettivo();
+    const socio = await creaSocio(cookie, 'socio7@esempio.it');
+    await env.DB.prepare("UPDATE utenti SET nome = 'Mario', cognome = 'Prova', numero_tessera = '7' WHERE id = ?")
+      .bind(socio.id)
+      .run();
+    // data "gg/mm/aaaa" di n giorni fa
+    const giorniFa = (n: number) =>
+      new Date(Date.now() - n * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/');
+    const vecchie = {
+      ...VECCHIE,
+      Log: [
+        ...VECCHIE.Log,
+        [`${giorniFa(30)} 10.00.00`, 'presidente@esempio.it', 'tessera', 'k7', 'SI'],
+        [giorniFa(20), 'Persona Inventata (condiviso@esempio.it)', 'conferma', 'uscita-3|riga 5', 'SI'],
+        [`${giorniFa(15)}, 16:25:26`, 'Anna Direttivo (condiviso@esempio.it)', 'Tessere', 'tessera_7', 'preparata=SI'],
+        [giorniFa(10), 'presidente@esempio.it', 'nota', 'k7', 'Testo riservato della nota'],
+        [giorniFa(9), 'Direttivo Anna', 'altro', 'k8', 'x'.repeat(80)],
+        ['01/01/2020 10.00', 'presidente@esempio.it', 'tessera', 'k1', 'SI'],
+        ['ieri', 'presidente@esempio.it', 'tessera', 'k2', 'SI'],
+        ['', '', '', '', ''],
+      ],
+    };
+    const { f } = foglioFinto(vecchie);
+    const righe = (await anteprimaVecchiaApp(env, f)).filter((r) => r.tipo === 'registro');
+    expect(righe.map((r) => r.esito)).toEqual([
+      'importa',
+      'importa',
+      'importa',
+      'importa',
+      'importa',
+      'troppo_vecchia',
+      'non_valida',
+    ]);
+    expect(righe[0]?.nome_sito).toBe('Anna Direttivo');
+    expect(righe[1]?.nome_sito).toBeNull();
+
+    // una modifica fatta oggi dal sito
+    await voceRegistro(env.DB, io, 'nota', 'Socio Oggi').run();
+    expect((await importaVecchiaApp(env, io, f)).registro).toBe(5);
+
+    const voci = (
+      await env.DB.prepare(
+        "SELECT autore_id, oggetto, dettaglio FROM registro_direttivo WHERE azione = 'vecchia_app' ORDER BY creato",
+      ).all()
+    ).results;
+    expect(voci).toEqual([
+      { autore_id: io, oggetto: 'k7', dettaglio: 'tessera: SI' },
+      { autore_id: null, oggetto: 'uscita-3|riga 5', dettaglio: 'conferma: SI · di Persona Inventata' },
+      { autore_id: io, oggetto: 'Mario Prova', dettaglio: 'Tessere: preparata=SI' },
+      { autore_id: io, oggetto: 'k7', dettaglio: 'nota' },
+      { autore_id: io, oggetto: 'k8', dettaglio: 'altro' },
+    ]);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) n FROM registro_direttivo WHERE dettaglio LIKE '%riservato%'").first('n'),
+    ).toBe(0);
+    expect(
+      await env.DB.prepare("SELECT creato FROM registro_direttivo WHERE dettaglio = 'tessera: SI'").first('creato'),
+    ).toMatch(/ 0[89]:00:00$/);
+
+    // il registro si ordina per data: la modifica di oggi e l'importazione restano in cima
+    const r = await chiama('/api/admin/registro', { cookie });
+    const { voci: lista } = (await r.json()) as { voci: { azione: string; oggetto: string }[] };
+    expect(
+      lista
+        .map((v) => v.azione)
+        .slice(0, 2)
+        .sort(),
+    ).toEqual(['importazione', 'nota']);
+    expect(lista.slice(2).map((v) => v.oggetto)).toEqual(['k8', 'k7', 'Mario Prova', 'uscita-3|riga 5', 'k7']);
+
+    // seconda importazione: già presenti, nessun doppione
+    const seconda = (await anteprimaVecchiaApp(env, f)).filter((x) => x.tipo === 'registro' && x.esito === 'importa');
+    expect(seconda).toHaveLength(0);
+    expect((await importaVecchiaApp(env, io, f)).registro).toBe(0);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) n FROM registro_direttivo WHERE azione = 'vecchia_app'").first('n'),
+    ).toBe(5);
   });
 });

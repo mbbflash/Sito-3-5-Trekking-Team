@@ -16,7 +16,9 @@ export type AzioneRegistro =
   | 'auto'
   | 'stato_uscita'
   | 'foglio_statistiche'
-  | 'importazione';
+  | 'importazione'
+  /** voce del Log della vecchia app, importata con la sua data (change registro-vecchia-app) */
+  | 'vecchia_app';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

@@ -29,7 +29,17 @@ export const NOME_AZIONE: Record<string, string> = {
   stato_uscita: "stato dell'uscita",
   foglio_statistiche: 'righe nel foglio statistiche',
   importazione: 'importazione dalla vecchia app',
+  vecchia_app: 'dalla vecchia app',
 };
+
+/** Voce della vecchia app senza account abbinato: chi ha agito è in fondo al dettaglio, dopo " · di ". */
+function chiEDettaglio(v: VoceRegistro): { chi: string; dettaglio: string } {
+  const d = v.dettaglio ?? '';
+  if (v.autore) return { chi: v.autore, dettaglio: d };
+  if (v.azione !== 'vecchia_app') return { chi: 'account cancellato', dettaglio: d };
+  const m = /^(.*) · di (.+)$/.exec(d);
+  return m ? { chi: m[2] ?? '', dettaglio: m[1] ?? '' } : { chi: 'vecchia app', dettaglio: d };
+}
 
 export function Registro() {
   const [pagina, setPagina] = useState(1);
@@ -64,15 +74,18 @@ export function Registro() {
               </tr>
             </thead>
             <tbody>
-              {voci.map((v) => (
-                <tr key={v.id}>
-                  <td data-etichetta="Quando">{quandoRoma(v.creato)}</td>
-                  <td data-etichetta="Chi">{v.autore || 'account cancellato'}</td>
-                  <td data-etichetta="Cosa">{NOME_AZIONE[v.azione] ?? v.azione}</td>
-                  <td data-etichetta="Su">{v.oggetto}</td>
-                  <td data-etichetta="Dettaglio">{v.dettaglio ?? ''}</td>
-                </tr>
-              ))}
+              {voci.map((v) => {
+                const { chi, dettaglio } = chiEDettaglio(v);
+                return (
+                  <tr key={v.id}>
+                    <td data-etichetta="Quando">{quandoRoma(v.creato)}</td>
+                    <td data-etichetta="Chi">{chi}</td>
+                    <td data-etichetta="Cosa">{NOME_AZIONE[v.azione] ?? v.azione}</td>
+                    <td data-etichetta="Su">{v.oggetto}</td>
+                    <td data-etichetta="Dettaglio">{dettaglio}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

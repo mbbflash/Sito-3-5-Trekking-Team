@@ -9,7 +9,7 @@ import {
   puoRicevereInvito,
 } from '../../../shared/accesso';
 import type { EsitoInvito, RiepilogoInviti } from '../../../shared/tipi';
-import { possibiliDoppioni } from '../../../shared/persone';
+import { chiaveCoppia, possibiliDoppioni } from '../../../shared/persone';
 import { dataIt as dataItIso, NOME_CANALE, type CanaleSollecito } from '../../../shared/solleciti';
 import { oggiRoma } from '../../../shared/testo';
 import { api, ErroreApi } from '../../api';
@@ -396,6 +396,77 @@ function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
   );
 }
 
+/**
+ * Avviso "Possibili doppioni" sopra l'elenco soci (change persone-email-ruoli): per ogni gruppo il motivo e i
+ * pulsanti Unisci e "Non è un doppione", che il database ricorda (change doppioni-scartati).
+ */
+function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (a: number, b: number) => void }) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['admin', 'doppioni-scartati'],
+    queryFn: () => api<{ a: number; b: number }[]>('/api/admin/doppioni-scartati'),
+  });
+  const scartati = new Set((q.data ?? []).map((x) => chiaveCoppia(x.a, x.b)));
+  // finché le coppie scartate non sono arrivate l'avviso aspetta, così i gruppi già scartati non lampeggiano
+  const doppioni = q.isPending ? [] : possibiliDoppioni(lista, scartati);
+  const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'doppioni-scartati'] });
+  const scarta = async (ids: number[]) => {
+    try {
+      await api('/api/admin/doppioni-scartati', { method: 'POST', body: { ids } });
+      await aggiorna();
+    } catch (e) {
+      avvisaErrore(e);
+    }
+  };
+  const rimetti = async () => {
+    try {
+      await api('/api/admin/doppioni-scartati', { method: 'DELETE' });
+      await aggiorna();
+    } catch (e) {
+      avvisaErrore(e);
+    }
+  };
+  const nScartati = q.data?.length ?? 0;
+  const rimettiRiga =
+    nScartati > 0 ? (
+      <p data-testid="doppioni-scartati">
+        <small>
+          {nScartati === 1 ? '1 coppia segnata' : `${nScartati} coppie segnate`} come non doppioni.{' '}
+          <button className="btn sec pic" onClick={() => void rimetti()}>
+            Mostrale di nuovo
+          </button>
+        </small>
+      </p>
+    ) : null;
+  if (doppioni.length === 0) return rimettiRiga;
+  return (
+    <div className="card" data-testid="doppioni" style={{ marginBottom: '.6rem' }}>
+      <strong>Possibili doppioni</strong>
+      <p>
+        <small>
+          Righe con lo stesso nome o lo stesso telefono. Se sono la stessa persona, uniscile: resterà una riga sola con
+          tutte le email. Se non lo sono, premi &quot;Non è un doppione&quot; e il gruppo non comparirà più.
+        </small>
+      </p>
+      {doppioni.map((g) => (
+        <p key={g.righe.map((x) => x.id).join('-')} data-testid="gruppo-doppioni">
+          <strong>{g.motivo === 'nome' ? 'Stesso nome e cognome' : `Stesso telefono (${g.telefono ?? ''})`}:</strong>{' '}
+          {g.righe.map((x) => `${x.cognome} ${x.nome} (${x.email})`).join(' e ')}{' '}
+          {g.righe.length === 2 && (
+            <button className="btn sec pic" onClick={() => unisci(g.righe[0]?.id ?? 0, g.righe[1]?.id ?? 0)}>
+              Unisci
+            </button>
+          )}{' '}
+          <button className="btn sec pic" onClick={() => void scarta(g.righe.map((x) => x.id))}>
+            {g.righe.length === 2 ? 'Non è un doppione' : 'Non sono doppioni'}
+          </button>
+        </p>
+      ))}
+      {rimettiRiga}
+    </div>
+  );
+}
+
 export function Soci() {
   const qc = useQueryClient();
   const s = useQuery({ queryKey: ['admin', 'soci'], queryFn: () => api<Socio[]>('/api/admin/soci') });
@@ -467,7 +538,6 @@ export function Soci() {
     await aggiorna();
   };
   const lista = s.data ?? [];
-  const doppioni = possibiliDoppioni(lista);
   const persona = (id: number | null | undefined) => lista.find((x) => x.id === id);
   const mostrati = ordinaSoci(
     filtraSoci(lista, filtri).filter((x) => !metodo || metodoAccesso(x) === metodo),
@@ -531,27 +601,7 @@ export function Soci() {
             Soci ({lista.filter((x) => x.attivo && x.socio !== 0).length} attivi ·{' '}
             {lista.filter((x) => x.attivo && x.socio !== 0 && (x.quota_anno ?? 0) >= anno).length} in regola {anno})
           </h3>
-          {doppioni.length > 0 && (
-            <div className="card" data-testid="doppioni" style={{ marginBottom: '.6rem' }}>
-              <strong>Possibili doppioni</strong>
-              <p>
-                <small>
-                  Righe con lo stesso nome o lo stesso telefono. Se sono la stessa persona, uniscile: resterà una riga
-                  sola con tutte le email.
-                </small>
-              </p>
-              {doppioni.map((g) => (
-                <p key={g.map((x) => x.id).join('-')}>
-                  {g.map((x) => `${x.cognome} ${x.nome} (${x.email})`).join(' e ')}{' '}
-                  {g.length === 2 && (
-                    <button className="btn sec pic" onClick={() => setUnione({ a: g[0]?.id ?? 0, b: g[1]?.id })}>
-                      Unisci
-                    </button>
-                  )}
-                </p>
-              ))}
-            </div>
-          )}
+          <PossibiliDoppioni lista={lista} unisci={(a, b) => setUnione({ a, b })} />
           <p data-testid="conteggi-accesso">
             <small>Accesso dei soci attivi: {conteggi.map((c) => `${c.m} ${c.n}`).join(' · ') || 'nessuno'}</small>
           </p>
@@ -833,6 +883,7 @@ function CasellaRuolo({
     <label title={nota ? 'Dalla scheda dei volontari del foglio soci' : undefined}>
       <input
         type="checkbox"
+        role="switch"
         checked={v}
         disabled={bloccata}
         onChange={(e) => {
@@ -1046,8 +1097,8 @@ export function GestioneUscite() {
           + Nuova uscita
         </button>
         <label className="check" style={{ margin: 0 }}>
-          <input type="checkbox" checked={passate} onChange={(e) => setPassate(e.target.checked)} /> Mostra anche le
-          uscite passate (per scrivere il racconto)
+          <input type="checkbox" role="switch" checked={passate} onChange={(e) => setPassate(e.target.checked)} />{' '}
+          Mostra anche le uscite passate (per scrivere il racconto)
         </label>
       </div>
       {!ev.data ? (
@@ -1169,8 +1220,8 @@ function FormUscita({
         <label htmlFor="u-desc">Descrizione</label>
         <textarea id="u-desc" name="descrizione" defaultValue={v(e.descrizione)} />
         <label className="check">
-          <input type="checkbox" name="aperto_non_soci" defaultChecked={!!e.aperto_non_soci} /> Aperta anche ai non soci
-          (iscrizione dal sito pubblico)
+          <input type="checkbox" role="switch" name="aperto_non_soci" defaultChecked={!!e.aperto_non_soci} /> Aperta
+          anche ai non soci (iscrizione dal sito pubblico)
         </label>
         <div className="riga">
           <div>
@@ -1183,8 +1234,8 @@ function FormUscita({
           </div>
         </div>
         <label className="check">
-          <input type="checkbox" name="conferma_subentro" defaultChecked={!!e.conferma_subentro} /> Chi subentra dalla
-          lista deve confermare entro 24 ore (i soci, dall&apos;area soci)
+          <input type="checkbox" role="switch" name="conferma_subentro" defaultChecked={!!e.conferma_subentro} /> Chi
+          subentra dalla lista deve confermare entro 24 ore (i soci, dall&apos;area soci)
         </label>
         {msg && <Messaggio testo={msg} />}
         <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
@@ -1219,7 +1270,12 @@ function InterruttoreQuiz() {
         <Stato q={q} />
       ) : (
         <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
-          <input type="checkbox" checked={q.data.quizPulsante} onChange={(e) => void cambia(e.currentTarget.checked)} />
+          <input
+            type="checkbox"
+            role="switch"
+            checked={q.data.quizPulsante}
+            onChange={(e) => void cambia(e.currentTarget.checked)}
+          />
           Mostra il pulsante Quiz nel sito
         </label>
       )}

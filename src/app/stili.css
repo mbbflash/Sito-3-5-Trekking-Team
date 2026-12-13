@@ -589,3 +589,54 @@ ul.motivi li.contro::marker {
   font-size: 0.9rem;
   z-index: 20;
 }
+
+/* Interruttori (change interruttori): le impostazioni sì/no sono caselle native con role="switch",
+   disegnate come toggle. Consensi, elenchi e spunte di avanzamento restano caselle normali. */
+input[type='checkbox'][role='switch'] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.75rem;
+  height: 1.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--grigio);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+input[type='checkbox'][role='switch']::before {
+  content: '';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--superficie, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease;
+}
+input[type='checkbox'][role='switch']:checked {
+  background: var(--primario);
+}
+input[type='checkbox'][role='switch']:checked::before {
+  transform: translateX(1.15rem);
+}
+input[type='checkbox'][role='switch']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type='checkbox'][role='switch'],
+  input[type='checkbox'][role='switch']::before {
+    transition: none;
+  }
+}
+label.check:has(> input[role='switch']),
+.ruoli label:has(> input[role='switch']) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}

@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
@@ -6,6 +6,11 @@ import { defineConfig } from 'vitest/config';
 
 // Lo schema del database viene passato ai test come binding e applicato in tests/setup.ts.
 const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+// Le migrazioni D1 in ordine (change migrazioni-database): tests/unit/migrazioni.test.ts le confronta con schema.sql.
+const MIGRAZIONI = readdirSync('migrations')
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((nome) => ({ nome, sql: readFileSync(join('migrations', nome), 'utf8') }));
 
 // Gli assets dei test: public/ più la pagina d'ingresso index.html, che nel sito vero arriva dal build.
 // Così i test vedono il Worker rispondere con index.html agli indirizzi del frontend.
@@ -20,7 +25,9 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
-        bindings: { TEST_SCHEMA: SCHEMA, SETUP_CODE: 'codice-test' },
+        bindings: { TEST_SCHEMA: SCHEMA, TEST_MIGRAZIONI: MIGRAZIONI, SETUP_CODE: 'codice-test' },
+        // secondo database, vuoto, su cui il test applica le migrazioni
+        d1Databases: ['DB_MIGRAZIONI'],
         assets: { directory: ASSETS, binding: 'ASSETS' },
       },
     }),

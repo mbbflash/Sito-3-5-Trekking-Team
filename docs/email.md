@@ -54,8 +54,9 @@ Senza `RESEND_API_KEY` il pannello lo dice e non parte nessuna email; il resto d
 
 ## Database
 
-La tabella `inviti` nasce da `schema.sql`, che il workflow **Pubblica in produzione** applica da solo al database di
-produzione e il workflow delle anteprime a quello di anteprima dopo il merge su `main`. Non serve nessun comando a
+La tabella `inviti` è nello schema iniziale (`migrations/0000_schema_iniziale.sql`), che il workflow **Pubblica in
+produzione** applica da solo al database di produzione e il workflow delle anteprime a quello di anteprima dopo il
+merge su `main` (change `migrazioni-database`). Non serve nessun comando a
 mano.
 
 ## Sito in prova

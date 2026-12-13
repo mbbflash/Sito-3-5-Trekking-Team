@@ -13,7 +13,8 @@ Preparazione già fatta a dicembre 2026, da rifare solo se si ricrea tutto da ze
 `SETUP_CODE_PRODUZIONE` e primo account del direttivo creato da `/area` ("Primo avvio").
 
 A ogni pubblicazione: GitHub > **Actions > Pubblica in produzione > Run workflow**, scrivi `PUBBLICA` e conferma. Il workflow esegue i
-controlli, aggiorna lo schema del database (`schema.sql`, mai dati finti), pubblica e imposta `SETUP_CODE`.
+controlli, applica le migrazioni nuove del database (cartella `migrations/`, prima anteprima e poi produzione, mai dati
+finti), pubblica e imposta `SETUP_CODE`. Nessun SQL da lanciare a mano nella console D1.
 In alternativa chiedi a un assistente AI che lavora sulla repo di pubblicare: lo lancia lui, solo su tua richiesta.
 Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9
 dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.

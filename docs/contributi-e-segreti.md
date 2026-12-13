@@ -42,11 +42,16 @@ Se un giorno si passa a GitHub Pro o si rende pubblica la repo, la configurazion
 
 ## Anteprime delle PR su Cloudflare
 
-Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come versione del Worker
-**`tre-quinti-trekking-anteprima`**, separato dalla produzione, con database e foto propri.
+Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come Worker Preview `pr-<numero>` del Worker
+**`tre-quinti-trekking-anteprima`**, separato dalla produzione, con database e foto propri (change
+`anteprima-worker-previews`).
 
 - Su ogni PR: indirizzo fisso `https://pr-<numero>-tre-quinti-trekking-anteprima.<tuo-sottodominio>.workers.dev`,
-  scritto in un commento nella PR e aggiornato a ogni push.
+  scritto in un commento nella PR e aggiornato a ogni push. Ogni Preview ha il suo Durable Object del quiz; database
+  e bucket sono quelli dell'anteprima (blocco `previews` di `env.anteprima` in `wrangler.jsonc`). Cloudflare tiene
+  al massimo 100 Preview nel piano gratuito e cancella da sola le più vecchie.
+- Le Preview non hanno i secret del Worker di anteprima (`SETUP_CODE`, Google): sull'anteprima di una PR si entra con
+  email e password degli account di prova.
 - Su `main` (e con *Run workflow* manuale): aggiorna la versione principale dell'anteprima, che fa anche da sito di prova di `main`.
 - Finché non è configurato, il job finisce verde con un avviso e non blocca niente.
 - PR da fork: niente anteprima, GitHub non passa i segreti.

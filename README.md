@@ -18,7 +18,7 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 | Produzione (prova del direttivo) | https://beta.trequintitrekking.it | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
 | Quiz della serata | https://quiz.trequintitrekking.it | stesso Worker del sito, partite in Durable Object, domande e risultati in D1 e nel foglio Google | insieme alla produzione; codice della serata deciso nell'area amministrativa |
 | Anteprima di `main` | https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev | finti | da sola a ogni merge su `main` che non tocca solo documenti |
-| Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima) | da sola a ogni push (non per le PR di soli documenti), link in un commento della PR |
+| Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima, quiz separato) | da sola a ogni push (non per le PR di soli documenti) come Worker Preview di Cloudflare, link in un commento della PR |
 | In locale | http://localhost:5173 | locali | `npm run dev` |
 
 Il sito pubblico attuale `trequintitrekking.it` resta su Google Sites finché il nuovo non lo sostituisce. Su ogni

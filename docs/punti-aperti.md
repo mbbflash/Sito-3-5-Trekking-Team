@@ -31,8 +31,3 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 
 ## Manutenzione
 - Le foto su R2 non vengono mai cancellate, anche se nessuna pagina le usa più.
-- Da indagare e sistemare (13 dicembre 2026): il commento automatico dell'anteprima nelle PR dice "Indirizzo non
-  trovato nell'output" (almeno da PR 81). L'anteprima viene pubblicata, ma `anteprima.yml` non trova il link
-  `https://pr-<numero>-...workers.dev` nell'output di `wrangler versions upload`: probabilmente è cambiato il formato
-  dell'output. Guardare il log del passo "Pubblica l'anteprima della PR" e aggiornare il `grep` (serve una change
-  OpenSpec, perché tocca un workflow).

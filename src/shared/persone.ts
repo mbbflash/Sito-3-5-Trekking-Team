@@ -17,26 +17,48 @@ export const cifreTelefono = (t: string | null): string => {
   return c.length >= 6 ? c : '';
 };
 
+/** Gruppo di possibili doppioni: cosa hanno in comune le righe e quali sono. */
+export interface GruppoDoppioni<T> {
+  motivo: 'nome' | 'telefono';
+  /** Il telefono come scritto nella prima riga del gruppo, solo per motivo 'telefono'. */
+  telefono?: string;
+  righe: T[];
+}
+
+/** Chiave di una coppia di persone, uguale in qualunque ordine: "idPiccolo-idGrande". */
+export const chiaveCoppia = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`);
+
+/** true se ogni coppia di righe del gruppo è tra quelle scartate (change doppioni-scartati). */
+const tuttoScartato = (righe: PersonaElenco[], scartati: ReadonlySet<string>): boolean =>
+  righe.every((x, i) => righe.slice(i + 1).every((y) => scartati.has(chiaveCoppia(x.id, y.id))));
+
 /**
  * Gruppi di almeno due righe con lo stesso nome e cognome (senza badare a maiuscole e accenti) oppure con lo stesso
- * telefono. Una riga sta in un solo gruppo; i gruppi seguono l'ordine dell'elenco.
+ * telefono. Una riga sta in un solo gruppo mostrato; i gruppi seguono l'ordine dell'elenco. Un gruppo in cui ogni
+ * coppia è in `scartati` (chiavi di `chiaveCoppia`) non compare, e le sue righe possono stare in un altro gruppo.
  */
-export function possibiliDoppioni<T extends PersonaElenco>(lista: T[]): T[][] {
-  const chiavi = (x: T): string[] => {
-    const k = ['n:' + pulisci(`${x.nome} ${x.cognome}`)];
-    const t = cifreTelefono(x.telefono);
-    if (t) k.push('t:' + t);
-    return k;
+export function possibiliDoppioni<T extends PersonaElenco>(
+  lista: T[],
+  scartati: ReadonlySet<string> = new Set(),
+): GruppoDoppioni<T>[] {
+  const gruppi = new Map<string, GruppoDoppioni<T>>();
+  const aggiungi = (k: string, x: T, motivo: GruppoDoppioni<T>['motivo']) => {
+    const g = gruppi.get(k);
+    if (g) g.righe.push(x);
+    else gruppi.set(k, { motivo, ...(motivo === 'telefono' ? { telefono: x.telefono ?? '' } : {}), righe: [x] });
   };
-  const conta = new Map<string, number>();
-  for (const x of lista) for (const k of chiavi(x)) conta.set(k, (conta.get(k) ?? 0) + 1);
-  const gruppi = new Map<string, T[]>();
-  const preso = new Set<number>();
   for (const x of lista) {
-    const k = chiavi(x).find((c) => (conta.get(c) ?? 0) > 1);
-    if (!k || preso.has(x.id)) continue;
-    preso.add(x.id);
-    gruppi.set(k, [...(gruppi.get(k) ?? []), x]);
+    aggiungi('n:' + pulisci(`${x.nome} ${x.cognome}`), x, 'nome');
+    const t = cifreTelefono(x.telefono);
+    if (t) aggiungi('t:' + t, x, 'telefono');
   }
-  return [...gruppi.values()].filter((g) => g.length > 1);
+  const preso = new Set<number>();
+  const out: GruppoDoppioni<T>[] = [];
+  for (const g of gruppi.values()) {
+    const righe = g.righe.filter((x) => !preso.has(x.id));
+    if (righe.length < 2 || tuttoScartato(righe, scartati)) continue;
+    for (const x of righe) preso.add(x.id);
+    out.push({ ...g, righe });
+  }
+  return out;
 }

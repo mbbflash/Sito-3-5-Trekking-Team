@@ -277,3 +277,60 @@ describe('Foglio soci con più email', () => {
     expect(v2.results).toEqual([{ utente_id: b.id }]);
   });
 });
+
+// Change doppioni-scartati: scenari della delta spec gestione-direttivo.
+describe('Doppioni scartati', () => {
+  const scartati = async () =>
+    (await chiama('/api/admin/doppioni-scartati', { cookie: d })).json<{ a: number; b: number }[]>();
+  const scarta = (ids: unknown[], cookie = d) =>
+    chiama('/api/admin/doppioni-scartati', { method: 'POST', cookie, body: { ids } });
+
+  it('salva tutte le coppie del gruppo, una volta sola e con l’id più piccolo prima', async () => {
+    const a = await creaSocio(d, 'anna@esempio.it');
+    const b = await creaSocio(d, 'bruno@esempio.it');
+    const c = await creaSocio(d, 'carla@esempio.it');
+    expect((await scarta([c.id, a.id, b.id])).status).toBe(200);
+    expect((await scarta([b.id, a.id])).status).toBe(200);
+    expect(await scartati()).toEqual([
+      { a: a.id, b: b.id },
+      { a: a.id, b: c.id },
+      { a: b.id, b: c.id },
+    ]);
+    const autore = await env.DB.prepare('SELECT DISTINCT autore_id FROM doppioni_scartati').all();
+    expect(autore.results).toEqual([{ autore_id: io }]);
+  });
+
+  it('rifiuta meno di due righe diverse e righe che non esistono', async () => {
+    const a = await creaSocio(d, 'anna@esempio.it');
+    expect(await (await scarta([a.id, a.id])).json()).toEqual({ errore: 'Scegli almeno due righe diverse.' });
+    expect((await scarta(['x'])).status).toBe(400);
+    expect((await scarta([a.id, 999999])).status).toBe(404);
+    expect(await scartati()).toEqual([]);
+  });
+
+  it('Mostrale di nuovo cancella tutte le coppie', async () => {
+    const a = await creaSocio(d, 'anna@esempio.it');
+    const b = await creaSocio(d, 'bruno@esempio.it');
+    await scarta([a.id, b.id]);
+    expect((await chiama('/api/admin/doppioni-scartati', { method: 'DELETE', cookie: d })).status).toBe(200);
+    expect(await scartati()).toEqual([]);
+  });
+
+  it('le coppie spariscono con la riga unita', async () => {
+    const a = await creaSocio(d, 'anna@esempio.it');
+    const b = await creaSocio(d, 'bruno@esempio.it');
+    const c = await creaSocio(d, 'carla@esempio.it');
+    await scarta([a.id, b.id, c.id]);
+    const r = await chiama(`/api/admin/soci/${a.id}/unisci`, { method: 'POST', cookie: d, body: { altro: c.id } });
+    expect(r.status).toBe(200);
+    expect(await scartati()).toEqual([{ a: a.id, b: b.id }]);
+  });
+
+  it('un socio semplice non può scartare', async () => {
+    const a = await creaSocio(d, 'anna@esempio.it');
+    const b = await creaSocio(d, 'bruno@esempio.it');
+    const r = await scarta([a.id, b.id], a.cookie);
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ errore: 'Riservato al direttivo.' });
+  });
+});

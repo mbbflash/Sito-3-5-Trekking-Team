@@ -20,17 +20,20 @@ dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.
 Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
 dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
 
-Parola segreta della beta (change `beta-parola-segreta`), finché il sito è in prova. Chi apre il sito vede la pagina
-"Vetta in costruzione" e scrive la parola; il browser resta sbloccato per 30 giorni.
-1. Nel **foglio soci** crea una scheda chiamata esattamente `Sito` con due righe: in A1 `Protezione` e in B1 `ON`
-   (oppure `OFF` per aprire il sito a tutti), in A2 `Parola segreta` e in B2 la parola. Maiuscole e spazi ai lati non
-   contano. Qualunque valore diverso da OFF, NO o 0 vale come ON.
+Avviso "sito in costruzione" della beta (change `beta-avviso-costruzione`), finché il sito è in prova. Chi apre il
+sito vede la pagina "Vetta in costruzione" con il pulsante **OK, entra**: niente parola segreta, il pulsante porta alla
+pagina chiesta e il browser non rivede l'avviso per 30 giorni.
+1. Nel **foglio soci** la scheda chiamata esattamente `Sito` ha in A1 `Avviso` (va bene anche il vecchio `Protezione`)
+   e in B1 `ON`, oppure `OFF` per togliere l'avviso. Qualunque valore diverso da OFF, NO o 0 vale come ON. La riga
+   `Parola segreta` non serve più e si può cancellare.
 2. Il sito rilegge la scheda a ogni sincronizzazione del foglio, cioè ogni ora; per avere subito il cambio:
-   Area soci > Direttivo > Soci > **Sincronizza ora**. Cambiare la parola fa reinserire la parola nuova a tutti.
-3. Se la scheda manca o non si legge restano gli ultimi valori letti. Prima della prima lettura vale il secret
-   `BETA_PAROLA` del Worker (Cloudflare > **Workers & Pages** > `tre-quinti-trekking` > **Settings > Variables and
-   Secrets**), oppure `BETA_PASSWORD` della vecchia protezione. `BETA_UTENTE` non serve più e si può cancellare.
-4. Restano sempre liberi solo `/img/`, `/fonts/`, il manifest e il quiz su `quiz.trequintitrekking.it`.
+   Area soci > Direttivo > Soci > **Sincronizza ora**.
+3. Se la scheda manca o non si legge resta l'ultimo valore letto. Prima della prima lettura l'avviso è acceso se sul
+   Worker c'è il secret `BETA_PAROLA` o `BETA_PASSWORD` (Cloudflare > **Workers & Pages** > `tre-quinti-trekking` >
+   **Settings > Variables and Secrets**); il loro valore non conta più. Con la riga `Avviso` nel foglio si possono
+   cancellare, come `BETA_UTENTE`.
+4. L'avviso compare solo alle pagine aperte dal browser: API, file e il quiz su `quiz.trequintitrekking.it` non lo
+   mostrano.
 
 Tornare indietro: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deployments**, scegli la versione
 precedente e *Rollback*. Per spegnere la beta: Settings > Domains & Routes, togli `beta.trequintitrekking.it`.

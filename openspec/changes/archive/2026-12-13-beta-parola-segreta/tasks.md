@@ -17,4 +17,4 @@
 
 ## 4. Attivazione
 
-- [ ] 4.1 Matteo crea la scheda Sito nel foglio soci, pubblica e prova su `beta.trequintitrekking.it`
+- [x] 4.1 Superato dalla change `beta-avviso-costruzione`: la parola segreta è stata tolta prima della prova su beta

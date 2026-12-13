@@ -1,7 +1,7 @@
 import { esc } from '../../shared/formatta';
 
-// Pagina "Vetta in costruzione" davanti al sito in prova (change beta-parola-segreta).
-// Generata dal Worker senza script: un modulo HTML che manda la parola a /accesso-beta.
+// Pagina "Vetta in costruzione" davanti al sito in prova (change beta-avviso-costruzione).
+// Generata dal Worker senza script: un modulo HTML con il solo pulsante OK, che va a /accesso-beta.
 // Colori e caratteri di DESIGN.md: bordeaux, Barlow dai file locali, segnavia bianco-bordeaux-bianco in vetta.
 
 /**
@@ -38,9 +38,8 @@ const MONTAGNE =
   montagne('telefono', '550 0 1200 380', 'strisce-telefono') +
   montagne('computer', '0 -380 1800 760', 'strisce-computer');
 
-/** HTML completo della pagina; `avviso` è il messaggio d'errore sotto il campo. */
-export function paginaBeta(ritorno: string, avviso?: string): string {
-  const errore = avviso ? `<p class="errore" id="errore" role="alert">${esc(avviso)}</p>` : '';
+/** HTML completo della pagina; `ritorno` è la pagina da aprire dopo OK. */
+export function paginaBeta(ritorno: string): string {
   return `<!DOCTYPE html>
 <html lang="it">
 <head>
@@ -70,12 +69,7 @@ export function paginaBeta(ritorno: string, avviso?: string): string {
   h1{margin:0 0 12px;color:#730b2d;font:700 clamp(32px,7vw,42px)/1.05 'Barlow Semi Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:-.01em}
   p{margin:0 0 16px}
   .piccolo{color:#6b5f63;font-size:15px}
-  label{display:block;margin:24px 0 6px;font:600 16px/1.3 'Barlow Semi Condensed',system-ui,sans-serif}
-  input{width:100%;min-height:48px;padding:10px 14px;border:1px solid #e6dcdf;border-radius:8px;font:inherit;color:inherit;background:#fff}
-  input:focus{outline:2px solid #730b2d;outline-offset:2px;border-color:#730b2d}
-  input[aria-invalid=true]{border-color:#b3261e}
-  .errore{margin:8px 0 0;color:#b3261e;font-size:15px}
-  button{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:999px;background:#730b2d;color:#fff;
+  button{margin-top:8px;width:100%;min-height:48px;border:0;border-radius:999px;background:#730b2d;color:#fff;
     font:600 18px/1 'Barlow Semi Condensed',system-ui,sans-serif;cursor:pointer}
   button:hover{background:#8f1a3f}
   button:focus-visible{outline:2px solid #730b2d;outline-offset:2px}
@@ -104,14 +98,10 @@ export function paginaBeta(ritorno: string, avviso?: string): string {
     <p class="etichetta">Sito in prova</p>
     <h1 id="titolo">Vetta in costruzione</h1>
     <p>Stiamo ancora segnando il sentiero del nuovo sito: qualche tratto è da sistemare e in cima c'è un cantiere aperto.</p>
-    <p class="piccolo">Se hai la parola segreta, puoi già incamminarti e goderti il panorama.</p>
+    <p class="piccolo">Puoi già incamminarti e goderti il panorama: se qualcosa non va, avvisa il direttivo.</p>
     <form method="post" action="/accesso-beta">
       <input type="hidden" name="ritorno" value="${esc(ritorno)}">
-      <label for="parola">Parola segreta</label>
-      <input id="parola" name="parola" type="text" required maxlength="200" autocomplete="off" autocapitalize="none"
-        autocorrect="off" spellcheck="false" enterkeyhint="go"${avviso ? ' aria-invalid="true" aria-describedby="errore" autofocus' : ''}>
-      ${errore}
-      <button type="submit">Incamminati</button>
+      <button type="submit" autofocus>OK, entra</button>
     </form>
   </section>
 </main>

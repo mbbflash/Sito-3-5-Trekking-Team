@@ -6,6 +6,7 @@ import { aggiorna, suNuovaVersione } from '../pwa/registra';
 import { MESI } from '../date';
 import { VERSIONE_SITO } from '../../shared/versione';
 import { useImpostazioni } from '../query';
+import { MenuUtente } from './MenuUtente';
 
 const VOCI: [string, string][] = [
   ['/uscite', 'Uscite'],
@@ -13,7 +14,6 @@ const VOCI: [string, string][] = [
   ['/convenzioni', 'Convenzioni'],
   ['/faq', 'FAQ'],
   ['/contatti', 'Contatti'],
-  ['/area', 'Area soci'],
 ];
 
 interface EventoInstallazione extends Event {
@@ -100,7 +100,12 @@ export function Layout() {
             <Link to="/associazione#adesione" className="cta-nav">
               Diventa socio
             </Link>
+            {/* Area soci in fondo a destra, accanto al pulsante profilo (change menu-utente) */}
+            <NavLink to="/area" className={({ isActive }) => (isActive ? 'attivo' : '')}>
+              Area soci
+            </NavLink>
           </nav>
+          <MenuUtente />
         </div>
       </header>
 

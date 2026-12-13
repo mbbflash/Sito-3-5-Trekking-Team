@@ -72,6 +72,20 @@ self.addEventListener('message', (ev) => {
     void self.skipWaiting();
 });
 
+// clic su una notifica della campanella del direttivo: torna alla scheda del sito già aperta, o ne apre una
+self.addEventListener('notificationclick', (ev) => {
+  ev.notification.close();
+  const dove = typeof ev.notification.data === 'string' ? ev.notification.data : '/area/direttivo';
+  ev.waitUntil(
+    (async () => {
+      const aperte = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const scheda = aperte.find((c) => new URL(c.url).origin === self.location.origin);
+      if (scheda) await scheda.focus();
+      else await self.clients.openWindow(dove);
+    })(),
+  );
+});
+
 function stessoSito(url: URL): boolean {
   return url.origin === self.location.origin;
 }

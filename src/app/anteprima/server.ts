@@ -1,5 +1,7 @@
 import type { Blocco } from '../../shared/blocchi';
 import type { Consumi, VoceConsumo } from '../../shared/tipi';
+import { presenzeDi, type Presenza } from '../../shared/statistiche';
+import { avvisiUscita } from '../../shared/uscite';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
@@ -26,6 +28,12 @@ type Iscrizione = {
   subentrato?: string | null;
   conferma_entro?: string | null;
   creato?: string;
+  /** strumenti del direttivo (change strumenti-direttivo) */
+  confermato?: number;
+  nota_direttivo?: string | null;
+  disdetto?: string | null;
+  partenza?: number;
+  passaggio_id?: number | null;
 };
 type Corpo = Record<string, unknown>;
 
@@ -58,6 +66,12 @@ const socio = (u: Partial<Socio> & Pick<Socio, 'id' | 'email' | 'nome' | 'cognom
   volontario: 0,
   volontario_foglio: 0,
   email_altre: [],
+  // strumenti del direttivo (change strumenti-direttivo): dati inventati
+  numero_tessera: String(100 + u.id),
+  scadenza: giorno(200),
+  tessera_preparata: 1,
+  tessera_consegnata: 1,
+  nota: null,
   ...u,
 });
 const evento = (e: Partial<Ev> & Pick<Ev, 'id' | 'titolo' | 'tipo' | 'data'>): Ev => ({
@@ -132,6 +146,8 @@ const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
+  /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
+  copiaFogli: null as string | null,
   nid: 100,
   utenti: [
     socio({
@@ -180,6 +196,9 @@ const S = {
       telefono: '333 0000000',
       google: 1,
       google_email: 'giulia.esempio@gmail.com',
+      scadenza: giorno(10),
+      tessera_consegnata: 0,
+      nota: 'Porta sempre la torta per la cena sociale',
       ultimo_accesso: `${giorno(-3)} 18:20:00`,
       ultimo_metodo: 'google',
     }),
@@ -202,6 +221,12 @@ const S = {
       quota_anno: anno - 1,
       tessera: 'sostenitore',
       cambio_password: 1,
+      scadenza: giorno(-20),
+      tessera_preparata: 0,
+      tessera_consegnata: 0,
+      sollecito_data: `${giorno(-20)} 10:00:00`,
+      sollecito_canale: 'whatsapp',
+      sollecito_autore: 'Demo Direttivo',
     }),
     // socio in regola mai entrato, con l'email di primo accesso già inviata (change email-primo-accesso)
     socio({
@@ -210,6 +235,11 @@ const S = {
       nome: 'Giulia',
       cognome: 'Nuova',
       cambio_password: 1,
+      // nessuna data di scadenza nel Libro Soci: avviso e scadenza provvisoria
+      scadenza: null,
+      numero_tessera: '128',
+      tessera_preparata: 0,
+      tessera_consegnata: 0,
       invito_stato: 'inviato',
       invito_data: `${giorno(-2)} 09:00:00`,
     }),
@@ -307,7 +337,45 @@ const S = {
   proposte: [] as Proposta[],
 };
 
-const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa).length;
+// foglio statistiche e schede tecniche finti (change strumenti-direttivo, gruppo 4): nomi e percorsi inventati
+const ESCURSIONISTI = ['Giulia Esempio', 'Marta Campione', 'Paolo Doppio', 'Luca Sentiero', 'Anna Bosco', 'Sara Vetta'];
+const PERCORSI = [
+  ['Monte Esempio', 'Medio', '12 km', '850 m', '5h30', '1350 m', 'Penny Market Borgo a Mozzano'],
+  ['Colle dei Prati', 'Facile', '8 km', '400 m', '3 h', '700 m', "McDonald's Lammari"],
+  ['Cresta del Vento', 'Difficile', '15 km', '1300 m', '7 h', '1850 m', 'Stadio di Camaiore'],
+  ['Lago Nascosto', 'Medio-Facile', '10 km', '550 m', '4 h', '1100 m', 'Stazione di Diecimo'],
+  ['Pizzo Prova', 'Medio-Difficile', '13 km', '1000 m', '6 h', '1600 m', "McDonald's Lucca"],
+  ['Borgo Antico', 'Facile', '7 km', '300 m', '3 h', '500 m', 'Bar Millibar'],
+];
+const PRESENZE: Presenza[] = [];
+[365, 300, 240, 180, 120, 60, 30].forEach((g, n) => {
+  const p = PERCORSI[n % PERCORSI.length] ?? [];
+  const data = giorno(-g);
+  ESCURSIONISTI.slice(0, 3 + (n % 4)).forEach((socio) =>
+    PRESENZE.push({
+      anno: Number(data.slice(0, 4)),
+      socio,
+      data,
+      nome: p[0] ?? '',
+      ore: parseFloat(p[4] ?? '0'),
+      km: parseFloat(p[2] ?? '0'),
+      disl: parseFloat(p[3] ?? '0'),
+    }),
+  );
+});
+const SCHEDE = PERCORSI.map(([nome, difficolta, km, disl, durata, quota, ritrovo]) => ({
+  Anno: String(new Date().getFullYear() - 1),
+  Escursione: nome ?? '',
+  Difficoltà: difficolta ?? '',
+  Lunghezza: km ?? '',
+  Dislivello: disl ?? '',
+  Durata: durata ?? '',
+  'Quota max': quota ?? '',
+  Ritrovo: ritrovo ?? '',
+  Descrizione: 'Percorso di esempio per l’anteprima.',
+}));
+
+const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa && !i.disdetto).length;
 const coda = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && i.in_attesa);
 const pub = (e: Ev) => {
   const r: Omit<Ev, 'pagina'> & { pagina?: unknown } = { ...e };
@@ -408,6 +476,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/ospite$/))) {
     const e = S.eventi.find((e) => e.id === Number(x?.[1]));
+    if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
     const attesa = piena(e) && e?.lista_attesa === 'tutti' && !!b.attesa;
     if (piena(e) && !attesa) return err('Posti esauriti.');
     S.iscrizioni.push({
@@ -422,6 +491,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       auto: 0,
       posti_auto: 0,
       note: s(b.note),
+      partenza: b.partenza ? 1 : 0,
     });
     return attesa ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length }) : ris({ ok: true });
   }
@@ -513,7 +583,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       if (gia && !gia.in_attesa) promuovi(id);
       return ris({ ok: true });
     }
-    const dati = { auto: b.auto ? 1 : 0, posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0, note: s(b.note) };
+    if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
+    const dati = {
+      auto: b.auto ? 1 : 0,
+      posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0,
+      note: s(b.note),
+      partenza: b.partenza ? 1 : 0,
+    };
     if (gia) Object.assign(gia, dati);
     else {
       const attesa = piena(e) && e?.lista_attesa !== 'no' && !!b.attesa;
@@ -547,6 +623,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
                   posizione: posizione(i),
                   subentrato: i.subentrato ?? null,
                   conferma_entro: i.conferma_entro ?? null,
+                  partenza: i.partenza ?? 0,
                 },
               ]
             : [];
@@ -603,8 +680,49 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
   // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
+  if (p === '/api/admin/copia-fogli') {
+    const adesso = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    if (m === 'POST') S.copiaFogli = adesso;
+    return ris({ configurato: true, ultima: S.copiaFogli ?? adesso, tentativo: S.copiaFogli ?? adesso });
+  }
+  if (p === '/api/admin/vecchia-app/anteprima')
+    return ris({
+      righe: [
+        {
+          tipo: 'tessera',
+          tessera: '12',
+          socio: 'ROSSI MARIO',
+          valore: 'preparata e consegnata',
+          nome_sito: 'Mario Rossi',
+          esito: 'importa',
+        },
+        {
+          tipo: 'nota',
+          tessera: '15',
+          socio: 'BIANCHI ANNA',
+          valore: 'Preferisce essere chiamata',
+          nome_sito: 'Anna Bianchi',
+          esito: 'gia_presente',
+        },
+        {
+          tipo: 'sollecito',
+          tessera: '',
+          socio: 'NERI PAOLO',
+          valore: 'whatsapp del 02/11/2026',
+          nome_sito: null,
+          esito: 'senza_socio',
+        },
+      ],
+    });
+  if (p === '/api/admin/vecchia-app/importa') return ris({ tessere: 1, note: 0, solleciti: 0, saltate: 2 });
   if (p === '/api/admin/foglio-soci')
-    return ris({ configurato: true, ultima: ultimaSincro(), modifiche: modificheFoglio });
+    return ris({
+      configurato: true,
+      ultima: ultimaSincro(),
+      modifiche: modificheFoglio,
+      // dati inventati: un socio senza data di scadenza nel foglio (change strumenti-direttivo)
+      avvisi: { colonneMancanti: [], senzaScadenza: ['n° 128'] },
+    });
   if (p === '/api/admin/foglio-soci/sincronizza') return ris(ultimaSincro());
   if ((x = p.match(/^\/api\/admin\/modifiche-foglio\/(\d+)\/(approva|rifiuta)$/))) {
     const id = Number(x[1]);
@@ -657,9 +775,28 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
             subentrato: i.subentrato ?? null,
             conferma_entro: i.conferma_entro ?? null,
             creato: i.creato ?? ora(),
+            utente_id: i.utente_id,
+            confermato: i.confermato ?? 0,
+            nota_direttivo: i.nota_direttivo ?? null,
+            disdetto: i.disdetto ?? null,
+            partenza: i.partenza ?? 0,
+            passaggio_id: i.passaggio_id ?? null,
+            socio: u ? (u.socio ?? 1) : null,
+            scadenza: u?.scadenza ?? null,
+            quota_anno: u?.quota_anno ?? null,
+            numero_tessera: u?.numero_tessera ?? null,
+            ritrovo_abituale: u?.ritrovo_abituale ?? null,
+            passaggio_abituale: u?.passaggio_abituale ?? null,
+            uscite_fatte: S.iscrizioni.filter(
+              (k) =>
+                (u ? k.utente_id === u.id : k.email_ospite === i.email_ospite) &&
+                !k.in_attesa &&
+                !k.disdetto &&
+                (S.eventi.find((e) => e.id === k.evento_id)?.data ?? '9') < oggiS(),
+            ).length,
           };
         })
-        .sort((a, c) => a.in_attesa - c.in_attesa),
+        .sort((a, c) => a.in_attesa - c.in_attesa || Number(!!a.disdetto) - Number(!!c.disdetto)),
     );
   }
   if (p === '/api/admin/eventi') {
@@ -702,6 +839,197 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     if (tolta && !tolta.in_attesa) promuovi(tolta.evento_id);
     return ris({ ok: true });
   }
+  // strumenti del direttivo (change strumenti-direttivo)
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/stato$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    e.stato = b.stato === 'rimandata' || b.stato === 'annullata' ? b.stato : '';
+    return ris({ ok: true, stato: e.stato });
+  }
+  if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/direttivo$/))) {
+    const i = trova(S.iscrizioni, x[1]);
+    if (!i) return err('Iscrizione non trovata.', 404);
+    if (b.confermato !== undefined) i.confermato = b.confermato ? 1 : 0;
+    if (b.nota_direttivo !== undefined) i.nota_direttivo = s(b.nota_direttivo).trim() || null;
+    if (b.partenza !== undefined) i.partenza = b.partenza ? 1 : 0;
+    if (b.passaggio_id !== undefined) i.passaggio_id = n(b.passaggio_id);
+    if (b.disdetto !== undefined) {
+      const prima = i.disdetto;
+      i.disdetto = b.disdetto ? (prima ?? ora()) : null;
+      if (b.disdetto && !prima && !i.in_attesa) promuovi(i.evento_id);
+    }
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/avvisi$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    const righe = S.iscrizioni
+      .filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto)
+      .map((i) => {
+        const u = S.utenti.find((u) => u.id === i.utente_id);
+        const diSocio = u ? null : S.utenti.find((x) => x.email === i.email_ospite);
+        return {
+          id: i.id,
+          nome: u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? ''),
+          utente_id: i.utente_id,
+          email: u ? u.email : (i.email_ospite ?? null),
+          socio: u ? (u.socio ?? 1) : null,
+          scadenza: u?.scadenza ?? null,
+          quota_anno: u?.quota_anno ?? null,
+          tessera_consegnata: u?.tessera_consegnata ?? null,
+          email_di_socio: diSocio ? diSocio.attivo : null,
+        };
+      });
+    return ris(avvisiUscita(righe, e.data, oggiS()));
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/scheda$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    if (b.tessera_preparata !== undefined) {
+      u.tessera_preparata = b.tessera_preparata ? 1 : 0;
+      if (!b.tessera_preparata) u.tessera_consegnata = 0;
+    }
+    if (b.tessera_consegnata !== undefined) {
+      u.tessera_consegnata = b.tessera_consegnata ? 1 : 0;
+      if (b.tessera_consegnata) u.tessera_preparata = 1;
+    }
+    if (b.nota !== undefined) u.nota = s(b.nota).trim() || null;
+    if (b.ritrovo_abituale !== undefined) u.ritrovo_abituale = s(b.ritrovo_abituale).trim() || null;
+    if (b.passaggio_abituale !== undefined) u.passaggio_abituale = n(b.passaggio_abituale);
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/solleciti$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    u.sollecito_data = ora();
+    u.sollecito_canale = s(b.canale);
+    u.sollecito_autore = 'Demo Direttivo';
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/solleciti/gruppo') {
+    const ids = Array.isArray(b.ids) ? b.ids.map(Number) : [];
+    for (const u of S.utenti.filter((u) => ids.includes(u.id))) {
+      u.sollecito_data = ora();
+      u.sollecito_canale = 'email_gruppo';
+      u.sollecito_autore = 'Demo Direttivo';
+    }
+    return ris({ ok: true, registrati: ids.length });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/curriculum$/))) {
+    const id = Number(x[1]);
+    const oggiIso = oggiS();
+    const uscite = S.iscrizioni
+      .filter((i) => i.utente_id === id && !i.in_attesa)
+      .map((i) => S.eventi.find((e) => e.id === i.evento_id))
+      .filter((e): e is Ev => !!e && e.data < oggiIso)
+      .map((e) => ({ id: e.id, titolo: e.titolo, data: e.data }));
+    const u = trova(S.utenti, x[1]);
+    const presenze = u ? presenzeDi(PRESENZE, `${u.nome} ${u.cognome}`) : [];
+    return ris({
+      uscite,
+      foglio: {
+        configurato: true,
+        presenze,
+        ore: presenze.reduce((t, p) => t + p.ore, 0),
+        km: presenze.reduce((t, p) => t + p.km, 0),
+        disl: presenze.reduce((t, p) => t + p.disl, 0),
+      },
+    });
+  }
+  if (p === '/api/admin/registro')
+    return ris({
+      pagina: 1,
+      altre: false,
+      voci: [
+        {
+          id: 3,
+          creato: oggiS() + ' 09:12:00',
+          azione: 'tessera',
+          oggetto: 'Mario Rossi',
+          dettaglio: 'consegnata',
+          autore: 'Demo Direttivo',
+        },
+        {
+          id: 2,
+          creato: oggiS() + ' 08:40:00',
+          azione: 'nota',
+          oggetto: 'Anna Bianchi',
+          dettaglio: null,
+          autore: 'Demo Direttivo',
+        },
+        {
+          id: 1,
+          creato: oggiS() + ' 08:05:00',
+          azione: 'sollecito',
+          oggetto: 'Luca Verdi',
+          dettaglio: 'WhatsApp',
+          autore: 'Demo Direttivo',
+        },
+      ],
+    });
+  if (p === '/api/admin/novita')
+    return ris({
+      adesso: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      iscrizioni: [],
+      richieste: 0,
+      proposte: 0,
+    });
+  if (p === '/api/admin/statistiche')
+    return ris({ configurato: true, righe: PRESENZE, anni: [...new Set(PRESENZE.map((r) => r.anno))] });
+  if (p === '/api/admin/statistiche/mancanti') {
+    const date = new Set(PRESENZE.map((r) => r.data));
+    const uscite = S.eventi
+      .filter((e) => e.tipo === 'escursione' && !e.stato && e.data < oggiS() && !date.has(e.data))
+      .map((e) => ({
+        id: e.id,
+        titolo: e.titolo,
+        data: e.data,
+        km: e.km ?? 0,
+        dislivello: e.dislivello ?? 0,
+        scheda: true,
+        persone: S.iscrizioni
+          .filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto)
+          .map((i) => {
+            const u = S.utenti.find((u) => u.id === i.utente_id);
+            return u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? '');
+          }),
+      }));
+    return ris({ configurato: true, uscite, nomi: ESCURSIONISTI });
+  }
+  if (p === '/api/admin/statistiche/aggiungi') {
+    const e = trova(S.eventi, String(b.evento_id));
+    if (!e) return err('Uscita non trovata.', 404);
+    const righe = Array.isArray(b.righe) ? (b.righe as Corpo[]) : [];
+    for (const r of righe)
+      PRESENZE.push({
+        anno: Number(e.data.slice(0, 4)),
+        socio: s(r.socio),
+        data: e.data,
+        nome: e.titolo,
+        ore: Number(r.ore) || 0,
+        km: Number(r.km) || 0,
+        disl: Number(r.disl) || 0,
+      });
+    return ris({ ok: true, scritte: righe.length });
+  }
+  if (p === '/api/admin/assistente')
+    return ris({
+      schede: { configurato: true, titolo: 'Schede tecniche (esempio)', righe: SCHEDE },
+      statistiche: true,
+      uscite: [
+        ...[...new Set(PRESENZE.map((r) => `${r.data}|${r.nome}`))].map((k) => {
+          const [data = '', nome = ''] = k.split('|');
+          return { data, nome, presenti: PRESENZE.filter((r) => r.data === data).length, stato: null };
+        }),
+        ...S.eventi.map((e) => ({
+          data: e.data,
+          nome: e.titolo,
+          presenti: null,
+          stato: e.stato || null,
+          iscritti: nIsc(e.id),
+        })),
+      ],
+    });
   if (p === '/api/admin/soci' && m === 'GET')
     return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));
   if (p === '/api/admin/soci') {

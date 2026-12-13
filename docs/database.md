@@ -5,11 +5,11 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 
 | Tabella | Contenuto | Campi principali |
 |---|---|---|
-| `utenti` | Soci e direttivo | email (unica), nome, cognome, telefono, hash, salt, ruolo (`direttivo` = permesso del pannello, `socio` = nessun permesso in più), socio (1 = iscritto al Libro Soci, change persone-email-ruoli), cambio_password, quota_anno, tessera (`partecipante`/`sostenitore`), attivo, ha_password (0 = entra solo con Google: l'hash è di una password casuale mai comunicata), ultimo_accesso (ultimo login riuscito, UTC) e ultimo_metodo (`password`/`google`), aggiornati solo al login |
+| `utenti` | Soci e direttivo | email (unica), nome, cognome, telefono, hash, salt, ruolo (`direttivo` = permesso del pannello, `socio` = nessun permesso in più), socio (1 = iscritto al Libro Soci, change persone-email-ruoli), cambio_password, quota_anno, tessera (`partecipante`/`sostenitore`), attivo, ha_password (0 = entra solo con Google: l'hash è di una password casuale mai comunicata), ultimo_accesso (ultimo login riuscito, UTC) e ultimo_metodo (`password`/`google`), aggiornati solo al login, scadenza e numero_tessera (dal Libro Soci, change strumenti-direttivo), ritrovo_abituale e passaggio_abituale (decisi dal direttivo, per le auto) |
 | `accessi_esterni` | Account Google collegati ai soci (change accesso-google) | utente_id, provider (`google`), soggetto (`sub` di Google, si collega sempre per questo e mai per email), email (solo da mostrare). Unico per (provider, soggetto); una persona può averne più di uno (change persone-email-ruoli). Nessun token di Google viene salvato |
 | `richieste` | Richieste di iscrizione dal modulo del sito | domande del modulo d'iscrizione (anagrafica, residenza, codice fiscale, consensi), ricevuta (chiave R2), stato (`nuova`/`approvata`/`rifiutata`), `deciso`, stato della copia nel foglio (`foglio_stato`, `foglio_errore`), account Google della richiesta (`google_sub`, `google_email`). Pulizia giornaliera 12 mesi dopo `deciso`: le rifiutate si cancellano, alle approvate già copiate nel foglio si tolgono anagrafica, telefono e ricevuta |
-| `eventi` | Uscite ed eventi | titolo, tipo (`escursione`/`evento`), data, ora, ritrovo, difficoltà, km, dislivello, descrizione, posti, aperto_non_soci, lista_attesa (`no`/`tutti`/`soci`), conferma_subentro, prezzo, scadenza, pagina (JSON), pagina_pubblicata |
-| `iscrizioni` | Iscrizioni a un'uscita | evento_id, utente_id **oppure** nome/email/telefono ospite, auto, posti_auto, note, in_attesa (lista d'attesa), subentrato e conferma_entro (subentro dalla coda). Unica per (evento, utente). Le iscrizioni degli ospiti si cancellano 12 mesi dopo l'uscita |
+| `eventi` | Uscite ed eventi | titolo, tipo (`escursione`/`evento`), data, ora, ritrovo, difficoltà, km, dislivello, descrizione, posti, aperto_non_soci, lista_attesa (`no`/`tutti`/`soci`), conferma_subentro, stato (`''`/`rimandata`/`annullata`), prezzo, scadenza, pagina (JSON), pagina_pubblicata |
+| `iscrizioni` | Iscrizioni a un'uscita | evento_id, utente_id **oppure** nome/email/telefono ospite, auto, posti_auto, note, in_attesa (lista d'attesa), subentrato e conferma_entro (subentro dalla coda), confermato, nota_direttivo (mai mostrata al socio), disdetto, partenza e passaggio_id (auto) del direttivo. Unica per (evento, utente). Le iscrizioni degli ospiti si cancellano 12 mesi dopo l'uscita |
 | `sessioni` | Sessioni attive | token (hash SHA-256 del cookie, mai il cookie stesso), utente_id, scadenza |
 | `tentativi_login` | Limite tentativi (righe vecchie tolte dalla pulizia notturna) | chiave (IP + email), conteggio, dal |
 | `documenti` | Link a documenti | titolo, url, categoria |
@@ -24,11 +24,14 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `quiz_risultati` | Classifica salvata a fine partita (cancellata dalla pulizia notturna dopo 2 anni) | partita_id, posizione, nome (scelto dal giocatore), punti, corrette, risposte, riconoscimento, meta |
 | `quiz_organizzatori` | Soci che entrano nell'area amministrativa del quiz senza essere del direttivo | utente_id, dal |
 | `inviti` | Email di primo accesso chieste dal direttivo (change email-primo-accesso) | utente_id, stato (`in_coda`/`inviato`/`usato`/`annullato`/`errore`), token_hash (impronta SHA-256 del link, mai il link), origine, richiesto_da, tentativi, errore (solo codice tecnico), creato, inviato, scade (7 giorni), usato. Le righe chiuse si cancellano 12 mesi dopo `creato` |
-| `impostazioni` | Impostazioni del sito decise dal direttivo | chiave (`quiz_pulsante`), valore, aggiornato |
+| `impostazioni` | Impostazioni del sito decise dal direttivo | chiave (`quiz_pulsante`, `foglio_soci_avvisi`), valore, aggiornato |
+| `schede_soci` | Dati del direttivo sul socio (change strumenti-direttivo), mai mostrati al socio | utente_id, tessera_preparata, tessera_consegnata, nota, aggiornato, aggiornato_da |
+| `solleciti` | Solleciti di rinnovo della tessera, cancellati dalla pulizia notturna dopo 24 mesi | utente_id, canale (`whatsapp`/`telegram`/`email`/`voce`/`email_gruppo`), autore_id, creato |
+| `registro_direttivo` | Chi e quando delle modifiche del direttivo, senza il testo delle note; cancellato dopo 24 mesi | autore_id, azione, oggetto, dettaglio, creato |
 
 ## Dati personali
 
-Contengono dati personali: `quiz_risultati` (nome o soprannome scelto dal giocatore, meta), `utenti`, `email_utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono). `inviti` collega un socio alle email ricevute, senza indirizzi né link.
+Contengono dati personali: `quiz_risultati` (nome o soprannome scelto dal giocatore, meta), `utenti`, `email_utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono), `schede_soci` (nota interna), `solleciti`, `registro_direttivo`. `inviti` collega un socio alle email ricevute, senza indirizzi né link.
 Oggi non c'è una cancellazione automatica: vedi [punti-aperti.md](punti-aperti.md).
 
 ## Migrazioni

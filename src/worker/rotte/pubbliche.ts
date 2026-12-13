@@ -35,8 +35,8 @@ export function rottePubbliche(app: App): void {
     await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
-              e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS iscritti,
+              e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina, e.stato,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi e WHERE e.data >= date('now') ORDER BY e.data, e.ora`,
     ).all();
@@ -47,16 +47,17 @@ export function rottePubbliche(app: App): void {
     const s = await c.env.DB.prepare(
       `SELECT
         (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
-        (SELECT COUNT(*) FROM eventi WHERE tipo = 'escursione' AND data < date('now')) AS uscite,
-        (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE e.data < date('now') AND i.in_attesa = 0) AS presenze`,
+        (SELECT COUNT(*) FROM eventi WHERE tipo = 'escursione' AND data < date('now') AND stato = '') AS uscite,
+        (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
+          WHERE e.data < date('now') AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL) AS presenze`,
     ).first();
     return json(s, 200, { 'cache-control': 'public, max-age=600', ...OFFLINE });
   });
 
   app.get('/api/archivio', async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS partecipanti
+      `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina, stato,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS partecipanti
        FROM eventi e WHERE data < date('now') ORDER BY data DESC LIMIT 300`,
     ).all();
     return json(results, 200, OFFLINE);
@@ -67,13 +68,16 @@ export function rottePubbliche(app: App): void {
   app.post('/api/eventi/:id{[0-9]+}/ospite', async (c) => {
     const ev = await c.env.DB.prepare('SELECT * FROM eventi WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
     if (!ev || !ev.aperto_non_soci) return errore('Questa uscita è riservata ai soci.', 403);
+    if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
     const b = await leggi(c, ospiteZ);
     if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
     if (b.sito) return json({ ok: true });
     const coda = ev.lista_attesa === 'tutti';
     if (coda) await promuoviDaCoda(c.env.DB, ev.id);
-    const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0')
+    const n = await c.env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0 AND disdetto IS NULL',
+    )
       .bind(ev.id)
       .first<{ n: number }>();
     const piena = !!ev.posti && (n?.n ?? 0) >= ev.posti;
@@ -83,9 +87,9 @@ export function rottePubbliche(app: App): void {
       .first();
     if (doppia) return errore('Risulti già iscritto a questa uscita.');
     await c.env.DB.prepare(
-      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa) VALUES (?,?,?,?,?,?)',
+      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza) VALUES (?,?,?,?,?,?,?)',
     )
-      .bind(ev.id, b.nome, b.email, b.telefono, b.note, piena ? 1 : 0)
+      .bind(ev.id, b.nome, b.email, b.telefono, b.note, piena ? 1 : 0, b.partenza ? 1 : 0)
       .run();
     if (piena) return json({ ok: true, in_attesa: true, posizione: await lunghezzaCoda(c.env.DB, ev.id) });
     return json({ ok: true });
@@ -94,7 +98,7 @@ export function rottePubbliche(app: App): void {
   app.get('/api/eventi/:id{[0-9]+}/pagina', async (c) => {
     await scadiConferme(c.env.DB);
     const e = await c.env.DB.prepare(
-      `SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS iscritti,
+      `SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi e WHERE e.id = ?`,
     )

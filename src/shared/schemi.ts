@@ -46,6 +46,8 @@ export const ospiteZ = z.object({
   privacy: siNoZ,
   sito: testoZ(),
   attesa: siNoZ,
+  /** true = vado direttamente alla partenza (change strumenti-direttivo) */
+  partenza: siNoZ,
 });
 
 export const setupZ = z.object({
@@ -68,6 +70,8 @@ export const iscrizioneZ = z.object({
   auto: siNoZ,
   posti_auto: interoZ,
   note: testoZ(500),
+  /** true = vado direttamente alla partenza (change strumenti-direttivo) */
+  partenza: siNoZ,
 });
 
 export const propostaZ = z.object({ titolo: testoZ(150), periodo: testoZ(100), descrizione: testoZ(3000) });
@@ -169,3 +173,79 @@ export const avvisoZ = z.object({ titolo: testoZ(200), testo: testoZ(4000) });
 export const paginaZ = z.object({ blocchi: z.unknown().optional(), pubblicata: siNoZ });
 
 export type Evento = z.infer<typeof eventoZ>;
+
+// ----- strumenti del direttivo (change strumenti-direttivo) -----
+/** Campo facoltativo: `undefined` = non inviato, quindi invariato. */
+const forse = <T>(f: (v: unknown) => T) =>
+  z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : f(v)));
+
+/** Dati del direttivo sul socio: tessera cartacea, nota interna, ritrovo e passaggio abituali. */
+export const schedaSocioZ = z.object({
+  tessera_preparata: forse((v) => (v ? 1 : 0)),
+  tessera_consegnata: forse((v) => (v ? 1 : 0)),
+  nota: forse((v) => testo(v, 1000)),
+  ritrovo_abituale: forse((v) => testo(v, 80)),
+  passaggio_abituale: forse((v) => {
+    const n = parseInt(String(v ?? ''), 10);
+    return Number.isNaN(n) || n <= 0 ? null : n;
+  }),
+});
+
+export const sollecitoZ = z.object({
+  canale: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'whatsapp' || v === 'telegram' || v === 'email' || v === 'voce' ? v : null)),
+});
+
+export const sollecitoGruppoZ = z.object({
+  ids: z
+    .unknown()
+    .optional()
+    .transform((v) =>
+      Array.isArray(v)
+        ? [...new Set(v.map((x) => parseInt(String(x), 10)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500)
+        : [],
+    ),
+});
+
+/** Stato di un'uscita: '' (normale), rimandata o annullata; null = valore non valido. */
+export const statoUscitaZ = z.object({
+  stato: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'rimandata' || v === 'annullata' ? v : v === '' || v == null ? '' : null)),
+});
+
+/** Dati del direttivo su un iscritto: conferma, nota, disdetta, partenza, passaggio solo per l'uscita. */
+export const iscrittoDirettivoZ = z.object({
+  confermato: forse((v) => (v ? 1 : 0)),
+  nota_direttivo: forse((v) => testo(v, 500)),
+  disdetto: forse((v) => (v ? 1 : 0)),
+  partenza: forse((v) => (v ? 1 : 0)),
+  passaggio_id: forse((v) => {
+    const n = parseInt(String(v ?? ''), 10);
+    return Number.isNaN(n) || n <= 0 ? null : n;
+  }),
+});
+
+/** Righe da aggiungere al foglio statistiche per un'uscita (al massimo 80, nomi fino a 120 caratteri). */
+export const aggiungiStatisticheZ = z.object({
+  evento_id: interoZ,
+  righe: z
+    .unknown()
+    .optional()
+    .transform((v) =>
+      (Array.isArray(v) ? v : []).slice(0, 80).map((r: unknown) => {
+        const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+        const n = (x: unknown) => {
+          const v = Number(String(x ?? '').replace(',', '.'));
+          return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0;
+        };
+        return { socio: testo(o.socio, 120), ore: n(o.ore), km: n(o.km), disl: n(o.disl) };
+      }),
+    ),
+});

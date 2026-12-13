@@ -38,6 +38,22 @@ export function Layout() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // "/" porta nella casella di ricerca della pagina aperta, se c'è (change strumenti-direttivo); Esc chiude le
+  // finestre, già gestito da Modale e dal menu utente
+  useEffect(() => {
+    const tasto = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const cerca = [...document.querySelectorAll<HTMLInputElement>('[data-cerca]')].find((x) => x.offsetParent);
+      if (!cerca) return;
+      e.preventDefault();
+      cerca.focus();
+    };
+    addEventListener('keydown', tasto);
+    return () => removeEventListener('keydown', tasto);
+  }, []);
+
   useEffect(() => {
     const scorri = () => setPieno(window.scrollY > 30);
     const prima = (e: Event) => {

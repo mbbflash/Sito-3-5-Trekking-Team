@@ -1,0 +1,199 @@
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  anteprimaVecchiaApp,
+  copiaSuiFogli,
+  importaVecchiaApp,
+  leggiEsito,
+  scriviCopia,
+} from '../../src/worker/copia-fogli';
+import { voceRegistro } from '../../src/worker/registro';
+import { chiama } from './helpers';
+import { creaDirettivo, creaSocio, svuota } from './utenti';
+
+// Spec registro-direttivo, "Copia sui Fogli Google" e "Importazione dalla vecchia app" (change strumenti-direttivo,
+// gruppo 6). Dati inventati, Sheets API finta.
+const segreti = env as unknown as Record<string, string | undefined>;
+
+async function chiaveDiProva(): Promise<string> {
+  const k = (await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true,
+    ['sign', 'verify'],
+  )) as CryptoKeyPair;
+  const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
+  let s = '';
+  for (const x of der) s += String.fromCharCode(x);
+  return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
+}
+
+/** Foglio della vecchia app finto: schede esistenti, richieste ricevute, valori scritti. */
+function foglioFinto(schede: Record<string, unknown[][]>, opz: { rotto?: boolean } = {}) {
+  const richieste: { url: string; corpo?: unknown }[] = [];
+  const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = decodeURIComponent(String(input));
+    if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
+    const corpo: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
+    richieste.push({ url, corpo });
+    if (opz.rotto) return new Response('errore', { status: 500 });
+    if (url.includes('fields=sheets.properties.title'))
+      return Response.json({ sheets: Object.keys(schede).map((title) => ({ properties: { title } })) });
+    if (url.includes('values:batchGet')) {
+      const ranges = new URL(String(input)).searchParams.getAll('ranges');
+      return Response.json({
+        valueRanges: ranges.map((r) => ({ values: schede[/^'(.+)'!/.exec(r)?.[1] ?? ''] ?? [] })),
+      });
+    }
+    return Response.json({});
+  });
+  return { f: f as unknown as typeof fetch, richieste };
+}
+
+const VECCHIE = {
+  Tessere: [['chiave', 'tessera', 'socio', 'preparata', 'consegnata', 'aggiornato_il', 'aggiornato_da']],
+  Note: [['chiave', 'tessera', 'socio', 'nota', 'aggiornato_il', 'aggiornato_da']],
+  Solleciti: [['chiave', 'tessera', 'socio', 'canale', 'data_sollecito', 'aggiornato_il', 'aggiornato_da']],
+  Log: [['quando', 'chi', 'tipo', 'chiave', 'valore']],
+};
+
+beforeEach(async () => {
+  await svuota();
+  await env.DB.prepare("DELETE FROM impostazioni WHERE chiave = 'copia_fogli_esito'").run();
+  segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
+  segreti.GOOGLE_SA_KEY = await chiaveDiProva();
+  segreti.FOGLIO_DIRETTIVO_ID = 'VECCHIA';
+});
+afterEach(() => {
+  delete segreti.FOGLIO_DIRETTIVO_ID;
+  delete segreti.GOOGLE_SA_EMAIL;
+  delete segreti.GOOGLE_SA_KEY;
+});
+
+const idDirettivo = async () =>
+  (await env.DB.prepare("SELECT id FROM utenti WHERE ruolo = 'direttivo'").first<number>('id')) ?? 0;
+
+describe('copia sui Fogli', () => {
+  it('crea solo le schede Sito_ che mancano, svuota e riscrive solo quelle, in RAW, con nota e chi', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d);
+    const io = await idDirettivo();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE utenti SET numero_tessera = '42' WHERE id = ?").bind(s.id),
+      env.DB.prepare(
+        'INSERT INTO schede_soci (utente_id, tessera_preparata, tessera_consegnata, nota, aggiornato_da) VALUES (?, 1, 0, ?, ?)',
+      ).bind(s.id, 'Chiamare la sera', io),
+      env.DB.prepare(
+        "INSERT INTO solleciti (utente_id, canale, autore_id, creato) VALUES (?, 'whatsapp', ?, '2026-11-02 10:00:00')",
+      ).bind(s.id, io),
+      voceRegistro(env.DB, io, 'nota', 'Mario Socio'),
+    ]);
+    const { f, richieste } = foglioFinto({ ...VECCHIE, Sito_Tessere: [] });
+    await scriviCopia(env, f, '2026-12-13 10:00:00');
+
+    const aggiunte = richieste.find((r) => r.url.endsWith(':batchUpdate'))?.corpo as {
+      requests: { addSheet: { properties: { title: string } } }[];
+    };
+    const titoli = aggiunte.requests.map((r) => r.addSheet.properties.title);
+    expect(titoli).not.toContain('Sito_Tessere');
+    expect(titoli).toContain('Sito_Note');
+    expect(titoli.every((t) => t.startsWith('Sito_'))).toBe(true);
+
+    const svuotate = (richieste.find((r) => r.url.includes('values:batchClear'))?.corpo as { ranges: string[] }).ranges;
+    expect(svuotate.every((r) => r.startsWith("'Sito_"))).toBe(true);
+
+    const scritte = richieste.find((r) => r.url.includes('values:batchUpdate'))?.corpo as {
+      valueInputOption: string;
+      data: { range: string; values: unknown[][] }[];
+    };
+    expect(scritte.valueInputOption).toBe('RAW');
+    const scheda = (n: string) => scritte.data.find((x) => x.range === `'${n}'!A1`)?.values ?? [];
+    expect(scheda('Sito_Note')[0]).toEqual(['chiave', 'tessera', 'socio', 'nota', 'aggiornato_il', 'aggiornato_da']);
+    expect(scheda('Sito_Note')[1]?.slice(1, 4)).toEqual(['42', 'Socio Mario', 'Chiamare la sera']);
+    expect(scheda('Sito_Note')[1]?.[5]).toBeTruthy();
+    expect(scheda('Sito_Tessere')[1]?.slice(3, 5)).toEqual(['SI', 'NO']);
+    expect(scheda('Sito_Solleciti')[1]?.slice(3, 5)).toEqual(['whatsapp', '02/11/2026']);
+    expect(JSON.stringify(scheda('Sito_Log'))).not.toContain('Chiamare');
+  });
+
+  it('se Google non risponde la nota resta e resta l’ora dell’ultima copia riuscita', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d);
+    await env.DB.prepare('INSERT INTO schede_soci (utente_id, nota) VALUES (?, ?)').bind(s.id, 'Nota').run();
+    expect((await copiaSuiFogli(env, { subito: true, f: foglioFinto(VECCHIE).f })).errore).toBeUndefined();
+    const prima = await leggiEsito(env.DB);
+    const e = await copiaSuiFogli(env, { subito: true, f: foglioFinto(VECCHIE, { rotto: true }).f });
+    expect(e.errore).toContain('500');
+    expect(e.ultima).toBe(prima.ultima);
+    expect(await env.DB.prepare('SELECT nota FROM schede_soci').first('nota')).toBe('Nota');
+  });
+
+  it('dopo un salvataggio non copia due volte nello stesso minuto: segna che ne serve un’altra', async () => {
+    await creaDirettivo();
+    const { f, richieste } = foglioFinto(VECCHIE);
+    await copiaSuiFogli(env, { f });
+    const n = richieste.length;
+    expect((await copiaSuiFogli(env, { f })).sospesa).toBe(true);
+    expect(richieste.length).toBe(n);
+  });
+
+  it('senza secret la copia è spenta; i soci ricevono 403', async () => {
+    delete segreti.FOGLIO_DIRETTIVO_ID;
+    const d = await creaDirettivo();
+    const s = await creaSocio(d);
+    expect(await (await chiama('/api/admin/copia-fogli', { cookie: d })).json()).toEqual({ configurato: false });
+    expect((await chiama('/api/admin/copia-fogli', { method: 'POST', cookie: d })).status).toBe(400);
+    expect((await chiama('/api/admin/copia-fogli', { cookie: s.cookie })).status).toBe(403);
+    expect((await chiama('/api/admin/vecchia-app/importa', { method: 'POST', cookie: s.cookie })).status).toBe(403);
+  });
+});
+
+describe('importazione dalla vecchia app', () => {
+  it('abbina per tessera o per nome, non sovrascrive e non ripete i solleciti', async () => {
+    const d = await creaDirettivo();
+    const mario = await creaSocio(d, 'mario@esempio.it');
+    const anna = await creaSocio(d, 'anna@esempio.it');
+    await env.DB.batch([
+      env.DB.prepare("UPDATE utenti SET numero_tessera = '7' WHERE id = ?").bind(mario.id),
+      env.DB.prepare("UPDATE utenti SET nome = 'Anna', cognome = 'Bianchi' WHERE id = ?").bind(anna.id),
+      env.DB.prepare('INSERT INTO schede_soci (utente_id, nota) VALUES (?, ?)').bind(anna.id, 'Nota del sito'),
+    ]);
+    const vecchie = {
+      Tessere: [...VECCHIE.Tessere, ['k1', '007', 'SOCIO MARIO', 'SI', 'SI'], ['k9', '99', 'NESSUNO QUI', 'SI', 'NO']],
+      Note: [
+        ...VECCHIE.Note,
+        ['k2', '', 'BIANCHI ANNA', 'Nota vecchia'],
+        ['k1', '7', 'SOCIO MARIO', 'Porta i bastoncini'],
+      ],
+      Solleciti: [...VECCHIE.Solleciti, ['k1', '7', 'SOCIO MARIO', 'whatsapp', '02/11/2026']],
+    };
+    const { f } = foglioFinto(vecchie);
+    const righe = await anteprimaVecchiaApp(env, f);
+    const esito = (tipo: string, socio: string) => righe.find((r) => r.tipo === tipo && r.socio === socio)?.esito;
+    expect(esito('tessera', 'SOCIO MARIO')).toBe('importa');
+    expect(esito('tessera', 'NESSUNO QUI')).toBe('senza_socio');
+    expect(esito('nota', 'BIANCHI ANNA')).toBe('gia_presente');
+    expect(esito('nota', 'SOCIO MARIO')).toBe('importa');
+    expect(esito('sollecito', 'SOCIO MARIO')).toBe('importa');
+
+    expect(await importaVecchiaApp(env, await idDirettivo(), f)).toEqual({
+      tessere: 1,
+      note: 1,
+      solleciti: 1,
+      saltate: 2,
+    });
+    const scheda = (id: number) =>
+      env.DB.prepare('SELECT tessera_preparata, tessera_consegnata, nota FROM schede_soci WHERE utente_id = ?')
+        .bind(id)
+        .first();
+    expect(await scheda(mario.id)).toEqual({ tessera_preparata: 1, tessera_consegnata: 1, nota: 'Porta i bastoncini' });
+    expect((await scheda(anna.id))?.nota).toBe('Nota del sito');
+    expect(await env.DB.prepare('SELECT date(creato) AS g FROM solleciti').first('g')).toBe('2026-11-02');
+
+    // seconda volta: tutto già presente, niente doppioni
+    await importaVecchiaApp(env, await idDirettivo(), f);
+    expect(await env.DB.prepare('SELECT COUNT(*) n FROM solleciti').first('n')).toBe(1);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) n FROM registro_direttivo WHERE azione = 'importazione'").first('n'),
+    ).toBe(2);
+  });
+});

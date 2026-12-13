@@ -215,3 +215,30 @@ test('email di primo accesso: stato nel pannello, invio a tutti e pagina del lin
   await page.getByRole('button', { name: /Crea l.accesso ed entra/ }).click();
   await expect(page.getByRole('heading', { name: 'Ciao Giulia' })).toBeVisible();
 });
+
+test('statistiche e prossima uscita con i fogli di esempio (change strumenti-direttivo)', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Statistiche' }).click();
+  const totali = page.getByTestId('totali-statistiche');
+  await expect(totali).toContainText('7uscite');
+  await page.getByLabel('Cerca escursionista o uscita').fill('sara vetta');
+  await expect(totali).toContainText('1escursionisti');
+  await expect(page.locator('svg[role="img"]')).toBeVisible();
+
+  await page.locator('.schede').getByRole('link', { name: 'Prossima uscita' }).click();
+  await expect(page.getByTestId('riepilogo-assistente')).toContainText('6 percorsi');
+  await page.getByLabel('Escludi i percorsi fatti negli ultimi 12 mesi').uncheck();
+  await expect(page.locator('article.proposta').first()).toBeVisible();
+  await page.getByLabel('Difficoltà massima').selectOption({ label: 'Facile' });
+  await expect(page.locator('article.proposta h3')).toHaveCount(2);
+  expect(errori).toEqual([]);
+});

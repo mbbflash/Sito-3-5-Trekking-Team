@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { linkifica } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
+import { NOME_STATO_USCITA } from '../../shared/uscite';
 import type { EventoPubblico } from '../tipi';
 import { Icona } from './Icona';
 import { LinkScheda, Messaggio, Modale } from './Pagina';
@@ -50,6 +51,7 @@ export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNod
           )}
         </div>
         <div>
+          {e.stato && <span className="tag stato-uscita">{NOME_STATO_USCITA[e.stato as 'rimandata'] ?? e.stato}</span>}
           {e.tipo === 'evento' && <span className="tag terra">evento</span>}
           {!!e.prezzo && <span className="tag">{e.prezzo} €</span>}
           {e.scadenza && <span className="tag">iscrizioni entro {dataIt(e.scadenza)}</span>}
@@ -88,6 +90,9 @@ export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNod
 /** Cartello della prossima uscita nel blocco in alto della home. */
 export function Cartello({ e }: { e: EventoPubblico }) {
   const righe: [string, ReactNode][] = [
+    ...(e.stato
+      ? ([['Stato', <b key="s">{NOME_STATO_USCITA[e.stato as 'rimandata'] ?? e.stato}</b>]] as [string, ReactNode][])
+      : []),
     ['Quando', dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '')],
     ['Ritrovo', e.ritrovo || '—'],
   ];
@@ -125,17 +130,36 @@ export function Cartello({ e }: { e: EventoPubblico }) {
   );
 }
 
+/** Scelta del ritrovo nel modulo d'iscrizione (change strumenti-direttivo, spec iscrizioni-uscite). */
+export function SceltaRitrovo({ partenza, cambia }: { partenza: boolean; cambia: (v: boolean) => void }) {
+  return (
+    <fieldset className="scelta">
+      <legend>Come arrivi</legend>
+      <label className="check">
+        <input type="radio" name="ritrovo-scelta" checked={!partenza} onChange={() => cambia(false)} /> Al punto di
+        ritrovo
+      </label>
+      <label className="check">
+        <input type="radio" name="ritrovo-scelta" checked={partenza} onChange={() => cambia(true)} /> Vado direttamente
+        alla partenza
+      </label>
+    </fieldset>
+  );
+}
+
 /** Modulo d'iscrizione per chi non è socio, nelle uscite aperte a tutti. */
 export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: () => void; fatto: () => void }) {
   const [errore, setErrore] = useState('');
   const [inviato, setInviato] = useState(false);
   const [posizione, setPosizione] = useState(0);
+  const [partenza, setPartenza] = useState(false);
   const attesa = puoAttendereOspite(e);
   const invia = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(ev.currentTarget)) as Record<string, unknown>;
     f.privacy = !!f.privacy;
     f.attesa = attesa;
+    f.partenza = partenza;
     try {
       const r = await api<{ in_attesa?: boolean; posizione?: number }>(`/api/eventi/${e.id}/ospite`, {
         method: 'POST',
@@ -195,6 +219,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
               {e.tipo === 'evento' ? 'Note (es. esigenze alimentari)' : 'Note (es. esperienza, punto di partenza)'}
             </label>
             <textarea id="o-note" name="note" maxLength={500} />
+            {e.tipo === 'escursione' && <SceltaRitrovo partenza={partenza} cambia={setPartenza} />}
             <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <label className="check">
               <input type="checkbox" name="privacy" required /> Acconsento al trattamento dei dati per
@@ -214,7 +239,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
   );
 }
 
-export const puoIscriversiOspite = (e: EventoPubblico): boolean => !!e.aperto_non_soci && !pieno(e);
+export const puoIscriversiOspite = (e: EventoPubblico): boolean => !!e.aperto_non_soci && !e.stato && !pieno(e);
 /** Uscita aperta, piena, con la lista d'attesa "Per tutti": l'ospite può mettersi in coda. */
 export const puoAttendereOspite = (e: EventoPubblico): boolean =>
-  !!e.aperto_non_soci && pieno(e) && e.lista_attesa === 'tutti';
+  !!e.aperto_non_soci && !e.stato && pieno(e) && e.lista_attesa === 'tutti';

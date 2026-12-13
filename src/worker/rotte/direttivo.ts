@@ -10,15 +10,16 @@ import {
   unisciZ,
 } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
-import type { Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
+import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
-import { accodaNuovoSocio, configSoci, sincronizzaSoci } from '../soci-foglio';
+import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 import { emailLibera, unisci, utentePerEmail } from '../persone';
+import { uscitaFatta } from './strumenti';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -101,6 +102,7 @@ export function rotteDirettivo(app: App): void {
       configurato: !!configSoci(c.env),
       ultima: ultima ? { ...ultima, scartate: JSON.parse(ultima.scartate) as unknown } : null,
       modifiche,
+      avvisi: await avvisiFoglio(c.env.DB),
     });
   });
 
@@ -136,8 +138,16 @@ export function rotteDirettivo(app: App): void {
               v.utente_id IS NOT NULL AS volontario, COALESCE(v.origine = 'foglio', 0) AS volontario_foglio,
               (SELECT group_concat(e.email, ',') FROM email_utenti e WHERE e.utente_id = u.id) AS email_altre,
               u.ha_password, g.google_email, g.google_email IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo,
-              i.invito_stato, i.invito_data
+              i.invito_stato, i.invito_data,
+              -- strumenti del direttivo (change strumenti-direttivo)
+              u.scadenza, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
+              COALESCE(s.tessera_preparata, 0) AS tessera_preparata, COALESCE(s.tessera_consegnata, 0) AS tessera_consegnata,
+              s.nota, so.creato AS sollecito_data, so.canale AS sollecito_canale,
+              TRIM(au.nome || ' ' || au.cognome) AS sollecito_autore
        FROM utenti u
+       LEFT JOIN schede_soci s ON s.utente_id = u.id
+       LEFT JOIN solleciti so ON so.id = (SELECT MAX(id) FROM solleciti x WHERE x.utente_id = u.id)
+       LEFT JOIN utenti au ON au.id = so.autore_id
        LEFT JOIN volontari v ON v.utente_id = u.id
        LEFT JOIN (
          -- ultimo invito di primo accesso di ogni socio (change email-primo-accesso)
@@ -372,9 +382,19 @@ export function rotteDirettivo(app: App): void {
       `SELECT i.id, COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome,
               COALESCE(u.telefono, i.telefono_ospite) AS telefono, COALESCE(u.email, i.email_ospite) AS email,
               i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note,
-              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato
+              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato,
+              -- strumenti del direttivo (change strumenti-direttivo)
+              i.utente_id, i.confermato, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
+              u.socio, u.scadenza, u.quota_anno, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
+              CASE WHEN i.utente_id IS NOT NULL THEN
+                (SELECT COUNT(DISTINCT e2.id) FROM iscrizioni i2 JOIN eventi e2 ON e2.id = i2.evento_id
+                 WHERE i2.utente_id = i.utente_id AND ${uscitaFatta('i2', 'e2')})
+              WHEN COALESCE(i.email_ospite, '') <> '' THEN
+                (SELECT COUNT(DISTINCT e2.id) FROM iscrizioni i2 JOIN eventi e2 ON e2.id = i2.evento_id
+                 WHERE i2.email_ospite = i.email_ospite AND ${uscitaFatta('i2', 'e2')})
+              ELSE 0 END AS uscite_fatte
        FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
-       WHERE i.evento_id = ? ORDER BY i.in_attesa, i.creato, i.id`,
+       WHERE i.evento_id = ? ORDER BY i.in_attesa, i.disdetto IS NOT NULL, i.creato, i.id`,
     )
       .bind(idDa(c))
       .all();
@@ -398,8 +418,8 @@ export function rotteDirettivo(app: App): void {
   app.get('/api/admin/eventi-tutti', async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti, e.aperto_non_soci, e.prezzo, e.scadenza,
-              e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS iscritti,
+              e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi e ORDER BY e.data DESC LIMIT 300`,
     ).all();
@@ -487,4 +507,29 @@ export function rotteDirettivo(app: App): void {
     await c.env.DB.prepare('DELETE FROM avvisi WHERE id = ?').bind(idDa(c)).run();
     return json({ ok: true });
   });
+}
+
+/** Colonne utili mancanti nel foglio e soci attivi senza scadenza (change strumenti-direttivo). */
+export async function avvisiFoglio(db: D1Database): Promise<AvvisiFoglioSoci> {
+  const salvati = await db
+    .prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
+    .bind(CHIAVE_AVVISI_FOGLIO)
+    .first<{ valore: string }>();
+  let colonneMancanti: string[] = [];
+  try {
+    const v = salvati ? (JSON.parse(salvati.valore) as { colonneMancanti?: unknown }) : {};
+    if (Array.isArray(v.colonneMancanti)) colonneMancanti = v.colonneMancanti.filter((x) => typeof x === 'string');
+  } catch {
+    // valore illeggibile: nessun avviso sulle colonne
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT numero_tessera, nome, cognome FROM utenti WHERE attivo = 1 AND scadenza IS NULL
+       ORDER BY CAST(numero_tessera AS INTEGER), cognome, nome`,
+    )
+    .all<{ numero_tessera: string | null; nome: string; cognome: string }>();
+  return {
+    colonneMancanti,
+    senzaScadenza: results.map((u) => (u.numero_tessera ? `n° ${u.numero_tessera}` : `${u.nome} ${u.cognome}`)),
+  };
 }

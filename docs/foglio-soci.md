@@ -51,7 +51,10 @@ Dal titolo, senza badare a maiuscole e accenti; vale il titolo identico e anche 
 seguita da altro (per esempio "E-MAIL CONTATTO"). **Nome**, **Cognome**, **Email** (anche E-mail, Mail, Indirizzo
 email) obbligatorie; **Telefono** (o Cellulare, Numero di telefono), **Tessera** (o Tipo tessera: "Sostenitore" se
 contiene quella parola, altrimenti partecipante), **Quota** (o Anno, Ultimo anno pagato, Data tesseramento: si legge
-l'anno a quattro cifre) facoltative. Le altre colonne non vengono mai lette nel database. Nomi scritti tutti in
+l'anno a quattro cifre), **Data scadenza** (o Scadenza, Scadenza tessera: gg/mm/aaaa o data del foglio) e
+**Tessera n°** (o Numero tessera) facoltative. Scadenza e numero servono al direttivo per stato delle tessere e solleciti
+(change strumenti-direttivo): se il foglio non ha queste due colonne, o un socio attivo non ha la data di scadenza, la
+scheda Foglio soci lo segnala e intanto vale il 31 dicembre dell'anno di quota. Le altre colonne non vengono mai lette nel database. Nomi scritti tutti in
 maiuscolo diventano "Del Prete"; le righe con le sole formule (anni, giorni alla scadenza) si ignorano.
 
 Righe con la stessa email: se nome e cognome coincidono è un rinnovo con un nuovo numero di tessera e vale la riga con

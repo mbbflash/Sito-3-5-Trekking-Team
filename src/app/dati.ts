@@ -134,6 +134,7 @@ export const INFORMATIVA: [string, string[]][] = [
     [
       'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Se scegli di entrare con Google, Google ci comunica nome, cognome, email e un identificativo dell\'account, che usiamo solo per riconoscerti; non riceviamo la tua password Google e non conserviamo altri dati del tuo account. Registriamo la data e il modo (password o Google) del tuo ultimo accesso, che vede solo il direttivo per aiutarti se hai problemi a entrare. Le iscrizioni dei soci restano per lo storico di "Le mie uscite".',
       "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono.",
+      "Per gestire l'associazione il direttivo tiene anche, per ogni socio, la consegna della tessera cartacea, la scadenza della tessera, i solleciti di rinnovo, il ritrovo e il passaggio abituali, brevi note interne e, per ogni uscita, conferme, disdette e passaggi in auto (art. 6.1.b e 6.1.f). Le presenze alle escursioni servono anche per le statistiche interne dell'associazione. Ogni modifica del direttivo resta in un registro con chi l'ha fatta e quando, senza il testo delle note: solleciti e registro vengono cancellati dopo <b>24 mesi</b>. Una copia di questi dati di gestione viene scritta nei fogli Google del direttivo, che possono aprire solo i suoi componenti, come riserva in caso di problemi al sito.",
     ],
   ],
   [
@@ -145,13 +146,13 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'Cookie e dati sul dispositivo',
     [
-      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Se entri con Google si aggiungono per pochi minuti cookie tecnici temporanei che proteggono l'accesso. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete.",
+      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Se entri con Google si aggiungono per pochi minuti cookie tecnici temporanei che proteggono l'accesso. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete. Sul dispositivo restano anche la scelta del tema chiaro o scuro e, per il direttivo con le notifiche attive, l'ora dell'ultimo controllo delle novità, cancellata quando esci dall'account.",
     ],
   ],
   [
     'A chi affidiamo i dati',
     [
-      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita il foglio delle iscrizioni del direttivo e, se lo scegli, verifica la tua identità quando entri con Google. <b>Resend</b> recapita l'email con il link per il primo accesso all'area soci, quando il direttivo te la manda: riceve solo il tuo nome e la tua email, come responsabile del trattamento e con clausole contrattuali standard. Del link il sito conserva solo un'impronta non riutilizzabile, cancellata dopo 12 mesi. I dati non vengono venduti né usati per pubblicità.",
+      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita i fogli del direttivo (iscrizioni, libro soci, statistiche e copia dei dati di gestione) e, se lo scegli, verifica la tua identità quando entri con Google. <b>Resend</b> recapita l'email con il link per il primo accesso all'area soci, quando il direttivo te la manda: riceve solo il tuo nome e la tua email, come responsabile del trattamento e con clausole contrattuali standard. Del link il sito conserva solo un'impronta non riutilizzabile, cancellata dopo 12 mesi. I dati non vengono venduti né usati per pubblicità.",
     ],
   ],
   [

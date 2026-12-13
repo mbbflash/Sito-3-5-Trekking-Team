@@ -59,6 +59,20 @@
       // i Durable Object non si ereditano dall'ambiente principale
       "durable_objects": { "bindings": [{ "name": "PARTITE", "class_name": "PartitaQuiz" }] },
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartitaQuiz"] }],
+      // Anteprime delle PR come Worker Previews di Cloudflare (change anteprima-worker-previews), una per PR
+      // ("pr-<numero>"): le Preview non ereditano i binding, quindi stesso database e bucket finti dell'anteprima.
+      // Il Durable Object del quiz invece è separato per ogni Preview, lo crea Cloudflare.
+      "previews": {
+        "d1_databases": [
+          {
+            "binding": "DB",
+            "database_name": "tre-quinti-db-anteprima",
+            "database_id": "0620ef41-7ad0-4e6e-8012-3afc169203ca",
+          },
+        ],
+        "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto-anteprima" }],
+        "durable_objects": { "bindings": [{ "name": "PARTITE", "class_name": "PartitaQuiz" }] },
+      },
     },
   },
 }

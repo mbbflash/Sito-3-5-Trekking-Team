@@ -7,6 +7,7 @@ import {
   modificaSocioZ,
   nuovoSocioZ,
   paginaZ,
+  scartaDoppioniZ,
   unisciZ,
 } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
@@ -326,6 +327,49 @@ export function rotteDirettivo(app: App): void {
     if (altro === c.var.io.id)
       return errore('Questa è la riga con cui sei collegato: tienila come principale e unisci l’altra dentro di lei.');
     if (!(await unisci(c.env.DB, id, altro))) return errore('Socio non trovato.', 404);
+    return json({ ok: true });
+  });
+
+  // ----- possibili doppioni segnati come "non doppioni" (change doppioni-scartati) -----
+  app.get('/api/admin/doppioni-scartati', async (c) => {
+    try {
+      const { results } = await c.env.DB.prepare('SELECT a, b FROM doppioni_scartati ORDER BY a, b').all<{
+        a: number;
+        b: number;
+      }>();
+      return json(results);
+    } catch {
+      // tabella non ancora creata (anteprima di una PR prima del merge): niente di scartato
+      return json([]);
+    }
+  });
+
+  app.post('/api/admin/doppioni-scartati', async (c) => {
+    const scelti = (await leggi(c, scartaDoppioniZ)).ids.filter((x): x is number => x !== null);
+    const ids = [...new Set(scelti)].sort((x, y) => x - y);
+    if (ids.length < 2) return errore('Scegli almeno due righe diverse.');
+    const trovati = await c.env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM utenti WHERE id IN (SELECT value FROM json_each(?))',
+    )
+      .bind(JSON.stringify(ids))
+      .first<{ n: number }>();
+    if ((trovati?.n ?? 0) !== ids.length) return errore('Socio non trovato.', 404);
+    const istr: D1PreparedStatement[] = [];
+    for (const [i, a] of ids.entries())
+      for (const b of ids.slice(i + 1))
+        istr.push(
+          c.env.DB.prepare('INSERT OR IGNORE INTO doppioni_scartati (a, b, autore_id) VALUES (?, ?, ?)').bind(
+            a,
+            b,
+            c.var.io.id,
+          ),
+        );
+    await c.env.DB.batch(istr);
+    return json({ ok: true });
+  });
+
+  app.delete('/api/admin/doppioni-scartati', async (c) => {
+    await c.env.DB.prepare('DELETE FROM doppioni_scartati').run();
     return json({ ok: true });
   });
 

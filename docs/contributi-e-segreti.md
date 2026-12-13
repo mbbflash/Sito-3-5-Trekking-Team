@@ -52,7 +52,8 @@ Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come versione del
 - PR da fork: niente anteprima, GitHub non passa i segreti.
 
 Tutte le PR condividono il database di anteprima. Contiene **solo dati finti**: non copiarci mai il database
-di produzione o dati dei soci. Se una PR cambia lo schema, l'`ALTER TABLE` scritto nella change va lanciato anche qui.
+di produzione o dati dei soci. Se una PR cambia lo schema, la sua migrazione in `migrations/` viene applicata qui da sola al merge su `main`: fino ad
+allora l'anteprima della PR gira sullo schema vecchio.
 
 ### Configurazione (una volta)
 
@@ -65,9 +66,9 @@ di produzione o dati dei soci. Se una PR cambia lo schema, l'`ALTER TABLE` scrit
 2. Copiare il `database_id` in `wrangler.jsonc`, sezione `env.anteprima`, e aprire una PR. L'id non è un segreto.
    Fatto il 9 dicembre 2026.
 3. Schema e dati finti: non serve fare niente a mano. A ogni push su `main` il workflow Anteprima applica
-   `schema.sql` (idempotente) e, se il database è vuoto, carica `seed.sql`.
+   le migrazioni nuove di `migrations/` e, se il database è vuoto, carica `seed.sql`.
 4. Token Cloudflare: dashboard > My Profile > API Tokens > **Create Token** > modello **Edit Cloudflare Workers**.
-   Aggiungere il permesso **Account > D1 > Edit** (serve per schema e dati finti dell'anteprima).
+   Aggiungere il permesso **Account > D1 > Edit** (serve per le migrazioni di anteprima e produzione e per i dati finti).
    In *Account Resources* scegliere solo l'account dell'associazione, in *Zone Resources* nessuna zona
    (oppure "All zones from an account" se il modello lo richiede), e impostare una scadenza (per esempio 12 mesi).
 5. Segreti GitHub: Settings > Secrets and variables > Actions > **New repository secret**:

@@ -125,6 +125,9 @@ stesso nome e cognome normalizzati (minuscole, senza accenti) oppure stesso tele
 
 ## Migrazione SQL (produzione e anteprima, prima della pubblicazione)
 
+Diventata `migrations/0001_persone_email_ruoli.sql` (change `migrazioni-database`): la applica il workflow, non si
+lancia a mano.
+
 ```sql
 CREATE TABLE IF NOT EXISTS email_utenti (
   email TEXT PRIMARY KEY,

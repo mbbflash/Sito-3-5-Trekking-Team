@@ -12,7 +12,7 @@ Questo paragrafo finisce nel registro dei cambiamenti (REGISTRO.md). -->
 
 <!-- Spunta solo se la PR le tocca. Ognuna deve essere prevista esplicitamente dalla change. -->
 
-- [ ] Schema del database (`schema.sql`): l'`ALTER TABLE` per produzione e anteprima è scritto nella change
+- [ ] Schema del database (`schema.sql`): c'è la migrazione nuova in `migrations/` (la applica il workflow)
 - [ ] Login, sessioni, ruoli o permessi
 - [ ] Workflow GitHub, `wrangler.jsonc`, `vite.config.ts` o devcontainer
 - [ ] Nuove dipendenze in `package.json`

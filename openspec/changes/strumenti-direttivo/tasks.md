@@ -6,7 +6,7 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 - [ ] 1.1 `schema.sql` con colonne e tabelle nuove della proposta; `docs/database.md` aggiornato
 - [ ] 1.2 `src/shared/tessera.ts`: `statoTessera` e `daSollecitare`, con test unitari (scadenza dal foglio, fallback quota, 0/30/31 giorni, sollecito a 13 e 14 giorni)
 - [ ] 1.3 `src/shared/telefono.ts`: `normalizzaTelefono` con test (cellulare italiano, `00`, meno di 8 cifre)
-- [ ] 1.4 Sincronizzazione: colonna "Data scadenza" in `soci-foglio.ts` (gg/mm/aaaa e data seriale), con test
+- [ ] 1.4 Sincronizzazione: colonna "Data scadenza" in `soci-foglio.ts` (gg/mm/aaaa e data seriale) e avviso nel riepilogo per scadenze o colonna mancanti, con test
 - [ ] 1.5 Funzione del registro (`src/worker/registro.ts`) da usare nelle `batch` delle rotte; pulizia giornaliera di solleciti e registro oltre 24 mesi, con test
 
 ## 2. Soci e solleciti (PR 2)
@@ -15,7 +15,7 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 - [ ] 2.2 `POST /api/admin/soci/:id/scheda` (tessera cartacea con la regola preparata/consegnata, nota, ritrovo e passaggio abituali), con test API e 403 ai soci
 - [ ] 2.3 `POST /api/admin/soci/:id/solleciti` e `POST /api/admin/solleciti/gruppo`, con test API
 - [ ] 2.4 `GET /api/admin/soci/:id/curriculum` (uscite del sito; presenze del foglio dopo il gruppo 4), con test API
-- [ ] 2.5 Elenco soci: cruscotto con contatori cliccabili, filtri, ordinamento, reset, vista a schede su telefono, CSV
+- [ ] 2.5 Elenco soci: avviso dei soci senza scadenza con i numeri di tessera ed etichetta "provvisoria"; cruscotto con contatori cliccabili, filtri, ordinamento, reset, vista a schede su telefono, CSV
 - [ ] 2.6 Scheda del socio: dati, contatti, curriculum, tessera cartacea, nota, solleciti (messaggio, canali, ultimo sollecito)
 - [ ] 2.7 Sollecito di gruppo via email con il limite di circa 1500 caratteri e la conferma
 - [ ] 2.8 Verifica che nessuna risposta per il socio contenga nota interna o solleciti (test API su `/api/me` e simili)

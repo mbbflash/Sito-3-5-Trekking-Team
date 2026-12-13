@@ -12,7 +12,8 @@ unica**, così il direttivo lavora in un posto solo e la vecchia app si può spe
 
 **Soci e tessere**
 - **Scadenza della tessera**: la sincronizzazione legge anche la colonna "Data scadenza" del Libro Soci e la salva in
-  `utenti.scadenza`; senza la colonna vale il 31 dicembre dell'anno di quota. Ogni socio ha uno stato: *Attiva*,
+  `utenti.scadenza`. La data non dovrebbe mai mancare: se manca, il pannello avvisa di aggiungerla nel foglio
+  (con i numeri di tessera) e intanto vale, come provvisoria, il 31 dicembre dell'anno di quota. Ogni socio ha uno stato: *Attiva*,
   *In scadenza* (0–30 giorni) o *Scaduta*.
 - **Cruscotto** sopra l'elenco soci: totali, attive, in scadenza, scadute, da sollecitare; un clic su un contatore filtra.
 - **Filtri e ordinamento**: filtri per stato, tipo di tessera e tessera cartacea, insieme a quelli che ci sono già;

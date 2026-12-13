@@ -13,10 +13,14 @@ Libro Soci (già sincronizzato), foglio Wrapped delle presenze e foglio delle sc
   `scadenza` con gli alias `data scadenza`, `scadenza`, `scadenza tessera`; accetta `gg/mm/aaaa` e date seriali dei
   Fogli. Il foglio comanda anche su questo campo; il sito non lo scrive mai nel foglio.
 - Funzione pura `statoTessera(socio, oggi)` in `src/shared/tessera.ts`:
-  - scadenza = `utenti.scadenza`, altrimenti `quota_anno + '-12-31'`, altrimenti nessuna (stato *Scaduta*);
+  - scadenza = `utenti.scadenza`, altrimenti `quota_anno + '-12-31'` segnata come **provvisoria**, altrimenti
+    nessuna (stato *Scaduta*);
   - giorni = differenza in giorni di calendario a Roma (`oggiRoma()`);
   - `scaduta` se giorni < 0, `in_scadenza` se 0–30, `attiva` altrimenti.
 - `daSollecitare(socio, ultimoSollecito, oggi)`: stato `in_scadenza` o `scaduta` e nessun sollecito negli ultimi 14 giorni.
+- La scadenza nel Libro Soci non dovrebbe mai mancare (Matteo, 13 dicembre 2026): quando manca, il riepilogo della
+  sincronizzazione e l'elenco soci mostrano un avviso con i numeri di tessera da sistemare nel foglio, e la riga mostra
+  il 31 dicembre con l'etichetta "provvisoria". Se manca proprio la colonna, il riepilogo lo dice.
 - Le stesse funzioni servono al cruscotto, ai filtri, agli avvisi dell'uscita e ai test.
 
 ## Dati del direttivo sul socio

@@ -58,6 +58,12 @@ const socio = (u: Partial<Socio> & Pick<Socio, 'id' | 'email' | 'nome' | 'cognom
   volontario: 0,
   volontario_foglio: 0,
   email_altre: [],
+  // strumenti del direttivo (change strumenti-direttivo): dati inventati
+  numero_tessera: String(100 + u.id),
+  scadenza: giorno(200),
+  tessera_preparata: 1,
+  tessera_consegnata: 1,
+  nota: null,
   ...u,
 });
 const evento = (e: Partial<Ev> & Pick<Ev, 'id' | 'titolo' | 'tipo' | 'data'>): Ev => ({
@@ -180,6 +186,9 @@ const S = {
       telefono: '333 0000000',
       google: 1,
       google_email: 'giulia.esempio@gmail.com',
+      scadenza: giorno(10),
+      tessera_consegnata: 0,
+      nota: 'Porta sempre la torta per la cena sociale',
       ultimo_accesso: `${giorno(-3)} 18:20:00`,
       ultimo_metodo: 'google',
     }),
@@ -202,6 +211,12 @@ const S = {
       quota_anno: anno - 1,
       tessera: 'sostenitore',
       cambio_password: 1,
+      scadenza: giorno(-20),
+      tessera_preparata: 0,
+      tessera_consegnata: 0,
+      sollecito_data: `${giorno(-20)} 10:00:00`,
+      sollecito_canale: 'whatsapp',
+      sollecito_autore: 'Demo Direttivo',
     }),
     // socio in regola mai entrato, con l'email di primo accesso già inviata (change email-primo-accesso)
     socio({
@@ -210,6 +225,11 @@ const S = {
       nome: 'Giulia',
       cognome: 'Nuova',
       cambio_password: 1,
+      // nessuna data di scadenza nel Libro Soci: avviso e scadenza provvisoria
+      scadenza: null,
+      numero_tessera: '128',
+      tessera_preparata: 0,
+      tessera_consegnata: 0,
       invito_stato: 'inviato',
       invito_data: `${giorno(-2)} 09:00:00`,
     }),
@@ -707,6 +727,50 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     S.iscrizioni = S.iscrizioni.filter((i) => i !== tolta);
     if (tolta && !tolta.in_attesa) promuovi(tolta.evento_id);
     return ris({ ok: true });
+  }
+  // strumenti del direttivo (change strumenti-direttivo)
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/scheda$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    if (b.tessera_preparata !== undefined) {
+      u.tessera_preparata = b.tessera_preparata ? 1 : 0;
+      if (!b.tessera_preparata) u.tessera_consegnata = 0;
+    }
+    if (b.tessera_consegnata !== undefined) {
+      u.tessera_consegnata = b.tessera_consegnata ? 1 : 0;
+      if (b.tessera_consegnata) u.tessera_preparata = 1;
+    }
+    if (b.nota !== undefined) u.nota = s(b.nota).trim() || null;
+    if (b.ritrovo_abituale !== undefined) u.ritrovo_abituale = s(b.ritrovo_abituale).trim() || null;
+    if (b.passaggio_abituale !== undefined) u.passaggio_abituale = n(b.passaggio_abituale);
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/solleciti$/))) {
+    const u = trova(S.utenti, x[1]);
+    if (!u) return err('Socio non trovato.', 404);
+    u.sollecito_data = ora();
+    u.sollecito_canale = s(b.canale);
+    u.sollecito_autore = 'Demo Direttivo';
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/solleciti/gruppo') {
+    const ids = Array.isArray(b.ids) ? b.ids.map(Number) : [];
+    for (const u of S.utenti.filter((u) => ids.includes(u.id))) {
+      u.sollecito_data = ora();
+      u.sollecito_canale = 'email_gruppo';
+      u.sollecito_autore = 'Demo Direttivo';
+    }
+    return ris({ ok: true, registrati: ids.length });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/curriculum$/))) {
+    const id = Number(x[1]);
+    const oggiIso = oggiS();
+    const uscite = S.iscrizioni
+      .filter((i) => i.utente_id === id && !i.in_attesa)
+      .map((i) => S.eventi.find((e) => e.id === i.evento_id))
+      .filter((e): e is Ev => !!e && e.data < oggiIso)
+      .map((e) => ({ id: e.id, titolo: e.titolo, data: e.data }));
+    return ris({ uscite });
   }
   if (p === '/api/admin/soci' && m === 'GET')
     return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));

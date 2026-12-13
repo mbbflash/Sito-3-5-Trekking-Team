@@ -169,3 +169,41 @@ export const avvisoZ = z.object({ titolo: testoZ(200), testo: testoZ(4000) });
 export const paginaZ = z.object({ blocchi: z.unknown().optional(), pubblicata: siNoZ });
 
 export type Evento = z.infer<typeof eventoZ>;
+
+// ----- strumenti del direttivo (change strumenti-direttivo) -----
+/** Campo facoltativo: `undefined` = non inviato, quindi invariato. */
+const forse = <T>(f: (v: unknown) => T) =>
+  z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : f(v)));
+
+/** Dati del direttivo sul socio: tessera cartacea, nota interna, ritrovo e passaggio abituali. */
+export const schedaSocioZ = z.object({
+  tessera_preparata: forse((v) => (v ? 1 : 0)),
+  tessera_consegnata: forse((v) => (v ? 1 : 0)),
+  nota: forse((v) => testo(v, 1000)),
+  ritrovo_abituale: forse((v) => testo(v, 80)),
+  passaggio_abituale: forse((v) => {
+    const n = parseInt(String(v ?? ''), 10);
+    return Number.isNaN(n) || n <= 0 ? null : n;
+  }),
+});
+
+export const sollecitoZ = z.object({
+  canale: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'whatsapp' || v === 'telegram' || v === 'email' || v === 'voce' ? v : null)),
+});
+
+export const sollecitoGruppoZ = z.object({
+  ids: z
+    .unknown()
+    .optional()
+    .transform((v) =>
+      Array.isArray(v)
+        ? [...new Set(v.map((x) => parseInt(String(x), 10)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500)
+        : [],
+    ),
+});

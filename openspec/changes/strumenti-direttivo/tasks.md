@@ -11,15 +11,15 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 
 ## 2. Soci e solleciti (PR 2)
 
-- [ ] 2.1 `GET /api/admin/soci` con scadenza, spunte, nota e ultimo sollecito in una query, con test API
-- [ ] 2.2 `POST /api/admin/soci/:id/scheda` (tessera cartacea con la regola preparata/consegnata, nota, ritrovo e passaggio abituali), con test API e 403 ai soci
-- [ ] 2.3 `POST /api/admin/soci/:id/solleciti` e `POST /api/admin/solleciti/gruppo`, con test API
-- [ ] 2.4 `GET /api/admin/soci/:id/curriculum` (uscite del sito; presenze del foglio dopo il gruppo 4), con test API
-- [ ] 2.5 Elenco soci: avviso dei soci senza scadenza con i numeri di tessera ed etichetta "provvisoria"; cruscotto con contatori cliccabili, filtri, ordinamento, reset, vista a schede su telefono, CSV
-- [ ] 2.6 Scheda del socio: dati, contatti, curriculum, tessera cartacea, nota, solleciti (messaggio, canali, ultimo sollecito)
-- [ ] 2.7 Sollecito di gruppo via email con il limite di circa 1500 caratteri e la conferma
-- [ ] 2.8 Verifica che nessuna risposta per il socio contenga nota interna o solleciti (test API su `/api/me` e simili)
-- [ ] 2.9 Anteprima, e2e (cruscotto e filtro, scheda socio, sollecito), README e `docs/api.md`
+- [x] 2.1 `GET /api/admin/soci` con scadenza, spunte, nota e ultimo sollecito in una query, con test API
+- [x] 2.2 `POST /api/admin/soci/:id/scheda` (tessera cartacea con la regola preparata/consegnata, nota, ritrovo e passaggio abituali), con test API e 403 ai soci
+- [x] 2.3 `POST /api/admin/soci/:id/solleciti` e `POST /api/admin/solleciti/gruppo`, con test API
+- [x] 2.4 `GET /api/admin/soci/:id/curriculum` (uscite del sito; le presenze del foglio arrivano con il 4.4), con test API
+- [x] 2.5 Elenco soci: avviso dei soci senza scadenza con i numeri di tessera ed etichetta "provvisoria"; cruscotto con contatori cliccabili, filtri, ordinamento, reset, vista a schede su telefono, CSV
+- [x] 2.6 Scheda del socio: dati, contatti, curriculum, tessera cartacea, nota, solleciti (messaggio, canali, ultimo sollecito)
+- [x] 2.7 Sollecito di gruppo via email con il limite di circa 1500 caratteri e la conferma
+- [x] 2.8 Verifica che nessuna risposta per il socio contenga nota interna o solleciti (test API su `/api/me` e simili)
+- [x] 2.9 Anteprima, e2e (cruscotto e filtro, scheda socio, sollecito), README e `docs/api.md`
 
 ## 3. Uscite e partecipanti (PR 3)
 

@@ -58,17 +58,29 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
 | POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
 | GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
+<<<<<<< Updated upstream
 | GET | `/api/admin/soci` | Elenco delle persone (una riga ciascuna) con email secondarie (`email_altre`), ruoli (`socio`, `ruolo`, `volontario`, `volontario_foglio`), metodi di accesso (`ha_password`, `google`, `google_email` con tutte le email Google separate da virgola), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) e l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) |
+=======
+| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) e, per gli strumenti del direttivo, `scadenza`, `numero_tessera`, `tessera_preparata`, `tessera_consegnata`, `nota`, `ritrovo_abituale`, `passaggio_abituale` e l'ultimo sollecito (`sollecito_data` UTC, `sollecito_canale`, `sollecito_autore`) |
+>>>>>>> Stashed changes
 | POST | `/api/admin/soci` | Aggiunge un socio a mano; restituisce anche il suo `id` |
 | POST | `/api/admin/soci/:id/invito` | Email di primo accesso a un socio attivo senza un accesso suo: annulla il link precedente, risponde `{ stato: 'inviato' \| 'in_coda' \| 'errore' }`; 409 se il socio ha già un accesso, 503 senza `RESEND_API_KEY` |
 | GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
 | GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
 | POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |
+<<<<<<< Updated upstream
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |
 | POST | `/api/admin/soci/:id/email` | `{ email }`: aggiunge un'email secondaria, se nessuna persona la usa già |
 | DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |
 | POST | `/api/admin/soci/:id/email/principale` | `{ email }`: rende principale una secondaria; la vecchia principale diventa secondaria |
 | POST | `/api/admin/soci/:id/unisci` | `{ altro }`: porta tutto della riga `altro` (email, Google, iscrizioni, ruoli, sessioni...) su `:id` e la cancella; non sulla propria riga |
+=======
+| POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
+| POST | `/api/admin/soci/:id/scheda` | Tessera cartacea (`tessera_preparata`, `tessera_consegnata`: consegnata implica preparata), `nota` (max 1000, vuota = cancellata), `ritrovo_abituale` (max 80), `passaggio_abituale` (id di un altro socio o `null`); i campi non inviati restano. Scrive nel registro, mai il testo della nota |
+| POST | `/api/admin/soci/:id/solleciti` | Registra un sollecito `{ canale: 'whatsapp' \| 'telegram' \| 'email' \| 'voce' }` |
+| POST | `/api/admin/solleciti/gruppo` | Registra un sollecito `email_gruppo` per ogni id di `{ ids }` (max 500); risponde `{ registrati }` |
+| GET | `/api/admin/soci/:id/curriculum` | Uscite fatte sul sito: passate, non rimandate né annullate, senza coda né disdetta e, dove il direttivo ha confermato qualcuno, solo con la conferma |
+>>>>>>> Stashed changes
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
 | GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
@@ -82,7 +94,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
 | POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB; sospeso oltre il 90% della quota R2) |
 | GET | `/api/admin/consumi` | Uso dell'account Cloudflare rispetto ai limiti gratuiti (cache 15 minuti) |
-| GET | `/api/admin/foglio-soci` | Stato del collegamento al foglio soci, ultima sincronizzazione e modifiche da approvare ([foglio-soci.md](foglio-soci.md)) |
+| GET | `/api/admin/foglio-soci` | Stato del collegamento al foglio soci, ultima sincronizzazione, modifiche da approvare e `avvisi` (colonne mancanti, soci senza data di scadenza) ([foglio-soci.md](foglio-soci.md)) |
 | POST | `/api/admin/foglio-soci/sincronizza` | Sincronizza subito con il foglio soci e restituisce il riepilogo |
 | POST | `/api/admin/modifiche-foglio/:id/approva` · `/rifiuta` | Decide una modifica nata sul sito (telefono dal Profilo) |
 | GET | `/api/admin/proposte` | Proposte dei soci |

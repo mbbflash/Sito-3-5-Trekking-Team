@@ -149,6 +149,17 @@ export interface Socio {
   socio?: number;
   /** email secondarie, oltre alla principale `email` */
   email_altre?: string[];
+  /** Strumenti del direttivo (change strumenti-direttivo). */
+  scadenza?: string | null;
+  numero_tessera?: string | null;
+  ritrovo_abituale?: string | null;
+  passaggio_abituale?: number | null;
+  tessera_preparata?: number;
+  tessera_consegnata?: number;
+  nota?: string | null;
+  sollecito_data?: string | null;
+  sollecito_canale?: string | null;
+  sollecito_autore?: string | null;
 }
 
 export interface Proposta {

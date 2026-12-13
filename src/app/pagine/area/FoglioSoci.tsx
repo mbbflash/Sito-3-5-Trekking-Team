@@ -89,13 +89,13 @@ export function FoglioSoci() {
           </details>
         )}
         {d.avvisi.colonneMancanti.length > 0 && (
-          <p className="msg err">
+          <p className="msg attenzione">
             Nel foglio mancano le colonne {d.avvisi.colonneMancanti.map((c) => `"${c}"`).join(' e ')}: aggiungile,
             servono per scadenze e solleciti.
           </p>
         )}
         {d.avvisi.senzaScadenza.length > 0 && (
-          <p className="msg err">
+          <p className="msg attenzione">
             {d.avvisi.senzaScadenza.length === 1
               ? '1 socio senza data di scadenza nel Libro Soci'
               : `${d.avvisi.senzaScadenza.length} soci senza data di scadenza nel Libro Soci`}

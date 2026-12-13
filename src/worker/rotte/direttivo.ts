@@ -137,8 +137,16 @@ export function rotteDirettivo(app: App): void {
               v.utente_id IS NOT NULL AS volontario, COALESCE(v.origine = 'foglio', 0) AS volontario_foglio,
               (SELECT group_concat(e.email, ',') FROM email_utenti e WHERE e.utente_id = u.id) AS email_altre,
               u.ha_password, g.google_email, g.google_email IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo,
-              i.invito_stato, i.invito_data
+              i.invito_stato, i.invito_data,
+              -- strumenti del direttivo (change strumenti-direttivo)
+              u.scadenza, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
+              COALESCE(s.tessera_preparata, 0) AS tessera_preparata, COALESCE(s.tessera_consegnata, 0) AS tessera_consegnata,
+              s.nota, so.creato AS sollecito_data, so.canale AS sollecito_canale,
+              TRIM(au.nome || ' ' || au.cognome) AS sollecito_autore
        FROM utenti u
+       LEFT JOIN schede_soci s ON s.utente_id = u.id
+       LEFT JOIN solleciti so ON so.id = (SELECT MAX(id) FROM solleciti x WHERE x.utente_id = u.id)
+       LEFT JOIN utenti au ON au.id = so.autore_id
        LEFT JOIN volontari v ON v.utente_id = u.id
        LEFT JOIN (
          -- ultimo invito di primo accesso di ogni socio (change email-primo-accesso)

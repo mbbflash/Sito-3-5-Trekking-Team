@@ -59,7 +59,7 @@ app.use('*', async (c, next) => {
 // Sul dominio del quiz (change quiz-annuale) passano solo quiz e login del sito, senza basic auth.
 app.use('*', dominioQuiz);
 
-// Poi: pagina "Vetta in costruzione" con la parola segreta del sito in prova (change beta-parola-segreta).
+// Poi: avviso "Vetta in costruzione" con il pulsante OK davanti al sito in prova (change beta-avviso-costruzione).
 app.use('*', protezioneBeta);
 
 // protezione CSRF semplice: le richieste che modificano devono venire dallo stesso sito

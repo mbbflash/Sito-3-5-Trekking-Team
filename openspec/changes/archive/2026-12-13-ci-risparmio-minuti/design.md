@@ -61,3 +61,10 @@ minuti: il resto dipende da quante PR e quanti push si fanno.
 - Un test che dipende da file in `docs/` o `openspec/` non girerebbe su una PR di soli documenti: oggi nessun test li
   legge.
 - Attesa più lunga (circa 6 minuti) su una PR di codice.
+
+## Misure dopo la modifica (13 dicembre 2026)
+
+- PR 83 (codice): controlli 46 s, test API ed end-to-end 3:19, Esito CI 2 s. Fatturati 6 minuti invece di 10,
+  attesa circa 4 minuti e 15 secondi.
+- Push di `main` dopo il merge (f3c9329): solo controlli ed Esito CI, test saltati, Esito verde.
+- PR di archiviazione (soli documenti): solo controlli ed Esito CI, nessuna anteprima.

@@ -282,7 +282,7 @@ export function rotteStrumenti(app: App): void {
     const { results } = await c.env.DB.prepare(
       `SELECT r.id, r.creato, r.azione, r.oggetto, r.dettaglio, TRIM(u.nome || ' ' || u.cognome) AS autore
        FROM registro_direttivo r LEFT JOIN utenti u ON u.id = r.autore_id
-       ORDER BY r.id DESC LIMIT ? OFFSET ?`,
+       ORDER BY r.creato DESC, r.id DESC LIMIT ? OFFSET ?`,
     )
       .bind(PER_PAGINA + 1, (pagina - 1) * PER_PAGINA)
       .all();

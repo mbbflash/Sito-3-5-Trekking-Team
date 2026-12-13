@@ -61,5 +61,5 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 ## 7. Chiusura
 
 - [x] 7.1 SQL della proposta in `migrations/0002_strumenti_direttivo.sql` (change migrazioni-database): l'anteprima si migra al merge, la produzione alla pubblicazione
-- [ ] 7.2 Secret dei fogli impostati e fogli condivisi con l'account di servizio (Matteo)
-- [ ] 7.3 Prova sulla beta con il direttivo, importazione dalla vecchia app, archiviazione della change e spegnimento della vecchia app direttivo
+- [x] 7.2 Secret dei fogli impostati e fogli condivisi con l'account di servizio (Matteo)
+- [x] 7.3 Prova sulla beta (copia sui Fogli, Statistiche, Prossima uscita: ok il 13/12) e archiviazione della change; importazione dalla vecchia app e spegnimento della vecchia app restano al direttivo, il giorno del passaggio

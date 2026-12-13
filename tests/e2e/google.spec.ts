@@ -67,7 +67,8 @@ test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"',
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.getByRole('link', { name: 'Profilo' }).click();
+  await page.getByRole('button', { name: /^Account di / }).click();
+  await page.getByRole('menuitem', { name: 'Profilo' }).click();
   await expect(page.getByRole('heading', { name: 'Metodi di accesso' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Collega Google' })).toHaveAttribute(
     'href',

@@ -153,3 +153,38 @@ test('scheda Foglio soci: senza foglio collegato spiega cosa serve', async ({ pa
   await expect(page.locator('.schede a', { hasText: 'Foglio soci' })).toHaveClass(/attivo/);
   await expect(page.locator('#corpo')).toContainText('non è ancora collegato al foglio Google dei soci');
 });
+
+test(
+  'pulsante profilo in alto a destra: Accedi, poi iniziali con Profilo ed Esci',
+  { tag: '@telefono' },
+  async ({ page }) => {
+    // change menu-utente
+    await page.goto('/');
+    const avatar = page.getByRole('button', { name: 'Accedi' });
+    await expect(avatar).toBeVisible();
+    await avatar.click();
+    await page.getByRole('menuitem', { name: 'Accedi' }).click();
+    await expect(page).toHaveURL(/\/area$/);
+    await page.getByLabel('Email').fill(PROVA.email);
+    await page.getByLabel('Password').fill(PROVA.password);
+    await page.getByRole('button', { name: 'Entra' }).click();
+
+    const io = page.getByRole('button', { name: /^Account di / });
+    await expect(io).toHaveText(/^[A-Z]{1,2}$/);
+    await expect(page.locator('.area-testa').getByRole('button', { name: 'Esci' })).toHaveCount(0);
+    await io.click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toContainText(PROVA.email);
+    await expect(menu).toContainText(/quota \d{4}/);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+
+    await io.click();
+    await page.getByRole('menuitem', { name: 'Profilo' }).click();
+    await expect(page).toHaveURL(/\/area\/profilo$/);
+    await io.click();
+    await page.getByRole('menuitem', { name: 'Esci' }).click();
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Accedi' })).toBeVisible();
+  },
+);

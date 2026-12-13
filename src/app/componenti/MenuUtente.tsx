@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '../api';
+import { dimenticaSocio } from '../pwa/area-offline';
+import { useMe } from './Google';
+import { Icona } from './Icona';
+
+// Pulsante tondo stile immagine di profilo in fondo a destra della barra (change menu-utente):
+// iniziali del socio se ha fatto l'accesso, sagoma di una persona altrimenti.
+
+/** Esci: chiude la sessione e cancella dal dispositivo i dati salvati del socio, anche senza rete. */
+export function useEsci() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return async () => {
+    await api('/api/logout', { method: 'POST' }).catch(() => undefined);
+    await dimenticaSocio();
+    qc.clear();
+    void navigate('/area');
+  };
+}
+
+const iniziali = (nome: string, cognome: string) =>
+  ((nome.trim()[0] ?? '') + (cognome.trim()[0] ?? '')).toUpperCase() || '?';
+
+export function MenuUtente() {
+  const me = useMe();
+  const esci = useEsci();
+  const [aperto, setAperto] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  const io = me.data?.utente ?? null;
+
+  useEffect(() => setAperto(false), [pathname]);
+
+  useEffect(() => {
+    if (!aperto) return;
+    const fuori = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setAperto(false);
+    };
+    const tasto = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAperto(false);
+        box.current?.querySelector('button')?.focus();
+      }
+    };
+    addEventListener('pointerdown', fuori);
+    addEventListener('keydown', tasto);
+    return () => {
+      removeEventListener('pointerdown', fuori);
+      removeEventListener('keydown', tasto);
+    };
+  }, [aperto]);
+
+  const anno = new Date().getFullYear();
+  return (
+    <div className="utente" ref={box}>
+      <button
+        type="button"
+        className={'avatar' + (io ? ' entrato' : '')}
+        aria-label={io ? `Account di ${io.nome} ${io.cognome}` : 'Accedi'}
+        aria-haspopup="menu"
+        aria-expanded={aperto}
+        onClick={() => setAperto((x) => !x)}
+      >
+        {io ? iniziali(io.nome, io.cognome) : <Icona nome="persona" />}
+      </button>
+      {aperto && (
+        <div className="menu-utente" role="menu">
+          {io ? (
+            <>
+              <div className="chi">
+                <b>
+                  {io.nome} {io.cognome}
+                </b>
+                <span className="meta">{io.email}</span>
+                {(io.quota_anno ?? 0) >= anno ? (
+                  <span className="tag">quota {anno} ✓</span>
+                ) : (
+                  <span className="tag terra">quota {anno} da rinnovare</span>
+                )}
+              </div>
+              <Link role="menuitem" to="/area/profilo">
+                Profilo
+              </Link>
+              <button role="menuitem" type="button" onClick={() => void esci()}>
+                Esci
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="meta chi">Non hai fatto l&apos;accesso.</p>
+              <Link role="menuitem" to="/area">
+                Accedi
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

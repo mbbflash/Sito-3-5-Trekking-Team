@@ -106,71 +106,55 @@ le note generate dai commit, così chi segue le release della repo riceve una no
 - **WHEN** il workflow pubblica la versione `2026.12.09-a1b2c3d`
 - **THEN** esiste la release `v2026.12.09-a1b2c3d` che punta a quel commit
 
-### Requirement: Parola segreta durante la beta
-Quando la protezione è accesa il Worker SHALL mostrare, al posto di ogni pagina, la pagina "Vetta in costruzione"
-con un campo per la parola segreta, e SHALL rispondere 401 senza contenuti ad API e file, tranne `/img/`, `/fonts/`,
-`/manifest.webmanifest` e il dominio del quiz. La parola giusta SHALL lasciare un cookie firmato (HMAC, HttpOnly,
-Secure, SameSite=Lax) valido 30 giorni, che MUST scadere quando la parola cambia. Il confronto MUST essere in tempo
-costante e i tentativi limitati per IP.
+### Requirement: Avviso sito in costruzione
+Quando l'avviso è acceso il Worker SHALL mostrare, a ogni pagina aperta dal browser senza il cookie `tq_beta`, la
+pagina "Vetta in costruzione" con un pulsante OK e nessun campo da compilare. Il pulsante SHALL lasciare il cookie
+`tq_beta` (HttpOnly, Secure, SameSite=Lax, 30 giorni) e riportare alla pagina chiesta, solo se è un indirizzo del sito.
+API, file e il dominio del quiz MUST rispondere senza avviso. Finché l'avviso è acceso le risposte del sito SHALL
+avere `x-robots-tag: noindex`.
 
-#### Scenario: Protezione spenta
-- **WHEN** né il foglio né i secret accendono la protezione
-- **THEN** le pagine e le API rispondono come prima, senza chiedere la parola
+#### Scenario: Avviso spento
+- **WHEN** né il foglio né i secret accendono l'avviso
+- **THEN** le pagine e le API rispondono come prima
 
-#### Scenario: Visita senza sblocco
-- **WHEN** la protezione è attiva e qualcuno apre una pagina senza il cookie di sblocco
-- **THEN** il Worker risponde 401 con la pagina "Vetta in costruzione" e il campo della parola segreta, senza contenuti del sito
+#### Scenario: Prima visita
+- **WHEN** l'avviso è acceso e qualcuno apre una pagina senza il cookie `tq_beta`
+- **THEN** il Worker risponde con la pagina "Vetta in costruzione", il pulsante OK e nessun campo per una parola
 
-#### Scenario: API senza sblocco
-- **WHEN** la protezione è attiva e qualcuno chiama un'API o chiede il calendario senza il cookie di sblocco
-- **THEN** il Worker risponde 401 senza contenuti
+#### Scenario: Pulsante OK
+- **WHEN** l'avviso è acceso e qualcuno preme OK
+- **THEN** il Worker lascia il cookie `tq_beta` e riporta alla pagina chiesta, oppure a `/` se l'indirizzo non è del sito
 
-#### Scenario: Parola sbagliata
-- **WHEN** la protezione è attiva e qualcuno invia una parola sbagliata
-- **THEN** il Worker risponde 401 con la pagina e un messaggio d'errore, senza cookie
+#### Scenario: Visita successiva
+- **WHEN** l'avviso è acceso e la richiesta porta il cookie `tq_beta`
+- **THEN** la pagina si apre normalmente e la risposta ha `x-robots-tag: noindex`
 
-#### Scenario: Troppi tentativi
-- **WHEN** dallo stesso indirizzo IP arrivano più di 30 parole sbagliate in 15 minuti
-- **THEN** il Worker risponde 429 e non controlla la parola finché la finestra non è passata
-
-#### Scenario: Parola giusta
-- **WHEN** la protezione è attiva e qualcuno invia la parola giusta, anche con maiuscole o spazi ai lati
-- **THEN** il Worker lascia il cookie di sblocco e riporta alla pagina richiesta, solo se è un indirizzo del sito
-
-#### Scenario: Sito sbloccato
-- **WHEN** la protezione è attiva e la richiesta porta un cookie di sblocco valido
-- **THEN** la richiesta prosegue normalmente e la risposta ha `x-robots-tag: noindex`
-
-#### Scenario: Parola cambiata
-- **WHEN** la parola segreta viene cambiata
-- **THEN** i cookie di sblocco dati con la parola precedente non valgono più
+#### Scenario: API e file
+- **WHEN** l'avviso è acceso e il browser chiama un'API o chiede un file senza il cookie `tq_beta`
+- **THEN** la risposta è quella di sempre, con `x-robots-tag: noindex`
 
 #### Scenario: Invio da un altro sito
-- **WHEN** la parola arriva con un'intestazione Origin diversa dal sito
+- **WHEN** la richiesta del pulsante OK arriva con un'intestazione Origin diversa dal sito
 - **THEN** il Worker risponde 403 senza cookie
 
-#### Scenario: Risorse libere
-- **WHEN** la protezione è attiva e il browser chiede `/manifest.webmanifest`, un file in `/img/` o in `/fonts/`
-- **THEN** il file viene servito senza sblocco
-
-### Requirement: Interruttore e parola dal foglio soci
-La protezione SHALL seguire la riga `Protezione` (ON/OFF) della scheda **Sito** del foglio soci e la parola la riga
-`Parola segreta`. La sincronizzazione le copia nel database, della parola solo l'impronta SHA-256. Un interruttore che
-non dice chiaramente OFF MUST valere come ON. Senza valori dal foglio vale il secret `BETA_PAROLA`, oppure
-`BETA_PASSWORD`, e la protezione è accesa se uno dei due è impostato. I valori MUST NOT comparire nel codice.
+### Requirement: Interruttore dell'avviso dal foglio soci
+L'avviso SHALL seguire la riga `Avviso` (o `Protezione`) della scheda **Sito** del foglio soci, ON/OFF, copiata nel
+database dalla sincronizzazione. Un valore che non dice chiaramente OFF MUST valere come ON. Senza la riga l'avviso è
+acceso se sul Worker è impostato il secret `BETA_PAROLA` o `BETA_PASSWORD`. La sincronizzazione MUST NOT salvare
+parole dal foglio e SHALL cancellare l'impronta `beta_parola` rimasta nel database.
 
 #### Scenario: Interruttore su OFF
 - **WHEN** la scheda Sito dice OFF
-- **THEN** le pagine e le API rispondono senza chiedere la parola, anche con i secret impostati
+- **THEN** le pagine si aprono senza avviso, anche con i secret impostati
 
 #### Scenario: Interruttore con un refuso
 - **WHEN** la cella dell'interruttore contiene un valore diverso da OFF, NO o 0
-- **THEN** la protezione resta accesa
+- **THEN** l'avviso resta acceso
 
 #### Scenario: Cambio dal foglio
-- **WHEN** il direttivo cambia interruttore o parola nella scheda Sito
+- **WHEN** il direttivo cambia l'interruttore nella scheda Sito
 - **THEN** il cambio vale dopo la sincronizzazione successiva (ogni ora, oppure subito con "Sincronizza ora")
 
 #### Scenario: Scheda Sito mancante
 - **WHEN** la scheda Sito non esiste o non si legge
-- **THEN** restano gli ultimi valori letti e la sincronizzazione dei soci prosegue
+- **THEN** resta l'ultimo valore letto e la sincronizzazione dei soci prosegue

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change strumenti-direttivo. Update Purpose after archive.
+Mostrare al direttivo le presenze alle escursioni lette dal foglio Tre Quinti Wrapped, con totali, grafico e classifica, e aggiungere al foglio le uscite fatte sul sito che ancora mancano.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change strumenti-direttivo. Update Purpose after archive.
+Tenere traccia di chi nel direttivo ha cambiato cosa e quando, avvisare il direttivo delle novità con la campanella e conservare una copia dei dati di gestione sul foglio della vecchia app, con l'importazione una tantum dei suoi dati.
 
 ## Requirements
 

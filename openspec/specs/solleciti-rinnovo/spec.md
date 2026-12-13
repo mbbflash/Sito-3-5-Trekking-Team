@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change strumenti-direttivo. Update Purpose after archive.
+Permettere al direttivo di vedere chi ha la tessera scaduta o in scadenza, sollecitare il rinnovo per WhatsApp, Telegram o email e ricordare chi è già stato sollecitato e quando.
 
 ## Requirements
 

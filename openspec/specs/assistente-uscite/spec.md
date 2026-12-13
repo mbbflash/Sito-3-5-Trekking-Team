@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change strumenti-direttivo. Update Purpose after archive.
+Aiutare il direttivo a scegliere il percorso della prossima uscita, proponendo i percorsi delle schede tecniche con un punteggio calcolato da regole fisse, come faceva la vecchia app direttivo.
 
 ## Requirements
 

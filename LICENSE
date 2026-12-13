@@ -19,18 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Esclusioni / Exclusions
-
-La licenza MIT vale solo per il codice. Restano di Tre Quinti Trekking APS, con
-tutti i diritti riservati, e non si possono riusare senza permesso scritto:
-- foto e immagini (cartelle public/img/ e import/vecchio-sito/, foto caricate sul sito);
-- nome, logo e marchio "Tre Quinti Trekking";
-- testi dell'associazione (presentazione, statuto, informativa privacy, descrizioni
-  delle uscite e delle pagine).
-
-The MIT license above covers the source code only. Photos and images, the
-"Tre Quinti Trekking" name, logo and marks, and the association's texts are
-not licensed and remain all rights reserved.

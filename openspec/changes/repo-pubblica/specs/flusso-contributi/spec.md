@@ -21,7 +21,8 @@ vulnerabilità, protezione di `main`).
 
 ### Requirement: Licenza del codice
 Il codice SHALL essere distribuito con licenza MIT (file `LICENSE`). Foto, logo, marchio e testi dell'associazione
-SHALL restare con tutti i diritti riservati, e `LICENSE` e `README.md` SHALL dirlo in modo esplicito.
+SHALL restare con tutti i diritti riservati, e la sezione "Licenza" di `README.md` SHALL dirlo in modo esplicito.
+`LICENSE` SHALL contenere solo il testo MIT standard, così GitHub la riconosce e la mostra come "MIT license".
 
 #### Scenario: Qualcuno riusa il codice
 - **WHEN** una persona copia il codice del sito per un altro progetto

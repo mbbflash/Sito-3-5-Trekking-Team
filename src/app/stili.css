@@ -163,6 +163,13 @@ nav a.cta-nav {
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--bordo);
 }
+/* caselle dei ruoli nell'elenco soci (change persone-email-ruoli) */
+.ruoli label {
+  display: block;
+  white-space: nowrap;
+  font-weight: normal;
+  margin: 0;
+}
 .metodi-accesso .con-logo {
   display: flex;
   align-items: center;

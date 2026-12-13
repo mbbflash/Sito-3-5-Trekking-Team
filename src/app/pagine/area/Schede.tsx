@@ -474,7 +474,7 @@ function MetodiAccesso() {
   const accesso = me.data?.accesso;
   if (!accesso) return null;
   const scollega = async () => {
-    if (!confirm("Scollegare l'account Google? Potrai ancora entrare con email e password.")) return;
+    if (!confirm('Scollegare i tuoi account Google? Potrai ancora entrare con email e password.')) return;
     try {
       await api('/api/collegamenti/google', { method: 'DELETE' });
       setMsg('');
@@ -492,6 +492,15 @@ function MetodiAccesso() {
             <b>Email e password</b>
             <br />
             <span className="meta">{accesso.password ? 'Attiva' : 'Non impostata'}</span>
+            {/* tutte le email con cui si entra (change persone-email-ruoli) */}
+            {(accesso.email_altre ?? []).length > 0 && (
+              <>
+                <br />
+                <span className="meta" data-testid="email-accesso">
+                  Puoi entrare con {[me.data?.utente?.email, ...(accesso.email_altre ?? [])].join(', ')}
+                </span>
+              </>
+            )}
           </span>
         </li>
         <li>
@@ -500,7 +509,11 @@ function MetodiAccesso() {
             <span>
               <b>Google</b>
               <br />
-              <span className="meta">{accesso.google !== null ? accesso.google || 'Collegato' : 'Non collegato'}</span>
+              <span className="meta">
+                {accesso.google !== null
+                  ? (accesso.google_tutti ?? [accesso.google]).map((g) => g || 'Collegato').join(', ')
+                  : 'Non collegato'}
+              </span>
             </span>
           </span>
           {accesso.google !== null && (
@@ -510,12 +523,17 @@ function MetodiAccesso() {
           )}
         </li>
       </ul>
-      {accesso.google === null && me.data?.google && (
+      {me.data?.google && (accesso.google_tutti ?? []).length < 5 && (
         <>
           <p className="meta">
-            Collega il tuo account Google, anche se usa un&apos;email diversa da quella registrata.
+            {accesso.google === null
+              ? "Collega il tuo account Google, anche se usa un'email diversa da quella registrata."
+              : 'Puoi collegare anche un altro tuo account Google.'}
           </p>
-          <PulsanteGoogle scopo="collega" testo="Collega Google" />
+          <PulsanteGoogle
+            scopo="collega"
+            testo={accesso.google === null ? 'Collega Google' : 'Collega un altro account Google'}
+          />
         </>
       )}
       {msg && <Messaggio testo={msg} />}

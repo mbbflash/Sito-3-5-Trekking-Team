@@ -114,7 +114,8 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
   await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
   const conteggi = page.getByTestId('conteggi-accesso');
   await expect(conteggi).toContainText('Solo password 1');
-  await expect(conteggi).toContainText('Solo Google 1');
+  // Paolo Doppio su due righe: solo quella con la casella Socio conta (change persone-email-ruoli)
+  await expect(conteggi).toContainText('Solo Google 2');
   await expect(conteggi).toContainText('Google + password 1');
   await expect(conteggi).toContainText('Mai entrato 2');
   const riga = (nome: string) => page.locator('tbody tr', { hasText: nome });
@@ -125,9 +126,60 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
   await expect(riga('Esempio Giulia')).toContainText(/Ultimo accesso: \d{2}\/\d{2}\/\d{4} con Google/);
 
   await page.getByLabel('Metodo di accesso').selectOption('Solo Google');
-  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await expect(page.locator('tbody tr')).toHaveCount(2);
   await expect(riga('Campione Marta')).toContainText('Solo Google');
   await expect(conteggi).toContainText('Google + password 1');
+});
+
+test('una persona, più email e ruoli: caselle, email in più e unione dei doppioni', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo.personale@esempio.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  const riga = (testo: string) => page.locator('tbody tr', { hasText: testo });
+  // la persona di esempio entra con la email secondaria e ha tre ruoli su una riga
+  const demo = riga('Direttivo Demo');
+  await expect(demo).toContainText('demo.personale@esempio.it');
+  for (const r of ['Socio', 'Direttivo', 'Volontario']) await expect(demo.getByLabel(r)).toBeChecked();
+
+  // caselle: Volontario dal foglio non si toglie, Socio sì
+  const luca = riga('Prova Luca');
+  await luca.getByLabel('Volontario').check();
+  await expect(luca.getByLabel('Volontario')).toBeChecked();
+  await expect(riga('paolo.doppio@esempio.it').getByLabel('Volontario')).toBeDisabled();
+
+  // email in più
+  await luca.getByRole('button', { name: 'Altre email' }).click();
+  await page.getByLabel('Aggiungi email').fill('luca.casa@esempio.it');
+  await page.getByRole('button', { name: 'Aggiungi', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('luca.casa@esempio.it');
+  await page.getByLabel('Aggiungi email').fill('giulia.r@esempio.it');
+  await page.getByRole('button', { name: 'Aggiungi', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText("già di un'altra persona");
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(luca).toContainText('luca.casa@esempio.it');
+
+  // possibili doppioni e unione
+  const doppioni = page.getByTestId('doppioni');
+  await expect(doppioni).toContainText('Doppio Paolo');
+  await doppioni.getByRole('button', { name: 'Unisci' }).click();
+  await page
+    .getByRole('dialog')
+    .getByLabel(/paolo\.doppio@esempio\.it/)
+    .check();
+  await expect(page.getByTestId('riepilogo-unione')).toContainText('paolo.lavoro@esempio.it');
+  await page.getByRole('dialog').getByRole('button', { name: 'Unisci' }).click();
+  await expect(page.locator('tbody tr', { hasText: 'Doppio Paolo' })).toHaveCount(1);
+  const paolo = riga('Doppio Paolo');
+  await expect(paolo).toContainText('paolo.lavoro@esempio.it');
+  for (const r of ['Socio', 'Direttivo', 'Volontario']) await expect(paolo.getByLabel(r)).toBeChecked();
+  await expect(doppioni).toHaveCount(0);
 });
 
 test('email di primo accesso: stato nel pannello, invio a tutti e pagina del link', async ({ page }) => {

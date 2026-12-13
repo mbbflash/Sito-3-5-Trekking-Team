@@ -12,7 +12,10 @@ export const MESSAGGI_ACCESSO: Record<string, { testo: string; ok?: boolean }> =
   'non-disponibile': { testo: "L'accesso con Google non è ancora attivo. Entra con email e password." },
   'altro-google': {
     testo:
-      'Al tuo account è già collegato un altro account Google. Entra con quello, oppure con email e password, e cambia il collegamento dal Profilo.',
+      'Al tuo account è già collegato un altro account Google con questa email. Entra con quello, oppure con email e password, e controlla i collegamenti dal Profilo.',
+  },
+  'google-troppi': {
+    testo: 'Hai già collegato il numero massimo di account Google. Scollegali dal Profilo e ricollega quelli che usi.',
   },
   'non-socio': { testo: 'Questo account Google non è collegato a nessun socio. Entra con email e password.' },
   collegato: { testo: 'Il tuo account Google è stato collegato: da ora puoi entrare anche con Google.', ok: true },

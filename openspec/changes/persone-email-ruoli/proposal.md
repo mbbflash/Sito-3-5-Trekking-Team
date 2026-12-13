@@ -30,7 +30,7 @@ per unire i doppioni che esistono già e l'allineamento con il foglio soci Googl
     Chi è nella scheda dei volontari del foglio resta volontario finché non viene tolto dal foglio; chi è spuntato
     dal sito resta volontario finché il direttivo non toglie la spunta.
   - Un membro del direttivo non può togliere a se stesso la spunta Direttivo (come oggi per il ruolo).
-- **Email nell'elenco soci.** La colonna Contatti mostra tutte le email della persona; il pulsante **Email**
+- **Email nell'elenco soci.** La colonna Contatti mostra tutte le email della persona; il pulsante **Altre email**
   apre la gestione: aggiungere un indirizzo, toglierne uno, renderne uno principale.
 - **Unire due righe.** Pulsante **Unisci** su una riga: si sceglie l'altra riga della stessa persona e si
   conferma vedendo cosa succede. Sopra la tabella compare l'avviso **Possibili doppioni** (stesso nome e
@@ -59,7 +59,8 @@ nel foglio Google.
 - **Sicurezza.** Solo il direttivo aggiunge email: un'email in più è un modo in più per entrare, come oggi
   l'email principale. Il collegamento automatico di Google resta solo con email verificata da Google. Un indirizzo
   non può stare su due persone. L'unione sposta le sessioni aperte sulla riga principale (stessa persona) e non
-  copia password: tiene quella della riga principale, o quella dell'altra se la principale non ne ha.
+  crea password: tiene quella scelta dalla persona su una delle due righe (prima la principale), altrimenti una
+  temporanea già esistente.
   Nessuna API nuova fuori da `/api/admin/`, tranne i dati in più di `/api/me` (le email della persona stessa).
 - **Dati personali (GDPR).** Nessun dato nuovo oltre a indirizzi email che il direttivo già tratta; l'unione
   riduce i duplicati. L'informativa privacy non cambia.

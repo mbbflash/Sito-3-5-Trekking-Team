@@ -183,7 +183,12 @@ describe('Accesso con Google', () => {
       accesso: unknown;
     }>();
     expect(me.utente.email).toBe('lavoro@esempio.it');
-    expect(me.accesso).toEqual({ password: true, google: 'mario@gmail.com' });
+    expect(me.accesso).toEqual({
+      password: true,
+      google: 'mario@gmail.com',
+      google_tutti: ['mario@gmail.com'],
+      email_altre: [],
+    });
     const u = await env.DB.prepare('SELECT ultimo_accesso, ultimo_metodo FROM utenti WHERE id = ?')
       .bind(s.id)
       .first<{ ultimo_accesso: string | null; ultimo_metodo: string | null }>();
@@ -327,7 +332,12 @@ describe('Collegamento automatico per email verificata', () => {
       accesso: unknown;
     }>();
     expect(me.utente.cambio_password).toBe(0);
-    expect(me.accesso).toEqual({ password: false, google: 'mario@gmail.com' });
+    expect(me.accesso).toEqual({
+      password: false,
+      google: 'mario@gmail.com',
+      google_tutti: ['mario@gmail.com'],
+      email_altre: [],
+    });
     // le API dell'area soci non chiedono più il cambio della temporanea, che non vale più
     expect((await chiama('/api/mie', { cookie })).status).toBe(200);
     const vecchia = await chiama('/api/login', {
@@ -340,12 +350,34 @@ describe('Collegamento automatico per email verificata', () => {
     expect(p.status).toBe(200);
   });
 
-  it('il socio ha già un altro Google collegato: non collega il secondo', async () => {
+  it('il socio ha già un altro Google con la stessa email: non collega il secondo', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d, 'mario@gmail.com');
-    await collegaGoogle(s.id, 'g-vecchio', 'vecchio@gmail.com');
+    await collegaGoogle(s.id, 'g-vecchio', 'mario@gmail.com');
     const r = await conGoogle({});
     expect(destinazione(r)).toBe('/area?accesso=altro-google');
+  });
+
+  it('secondo account Google con una email secondaria: collegato alla stessa persona (persone-email-ruoli)', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d, 'mario@associazione.it');
+    await collegaGoogle(s.id, 'g-lavoro', 'mario@associazione.it');
+    await env.DB.prepare("INSERT INTO email_utenti (email, utente_id) VALUES ('mario@gmail.com', ?)").bind(s.id).run();
+    const r = await conGoogle({ sub: 'g-personale', email: 'mario@gmail.com' });
+    expect(destinazione(r)).toBe('/area?accesso=collegato');
+    const g = await env.DB.prepare('SELECT soggetto FROM accessi_esterni WHERE utente_id = ? ORDER BY id')
+      .bind(s.id)
+      .all<{ soggetto: string }>();
+    expect(g.results.map((x) => x.soggetto)).toEqual(['g-lavoro', 'g-personale']);
+    const me = await (
+      await chiama('/api/me', { cookie: cookieDi(r, 'tq_sessione') ?? '' })
+    ).json<{ accesso: unknown }>();
+    expect(me.accesso).toEqual({
+      password: true,
+      google: 'mario@associazione.it',
+      google_tutti: ['mario@associazione.it', 'mario@gmail.com'],
+      email_altre: ['mario@gmail.com'],
+    });
   });
 });
 
@@ -356,7 +388,12 @@ describe('Collegamento e scollegamento dal Profilo', () => {
     const r = await conGoogle({}, { scopo: 'collega', cookie: s.cookie });
     expect(destinazione(r)).toBe('/area/profilo?accesso=google-collegato');
     const me = await (await chiama('/api/me', { cookie: s.cookie })).json<{ accesso: unknown }>();
-    expect(me.accesso).toEqual({ password: true, google: 'mario@gmail.com' });
+    expect(me.accesso).toEqual({
+      password: true,
+      google: 'mario@gmail.com',
+      google_tutti: ['mario@gmail.com'],
+      email_altre: [],
+    });
   });
 
   it('Google già usato da un altro socio: rifiutato con un messaggio chiaro', async () => {
@@ -432,7 +469,12 @@ describe('Adesione e approvazione con Google', () => {
       await chiama('/api/me', { cookie })
     ).json<{ utente: { cambio_password: number }; accesso: unknown }>();
     expect(me.utente.cambio_password).toBe(0);
-    expect(me.accesso).toEqual({ password: false, google: 'mario@gmail.com' });
+    expect(me.accesso).toEqual({
+      password: false,
+      google: 'mario@gmail.com',
+      google_tutti: ['mario@gmail.com'],
+      email_altre: [],
+    });
   });
 
   it('approvazione rifiutata se l account Google è già di un altro socio', async () => {

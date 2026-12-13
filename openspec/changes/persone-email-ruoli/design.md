@@ -89,7 +89,8 @@ Le sessioni non si chiudono: l'email non è una credenziale da sola, la password
    l'origine resta `foglio`);
 6. dati della persona: `ruolo` direttivo se uno dei due lo è; `socio` se uno dei due lo è; quota più recente
    con la sua tessera; telefono della principale o, se manca, dell'altra; `attivo` se uno dei due lo è; ultimo
-   accesso più recente; password della principale, o quella dell'altra se la principale non ne ha;
+   accesso più recente; la password che vale di più (scelta dalla persona, poi temporanea, poi nessuna; a parità
+   quella della principale);
 7. `DELETE FROM utenti WHERE id = altro`.
 
 Non si uniscono due righe uguali, né una persona con se stessa; non si può far sparire la propria riga
@@ -116,7 +117,7 @@ stesso nome e cognome normalizzati (minuscole, senza accenti) oppure stesso tele
 - Colonna **Ruolo** con tre caselle (Socio, Direttivo, Volontario) al posto del menu; Volontario dal foglio è
   spuntata e disattivata con la nota "dal foglio".
 - Colonna **Contatti**: email principale, poi le altre in piccolo, poi il telefono.
-- Pulsanti nuovi **Email** e **Unisci** accanto a Nuova password, Rimuovi Google, Disattiva.
+- Pulsanti nuovi **Altre email** e **Unisci** accanto a Nuova password, Rimuovi Google, Disattiva.
 - Finestra **Unisci**: ricerca della seconda riga per nome o email, scelta di quale tenere come principale,
   riepilogo di cosa si sposta, conferma.
 - Avviso **Possibili doppioni** sopra la tabella, con "Unisci" per ogni gruppo di due.

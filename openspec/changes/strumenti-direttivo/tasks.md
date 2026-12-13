@@ -48,11 +48,18 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 - [ ] 5.2 `GET /api/admin/novita` e campanella con notifiche dal service worker, controllo ogni 3 minuti e avviso alla riapertura; istante dell'ultimo controllo cancellato al logout; con test API e 403
 - [ ] 5.3 Tema chiaro / scuro / automatico su tutto il sito, con controllo del contrasto
 - [ ] 5.4 Scorciatoie "/" ed Esc
-- [ ] 5.5 Informativa privacy (`src/app/dati.ts`) con i dati di gestione del direttivo e la loro conservazione
+- [ ] 5.5 Informativa privacy (`src/app/dati.ts`) con i dati di gestione del direttivo, la loro conservazione e la copia sui Fogli Google
 - [ ] 5.6 Anteprima, e2e (tema, campanella con permesso simulato), README
 
-## 6. Chiusura
+## 6. Copia sui Fogli e passaggio dalla vecchia app (PR 6)
 
-- [ ] 6.1 Dopo ogni merge che tocca lo schema: `ALTER TABLE` della proposta su produzione e anteprima (Matteo)
-- [ ] 6.2 Secret dei fogli impostati e fogli condivisi con l'account di servizio (Matteo)
-- [ ] 6.3 Prova sulla beta con il direttivo, poi archiviazione della change e spegnimento della vecchia app direttivo
+- [ ] 6.1 `src/worker/copia-fogli.ts`: copia completa nelle schede `Sito_*` con le colonne della vecchia app, chiamata dopo i salvataggi (`waitUntil`, al massimo una al minuto) e dalla pulizia oraria; esito in `impostazioni`; test con Google simulato (scrittura, errore, nessun secret)
+- [ ] 6.2 Scheda Foglio soci: ora dell'ultima copia, avviso dopo un giorno, pulsante Copia ora
+- [ ] 6.3 Anteprima e importazione dalla vecchia app (Tessere, Note, Solleciti) senza sovrascrivere, con test API
+- [ ] 6.4 Secret `FOGLIO_DIRETTIVO_ID` in `segreti.d.ts` e `docs/contributi-e-segreti.md`, anteprima, README
+
+## 7. Chiusura
+
+- [ ] 7.1 Dopo ogni merge che tocca lo schema: `ALTER TABLE` della proposta su produzione e anteprima (Matteo)
+- [ ] 7.2 Secret dei fogli impostati e fogli condivisi con l'account di servizio (Matteo)
+- [ ] 7.3 Prova sulla beta con il direttivo, importazione dalla vecchia app, archiviazione della change e spegnimento della vecchia app direttivo

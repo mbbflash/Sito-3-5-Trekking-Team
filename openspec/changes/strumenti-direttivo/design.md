@@ -4,8 +4,9 @@
 
 La vecchia app direttivo teneva i dati condivisi (spunte, note, conferme, solleciti, log) in un foglio Google
 "database" e li sincronizzava dal browser. Nel sito questi dati vanno in **D1**, accanto a soci e iscrizioni: niente
-coda sul dispositivo, niente foglio database. I Fogli Google restano la fonte solo dove lo sono già per il direttivo:
-Libro Soci (già sincronizzato), foglio Wrapped delle presenze e foglio delle schede tecniche.
+coda sul dispositivo. Il foglio database resta come **copia** da consultare (sezione *Copia sui Fogli Google*), mai
+come fonte. I Fogli Google restano la fonte solo dove lo sono già per il direttivo: Libro Soci (già sincronizzato),
+foglio Wrapped delle presenze e foglio delle schede tecniche.
 
 ## Scadenza e stato della tessera
 
@@ -140,6 +141,42 @@ un testo semplice (ritrovo, ora, auto con autista e passeggeri) senza telefoni.
   Sul dispositivo resta solo l'istante dell'ultimo controllo in `localStorage`, che il logout cancella: niente dati del
   pannello in cache, come chiede la spec `pwa`.
 
+## Copia sui Fogli Google
+
+Matteo (13 dicembre 2026) vuole D1 come base e una copia leggibile sui Fogli, restando vicini alla vecchia app.
+
+- **Dove**: il file della vecchia app (*NON TOCCARE - DATABASE APP DI GESTIONE*), secret `FOGLIO_DIRETTIVO_ID`,
+  condiviso in modifica con l'account di servizio esistente. Il sito scrive solo in schede sue, con le **stesse
+  colonne** della vecchia app e il prefisso `Sito_`: `Sito_Tessere`, `Sito_Note`, `Sito_Solleciti`,
+  `Sito_Conferme_Escursioni` (più `partenza` e `passaggio`) e `Sito_Log`, più `Sito_Info` con l'ora dell'ultima copia
+  e la scritta "copia automatica dal sito, le modifiche fatte qui vengono sovrascritte". Le schede della vecchia app
+  non si toccano: finché la vecchia app è accesa ci scrive lei, e scrivere tutti e due nelle stesse righe le
+  rovinerebbe. Spenta la vecchia app, restano come archivio.
+- **Come**: copia **completa** delle schede (`values:batchClear` e `values:batchUpdate`, 3 richieste con il token),
+  non righe aggiunte una alla volta: se una copia salta, la successiva rimette tutto a posto da sola, senza doppioni
+  né buchi. Il registro copiato è quello dei 24 mesi già conservati in D1.
+- **Quando**: dopo ogni salvataggio del direttivo, con `waitUntil` (la risposta non aspetta Google); se l'ultima copia
+  è di meno di 60 secondi fa si segna solo che ne serve un'altra. La pulizia oraria già esistente fa la copia se è
+  rimasta in sospeso o se l'ultima è fallita.
+- **Se Google non risponde**: il dato è già salvato in D1, il direttivo non perde nulla. Esito e ora dell'ultima copia
+  riuscita in `impostazioni` (`copia_fogli_esito`); la scheda Foglio soci mostra "Ultima copia sui Fogli: ..." e un
+  avviso se l'ultima riuscita è di più di un giorno fa. Pulsante *Copia ora*.
+- **Mai riletto**: il sito non legge la copia. Chi corregge a mano una riga la vede sparire alla copia successiva:
+  le correzioni si fanno dal pannello.
+- **Senza `FOGLIO_DIRETTIVO_ID`** la copia è spenta e la scheda lo dice.
+
+## Passaggio dalla vecchia app
+
+- `POST /api/admin/vecchia-app/anteprima` legge `Tessere`, `Note` e `Solleciti` della vecchia app e abbina le righe ai
+  soci per numero di tessera (`utenti.numero_tessera`, gruppo 1), poi per cognome e nome. Restituisce cosa verrebbe
+  importato e le righe senza abbinamento.
+- `POST /api/admin/vecchia-app/importa` salva solo dove il sito non ha già un dato (spunte e nota della scheda vuote,
+  solleciti con la stessa data e canale non ripetuti) e lascia una voce nel registro.
+- Conferme, note degli iscritti e impostazioni delle auto riguardano uscite nate nei Google Form, che nel sito non
+  esistono: restano consultabili nel foglio e non si importano.
+- Uso previsto: il giorno in cui il direttivo passa al sito si importa, poi la vecchia app si spegne, così non ci sono
+  due versioni dei dati che divergono.
+
 ## Tema e scorciatoie
 
 - Variabili CSS per i colori già usate in `stili.css`: si aggiunge un insieme scuro sotto `[data-tema="scuro"]` e
@@ -157,7 +194,10 @@ un testo semplice (ritrovo, ora, auto con autista e passeggeri) senza telefoni.
 
 ## Alternative scartate
 
-- **Foglio "database" come nella vecchia app**: doppia fonte di verità e scritture dal browser; D1 è già la base del sito.
+- **Foglio "database" come fonte, come nella vecchia app**: doppia fonte di verità e scritture dal browser; D1 è già
+  la base del sito e il foglio ne riceve solo una copia.
+- **Copia riga per riga nelle schede della vecchia app**: più vicina al vecchio funzionamento, ma con la vecchia app
+  ancora accesa le due scritture si sovrapporrebbero, e un errore di rete lascerebbe buchi da ricucire a mano.
 - **Statistiche calcolate solo dal sito**: il foglio Wrapped ha anni di presenze che il sito non ha e Matteo lo vuole
   continuare a modificare a mano.
 - **Web Push**: richiede chiavi VAPID e cifratura dei messaggi; si valuterà in una change a parte.

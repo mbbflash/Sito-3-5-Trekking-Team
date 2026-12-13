@@ -61,6 +61,13 @@ unica**, così il direttivo lavora in un posto solo e la vecchia app si può spe
 - **Notifiche con la campanella** (solo direttivo, con il sito aperto anche in background): nuove iscrizioni alle
   uscite, nuove richieste di adesione, nuove proposte. Controllo ogni 3 minuti e, alla riapertura, avviso di quanto è
   arrivato nel frattempo.
+- **Copia sui Fogli Google** (Matteo, 13 dicembre 2026): D1 resta la base del pannello, ma tessere cartacee, note,
+  solleciti, conferme e disdette e il registro vengono copiati anche nel foglio della vecchia app
+  (*NON TOCCARE - DATABASE APP DI GESTIONE*), in schede proprie con le stesse colonne di oggi, per poterli guardare
+  se qualcosa non torna. Copia in un verso solo, pochi secondi dopo ogni modifica e comunque ogni ora; se Google non
+  risponde la modifica resta salvata nel sito e il pannello lo segnala.
+- **Passaggio dalla vecchia app**: importazione una tantum di spunte delle tessere, note e solleciti già presenti nel
+  foglio della vecchia app, abbinati per numero di tessera, con anteprima prima di salvare.
 - **Tema chiaro / scuro / automatico** per tutto il sito e scorciatoie **/** (cerca) ed **Esc** (chiude la scheda).
 
 **Fuori da questa change**
@@ -78,7 +85,8 @@ unica**, così il direttivo lavora in un posto solo e la vecchia app si può spe
 - `solleciti-rinnovo`: scadenza e stato della tessera, soci da sollecitare, messaggio pronto, canali, registro, sollecito di gruppo.
 - `statistiche-uscite`: lettura del foglio Wrapped, riepilogo e grafici, curriculum con presenze, aggiunta delle uscite mancanti.
 - `assistente-uscite`: proposta motivata della prossima uscita dalle schede tecniche.
-- `registro-direttivo`: storico delle modifiche del direttivo e notifiche con la campanella.
+- `registro-direttivo`: storico delle modifiche del direttivo, notifiche con la campanella, copia sui Fogli Google e
+  importazione dalla vecchia app.
 
 ### Modified Capabilities
 - `gestione-direttivo`: elenco soci con cruscotto, filtri, ordinamento, scheda socio, tessera cartacea, nota, CSV;
@@ -95,8 +103,8 @@ unica**, così il direttivo lavora in un posto solo e la vecchia app si può spe
   solo nel senso che tutte le rotte nuove stanno sotto `/api/admin/` e quindi sono riservate al direttivo come le
   altre. Nessun cambio a login, sessioni, CSP o workflow. Nessuna dipendenza nuova: grafico in SVG scritto a mano.
 - **Secret nuovi** (facoltativi, senza le schede spiegano cosa manca): `FOGLIO_STATISTICHE_ID` (foglio Wrapped, da
-  condividere **in modifica** con l'account di servizio) e `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso **in sola
-  lettura**). Si impostano con `wrangler secret put`; li imposta Matteo.
+  condividere **in modifica** con l'account di servizio), `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso **in sola
+  lettura**) e `FOGLIO_DIRETTIVO_ID` (foglio *NON TOCCARE - DATABASE APP DI GESTIONE*, condiviso **in modifica**). Si impostano con `wrangler secret put`; li imposta Matteo.
 - Dopo il merge, prima della pubblicazione, va eseguito sul database di produzione e su quello di anteprima (lo lancia
   Matteo, non un assistente):
 

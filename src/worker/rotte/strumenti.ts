@@ -9,6 +9,8 @@ import { idDa, leggi, type App } from '../app';
 import { promuoviDaCoda } from '../lista-attesa';
 import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
+import { leggiStatistiche } from '../statistiche';
+import { presenzeDi } from '../../shared/statistiche';
 
 const ID = ':id{[0-9]+}';
 
@@ -139,6 +141,20 @@ export function rotteStrumenti(app: App): void {
   });
 
   app.get(`/api/admin/soci/${ID}/curriculum`, async (c) => {
+    const u = await c.env.DB.prepare('SELECT nome, cognome FROM utenti WHERE id = ?')
+      .bind(idDa(c))
+      .first<{ nome: string; cognome: string }>();
+    if (!u) return errore('Socio non trovato.', 404);
+    // presenze vere dal foglio statistiche, se configurato (gruppo 4)
+    const s = await leggiStatistiche(c.env);
+    const presenze = presenzeDi(s.righe, `${u.nome} ${u.cognome}`);
+    const foglio = {
+      configurato: s.configurato && !s.messaggio,
+      presenze,
+      ore: presenze.reduce((t, p) => t + p.ore, 0),
+      km: presenze.reduce((t, p) => t + p.km, 0),
+      disl: presenze.reduce((t, p) => t + p.disl, 0),
+    };
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.data, e.km, e.dislivello
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
@@ -147,7 +163,7 @@ export function rotteStrumenti(app: App): void {
     )
       .bind(idDa(c))
       .all();
-    return json({ uscite: results });
+    return json({ uscite: results, foglio });
   });
 
   // ----- uscite e partecipanti (gruppo 3) -----

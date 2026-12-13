@@ -231,3 +231,21 @@ export const iscrittoDirettivoZ = z.object({
     return Number.isNaN(n) || n <= 0 ? null : n;
   }),
 });
+
+/** Righe da aggiungere al foglio statistiche per un'uscita (al massimo 80, nomi fino a 120 caratteri). */
+export const aggiungiStatisticheZ = z.object({
+  evento_id: interoZ,
+  righe: z
+    .unknown()
+    .optional()
+    .transform((v) =>
+      (Array.isArray(v) ? v : []).slice(0, 80).map((r: unknown) => {
+        const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+        const n = (x: unknown) => {
+          const v = Number(String(x ?? '').replace(',', '.'));
+          return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0;
+        };
+        return { socio: testo(o.socio, 120), ore: n(o.ore), km: n(o.km), disl: n(o.disl) };
+      }),
+    ),
+});

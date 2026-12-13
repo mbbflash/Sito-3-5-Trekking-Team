@@ -12,6 +12,7 @@ import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { inviaCoda, pulisciInviti } from './inviti';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
+import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
@@ -89,6 +90,7 @@ richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);
 rotteStrumenti(app);
+rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
 

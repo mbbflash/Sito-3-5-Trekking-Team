@@ -24,7 +24,12 @@ Aggiornato a ogni pezzo finito. Si cancella quando la change viene archiviata.
 
 ## In corso
 
-- Gruppo 4, statistiche e assistente (task 4.x): non ancora iniziato.
+- Gruppo 4, statistiche e assistente (task 4.x).
+  - Fatto: `src/shared/statistiche.ts`, `src/shared/assistente.ts` (regole della vecchia app), `src/worker/statistiche.ts`
+    (lettura con cache 15 minuti, scrittura nella scheda dell'anno), rotte in `src/worker/rotte/statistiche.ts`
+    (`/api/admin/statistiche`, `/statistiche/mancanti`, `/statistiche/aggiungi`, `/assistente`), curriculum con
+    presenze del foglio, secret in `segreti.d.ts`, test API e unitari.
+  - Da fare: schede Statistiche e Prossima uscita nel pannello, curriculum nella scheda socio, anteprima, docs, e2e.
 
 ## Da fare dopo
 

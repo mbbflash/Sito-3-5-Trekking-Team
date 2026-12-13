@@ -38,6 +38,10 @@ declare namespace Cloudflare {
     EMAIL_MITTENTE?: string;
     /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
     EMAIL_RISPONDI_A?: string;
+    /** ID del foglio "Tre Quinti Wrapped" delle presenze, condiviso in modifica con l'account di servizio (change strumenti-direttivo). */
+    FOGLIO_STATISTICHE_ID?: string;
+    /** ID del foglio delle schede tecniche dei percorsi, condiviso in sola lettura (change strumenti-direttivo). */
+    FOGLIO_SCHEDE_ID?: string;
   }
 }
 
@@ -79,4 +83,8 @@ interface Env {
   EMAIL_MITTENTE?: string;
   /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
   EMAIL_RISPONDI_A?: string;
+  /** ID del foglio "Tre Quinti Wrapped" delle presenze, condiviso in modifica con l'account di servizio (change strumenti-direttivo). */
+  FOGLIO_STATISTICHE_ID?: string;
+  /** ID del foglio delle schede tecniche dei percorsi, condiviso in sola lettura (change strumenti-direttivo). */
+  FOGLIO_SCHEDE_ID?: string;
 }

@@ -84,6 +84,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/statistiche/mancanti` | Escursioni passate del sito senza righe nel foglio con la stessa data, con i presenti proposti (confermati o tutti gli iscritti validi) nella grafia del foglio |
 | POST | `/api/admin/statistiche/aggiungi` | Scrive `{ evento_id, righe: [{ socio, ore, km, disl }] }` (max 80) in fondo alla scheda dell'anno, nel formato `Socio \| =UPPER(A) \| Data \| NomeEscursione \| Ore \| Km \| Dislivello`; senza la scheda dell'anno non scrive |
 | GET | `/api/admin/assistente` | Schede tecniche (`FOGLIO_SCHEDE_ID`, cache 15 minuti) e uscite note (sito e foglio statistiche) per la scheda Prossima uscita; il punteggio si calcola nel pannello (`src/shared/assistente.ts`) |
+| GET | `/api/admin/registro` | Registro delle modifiche del direttivo dalla più recente, 100 per pagina (`?pagina=2`): `{ voci: [{ creato, azione, oggetto, dettaglio, autore }], altre, pagina }`, mai il testo delle note |
+| GET | `/api/admin/novita` | Novità per la campanella dopo `?dal=AAAA-MM-GG HH:MM:SS` (al massimo 7 giorni): iscrizioni con titolo, nome breve e totale, numero di nuove richieste e proposte, e `adesso` da usare al controllo successivo |
 >>>>>>> Stashed changes
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |

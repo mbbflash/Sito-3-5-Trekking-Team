@@ -4,7 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { dimenticaSocio } from '../pwa/area-offline';
 import { useMe } from './Google';
+import { CHIAVE_NOVITA } from './Campanella';
 import { Icona } from './Icona';
+import { NOME_TEMA, scegliTema, temaScelto, temaSuccessivo } from '../tema';
 
 // Pulsante tondo stile immagine di profilo in fondo a destra della barra (change menu-utente):
 // iniziali del socio se ha fatto l'accesso, sagoma di una persona altrimenti.
@@ -16,6 +18,11 @@ export function useEsci() {
   return async () => {
     await api('/api/logout', { method: 'POST' }).catch(() => undefined);
     await dimenticaSocio();
+    try {
+      localStorage.removeItem(CHIAVE_NOVITA);
+    } catch {
+      // niente da cancellare
+    }
     qc.clear();
     void navigate('/area');
   };
@@ -28,6 +35,7 @@ export function MenuUtente() {
   const me = useMe();
   const esci = useEsci();
   const [aperto, setAperto] = useState(false);
+  const [tema, setTema] = useState(temaScelto);
   const box = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const io = me.data?.utente ?? null;
@@ -96,6 +104,19 @@ export function MenuUtente() {
               </Link>
             </>
           )}
+          {/* tema chiaro, scuro o automatico (change strumenti-direttivo) */}
+          <button
+            role="menuitem"
+            type="button"
+            aria-label={`Tema ${NOME_TEMA[tema].toLowerCase()}: cambia tema`}
+            onClick={() => {
+              const t = temaSuccessivo(tema);
+              scegliTema(t);
+              setTema(t);
+            }}
+          >
+            Tema: {NOME_TEMA[tema]}
+          </button>
         </div>
       )}
     </div>

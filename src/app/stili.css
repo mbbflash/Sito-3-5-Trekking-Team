@@ -8,6 +8,7 @@
 @source not '../../quiz-accesso.html';
 @source not '../quiz';
 @import './stili-storici.css';
+@import './tema-scuro.css';
 
 @theme {
   --color-primario: #730b2d;
@@ -548,4 +549,43 @@ ul.motivi li.pro::marker {
 ul.motivi li.contro::marker {
   content: '! ';
   color: var(--accento);
+}
+
+/* Campanella delle notifiche del direttivo (change strumenti-direttivo) */
+.campanella {
+  position: relative;
+}
+.btn-tondo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--bordo, #ddd);
+  background: var(--superficie, #fff);
+  color: var(--testo);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.btn-tondo .ico {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.btn-tondo.attiva {
+  color: var(--primario);
+  border-color: var(--primario);
+}
+.campanella-testo {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  width: min(300px, calc(100vw - 2rem));
+  background: var(--superficie, #fff);
+  color: var(--testo);
+  border-radius: var(--radius-m);
+  box-shadow: 0 10px 30px rgba(40, 4, 16, 0.22);
+  padding: 0.7rem 0.8rem;
+  font-size: 0.9rem;
+  z-index: 20;
 }

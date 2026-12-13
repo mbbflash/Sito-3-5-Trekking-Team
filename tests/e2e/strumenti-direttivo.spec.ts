@@ -67,3 +67,75 @@ test('cruscotto, filtri, scheda socio, nota e sollecito', async ({ page }) => {
   await expect(page.getByLabel('Cerca socio')).toHaveValue('');
   expect(errori).toEqual([]);
 });
+
+test('tema scuro, scorciatoia, registro e campanella con permesso simulato', async ({ page, context }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  // notifiche finte: si registrano invece di comparire
+  await context.grantPermissions(['notifications']);
+  await page.addInitScript(() => {
+    const w = window as unknown as { notifiche: string[] };
+    w.notifiche = [];
+    const Finta = Object.assign(
+      function (titolo: string, o?: NotificationOptions) {
+        w.notifiche.push(`${titolo} | ${o?.body ?? ''}`);
+      },
+      { permission: 'granted', requestPermission: () => Promise.resolve('granted') },
+    );
+    Object.defineProperty(window, 'Notification', { value: Finta, configurable: true });
+    if ('serviceWorker' in navigator)
+      Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
+        value: () => Promise.resolve(undefined),
+        configurable: true,
+      });
+  });
+
+  await page.goto('/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await expect(page.getByRole('button', { name: 'Direttivo' })).toBeVisible();
+
+  // tema: automatico, chiaro, scuro; resta dopo il ricaricamento
+  const menu = page.getByRole('button', { name: /Account di/ });
+  await menu.click();
+  await page.getByRole('menuitem', { name: /cambia tema/ }).click();
+  await page.getByRole('menuitem', { name: /cambia tema/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
+
+  // una novità arrivata "a sito chiuso": iscrizione a un'uscita nuova
+  await page.evaluate(() =>
+    localStorage.setItem('tq-novita-dal', new Date(Date.now() - 60_000).toISOString().slice(0, 19).replace('T', ' ')),
+  );
+  const titolo = `Campanella ${Date.now()}`;
+  const quando = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10);
+  expect((await page.request.post('/api/admin/eventi', { data: { titolo, data: quando } })).ok()).toBe(true);
+  const ev = ((await (await page.request.get('/api/eventi')).json()) as { id: number; titolo: string }[]).find(
+    (x) => x.titolo === titolo,
+  );
+  expect((await page.request.post(`/api/eventi/${ev?.id}/iscrivi`, { data: {} })).ok()).toBe(true);
+
+  await page.goto('/area/direttivo/soci');
+  await expect(page.getByTestId('campanella')).toHaveAttribute('aria-label', /attive/);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { notifiche: string[] }).notifiche.join('\n')))
+    .toContain(titolo);
+
+  // "/" porta nella ricerca dei soci
+  await page.locator('h2').first().click();
+  await page.keyboard.press('/');
+  await expect(page.getByPlaceholder('Cerca nome, tessera, email, telefono…')).toBeFocused();
+
+  // registro: la scheda si apre e mostra le voci
+  await page.getByRole('link', { name: 'Registro' }).click();
+  await expect(page.getByRole('heading', { name: 'Registro delle modifiche' })).toBeVisible();
+
+  // all'uscita resta solo il tema; l'ora dell'ultimo controllo sparisce
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Esci' }).click();
+  await expect(page.getByRole('button', { name: 'Entra' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('tq-novita-dal'))).toBeNull();
+  expect(errori).toEqual([]);
+});

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MESSAGGI_ACCESSO, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
+import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
@@ -36,6 +37,7 @@ const DIRETTIVO: [string, string][] = [
   ['/area/direttivo/contenuti', 'Bacheca e documenti'],
   ['/area/direttivo/statistiche', 'Statistiche'],
   ['/area/direttivo/prossima-uscita', 'Prossima uscita'],
+  ['/area/direttivo/registro', 'Registro'],
   ['/area/direttivo/foglio-soci', 'Foglio soci'],
   ['/area/direttivo/consumi', 'Consumi'],
 ];
@@ -103,6 +105,7 @@ export function Area() {
       <div className="area-testa">
         <h2 style={{ margin: 0 }}>Ciao {io.nome}</h2>
         <div className="area-azioni">
+          {dir && inDirettivo && <Campanella />}
           {(io.quota_anno ?? 0) >= anno ? (
             <span className="tag">quota {anno} ✓</span>
           ) : (

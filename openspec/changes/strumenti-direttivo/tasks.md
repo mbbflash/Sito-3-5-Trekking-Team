@@ -44,12 +44,12 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 
 ## 5. Registro, notifiche, tema (PR 5)
 
-- [ ] 5.1 `GET /api/admin/registro` e scheda Registro, con test API
-- [ ] 5.2 `GET /api/admin/novita` e campanella con notifiche dal service worker, controllo ogni 3 minuti e avviso alla riapertura; istante dell'ultimo controllo cancellato al logout; con test API e 403
-- [ ] 5.3 Tema chiaro / scuro / automatico su tutto il sito, con controllo del contrasto
-- [ ] 5.4 Scorciatoie "/" ed Esc
-- [ ] 5.5 Informativa privacy (`src/app/dati.ts`) con i dati di gestione del direttivo, la loro conservazione e la copia sui Fogli Google
-- [ ] 5.6 Anteprima, e2e (tema, campanella con permesso simulato), README
+- [x] 5.1 `GET /api/admin/registro` e scheda Registro, con test API
+- [x] 5.2 `GET /api/admin/novita` e campanella con notifiche dal service worker, controllo ogni 3 minuti e avviso alla riapertura; istante dell'ultimo controllo cancellato al logout; con test API e 403
+- [x] 5.3 Tema chiaro / scuro / automatico su tutto il sito, con controllo del contrasto
+- [x] 5.4 Scorciatoie "/" ed Esc
+- [x] 5.5 Informativa privacy (`src/app/dati.ts`) con i dati di gestione del direttivo, la loro conservazione e la copia sui Fogli Google
+- [x] 5.6 Anteprima, e2e (tema, campanella con permesso simulato), README
 
 ## 6. Copia sui Fogli e passaggio dalla vecchia app (PR 6)
 

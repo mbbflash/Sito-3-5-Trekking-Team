@@ -1,0 +1,91 @@
+/* Tema scuro (change strumenti-direttivo, spec sito-pubblico "Tema chiaro e scuro").
+   L'attributo data-tema sulla radice lo mette src/app/tema.ts: "scuro" per la scelta Scuro, oppure per Automatico
+   quando il dispositivo è in modalità scura. Il bordeaux del marchio resta per testate, pulsanti e fasce;
+   dove è usato come colore del testo si schiarisce per restare leggibile sul fondo scuro (contrasto almeno 4,5:1). */
+
+:root[data-tema='scuro'] {
+  color-scheme: dark;
+  --sfondo: #1b1416;
+  --superficie: #271d20;
+  --testo: #f1e7ea;
+  --grigio: #bfb0b5;
+  --bordo: #463539;
+  --tenue: #3b2229;
+  --pietra: #2c2225;
+  --primario: #e889a6;
+  --primario2: #f0a3ba;
+  --lichene: #a9b896;
+  --accento: #e8b86a;
+  --accento-bg: #3a2c14;
+  --rosso: #ff8a80;
+  --marchio: #7d1535;
+  --color-primario: #e889a6;
+  --color-sfondo: #1b1416;
+  --color-testo: #f1e7ea;
+  --color-grigio: #bfb0b5;
+  --color-bordo: #463539;
+}
+
+/* superfici che nel tema chiaro sono bianche */
+[data-tema='scuro'] .card,
+[data-tema='scuro'] .btn.sec,
+[data-tema='scuro'] input,
+[data-tema='scuro'] select,
+[data-tema='scuro'] textarea,
+[data-tema='scuro'] .schede button,
+[data-tema='scuro'] .schede a,
+[data-tema='scuro'] .mese .g,
+[data-tema='scuro'] .modale,
+[data-tema='scuro'] .cartello,
+[data-tema='scuro'] .scheda-dati div,
+[data-tema='scuro'] .tessera,
+[data-tema='scuro'] .faq details,
+[data-tema='scuro'] .interruttore button.on,
+[data-tema='scuro'] .interruttore a.on,
+[data-tema='scuro'] .menu-utente,
+[data-tema='scuro'] .drop,
+[data-tema='scuro'] .cruscotto .contatore {
+  background: var(--superficie);
+  color: var(--testo);
+}
+
+/* bordeaux del marchio dove fa da sfondo, con testo chiaro */
+[data-tema='scuro'] header,
+[data-tema='scuro'] .hero,
+[data-tema='scuro'] .banda-socio,
+[data-tema='scuro'] .fascia,
+[data-tema='scuro'] .ve-hero,
+[data-tema='scuro'] button.btn:not(.sec),
+[data-tema='scuro'] a.btn:not(.sec),
+[data-tema='scuro'] .schede a.attivo,
+[data-tema='scuro'] .schede button.attivo,
+[data-tema='scuro'] .attivo-pic,
+[data-tema='scuro'] .mese .g .ev,
+[data-tema='scuro'] .tessera:first-child {
+  background: var(--marchio);
+  color: #fff;
+}
+/* pulsanti bianchi dentro le fasce bordeaux */
+[data-tema='scuro'] .hero .btn:not(.sec),
+[data-tema='scuro'] .banda-socio .btn,
+[data-tema='scuro'] nav a.cta-nav,
+[data-tema='scuro'] nav .cta-nav {
+  background: #fff;
+  color: #7d1535;
+}
+[data-tema='scuro'] .msg.err,
+[data-tema='scuro'] .tag.stato-scaduta,
+[data-tema='scuro'] .tag.stato-uscita {
+  background: #3d1c1a;
+  color: var(--rosso);
+}
+[data-tema='scuro'] .riq-attenzione {
+  background: #33261a;
+  border-color: #6b4b22;
+}
+[data-tema='scuro'] footer {
+  background: #120d0f;
+}
+[data-tema='scuro'] img {
+  filter: brightness(0.92);
+}

@@ -15,6 +15,7 @@ import { PrimoAccesso } from './pagine/PrimoAccesso';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
+import { avviaTema } from './tema';
 
 // Frontend React del sito (change migrazione-stack), servito su / dal Worker.
 
@@ -60,6 +61,10 @@ const rotte: RouteObject[] = [
             path: 'direttivo/prossima-uscita',
             lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.ProssimaUscita })),
           },
+          {
+            path: 'direttivo/registro',
+            lazy: () => import('./pagine/area/Registro').then((m) => ({ Component: m.Registro })),
+          },
           { path: 'direttivo/foglio-soci', element: <FoglioSoci /> },
           { path: 'direttivo/consumi', element: <Consumi /> },
           {
@@ -77,6 +82,8 @@ const rotte: RouteObject[] = [
 // L'anteprima (npm run build:anteprima) è fatta di soli file statici: gli indirizzi stanno dopo il #
 // e le chiamate alle API le risponde un server finto in memoria.
 const ANTEPRIMA = import.meta.env.MODE === 'anteprima';
+
+avviaTema();
 
 function monta() {
   const router = ANTEPRIMA ? createHashRouter(rotte) : createBrowserRouter(rotte);

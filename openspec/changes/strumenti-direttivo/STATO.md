@@ -24,14 +24,18 @@ Aggiornato a ogni pezzo finito. Si cancella quando la change viene archiviata.
   `src/worker/statistiche.ts`, `src/worker/rotte/statistiche.ts`, schede `src/app/pagine/area/Statistiche.tsx`
   (caricate a parte), curriculum con presenze del foglio, anteprima con fogli finti, test API, unitari ed e2e.
 - Change aggiornata con copia sui Fogli Google e importazione dalla vecchia app (gruppo 6), commit `e91a84b`.
+- Gruppo 5, registro, notifiche, tema (task 5.1-5.6): scheda Registro (`Registro.tsx`, caricata a parte), campanella
+  (`componenti/Campanella.tsx`, testi in `src/shared/novita.ts`, clic sulla notifica nel service worker), tema
+  chiaro/scuro/automatico (`tema.ts`, `tema-scuro.css`, voce nel menu utente), "/" per la ricerca, informativa
+  aggiornata; test API, unitari, e2e e axe con tema scuro.
 
 ## In corso
 
-- Gruppo 5, registro, notifiche, tema (task 5.x): non ancora iniziato.
+- Gruppo 6, copia sui Fogli e importazione dalla vecchia app (task 6.x).
 
 ## Da fare dopo
 
-- Gruppo 6, copia sui Fogli e importazione dalla vecchia app (task 6.x).
+- Gruppo 7, chiusura (dopo le SQL e i secret di Matteo).
 
 ## Cosa serve da Matteo
 

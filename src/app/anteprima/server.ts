@@ -899,6 +899,44 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       },
     });
   }
+  if (p === '/api/admin/registro')
+    return ris({
+      pagina: 1,
+      altre: false,
+      voci: [
+        {
+          id: 3,
+          creato: oggiS() + ' 09:12:00',
+          azione: 'tessera',
+          oggetto: 'Mario Rossi',
+          dettaglio: 'consegnata',
+          autore: 'Demo Direttivo',
+        },
+        {
+          id: 2,
+          creato: oggiS() + ' 08:40:00',
+          azione: 'nota',
+          oggetto: 'Anna Bianchi',
+          dettaglio: null,
+          autore: 'Demo Direttivo',
+        },
+        {
+          id: 1,
+          creato: oggiS() + ' 08:05:00',
+          azione: 'sollecito',
+          oggetto: 'Luca Verdi',
+          dettaglio: 'WhatsApp',
+          autore: 'Demo Direttivo',
+        },
+      ],
+    });
+  if (p === '/api/admin/novita')
+    return ris({
+      adesso: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      iscrizioni: [],
+      richieste: 0,
+      proposte: 0,
+    });
   if (p === '/api/admin/statistiche')
     return ris({ configurato: true, righe: PRESENZE, anni: [...new Set(PRESENZE.map((r) => r.anno))] });
   if (p === '/api/admin/statistiche/mancanti') {

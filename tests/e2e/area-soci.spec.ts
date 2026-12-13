@@ -57,6 +57,7 @@ test(
       'Bacheca e documenti',
       'Statistiche',
       'Prossima uscita',
+      'Registro',
       'Foglio soci',
       'Consumi',
     ]);

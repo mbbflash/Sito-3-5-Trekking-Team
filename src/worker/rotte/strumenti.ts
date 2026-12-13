@@ -13,6 +13,8 @@ import { leggiStatistiche } from '../statistiche';
 import { presenzeDi } from '../../shared/statistiche';
 
 const ID = ':id{[0-9]+}';
+/** Voci del registro per pagina. */
+const PER_PAGINA = 100;
 
 /**
  * Condizione SQL di un'uscita fatta per l'iscrizione (alias `i`) dell'evento (alias `e`): passata, non rimandata né annullata,
@@ -270,5 +272,47 @@ export function rotteStrumenti(app: App): void {
       .bind(id)
       .all<IscrittoAvvisi>();
     return json(avvisiUscita(results, e.data, oggiRoma()));
+  });
+
+  // ----- registro e notifiche (gruppo 5) -----
+
+  app.get('/api/admin/registro', async (c) => {
+    const pagina = Math.max(1, Math.min(1000, parseInt(c.req.query('pagina') ?? '1', 10) || 1));
+    const { results } = await c.env.DB.prepare(
+      `SELECT r.id, r.creato, r.azione, r.oggetto, r.dettaglio, TRIM(u.nome || ' ' || u.cognome) AS autore
+       FROM registro_direttivo r LEFT JOIN utenti u ON u.id = r.autore_id
+       ORDER BY r.id DESC LIMIT ? OFFSET ?`,
+    )
+      .bind(PER_PAGINA + 1, (pagina - 1) * PER_PAGINA)
+      .all();
+    return json({ voci: results.slice(0, PER_PAGINA), altre: results.length > PER_PAGINA, pagina });
+  });
+
+  // novità dall'ultimo controllo della campanella: al massimo 7 giorni indietro, solo nomi e conteggi
+  app.get('/api/admin/novita', async (c) => {
+    const adesso = await c.env.DB.prepare("SELECT datetime('now') AS t").first<{ t: string }>();
+    const dal = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(c.req.query('dal') ?? '')
+      ? (c.req.query('dal') ?? '').replace('T', ' ')
+      : (adesso?.t ?? '');
+    const [isc, ric, pro] = await c.env.DB.batch([
+      c.env.DB.prepare(
+        `SELECT e.titolo, COALESCE(u.nome || ' ' || substr(u.cognome, 1, 1) || '.', i.nome_ospite) AS nome, i.in_attesa,
+                (SELECT COUNT(*) FROM iscrizioni k WHERE k.evento_id = e.id AND k.in_attesa = 0 AND k.disdetto IS NULL) AS totale
+         FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id LEFT JOIN utenti u ON u.id = i.utente_id
+         WHERE i.creato > ? AND i.creato > datetime('now', '-7 days') ORDER BY i.creato LIMIT 50`,
+      ).bind(dal),
+      c.env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM richieste WHERE stato = 'nuova' AND creato > ? AND creato > datetime('now', '-7 days')",
+      ).bind(dal),
+      c.env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM proposte WHERE creato > ? AND creato > datetime('now', '-7 days')",
+      ).bind(dal),
+    ]);
+    return json({
+      adesso: adesso?.t,
+      iscrizioni: isc?.results ?? [],
+      richieste: (ric?.results[0] as { n: number } | undefined)?.n ?? 0,
+      proposte: (pro?.results[0] as { n: number } | undefined)?.n ?? 0,
+    });
   });
 }

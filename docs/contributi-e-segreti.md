@@ -36,7 +36,7 @@ Sulle repo **private** del piano gratuito GitHub non offre la protezione dei bra
 Se un giorno si passa a GitHub Pro o si rende pubblica la repo, la configurazione consigliata è
 (Settings > Branches > Add rule su `main`, oppure Settings > Rules):
 - **Require a pull request before merging**, con **Required approvals: 0** e senza "Require review from Code Owners";
-- **Require status checks to pass**: `Esito CI`, che è verde solo se lo sono tutti gli altri controlli della CI;
+- **Require status checks to pass**: `Esito CI`, che è verde solo se nessun altro controllo della CI è rosso (i test saltati sulle PR di soli documenti contano come ok);
 - **Do not allow bypassing** disattivato, così gli amministratori possono intervenire in emergenza;
 - nessuna regola sui commit firmati o sulla storia lineare (lo squash la rende già lineare).
 

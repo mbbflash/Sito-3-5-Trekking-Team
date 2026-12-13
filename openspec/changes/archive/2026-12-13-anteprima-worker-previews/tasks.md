@@ -12,5 +12,5 @@
 ## 3. Verifica
 
 - [x] 3.1 `npm run check` in locale e build di anteprima con il blocco `previews` nel file generato
-- [ ] 3.2 Anteprima di questa PR: commento con il link e sito che si apre
-- [ ] 3.3 Dopo il merge: push su `main` con `wrangler deploy` verde
+- [x] 3.2 Anteprima di questa PR: commento con il link e sito che si apre
+- [x] 3.3 Dopo il merge: push su `main` con `wrangler deploy` verde

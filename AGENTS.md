@@ -60,7 +60,7 @@ gh pr merge --squash --delete-branch       # quando i controlli sono verdi e il 
 
 - Se `main` ha cambiato solo documenti (`*.md`, `docs/`, `openspec/`) non serve aggiornare il branch: lo squash li
   unisce da solo e il codice resta quello provato. Così un'archiviazione o una nota non costringe tutte le PR aperte
-  a rifare la CI (change `ci-job-unico`).
+  a rifare la CI (change `ci-veloce-pubblica`).
 - Se il merge di `main` dà conflitti, risolverli tenendo le modifiche di entrambi; se non è chiaro come, chiedere.
 - Se GitHub rifiuta il merge (conflitto o `main` cambiato nel frattempo), unire comunque `main` nel branch e ripetere
   la procedura dall'inizio.
@@ -104,8 +104,6 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 - Lavorare su un branch nuovo con un nome chiaro (per esempio `idea/pagina-convenzioni`).
 - Spiegare in parole semplici cosa si sta per fare prima di farlo, e cosa è cambiato dopo.
 - Fare modifiche piccole e legate a una sola idea; una PR per idea.
-- Ricordare che la repo è privata e i minuti di GitHub Actions sono contati (2.000 al mese): ogni push su una PR di
-  codice costa circa 6 minuti. Fare push solo dopo i controlli in locale e accorpare le correzioni in un push solo.
 - Eseguire `npm run check` prima di aprire la PR e correggere ogni errore. Mai disattivare, saltare o
   cancellare un test o una regola di lint per farli passare.
 - Compilare il template della PR, sezione "Cosa cambia" compresa.

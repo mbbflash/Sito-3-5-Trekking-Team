@@ -132,7 +132,7 @@ Apri una issue su GitHub con il modello "Nuova idea" per questa proposta: [descr
 
 ## Dove guardare
 
-- **Registro dei cambiamenti**: [REGISTRO.md sul branch registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md), si aggiorna da solo ogni notte.
+- **Registro dei cambiamenti**: [REGISTRO.md sul branch registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md), si aggiorna da solo a ogni merge.
 - **Idee e problemi aperti**: la scheda **Issues** della repo.
 - **Versioni e controlli iniziali**: [PREREQUISITI.md](PREREQUISITI.md). **Regole complete**: [AGENTS.md](AGENTS.md). **Grafica**: [DESIGN.md](DESIGN.md).
 - **Impostazioni, anteprime e segreti** (per chi gestisce la repo): [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).

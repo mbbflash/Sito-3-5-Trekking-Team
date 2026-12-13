@@ -1,12 +1,11 @@
-# Controlli di ogni PR (change ci-job-unico, che riprende ci-risparmio-minuti). La repo è privata: ogni job paga
-# almeno un minuto intero dei 2.000 gratuiti al mese, e installazione e avvio si pagano in ogni job. Per questo c'è un
-# solo job, "Esito CI", che fa tutto in fila nella stessa macchina:
-# - capisce se la PR tocca codice o solo documenti (*.md, docs/, openspec/);
-# - sempre: lockfile, lint (ESLint e Prettier) e spec;
-# - solo se la PR tocca codice: tipi, build, peso del bundle, test API ed end-to-end.
-# Se un controllo statico fallisce i test non partono; gli end-to-end girano anche se falliscono i test API.
-# Sul push di main non rifà nulla: lo squash merge produce gli stessi file già provati nella PR (o con in più solo
-# documenti, vedi AGENTS.md "Merge in autonomia"). La pubblicazione rilancia comunque npm run check.
+# Controlli di ogni PR (change ci-veloce-pubblica). La repo è pubblica: Actions è gratuito, conta la velocità.
+# - "Cosa cambia" (pochi secondi) capisce se la PR tocca codice o solo documenti (*.md, docs/, openspec/).
+# - Poi in parallelo: "Tipi, lint, spec e build", "Test API" e "Test end-to-end" in 3 parti.
+#   Per i soli documenti girano solo lockfile, lint e spec; i test risultano saltati.
+# - Sul push di main non si rifà nulla: lo squash merge porta file già provati nella PR (AGENTS.md, "Merge in
+#   autonomia"), e la pubblicazione rilancia npm run check se non trova la PR verde.
+# - "Esito CI" è verde solo se nessun job è rosso o annullato (saltato conta come ok): è il controllo da guardare
+#   e da richiedere nella protezione di main.
 # Un push nuovo sulla stessa PR annulla la run vecchia.
 name: CI
 
@@ -27,23 +26,19 @@ env:
   OPENSPEC_TELEMETRY: '0'
 
 jobs:
-  esito:
-    name: Esito CI
+  cambiamenti:
+    name: Cosa cambia
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    outputs:
+      codice: ${{ steps.cambiamenti.outputs.codice }}
     steps:
-      - name: Push su main
-        if: github.event_name != 'pull_request'
-        run: echo "::notice title=Push su main::Controlli e test sono già stati fatti nella PR."
-
       - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
         with:
           # storia completa, per confrontare il branch della PR con main
           fetch-depth: 0
-
       - name: La PR tocca codice o solo documenti?
         id: cambiamenti
-        if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
@@ -55,18 +50,21 @@ jobs:
             echo "File di codice cambiati:"; echo "$CODICE"
           else
             echo "codice=no" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Solo documenti::La PR cambia solo documenti, docs/ o openspec/: bastano lint e spec."
+            echo "::notice title=Solo documenti::La PR cambia solo documenti, docs/ o openspec/: bastano lockfile, lint e spec."
           fi
 
+  controlli:
+    name: Tipi, lint, spec e build
+    needs: cambiamenti
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        if: github.event_name == 'pull_request'
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: github.event_name == 'pull_request'
-        run: npm ci
+      - run: npm ci
       - name: Lockfile coerente con package.json e npm 11
-        if: github.event_name == 'pull_request'
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           if ! git diff --quiet -- package-lock.json; then
@@ -74,44 +72,86 @@ jobs:
             echo "::error file=package-lock.json::package-lock.json non è allineato: è stato scritto con una versione di npm diversa da quella del progetto (npm 11, incluso in Node 24) oppure non corrisponde a package.json. Vedi PREREQUISITI.md, sezione Lockfile."
             exit 1
           fi
-      - if: github.event_name == 'pull_request'
-        run: npm run lint
-      - if: github.event_name == 'pull_request'
-        run: npm run spec:validate
-
+      - run: npm run lint
+      - run: npm run spec:validate
       # Da qui solo per le PR che toccano codice.
-      - if: steps.cambiamenti.outputs.codice == 'si'
+      - if: needs.cambiamenti.outputs.codice == 'si'
         run: npm run typecheck
-      - if: steps.cambiamenti.outputs.codice == 'si'
+      - if: needs.cambiamenti.outputs.codice == 'si'
         run: npm run build
       - name: Peso del primo caricamento del frontend React (sotto 200 KB gzip)
-        if: steps.cambiamenti.outputs.codice == 'si'
+        if: needs.cambiamenti.outputs.codice == 'si'
         run: npm run bundle:check
+
+  test-api:
+    name: Test API
+    needs: cambiamenti
+    if: needs.cambiamenti.outputs.codice == 'si'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  e2e:
+    name: Test end-to-end (${{ matrix.parte }}/3)
+    needs: cambiamenti
+    if: needs.cambiamenti.outputs.codice == 'si'
+    runs-on: ubuntu-latest
+    strategy:
+      # una parte rossa non ferma le altre: una run sola mostra tutti gli errori
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Versione di Playwright
         id: playwright
-        if: steps.cambiamenti.outputs.codice == 'si'
         run: echo "versione=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Browser in cache
         id: cache-browser
-        if: steps.cambiamenti.outputs.codice == 'si'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.versione }}
       - name: Installa Chromium
-        if: steps.cambiamenti.outputs.codice == 'si' && steps.cache-browser.outputs.cache-hit != 'true'
+        if: steps.cache-browser.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps --only-shell chromium
       - name: Librerie di sistema per Chromium
-        if: steps.cambiamenti.outputs.codice == 'si' && steps.cache-browser.outputs.cache-hit == 'true'
+        if: steps.cache-browser.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - name: Database locale per i test end-to-end
-        id: db
-        if: steps.cambiamenti.outputs.codice == 'si'
+      - name: Database locale
         run: npm run db:local
-      - name: Test API
-        if: steps.cambiamenti.outputs.codice == 'si'
-        run: npm test
-      - name: Test end-to-end
-        # girano anche se i test API falliscono, così una run sola mostra tutti gli errori
-        if: ${{ !cancelled() && steps.db.outcome == 'success' }}
-        run: npx playwright test --trace off
+      - run: npx playwright test --trace off --shard ${{ matrix.parte }}/3
+
+  esito:
+    name: Esito CI
+    if: always()
+    needs: [cambiamenti, controlli, test-api, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Nessun job rosso o annullato
+        env:
+          EVENTO: ${{ github.event_name }}
+          ESITI: ${{ join(needs.*.result, ' ') }}
+        run: |
+          if [ "$EVENTO" != pull_request ]; then
+            echo "::notice title=Push su main::Controlli e test sono già stati fatti nella PR."
+            exit 0
+          fi
+          echo "Esiti: $ESITI"
+          for e in $ESITI; do
+            if [ "$e" != success ] && [ "$e" != skipped ]; then
+              echo "::error title=CI rossa::Almeno un controllo non è verde ($ESITI)."
+              exit 1
+            fi
+          done

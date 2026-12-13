@@ -128,7 +128,7 @@ L'anteprima con dati di esempio si genera con `npm run build:anteprima` e si apr
 
 Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
 **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` (o chiedendolo esplicitamente a un assistente AI, vedi
-AGENTS.md). Il workflow esegue i controlli, applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
+AGENTS.md). Il workflow esegue i controlli (li salta se il commit arriva da una PR con **Esito CI** verde), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
@@ -164,8 +164,8 @@ senza approvazioni: chi la apre (persona o assistente AI) fa da solo squash merg
 
 1. Su un branch nuovo, `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec. La approva chi la scrive.
 2. `/openspec-apply-change` implementa seguendo i task; `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README.
-3. Si apre la PR: compare il controllo **Esito CI** (un solo job con controlli e test in fila, circa 5-6 minuti, per risparmiare minuti di Actions) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo lockfile, lint e spec, senza test e senza anteprima. Ogni push su una PR di codice costa minuti: si fa push dopo i controlli in locale.
-4. A CI verde, merge in autonomia (`gh pr merge --squash --delete-branch`). Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo ogni notte.
+3. Si apre la PR: compaiono i controlli della CI (circa un minuto e mezzo: controlli, test API e test end-to-end in 3 parti girano in parallelo; quello che conta è **Esito CI**, verde se nessun controllo è rosso) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo lockfile, lint e spec, senza test e senza anteprima.
+4. A CI verde, merge in autonomia (`gh pr merge --squash --delete-branch`). Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo.
 5. `/openspec-archive-change` aggiorna le spec principali e archivia la change.
 
 `npm run spec:validate` controlla spec e change; lo stesso controllo gira su GitHub Actions a ogni PR.

@@ -9,6 +9,8 @@ Libro Soci (già sincronizzato), foglio Wrapped delle presenze e foglio delle sc
 
 ## Scadenza e stato della tessera
 
+- `utenti.numero_tessera TEXT` dalla colonna che inizia con "Tessera n" (la stessa che `soci-foglio.ts` usa già per
+  le modifiche da approvare); serve a messaggi di sollecito, ricerca, avvisi e CSV.
 - `utenti.scadenza TEXT` (AAAA-MM-GG). La sincronizzazione (`src/worker/soci-foglio.ts`) aggiunge il campo
   `scadenza` con gli alias `data scadenza`, `scadenza`, `scadenza tessera`; accetta `gg/mm/aaaa` e date seriali dei
   Fogli. Il foglio comanda anche su questo campo; il sito non lo scrive mai nel foglio.

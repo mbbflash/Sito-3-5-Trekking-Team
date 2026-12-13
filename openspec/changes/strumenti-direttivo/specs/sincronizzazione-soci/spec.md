@@ -11,6 +11,13 @@ La sincronizzazione SHALL leggere anche la colonna "Data scadenza" del foglio so
 - **WHEN** il foglio non ha la colonna "Data scadenza"
 - **THEN** la scadenza resta vuota e il sito usa provvisoriamente il 31 dicembre dell'anno di quota
 
+### Requirement: Numero di tessera dal foglio
+La sincronizzazione SHALL leggere il numero di tessera dalla colonna del foglio soci che inizia con "Tessera n" e salvarlo per il socio; il sito MUST NOT scriverlo nel foglio. Con più righe della stessa persona vale il numero della riga con la quota più recente.
+
+#### Scenario: Rinnovo con nuovo numero
+- **WHEN** un socio ha due righe, la tessera 45 del 2025 e la 112 del 2026
+- **THEN** il sito mostra la tessera n° 112
+
 ### Requirement: Avviso di scadenza mancante
 La data di scadenza nel Libro Soci non dovrebbe mai mancare. Quando a uno o più soci attivi manca, il riepilogo della sincronizzazione e l'elenco soci del direttivo SHALL mostrare un avviso con il numero dei soci e il numero di tessera di ciascuno, che invita ad aggiungere la data nel foglio; finché manca, il sito SHALL usare il 31 dicembre dell'anno di quota e SHALL segnarla come provvisoria.
 

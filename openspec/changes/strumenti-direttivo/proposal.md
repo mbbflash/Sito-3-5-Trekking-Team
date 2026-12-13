@@ -11,8 +11,8 @@ unica**, così il direttivo lavora in un posto solo e la vecchia app si può spe
 ## What Changes
 
 **Soci e tessere**
-- **Scadenza della tessera**: la sincronizzazione legge anche la colonna "Data scadenza" del Libro Soci e la salva in
-  `utenti.scadenza`. La data non dovrebbe mai mancare: se manca, il pannello avvisa di aggiungerla nel foglio
+- **Scadenza e numero della tessera**: la sincronizzazione legge anche le colonne "Data scadenza" e "Tessera n°" del
+  Libro Soci e le salva in `utenti.scadenza` e `utenti.numero_tessera`. La data non dovrebbe mai mancare: se manca, il pannello avvisa di aggiungerla nel foglio
   (con i numeri di tessera) e intanto vale, come provvisoria, il 31 dicembre dell'anno di quota. Ogni socio ha uno stato: *Attiva*,
   *In scadenza* (0–30 giorni) o *Scaduta*.
 - **Cruscotto** sopra l'elenco soci: totali, attive, in scadenza, scadute, da sollecitare; un clic su un contatore filtra.
@@ -102,6 +102,7 @@ unica**, così il direttivo lavora in un posto solo e la vecchia app si può spe
 
   ```sql
   ALTER TABLE utenti ADD COLUMN scadenza TEXT;
+  ALTER TABLE utenti ADD COLUMN numero_tessera TEXT;
   ALTER TABLE utenti ADD COLUMN ritrovo_abituale TEXT;
   ALTER TABLE utenti ADD COLUMN passaggio_abituale INTEGER REFERENCES utenti(id) ON DELETE SET NULL;
   ALTER TABLE eventi ADD COLUMN stato TEXT NOT NULL DEFAULT '';

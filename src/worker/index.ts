@@ -1,6 +1,8 @@
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { scadiConferme } from './lista-attesa';
+import { pulisciRegistro } from './registro';
+import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
 import { sincronizzaSoci } from './soci-foglio';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
@@ -11,6 +13,8 @@ import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { inviaCoda, pulisciInviti } from './inviti';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
+import { rotteStatistiche } from './rotte/statistiche';
+import { rotteStrumenti } from './rotte/strumenti';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
 
@@ -71,6 +75,14 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
+// dopo ogni modifica riuscita del direttivo, copia sui Fogli della vecchia app senza far aspettare la risposta
+// (change strumenti-direttivo); senza FOGLIO_DIRETTIVO_ID non fa nulla
+app.use('/api/admin/*', async (c, next) => {
+  await next();
+  if (c.req.method !== 'GET' && c.res.ok && c.req.path !== '/api/admin/copia-fogli' && copiaConfigurata(c.env))
+    c.executionCtx.waitUntil(copiaSuiFogli(c.env).catch(() => undefined));
+});
+
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
 // Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
 // Quiz della serata: pagine /quiz, /api/quiz/* con la sua area amministrativa, /api/impostazioni (change quiz-annuale).
@@ -86,6 +98,8 @@ rottePrimoAccesso(app);
 richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);
+rotteStrumenti(app);
+rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
 
@@ -122,12 +136,25 @@ export default {
     // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
     // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
     if (controllo.cron === CRON_SOCI)
-      ctx.waitUntil(Promise.all([sincronizzaSoci(env), scadiConferme(env.DB), inviaCoda(env)]));
+      ctx.waitUntil(
+        Promise.all([
+          sincronizzaSoci(env),
+          scadiConferme(env.DB),
+          inviaCoda(env),
+          copiaSuiFogli(env, { subito: true }),
+        ]),
+      );
     else
       ctx.waitUntil(
         // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)
-        Promise.all([pulisciDatiScaduti(env), pulisciInviti(env), pulisciRisultatiQuiz(env)]).then(([n, inviti, q]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q })),
+        // solleciti e registro del direttivo tenuti 24 mesi (change strumenti-direttivo)
+        Promise.all([
+          pulisciDatiScaduti(env),
+          pulisciInviti(env),
+          pulisciRisultatiQuiz(env),
+          pulisciRegistro(env.DB),
+        ]).then(([n, inviti, q, reg]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg })),
         ),
       );
   },

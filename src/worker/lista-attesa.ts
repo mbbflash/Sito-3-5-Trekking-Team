@@ -71,7 +71,7 @@ export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<
               conferma_entro = CASE WHEN utente_id IS NOT NULL THEN ?3 END
        WHERE id IN (SELECT id FROM iscrizioni WHERE evento_id = ?1 AND in_attesa = 1 ORDER BY creato, id
                     LIMIT CASE WHEN ?2 IS NULL THEN -1 ELSE max(0, ?2 - (SELECT COUNT(*) FROM iscrizioni
-                                                                         WHERE evento_id = ?1 AND in_attesa = 0)) END)`,
+                                                                         WHERE evento_id = ?1 AND in_attesa = 0 AND disdetto IS NULL)) END)`,
     )
     .bind(ev.id, ev.posti, entro)
     .run();

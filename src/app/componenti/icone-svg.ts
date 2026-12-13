@@ -19,6 +19,7 @@ export const ICONE: Record<string, string> = {
   ingranaggio:
     '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   posta: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  campanella: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   zaino: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4.5V3h6v1.5M7 13h10M10 13v3h4v-3"/>',
   acqua: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/>',
   attenzione: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h0"/>',

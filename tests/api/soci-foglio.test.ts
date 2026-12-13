@@ -1,6 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { colonne, leggiImpostazioniSito, leggiRighe, lettera, sincronizzaSoci } from '../../src/worker/soci-foglio';
+import {
+  colonne,
+  dataFoglio,
+  leggiImpostazioniSito,
+  leggiRighe,
+  lettera,
+  sincronizzaSoci,
+} from '../../src/worker/soci-foglio';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
 
@@ -309,8 +316,17 @@ const rigaLibro = (
 ];
 
 describe('Libro Soci con formule', () => {
-  it('riconosce le colonne del Libro Soci: e-mail contatto, tipo tessera, data tesseramento', () => {
-    expect(colonne(LIBRO)).toEqual({ tessera: 1, cognome: 2, nome: 3, telefono: 4, email: 5, quota: 10 });
+  it('riconosce le colonne del Libro Soci: e-mail contatto, tipo tessera, data tesseramento, numero e scadenza', () => {
+    expect(colonne(LIBRO)).toEqual({
+      numero: 0,
+      tessera: 1,
+      cognome: 2,
+      nome: 3,
+      telefono: 4,
+      email: 5,
+      quota: 10,
+      scadenza: 11,
+    });
   });
 
   it("nomi in maiuscolo diventano leggibili, quota dall'anno del tesseramento, righe con sole formule ignorate", () => {
@@ -337,8 +353,69 @@ describe('Libro Soci con formule', () => {
         telefono: '333',
         tessera: 'sostenitore',
         quota: 2026,
+        scadenza: '2027-01-25',
+        numero: '1',
       },
     ]);
+  });
+
+  // spec sincronizzazione-soci, change strumenti-direttivo
+  it('legge le date del foglio in più formati e scarta quelle impossibili', () => {
+    expect(dataFoglio('15/03/2027')).toBe('2027-03-15');
+    expect(dataFoglio('5/3/27')).toBe('2027-03-05');
+    expect(dataFoglio('2027-03-15')).toBe('2027-03-15');
+    expect(dataFoglio('46461')).toBe('2027-03-15');
+    expect(dataFoglio('31/02/2027')).toBeNull();
+    expect(dataFoglio('mai')).toBeNull();
+  });
+
+  it('il tipo di tessera non prende mai la colonna del numero', () => {
+    expect(colonne(['Tessera n°', 'Nome', 'Cognome', 'Email'])).toEqual({ numero: 0, nome: 1, cognome: 2, email: 3 });
+  });
+
+  it('rinnovo con un nuovo numero di tessera: vale il numero della quota più recente', () => {
+    const { soci } = leggiRighe([
+      LIBRO,
+      Object.assign(rigaLibro('45', 'ROSSI', 'MARIO', '333', 'm@esempio.it'), { 10: '10/01/2025', 11: '09/01/2026' }),
+      Object.assign(rigaLibro('112', 'ROSSI', 'MARIO', '333', 'm@esempio.it'), { 10: '12/01/2026', 11: '11/01/2027' }),
+    ]);
+    expect(soci.map((x) => [x.numero, x.scadenza])).toEqual([['112', '2027-01-11']]);
+  });
+
+  it('salva scadenza e numero; avvisa delle colonne mancanti e dei soci senza scadenza', async () => {
+    const cookie = await creaDirettivo();
+    const libro = [
+      LIBRO,
+      rigaLibro('7', 'BIANCHI', 'ANNA', '333', 'anna@esempio.it'),
+      Object.assign(rigaLibro('8', 'VERDI', 'LUCA', '333', 'luca@esempio.it'), { 11: '' }),
+    ];
+    const rie = await sincronizzaSoci(env, foglioFinto(libro));
+    expect(rie?.errore).toBeUndefined();
+    const anna = await env.DB.prepare(
+      "SELECT scadenza, numero_tessera FROM utenti WHERE email = 'anna@esempio.it'",
+    ).first();
+    expect(anna).toEqual({ scadenza: '2027-01-25', numero_tessera: '7' });
+    const stato = (await (await chiama('/api/admin/foglio-soci', { cookie })).json()) as {
+      avvisi: { colonneMancanti: string[]; senzaScadenza: string[] };
+    };
+    expect(stato.avvisi.colonneMancanti).toEqual([]);
+    // il direttivo creato a mano non è nel foglio e non ha scadenza: compare con il nome
+    expect(stato.avvisi.senzaScadenza).toContain('n° 8');
+    expect(stato.avvisi.senzaScadenza).not.toContain('n° 7');
+
+    // foglio senza le colonne di scadenza e numero: la sincronizzazione va avanti e lo segnala
+    await sincronizzaSoci(
+      env,
+      foglioFinto([INTESTAZIONE, ['Bianchi', 'Anna', 'anna@esempio.it', '333', '', '', '2026']]),
+    );
+    const dopo = (await (await chiama('/api/admin/foglio-soci', { cookie })).json()) as {
+      avvisi: { colonneMancanti: string[] };
+    };
+    expect(dopo.avvisi.colonneMancanti).toEqual(['Data scadenza', 'Tessera n°']);
+    // la scadenza già letta resta se la colonna sparisce
+    expect(await env.DB.prepare("SELECT scadenza FROM utenti WHERE email = 'anna@esempio.it'").first('scadenza')).toBe(
+      '2027-01-25',
+    );
   });
 
   /** Due fogli finti: il Libro Soci (con formule nella riga 2) e le risposte del modulo, dove va il telefono. */

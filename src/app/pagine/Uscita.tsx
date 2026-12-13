@@ -32,7 +32,7 @@ export function Uscita() {
     );
   }
   const { evento: e, blocchi } = q.data;
-  const futura = e.data >= oggiRoma();
+  const futura = e.data >= oggiRoma() && !e.stato;
   const dove = e.aperto_non_soci ? '/uscite' : '/area';
   const dati = (
     [
@@ -62,6 +62,11 @@ export function Uscita() {
           <Link to="/uscite">← Tutte le uscite</Link>
         </p>
         {!e.pagina_pubblicata && <div className="msg err">Bozza: questa pagina è visibile solo al direttivo.</div>}
+        {e.stato && (
+          <div className="msg attenzione">
+            Uscita {e.stato === 'annullata' ? 'annullata' : 'rimandata'}: le iscrizioni sono chiuse.
+          </div>
+        )}
         {futura && (
           <div className="avviso">
             {e.aperto_non_soci ? (

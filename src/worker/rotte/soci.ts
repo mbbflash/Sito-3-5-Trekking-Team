@@ -34,6 +34,7 @@ export function rotteSoci(app: App): void {
     const ev = await c.env.DB.prepare('SELECT * FROM eventi WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
     if (!ev) return errore('Uscita non trovata.', 404);
     if (ev.data < oggiRoma()) return errore('Uscita già passata.');
+    if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
     const b = await leggi(c, iscrizioneZ);
     const coda = ev.lista_attesa !== 'no';
@@ -46,7 +47,9 @@ export function rotteSoci(app: App): void {
       .first<{ id: number; in_attesa: number }>();
     let attesa = gia?.in_attesa === 1;
     if (!gia) {
-      const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0')
+      const n = await c.env.DB.prepare(
+        'SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0 AND disdetto IS NULL',
+      )
         .bind(ev.id)
         .first<{ n: number }>();
       if (ev.posti && (n?.n ?? 0) >= ev.posti) {
@@ -58,10 +61,11 @@ export function rotteSoci(app: App): void {
     const posti = auto ? Math.max(0, Math.min(8, b.posti_auto ?? 0)) : 0;
     // chi è già in coda aggiorna auto e note senza perdere la posizione
     await c.env.DB.prepare(
-      `INSERT INTO iscrizioni (evento_id, utente_id, auto, posti_auto, note, in_attesa) VALUES (?,?,?,?,?,?)
-       ON CONFLICT(evento_id, utente_id) DO UPDATE SET auto = excluded.auto, posti_auto = excluded.posti_auto, note = excluded.note`,
+      `INSERT INTO iscrizioni (evento_id, utente_id, auto, posti_auto, note, in_attesa, partenza) VALUES (?,?,?,?,?,?,?)
+       ON CONFLICT(evento_id, utente_id) DO UPDATE SET auto = excluded.auto, posti_auto = excluded.posti_auto, note = excluded.note,
+         partenza = excluded.partenza`,
     )
-      .bind(ev.id, io.id, auto, posti, b.note, attesa ? 1 : 0)
+      .bind(ev.id, io.id, auto, posti, b.note, attesa ? 1 : 0, b.partenza ? 1 : 0)
       .run();
     if (attesa) {
       const p = await c.env.DB.prepare(`SELECT ${POSIZIONE_SQL} AS posizione FROM iscrizioni i WHERE i.id = ?`)
@@ -97,7 +101,7 @@ export function rotteSoci(app: App): void {
   app.get('/api/mie', async (c) => {
     await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
-      `SELECT e.id, e.titolo, e.data, e.ora, e.ritrovo, i.auto, i.posti_auto, i.note,
+      `SELECT e.id, e.titolo, e.data, e.ora, e.ritrovo, e.stato, i.auto, i.posti_auto, i.note, i.partenza,
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
        WHERE i.utente_id = ? ORDER BY e.data DESC`,

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { StatoFoglioSoci } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
+import { CopiaFogli } from './CopiaFogli';
 
 // Scheda "Foglio soci" del direttivo (change sincronizzazione-soci): comanda il foglio Google; le modifiche nate
 // sul sito arrivano al foglio solo dopo l'approvazione qui. La guida è in docs/foglio-soci.md.
@@ -16,6 +17,15 @@ const quando = (utc: string) =>
   });
 
 export function FoglioSoci() {
+  return (
+    <>
+      <LibroSoci />
+      <CopiaFogli />
+    </>
+  );
+}
+
+function LibroSoci() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['foglio-soci'], queryFn: () => api<StatoFoglioSoci>('/api/admin/foglio-soci') });
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
@@ -53,8 +63,9 @@ export function FoglioSoci() {
       <div className="card" style={{ maxWidth: 720 }}>
         <h3>Foglio soci</h3>
         <p className="meta">
-          Comanda il foglio Google: nome, cognome, email, telefono, tessera e quota si cambiano lì e il sito li legge
-          ogni ora. Chi viene tolto dal foglio non può più entrare (il direttivo resta sempre attivo).
+          Comanda il foglio Google: nome, cognome, email, telefono, tessera, quota, numero e scadenza della tessera si
+          cambiano lì e il sito li legge ogni ora. Chi viene tolto dal foglio non può più entrare (il direttivo resta
+          sempre attivo).
         </p>
         {u ? (
           <p>
@@ -86,6 +97,21 @@ export function FoglioSoci() {
               ))}
             </ul>
           </details>
+        )}
+        {d.avvisi.colonneMancanti.length > 0 && (
+          <p className="msg attenzione">
+            Nel foglio mancano le colonne {d.avvisi.colonneMancanti.map((c) => `"${c}"`).join(' e ')}: aggiungile,
+            servono per scadenze e solleciti.
+          </p>
+        )}
+        {d.avvisi.senzaScadenza.length > 0 && (
+          <p className="msg attenzione">
+            {d.avvisi.senzaScadenza.length === 1
+              ? '1 socio senza data di scadenza nel Libro Soci'
+              : `${d.avvisi.senzaScadenza.length} soci senza data di scadenza nel Libro Soci`}
+            : aggiungila nel foglio ({d.avvisi.senzaScadenza.join(', ')}). Intanto vale il 31 dicembre dell&apos;anno di
+            quota.
+          </p>
         )}
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
         <button

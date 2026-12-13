@@ -8,7 +8,7 @@ import { LinkScheda, Messaggio } from './Pagina';
 // Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione del sito storico.
 // I campi restano "non controllati": i valori vivono nel form e passano al server con FormData (ricevuta compresa).
 
-const IBAN = 'IT28D0503470110000000001860';
+import { IBAN } from '../../shared/solleciti';
 const PASSO_DI: Record<string, number> = {
   email: 1,
   tessera: 1,

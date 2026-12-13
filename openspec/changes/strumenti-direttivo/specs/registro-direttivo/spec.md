@@ -28,3 +28,21 @@ Alla riapertura del pannello con le notifiche attive il sistema SHALL avvisare d
 #### Scenario: Iscrizioni arrivate a sito chiuso
 - **WHEN** il direttivo riapre il sito dopo una notte in cui sono arrivate 3 iscrizioni
 - **THEN** riceve un avviso con le 3 novità
+
+### Requirement: Copia sui Fogli Google
+Con `FOGLIO_DIRETTIVO_ID` impostato, il sistema SHALL copiare tessere cartacee, note, solleciti, conferme e disdette e registro nel foglio della vecchia app, in schede con prefisso `Sito_` e le colonne della vecchia app, entro pochi secondi da ogni modifica e comunque ogni ora. La copia MUST NOT toccare le altre schede né essere riletta dal sito. Un errore di Google MUST NOT annullare il salvataggio.
+
+#### Scenario: Nota salvata
+- **WHEN** il direttivo salva la nota di un socio e il foglio è raggiungibile
+- **THEN** entro un minuto la scheda `Sito_Note` contiene la nota con chi e quando
+
+#### Scenario: Google non risponde
+- **WHEN** la copia fallisce
+- **THEN** la nota resta salvata nel sito, la scheda Foglio soci mostra l'ora dell'ultima copia riuscita e la copia viene ritentata entro un'ora
+
+### Requirement: Importazione dalla vecchia app
+Il direttivo SHALL poter importare una volta spunte delle tessere, note e solleciti dalla vecchia app, abbinati per numero di tessera o per cognome e nome, dopo un'anteprima con le righe senza abbinamento. L'importazione MUST NOT sovrascrivere dati già presenti nel sito.
+
+#### Scenario: Nota già presente
+- **WHEN** un socio ha già una nota nel sito e una diversa nella vecchia app
+- **THEN** l'importazione lascia quella del sito e la segnala nell'anteprima

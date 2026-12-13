@@ -33,3 +33,19 @@ for (const indirizzo of PAGINE)
     );
     expect(problemi).toEqual([]);
   });
+
+// Stesse regole con il tema scuro (change strumenti-direttivo), contrasto compreso
+for (const indirizzo of PAGINE)
+  test(`nessun problema di accessibilità in ${indirizzo} con il tema scuro`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tq-tema', 'scuro'));
+    await page.goto(indirizzo);
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
+    await expect(page.locator('main')).not.toContainText('Caricamento');
+    let axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+    if (CON_HERO.has(indirizzo)) axe = axe.exclude('header');
+    const r = await axe.analyze();
+    const problemi = r.violations.map(
+      (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`,
+    );
+    expect(problemi).toEqual([]);
+  });

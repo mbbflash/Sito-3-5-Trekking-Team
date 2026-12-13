@@ -9,20 +9,39 @@ import {
   puoRicevereInvito,
 } from '../../../shared/accesso';
 import type { EsitoInvito, RiepilogoInviti } from '../../../shared/tipi';
-import { cellaCsv } from '../../../shared/csv';
 import { possibiliDoppioni } from '../../../shared/persone';
+import { dataIt as dataItIso, NOME_CANALE, type CanaleSollecito } from '../../../shared/solleciti';
+import { oggiRoma } from '../../../shared/testo';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
-import { dataIt, quandoRoma } from '../../date';
+import { ElencoIscritti } from './IscrittiDirettivo';
+import {
+  AvvisoSenzaScadenza,
+  BadgeTessera,
+  Cruscotto,
+  csvSoci,
+  ETICHETTA_CARTACEA,
+  filtraSoci,
+  FILTRI_INIZIALI,
+  ordinaSoci,
+  SchedaSocio,
+  Scadenza,
+  SollecitoGruppo,
+  tesseraDi,
+  type FiltroCartacea,
+  type FiltroStato,
+  type Filtri,
+  type Ordine,
+} from './SociDirettivo';
+import { dataIt } from '../../date';
 import type {
   Avviso,
   Credenziali,
   Documento,
   EventoPubblico,
   Impostazioni,
-  Iscritto,
   Proposta,
   Richiesta,
   Socio,
@@ -382,11 +401,14 @@ export function Soci() {
   const s = useQuery({ queryKey: ['admin', 'soci'], queryFn: () => api<Socio[]>('/api/admin/soci') });
   const [cred, setCred] = useState<Credenziali | null>(null);
   const [msg, setMsg] = useState('');
-  const [cerca, setCerca] = useState('');
+  const [filtri, setFiltri] = useState<Filtri>(FILTRI_INIZIALI);
   const [metodo, setMetodo] = useState('');
   // finestre Email e Unisci (change persone-email-ruoli)
   const [emailDi, setEmailDi] = useState<number | null>(null);
   const [unione, setUnione] = useState<{ a: number; b?: number } | null>(null);
+  const [ordine, setOrdine] = useState<{ o: Ordine; verso: 1 | -1 }>({ o: 'nome', verso: 1 });
+  const [aperto, setAperto] = useState<number | null>(null);
+  const filtra = (f: Partial<Filtri>) => setFiltri((x) => ({ ...x, ...f }));
   const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'soci'] });
   const anno = new Date().getFullYear();
   const crea = async (ev: FormEvent<HTMLFormElement>) => {
@@ -445,9 +467,29 @@ export function Soci() {
     await aggiorna();
   };
   const lista = s.data ?? [];
-  const testo = cerca.toLowerCase();
   const doppioni = possibiliDoppioni(lista);
   const persona = (id: number | null | undefined) => lista.find((x) => x.id === id);
+  const mostrati = ordinaSoci(
+    filtraSoci(lista, filtri).filter((x) => !metodo || metodoAccesso(x) === metodo),
+    ordine.o,
+    ordine.verso,
+  );
+  const tipi = [...new Set(lista.map((x) => x.tessera))].sort();
+  const daSollecitareGruppo = ['in_scadenza', 'scaduta', 'da_sollecitare'].includes(filtri.stato);
+  const scheda = lista.find((x) => x.id === aperto);
+  /** Pulsante che ordina l'elenco: un secondo clic inverte. */
+  const Ordina = ({ o, children }: { o: Ordine; children: string }) => (
+    <button
+      type="button"
+      className="ordina"
+      aria-label={`Ordina per ${children.toLowerCase()}`}
+      aria-pressed={ordine.o === o}
+      onClick={() => setOrdine((x) => ({ o, verso: x.o === o ? (-x.verso as 1 | -1) : 1 }))}
+    >
+      {children}
+      {ordine.o === o ? (ordine.verso === 1 ? ' ▲' : ' ▼') : ''}
+    </button>
+  );
   // conteggi per metodo di accesso sui soci attivi (change accessi-soci-direttivo); i metodi a zero non compaiono
   const conteggi = METODI_ACCESSO.map((m) => ({
     m,
@@ -513,44 +555,124 @@ export function Soci() {
           <p data-testid="conteggi-accesso">
             <small>Accesso dei soci attivi: {conteggi.map((c) => `${c.m} ${c.n}`).join(' · ') || 'nessuno'}</small>
           </p>
-          <div className="riga" style={{ marginBottom: '.6rem' }}>
+          <AvvisoSenzaScadenza lista={lista} />
+          <Cruscotto lista={lista} attivo={filtri.stato} scegli={(stato) => filtra({ stato })} />
+          <div className="riga filtri-soci" style={{ marginBottom: '.6rem' }}>
             <input
-              placeholder="Cerca…"
+              placeholder="Cerca nome, tessera, email, telefono…"
               aria-label="Cerca socio"
-              value={cerca}
-              onChange={(e) => setCerca(e.target.value)}
+              data-cerca
+              value={filtri.cerca}
+              onChange={(e) => filtra({ cerca: e.target.value })}
             />
+            <select
+              aria-label="Stato della tessera"
+              value={filtri.stato}
+              onChange={(e) => filtra({ stato: e.target.value as FiltroStato })}
+            >
+              <option value="non_scadute">Non scadute</option>
+              <option value="attiva">Solo attive</option>
+              <option value="in_scadenza">In scadenza</option>
+              <option value="scaduta">Scadute</option>
+              <option value="da_sollecitare">Da sollecitare</option>
+              <option value="tutti">Tutti</option>
+            </select>
+            <select aria-label="Tipo di tessera" value={filtri.tipo} onChange={(e) => filtra({ tipo: e.target.value })}>
+              <option value="">Tutti i tipi</option>
+              {tipi.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Tessera cartacea"
+              value={filtri.cartacea}
+              onChange={(e) => filtra({ cartacea: e.target.value as FiltroCartacea })}
+            >
+              <option value="">Tessera cartacea: tutte</option>
+              {Object.entries(ETICHETTA_CARTACEA).map(([v, t]) => (
+                <option key={v} value={v}>
+                  {t}
+                </option>
+              ))}
+            </select>
             <select aria-label="Metodo di accesso" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
               <option value="">Tutti i metodi</option>
               {METODI_ACCESSO.map((m) => (
                 <option key={m}>{m}</option>
               ))}
             </select>
+            <button
+              type="button"
+              className="btn sec pic"
+              onClick={() => {
+                setFiltri(FILTRI_INIZIALI);
+                setMetodo('');
+                setOrdine({ o: 'nome', verso: 1 });
+              }}
+            >
+              Reset filtri
+            </button>
+            <a
+              className="btn sec pic"
+              download={`soci-${oggiRoma()}.csv`}
+              href={'data:text/csv;charset=utf-8,' + encodeURIComponent(csvSoci(mostrati))}
+            >
+              Esporta CSV
+            </a>
           </div>
-          <table>
+          {daSollecitareGruppo && <SollecitoGruppo soci={mostrati} fatto={aggiorna} />}
+          <p className="meta">{mostrati.length} soci mostrati</p>
+          <table className="tabella-schede">
             <thead>
               <tr>
-                <th>Nome</th>
+                <th>
+                  <Ordina o="nome">Nome</Ordina>
+                </th>
+                <th>
+                  Tessera: <Ordina o="numero">N°</Ordina> · <Ordina o="scadenza">Scadenza</Ordina> ·{' '}
+                  <Ordina o="stato">Stato</Ordina>
+                </th>
                 <th>Contatti</th>
+                <th>
+                  <Ordina o="sollecito">Sollecito</Ordina>
+                </th>
                 <th>Accesso</th>
-                <th>Tessera</th>
+                <th>Tipo</th>
                 <th>Quota (anno)</th>
                 <th>Ruoli</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {lista
-                .filter((x) =>
-                  `${x.nome} ${x.cognome} ${x.email} ${(x.email_altre ?? []).join(' ')}`.toLowerCase().includes(testo),
-                )
-                .filter((x) => !metodo || metodoAccesso(x) === metodo)
-                .map((x) => (
+              {mostrati.map((x) => {
+                const t = tesseraDi(x);
+                return (
                   <tr key={x.id} style={x.attivo ? undefined : { opacity: 0.5 }}>
-                    <td>
-                      {x.cognome} {x.nome}
+                    <td data-etichetta="Nome" style={{ minWidth: 140 }}>
+                      <button type="button" className="link-socio" onClick={() => setAperto(x.id)}>
+                        {x.cognome} {x.nome}
+                      </button>
+                      {x.nota && (
+                        <>
+                          {' '}
+                          <span className="tag" title={x.nota}>
+                            nota
+                          </span>
+                        </>
+                      )}
                     </td>
-                    <td>
+                    <td data-etichetta="Tessera" style={{ minWidth: 170 }}>
+                      {x.numero_tessera ? `n° ${x.numero_tessera} · ` : ''}
+                      <Scadenza t={t} />
+                      <br />
+                      <BadgeTessera t={t} />
+                      <br />
+                      <small>
+                        cartacea:{' '}
+                        {x.tessera_consegnata ? 'consegnata' : x.tessera_preparata ? 'preparata' : 'da preparare'}
+                      </small>
+                    </td>
+                    <td data-etichetta="Contatti">
                       {x.email}
                       {(x.email_altre ?? []).map((e) => (
                         <small key={e} style={{ display: 'block' }}>
@@ -559,7 +681,18 @@ export function Soci() {
                       ))}
                       {x.telefono ?? ''}
                     </td>
-                    <td>
+                    <td data-etichetta="Sollecito">
+                      {x.sollecito_data ? (
+                        <small>
+                          {dataItIso(x.sollecito_data.slice(0, 10))}
+                          <br />
+                          {NOME_CANALE[x.sollecito_canale as CanaleSollecito] ?? x.sollecito_canale}
+                        </small>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td data-etichetta="Accesso">
                       <span className={metodoAccesso(x) === 'Mai entrato' ? 'tag terra' : 'tag'}>
                         {metodoAccesso(x)}
                       </span>
@@ -591,7 +724,7 @@ export function Soci() {
                           : '—'}
                       </small>
                     </td>
-                    <td>
+                    <td data-etichetta="Tipo">
                       <select
                         aria-label="Tessera"
                         defaultValue={x.tessera}
@@ -601,7 +734,7 @@ export function Soci() {
                         <option>sostenitore</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-etichetta="Quota">
                       <input
                         type="number"
                         aria-label="Quota (anno)"
@@ -610,7 +743,7 @@ export function Soci() {
                         onChange={(e) => void cambia(x.id, { quota_anno: e.target.value })}
                       />
                     </td>
-                    <td>
+                    <td data-etichetta="Ruoli">
                       {/* ruoli combinabili (change persone-email-ruoli) */}
                       <div className="ruoli" role="group" aria-label="Ruoli">
                         <CasellaRuolo
@@ -657,11 +790,13 @@ export function Soci() {
                       </button>
                     </td>
                   </tr>
-                ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
+      {scheda && <SchedaSocio x={scheda} tutti={lista} chiudi={() => setAperto(null)} />}
       {cred && <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />}
       {persona(emailDi) && (
         <EmailPersona p={persona(emailDi) as Socio} aggiorna={aggiorna} chiudi={() => setEmailDi(null)} />
@@ -1059,212 +1194,6 @@ function FormUscita({
           </button>
         </div>
       </form>
-    </Modale>
-  );
-}
-
-function ElencoIscritti({
-  e,
-  chiudi,
-  cambiato,
-}: {
-  e: EventoPubblico;
-  chiudi: () => void;
-  cambiato: () => Promise<unknown>;
-}) {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ['admin', 'iscritti', e.id],
-    queryFn: () => api<Iscritto[]>(`/api/admin/eventi/${e.id}/iscritti`),
-  });
-  const togli = async (id: number) => {
-    if (!confirm('Togliere questa iscrizione?')) return;
-    await api(`/api/admin/iscrizioni/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
-    await Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }), cambiato()]);
-  };
-  const tutti = q.data ?? [];
-  const l = tutti.filter((x) => !x.in_attesa);
-  const coda = tutti.filter((x) => x.in_attesa);
-  const confermaPosto = async (id: number) => {
-    await api(`/api/admin/iscrizioni/${id}/conferma`, { method: 'POST' }).catch(avvisaErrore);
-    await qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] });
-  };
-  const statoDi = (x: Iscritto) =>
-    x.in_attesa
-      ? `in attesa (${x.posizione ?? ''})`
-      : x.conferma_entro
-        ? 'da confermare'
-        : x.subentrato
-          ? 'subentrato'
-          : 'iscritto';
-  const auto = l.filter((x) => x.auto);
-  const postiAuto = auto.reduce((s, x) => s + x.posti_auto + 1, 0);
-  const csv =
-    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Note;Stato\n' +
-    tutti
-      .map((x) =>
-        [
-          x.nome,
-          x.email,
-          x.telefono,
-          x.ospite ? 'sì' : 'no',
-          x.auto ? 'sì' : 'no',
-          x.posti_auto,
-          (x.note ?? '').replace(/\n/g, ' '),
-          statoDi(x),
-        ]
-          .map(cellaCsv)
-          .join(';'),
-      )
-      .join('\n');
-  return (
-    <Modale chiudi={chiudi}>
-      <h2>{e.titolo}</h2>
-      <p className="meta">
-        {dataIt(e.data)} · {l.length} iscritti
-      </p>
-      {!q.data ? (
-        <Stato q={q} />
-      ) : (
-        <>
-          <div className={'msg ' + (postiAuto >= l.length ? 'ok' : 'err')}>
-            <Icona nome="auto" /> {auto.length} auto · {postiAuto} posti totali per {l.length} persone
-            {postiAuto < l.length ? ` · mancano ${l.length - postiAuto} posti` : ''}
-          </div>
-          <div className="scorri">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th>Telefono</th>
-                  <th>Auto</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {l.length ? (
-                  l.map((x) => (
-                    <tr key={x.id}>
-                      <td>
-                        {x.nome}
-                        {!!x.ospite && (
-                          <>
-                            {' '}
-                            <span className="tag terra">ospite</span>
-                          </>
-                        )}
-                        {x.subentrato && (
-                          <>
-                            {' '}
-                            <span className="tag">
-                              {x.conferma_entro
-                                ? `subentrato, conferma entro ${quandoRoma(x.conferma_entro)}`
-                                : 'subentrato dalla lista'}
-                            </span>
-                          </>
-                        )}
-                        {x.note && (
-                          <>
-                            <br />
-                            <span className="meta">{x.note}</span>
-                          </>
-                        )}
-                      </td>
-                      <td>{x.telefono ?? ''}</td>
-                      <td>
-                        {!!x.auto && (
-                          <>
-                            <Icona nome="auto" /> +{x.posti_auto}
-                          </>
-                        )}
-                      </td>
-                      <td>
-                        {x.conferma_entro && (
-                          <button className="btn pic" onClick={() => void confermaPosto(x.id)}>
-                            Conferma
-                          </button>
-                        )}{' '}
-                        <button className="btn sec pic" aria-label="Togli iscrizione" onClick={() => void togli(x.id)}>
-                          ✕
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4} className="vuoto-msg">
-                      Nessun iscritto.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          {coda.length > 0 && (
-            <>
-              <h3 style={{ marginTop: '1.2rem' }}>Lista d&apos;attesa ({coda.length})</h3>
-              <div className="scorri">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Nome</th>
-                      <th>Telefono</th>
-                      <th>Richiesta</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {coda.map((x) => (
-                      <tr key={x.id}>
-                        <td>{x.posizione}</td>
-                        <td>
-                          {x.nome}
-                          {!!x.ospite && (
-                            <>
-                              {' '}
-                              <span className="tag terra">ospite</span>
-                            </>
-                          )}
-                          {x.email && (
-                            <>
-                              <br />
-                              <span className="meta">{x.email}</span>
-                            </>
-                          )}
-                        </td>
-                        <td>{x.telefono ?? ''}</td>
-                        <td>{x.creato ? quandoRoma(x.creato) : ''}</td>
-                        <td>
-                          <button
-                            className="btn sec pic"
-                            aria-label="Togli dalla lista d'attesa"
-                            onClick={() => void togli(x.id)}
-                          >
-                            ✕
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </>
-      )}
-      <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-        <a
-          className="btn sec"
-          download={`iscritti-${e.data}.csv`}
-          href={'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + csv)}
-        >
-          Scarica CSV
-        </a>
-        <button className="btn" onClick={chiudi}>
-          Chiudi
-        </button>
-      </div>
     </Modale>
   );
 }

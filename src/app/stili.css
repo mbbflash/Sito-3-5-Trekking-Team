@@ -8,6 +8,7 @@
 @source not '../../quiz-accesso.html';
 @source not '../quiz';
 @import './stili-storici.css';
+@import './tema-scuro.css';
 
 @theme {
   --color-primario: #730b2d;
@@ -355,4 +356,236 @@ header .menu-utente :focus-visible {
   nav {
     order: 2;
   }
+}
+
+/* Strumenti del direttivo sull'elenco soci (change strumenti-direttivo) */
+.cruscotto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+.cruscotto .contatore {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 7.5rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-s);
+  background: var(--sfondo);
+  cursor: pointer;
+  font: inherit;
+}
+.cruscotto .contatore b {
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+}
+.cruscotto .contatore span {
+  font-size: var(--fs-s);
+  color: var(--grigio);
+}
+.cruscotto .contatore.scelto {
+  border-color: var(--primario);
+  box-shadow: inset 0 0 0 1px var(--primario);
+}
+.cruscotto .contatore-in_scadenza b {
+  color: var(--accento);
+}
+.cruscotto .contatore-scaduta b,
+.cruscotto .contatore-da_sollecitare b {
+  color: var(--rosso);
+}
+.tag.stato-attiva {
+  background: #e8eee3;
+  color: var(--lichene);
+}
+.tag.stato-in_scadenza {
+  background: var(--accento-bg);
+  color: var(--accento);
+}
+.tag.stato-scaduta {
+  background: #fbe9e7;
+  color: var(--rosso);
+}
+.filtri-soci {
+  flex-wrap: wrap;
+  align-items: center;
+}
+button.ordina,
+button.link-socio {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+button.ordina {
+  font-weight: 600;
+}
+button.link-socio {
+  color: var(--primario);
+  text-decoration: underline;
+  font-weight: 600;
+}
+.azioni-contatto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+.scheda-socio textarea {
+  width: 100%;
+}
+.pannello-sollecito {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-s);
+}
+.pannello-sollecito summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+/* su telefono ogni riga dell'elenco soci diventa una scheda, senza scorrere di lato */
+@media (max-width: 760px) {
+  table.tabella-schede thead {
+    display: none;
+  }
+  table.tabella-schede,
+  table.tabella-schede tbody,
+  table.tabella-schede tr,
+  table.tabella-schede td {
+    display: block;
+    width: 100%;
+  }
+  table.tabella-schede tr {
+    margin-bottom: var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--bordo);
+    border-radius: var(--r-s);
+  }
+  table.tabella-schede td {
+    border: 0;
+    padding: 0.2rem 0;
+  }
+  table.tabella-schede td[data-etichetta]::before {
+    content: attr(data-etichetta) ': ';
+    color: var(--grigio);
+    font-size: var(--fs-s);
+  }
+}
+.scheda-socio label.spunta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-right: var(--sp-4);
+  font-weight: 400;
+}
+.scheda-socio label.spunta input {
+  width: auto;
+  margin: 0;
+}
+.scheda-socio h3 {
+  margin-top: var(--sp-5);
+}
+.msg.attenzione {
+  background: var(--accento-bg);
+  color: var(--accento);
+}
+/* elenco iscritti del direttivo (change strumenti-direttivo, gruppo 3) */
+tr.disdetto .nome-iscritto {
+  text-decoration: line-through;
+}
+tr.disdetto {
+  opacity: 0.6;
+}
+label.spunta input {
+  width: auto;
+  margin: 0;
+}
+ul.equipaggi {
+  margin: var(--sp-2) 0 var(--sp-3);
+  padding-left: 1.2rem;
+}
+ul.equipaggi li {
+  margin-bottom: var(--sp-1);
+}
+fieldset.scelta {
+  border: 0;
+  padding: 0;
+  margin: var(--sp-2) 0;
+}
+fieldset.scelta legend {
+  font-weight: 600;
+  padding: 0;
+}
+.tag.stato-uscita {
+  background: #fbe9e7;
+  color: var(--rosso);
+  font-weight: 600;
+}
+/* statistiche e prossima uscita (change strumenti-direttivo, gruppo 4) */
+.proposta .punteggio {
+  display: grid;
+  place-items: center;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--tenue);
+  color: var(--primario);
+  font-weight: 700;
+}
+ul.motivi {
+  margin: var(--sp-2) 0;
+  padding-left: 1.2rem;
+}
+ul.motivi li.pro::marker {
+  content: '+ ';
+  color: var(--lichene);
+}
+ul.motivi li.contro::marker {
+  content: '! ';
+  color: var(--accento);
+}
+
+/* Campanella delle notifiche del direttivo (change strumenti-direttivo) */
+.campanella {
+  position: relative;
+}
+.btn-tondo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--bordo, #ddd);
+  background: var(--superficie, #fff);
+  color: var(--testo);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.btn-tondo .ico {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.btn-tondo.attiva {
+  color: var(--primario);
+  border-color: var(--primario);
+}
+.campanella-testo {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  width: min(300px, calc(100vw - 2rem));
+  background: var(--superficie, #fff);
+  color: var(--testo);
+  border-radius: var(--radius-m);
+  box-shadow: 0 10px 30px rgba(40, 4, 16, 0.22);
+  padding: 0.7rem 0.8rem;
+  font-size: 0.9rem;
+  z-index: 20;
 }

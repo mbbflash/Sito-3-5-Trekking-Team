@@ -13,4 +13,4 @@
 
 - [x] 3.1 README e `docs/` se descrivono le regole toccate
 - [x] 3.2 `npm run check` e `npm run test:e2e`
-- [ ] 3.3 Prima della pubblicazione: query del `design.md` sulla console D1 (Matteo) e foto esterne ricaricate; poi archiviazione
+- [x] 3.3 Prima della pubblicazione: query del `design.md` sulla console D1 (Matteo) e foto esterne ricaricate; poi archiviazione

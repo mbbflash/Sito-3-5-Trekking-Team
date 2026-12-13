@@ -21,7 +21,7 @@ L'applicazione SHALL girare come un singolo Cloudflare Worker con database D1 (b
 - **THEN** la risposta è un JSON 404 e non la pagina dell'applicazione
 
 ### Requirement: Intestazioni della pagina
-La risposta su `/` SHALL includere una Content-Security-Policy che limita script, stili, font e immagini alle origini necessarie, senza origini esterne per stili e caratteri, e `X-Frame-Options: DENY`.
+La risposta su `/` SHALL includere una Content-Security-Policy che limita script, stili, font e immagini all'origine del sito (più `data:` e `blob:` per le immagini), senza origini esterne per stili, caratteri e immagini, e `X-Frame-Options: DENY`.
 
 #### Scenario: Inserimento in iframe
 - **WHEN** un sito terzo prova a incorporare la pagina in un iframe
@@ -30,6 +30,10 @@ La risposta su `/` SHALL includere una Content-Security-Policy che limita script
 #### Scenario: Foglio di stile esterno
 - **WHEN** la pagina prova a caricare un foglio di stile da un'altra origine
 - **THEN** la Content-Security-Policy lo blocca
+
+#### Scenario: Immagine esterna
+- **WHEN** la pagina prova a caricare un'immagine da un'altra origine
+- **THEN** la Content-Security-Policy la blocca e il browser non contatta quell'origine
 
 ### Requirement: Protezione CSRF
 Ogni richiesta API diversa da GET con intestazione `Origin` diversa dall'origine del sito SHALL essere rifiutata con 403. Il cookie di sessione SHALL essere `SameSite=Lax`.

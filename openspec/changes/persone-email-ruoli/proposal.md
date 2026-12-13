@@ -65,5 +65,6 @@ nel foglio Google.
 - **Dati personali (GDPR).** Nessun dato nuovo oltre a indirizzi email che il direttivo già tratta; l'unione
   riduce i duplicati. L'informativa privacy non cambia.
 - **Piano gratuito Cloudflare.** Una lettura in più al login con password e alla sincronizzazione; trascurabile.
-- **Migrazione.** Dopo il merge e **prima** della pubblicazione va eseguito l'SQL del design su produzione e
-  su anteprima. Il login funziona anche se l'SQL non è ancora stato eseguito (le email secondarie si ignorano).
+- **Migrazione.** L'SQL del design è la migrazione `migrations/0001_persone_email_ruoli.sql` (change
+  `migrazioni-database`): la applica da sola il workflow, all'anteprima dopo il merge e alla produzione alla
+  pubblicazione, prima del deploy. Niente SQL a mano. Il login funziona anche se l'SQL non è ancora stato eseguito (le email secondarie si ignorano).

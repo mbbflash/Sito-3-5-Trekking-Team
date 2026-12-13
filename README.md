@@ -73,7 +73,8 @@ index.html            Pagina d'ingresso del frontend React
 quiz.html             Pagina dell'app del quiz della serata (React in src/quiz/, server in src/worker/quiz/, logica in src/shared/quiz/)
 anteprima.html        Pagina d'ingresso dell'anteprima React con dati di esempio (vite.anteprima.config.ts)
 scripts/              Controllo del peso del bundle e import dell'archivio del vecchio sito
-schema.sql            Tabelle del database D1
+schema.sql            Tabelle del database D1 (fotografia completa dello schema)
+migrations/           Migrazioni D1 applicate dai workflow, una volta per database
 seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
@@ -121,7 +122,8 @@ L'anteprima con dati di esempio si genera con `npm run build:anteprima` e si apr
 
 Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
 **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` (o chiedendolo esplicitamente a un assistente AI, vedi
-AGENTS.md). Il workflow esegue i controlli, applica `schema.sql` al database di produzione, fa il build e pubblica.
+AGENTS.md). Il workflow esegue i controlli, applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
+di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
 [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito mostra alla prima visita la pagina "Vetta in costruzione" con un

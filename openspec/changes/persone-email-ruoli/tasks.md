@@ -28,4 +28,4 @@
 
 - [x] 5.1 README, `docs/api.md` e schema allineati
 - [x] 5.2 `npm run check` e `npm run test:e2e`
-- [ ] 5.3 Dopo il merge: SQL su produzione e anteprima (Matteo), pubblicazione su richiesta, unione delle righe di Matteo, archiviazione
+- [ ] 5.3 Dopo il merge: pubblicazione su richiesta (l'SQL è la migrazione `0001`, applicata dal workflow), unione delle righe di Matteo, archiviazione

@@ -33,11 +33,22 @@ Oggi non c'è una cancellazione automatica: vedi [punti-aperti.md](punti-aperti.
 
 ## Migrazioni
 
-Non esiste uno strumento di migrazione. Ogni cambio di schema va scritto in `schema.sql`
-e accompagnato dall'`ALTER TABLE` da eseguire sul database esistente:
+Change `migrazioni-database`: si usano le migrazioni D1 di wrangler, nella cartella [`migrations/`](../migrations).
+Ogni cambio di schema si scrive in due posti:
 
-```bash
-npx wrangler d1 execute tre-quinti-db --remote --command "ALTER TABLE ..."
-```
+1. `schema.sql`, che resta la fotografia completa dello schema (test, `npm run db:local`);
+2. un file nuovo `migrations/NNNN_nome.sql` (numero successivo all'ultimo) con l'SQL per i database già esistenti,
+   per esempio `ALTER TABLE ... ADD COLUMN ...`.
 
-Prima di ogni migrazione conviene fare un backup con `wrangler d1 export`.
+Il test `tests/unit/migrazioni.test.ts` applica le migrazioni a un database vuoto e controlla che lo schema coincida
+con `schema.sql`. I workflow applicano solo le migrazioni non ancora applicate, registrate nella tabella
+`d1_migrations`: **Anteprima** al database di anteprima a ogni push su `main`, **Pubblica in produzione** prima
+all'anteprima e poi alla produzione, prima del deploy. Se una migrazione fallisce il workflow si ferma e il sito resta
+quello di prima. Nessun SQL da lanciare a mano.
+
+- `0000_schema_iniziale.sql` è lo schema già in produzione prima delle migrazioni (tutto `IF NOT EXISTS`): sui
+  database esistenti non cambia nulla.
+- Una migrazione già su `main` non si modifica: per correggerla se ne scrive una nuova.
+- Per tornare indietro: dashboard Cloudflare > D1 > database > **Time Travel** (ripristino a un momento degli ultimi
+  30 giorni). Per una copia: `npx wrangler d1 export tre-quinti-db --remote --output copia.sql`.
+- In locale: `npx wrangler d1 migrations apply tre-quinti-db --local` su un database creato con le migrazioni.

@@ -108,7 +108,7 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 - Se qualcosa non è chiaro, chiedere invece di indovinare.
 
 **Mai senza una change OpenSpec che lo dica in modo esplicito** (zone sensibili)
-- Schema del database: `schema.sql`, `seed.sql`, query che creano o modificano tabelle.
+- Schema del database: `schema.sql`, `seed.sql`, `migrations/`, query che creano o modificano tabelle.
 - Login, sessioni, password, ruoli e permessi (area soci e direttivo).
 - Intestazioni di sicurezza, CSP, controlli CSRF, limiti agli input.
 - Workflow GitHub (`.github/workflows/`), `wrangler.jsonc`, `vite.config.ts`, `.devcontainer/`.
@@ -135,7 +135,7 @@ prima di aggiornare la change.
 - Niente framework o dipendenze nuove senza una change OpenSpec che lo motivi.
 - L'anteprima con dati finti (`npm run build:anteprima`) nasce dallo stesso codice: una schermata nuova che chiama un'API nuova va aggiunta anche al server finto `src/app/anteprima/server.ts`.
 - Il service worker si genera dal build (`src/app/pwa/sw.ts`, pubblicato come `/sw.js`) con l'impronta dei file: non c'è più una `VERSIONE` da cambiare a mano. Non va rimesso un `public/sw.js`, che prenderebbe il suo posto.
-- Modifiche allo schema: aggiornare `schema.sql` **e** scrivere nella change l'`ALTER TABLE` per il database già in produzione e per quello di anteprima.
+- Modifiche allo schema: aggiornare `schema.sql` **e** aggiungere un file nuovo in `migrations/` (`NNNN_nome.sql`, numero successivo) con l'SQL per i database esistenti. Il workflow lo applica da solo, una volta, ad anteprima (dal merge su `main`) e produzione (alla pubblicazione): niente SQL a mano. Mai modificare una migrazione già su `main`, se ne scrive una nuova. Il test `tests/unit/migrazioni.test.ts` controlla che migrazioni e `schema.sql` coincidano (change `migrazioni-database`).
 - Grafica: seguire `DESIGN.md` (bordeaux #730B2D, Barlow, niente emoji come icone).
 - Sicurezza: query sempre con `prepare().bind()`, input sempre limitati con `testo()`, output sempre escapato (in React ci pensa JSX; dove si usa `dangerouslySetInnerHTML` il testo passa da `esc()` o `formatta()` di `src/shared/formatta.ts`).
 - Segreti solo nei secret di Cloudflare (`wrangler secret put`) e di GitHub Actions; i valori locali in `.dev.vars` (ignorato da git). Dettagli in [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).

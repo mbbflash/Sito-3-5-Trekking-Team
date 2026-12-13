@@ -151,6 +151,7 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
 - [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md): collegare il modulo d'iscrizione al foglio Google (account di servizio e segreti)
 - [docs/foglio-soci.md](docs/foglio-soci.md): foglio soci collegato al sito, sincronizzato ogni ora (comanda il foglio)
+- [docs/costi-github.md](docs/costi-github.md): minuti di GitHub Actions nella scheda Consumi (token Plan: Read, secret)
 - [docs/email.md](docs/email.md): email di primo accesso ai soci con Resend (account, dominio, secret, limiti)
 - [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della serata, dove sta il codice, prova in locale, passi dalla dashboard
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare

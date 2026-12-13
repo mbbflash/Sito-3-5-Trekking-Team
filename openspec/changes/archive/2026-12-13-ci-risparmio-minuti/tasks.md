@@ -14,6 +14,6 @@
 ## 3. Verifica
 
 - [x] 3.1 `npm run check` in locale
-- [ ] 3.2 CI della PR verde con il job di test e tempi riportati nella PR
-- [ ] 3.3 Dopo il merge: push su `main` con soli controlli e "Esito CI" verde
-- [ ] 3.4 Prima PR di soli documenti (l'archiviazione di questa change): test saltati, "Esito CI" verde, nessuna anteprima
+- [x] 3.2 CI della PR verde con il job di test e tempi riportati nella PR
+- [x] 3.3 Dopo il merge: push su `main` con soli controlli e "Esito CI" verde
+- [x] 3.4 Prima PR di soli documenti (l'archiviazione di questa change): test saltati, "Esito CI" verde, nessuna anteprima

@@ -4,8 +4,8 @@ Problemi noti e miglioramenti emersi dalla revisione del codice (dicembre 2026).
 Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 
 ## Da riprendere (stato al 10 dicembre 2026)
-- Foglio soci: per la riga 97 (email condivisa da due persone) il direttivo chiede un'email personale e la scrive nel
-  foglio; la regola resta un account per email (decisione di Matteo, 10 dicembre 2026). Aggiungere il secret
+- Foglio soci: se due persone condividono la stessa email, il direttivo chiede a ciascuna un'email personale e la
+  scrive nel foglio; la regola resta un account per email (decisione di Matteo, 10 dicembre 2026). Aggiungere il secret
   `FOGLIO_VOLONTARI_SCHEDA` = "Libro Volontari" se non c'è. Verificare sul foglio vero che un telefono approvato
   finisca nelle risposte del modulo (vedi docs/foglio-soci.md, "Libro Soci con formule").
 - Change ancora aperte: `modulo-iscrizione-integrato` (prova sul foglio vero e chiusura del modulo Google, non urgente)

@@ -2,6 +2,7 @@ import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
+import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
 import { sincronizzaSoci } from './soci-foglio';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
@@ -74,6 +75,14 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
+// dopo ogni modifica riuscita del direttivo, copia sui Fogli della vecchia app senza far aspettare la risposta
+// (change strumenti-direttivo); senza FOGLIO_DIRETTIVO_ID non fa nulla
+app.use('/api/admin/*', async (c, next) => {
+  await next();
+  if (c.req.method !== 'GET' && c.res.ok && c.req.path !== '/api/admin/copia-fogli' && copiaConfigurata(c.env))
+    c.executionCtx.waitUntil(copiaSuiFogli(c.env).catch(() => undefined));
+});
+
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
 // Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
 // Quiz della serata: pagine /quiz, /api/quiz/* con la sua area amministrativa, /api/impostazioni (change quiz-annuale).
@@ -127,7 +136,14 @@ export default {
     // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
     // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
     if (controllo.cron === CRON_SOCI)
-      ctx.waitUntil(Promise.all([sincronizzaSoci(env), scadiConferme(env.DB), inviaCoda(env)]));
+      ctx.waitUntil(
+        Promise.all([
+          sincronizzaSoci(env),
+          scadiConferme(env.DB),
+          inviaCoda(env),
+          copiaSuiFogli(env, { subito: true }),
+        ]),
+      );
     else
       ctx.waitUntil(
         // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)

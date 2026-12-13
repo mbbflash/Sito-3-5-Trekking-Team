@@ -155,6 +155,7 @@ test('scheda Foglio soci: senza foglio collegato spiega cosa serve', async ({ pa
   await page.goto('/area/direttivo/foglio-soci');
   await expect(page.locator('.schede a', { hasText: 'Foglio soci' })).toHaveClass(/attivo/);
   await expect(page.locator('#corpo')).toContainText('non è ancora collegato al foglio Google dei soci');
+  await expect(page.getByTestId('copia-fogli')).toContainText('La copia è spenta');
 });
 
 test(

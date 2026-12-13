@@ -28,6 +28,7 @@ export const NOME_AZIONE: Record<string, string> = {
   auto: 'auto e passaggi',
   stato_uscita: "stato dell'uscita",
   foglio_statistiche: 'righe nel foglio statistiche',
+  importazione: 'importazione dalla vecchia app',
 };
 
 export function Registro() {

@@ -42,6 +42,8 @@ declare namespace Cloudflare {
     FOGLIO_STATISTICHE_ID?: string;
     /** ID del foglio delle schede tecniche dei percorsi, condiviso in sola lettura (change strumenti-direttivo). */
     FOGLIO_SCHEDE_ID?: string;
+    /** ID del foglio della vecchia app direttivo ("NON TOCCARE - DATABASE APP DI GESTIONE"), in modifica: copia nelle schede Sito_* (change strumenti-direttivo). */
+    FOGLIO_DIRETTIVO_ID?: string;
   }
 }
 
@@ -87,4 +89,6 @@ interface Env {
   FOGLIO_STATISTICHE_ID?: string;
   /** ID del foglio delle schede tecniche dei percorsi, condiviso in sola lettura (change strumenti-direttivo). */
   FOGLIO_SCHEDE_ID?: string;
+  /** ID del foglio della vecchia app direttivo ("NON TOCCARE - DATABASE APP DI GESTIONE"), in modifica: copia nelle schede Sito_* (change strumenti-direttivo). */
+  FOGLIO_DIRETTIVO_ID?: string;
 }

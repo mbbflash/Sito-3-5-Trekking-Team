@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { StatoFoglioSoci } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
+import { CopiaFogli } from './CopiaFogli';
 
 // Scheda "Foglio soci" del direttivo (change sincronizzazione-soci): comanda il foglio Google; le modifiche nate
 // sul sito arrivano al foglio solo dopo l'approvazione qui. La guida è in docs/foglio-soci.md.
@@ -16,6 +17,15 @@ const quando = (utc: string) =>
   });
 
 export function FoglioSoci() {
+  return (
+    <>
+      <LibroSoci />
+      <CopiaFogli />
+    </>
+  );
+}
+
+function LibroSoci() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['foglio-soci'], queryFn: () => api<StatoFoglioSoci>('/api/admin/foglio-soci') });
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);

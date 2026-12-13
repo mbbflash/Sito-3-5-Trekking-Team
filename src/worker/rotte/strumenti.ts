@@ -9,6 +9,7 @@ import { idDa, leggi, type App } from '../app';
 import { promuoviDaCoda } from '../lista-attesa';
 import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
+import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
 import { leggiStatistiche } from '../statistiche';
 import { presenzeDi } from '../../shared/statistiche';
 
@@ -314,5 +315,34 @@ export function rotteStrumenti(app: App): void {
       richieste: (ric?.results[0] as { n: number } | undefined)?.n ?? 0,
       proposte: (pro?.results[0] as { n: number } | undefined)?.n ?? 0,
     });
+  });
+
+  // ----- copia sui Fogli della vecchia app e importazione (gruppo 6) -----
+
+  app.get('/api/admin/copia-fogli', async (c) =>
+    json({ configurato: copiaConfigurata(c.env), ...(await leggiEsito(c.env.DB)) }),
+  );
+
+  app.post('/api/admin/copia-fogli', async (c) => {
+    if (!copiaConfigurata(c.env)) return errore('Manca il secret FOGLIO_DIRETTIVO_ID.', 400);
+    return json({ configurato: true, ...(await copiaSuiFogli(c.env, { subito: true })) });
+  });
+
+  app.post('/api/admin/vecchia-app/anteprima', async (c) => {
+    if (!copiaConfigurata(c.env)) return errore('Manca il secret FOGLIO_DIRETTIVO_ID.', 400);
+    try {
+      return json({ righe: await anteprimaVecchiaApp(c.env) });
+    } catch (e) {
+      return errore(`Foglio della vecchia app non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+    }
+  });
+
+  app.post('/api/admin/vecchia-app/importa', async (c) => {
+    if (!copiaConfigurata(c.env)) return errore('Manca il secret FOGLIO_DIRETTIVO_ID.', 400);
+    try {
+      return json(await importaVecchiaApp(c.env, c.var.io.id));
+    } catch (e) {
+      return errore(`Foglio della vecchia app non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+    }
   });
 }

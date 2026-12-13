@@ -15,7 +15,8 @@ export type AzioneRegistro =
   | 'disdetto'
   | 'auto'
   | 'stato_uscita'
-  | 'foglio_statistiche';
+  | 'foglio_statistiche'
+  | 'importazione';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

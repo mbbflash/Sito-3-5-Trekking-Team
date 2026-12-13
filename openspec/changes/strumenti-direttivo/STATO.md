@@ -29,13 +29,19 @@ Aggiornato a ogni pezzo finito. Si cancella quando la change viene archiviata.
   chiaro/scuro/automatico (`tema.ts`, `tema-scuro.css`, voce nel menu utente), "/" per la ricerca, informativa
   aggiornata; test API, unitari, e2e e axe con tema scuro.
 
+- Gruppo 6, copia sui Fogli e importazione (task 6.1-6.4): `src/worker/copia-fogli.ts` (copia completa nelle schede
+  `Sito_*`, esito in `impostazioni.copia_fogli_esito`, middleware in `src/worker/index.ts` dopo ogni modifica
+  `/api/admin/*`, cron orario), rotte in `rotte/strumenti.ts`, riquadro `CopiaFogli.tsx` nella scheda Foglio soci,
+  importazione con anteprima; test `tests/api/copia-fogli.test.ts`.
+
 ## In corso
 
-- Gruppo 6, copia sui Fogli e importazione dalla vecchia app (task 6.x).
+- Niente: il codice della change è finito. Resta solo la chiusura (gruppo 7), che dipende da Matteo.
 
 ## Da fare dopo
 
-- Gruppo 7, chiusura (dopo le SQL e i secret di Matteo).
+- Gruppo 7, chiusura: dopo le SQL merge della PR 78, prova sulla beta, importazione dalla vecchia app,
+  archiviazione della change.
 
 ## Cosa serve da Matteo
 

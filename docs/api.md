@@ -86,6 +86,10 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/assistente` | Schede tecniche (`FOGLIO_SCHEDE_ID`, cache 15 minuti) e uscite note (sito e foglio statistiche) per la scheda Prossima uscita; il punteggio si calcola nel pannello (`src/shared/assistente.ts`) |
 | GET | `/api/admin/registro` | Registro delle modifiche del direttivo dalla più recente, 100 per pagina (`?pagina=2`): `{ voci: [{ creato, azione, oggetto, dettaglio, autore }], altre, pagina }`, mai il testo delle note |
 | GET | `/api/admin/novita` | Novità per la campanella dopo `?dal=AAAA-MM-GG HH:MM:SS` (al massimo 7 giorni): iscrizioni con titolo, nome breve e totale, numero di nuove richieste e proposte, e `adesso` da usare al controllo successivo |
+| GET | `/api/admin/copia-fogli` | Stato della copia sul foglio della vecchia app (`FOGLIO_DIRETTIVO_ID`): `{ configurato, ultima, tentativo, errore, sospesa }`. La copia parte da sola dopo ogni modifica riuscita sotto `/api/admin/` (al massimo una al minuto) e ogni ora dal cron |
+| POST | `/api/admin/copia-fogli` | Copia ora: riscrive per intero le schede `Sito_Tessere`, `Sito_Note`, `Sito_Solleciti`, `Sito_Conferme_Escursioni`, `Sito_Log` e `Sito_Info`, creando quelle che mancano; non tocca le altre schede; 400 senza secret |
+| POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note` e `Solleciti` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome: `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con esito `importa`, `gia_presente`, `senza_socio` o `non_valida` |
+| POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale) e lascia una voce `importazione` nel registro |
 >>>>>>> Stashed changes
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |

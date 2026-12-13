@@ -53,10 +53,10 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 
 ## 6. Copia sui Fogli e passaggio dalla vecchia app (PR 6)
 
-- [ ] 6.1 `src/worker/copia-fogli.ts`: copia completa nelle schede `Sito_*` con le colonne della vecchia app, chiamata dopo i salvataggi (`waitUntil`, al massimo una al minuto) e dalla pulizia oraria; esito in `impostazioni`; test con Google simulato (scrittura, errore, nessun secret)
-- [ ] 6.2 Scheda Foglio soci: ora dell'ultima copia, avviso dopo un giorno, pulsante Copia ora
-- [ ] 6.3 Anteprima e importazione dalla vecchia app (Tessere, Note, Solleciti) senza sovrascrivere, con test API
-- [ ] 6.4 Secret `FOGLIO_DIRETTIVO_ID` in `segreti.d.ts` e `docs/contributi-e-segreti.md`, anteprima, README
+- [x] 6.1 `src/worker/copia-fogli.ts`: copia completa nelle schede `Sito_*` con le colonne della vecchia app, chiamata dopo i salvataggi (`waitUntil`, al massimo una al minuto) e dalla pulizia oraria; esito in `impostazioni`; test con Google simulato (scrittura, errore, nessun secret)
+- [x] 6.2 Scheda Foglio soci: ora dell'ultima copia, avviso dopo un giorno, pulsante Copia ora
+- [x] 6.3 Anteprima e importazione dalla vecchia app (Tessere, Note, Solleciti) senza sovrascrivere, con test API
+- [x] 6.4 Secret `FOGLIO_DIRETTIVO_ID` in `segreti.d.ts` e `docs/contributi-e-segreti.md`, anteprima, README
 
 ## 7. Chiusura
 

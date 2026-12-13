@@ -146,6 +146,8 @@ const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
+  /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
+  copiaFogli: null as string | null,
   nid: 100,
   utenti: [
     socio({
@@ -678,6 +680,41 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
   // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
+  if (p === '/api/admin/copia-fogli') {
+    const adesso = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    if (m === 'POST') S.copiaFogli = adesso;
+    return ris({ configurato: true, ultima: S.copiaFogli ?? adesso, tentativo: S.copiaFogli ?? adesso });
+  }
+  if (p === '/api/admin/vecchia-app/anteprima')
+    return ris({
+      righe: [
+        {
+          tipo: 'tessera',
+          tessera: '12',
+          socio: 'ROSSI MARIO',
+          valore: 'preparata e consegnata',
+          nome_sito: 'Mario Rossi',
+          esito: 'importa',
+        },
+        {
+          tipo: 'nota',
+          tessera: '15',
+          socio: 'BIANCHI ANNA',
+          valore: 'Preferisce essere chiamata',
+          nome_sito: 'Anna Bianchi',
+          esito: 'gia_presente',
+        },
+        {
+          tipo: 'sollecito',
+          tessera: '',
+          socio: 'NERI PAOLO',
+          valore: 'whatsapp del 02/11/2026',
+          nome_sito: null,
+          esito: 'senza_socio',
+        },
+      ],
+    });
+  if (p === '/api/admin/vecchia-app/importa') return ris({ tessere: 1, note: 0, solleciti: 0, saltate: 2 });
   if (p === '/api/admin/foglio-soci')
     return ris({
       configurato: true,

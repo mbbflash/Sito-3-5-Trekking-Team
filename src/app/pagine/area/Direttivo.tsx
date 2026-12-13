@@ -883,6 +883,7 @@ function CasellaRuolo({
     <label title={nota ? 'Dalla scheda dei volontari del foglio soci' : undefined}>
       <input
         type="checkbox"
+        role="switch"
         checked={v}
         disabled={bloccata}
         onChange={(e) => {
@@ -1096,8 +1097,8 @@ export function GestioneUscite() {
           + Nuova uscita
         </button>
         <label className="check" style={{ margin: 0 }}>
-          <input type="checkbox" checked={passate} onChange={(e) => setPassate(e.target.checked)} /> Mostra anche le
-          uscite passate (per scrivere il racconto)
+          <input type="checkbox" role="switch" checked={passate} onChange={(e) => setPassate(e.target.checked)} />{' '}
+          Mostra anche le uscite passate (per scrivere il racconto)
         </label>
       </div>
       {!ev.data ? (
@@ -1219,8 +1220,8 @@ function FormUscita({
         <label htmlFor="u-desc">Descrizione</label>
         <textarea id="u-desc" name="descrizione" defaultValue={v(e.descrizione)} />
         <label className="check">
-          <input type="checkbox" name="aperto_non_soci" defaultChecked={!!e.aperto_non_soci} /> Aperta anche ai non soci
-          (iscrizione dal sito pubblico)
+          <input type="checkbox" role="switch" name="aperto_non_soci" defaultChecked={!!e.aperto_non_soci} /> Aperta
+          anche ai non soci (iscrizione dal sito pubblico)
         </label>
         <div className="riga">
           <div>
@@ -1233,8 +1234,8 @@ function FormUscita({
           </div>
         </div>
         <label className="check">
-          <input type="checkbox" name="conferma_subentro" defaultChecked={!!e.conferma_subentro} /> Chi subentra dalla
-          lista deve confermare entro 24 ore (i soci, dall&apos;area soci)
+          <input type="checkbox" role="switch" name="conferma_subentro" defaultChecked={!!e.conferma_subentro} /> Chi
+          subentra dalla lista deve confermare entro 24 ore (i soci, dall&apos;area soci)
         </label>
         {msg && <Messaggio testo={msg} />}
         <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
@@ -1269,7 +1270,12 @@ function InterruttoreQuiz() {
         <Stato q={q} />
       ) : (
         <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
-          <input type="checkbox" checked={q.data.quizPulsante} onChange={(e) => void cambia(e.currentTarget.checked)} />
+          <input
+            type="checkbox"
+            role="switch"
+            checked={q.data.quizPulsante}
+            onChange={(e) => void cambia(e.currentTarget.checked)}
+          />
           Mostra il pulsante Quiz nel sito
         </label>
       )}

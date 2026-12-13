@@ -146,7 +146,8 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
   // la persona di esempio entra con la email secondaria e ha tre ruoli su una riga
   const demo = riga('Direttivo Demo');
   await expect(demo).toContainText('demo.personale@esempio.it');
-  for (const r of ['Socio', 'Direttivo', 'Volontario']) await expect(demo.getByLabel(r)).toBeChecked();
+  for (const r of ['Socio', 'Direttivo', 'Volontario'])
+    await expect(demo.getByRole('switch', { name: r })).toBeChecked();
 
   // caselle: Volontario dal foglio non si toglie, Socio sì
   const luca = riga('Prova Luca');

@@ -68,7 +68,7 @@ test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la p
   await copertina.locator('input[type=file]').setInputFiles({ name: 'prova.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('.ve-stato')).toContainText(/Foto caricate|bucket R2/);
 
-  await page.getByLabel('Visibile sul sito').check();
+  await page.getByRole('switch', { name: 'Visibile sul sito' }).check();
   await page.locator('.ve-barra').getByRole('button', { name: 'Salva' }).click();
   await expect(page.locator('.ve-stato')).toContainText('Salvato e pubblicato.');
 

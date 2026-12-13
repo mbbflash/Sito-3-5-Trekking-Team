@@ -265,7 +265,17 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
   const t = tesseraDi(x, oggi);
   const curriculum = useQuery({
     queryKey: ['admin', 'curriculum', x.id],
-    queryFn: () => api<{ uscite: UscitaCurriculum[] }>(`/api/admin/soci/${x.id}/curriculum`),
+    queryFn: () =>
+      api<{
+        uscite: UscitaCurriculum[];
+        foglio?: {
+          configurato: boolean;
+          presenze: { data: string; nome: string }[];
+          ore: number;
+          km: number;
+          disl: number;
+        };
+      }>(`/api/admin/soci/${x.id}/curriculum`),
   });
   const [nota, setNota] = useState(x.nota ?? '');
   const [ritrovo, setRitrovo] = useState(x.ritrovo_abituale ?? '');
@@ -481,6 +491,25 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
               ))}
             </ul>
           </>
+        )}
+        {curriculum.data?.foglio?.configurato && (
+          <div data-testid="curriculum-foglio">
+            <p>
+              <b>{curriculum.data.foglio.presenze.length}</b> presenze nel foglio statistiche ·{' '}
+              {Math.round(curriculum.data.foglio.km)} km · {Math.round(curriculum.data.foglio.disl)} m di dislivello ·{' '}
+              {Math.round(curriculum.data.foglio.ore)} ore
+            </p>
+            <details>
+              <summary>Elenco delle presenze</summary>
+              <ul>
+                {curriculum.data.foglio.presenze.map((p, i) => (
+                  <li key={i}>
+                    {p.data ? dataIt(p.data) : '—'} · {p.nome}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
         )}
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
         <p style={{ marginTop: '1rem' }}>

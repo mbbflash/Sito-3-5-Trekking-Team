@@ -51,6 +51,15 @@ const rotte: RouteObject[] = [
           { path: 'direttivo/soci', element: <Soci /> },
           { path: 'direttivo/uscite', element: <GestioneUscite /> },
           { path: 'direttivo/contenuti', element: <Contenuti /> },
+          // statistiche e assistente si scaricano a parte, solo quando il direttivo li apre (change strumenti-direttivo)
+          {
+            path: 'direttivo/statistiche',
+            lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.Statistiche })),
+          },
+          {
+            path: 'direttivo/prossima-uscita',
+            lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.ProssimaUscita })),
+          },
           { path: 'direttivo/foglio-soci', element: <FoglioSoci /> },
           { path: 'direttivo/consumi', element: <Consumi /> },
           {

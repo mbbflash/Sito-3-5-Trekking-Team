@@ -34,13 +34,13 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 
 ## 4. Statistiche e assistente (PR 4)
 
-- [ ] 4.1 Lettura del foglio Wrapped con cache 15 minuti (`src/worker/statistiche.ts`), con test sul parsing (virgola, schede per anno, righe annullate)
-- [ ] 4.2 Scheda Statistiche: anno, ricerca, totali, grafico SVG, classifica ordinabile, elenco uscite; messaggio senza configurazione
-- [ ] 4.3 Uscite mancanti e "Aggiungi al foglio" con anteprima, grafia dei nomi e conferma, con test API (scrittura simulata)
-- [ ] 4.4 Curriculum del socio con le presenze del foglio
-- [ ] 4.5 Lettura delle schede tecniche con cache e `src/shared/assistente.ts` con test unitari delle regole del punteggio
-- [ ] 4.6 Scheda Prossima uscita: filtri, proposte con motivazioni, già in programma, Copia annuncio, tabella Tutti i percorsi
-- [ ] 4.7 Secret `FOGLIO_STATISTICHE_ID` e `FOGLIO_SCHEDE_ID` in `segreti.d.ts` e `docs/contributi-e-segreti.md`; dati finti in anteprima; README
+- [x] 4.1 Lettura del foglio Wrapped con cache 15 minuti (`src/worker/statistiche.ts`), con test sul parsing (virgola, schede per anno, righe annullate)
+- [x] 4.2 Scheda Statistiche: anno, ricerca, totali, grafico SVG, classifica ordinabile, elenco uscite; messaggio senza configurazione
+- [x] 4.3 Uscite mancanti e "Aggiungi al foglio" con anteprima, grafia dei nomi e conferma, con test API (scrittura simulata)
+- [x] 4.4 Curriculum del socio con le presenze del foglio
+- [x] 4.5 Lettura delle schede tecniche con cache e `src/shared/assistente.ts` con test unitari delle regole del punteggio
+- [x] 4.6 Scheda Prossima uscita: filtri, proposte con motivazioni, già in programma, Copia annuncio, tabella Tutti i percorsi
+- [x] 4.7 Secret `FOGLIO_STATISTICHE_ID` e `FOGLIO_SCHEDE_ID` in `segreti.d.ts` e `docs/contributi-e-segreti.md`; dati finti in anteprima; README
 
 ## 5. Registro, notifiche, tema (PR 5)
 

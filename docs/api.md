@@ -79,7 +79,11 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/soci/:id/scheda` | Tessera cartacea (`tessera_preparata`, `tessera_consegnata`: consegnata implica preparata), `nota` (max 1000, vuota = cancellata), `ritrovo_abituale` (max 80), `passaggio_abituale` (id di un altro socio o `null`); i campi non inviati restano. Scrive nel registro, mai il testo della nota |
 | POST | `/api/admin/soci/:id/solleciti` | Registra un sollecito `{ canale: 'whatsapp' \| 'telegram' \| 'email' \| 'voce' }` |
 | POST | `/api/admin/solleciti/gruppo` | Registra un sollecito `email_gruppo` per ogni id di `{ ids }` (max 500); risponde `{ registrati }` |
-| GET | `/api/admin/soci/:id/curriculum` | Uscite fatte sul sito: passate, non rimandate né annullate, senza coda né disdetta e, dove il direttivo ha confermato qualcuno, solo con la conferma |
+| GET | `/api/admin/soci/:id/curriculum` | Uscite fatte sul sito: passate, non rimandate né annullate, senza coda né disdetta e, dove il direttivo ha confermato qualcuno, solo con la conferma; in `foglio` le presenze del foglio statistiche (per nome) con ore, km e dislivello |
+| GET | `/api/admin/statistiche` | Righe del foglio "Tre Quinti Wrapped" (schede `DatiEscursioniAAAA`), cache 15 minuti; `?aggiorna=1` le rilegge; senza `FOGLIO_STATISTICHE_ID` risponde `configurato: false` con il messaggio |
+| GET | `/api/admin/statistiche/mancanti` | Escursioni passate del sito senza righe nel foglio con la stessa data, con i presenti proposti (confermati o tutti gli iscritti validi) nella grafia del foglio |
+| POST | `/api/admin/statistiche/aggiungi` | Scrive `{ evento_id, righe: [{ socio, ore, km, disl }] }` (max 80) in fondo alla scheda dell'anno, nel formato `Socio \| =UPPER(A) \| Data \| NomeEscursione \| Ore \| Km \| Dislivello`; senza la scheda dell'anno non scrive |
+| GET | `/api/admin/assistente` | Schede tecniche (`FOGLIO_SCHEDE_ID`, cache 15 minuti) e uscite note (sito e foglio statistiche) per la scheda Prossima uscita; il punteggio si calcola nel pannello (`src/shared/assistente.ts`) |
 >>>>>>> Stashed changes
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |

@@ -526,3 +526,26 @@ fieldset.scelta legend {
   color: var(--rosso);
   font-weight: 600;
 }
+/* statistiche e prossima uscita (change strumenti-direttivo, gruppo 4) */
+.proposta .punteggio {
+  display: grid;
+  place-items: center;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--tenue);
+  color: var(--primario);
+  font-weight: 700;
+}
+ul.motivi {
+  margin: var(--sp-2) 0;
+  padding-left: 1.2rem;
+}
+ul.motivi li.pro::marker {
+  content: '+ ';
+  color: var(--lichene);
+}
+ul.motivi li.contro::marker {
+  content: '! ';
+  color: var(--accento);
+}

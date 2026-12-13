@@ -1,5 +1,6 @@
 import type { Blocco } from '../../shared/blocchi';
 import type { Consumi, VoceConsumo } from '../../shared/tipi';
+import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
 
@@ -333,6 +334,44 @@ const S = {
   ] as Documento[],
   proposte: [] as Proposta[],
 };
+
+// foglio statistiche e schede tecniche finti (change strumenti-direttivo, gruppo 4): nomi e percorsi inventati
+const ESCURSIONISTI = ['Giulia Esempio', 'Marta Campione', 'Paolo Doppio', 'Luca Sentiero', 'Anna Bosco', 'Sara Vetta'];
+const PERCORSI = [
+  ['Monte Esempio', 'Medio', '12 km', '850 m', '5h30', '1350 m', 'Penny Market Borgo a Mozzano'],
+  ['Colle dei Prati', 'Facile', '8 km', '400 m', '3 h', '700 m', "McDonald's Lammari"],
+  ['Cresta del Vento', 'Difficile', '15 km', '1300 m', '7 h', '1850 m', 'Stadio di Camaiore'],
+  ['Lago Nascosto', 'Medio-Facile', '10 km', '550 m', '4 h', '1100 m', 'Stazione di Diecimo'],
+  ['Pizzo Prova', 'Medio-Difficile', '13 km', '1000 m', '6 h', '1600 m', "McDonald's Lucca"],
+  ['Borgo Antico', 'Facile', '7 km', '300 m', '3 h', '500 m', 'Bar Millibar'],
+];
+const PRESENZE: Presenza[] = [];
+[365, 300, 240, 180, 120, 60, 30].forEach((g, n) => {
+  const p = PERCORSI[n % PERCORSI.length] ?? [];
+  const data = giorno(-g);
+  ESCURSIONISTI.slice(0, 3 + (n % 4)).forEach((socio) =>
+    PRESENZE.push({
+      anno: Number(data.slice(0, 4)),
+      socio,
+      data,
+      nome: p[0] ?? '',
+      ore: parseFloat(p[4] ?? '0'),
+      km: parseFloat(p[2] ?? '0'),
+      disl: parseFloat(p[3] ?? '0'),
+    }),
+  );
+});
+const SCHEDE = PERCORSI.map(([nome, difficolta, km, disl, durata, quota, ritrovo]) => ({
+  Anno: String(new Date().getFullYear() - 1),
+  Escursione: nome ?? '',
+  Difficoltà: difficolta ?? '',
+  Lunghezza: km ?? '',
+  Dislivello: disl ?? '',
+  Durata: durata ?? '',
+  'Quota max': quota ?? '',
+  Ritrovo: ritrovo ?? '',
+  Descrizione: 'Percorso di esempio per l’anteprima.',
+}));
 
 const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa && !i.disdetto).length;
 const coda = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && i.in_attesa);
@@ -847,8 +886,75 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       .map((i) => S.eventi.find((e) => e.id === i.evento_id))
       .filter((e): e is Ev => !!e && e.data < oggiIso)
       .map((e) => ({ id: e.id, titolo: e.titolo, data: e.data }));
-    return ris({ uscite });
+    const u = trova(S.utenti, x[1]);
+    const presenze = u ? presenzeDi(PRESENZE, `${u.nome} ${u.cognome}`) : [];
+    return ris({
+      uscite,
+      foglio: {
+        configurato: true,
+        presenze,
+        ore: presenze.reduce((t, p) => t + p.ore, 0),
+        km: presenze.reduce((t, p) => t + p.km, 0),
+        disl: presenze.reduce((t, p) => t + p.disl, 0),
+      },
+    });
   }
+  if (p === '/api/admin/statistiche')
+    return ris({ configurato: true, righe: PRESENZE, anni: [...new Set(PRESENZE.map((r) => r.anno))] });
+  if (p === '/api/admin/statistiche/mancanti') {
+    const date = new Set(PRESENZE.map((r) => r.data));
+    const uscite = S.eventi
+      .filter((e) => e.tipo === 'escursione' && !e.stato && e.data < oggiS() && !date.has(e.data))
+      .map((e) => ({
+        id: e.id,
+        titolo: e.titolo,
+        data: e.data,
+        km: e.km ?? 0,
+        dislivello: e.dislivello ?? 0,
+        scheda: true,
+        persone: S.iscrizioni
+          .filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto)
+          .map((i) => {
+            const u = S.utenti.find((u) => u.id === i.utente_id);
+            return u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? '');
+          }),
+      }));
+    return ris({ configurato: true, uscite, nomi: ESCURSIONISTI });
+  }
+  if (p === '/api/admin/statistiche/aggiungi') {
+    const e = trova(S.eventi, String(b.evento_id));
+    if (!e) return err('Uscita non trovata.', 404);
+    const righe = Array.isArray(b.righe) ? (b.righe as Corpo[]) : [];
+    for (const r of righe)
+      PRESENZE.push({
+        anno: Number(e.data.slice(0, 4)),
+        socio: s(r.socio),
+        data: e.data,
+        nome: e.titolo,
+        ore: Number(r.ore) || 0,
+        km: Number(r.km) || 0,
+        disl: Number(r.disl) || 0,
+      });
+    return ris({ ok: true, scritte: righe.length });
+  }
+  if (p === '/api/admin/assistente')
+    return ris({
+      schede: { configurato: true, titolo: 'Schede tecniche (esempio)', righe: SCHEDE },
+      statistiche: true,
+      uscite: [
+        ...[...new Set(PRESENZE.map((r) => `${r.data}|${r.nome}`))].map((k) => {
+          const [data = '', nome = ''] = k.split('|');
+          return { data, nome, presenti: PRESENZE.filter((r) => r.data === data).length, stato: null };
+        }),
+        ...S.eventi.map((e) => ({
+          data: e.data,
+          nome: e.titolo,
+          presenti: null,
+          stato: e.stato || null,
+          iscritti: nIsc(e.id),
+        })),
+      ],
+    });
   if (p === '/api/admin/soci' && m === 'GET')
     return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));
   if (p === '/api/admin/soci') {

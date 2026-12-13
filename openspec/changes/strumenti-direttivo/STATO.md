@@ -20,20 +20,17 @@ Aggiornato a ogni pezzo finito. Si cancella quando la change viene archiviata.
 - Gruppo 2, soci e solleciti (task 2.1-2.9), commit `511f7e3`; integrato con persone-email-ruoli (PR 81).
 - Gruppo 3, uscite e partecipanti (task 3.1-3.8): stato delle uscite, conferma, nota, disdetta (libera il posto per
   la coda), avvisi, uscite fatte, auto automatiche, comunicazioni, scelta del ritrovo; e2e `tests/e2e/uscite-direttivo.spec.ts`.
+- Gruppo 4, statistiche e assistente (task 4.1-4.7): `src/shared/statistiche.ts`, `src/shared/assistente.ts`,
+  `src/worker/statistiche.ts`, `src/worker/rotte/statistiche.ts`, schede `src/app/pagine/area/Statistiche.tsx`
+  (caricate a parte), curriculum con presenze del foglio, anteprima con fogli finti, test API, unitari ed e2e.
 - Change aggiornata con copia sui Fogli Google e importazione dalla vecchia app (gruppo 6), commit `e91a84b`.
 
 ## In corso
 
-- Gruppo 4, statistiche e assistente (task 4.x).
-  - Fatto: `src/shared/statistiche.ts`, `src/shared/assistente.ts` (regole della vecchia app), `src/worker/statistiche.ts`
-    (lettura con cache 15 minuti, scrittura nella scheda dell'anno), rotte in `src/worker/rotte/statistiche.ts`
-    (`/api/admin/statistiche`, `/statistiche/mancanti`, `/statistiche/aggiungi`, `/assistente`), curriculum con
-    presenze del foglio, secret in `segreti.d.ts`, test API e unitari.
-  - Da fare: schede Statistiche e Prossima uscita nel pannello, curriculum nella scheda socio, anteprima, docs, e2e.
+- Gruppo 5, registro, notifiche, tema (task 5.x): non ancora iniziato.
 
 ## Da fare dopo
 
-- Gruppo 5, registro, notifiche, tema (task 5.x).
 - Gruppo 6, copia sui Fogli e importazione dalla vecchia app (task 6.x).
 
 ## Cosa serve da Matteo

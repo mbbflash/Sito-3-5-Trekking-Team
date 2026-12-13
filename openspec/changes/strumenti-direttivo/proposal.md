@@ -105,8 +105,8 @@ unica**, così il direttivo lavora in un posto solo e la vecchia app si può spe
 - **Secret nuovi** (facoltativi, senza le schede spiegano cosa manca): `FOGLIO_STATISTICHE_ID` (foglio Wrapped, da
   condividere **in modifica** con l'account di servizio), `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso **in sola
   lettura**) e `FOGLIO_DIRETTIVO_ID` (foglio *NON TOCCARE - DATABASE APP DI GESTIONE*, condiviso **in modifica**). Si impostano con `wrangler secret put`; li imposta Matteo.
-- Dopo il merge, prima della pubblicazione, va eseguito sul database di produzione e su quello di anteprima (lo lancia
-  Matteo, non un assistente):
+- Schema nuovo, nella migrazione `migrations/0002_strumenti_direttivo.sql` (change migrazioni-database): la applica da
+  solo il workflow Anteprima al merge e il workflow Pubblica sulla produzione. Il contenuto è questo:
 
   ```sql
   ALTER TABLE utenti ADD COLUMN scadenza TEXT;

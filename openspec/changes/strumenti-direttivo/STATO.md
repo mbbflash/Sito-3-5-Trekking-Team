@@ -5,7 +5,8 @@ Aggiornato a ogni pezzo finito. Si cancella quando la change viene archiviata.
 
 ## Regole decise da Matteo (13 dicembre 2026)
 
-- **Niente merge su `main`** finché Matteo non ha lanciato le SQL qui sotto su anteprima e produzione.
+- ~~Niente merge su `main` finché Matteo non ha lanciato le SQL~~: superato il 13/12 dalle migrazioni automatiche
+  (PR 82); l'SQL è in `migrations/0002_strumenti_direttivo.sql`. Il merge resta comunque da concordare con Matteo.
   Tutto il lavoro si accumula sulla [PR 78](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/78),
   branch `claude/project-thread-nn8ab9`: commit e push a ogni pezzo finito, la PR resta aperta.
 - Niente pubblicazione su beta.
@@ -40,15 +41,14 @@ Aggiornato a ogni pezzo finito. Si cancella quando la change viene archiviata.
 
 ## Da fare dopo
 
-- Gruppo 7, chiusura: dopo le SQL merge della PR 78, prova sulla beta, importazione dalla vecchia app,
+- Gruppo 7, chiusura: merge della PR 78, prova sulla beta, importazione dalla vecchia app,
   archiviazione della change.
 
 ## Cosa serve da Matteo
 
-- SQL della sezione Impact di `proposal.md`, prima su `tre-quinti-db-anteprima` e poi su `tre-quinti-db`.
 - Secret (facoltativi, servono ai gruppi 4 e 6): `FOGLIO_STATISTICHE_ID`, `FOGLIO_SCHEDE_ID`, `FOGLIO_DIRETTIVO_ID`,
   con i fogli condivisi con l'account di servizio.
-- Dopo le SQL: merge della PR 78, prova sulla beta, importazione dalla vecchia app, spegnimento della vecchia app.
+- Via libera al merge della PR 78 (le migrazioni partono da sole), prova sulla beta, importazione dalla vecchia app, spegnimento della vecchia app.
 
 ## Note per chi riprende
 

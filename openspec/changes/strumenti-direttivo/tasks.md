@@ -60,6 +60,6 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 
 ## 7. Chiusura
 
-- [ ] 7.1 Dopo ogni merge che tocca lo schema: `ALTER TABLE` della proposta su produzione e anteprima (Matteo)
+- [x] 7.1 SQL della proposta in `migrations/0002_strumenti_direttivo.sql` (change migrazioni-database): l'anteprima si migra al merge, la produzione alla pubblicazione
 - [ ] 7.2 Secret dei fogli impostati e fogli condivisi con l'account di servizio (Matteo)
 - [ ] 7.3 Prova sulla beta con il direttivo, importazione dalla vecchia app, archiviazione della change e spegnimento della vecchia app direttivo

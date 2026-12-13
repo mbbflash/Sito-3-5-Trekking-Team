@@ -1,5 +1,5 @@
 import type { Blocco } from '../../shared/blocchi';
-import type { Consumi, VoceConsumo } from '../../shared/tipi';
+import type { Consumi, ConsumiGithub, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
@@ -683,6 +683,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
+  if (p === '/api/admin/consumi-github')
+    return ris({
+      configurato: true,
+      aggiornato: new Date().toISOString(),
+      minuti: 1240,
+      spesa: 0,
+    } satisfies ConsumiGithub);
   // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
   if (p === '/api/admin/copia-fogli') {
     const adesso = new Date().toISOString().slice(0, 19).replace('T', ' ');

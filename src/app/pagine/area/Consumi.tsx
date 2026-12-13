@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Consumi as DatiConsumi, VoceConsumo } from '../../../shared/tipi';
+import type { Consumi as DatiConsumi, ConsumiGithub, VoceConsumo } from '../../../shared/tipi';
 import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 
 // Scheda Consumi del direttivo (change controllo-consumi): uso dell'account Cloudflare rispetto ai limiti
 // gratuiti. I numeri li calcola il Worker (GET /api/admin/consumi); la guida è in docs/costi-cloudflare.md.
+// Sotto, minuti e spesa di GitHub Actions del mese (change consumi-github-actions, docs/costi-github.md).
 
 const SOGLIA_AVVISO = 80;
 const PERIODI: Record<VoceConsumo['periodo'], string> = {
@@ -59,7 +60,7 @@ function Voce({ v }: { v: VoceConsumo }) {
   );
 }
 
-export function Consumi() {
+function SezioneCloudflare() {
   const q = useQuery({
     queryKey: ['consumi'],
     queryFn: () => api<DatiConsumi>('/api/admin/consumi'),
@@ -99,5 +100,85 @@ export function Consumi() {
         </>
       )}
     </div>
+  );
+}
+
+const dollari = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'USD' });
+
+function SezioneGithub() {
+  const q = useQuery({
+    queryKey: ['consumi-github'],
+    queryFn: () => api<ConsumiGithub>('/api/admin/consumi-github'),
+    staleTime: 5 * 60_000,
+  });
+  return (
+    <div className="card" style={{ maxWidth: 720, marginTop: '1rem' }}>
+      <h3>GitHub Actions</h3>
+      {q.isPending ? (
+        <p className="meta">Caricamento…</p>
+      ) : q.isError ? (
+        <Messaggio testo={q.error.message} />
+      ) : !q.data.configurato ? (
+        <>
+          <p>
+            La sezione non è ancora collegata a GitHub. Chi gestisce il sito deve creare un token fine-grained con il
+            solo permesso <b>Plan: Read</b> e salvarlo, insieme al nome dell&apos;account GitHub, nei secret del Worker{' '}
+            <code>GH_BILLING_TOKEN</code> e <code>GH_BILLING_UTENTE</code>.
+          </p>
+          <p className="meta">Passi nella guida docs/costi-github.md della repository.</p>
+        </>
+      ) : 'errore' in q.data ? (
+        <Messaggio testo={`Consumi GitHub non disponibili. ${q.data.errore}`} />
+      ) : (
+        <>
+          <p className="meta">
+            Minuti usati dai controlli automatici (CI) questo mese. La repository è pubblica, quindi su GitHub non
+            costano nulla: la spesa deve restare a zero.
+          </p>
+          <div
+            style={{
+              padding: '.7rem 0',
+              borderBottom: '1px solid var(--bordo)',
+              display: 'flex',
+              justifyContent: 'space-between',
+            }}
+          >
+            <b>Minuti di Actions</b>
+            <span>{numero.format(q.data.minuti)}</span>
+          </div>
+          <div
+            style={{
+              padding: '.7rem 0',
+              borderBottom: '1px solid var(--bordo)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: '.5rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <b>Spesa del mese</b>
+            {q.data.spesa > 0 ? (
+              <span className="tag terra">{dollari.format(q.data.spesa)} da pagare</span>
+            ) : (
+              <span>{dollari.format(0)}</span>
+            )}
+          </div>
+          <p className="meta" style={{ marginTop: '.8rem' }}>
+            Aggiornato alle{' '}
+            {new Date(q.data.aggiornato).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}; il mese è
+            quello di GitHub (UTC) e la pagina rilegge i dati al massimo ogni 15 minuti.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Consumi() {
+  return (
+    <>
+      <SezioneCloudflare />
+      <SezioneGithub />
+    </>
   );
 }

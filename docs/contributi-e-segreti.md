@@ -36,7 +36,7 @@ Sulle repo **private** del piano gratuito GitHub non offre la protezione dei bra
 Se un giorno si passa a GitHub Pro o si rende pubblica la repo, la configurazione consigliata è
 (Settings > Branches > Add rule su `main`, oppure Settings > Rules):
 - **Require a pull request before merging**, con **Required approvals: 0** e senza "Require review from Code Owners";
-- **Require status checks to pass**: `Esito CI`, che è verde solo se nessun altro controllo della CI è rosso (i test saltati sulle PR di soli documenti contano come ok);
+- **Require status checks to pass**: `Esito CI`, l'unico job della CI, verde solo se nessun controllo o test è rosso (i test saltati sulle PR di soli documenti contano come ok);
 - **Do not allow bypassing** disattivato, così gli amministratori possono intervenire in emergenza;
 - nessuna regola sui commit firmati o sulla storia lineare (lo squash la rende già lineare).
 
@@ -92,7 +92,8 @@ allora l'anteprima della PR gira sullo schema vecchio.
 
 Il workflow `.github/workflows/registro.yml` rigenera
 [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) sul branch `registro`
-a ogni push su `main` (e con *Run workflow*). Per ogni commit di `main`, dal più recente:
+una volta al giorno, di notte (alle 3:17 d'inverno), e con *Run workflow* quando serve subito. Prima girava a
+ogni merge, ma costava un minuto di Actions ogni volta (change `ci-job-unico`). Per ogni commit di `main`, dal più recente:
 data, titolo, autore, PR, concetto principale (la sezione **"Cosa cambia"** della PR), righe aggiunte e tolte e
 file toccati. `package-lock.json` non viene contato perché gonfierebbe i numeri.
 

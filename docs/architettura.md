@@ -74,12 +74,12 @@ nel runtime Workers (`tests/api/`, D1 locale inizializzato da `schema.sql`), val
 end-to-end con Playwright su computer (`tests/e2e/`); su telefono girano solo i test con il tag `@telefono`
 (menu, layout delle pagine principali, modulo d'iscrizione, area soci).
 Per consumare pochi minuti di Actions (repo privata, 2.000 minuti gratuiti al mese, ogni job paga almeno un minuto)
-i job sono tre (change `ci-risparmio-minuti`): "Tipi, lint, spec e build" gira sempre; "Test API ed end-to-end" gira
-dopo, in una sola macchina con Chromium in cache, e solo se la PR tocca codice (non per soli `*.md`, `docs/`,
-`openspec/`); il job finale **Esito CI** è verde se nessuno dei due è rosso. Sul push di `main` dopo il merge girano
-solo i controlli statici, perché i file sono gli stessi già provati nella PR. Un push nuovo sulla PR annulla la run
-vecchia. Anche l'anteprima su Cloudflare salta le PR di soli documenti, e il controllo "README allineato" parte solo
-quando la PR tocca i file che controlla.
+la CI è un solo job, **Esito CI** (change `ci-job-unico`): lockfile, lint e spec sempre; tipi, build, peso del bundle,
+test API ed end-to-end in fila, nella stessa macchina con Chromium in cache, solo se la PR tocca codice (non per soli
+`*.md`, `docs/`, `openspec/`). Sul push di `main` dopo il merge non rifà nulla, perché i file sono gli stessi già
+provati nella PR (la pubblicazione rilancia comunque `npm run check`). Un push nuovo sulla PR annulla la run vecchia.
+Anche l'anteprima su Cloudflare salta le PR di soli documenti, il controllo "README allineato" parte solo quando la PR
+tocca i file che controlla e il registro si rigenera una volta al giorno.
 
 ## Limiti del piano gratuito (indicativi, da verificare sulla documentazione Cloudflare)
 

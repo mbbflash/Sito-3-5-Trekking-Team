@@ -57,7 +57,7 @@ Se qualcosa non va, dillo all'AI: aggiorna la stessa PR e l'anteprima si aggiorn
 ### 6. Fai il merge
 
 Il merge lo fa chi ha aperto la PR, senza aspettare nessuno. Di solito ci pensa l'AI: aspetta che i controlli
-siano verdi, aggiorna la PR se nel frattempo `main` è cambiato, poi fa lo squash merge e cancella il branch.
+siano verdi, aggiorna la PR se nel frattempo su `main` è cambiato del codice, poi fa lo squash merge e cancella il branch.
 Se vuoi guardare prima l'anteprima, diglielo all'inizio ("aspetta il mio ok prima del merge").
 
 Se lo fai a mano: quando tutti i controlli in fondo alla PR sono verdi premi **Squash and merge**, poi
@@ -132,7 +132,7 @@ Apri una issue su GitHub con il modello "Nuova idea" per questa proposta: [descr
 
 ## Dove guardare
 
-- **Registro dei cambiamenti**: [REGISTRO.md sul branch registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md), si aggiorna da solo a ogni merge.
+- **Registro dei cambiamenti**: [REGISTRO.md sul branch registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md), si aggiorna da solo ogni notte.
 - **Idee e problemi aperti**: la scheda **Issues** della repo.
 - **Versioni e controlli iniziali**: [PREREQUISITI.md](PREREQUISITI.md). **Regole complete**: [AGENTS.md](AGENTS.md). **Grafica**: [DESIGN.md](DESIGN.md).
 - **Impostazioni, anteprime e segreti** (per chi gestisce la repo): [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).

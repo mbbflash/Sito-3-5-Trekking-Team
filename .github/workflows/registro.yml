@@ -1,11 +1,13 @@
-# Rigenera REGISTRO.md sul branch "registro" a ogni push su main.
+# Rigenera REGISTRO.md sul branch "registro" una volta al giorno, di notte, e a richiesta (Run workflow).
+# Prima girava a ogni push su main: un minuto di Actions per ogni merge (change ci-job-unico).
 # Per ogni commit di main: data, titolo, autore, PR, "Cosa cambia" della PR, righe aggiunte e tolte.
 # Dettagli in docs/contributi-e-segreti.md.
 name: Registro
 
 on:
-  push:
-    branches: [main]
+  schedule:
+    # 3:17 ora italiana d'inverno (GitHub usa UTC); minuto non tondo per evitare le code dell'ora piena
+    - cron: '17 2 * * *'
   workflow_dispatch:
 
 permissions:

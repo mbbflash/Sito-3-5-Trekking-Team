@@ -67,11 +67,11 @@ e in Claude Code sul web; altrimenti <https://cli.github.com>, poi `gh auth logi
 ```bash
 gh pr checks --watch --fail-fast           # aspetta i controlli; se uno è rosso, correggere e ripetere
 git fetch origin main
-git merge-base --is-ancestor origin/main HEAD || {
-  git merge origin/main                    # main è cambiato: aggiornare il branch
+if git diff --name-only "$(git merge-base origin/main HEAD)" origin/main | grep -qvE '\.md$|^docs/|^openspec/'; then
+  git merge origin/main                    # main ha codice nuovo: aggiornare il branch
   npm ci && npm run check                  # riverificare
   git push                                 # la CI riparte: tornare al primo comando
-}
+fi                                         # se main ha cambiato solo documenti non serve
 gh pr merge --squash --delete-branch       # squash merge e branch cancellato
 git switch main && git pull                # pronti per la modifica successiva
 ```

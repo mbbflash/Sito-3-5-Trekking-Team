@@ -9,7 +9,6 @@ import {
   puoRicevereInvito,
 } from '../../../shared/accesso';
 import type { EsitoInvito, RiepilogoInviti } from '../../../shared/tipi';
-import { cellaCsv } from '../../../shared/csv';
 import { possibiliDoppioni } from '../../../shared/persone';
 import { dataIt as dataItIso, NOME_CANALE, type CanaleSollecito } from '../../../shared/solleciti';
 import { oggiRoma } from '../../../shared/testo';
@@ -17,6 +16,7 @@ import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
+import { ElencoIscritti } from './IscrittiDirettivo';
 import {
   AvvisoSenzaScadenza,
   BadgeTessera,
@@ -35,14 +35,13 @@ import {
   type Filtri,
   type Ordine,
 } from './SociDirettivo';
-import { dataIt, quandoRoma } from '../../date';
+import { dataIt } from '../../date';
 import type {
   Avviso,
   Credenziali,
   Documento,
   EventoPubblico,
   Impostazioni,
-  Iscritto,
   Proposta,
   Richiesta,
   Socio,
@@ -1195,212 +1194,6 @@ function FormUscita({
           </button>
         </div>
       </form>
-    </Modale>
-  );
-}
-
-function ElencoIscritti({
-  e,
-  chiudi,
-  cambiato,
-}: {
-  e: EventoPubblico;
-  chiudi: () => void;
-  cambiato: () => Promise<unknown>;
-}) {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ['admin', 'iscritti', e.id],
-    queryFn: () => api<Iscritto[]>(`/api/admin/eventi/${e.id}/iscritti`),
-  });
-  const togli = async (id: number) => {
-    if (!confirm('Togliere questa iscrizione?')) return;
-    await api(`/api/admin/iscrizioni/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
-    await Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }), cambiato()]);
-  };
-  const tutti = q.data ?? [];
-  const l = tutti.filter((x) => !x.in_attesa);
-  const coda = tutti.filter((x) => x.in_attesa);
-  const confermaPosto = async (id: number) => {
-    await api(`/api/admin/iscrizioni/${id}/conferma`, { method: 'POST' }).catch(avvisaErrore);
-    await qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] });
-  };
-  const statoDi = (x: Iscritto) =>
-    x.in_attesa
-      ? `in attesa (${x.posizione ?? ''})`
-      : x.conferma_entro
-        ? 'da confermare'
-        : x.subentrato
-          ? 'subentrato'
-          : 'iscritto';
-  const auto = l.filter((x) => x.auto);
-  const postiAuto = auto.reduce((s, x) => s + x.posti_auto + 1, 0);
-  const csv =
-    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Note;Stato\n' +
-    tutti
-      .map((x) =>
-        [
-          x.nome,
-          x.email,
-          x.telefono,
-          x.ospite ? 'sì' : 'no',
-          x.auto ? 'sì' : 'no',
-          x.posti_auto,
-          (x.note ?? '').replace(/\n/g, ' '),
-          statoDi(x),
-        ]
-          .map(cellaCsv)
-          .join(';'),
-      )
-      .join('\n');
-  return (
-    <Modale chiudi={chiudi}>
-      <h2>{e.titolo}</h2>
-      <p className="meta">
-        {dataIt(e.data)} · {l.length} iscritti
-      </p>
-      {!q.data ? (
-        <Stato q={q} />
-      ) : (
-        <>
-          <div className={'msg ' + (postiAuto >= l.length ? 'ok' : 'err')}>
-            <Icona nome="auto" /> {auto.length} auto · {postiAuto} posti totali per {l.length} persone
-            {postiAuto < l.length ? ` · mancano ${l.length - postiAuto} posti` : ''}
-          </div>
-          <div className="scorri">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th>Telefono</th>
-                  <th>Auto</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {l.length ? (
-                  l.map((x) => (
-                    <tr key={x.id}>
-                      <td>
-                        {x.nome}
-                        {!!x.ospite && (
-                          <>
-                            {' '}
-                            <span className="tag terra">ospite</span>
-                          </>
-                        )}
-                        {x.subentrato && (
-                          <>
-                            {' '}
-                            <span className="tag">
-                              {x.conferma_entro
-                                ? `subentrato, conferma entro ${quandoRoma(x.conferma_entro)}`
-                                : 'subentrato dalla lista'}
-                            </span>
-                          </>
-                        )}
-                        {x.note && (
-                          <>
-                            <br />
-                            <span className="meta">{x.note}</span>
-                          </>
-                        )}
-                      </td>
-                      <td>{x.telefono ?? ''}</td>
-                      <td>
-                        {!!x.auto && (
-                          <>
-                            <Icona nome="auto" /> +{x.posti_auto}
-                          </>
-                        )}
-                      </td>
-                      <td>
-                        {x.conferma_entro && (
-                          <button className="btn pic" onClick={() => void confermaPosto(x.id)}>
-                            Conferma
-                          </button>
-                        )}{' '}
-                        <button className="btn sec pic" aria-label="Togli iscrizione" onClick={() => void togli(x.id)}>
-                          ✕
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4} className="vuoto-msg">
-                      Nessun iscritto.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          {coda.length > 0 && (
-            <>
-              <h3 style={{ marginTop: '1.2rem' }}>Lista d&apos;attesa ({coda.length})</h3>
-              <div className="scorri">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Nome</th>
-                      <th>Telefono</th>
-                      <th>Richiesta</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {coda.map((x) => (
-                      <tr key={x.id}>
-                        <td>{x.posizione}</td>
-                        <td>
-                          {x.nome}
-                          {!!x.ospite && (
-                            <>
-                              {' '}
-                              <span className="tag terra">ospite</span>
-                            </>
-                          )}
-                          {x.email && (
-                            <>
-                              <br />
-                              <span className="meta">{x.email}</span>
-                            </>
-                          )}
-                        </td>
-                        <td>{x.telefono ?? ''}</td>
-                        <td>{x.creato ? quandoRoma(x.creato) : ''}</td>
-                        <td>
-                          <button
-                            className="btn sec pic"
-                            aria-label="Togli dalla lista d'attesa"
-                            onClick={() => void togli(x.id)}
-                          >
-                            ✕
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </>
-      )}
-      <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-        <a
-          className="btn sec"
-          download={`iscritti-${e.data}.csv`}
-          href={'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + csv)}
-        >
-          Scarica CSV
-        </a>
-        <button className="btn" onClick={chiudi}>
-          Chiudi
-        </button>
-      </div>
     </Modale>
   );
 }

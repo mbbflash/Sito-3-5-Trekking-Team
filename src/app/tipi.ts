@@ -23,6 +23,8 @@ export interface EventoPubblico {
   lista_attesa?: 'no' | 'tutti' | 'soci';
   conferma_subentro?: number;
   in_attesa?: number;
+  /** '' | 'rimandata' | 'annullata' (change strumenti-direttivo) */
+  stato?: string;
 }
 
 export interface VoceArchivio {
@@ -67,6 +69,9 @@ export interface MiaIscrizione {
   posizione?: number | null;
   subentrato?: string | null;
   conferma_entro?: string | null;
+  /** 1 = va direttamente alla partenza (change strumenti-direttivo) */
+  partenza?: number;
+  stato?: string;
 }
 
 export interface Avviso {
@@ -187,4 +192,18 @@ export interface Iscritto {
   subentrato?: string | null;
   conferma_entro?: string | null;
   creato?: string;
+  /** Strumenti del direttivo (change strumenti-direttivo). */
+  utente_id?: number | null;
+  confermato?: number;
+  nota_direttivo?: string | null;
+  disdetto?: string | null;
+  partenza?: number;
+  passaggio_id?: number | null;
+  socio?: number | null;
+  scadenza?: string | null;
+  quota_anno?: number | null;
+  numero_tessera?: string | null;
+  ritrovo_abituale?: string | null;
+  passaggio_abituale?: number | null;
+  uscite_fatte?: number;
 }

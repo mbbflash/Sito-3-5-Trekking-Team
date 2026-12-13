@@ -22,7 +22,9 @@ export const dataIt = (s: string): string => {
   return `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()}`;
 };
 export const oggiRoma = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-export const chiuso = (e: { scadenza: string | null }): boolean => !!e.scadenza && e.scadenza < oggiRoma();
+/** Iscrizioni chiuse: scadenza passata, oppure uscita rimandata o annullata (change strumenti-direttivo). */
+export const chiuso = (e: { scadenza: string | null; stato?: string }): boolean =>
+  !!e.stato || (!!e.scadenza && e.scadenza < oggiRoma());
 
 /** Data e ora UTC salvata da SQLite ("2026-12-10 18:00:00") mostrata in ora di Roma: "gio 10 dic, ore 19:00". */
 export const quandoRoma = (utc: string): string => {

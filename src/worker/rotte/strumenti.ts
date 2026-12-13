@@ -2,12 +2,27 @@
 // nota interna, solleciti di rinnovo e curriculum. Tutte sotto /api/admin/, quindi solo per il direttivo.
 // Ogni modifica scrive una voce nel registro nella stessa batch; il testo delle note non va mai nel registro.
 
-import { schedaSocioZ, sollecitoGruppoZ, sollecitoZ } from '../../shared/schemi';
+import { iscrittoDirettivoZ, schedaSocioZ, sollecitoGruppoZ, sollecitoZ, statoUscitaZ } from '../../shared/schemi';
+import { oggiRoma } from '../../shared/testo';
+import { avvisiUscita, type IscrittoAvvisi } from '../../shared/uscite';
 import { idDa, leggi, type App } from '../app';
+import { promuoviDaCoda } from '../lista-attesa';
 import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 
 const ID = ':id{[0-9]+}';
+
+/**
+ * Condizione SQL di un'uscita fatta per l'iscrizione (alias `i`) dell'evento (alias `e`): passata, non rimandata né annullata,
+ * senza coda né disdetta e, dove il direttivo ha confermato qualcuno, solo con la conferma
+ * (spec gestione-direttivo, "Uscite fatte di ogni iscritto").
+ */
+export const uscitaFatta = (i = 'i', e = 'e'): string =>
+  `${e}.data < date('now') AND ${e}.stato = '' AND ${i}.in_attesa = 0 AND ${i}.disdetto IS NULL
+   AND (${i}.confermato = 1 OR NOT EXISTS (SELECT 1 FROM iscrizioni k WHERE k.evento_id = ${e}.id AND k.confermato = 1))`;
+
+/** "Pania" del 12/01 nel registro. */
+const nomeUscita = (e: { titolo: string; data: string }) => `${e.titolo} ${e.data.slice(8, 10)}/${e.data.slice(5, 7)}`;
 
 interface SchedaDb {
   tessera_preparata: number;
@@ -123,19 +138,121 @@ export function rotteStrumenti(app: App): void {
     return json({ ok: true, registrati: results.length });
   });
 
-  // uscite fatte sul sito: passate, non rimandate né annullate, senza coda né disdetta e, dove il direttivo ha
-  // confermato qualcuno, solo con la conferma (spec gestione-direttivo, "Uscite fatte di ogni iscritto")
   app.get(`/api/admin/soci/${ID}/curriculum`, async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.data, e.km, e.dislivello
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
-       WHERE i.utente_id = ? AND e.data < date('now') AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL
-         AND (i.confermato = 1 OR NOT EXISTS (
-           SELECT 1 FROM iscrizioni k WHERE k.evento_id = e.id AND k.confermato = 1))
+       WHERE i.utente_id = ? AND ${uscitaFatta()}
        ORDER BY e.data DESC`,
     )
       .bind(idDa(c))
       .all();
     return json({ uscite: results });
+  });
+
+  // ----- uscite e partecipanti (gruppo 3) -----
+
+  app.post(`/api/admin/eventi/${ID}/stato`, async (c) => {
+    const id = idDa(c);
+    const { stato } = await leggi(c, statoUscitaZ);
+    if (stato === null) return errore('Stato non valido.');
+    const e = await c.env.DB.prepare('SELECT titolo, data, stato FROM eventi WHERE id = ?')
+      .bind(id)
+      .first<{ titolo: string; data: string; stato: string }>();
+    if (!e) return errore('Uscita non trovata.', 404);
+    if (e.stato === stato) return json({ ok: true, stato });
+    await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE eventi SET stato = ? WHERE id = ?').bind(stato, id),
+      voceRegistro(c.env.DB, c.var.io.id, 'stato_uscita', nomeUscita(e), stato || 'di nuovo in programma'),
+    ]);
+    return json({ ok: true, stato });
+  });
+
+  app.post(`/api/admin/iscrizioni/${ID}/direttivo`, async (c) => {
+    const id = idDa(c);
+    const i = await c.env.DB.prepare(
+      `SELECT i.evento_id, i.in_attesa, i.confermato, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
+              COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome, e.titolo, e.data
+       FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id LEFT JOIN utenti u ON u.id = i.utente_id
+       WHERE i.id = ?`,
+    )
+      .bind(id)
+      .first<{
+        evento_id: number;
+        in_attesa: number;
+        confermato: number;
+        nota_direttivo: string | null;
+        disdetto: string | null;
+        partenza: number;
+        passaggio_id: number | null;
+        nome: string;
+        titolo: string;
+        data: string;
+      }>();
+    if (!i) return errore('Iscrizione non trovata.', 404);
+    const b = await leggi(c, iscrittoDirettivoZ);
+    if (b.passaggio_id) {
+      if (b.passaggio_id === id) return errore('Un iscritto non può viaggiare con se stesso.');
+      const a = await c.env.DB.prepare(
+        'SELECT id FROM iscrizioni WHERE id = ? AND evento_id = ? AND auto = 1 AND in_attesa = 0 AND disdetto IS NULL',
+      )
+        .bind(b.passaggio_id, i.evento_id)
+        .first();
+      if (!a) return errore("L'autista scelto non è tra gli iscritti con l'auto.");
+    }
+    const confermato = b.confermato ?? i.confermato;
+    const nota = b.nota_direttivo === undefined ? i.nota_direttivo : b.nota_direttivo || null;
+    const disdetto = b.disdetto === undefined ? i.disdetto : b.disdetto ? (i.disdetto ?? 'adesso') : null;
+    const partenza = b.partenza ?? i.partenza;
+    const passaggio = b.passaggio_id === undefined ? i.passaggio_id : b.passaggio_id;
+    const io = c.var.io.id;
+    const chi = `${i.nome}, ${nomeUscita(i)}`;
+    const voci = [];
+    if (confermato !== i.confermato)
+      voci.push(voceRegistro(c.env.DB, io, 'conferma', chi, confermato ? 'confermato' : 'conferma tolta'));
+    if (nota !== i.nota_direttivo) voci.push(voceRegistro(c.env.DB, io, 'nota_iscritto', chi, 'nota modificata'));
+    if (!!disdetto !== !!i.disdetto)
+      voci.push(voceRegistro(c.env.DB, io, 'disdetto', chi, disdetto ? 'disdetto' : 'disdetta annullata'));
+    if (partenza !== i.partenza || passaggio !== i.passaggio_id)
+      voci.push(voceRegistro(c.env.DB, io, 'auto', chi, partenza ? 'direttamente alla partenza' : 'auto cambiata'));
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `UPDATE iscrizioni SET confermato = ?, nota_direttivo = ?,
+           disdetto = CASE WHEN ? = 'adesso' THEN datetime('now') ELSE ? END, partenza = ?, passaggio_id = ?
+         WHERE id = ?`,
+      ).bind(confermato, nota, disdetto, disdetto, partenza, passaggio, id),
+      // chi viaggiava con un autista che ora disdice o va alla partenza torna libero
+      ...(disdetto || partenza
+        ? [c.env.DB.prepare('UPDATE iscrizioni SET passaggio_id = NULL WHERE passaggio_id = ?').bind(id)]
+        : []),
+      ...voci,
+    ]);
+    // un posto lasciato da chi disdice passa al primo della lista d'attesa, come quando si toglie l'iscrizione
+    if (disdetto && !i.disdetto && !i.in_attesa) await promuoviDaCoda(c.env.DB, i.evento_id);
+    return json({ ok: true });
+  });
+
+  app.get(`/api/admin/eventi/${ID}/avvisi`, async (c) => {
+    const id = idDa(c);
+    const e = await c.env.DB.prepare('SELECT data FROM eventi WHERE id = ?').bind(id).first<{ data: string }>();
+    if (!e) return errore('Uscita non trovata.', 404);
+    const { results } = await c.env.DB.prepare(
+      `SELECT i.id, COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome, i.utente_id,
+              COALESCE(u.email, i.email_ospite) AS email, u.socio, u.scadenza, u.quota_anno,
+              s.tessera_consegnata,
+              CASE WHEN i.utente_id IS NULL AND COALESCE(i.email_ospite, '') <> '' THEN
+                (SELECT MAX(x.attivo) FROM utenti x
+                 WHERE x.email = lower(i.email_ospite)
+                    OR x.id IN (SELECT utente_id FROM email_utenti WHERE email = lower(i.email_ospite)))
+              END AS email_di_socio
+       FROM iscrizioni i
+       LEFT JOIN utenti u ON u.id = i.utente_id
+       LEFT JOIN schede_soci s ON s.utente_id = i.utente_id
+       WHERE i.evento_id = ? AND i.in_attesa = 0 AND i.disdetto IS NULL
+       ORDER BY i.creato, i.id`,
+    )
+      .bind(id)
+      .all<IscrittoAvvisi>();
+    return json(avvisiUscita(results, e.data, oggiRoma()));
   });
 }

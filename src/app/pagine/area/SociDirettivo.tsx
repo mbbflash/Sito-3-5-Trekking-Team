@@ -204,7 +204,8 @@ async function registraSollecito(id: number, canale: Exclude<CanaleSollecito, 'e
   await api(`/api/admin/soci/${id}/solleciti`, { method: 'POST', body: { canale } });
 }
 
-async function copia(t: string): Promise<boolean> {
+/** Copia negli appunti; false se il browser non lo permette. */
+export async function copia(t: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(t);
     return true;

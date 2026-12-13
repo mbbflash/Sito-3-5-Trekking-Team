@@ -5,7 +5,7 @@ import { api, ErroreApi } from '../../api';
 import { LogoGoogle, PulsanteGoogle, useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
-import { CardEvento, conCoda, pieno as uscitaPiena } from '../../componenti/Uscite';
+import { CardEvento, conCoda, SceltaRitrovo, pieno as uscitaPiena } from '../../componenti/Uscite';
 import { chiuso, dataIt, oggiRoma, quandoRoma } from '../../date';
 import { TELEGRAM_CHAT } from '../../dati';
 import { useEventi } from '../../query';
@@ -152,6 +152,7 @@ export function UsciteSoci() {
                     <>
                       <span className="tag">
                         ✓ sei iscritto{i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}
+                        {i.partenza ? ' · vai direttamente alla partenza' : ''}
                       </span>
                       {i.subentrato && !i.conferma_entro && (
                         <span className="tag">posto confermato dalla lista d&apos;attesa</span>
@@ -211,6 +212,7 @@ function FormIscrizione({
   fatto: () => Promise<unknown>;
 }) {
   const [auto, setAuto] = useState(!!i?.auto);
+  const [partenza, setPartenza] = useState(!!i?.partenza);
   const [msg, setMsg] = useState('');
   const inLinea = useInLinea();
   // uscita piena con lista attiva: chi non è ancora iscritto entra in coda (change lista-attesa)
@@ -221,7 +223,7 @@ function FormIscrizione({
     try {
       await api(`/api/eventi/${e.id}/iscrivi`, {
         method: 'POST',
-        body: { attesa, auto, posti_auto: f.get('posti_auto') ?? '0', note: f.get('note') ?? '' },
+        body: { attesa, auto, partenza, posti_auto: f.get('posti_auto') ?? '0', note: f.get('note') ?? '' },
       });
       await fatto();
       chiudi();
@@ -250,6 +252,7 @@ function FormIscrizione({
             <input id="i-posti" name="posti_auto" type="number" min={0} max={8} defaultValue={i ? i.posti_auto : 3} />
           </div>
         )}
+        {e.tipo === 'escursione' && <SceltaRitrovo partenza={partenza} cambia={setPartenza} />}
         <label htmlFor="i-note">Note per gli organizzatori</label>
         <textarea
           id="i-note"

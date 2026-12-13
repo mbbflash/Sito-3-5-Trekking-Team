@@ -46,6 +46,8 @@ export const ospiteZ = z.object({
   privacy: siNoZ,
   sito: testoZ(),
   attesa: siNoZ,
+  /** true = vado direttamente alla partenza (change strumenti-direttivo) */
+  partenza: siNoZ,
 });
 
 export const setupZ = z.object({
@@ -68,6 +70,8 @@ export const iscrizioneZ = z.object({
   auto: siNoZ,
   posti_auto: interoZ,
   note: testoZ(500),
+  /** true = vado direttamente alla partenza (change strumenti-direttivo) */
+  partenza: siNoZ,
 });
 
 export const propostaZ = z.object({ titolo: testoZ(150), periodo: testoZ(100), descrizione: testoZ(3000) });
@@ -206,4 +210,24 @@ export const sollecitoGruppoZ = z.object({
         ? [...new Set(v.map((x) => parseInt(String(x), 10)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500)
         : [],
     ),
+});
+
+/** Stato di un'uscita: '' (normale), rimandata o annullata; null = valore non valido. */
+export const statoUscitaZ = z.object({
+  stato: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'rimandata' || v === 'annullata' ? v : v === '' || v == null ? '' : null)),
+});
+
+/** Dati del direttivo su un iscritto: conferma, nota, disdetta, partenza, passaggio solo per l'uscita. */
+export const iscrittoDirettivoZ = z.object({
+  confermato: forse((v) => (v ? 1 : 0)),
+  nota_direttivo: forse((v) => testo(v, 500)),
+  disdetto: forse((v) => (v ? 1 : 0)),
+  partenza: forse((v) => (v ? 1 : 0)),
+  passaggio_id: forse((v) => {
+    const n = parseInt(String(v ?? ''), 10);
+    return Number.isNaN(n) || n <= 0 ? null : n;
+  }),
 });

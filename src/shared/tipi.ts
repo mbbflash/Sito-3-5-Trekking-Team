@@ -61,6 +61,8 @@ export interface RigaEvento {
   aperto_non_soci: number;
   lista_attesa: 'no' | 'tutti' | 'soci';
   conferma_subentro: number;
+  /** '' | 'rimandata' | 'annullata' (change strumenti-direttivo) */
+  stato: string;
 }
 
 export interface RigaRichiesta {

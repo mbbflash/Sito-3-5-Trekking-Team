@@ -1,0 +1,675 @@
+// Elenco iscritti di un'uscita per il direttivo (change strumenti-direttivo, gruppo 3): stato dell'uscita, avvisi,
+// conferma, nota e disdetta, uscite fatte, comunicazioni ai partecipanti e auto formate in automatico.
+// Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { formaEquipaggi, testoPerGruppo } from '../../../shared/auto';
+import { cellaCsv } from '../../../shared/csv';
+import { postaInCcn } from '../../../shared/solleciti';
+import { normalizzaTelefono } from '../../../shared/telefono';
+import { statoTessera } from '../../../shared/tessera';
+import { oggiRoma } from '../../../shared/testo';
+import {
+  modelliComunicazione,
+  NOME_STATO_USCITA,
+  testoDisdetta,
+  type AvvisoUscita,
+  type StatoUscita,
+} from '../../../shared/uscite';
+import { api, ErroreApi } from '../../api';
+import { Icona } from '../../componenti/Icona';
+import { Messaggio, Modale } from '../../componenti/Pagina';
+import { dataIt, quandoRoma } from '../../date';
+import type { EventoPubblico, Iscritto } from '../../tipi';
+import { BadgeTessera, copia } from './SociDirettivo';
+
+const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
+
+/** Stato (iscritto, in coda, disdetto...) come compare nel CSV. */
+export const statoIscritto = (x: Iscritto): string =>
+  x.disdetto
+    ? 'disdetto'
+    : x.in_attesa
+      ? `in attesa (${x.posizione ?? ''})`
+      : x.conferma_entro
+        ? 'da confermare'
+        : x.subentrato
+          ? 'subentrato'
+          : 'iscritto';
+
+/** CSV dell'elenco iscritti (separatore `;`, BOM aggiunto al download). */
+export function csvIscritti(tutti: Iscritto[]): string {
+  return (
+    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Partenza;Note;Uscite fatte;Confermato;Nota direttivo;Stato\n' +
+    tutti
+      .map((x) =>
+        [
+          x.nome,
+          x.email,
+          x.telefono,
+          x.ospite ? 'sì' : 'no',
+          x.auto ? 'sì' : 'no',
+          x.posti_auto,
+          x.partenza ? 'sì' : 'no',
+          (x.note ?? '').replace(/\n/g, ' '),
+          x.uscite_fatte ?? 0,
+          x.confermato ? 'sì' : 'no',
+          (x.nota_direttivo ?? '').replace(/\n/g, ' '),
+          statoIscritto(x),
+        ]
+          .map(cellaCsv)
+          .join(';'),
+      )
+      .join('\n')
+  );
+}
+
+export function ElencoIscritti({
+  e,
+  chiudi,
+  cambiato,
+}: {
+  e: EventoPubblico;
+  chiudi: () => void;
+  cambiato: () => Promise<unknown>;
+}) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['admin', 'iscritti', e.id],
+    queryFn: () => api<Iscritto[]>(`/api/admin/eventi/${e.id}/iscritti`),
+  });
+  const av = useQuery({
+    queryKey: ['admin', 'avvisi', e.id],
+    queryFn: () => api<AvvisoUscita[]>(`/api/admin/eventi/${e.id}/avvisi`),
+  });
+  const [stato, setStato] = useState<StatoUscita>((e.stato ?? '') as StatoUscita);
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const [auto, setAuto] = useState<Iscritto | null>(null);
+  const ricarica = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }),
+      qc.invalidateQueries({ queryKey: ['admin', 'avvisi', e.id] }),
+      cambiato(),
+    ]);
+  const salva = async (id: number, body: Record<string, unknown>) => {
+    try {
+      await api(`/api/admin/iscrizioni/${id}/direttivo`, { method: 'POST', body });
+      setMsg(null);
+    } catch (err) {
+      setMsg({ testo: messaggioDi(err) });
+    }
+    await ricarica();
+  };
+  const togli = async (id: number) => {
+    if (!confirm('Togliere questa iscrizione?')) return;
+    await api(`/api/admin/iscrizioni/${id}`, { method: 'DELETE' }).catch((err: unknown) =>
+      setMsg({ testo: messaggioDi(err) }),
+    );
+    await ricarica();
+  };
+  const confermaPosto = async (id: number) => {
+    await api(`/api/admin/iscrizioni/${id}/conferma`, { method: 'POST' }).catch((err: unknown) =>
+      setMsg({ testo: messaggioDi(err) }),
+    );
+    await ricarica();
+  };
+  const cambiaStato = async (s: StatoUscita) => {
+    const prima = stato;
+    setStato(s);
+    try {
+      await api(`/api/admin/eventi/${e.id}/stato`, { method: 'POST', body: { stato: s } });
+      await cambiato();
+    } catch (err) {
+      setStato(prima);
+      setMsg({ testo: messaggioDi(err) });
+    }
+  };
+  const tutti = q.data ?? [];
+  const attivi = tutti.filter((x) => !x.in_attesa && !x.disdetto);
+  const disdetti = tutti.filter((x) => !x.in_attesa && x.disdetto);
+  const coda = tutti.filter((x) => x.in_attesa);
+  const oggi = oggiRoma();
+  return (
+    <Modale chiudi={chiudi}>
+      <h2>{e.titolo}</h2>
+      <p className="meta">
+        {dataIt(e.data)} · {attivi.length} iscritti
+        {disdetti.length ? ` · ${disdetti.length} disdetti` : ''}
+      </p>
+      <div className="riga" style={{ alignItems: 'center', marginBottom: '.6rem' }}>
+        <label htmlFor="stato-uscita" style={{ margin: 0 }}>
+          Stato dell&apos;uscita
+        </label>
+        <select id="stato-uscita" value={stato} onChange={(x) => void cambiaStato(x.target.value as StatoUscita)}>
+          <option value="">In programma</option>
+          <option value="rimandata">Rimandata</option>
+          <option value="annullata">Annullata</option>
+        </select>
+        {stato && <span className="tag terra">{NOME_STATO_USCITA[stato]}: iscrizioni chiuse</span>}
+      </div>
+      {msg && <Messaggio testo={msg.testo} ok={msg.ok} />}
+      {!!av.data?.length && (
+        <div className="msg attenzione" data-testid="avvisi-uscita">
+          <strong>Avvisi</strong>
+          <ul style={{ margin: '.3rem 0 0', paddingLeft: '1.2rem' }}>
+            {av.data.map((a, n) => (
+              <li key={n}>
+                {a.nome}: {a.testo}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!q.data ? (
+        q.isError ? (
+          <Messaggio testo={q.error.message} />
+        ) : (
+          <p className="meta">Caricamento…</p>
+        )
+      ) : (
+        <>
+          <div className="scorri">
+            <table className="tabella-schede">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Contatti</th>
+                  <th>Auto</th>
+                  <th>Confermato</th>
+                  <th>Nota del direttivo</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {!attivi.length && !disdetti.length && (
+                  <tr>
+                    <td colSpan={6} className="vuoto-msg">
+                      Nessun iscritto.
+                    </td>
+                  </tr>
+                )}
+                {[...attivi, ...disdetti].map((x) => {
+                  const t =
+                    x.utente_id && x.socio !== 0
+                      ? statoTessera({ scadenza: x.scadenza ?? null, quota_anno: x.quota_anno ?? null }, oggi)
+                      : null;
+                  const tel = normalizzaTelefono(x.telefono);
+                  return (
+                    <tr key={x.id} className={x.disdetto ? 'disdetto' : undefined}>
+                      <td data-etichetta="Nome">
+                        <span className="nome-iscritto">{x.nome}</span>
+                        {!!x.ospite && (
+                          <>
+                            {' '}
+                            <span className="tag terra">ospite</span>
+                          </>
+                        )}
+                        {x.disdetto && (
+                          <>
+                            {' '}
+                            <span className="tag">disdetto</span>
+                          </>
+                        )}
+                        {x.subentrato && (
+                          <>
+                            {' '}
+                            <span className="tag">
+                              {x.conferma_entro
+                                ? `subentrato, conferma entro ${quandoRoma(x.conferma_entro)}`
+                                : 'subentrato dalla lista'}
+                            </span>
+                          </>
+                        )}
+                        <br />
+                        <small>
+                          {x.uscite_fatte ?? 0} uscite fatte{x.ospite ? ' (per email, ultimi 12 mesi)' : ''}
+                        </small>
+                        {t && (
+                          <>
+                            {' '}
+                            <BadgeTessera t={t} />
+                          </>
+                        )}
+                        {x.note && (
+                          <>
+                            <br />
+                            <span className="meta">{x.note}</span>
+                          </>
+                        )}
+                      </td>
+                      <td data-etichetta="Contatti">
+                        {x.telefono && <a href={`tel:${x.telefono.replace(/[^\d+]/g, '')}`}>{x.telefono}</a>}
+                        {tel && (
+                          <>
+                            {' · '}
+                            <a href={`https://wa.me/${tel}`} target="_blank" rel="noopener">
+                              WhatsApp
+                            </a>
+                          </>
+                        )}
+                        {x.email && (
+                          <small style={{ display: 'block' }}>
+                            <a href={`mailto:${encodeURIComponent(x.email)}`}>{x.email}</a>
+                          </small>
+                        )}
+                      </td>
+                      <td data-etichetta="Auto">
+                        {x.partenza ? (
+                          <span className="tag">alla partenza</span>
+                        ) : x.auto ? (
+                          <>
+                            <Icona nome="auto" /> +{x.posti_auto}
+                          </>
+                        ) : (
+                          ''
+                        )}
+                      </td>
+                      <td data-etichetta="Confermato">
+                        {!x.disdetto && (
+                          <label className="spunta">
+                            <input
+                              type="checkbox"
+                              aria-label={`Confermato ${x.nome}`}
+                              defaultChecked={!!x.confermato}
+                              onChange={(ev) => void salva(x.id, { confermato: ev.target.checked })}
+                            />
+                          </label>
+                        )}
+                      </td>
+                      <td data-etichetta="Nota del direttivo">
+                        <input
+                          aria-label={`Nota del direttivo su ${x.nome}`}
+                          defaultValue={x.nota_direttivo ?? ''}
+                          maxLength={500}
+                          onBlur={(ev) => {
+                            if (ev.target.value.trim() !== (x.nota_direttivo ?? ''))
+                              void salva(x.id, { nota_direttivo: ev.target.value });
+                          }}
+                        />
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {x.conferma_entro && !x.disdetto && (
+                          <button className="btn pic" onClick={() => void confermaPosto(x.id)}>
+                            Conferma posto
+                          </button>
+                        )}{' '}
+                        {x.disdetto ? (
+                          <>
+                            {x.email && (
+                              <a className="btn sec pic" href={mailtoDisdetta(x, e)}>
+                                Prepara email di disdetta
+                              </a>
+                            )}{' '}
+                            <button className="btn sec pic" onClick={() => void salva(x.id, { disdetto: false })}>
+                              Annulla disdetta
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className="btn sec pic"
+                            onClick={() => {
+                              if (confirm(`Segnare ${x.nome} come disdetto? Il suo posto passa al primo in coda.`))
+                                void salva(x.id, { disdetto: true });
+                            }}
+                          >
+                            Disdetto
+                          </button>
+                        )}{' '}
+                        <button className="btn sec pic" aria-label="Togli iscrizione" onClick={() => void togli(x.id)}>
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Auto e={e} attivi={attivi} apri={setAuto} />
+          <Comunicazioni e={e} attivi={attivi} />
+          {coda.length > 0 && <Coda coda={coda} togli={(id) => void togli(id)} />}
+        </>
+      )}
+      <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
+        <a
+          className="btn sec"
+          download={`iscritti-${e.data}.csv`}
+          href={'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + csvIscritti(tutti))}
+        >
+          Scarica CSV
+        </a>
+        <button className="btn" onClick={chiudi}>
+          Chiudi
+        </button>
+      </div>
+      {auto && (
+        <PassaggioIscritto
+          x={auto}
+          autisti={attivi.filter((a) => a.auto && !a.partenza && a.id !== auto.id)}
+          salva={salva}
+          ricarica={ricarica}
+          chiudi={() => setAuto(null)}
+        />
+      )}
+    </Modale>
+  );
+}
+
+function mailtoDisdetta(x: Iscritto, e: EventoPubblico): string {
+  const d = testoDisdetta(x.nome, e);
+  return `mailto:${encodeURIComponent(x.email ?? '')}?subject=${encodeURIComponent(d.oggetto)}&body=${encodeURIComponent(d.testo)}`;
+}
+
+/** Auto formate in automatico, chi va alla partenza e chi è senza passaggio. */
+function Auto({ e, attivi, apri }: { e: EventoPubblico; attivi: Iscritto[]; apri: (x: Iscritto) => void }) {
+  const [copiato, setCopiato] = useState('');
+  const eq = formaEquipaggi(
+    attivi.map((x) => ({
+      ...x,
+      utente_id: x.utente_id ?? null,
+      partenza: x.partenza ?? 0,
+      passaggio_id: x.passaggio_id ?? null,
+      passaggio_abituale: x.passaggio_abituale ?? null,
+    })),
+  );
+  const posti = eq.auto.reduce((s, a) => s + a.posti, 0);
+  const passeggeri = attivi.length - eq.partenza.length - eq.auto.length;
+  const Persona = ({ x }: { x: Iscritto }) => (
+    <button type="button" className="link-socio" title="Cambia passaggio o ritrovo" onClick={() => apri(x)}>
+      {x.nome}
+      {x.ritrovo_abituale ? ` (${x.ritrovo_abituale})` : ''}
+    </button>
+  );
+  return (
+    <section className="card" style={{ marginTop: '1rem' }} data-testid="auto-uscita">
+      <h3>
+        <Icona nome="auto" /> Auto
+      </h3>
+      <div className={'msg ' + (eq.senza.length ? 'attenzione' : 'ok')}>
+        {eq.auto.length} auto · {posti} posti per {Math.max(0, passeggeri)} passeggeri
+        {eq.senza.length ? ` · mancano ${eq.senza.length} posti` : ''}
+      </div>
+      <ul className="equipaggi">
+        {eq.auto.map((a) => (
+          <li key={a.autista.id}>
+            <strong>
+              <Persona x={a.autista} />
+            </strong>{' '}
+            ({a.passeggeri.length}/{a.posti}):{' '}
+            {a.passeggeri.map((p, n) => (
+              <span key={p.id}>
+                {n ? ', ' : ''}
+                <Persona x={p} />
+              </span>
+            ))}
+          </li>
+        ))}
+        {eq.partenza.length > 0 && (
+          <li>
+            <strong>Direttamente alla partenza</strong>:{' '}
+            {eq.partenza.map((p, n) => (
+              <span key={p.id}>
+                {n ? ', ' : ''}
+                <Persona x={p} />
+              </span>
+            ))}
+          </li>
+        )}
+        {eq.senza.length > 0 && (
+          <li>
+            <strong>Senza passaggio</strong>:{' '}
+            {eq.senza.map((p, n) => (
+              <span key={p.id}>
+                {n ? ', ' : ''}
+                <Persona x={p} />
+              </span>
+            ))}
+          </li>
+        )}
+      </ul>
+      <button
+        type="button"
+        className="btn sec pic"
+        onClick={() =>
+          void copia(testoPerGruppo(e, eq)).then((ok) =>
+            setCopiato(ok ? 'Copiato.' : 'Il browser non permette di copiare.'),
+          )
+        }
+      >
+        Copia per il gruppo
+      </button>{' '}
+      {copiato && <small>{copiato}</small>}
+    </section>
+  );
+}
+
+/** Passaggio di un iscritto: solo per questa uscita o abituale, partenza diretta, ritrovo abituale del socio. */
+function PassaggioIscritto({
+  x,
+  autisti,
+  salva,
+  ricarica,
+  chiudi,
+}: {
+  x: Iscritto;
+  autisti: Iscritto[];
+  salva: (id: number, body: Record<string, unknown>) => Promise<void>;
+  ricarica: () => Promise<unknown>;
+  chiudi: () => void;
+}) {
+  const [autista, setAutista] = useState<number | ''>(x.passaggio_id ?? '');
+  const [sempre, setSempre] = useState(false);
+  const [partenza, setPartenza] = useState(!!x.partenza);
+  const [ritrovo, setRitrovo] = useState(x.ritrovo_abituale ?? '');
+  const [msg, setMsg] = useState('');
+  const conferma = async () => {
+    try {
+      const scelto = autisti.find((a) => a.id === autista);
+      if (sempre && x.utente_id) {
+        await api(`/api/admin/soci/${x.utente_id}/scheda`, {
+          method: 'POST',
+          body: { passaggio_abituale: scelto?.utente_id ?? null, ritrovo_abituale: ritrovo },
+        });
+        await salva(x.id, { partenza, passaggio_id: null });
+      } else {
+        if (x.utente_id && ritrovo !== (x.ritrovo_abituale ?? ''))
+          await api(`/api/admin/soci/${x.utente_id}/scheda`, { method: 'POST', body: { ritrovo_abituale: ritrovo } });
+        await salva(x.id, { partenza, passaggio_id: autista || null });
+      }
+      await ricarica();
+      chiudi();
+    } catch (err) {
+      setMsg(messaggioDi(err));
+    }
+  };
+  return (
+    <Modale chiudi={chiudi}>
+      <h2>Passaggio di {x.nome}</h2>
+      <label className="check">
+        <input type="checkbox" checked={partenza} onChange={(ev) => setPartenza(ev.target.checked)} /> Va direttamente
+        alla partenza
+      </label>
+      {!partenza && !x.auto && (
+        <>
+          <label htmlFor="p-autista">Viaggia con</label>
+          <select
+            id="p-autista"
+            value={autista}
+            onChange={(ev) => setAutista(ev.target.value ? Number(ev.target.value) : '')}
+          >
+            <option value="">Scelta automatica</option>
+            {autisti.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nome}
+              </option>
+            ))}
+          </select>
+          {!!x.utente_id && (
+            <fieldset className="scelta">
+              <label className="check">
+                <input type="radio" name="p-quando" checked={!sempre} onChange={() => setSempre(false)} /> Solo per
+                questa uscita
+              </label>
+              <label className="check">
+                <input type="radio" name="p-quando" checked={sempre} onChange={() => setSempre(true)} /> Sempre
+                (passaggio abituale)
+              </label>
+            </fieldset>
+          )}
+        </>
+      )}
+      {!!x.utente_id && (
+        <>
+          <label htmlFor="p-ritrovo">Ritrovo abituale</label>
+          <input
+            id="p-ritrovo"
+            value={ritrovo}
+            maxLength={80}
+            placeholder="Es. Lucca stadio"
+            onChange={(ev) => setRitrovo(ev.target.value)}
+          />
+        </>
+      )}
+      {msg && <Messaggio testo={msg} />}
+      <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
+        <button className="btn" onClick={() => void conferma()}>
+          Salva
+        </button>
+        <button className="btn sec" onClick={chiudi}>
+          Annulla
+        </button>
+      </div>
+    </Modale>
+  );
+}
+
+/** CCN, posta, Telegram e modelli di testo; esclusi coda e disdetti. */
+function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] }) {
+  const modelli = modelliComunicazione(e);
+  const [scelto, setScelto] = useState(0);
+  const [testo, setTesto] = useState(modelli[0]?.testo ?? '');
+  const [msg, setMsg] = useState('');
+  const oggetto = modelli[scelto]?.oggetto ?? e.titolo;
+  const email = attivi.map((x) => x.email);
+  const posta = postaInCcn(email, oggetto, testo);
+  const apriPosta = async () => {
+    if (posta.daCopiare) {
+      const ok = await copia(posta.indirizzi.join(', '));
+      setMsg(
+        ok
+          ? `${posta.indirizzi.length} indirizzi copiati: sono troppi per il link, incollali in CCN.`
+          : 'Gli indirizzi sono troppi per il link: copiali con "Copia email in CCN".',
+      );
+    }
+    window.location.href = posta.href;
+  };
+  const pagina = `${location.origin}/uscite${e.ha_pagina ? `/${e.id}` : ''}`;
+  return (
+    <section className="card" style={{ marginTop: '1rem' }} data-testid="comunicazioni">
+      <h3>Comunicazioni ai partecipanti</h3>
+      <div className="riga" style={{ gap: '.4rem' }}>
+        <button
+          type="button"
+          className="btn sec pic"
+          onClick={() =>
+            void copia(posta.indirizzi.join(', ')).then((ok) =>
+              setMsg(ok ? `${posta.indirizzi.length} indirizzi copiati.` : 'Il browser non permette di copiare.'),
+            )
+          }
+        >
+          Copia email in CCN ({posta.indirizzi.length})
+        </button>
+        <button type="button" className="btn sec pic" onClick={() => void apriPosta()}>
+          Apri in posta
+        </button>
+        <a
+          className="btn sec pic"
+          target="_blank"
+          rel="noopener"
+          href={`https://t.me/share/url?url=${encodeURIComponent(pagina)}&text=${encodeURIComponent(testo)}`}
+        >
+          Condividi su Telegram
+        </a>
+      </div>
+      <label htmlFor="c-modello">Modello</label>
+      <select
+        id="c-modello"
+        value={scelto}
+        onChange={(ev) => {
+          const n = Number(ev.target.value);
+          setScelto(n);
+          setTesto(modelli[n]?.testo ?? '');
+        }}
+      >
+        {modelli.map((m, n) => (
+          <option key={m.nome} value={n}>
+            {m.nome}
+          </option>
+        ))}
+      </select>
+      <label htmlFor="c-testo">Testo (modificabile)</label>
+      <textarea id="c-testo" rows={7} value={testo} onChange={(ev) => setTesto(ev.target.value)} />
+      <button
+        type="button"
+        className="btn sec pic"
+        onClick={() =>
+          void copia(testo).then((ok) => setMsg(ok ? 'Testo copiato.' : 'Il browser non permette di copiare.'))
+        }
+      >
+        Copia testo
+      </button>
+      {msg && <Messaggio testo={msg} ok />}
+    </section>
+  );
+}
+
+function Coda({ coda, togli }: { coda: Iscritto[]; togli: (id: number) => void }) {
+  return (
+    <>
+      <h3 style={{ marginTop: '1.2rem' }}>Lista d&apos;attesa ({coda.length})</h3>
+      <div className="scorri">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nome</th>
+              <th>Telefono</th>
+              <th>Richiesta</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {coda.map((x) => (
+              <tr key={x.id}>
+                <td>{x.posizione}</td>
+                <td>
+                  {x.nome}
+                  {!!x.ospite && (
+                    <>
+                      {' '}
+                      <span className="tag terra">ospite</span>
+                    </>
+                  )}
+                  {x.email && (
+                    <>
+                      <br />
+                      <span className="meta">{x.email}</span>
+                    </>
+                  )}
+                </td>
+                <td>{x.telefono ?? ''}</td>
+                <td>{x.creato ? quandoRoma(x.creato) : ''}</td>
+                <td>
+                  <button className="btn sec pic" aria-label="Togli dalla lista d'attesa" onClick={() => togli(x.id)}>
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

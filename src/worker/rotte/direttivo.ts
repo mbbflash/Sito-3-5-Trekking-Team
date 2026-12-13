@@ -19,6 +19,7 @@ import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 import { emailLibera, unisci, utentePerEmail } from '../persone';
+import { uscitaFatta } from './strumenti';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -381,9 +382,19 @@ export function rotteDirettivo(app: App): void {
       `SELECT i.id, COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome,
               COALESCE(u.telefono, i.telefono_ospite) AS telefono, COALESCE(u.email, i.email_ospite) AS email,
               i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note,
-              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato
+              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato,
+              -- strumenti del direttivo (change strumenti-direttivo)
+              i.utente_id, i.confermato, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
+              u.socio, u.scadenza, u.quota_anno, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
+              CASE WHEN i.utente_id IS NOT NULL THEN
+                (SELECT COUNT(DISTINCT e2.id) FROM iscrizioni i2 JOIN eventi e2 ON e2.id = i2.evento_id
+                 WHERE i2.utente_id = i.utente_id AND ${uscitaFatta('i2', 'e2')})
+              WHEN COALESCE(i.email_ospite, '') <> '' THEN
+                (SELECT COUNT(DISTINCT e2.id) FROM iscrizioni i2 JOIN eventi e2 ON e2.id = i2.evento_id
+                 WHERE i2.email_ospite = i.email_ospite AND ${uscitaFatta('i2', 'e2')})
+              ELSE 0 END AS uscite_fatte
        FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
-       WHERE i.evento_id = ? ORDER BY i.in_attesa, i.creato, i.id`,
+       WHERE i.evento_id = ? ORDER BY i.in_attesa, i.disdetto IS NOT NULL, i.creato, i.id`,
     )
       .bind(idDa(c))
       .all();
@@ -407,8 +418,8 @@ export function rotteDirettivo(app: App): void {
   app.get('/api/admin/eventi-tutti', async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti, e.aperto_non_soci, e.prezzo, e.scadenza,
-              e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0) AS iscritti,
+              e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi e ORDER BY e.data DESC LIMIT 300`,
     ).all();

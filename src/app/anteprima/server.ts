@@ -1,5 +1,6 @@
 import type { Blocco } from '../../shared/blocchi';
 import type { Consumi, VoceConsumo } from '../../shared/tipi';
+import { avvisiUscita } from '../../shared/uscite';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
@@ -26,6 +27,12 @@ type Iscrizione = {
   subentrato?: string | null;
   conferma_entro?: string | null;
   creato?: string;
+  /** strumenti del direttivo (change strumenti-direttivo) */
+  confermato?: number;
+  nota_direttivo?: string | null;
+  disdetto?: string | null;
+  partenza?: number;
+  passaggio_id?: number | null;
 };
 type Corpo = Record<string, unknown>;
 
@@ -327,7 +334,7 @@ const S = {
   proposte: [] as Proposta[],
 };
 
-const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa).length;
+const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa && !i.disdetto).length;
 const coda = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && i.in_attesa);
 const pub = (e: Ev) => {
   const r: Omit<Ev, 'pagina'> & { pagina?: unknown } = { ...e };
@@ -428,6 +435,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/ospite$/))) {
     const e = S.eventi.find((e) => e.id === Number(x?.[1]));
+    if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
     const attesa = piena(e) && e?.lista_attesa === 'tutti' && !!b.attesa;
     if (piena(e) && !attesa) return err('Posti esauriti.');
     S.iscrizioni.push({
@@ -442,6 +450,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       auto: 0,
       posti_auto: 0,
       note: s(b.note),
+      partenza: b.partenza ? 1 : 0,
     });
     return attesa ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length }) : ris({ ok: true });
   }
@@ -533,7 +542,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       if (gia && !gia.in_attesa) promuovi(id);
       return ris({ ok: true });
     }
-    const dati = { auto: b.auto ? 1 : 0, posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0, note: s(b.note) };
+    if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
+    const dati = {
+      auto: b.auto ? 1 : 0,
+      posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0,
+      note: s(b.note),
+      partenza: b.partenza ? 1 : 0,
+    };
     if (gia) Object.assign(gia, dati);
     else {
       const attesa = piena(e) && e?.lista_attesa !== 'no' && !!b.attesa;
@@ -567,6 +582,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
                   posizione: posizione(i),
                   subentrato: i.subentrato ?? null,
                   conferma_entro: i.conferma_entro ?? null,
+                  partenza: i.partenza ?? 0,
                 },
               ]
             : [];
@@ -683,9 +699,28 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
             subentrato: i.subentrato ?? null,
             conferma_entro: i.conferma_entro ?? null,
             creato: i.creato ?? ora(),
+            utente_id: i.utente_id,
+            confermato: i.confermato ?? 0,
+            nota_direttivo: i.nota_direttivo ?? null,
+            disdetto: i.disdetto ?? null,
+            partenza: i.partenza ?? 0,
+            passaggio_id: i.passaggio_id ?? null,
+            socio: u ? (u.socio ?? 1) : null,
+            scadenza: u?.scadenza ?? null,
+            quota_anno: u?.quota_anno ?? null,
+            numero_tessera: u?.numero_tessera ?? null,
+            ritrovo_abituale: u?.ritrovo_abituale ?? null,
+            passaggio_abituale: u?.passaggio_abituale ?? null,
+            uscite_fatte: S.iscrizioni.filter(
+              (k) =>
+                (u ? k.utente_id === u.id : k.email_ospite === i.email_ospite) &&
+                !k.in_attesa &&
+                !k.disdetto &&
+                (S.eventi.find((e) => e.id === k.evento_id)?.data ?? '9') < oggiS(),
+            ).length,
           };
         })
-        .sort((a, c) => a.in_attesa - c.in_attesa),
+        .sort((a, c) => a.in_attesa - c.in_attesa || Number(!!a.disdetto) - Number(!!c.disdetto)),
     );
   }
   if (p === '/api/admin/eventi') {
@@ -729,6 +764,48 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris({ ok: true });
   }
   // strumenti del direttivo (change strumenti-direttivo)
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/stato$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    e.stato = b.stato === 'rimandata' || b.stato === 'annullata' ? b.stato : '';
+    return ris({ ok: true, stato: e.stato });
+  }
+  if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/direttivo$/))) {
+    const i = trova(S.iscrizioni, x[1]);
+    if (!i) return err('Iscrizione non trovata.', 404);
+    if (b.confermato !== undefined) i.confermato = b.confermato ? 1 : 0;
+    if (b.nota_direttivo !== undefined) i.nota_direttivo = s(b.nota_direttivo).trim() || null;
+    if (b.partenza !== undefined) i.partenza = b.partenza ? 1 : 0;
+    if (b.passaggio_id !== undefined) i.passaggio_id = n(b.passaggio_id);
+    if (b.disdetto !== undefined) {
+      const prima = i.disdetto;
+      i.disdetto = b.disdetto ? (prima ?? ora()) : null;
+      if (b.disdetto && !prima && !i.in_attesa) promuovi(i.evento_id);
+    }
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/avvisi$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    const righe = S.iscrizioni
+      .filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto)
+      .map((i) => {
+        const u = S.utenti.find((u) => u.id === i.utente_id);
+        const diSocio = u ? null : S.utenti.find((x) => x.email === i.email_ospite);
+        return {
+          id: i.id,
+          nome: u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? ''),
+          utente_id: i.utente_id,
+          email: u ? u.email : (i.email_ospite ?? null),
+          socio: u ? (u.socio ?? 1) : null,
+          scadenza: u?.scadenza ?? null,
+          quota_anno: u?.quota_anno ?? null,
+          tessera_consegnata: u?.tessera_consegnata ?? null,
+          email_di_socio: diSocio ? diSocio.attivo : null,
+        };
+      });
+    return ris(avvisiUscita(righe, e.data, oggiS()));
+  }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/scheda$/))) {
     const u = trova(S.utenti, x[1]);
     if (!u) return err('Socio non trovato.', 404);

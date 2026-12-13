@@ -12,6 +12,17 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
   e `lista-attesa` (colonne già create su entrambi i database; manca la prova su beta, poi si archivia). Le altre sono archiviate in `openspec/changes/archive/`.
 - Archivio del vecchio sito importato sulla beta il 10 dicembre 2026 (70 uscite, 90 foto). Il branch
   `claude/foto-vecchio-sito` resta come copia delle foto originali e serve al workflow **Importa vecchio sito**.
+- **Parola segreta della beta da indagare (13 dicembre 2026).** Su `beta.trequintitrekking.it` (versione
+  v2026.12.12-033bac7) la pagina "Vetta in costruzione" non fa entrare: dopo "Incamminati" si torna alla pagina
+  pulita, senza il messaggio "Non è la parola giusta" nemmeno con una parola sbagliata. Succede da Chrome Android e da
+  Firefox, quindi non dipende dal browser. In locale la stessa versione funziona (`vite preview` con `BETA_PAROLA` in
+  `.dev.vars`, emulazione Pixel 7, anche con il service worker già installato): parola sbagliata = errore rosso su
+  `/accesso-beta`, parola giusta = cookie `tq_beta` e ingresso. Quindi in produzione la `POST /accesso-beta` sembra
+  non arrivare a `sblocca()` in `src/worker/lib/beta.ts`, oppure `req.formData()` fallisce (risposta 400 con pagina
+  senza avviso). Prossimi passi: chiedere a Matteo l'indirizzo dopo l'invio (`/accesso-beta` o `/`) e il log del
+  Worker (Cloudflare, Workers e Pages, tre-quinti-trekking, Logs, Begin log stream) con il codice della
+  `POST /accesso-beta`; controllare regole della zona (redirect, cache, WAF) e la scheda **Sito** del foglio soci.
+  Resta aperto il task 4.1 della change `beta-parola-segreta`.
 
 ## Configurazione e deploy
 - La pubblicazione su `beta.trequintitrekking.it` è manuale (workflow **Pubblica in produzione**); ogni PR ha la sua anteprima con dati finti. I test coprono tutte le API (`tests/api/`) e le schermate principali (`tests/e2e/`).

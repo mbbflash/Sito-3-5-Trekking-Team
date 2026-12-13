@@ -7,6 +7,10 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 > Questo README descrive il sito **com'è oggi** e va aggiornato nella stessa PR di ogni modifica a comportamento,
 > architettura, comandi o pubblicazione (regola in [AGENTS.md](AGENTS.md)).
 
+> La repo è **pubblica**. Il codice è distribuito con licenza [MIT](LICENSE); foto, logo, marchio e testi
+> dell'associazione restano con tutti i diritti riservati (vedi [Licenza](#licenza)). Problemi di sicurezza: segnalali in privato come spiega
+> [SECURITY.md](SECURITY.md), non in una issue.
+
 > **Vuoi contribuire?** Leggi [CONTRIBUTING.md](CONTRIBUTING.md): si lavora con un assistente AI, si apre una PR,
 > si guarda l'anteprima e si fa il merge da soli, senza approvazioni. Ogni nuova feature passa prima da una change **OpenSpec**.
 > Regole complete in [AGENTS.md](AGENTS.md), storico in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
@@ -143,6 +147,18 @@ segreti in [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md).
 
 Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 
+## Licenza
+
+Il codice è distribuito con licenza [MIT](LICENSE): si può riusare mantenendo l'avviso di copyright.
+La licenza **non** copre i contenuti dell'associazione, che restano di Tre Quinti Trekking APS con tutti i diritti
+riservati e non si possono riusare senza permesso scritto:
+- foto e immagini (cartelle `public/img/` e `import/vecchio-sito/`, foto caricate sul sito);
+- nome, logo e marchio "Tre Quinti Trekking";
+- testi dell'associazione (presentazione, statuto, informativa privacy, descrizioni delle uscite e delle pagine).
+
+*The MIT license covers the source code only. Photos and images, the "Tre Quinti Trekking" name, logo and marks,
+and the association's texts are not licensed and remain all rights reserved.*
+
 ## Documentazione
 
 - [docs/architettura.md](docs/architettura.md): come è fatto e come gira
@@ -155,6 +171,8 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/email.md](docs/email.md): email di primo accesso ai soci con Resend (account, dominio, secret, limiti)
 - [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della serata, dove sta il codice, prova in locale, passi dalla dashboard
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
+- [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato
+- [LICENSE](LICENSE): MIT per il codice; foto, logo e testi esclusi (sezione [Licenza](#licenza))
 - [DESIGN.md](DESIGN.md): colori, caratteri, componenti
 
 ## Come si lavora (OpenSpec)

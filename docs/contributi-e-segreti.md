@@ -40,6 +40,25 @@ La configurazione consigliata è
 - **Do not allow bypassing** disattivato, così gli amministratori possono intervenire in emergenza;
 - nessuna regola sui commit firmati o sulla storia lineare (lo squash la rende già lineare).
 
+### Sicurezza della repo pubblica
+
+Su una repo pubblica GitHub offre gratis questi controlli. Si attivano da
+[Settings > Advanced Security](https://github.com/mbbflash/Sito-3-5-Trekking-Team/settings/security_analysis)
+(change `repo-pubblica`):
+- **Private vulnerability reporting**: abilita il pulsante "Report a vulnerability" citato in [SECURITY.md](../SECURITY.md).
+- **Dependabot alerts** e **Dependabot security updates**: avvisano se una dipendenza ha una falla nota e aprono
+  da soli la PR che la aggiorna (la PR va trattata come le altre: CI verde, poi merge).
+- **Secret Protection**: **Secret scanning** e **Push protection**, che blocca un push contenente un token o una
+  chiave riconosciuti.
+
+Per la protezione di `main` vedi la sezione sopra.
+
+**Storia di git.** La storia non si riscrive: le copie resterebbero comunque (GitHub conserva i commit delle PR,
+cloni e cache) e si romperebbero link delle PR, release e registro. Nella storia restano gli autori dei commit con
+le loro email e il codice del vecchio quiz (progetto Firebase e script Google): se non servono più, conviene spegnere
+il deploy dello script Google e il progetto Firebase dalle rispettive console. Per non mostrare la propria email
+nei commit futuri: [Settings > Emails](https://github.com/settings/emails) > **Keep my email addresses private**.
+
 ## Anteprime delle PR su Cloudflare
 
 Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come Worker Preview `pr-<numero>` del Worker

@@ -121,6 +121,12 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 Se la richiesta tocca una di queste zone e la change non lo prevede, l'assistente si ferma, lo spiega e propone
 prima di aggiornare la change.
 
+**La repo è pubblica.** Codice, storia di git, PR, issue, commenti, messaggi di commit e log delle Actions li legge
+chiunque. Lì non vanno mai nomi, email o telefoni dei soci, numeri di riga dei fogli, segreti o dettagli interni
+del direttivo: un caso legato a un socio si descrive in modo generico ("un socio con due email"). Le falle di
+sicurezza non si discutono in una issue ma con la segnalazione privata descritta in [SECURITY.md](SECURITY.md).
+Change `repo-pubblica`.
+
 **Mai, in nessun caso**
 - Push diretto su `main`, force push su branch di altri, merge con la CI rossa.
 - Scrivere segreti (token, password, chiavi, `SETUP_CODE`) nel codice, nei file di configurazione, nei commit,

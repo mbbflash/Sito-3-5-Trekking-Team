@@ -16,6 +16,9 @@ on:
 permissions:
   # write: serve solo a creare la release della versione pubblicata
   contents: write
+  # lettura della PR del commit e del suo "Esito CI", per non rifare controlli già verdi
+  pull-requests: read
+  checks: read
 
 concurrency:
   group: produzione
@@ -65,7 +68,29 @@ jobs:
       - name: Installa
         run: npm ci
 
+      # Change ci-veloce-pubblica: se il commit da pubblicare arriva da una PR con "Esito CI" verde sul suo ultimo
+      # commit, i controlli sono già stati fatti lì e non si rifanno; altrimenti si eseguono come sempre.
+      - name: Controlli già verdi nella PR?
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO="$GITHUB_REPOSITORY"
+          TESTA=$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].head.sha // empty' || true)
+          ESITO=""
+          if [ -n "$TESTA" ]; then
+            ESITO=$(gh api "repos/$REPO/commits/$TESTA/check-runs?check_name=Esito%20CI&per_page=100" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.completed_at) | last | .conclusion // empty' || true)
+          fi
+          if [ "$ESITO" = success ]; then
+            echo "verde=si" >> "$GITHUB_OUTPUT"
+            echo "Controlli saltati: la PR di ${GITHUB_SHA::7} ha Esito CI verde sul commit ${TESTA::7}." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "verde=no" >> "$GITHUB_OUTPUT"
+            echo "PR verde non trovata per ${GITHUB_SHA::7} (esito: ${ESITO:-nessuno}): eseguo npm run check." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Controlli
+        if: steps.pr.outputs.verde != 'si'
         run: npm run check
 
       # Migrazioni D1 (change migrazioni-database): solo quelle non ancora applicate, prima sull'anteprima e poi sulla

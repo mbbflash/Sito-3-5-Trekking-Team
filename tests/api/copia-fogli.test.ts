@@ -140,7 +140,9 @@ describe('copia sui Fogli', () => {
     delete segreti.FOGLIO_DIRETTIVO_ID;
     const d = await creaDirettivo();
     const s = await creaSocio(d);
-    expect(await (await chiama('/api/admin/copia-fogli', { cookie: d })).json()).toEqual({ configurato: false });
+    // toMatchObject e non toEqual: una copia in background di un test precedente (waitUntil) può finire dopo il
+    // beforeEach e lasciare "errore" e "tentativo" dell'ultimo giro; qui conta che la copia risulti spenta.
+    expect(await (await chiama('/api/admin/copia-fogli', { cookie: d })).json()).toMatchObject({ configurato: false });
     expect((await chiama('/api/admin/copia-fogli', { method: 'POST', cookie: d })).status).toBe(400);
     expect((await chiama('/api/admin/copia-fogli', { cookie: s.cookie })).status).toBe(403);
     expect((await chiama('/api/admin/vecchia-app/importa', { method: 'POST', cookie: s.cookie })).status).toBe(403);

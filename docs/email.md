@@ -60,5 +60,5 @@ mano.
 
 ## Sito in prova
 
-Finché la beta mostra la pagina "Vetta in costruzione", chi apre il link deve prima inserire la parola segreta: il
-link resta valido e, dopo la parola, si apre la pagina di primo accesso.
+Finché la beta mostra la pagina "Vetta in costruzione", chi apre il link per la prima volta preme **OK, entra** e si
+apre subito la pagina di primo accesso.

@@ -261,3 +261,91 @@ footer .dati a {
 .riquadro-quiz:focus-visible {
   background: #255a39;
 }
+
+/* Pulsante profilo in fondo a destra della barra (change menu-utente) */
+.utente {
+  position: relative;
+}
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.avatar:hover,
+.avatar[aria-expanded='true'] {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+}
+.avatar.entrato {
+  background: #fff;
+  border-color: #fff;
+  color: var(--primario);
+}
+.avatar .ico {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.menu-utente {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  min-width: 230px;
+  max-width: calc(100vw - 2rem);
+  background: #fff;
+  color: var(--testo);
+  border-radius: var(--radius-m);
+  box-shadow: 0 10px 30px rgba(40, 4, 16, 0.22);
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+.menu-utente .chi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.5rem 0.7rem 0.6rem;
+  margin: 0 0 0.3rem;
+  border-bottom: 1px solid var(--bordo);
+}
+.menu-utente a,
+.menu-utente button {
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--testo);
+  text-decoration: none;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.menu-utente a:hover,
+.menu-utente button:hover {
+  background: var(--tenue);
+  color: var(--primario);
+}
+header .menu-utente :focus-visible {
+  outline-color: var(--primario);
+}
+@media (max-width: 760px) {
+  .utente {
+    order: 1;
+  }
+  nav {
+    order: 2;
+  }
+}

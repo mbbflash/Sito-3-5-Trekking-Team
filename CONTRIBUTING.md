@@ -121,13 +121,20 @@ Leggi PREREQUISITI.md e AGENTS.md. Nella pagina [nome] c'è scritto "[testo sbag
 Apri una issue su GitHub con il modello "Nuova idea" per questa proposta: [descrivi l'idea].
 ```
 
+## La repo è pubblica
+
+Tutto quello che scrivi su GitHub (PR, issue, commenti, messaggi dei commit) lo può leggere chiunque, anche chi non
+fa parte dell'associazione. Se devi parlare di un problema legato a un socio, descrivilo in modo generico, senza nome,
+email, telefono o numero di riga del foglio. Se trovi un problema di sicurezza non aprire una issue: segui
+[SECURITY.md](SECURITY.md).
+
 ## Cose da non fare mai
 
 - Lavorare o fare push direttamente su `main`.
 - Fare merge con un controllo rosso.
 - Incollare password, token o codici segreti nella chat dell'AI, nel codice o nella PR. Se succede per sbaglio,
   avvisa subito chi gestisce il sito: il codice va cambiato.
-- Mettere nel codice o nell'anteprima dati veri dei soci (nomi, email, telefoni).
+- Mettere nel codice, nell'anteprima, nelle PR o nelle issue dati veri dei soci (nomi, email, telefoni).
 - Chiedere all'AI di toccare database, login o permessi "al volo": prima serve una change che lo dica.
 
 ## Dove guardare

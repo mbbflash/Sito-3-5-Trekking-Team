@@ -9,4 +9,4 @@
 - [x] 2.1 Test e2e aggiornati (Profilo ed Esci dal menu tondo) e nuovo test del menu
 - [x] 2.2 `npm run check` e `npm run test:e2e`
 - [x] 2.3 README se descrive la testata dell'area soci
-- [ ] 2.4 Anteprima mostrata a Matteo, poi archiviazione
+- [x] 2.4 Anteprima mostrata a Matteo, poi archiviazione

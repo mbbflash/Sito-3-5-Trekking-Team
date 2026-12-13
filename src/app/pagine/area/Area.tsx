@@ -1,12 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
+import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MESSAGGI_ACCESSO, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
-import { dimenticaSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 
 // Area soci (change migrazione-stack, fase 2), come pagArea del sito storico.
@@ -45,7 +44,6 @@ export function Area() {
   const [esito] = useEsitoAccesso();
   const avviso = esito ? MESSAGGI_ACCESSO[esito] : undefined;
   const { pathname } = useLocation();
-  const navigate = useNavigate();
 
   if (me.isPending)
     return (
@@ -94,13 +92,6 @@ export function Area() {
   const inDirettivo = pathname.startsWith('/area/direttivo');
   if (inDirettivo && !dir) return <Navigate to="/area" replace />;
   const anno = new Date().getFullYear();
-  const esci = async () => {
-    await api('/api/logout', { method: 'POST' }).catch(() => undefined);
-    // anche senza rete: i dati salvati per l'uso offline spariscono subito dal dispositivo
-    await dimenticaSocio();
-    qc.clear();
-    void navigate('/area');
-  };
   const gruppo = inDirettivo ? DIRETTIVO : SOCI;
   // le schede nascoste (proponi, profilo) accendono la scheda a cui appartengono
   const attiva = pathname === '/area/proponi' ? '/area/uscite' : pathname;
@@ -115,12 +106,6 @@ export function Area() {
           ) : (
             <span className="tag terra">quota {anno} da rinnovare</span>
           )}
-          <Link className={'btn sec pic' + (pathname === '/area/profilo' ? ' attivo-pic' : '')} to="/area/profilo">
-            Profilo
-          </Link>
-          <button className="btn sec pic" onClick={() => void esci()}>
-            Esci
-          </button>
         </div>
       </div>
       {dir && (

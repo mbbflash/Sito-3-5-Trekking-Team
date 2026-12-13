@@ -494,3 +494,35 @@ button.link-socio {
   background: var(--accento-bg);
   color: var(--accento);
 }
+/* elenco iscritti del direttivo (change strumenti-direttivo, gruppo 3) */
+tr.disdetto .nome-iscritto {
+  text-decoration: line-through;
+}
+tr.disdetto {
+  opacity: 0.6;
+}
+label.spunta input {
+  width: auto;
+  margin: 0;
+}
+ul.equipaggi {
+  margin: var(--sp-2) 0 var(--sp-3);
+  padding-left: 1.2rem;
+}
+ul.equipaggi li {
+  margin-bottom: var(--sp-1);
+}
+fieldset.scelta {
+  border: 0;
+  padding: 0;
+  margin: var(--sp-2) 0;
+}
+fieldset.scelta legend {
+  font-weight: 600;
+  padding: 0;
+}
+.tag.stato-uscita {
+  background: #fbe9e7;
+  color: var(--rosso);
+  font-weight: 600;
+}

@@ -20,7 +20,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/archivio` | Uscite passate (max 300) |
 | GET | `/api/eventi/:id/pagina` | Pagina dell'uscita; le bozze solo per il direttivo |
 | POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
-| POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta; con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
+| POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
 | GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
 | POST | `/api/setup` | Crea il primo account del direttivo |
 | POST | `/api/login` | Login, imposta il cookie |
@@ -39,7 +39,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/password` | Cambio password (chiude le altre sessioni). Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
 | DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password |
 | POST | `/api/profilo` | Aggiorna il telefono |
-| POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è attiva |
+| POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note, `partenza` per andare direttamente alla partenza); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è attiva |
 | DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione o esce dalla lista d'attesa; un posto liberato passa al primo in coda |
 | POST | `/api/eventi/:id/conferma` | Conferma il posto ottenuto dalla lista d'attesa (uscite con conferma entro 24 ore) |
 | GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma |
@@ -86,7 +86,10 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
 | POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica) |
 | DELETE | `/api/admin/eventi/:id` | Elimina uscita e iscrizioni |
-| GET | `/api/admin/eventi/:id/iscritti` | Iscritti (soci e ospiti) |
+| GET | `/api/admin/eventi/:id/iscritti` | Iscritti (soci e ospiti) con conferma, nota del direttivo, disdetta, partenza, passaggio, uscite fatte e dati della tessera; i disdetti in fondo |
+| POST | `/api/admin/eventi/:id/stato` | Stato dell'uscita `{ stato: '' \| 'rimandata' \| 'annullata' }`; rimandata o annullata chiude le iscrizioni |
+| POST | `/api/admin/iscrizioni/:id/direttivo` | Dati del direttivo su un iscritto `{ confermato?, nota_direttivo? (500), disdetto?, partenza?, passaggio_id? }`; chi disdice libera il posto per la coda |
+| GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
 | POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa |
 | GET | `/api/admin/eventi/:id/bozza` | Blocchi della pagina per l'editor |

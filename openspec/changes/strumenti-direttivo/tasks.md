@@ -23,14 +23,14 @@ Il lavoro si fa in più PR, una per gruppo, tutte sotto questa change. Ogni grup
 
 ## 3. Uscite e partecipanti (PR 3)
 
-- [ ] 3.1 `POST /api/admin/eventi/:id/stato` ed etichette Rimandata/Annullata in elenchi, cartello pubblico e iscrizioni chiuse, con test API
-- [ ] 3.2 `POST /api/admin/iscrizioni/:id/direttivo` (conferma, nota, disdetto, partenza, passaggio), con test API; la nota del direttivo non arriva al socio
-- [ ] 3.3 Elenco iscritti con uscite fatte, stato tessera, conferma, nota, disdetti barrati in fondo, CSV con le nuove colonne
-- [ ] 3.4 `GET /api/admin/eventi/:id/avvisi` e riquadro degli avvisi, con test API
-- [ ] 3.5 Comunicazioni: CCN, apri in posta, Telegram, modelli, email di disdetta
-- [ ] 3.6 `src/shared/auto.ts`: `formaEquipaggi` con test unitari (equilibrio, passaggio dell'uscita, abituale, posti insufficienti, partenza); riquadro Auto e "Copia per il gruppo"
-- [ ] 3.7 Modulo di iscrizione del socio e dell'ospite con la scelta del ritrovo, con test API
-- [ ] 3.8 Anteprima, e2e (conferma e disdetta), README e `docs/api.md`
+- [x] 3.1 `POST /api/admin/eventi/:id/stato` ed etichette Rimandata/Annullata in elenchi, cartello pubblico e iscrizioni chiuse, con test API
+- [x] 3.2 `POST /api/admin/iscrizioni/:id/direttivo` (conferma, nota, disdetto, partenza, passaggio), con test API; la nota del direttivo non arriva al socio
+- [x] 3.3 Elenco iscritti con uscite fatte, stato tessera, conferma, nota, disdetti barrati in fondo, CSV con le nuove colonne
+- [x] 3.4 `GET /api/admin/eventi/:id/avvisi` e riquadro degli avvisi, con test API
+- [x] 3.5 Comunicazioni: CCN, apri in posta, Telegram, modelli, email di disdetta
+- [x] 3.6 `src/shared/auto.ts`: `formaEquipaggi` con test unitari (equilibrio, passaggio dell'uscita, abituale, posti insufficienti, partenza); riquadro Auto e "Copia per il gruppo"
+- [x] 3.7 Modulo di iscrizione del socio e dell'ospite con la scelta del ritrovo, con test API
+- [x] 3.8 Anteprima, e2e (conferma e disdetta), README e `docs/api.md`
 
 ## 4. Statistiche e assistente (PR 4)
 

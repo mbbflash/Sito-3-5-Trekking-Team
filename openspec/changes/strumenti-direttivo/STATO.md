@@ -18,21 +18,16 @@ Aggiornato a ogni pezzo finito. Si cancella quando la change viene archiviata.
 - Proposta, design, spec e task (mergiati in `main` con la PR 77).
 - Gruppo 1, base dati e funzioni condivise (task 1.1-1.5), commit `097fe7c`.
 - Gruppo 2, soci e solleciti (task 2.1-2.9), commit `511f7e3`; integrato con persone-email-ruoli (PR 81).
+- Gruppo 3, uscite e partecipanti (task 3.1-3.8): stato delle uscite, conferma, nota, disdetta (libera il posto per
+  la coda), avvisi, uscite fatte, auto automatiche, comunicazioni, scelta del ritrovo; e2e `tests/e2e/uscite-direttivo.spec.ts`.
 - Change aggiornata con copia sui Fogli Google e importazione dalla vecchia app (gruppo 6), commit `e91a84b`.
 
 ## In corso
 
-- Gruppo 3, uscite e partecipanti.
-  - Fatto: API stato uscita, conferma/nota/disdetta/partenza/passaggio, avvisi, uscite fatte, scelta del ritrovo nei
-    moduli, `src/shared/auto.ts` e `src/shared/uscite.ts` con test (`tests/api/uscite-direttivo.test.ts`,
-    `tests/unit/auto.test.ts`, `tests/unit/uscite.test.ts`); nuovo elenco iscritti in
-    `src/app/pagine/area/IscrittiDirettivo.tsx`; anteprima aggiornata.
-  - Da fare: stili (`.disdetto`, `.equipaggi`, `fieldset.scelta`, `.tag.stato-uscita`), e2e conferma e disdetta,
-    `docs/api.md`, README, spunta dei task 3.x in `tasks.md`.
+- Gruppo 4, statistiche e assistente (task 4.x): non ancora iniziato.
 
 ## Da fare dopo
 
-- Gruppo 4, statistiche e assistente (task 4.x).
 - Gruppo 5, registro, notifiche, tema (task 5.x).
 - Gruppo 6, copia sui Fogli e importazione dalla vecchia app (task 6.x).
 

@@ -70,6 +70,10 @@ iscrizioni chiuse, esclusa da `uscite_fatte`, curriculum, statistiche e "uscite 
 
 ## Uscite fatte e curriculum
 
+Chi è segnato come disdetto non occupa più un posto: i conteggi dei posti (sito, lista d'attesa, pannello) escludono i
+disdetti e il suo posto passa subito al primo in coda, come quando si toglie l'iscrizione. Annullare la disdetta lo
+riporta tra gli iscritti anche se nel frattempo l'uscita si è riempita.
+
 Un'iscrizione conta come uscita fatta se: uscita passata, `eventi.stato = ''`, `in_attesa = 0`, `disdetto IS NULL` e,
 quando il direttivo ha confermato almeno un iscritto di quell'uscita, solo se `confermato = 1` (le uscite vecchie,
 senza conferme, contano tutti gli iscritti). Per gli ospiti il conteggio si fa per email sulle iscrizioni ancora

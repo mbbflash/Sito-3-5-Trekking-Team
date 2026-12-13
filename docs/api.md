@@ -74,6 +74,9 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |
 | POST | `/api/admin/soci/:id/email/principale` | `{ email }`: rende principale una secondaria; la vecchia principale diventa secondaria |
 | POST | `/api/admin/soci/:id/unisci` | `{ altro }`: porta tutto della riga `altro` (email, Google, iscrizioni, ruoli, sessioni...) su `:id` e la cancella; non sulla propria riga |
+| GET | `/api/admin/doppioni-scartati` | coppie `[{ a, b }]` segnate come "non doppioni" (change doppioni-scartati); `[]` se la tabella non c'è ancora |
+| POST | `/api/admin/doppioni-scartati` | `{ ids }` (2-20 id): segna come "non doppioni" tutte le coppie del gruppo |
+| DELETE | `/api/admin/doppioni-scartati` | rimette tutte le coppie scartate ("Mostrale di nuovo") |
 =======
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
 | POST | `/api/admin/soci/:id/scheda` | Tessera cartacea (`tessera_preparata`, `tessera_consegnata`: consegnata implica preparata), `nota` (max 1000, vuota = cancellata), `ritrovo_abituale` (max 80), `passaggio_abituale` (id di un altro socio o `null`); i campi non inviati restano. Scrive nel registro, mai il testo della nota |
@@ -107,6 +110,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
 | POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB; sospeso oltre il 90% della quota R2) |
 | GET | `/api/admin/consumi` | Uso dell'account Cloudflare rispetto ai limiti gratuiti (cache 15 minuti) |
+| GET | `/api/admin/consumi-github` | Minuti di GitHub Actions e spesa del mese (cache 15 minuti) |
 | GET | `/api/admin/foglio-soci` | Stato del collegamento al foglio soci, ultima sincronizzazione, modifiche da approvare e `avvisi` (colonne mancanti, soci senza data di scadenza) ([foglio-soci.md](foglio-soci.md)) |
 | POST | `/api/admin/foglio-soci/sincronizza` | Sincronizza subito con il foglio soci e restituisce il riepilogo |
 | POST | `/api/admin/modifiche-foglio/:id/approva` · `/rifiuta` | Decide una modifica nata sul sito (telefono dal Profilo) |

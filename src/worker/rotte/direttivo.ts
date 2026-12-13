@@ -7,6 +7,7 @@ import {
   modificaSocioZ,
   nuovoSocioZ,
   paginaZ,
+  scartaDoppioniZ,
   unisciZ,
 } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
@@ -15,6 +16,7 @@ import { corpoGrezzo, idDa, leggi, type App } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
+import { leggiConsumiGithub } from '../consumi-github';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
@@ -328,6 +330,49 @@ export function rotteDirettivo(app: App): void {
     return json({ ok: true });
   });
 
+  // ----- possibili doppioni segnati come "non doppioni" (change doppioni-scartati) -----
+  app.get('/api/admin/doppioni-scartati', async (c) => {
+    try {
+      const { results } = await c.env.DB.prepare('SELECT a, b FROM doppioni_scartati ORDER BY a, b').all<{
+        a: number;
+        b: number;
+      }>();
+      return json(results);
+    } catch {
+      // tabella non ancora creata (anteprima di una PR prima del merge): niente di scartato
+      return json([]);
+    }
+  });
+
+  app.post('/api/admin/doppioni-scartati', async (c) => {
+    const scelti = (await leggi(c, scartaDoppioniZ)).ids.filter((x): x is number => x !== null);
+    const ids = [...new Set(scelti)].sort((x, y) => x - y);
+    if (ids.length < 2) return errore('Scegli almeno due righe diverse.');
+    const trovati = await c.env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM utenti WHERE id IN (SELECT value FROM json_each(?))',
+    )
+      .bind(JSON.stringify(ids))
+      .first<{ n: number }>();
+    if ((trovati?.n ?? 0) !== ids.length) return errore('Socio non trovato.', 404);
+    const istr: D1PreparedStatement[] = [];
+    for (const [i, a] of ids.entries())
+      for (const b of ids.slice(i + 1))
+        istr.push(
+          c.env.DB.prepare('INSERT OR IGNORE INTO doppioni_scartati (a, b, autore_id) VALUES (?, ?, ?)').bind(
+            a,
+            b,
+            c.var.io.id,
+          ),
+        );
+    await c.env.DB.batch(istr);
+    return json({ ok: true });
+  });
+
+  app.delete('/api/admin/doppioni-scartati', async (c) => {
+    await c.env.DB.prepare('DELETE FROM doppioni_scartati').run();
+    return json({ ok: true });
+  });
+
   // ----- uscite -----
   app.post('/api/admin/eventi', async (c) => {
     const b = await leggi(c, eventoZ);
@@ -468,6 +513,8 @@ export function rotteDirettivo(app: App): void {
 
   // ----- consumi dell'account Cloudflare (change controllo-consumi) -----
   app.get('/api/admin/consumi', async (c) => json(await leggiConsumi(c.env, c.req.url)));
+  // ----- minuti e spesa di GitHub Actions (change consumi-github-actions) -----
+  app.get('/api/admin/consumi-github', async (c) => json(await leggiConsumiGithub(c.env, c.req.url)));
 
   // ----- proposte, documenti, avvisi -----
   app.get('/api/admin/proposte', async (c) => {

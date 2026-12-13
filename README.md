@@ -18,7 +18,7 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 | Produzione (prova del direttivo) | https://beta.trequintitrekking.it | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
 | Quiz della serata | https://quiz.trequintitrekking.it | stesso Worker del sito, partite in Durable Object, domande e risultati in D1 e nel foglio Google | insieme alla produzione; codice della serata deciso nell'area amministrativa |
 | Anteprima di `main` | https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev | finti | da sola a ogni merge su `main` che non tocca solo documenti |
-| Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima) | da sola a ogni push (non per le PR di soli documenti), link in un commento della PR |
+| Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima, quiz separato) | da sola a ogni push (non per le PR di soli documenti) come Worker Preview di Cloudflare, link in un commento della PR |
 | In locale | http://localhost:5173 | locali | `npm run dev` |
 
 Il sito pubblico attuale `trequintitrekking.it` resta su Google Sites finché il nuovo non lo sostituisce. Su ogni
@@ -47,7 +47,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale, proposte, documenti, profilo | [area-soci](openspec/specs/area-soci/spec.md) |
 <<<<<<< Updated upstream
-| Direttivo | Richieste, soci (una riga per persona con più email e caselle Socio, Direttivo, Volontario, unione dei doppioni, quota, tessera, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google, email di primo accesso al singolo socio o a tutti i soci in regola mai entrati, con Resend e al massimo 90 al giorno; cruscotto delle tessere attive, in scadenza e scadute con filtri, ordinamento e CSV, scheda del socio con contatti, curriculum, tessera cartacea, nota interna e solleciti di rinnovo anche di gruppo), uscite (rimandate o annullate), iscritti con conferma, nota del direttivo, disdetta, uscite fatte, avvisi, auto formate in automatico, comunicazioni e CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
+| Direttivo | Richieste, soci (una riga per persona con più email e caselle Socio, Direttivo, Volontario, unione dei doppioni con il motivo e il pulsante "Non è un doppione", quota, tessera, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google, email di primo accesso al singolo socio o a tutti i soci in regola mai entrati, con Resend e al massimo 90 al giorno; cruscotto delle tessere attive, in scadenza e scadute con filtri, ordinamento e CSV, scheda del socio con contatti, curriculum, tessera cartacea, nota interna e solleciti di rinnovo anche di gruppo), uscite (rimandate o annullate), iscritti con conferma, nota del direttivo, disdetta, uscite fatte, avvisi, auto formate in automatico, comunicazioni e CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 =======
 >>>>>>> Stashed changes
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
@@ -128,7 +128,7 @@ L'anteprima con dati di esempio si genera con `npm run build:anteprima` e si apr
 
 Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
 **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` (o chiedendolo esplicitamente a un assistente AI, vedi
-AGENTS.md). Il workflow esegue i controlli, applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
+AGENTS.md). Il workflow esegue i controlli (li salta se il commit arriva da una PR con **Esito CI** verde), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
@@ -151,6 +151,7 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 - [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
 - [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md): collegare il modulo d'iscrizione al foglio Google (account di servizio e segreti)
 - [docs/foglio-soci.md](docs/foglio-soci.md): foglio soci collegato al sito, sincronizzato ogni ora (comanda il foglio)
+- [docs/costi-github.md](docs/costi-github.md): minuti di GitHub Actions nella scheda Consumi (token Plan: Read, secret)
 - [docs/email.md](docs/email.md): email di primo accesso ai soci con Resend (account, dominio, secret, limiti)
 - [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della serata, dove sta il codice, prova in locale, passi dalla dashboard
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
@@ -160,11 +161,11 @@ Backup: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 
 Le spec in `openspec/specs/` descrivono cosa fa il sito oggi. Ogni modifica arriva su `main` da una PR,
 senza approvazioni: chi la apre (persona o assistente AI) fa da solo squash merge e cancella il branch appena la CI
-è verde, dopo aver aggiornato il branch se `main` è cambiato. Prima di iniziare: [PREREQUISITI.md](PREREQUISITI.md).
+è verde, dopo aver aggiornato il branch se su `main` è cambiato del codice. Prima di iniziare: [PREREQUISITI.md](PREREQUISITI.md).
 
 1. Su un branch nuovo, `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec. La approva chi la scrive.
 2. `/openspec-apply-change` implementa seguendo i task; `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README.
-3. Si apre la PR: compaiono i controlli della CI (circa 6 minuti, test in fila per risparmiare minuti di Actions; quello che conta è **Esito CI**, verde se nessun controllo è rosso) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo i controlli statici, senza test e senza anteprima.
+3. Si apre la PR: compaiono i controlli della CI (circa un minuto e mezzo: controlli, test API e test end-to-end in 3 parti girano in parallelo; quello che conta è **Esito CI**, verde se nessun controllo è rosso) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo lockfile, lint e spec, senza test e senza anteprima.
 4. A CI verde, merge in autonomia (`gh pr merge --squash --delete-branch`). Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo.
 5. `/openspec-archive-change` aggiorna le spec principali e archivia la change.
 

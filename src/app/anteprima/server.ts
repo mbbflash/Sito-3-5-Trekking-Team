@@ -1,5 +1,5 @@
 import type { Blocco } from '../../shared/blocchi';
-import type { Consumi, VoceConsumo } from '../../shared/tipi';
+import type { Consumi, ConsumiGithub, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
@@ -149,6 +149,8 @@ const S = {
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
   copiaFogli: null as string | null,
   nid: 100,
+  /** coppie segnate come "non doppioni" (change doppioni-scartati) */
+  doppioniScartati: [] as { a: number; b: number }[],
   utenti: [
     socio({
       id: 1,
@@ -207,6 +209,8 @@ const S = {
       email: 'marta.c@esempio.it',
       nome: 'Marta',
       cognome: 'Campione',
+      // stesso telefono di Giulia ma persona diversa: doppione da scartare (change doppioni-scartati)
+      telefono: '333 0000000',
       ha_password: 0,
       google: 1,
       google_email: 'marta.campione@gmail.com',
@@ -679,6 +683,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
+  if (p === '/api/admin/consumi-github')
+    return ris({
+      configurato: true,
+      aggiornato: new Date().toISOString(),
+      minuti: 1240,
+      spesa: 0,
+    } satisfies ConsumiGithub);
   // scheda Foglio soci (change sincronizzazione-soci): un foglio inventato già collegato
   if (p === '/api/admin/copia-fogli') {
     const adesso = new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -1146,6 +1157,20 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     }
     return ris({ ok: true });
   }
+  if (p === '/api/admin/doppioni-scartati') {
+    if (m === 'GET') return ris(S.doppioniScartati);
+    if (m === 'DELETE') {
+      S.doppioniScartati = [];
+      return ris({ ok: true });
+    }
+    const scelti = (Array.isArray(b.ids) ? b.ids : []).map(n).filter((v): v is number => v !== null);
+    const ids = [...new Set(scelti)].sort((i, j) => i - j);
+    if (ids.length < 2) return err('Scegli almeno due righe diverse.');
+    for (const [i, a] of ids.entries())
+      for (const c of ids.slice(i + 1))
+        if (!S.doppioniScartati.some((d) => d.a === a && d.b === c)) S.doppioniScartati.push({ a, b: c });
+    return ris({ ok: true });
+  }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/unisci$/))) {
     const u = trova(S.utenti, x[1]);
     const a = S.utenti.find((v) => v.id === n(b.altro));
@@ -1169,6 +1194,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     });
     S.utenti = S.utenti.filter((v) => v !== a);
     for (const i of S.iscrizioni) if (i.utente_id === a.id) i.utente_id = u.id;
+    S.doppioniScartati = S.doppioniScartati.filter((d) => d.a !== a.id && d.b !== a.id);
     return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)$/))) {

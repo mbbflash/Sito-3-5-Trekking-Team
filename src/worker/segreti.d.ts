@@ -14,6 +14,10 @@ declare namespace Cloudflare {
     CF_ACCOUNT_ID?: string;
     /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
     CF_ANALYTICS_TOKEN?: string;
+    /** Fine-grained token GitHub con il solo permesso utente Plan: Read, per minuti e spesa di Actions (change consumi-github-actions). */
+    GH_BILLING_TOKEN?: string;
+    /** Account GitHub di cui leggere la fatturazione (il proprietario della repository). */
+    GH_BILLING_UTENTE?: string;
     /** Vecchia parola segreta della beta: ora, se impostato, accende solo l'avviso "sito in costruzione" quando la scheda Sito non lo dice (change beta-avviso-costruzione). */
     BETA_PAROLA?: string;
     /** Password della vecchia protezione HTTP Basic (change beta-protetta): come BETA_PAROLA, accende solo l'avviso. */
@@ -61,6 +65,10 @@ interface Env {
   CF_ACCOUNT_ID?: string;
   /** Token con il solo permesso Account Analytics Read, per la scheda Consumi. */
   CF_ANALYTICS_TOKEN?: string;
+  /** Fine-grained token GitHub con il solo permesso utente Plan: Read, per minuti e spesa di Actions (change consumi-github-actions). */
+  GH_BILLING_TOKEN?: string;
+  /** Account GitHub di cui leggere la fatturazione (il proprietario della repository). */
+  GH_BILLING_UTENTE?: string;
   /** Vecchia parola segreta della beta: ora, se impostato, accende solo l'avviso "sito in costruzione" quando la scheda Sito non lo dice (change beta-avviso-costruzione). */
   BETA_PAROLA?: string;
   /** Password della vecchia protezione HTTP Basic (change beta-protetta): come BETA_PAROLA, accende solo l'avviso. */

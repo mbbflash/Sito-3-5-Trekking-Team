@@ -195,7 +195,9 @@ nav a.cta-nav {
 }
 .sp {
   border-radius: var(--r-s);
-  background: linear-gradient(90deg, var(--pietra) 0%, #f7f4f3 50%, var(--pietra) 100%) 0 0 / 200% 100%;
+  /* il riflesso ha un colore per tema: nel tema scuro una banda chiara abbaglia (change primo-caricamento-leggero) */
+  background: linear-gradient(90deg, var(--pietra) 0%, var(--sp-riflesso, #f7f4f3) 50%, var(--pietra) 100%) 0 0 / 200%
+    100%;
   animation: sp-riflesso 1.4s ease-in-out infinite;
 }
 .sp-scheda:hover {

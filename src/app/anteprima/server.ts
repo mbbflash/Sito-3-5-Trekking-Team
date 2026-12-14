@@ -470,8 +470,8 @@ const pub = (e: Ev) => {
     partecipanti: nIsc(e.id),
     in_attesa: coda(e.id).length,
     // foglio Google degli iscritti (change fogli-iscritti-uscite): link finto per le uscite pubblicate; l'uscita 2
-    // mostra un aggiornamento non riuscito finché non si preme Riprova
-    foglio_id: e.bozza ? null : `anteprima-${e.id}`,
+    // mostra un aggiornamento non riuscito finché non si preme Riprova, la 3 non ha il foglio finché non si crea
+    foglio_id: e.bozza || (e.id === 3 && !foglioRiprovato.has(e.id)) ? null : `anteprima-${e.id}`,
     foglio_errore: e.id === 2 && !foglioRiprovato.has(e.id) ? 'Google Fogli: errore 503' : null,
   };
 };
@@ -1204,10 +1204,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         .sort((a, c) => a.data.localeCompare(c.data))
         .map(pub),
     );
-  // riprova del foglio degli iscritti (change fogli-iscritti-uscite): nell'anteprima riesce sempre
+  // crea o riprova il foglio degli iscritti (change fogli-iscritti-uscite): nell'anteprima riesce sempre, tranne le bozze
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/foglio$/)) && m === 'POST') {
-    foglioRiprovato.add(Number(x[1]));
-    return ris({ ok: true });
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    if (e.bozza) return err("Pubblica prima l'uscita: il foglio iscritti si crea solo per le uscite pubblicate.");
+    foglioRiprovato.add(e.id);
+    return ris({ ok: true, foglio_id: `anteprima-${e.id}` });
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pubblica$/))) {
     const e = trova(S.eventi, x[1]);

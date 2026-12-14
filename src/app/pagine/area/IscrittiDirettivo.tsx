@@ -48,14 +48,22 @@ export function ElencoIscritti({
   const [stato, setStato] = useState<StatoUscita>((e.stato ?? '') as StatoUscita);
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const [auto, setAuto] = useState<Iscritto | null>(null);
+  const [foglioId, setFoglioId] = useState(e.foglio_id ?? null);
   const [foglioErrore, setFoglioErrore] = useState(e.foglio_errore ?? null);
   const [riprovo, setRiprovo] = useState(false);
-  const riprovaFoglio = async () => {
+  // crea il foglio se manca, altrimenti lo riallinea (stessa rotta di "Riprova")
+  const aggiornaFoglio = async () => {
+    const creo = !foglioId;
     setRiprovo(true);
     try {
-      await api(`/api/admin/eventi/${e.id}/foglio`, { method: 'POST' });
+      const r = await api<{ foglio_id?: string | null }>(`/api/admin/eventi/${e.id}/foglio`, { method: 'POST' });
       setFoglioErrore(null);
-      setMsg({ testo: 'Foglio iscritti aggiornato.', ok: true });
+      if (r.foglio_id) setFoglioId(r.foglio_id);
+      setMsg(
+        r.foglio_id || !creo
+          ? { testo: creo ? 'Foglio iscritti creato.' : 'Foglio iscritti aggiornato.', ok: true }
+          : { testo: 'Il foglio si sta già preparando: riprova tra qualche secondo.' },
+      );
       await cambiato();
     } catch (err) {
       setFoglioErrore(messaggioDi(err).replace(/^Foglio non aggiornato: /, ''));
@@ -113,19 +121,31 @@ export function ElencoIscritti({
         {dataIt(e.data)} · {attivi.length} iscritti
         {disdetti.length ? ` · ${disdetti.length} disdetti` : ''}
       </p>
-      {/* foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite) */}
-      {e.foglio_id && (
+      {/* foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite): apri se c'è, crea se manca */}
+      {foglioId ? (
         <p style={{ margin: '0 0 .6rem' }}>
           <a
             className="btn sec pic"
-            href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(e.foglio_id)}/edit`}
+            href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(foglioId)}/edit`}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Icona nome="documento" /> Foglio iscritti
+            <Icona nome="documento" /> Apri foglio iscritti
             <span className="solo-lettori"> (si apre in una nuova scheda)</span>
           </a>
         </p>
+      ) : (
+        !e.bozza &&
+        !foglioErrore && (
+          <div style={{ margin: '0 0 .6rem' }}>
+            <button className="btn sec pic" disabled={riprovo} onClick={() => void aggiornaFoglio()}>
+              <Icona nome="documento" /> {riprovo ? 'Creo il foglio…' : 'Crea foglio iscritti'}
+            </button>
+            <p className="meta" style={{ margin: '.3rem 0 0' }}>
+              Il foglio Google non c&apos;è ancora: si compila con gli iscritti in ordine di arrivo.
+            </p>
+          </div>
+        )
       )}
       <div className="riga" style={{ alignItems: 'center', marginBottom: '.6rem' }}>
         <label htmlFor="stato-uscita" style={{ margin: 0 }}>
@@ -141,7 +161,7 @@ export function ElencoIscritti({
       {foglioErrore && (
         <p className="msg attenzione" data-testid="foglio-errore">
           Foglio iscritti non aggiornato: {foglioErrore}.{' '}
-          <button className="btn sec pic" disabled={riprovo} onClick={() => void riprovaFoglio()}>
+          <button className="btn sec pic" disabled={riprovo} onClick={() => void aggiornaFoglio()}>
             {riprovo ? 'Riprovo…' : 'Riprova'}
           </button>
         </p>

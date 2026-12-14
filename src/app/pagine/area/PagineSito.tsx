@@ -6,6 +6,8 @@ import { rinfresca } from '../../query';
 import { immagine } from '../../componenti/Blocchi';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
+import { eGuida } from '../../../shared/guida';
+import { GuidaVersioni } from './GuidaVersioni';
 import { InterruttoreQuiz } from './InterruttoreQuiz';
 
 // Scheda "Pagine del sito" del pannello direttivo (change pagine-modificabili, spec pagine-sito): elenco delle
@@ -114,8 +116,20 @@ export function PagineSito() {
   });
   if (q.isError) return <Messaggio testo={messaggioDi(q.error)} />;
   if (!q.data) return <div className="card vuoto-msg">Carico le pagine…</div>;
-  const pagine = q.data;
+  // le versioni della guida per la prima uscita stanno nel loro riquadro (change guida-prima-uscita)
+  const pagine = q.data.filter((p) => !eGuida(p.slug));
   const nuove = pagine.filter((p) => !p.di_base);
+  const statoDi = (slug: string) => {
+    const p = q.data.find((x) => x.slug === slug);
+    // testo di partenza mai toccato: basta dirlo una volta, senza ripetere "Pubblicata" su ogni riga
+    if (!p || p.stato === 'originale') return <span className="meta guida-stato">Testo di partenza</span>;
+    return (
+      <span className="guida-stato">
+        <Stato p={p} />
+        <ChiQuando p={p} />
+      </span>
+    );
+  };
 
   const spostaMenu = (slug: string, d: number) => {
     const ordine = nuove.map((p) => p.slug);
@@ -238,6 +252,7 @@ export function PagineSito() {
           </p>
         </div>
       </aside>
+      <GuidaVersioni statoDi={statoDi} />
       {nuova && <NuovaPagina chiudi={() => setNuova(false)} fatto={aggiorna} />}
     </div>
   );

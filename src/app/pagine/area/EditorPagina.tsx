@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
+import { GUIDA, eGuida } from '../../../shared/guida';
 import { api } from '../../api';
 import { rinfresca } from '../../query';
 import { VistaPagina } from '../../componenti/BlocchiSito';
@@ -67,11 +68,13 @@ function Tela({ d }: { d: BozzaPagina }) {
   // versione letta dal server: cresce a ogni salvataggio, serve per accorgersi delle modifiche di altri
   const versione = useRef(d.versione);
   const stato: StatoPagina = d.mai_pubblicata ? 'bozza' : d.modifiche ? 'modifiche' : 'pubblicata';
+  // le versioni della guida per la prima uscita si vedono tutte su /prima-uscita (change guida-prima-uscita)
+  const pubblico = eGuida(d.slug) ? GUIDA : d.slug;
   const aggiorna = async () => {
-    await rinfresca(`/api/pagine/${d.slug}`, '/api/menu');
+    await rinfresca(`/api/pagine/${pubblico}`, '/api/menu');
     await Promise.all([
       qc.invalidateQueries({ queryKey: ['admin', 'pagine-sito'] }),
-      qc.invalidateQueries({ queryKey: ['pagina-sito', d.slug] }),
+      qc.invalidateQueries({ queryKey: ['pagina-sito', pubblico] }),
       qc.invalidateQueries({ queryKey: ['menu'] }),
     ]);
   };

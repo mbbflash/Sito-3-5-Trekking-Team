@@ -4,11 +4,13 @@
 // lo stesso index.html. Il Worker legge dal database solo quello che serve e riscrive l'intestazione con HTMLRewriter.
 
 import type { Blocco } from '../shared/blocchi';
+import { GUIDA, eStagioneGuida, slugGuida, versioneDellaGuida } from '../shared/guida';
 import { TITOLI_BASE, eBase } from '../shared/pagine-predefinite';
+import { oggiRoma } from '../shared/testo';
 import type { RigaEvento } from '../shared/tipi';
 import { NOME_SITO, TITOLO_HOME, dataLunga, titoloEvento, titoloPagina } from '../shared/titoli';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
-import { pubblicataDi, type RigaPagina } from './rotte/pagine';
+import { impostazioniGuida, pubblicataDi, type RigaPagina } from './rotte/pagine';
 import { leggiBlocchi } from './rotte/pubbliche';
 
 const DESCRIZIONE_SITO =
@@ -207,11 +209,14 @@ export async function metaPerIndirizzo(env: Env, indirizzo: string): Promise<Met
     const f = PAGINE_FISSE[slug];
     return meta({ titolo: conNome(f.titolo), descrizione: f.descrizione });
   }
-  if (slug && slug !== 'home') {
-    const r = await leggiPagina(env, slug);
-    const blocchi = pubblicataDi(slug, r);
+  if (slug && slug !== 'home' && !eStagioneGuida(slug)) {
+    // guida per la prima uscita: testo e foto della versione online oggi (change guida-prima-uscita)
+    const g = slug === GUIDA ? await impostazioniGuida(env.DB) : null;
+    const vero = g ? slugGuida(versioneDellaGuida(g, oggiRoma())) : slug;
+    const r = await leggiPagina(env, vero);
+    const blocchi = g && !g.attiva ? null : pubblicataDi(vero, r);
     if (blocchi) {
-      const titolo = r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug);
+      const titolo = slug === GUIDA ? TITOLI_BASE[GUIDA] : (r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug));
       const testo = riassunto(primoTesto(blocchi));
       return meta({
         titolo: conNome(titolo),

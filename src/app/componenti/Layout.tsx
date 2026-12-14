@@ -170,6 +170,12 @@ export function Layout() {
               La tessera costa 15 € e comprende l&apos;assicurazione: con quella partecipi a tutte le escursioni,
               gratis.
             </p>
+            {/* change guida-prima-uscita */}
+            {impostazioni?.guidaPrimaUscita && (
+              <p className="banda-guida">
+                Prima volta con noi? Leggi <Link to="/prima-uscita">la guida per la tua prima uscita</Link>.
+              </p>
+            )}
           </div>
           <Link className="btn" to="/associazione#adesione">
             Diventa socio

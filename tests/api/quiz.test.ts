@@ -342,7 +342,8 @@ describe('pulsante Quiz nel sito', () => {
     const prima = await (
       await apri(BASE + '/api/impostazioni')
     ).json<{ quizPulsante: boolean; quizIndirizzo: string }>();
-    expect(prima).toEqual({ quizPulsante: false, quizIndirizzo: '/quiz' });
+    // la stessa risposta porta anche l'interruttore della guida per la prima uscita (change guida-prima-uscita)
+    expect(prima).toMatchObject({ quizPulsante: false, quizIndirizzo: '/quiz' });
     const socio = await creaSocio(direttivo);
     expect(
       (

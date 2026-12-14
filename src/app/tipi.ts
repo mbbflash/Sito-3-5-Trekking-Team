@@ -50,6 +50,8 @@ export interface VoceArchivio {
 export interface Impostazioni {
   quizPulsante: boolean;
   quizIndirizzo: string;
+  /** guida per la prima uscita accesa dal direttivo (change guida-prima-uscita) */
+  guidaPrimaUscita?: boolean;
 }
 
 export interface Numeri {

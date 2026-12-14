@@ -6,6 +6,7 @@
 
 import type { TipoRichiesta } from '../shared/richieste-dati';
 import { MESI_REGISTRO } from './registro';
+import { rinnoviDelSocio } from './rinnovi';
 
 export interface RichiestaAperta {
   id: number;
@@ -104,6 +105,8 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
         JSON.stringify(indirizzi),
       )
     : [];
+  // rinnovi della tessera con ricevuta (change rinnovo-con-ricevuta): il file resta su R2, qui solo sì/no
+  const rinnovi = await rinnoviDelSocio(db, id);
   return {
     scaricato: new Date().toISOString(),
     nota:
@@ -116,6 +119,7 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
     iscrizioni,
     proposte,
     richieste_di_adesione: adesioni,
+    rinnovi_della_tessera: rinnovi,
     richieste_di_modifica: modifiche,
     richieste_sui_dati: richieste,
     voti_di_gradimento: gradimenti,

@@ -21,6 +21,20 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    chiave: 'rinnovo',
+    nome: 'Rinnovo della tessera dal sito con ricevuta',
+    descrizione:
+      'Nel Profilo dei soci la sezione "Quota e rinnovo" per caricare la ricevuta, e in Bacheca l’invito a rinnovare quando la tessera scade.',
+    predefinita: true,
+  },
+  {
+    chiave: 'paypal',
+    nome: 'Pagamento con PayPal',
+    descrizione:
+      'Nel modulo di adesione e nel rinnovo il pulsante "Paga con PayPal" (Amici e familiari). Serve il nome paypal.me nella scheda Richieste.',
+    predefinita: false,
+  },
+  {
     chiave: 'guida_prima_uscita',
     nome: 'Guida "La tua prima uscita"',
     descrizione:

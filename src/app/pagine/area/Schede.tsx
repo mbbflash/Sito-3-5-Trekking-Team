@@ -16,6 +16,7 @@ import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } fr
 import { NOME_TIPO, TIPI_RICHIESTA } from '../../../shared/richieste-dati';
 import { CambioPassword, useIo } from './Area';
 import { Storico, useCompagni } from './Storico';
+import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
 import { DomandeGradimento } from './Gradimento';
 
@@ -40,6 +41,7 @@ export function Bacheca() {
   const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => apiSocio<Avviso[]>('/api/avvisi') });
   return (
     <>
+      <InvitoRinnovo />
       <DomandeGradimento />
       <a
         className="card canale"
@@ -511,6 +513,7 @@ export function Profilo() {
             personali&quot;.
           </p>
         </div>
+        <QuotaERinnovo />
         <SceltaAvatar />
         <PerLeUscite />
         <ContattoEmergenza />

@@ -214,7 +214,7 @@ export function NuovaUscita() {
     setMsg('');
     const l = lavoro;
     try {
-      const r = await api<{ ok: boolean; id: number }>('/api/admin/eventi', {
+      const r = await api<{ ok: boolean; id: number; avvisati?: number }>('/api/admin/eventi', {
         method: 'POST',
         body: {
           id: modifica ?? undefined,
@@ -250,7 +250,10 @@ export function NuovaUscita() {
             fatto: bozza
               ? 'Uscita salvata come bozza: la vedete solo voi del direttivo.'
               : modifica
-                ? 'Modifiche salvate.'
+                ? // data, ora o ritrovo cambiati: email agli iscritti (change avvisi-email-iscritti)
+                  r.avvisati
+                  ? `Modifiche salvate. ${r.avvisati === 1 ? "L'iscritto riceverà" : `${r.avvisati} persone riceveranno`} un'email con data, ora e ritrovo aggiornati.`
+                  : 'Modifiche salvate.'
                 : 'Uscita pubblicata: è nel calendario e i soci possono iscriversi.',
           },
         });

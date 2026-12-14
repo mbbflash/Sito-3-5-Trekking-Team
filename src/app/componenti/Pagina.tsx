@@ -1,6 +1,7 @@
 import { img, inquadratura } from '../img';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useHref } from 'react-router';
+import { useBloccaScorrimento } from './bloccaScorrimento';
 
 /** Blocco in alto con titolo, testo, pulsanti e foto facoltativa (grafica di riserva se la foto manca). */
 export function Hero({
@@ -148,7 +149,8 @@ const FOCALIZZABILI =
 
 /**
  * Finestra sopra la pagina. Prende il nome dal suo primo titolo (anche quando il contenuto arriva dopo, come l'editor
- * dell'avatar caricato a richiesta), porta il focus al primo elemento e alla chiusura lo rimette dov'era.
+ * dell'avatar caricato a richiesta), porta il focus al primo elemento e alla chiusura lo rimette dov'era. Finché è
+ * aperta la pagina sotto non scorre.
  */
 export function Modale({
   children,
@@ -162,6 +164,8 @@ export function Modale({
 }) {
   const rif = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
+  // la pagina sotto resta ferma finché la finestra è aperta (change pagina-ferma-con-finestre)
+  useBloccaScorrimento();
   useEffect(() => {
     const tasti = (e: KeyboardEvent) => e.key === 'Escape' && chiudi();
     document.addEventListener('keydown', tasti);

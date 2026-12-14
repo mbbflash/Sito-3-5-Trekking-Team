@@ -1321,6 +1321,16 @@ h1.area-saluto {
   margin-top: 0.3rem;
 }
 
+/* Pagina ferma con una finestra aperta (change pagina-ferma-con-finestre): arrivati in fondo al contenuto di una
+   finestra, lo scorrimento e il rimbalzo del telefono restano dentro la finestra invece di passare alla pagina. */
+.velo,
+.modale,
+.luce,
+.ed,
+.ed-anteprima {
+  overscroll-behavior: contain;
+}
+
 /* Link "Vai al contenuto" per chi usa la tastiera: nascosto sopra la pagina, compare con il focus
    (change anteprima-link-e-ricerca, spec interfaccia "Salto al contenuto e focus dopo la navigazione"). */
 .salta-contenuto {

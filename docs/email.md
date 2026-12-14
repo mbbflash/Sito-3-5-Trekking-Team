@@ -1,7 +1,8 @@
-# Email di primo accesso ai soci (Gmail di Google Workspace)
+# Email del sito (Gmail di Google Workspace)
 
-Il sito manda una sola email: quella di **primo accesso all'area soci**, sempre su richiesta del direttivo
-(change `email-primo-accesso`). Il socio riceve un link valido 7 giorni e usabile una volta sola, apre la pagina
+Il sito manda due tipi di email: quella di **primo accesso all'area soci**, sempre su richiesta del direttivo
+(change `email-primo-accesso`), e gli **avvisi agli iscritti delle uscite**, che partono da soli (sotto, change
+`avvisi-email-iscritti`). Per il primo accesso Il socio riceve un link valido 7 giorni e usabile una volta sola, apre la pagina
 `/primo-accesso` e sceglie "Continua con Google" oppure una password sua. Nell'email non c'è nessuna password.
 
 Le email partono da **Gmail del Google Workspace** dell'associazione (change `email-con-gmail`), con mittente
@@ -25,6 +26,22 @@ Area soci > Direttivo > **Soci**:
 
 Ogni riga mostra lo stato dell'ultimo invito (in coda, inviata il…, link usato, link scaduto, non partita).
 
+## Avvisi agli iscritti delle uscite
+
+Partono da soli, senza pulsanti (change `avvisi-email-iscritti`):
+
+- **Subentro dalla lista d'attesa**: chi passa dalla coda agli iscritti riceve "si è liberato un posto". Se l'uscita
+  chiede la conferma, l'email dice entro quando e porta alla pagina delle uscite dell'area soci.
+- **Uscita annullata o rimandata** (Area soci > Direttivo > Uscite > iscritti, menu "Stato dell'uscita"): prima di
+  cambiare lo stato il pannello chiede conferma, poi scrivono a iscritti non disdetti e lista d'attesa, soci e ospiti.
+  Se l'uscita torna "In programma" l'email va solo a chi aveva ricevuto l'annullamento o il rinvio.
+- **Cambio di data, ora o ritrovo** salvando la modifica di un'uscita: email con i dati aggiornati.
+
+Solo uscite non ancora passate e non in bozza. Il testo si compone al momento dell'invio, quindi due modifiche
+ravvicinate fanno una sola email e un annullamento ritirato subito non parte. Nella finestra degli iscritti la riga
+"Avvisi email agli iscritti" dice quanti sono partiti, quanti sono in coda e quanti non sono riusciti. La coda
+(tabella `avvisi_email`) tiene solo il riferimento all'iscrizione e si svuota dopo 30 giorni.
+
 ## Come funziona
 
 Il Worker usa un **account di servizio Google** con la **delega a livello di dominio**: firma una richiesta con la
@@ -35,7 +52,8 @@ chiave dell'account di servizio, Google gli dà un token valido un'ora per spedi
 ## Limiti
 
 Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita). Il sito ne manda al
-massimo **400 in 24 ore** e **25 per volta**, con una breve pausa tra una e l'altra; le altre restano in coda e
+massimo **400 in 24 ore**, inviti e avvisi insieme, e **25 per volta** (15 per gli avvisi che partono subito dopo
+un'azione del direttivo o di un socio), con una breve pausa tra una e l'altra; le altre restano in coda e
 partono da sole con il cron orario, nelle ore e nei giorni seguenti. Un invio fallito si ritenta fino a 3 volte,
 poi compare come "non partita". L'API Gmail è gratuita.
 

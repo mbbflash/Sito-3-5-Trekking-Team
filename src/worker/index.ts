@@ -16,7 +16,8 @@ import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
-import { inviaCoda, pulisciInviti } from './inviti';
+import { PER_GIRO, inviaCoda, pulisciInviti } from './inviti';
+import { avvisiDaSpedire, inviaAvvisi, pulisciAvvisi } from './avvisi';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
 import { rotteStorico } from './rotte/storico';
@@ -115,6 +116,13 @@ app.use('/api/*', async (c, next) => {
   else if (toccate !== null) c.executionCtx.waitUntil(allineaUscita(c.env, toccate).catch(() => undefined));
 });
 
+// avvisi email agli iscritti appena accodati (subentri, uscite annullate o cambiate): partono a risposta pronta,
+// i restanti al giro orario (change avvisi-email-iscritti)
+app.use('/api/*', async (c, next) => {
+  await next();
+  if (avvisiDaSpedire()) c.executionCtx.waitUntil(inviaAvvisi(c.env).catch(() => undefined));
+});
+
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
 // Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
 // Quiz della serata: pagine /quiz, /api/quiz/* con la sua area amministrativa, /api/impostazioni (change quiz-annuale).
@@ -199,7 +207,8 @@ export default {
           sincronizzaSoci(env),
           // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
           scadiConferme(env.DB).then(() => allineaTutte(env)),
-          inviaCoda(env),
+          // poi gli avvisi agli iscritti rimasti in coda, con il margine del giro (change avvisi-email-iscritti)
+          inviaCoda(env).then((r) => inviaAvvisi(env, { max: PER_GIRO - r.inviati - r.errori })),
           copiaSuiFogli(env, { subito: true }),
         ]),
       );
@@ -233,10 +242,24 @@ export default {
             console.error('Copie del foglio soci non pulite', e instanceof Error ? e.message : 'errore sconosciuto');
             return null;
           }),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci]) =>
+          // avvisi email agli iscritti creati da più di 30 giorni (change avvisi-email-iscritti)
+          pulisciAvvisi(env),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi]) =>
           console.log(
             'Pulizia dati scaduti',
-            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati, copie, backupSoci }),
+            JSON.stringify({
+              ...n,
+              inviti,
+              ...q,
+              ...reg,
+              ...ver,
+              auto,
+              ...profili,
+              ...dati,
+              copie,
+              backupSoci,
+              avvisi,
+            }),
           ),
         ),
       );

@@ -116,7 +116,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/eventi/:id/pubblica` | Pubblica un'uscita in bozza: compare nel calendario |
 | DELETE | `/api/admin/eventi/:id` | Elimina uscita e iscrizioni |
 | GET | `/api/admin/eventi/:id/iscritti` | Iscritti (soci e ospiti) con conferma, nota del direttivo, disdetta, partenza, passaggio, uscite fatte e dati della tessera; i disdetti in fondo |
-| POST | `/api/admin/eventi/:id/stato` | Stato dell'uscita `{ stato: '' \| 'rimandata' \| 'annullata' }`; rimandata o annullata chiude le iscrizioni |
+| POST | `/api/admin/eventi/:id/stato` | Stato dell'uscita `{ stato: '' \| 'rimandata' \| 'annullata' }`; rimandata o annullata chiude le iscrizioni; risponde con `avvisati`, le persone che riceveranno un'email |
+| GET | `/api/admin/eventi/:id/avvisi-email` | Avvisi email agli iscritti dell'uscita: `{ configurato, inviati, in_coda, errori }` |
 | POST | `/api/admin/iscrizioni/:id/direttivo` | Dati del direttivo su un iscritto `{ confermato?, nota_direttivo? (500), disdetto?, partenza?, passaggio_id? }`; chi disdice libera il posto per la coda |
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |

@@ -22,6 +22,7 @@ import { leggiConsumiGithub } from '../consumi-github';
 import { statoCopie } from '../copie-database';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { accodaUscita, riepilogoAvvisi } from '../avvisi';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 import { emailLibera, unisci, utentePerEmail } from '../persone';
 import { uscitaFatta } from '../uscite-fatte';
@@ -467,6 +468,9 @@ export function rotteDirettivo(app: App): void {
           .first<{ n: number }>();
         if (n?.n) return errore("L'uscita ha già degli iscritti: non può tornare bozza.");
       }
+      const prima = await c.env.DB.prepare('SELECT data, ora, ritrovo FROM eventi WHERE id = ?')
+        .bind(id)
+        .first<{ data: string; ora: string | null; ritrovo: string | null }>();
       await c.env.DB.prepare(
         'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=?, bozza=COALESCE(?, bozza) WHERE id=?',
       )
@@ -474,7 +478,12 @@ export function rotteDirettivo(app: App): void {
         .run();
       // più posti (o nessun limite) fanno subentrare chi è in coda
       await promuoviDaCoda(c.env.DB, id);
-      return json({ ok: true, id });
+      // data, ora o ritrovo cambiati: email agli iscritti e alla lista d'attesa (change avvisi-email-iscritti)
+      const cambiata =
+        !!prima &&
+        (prima.data !== b.data || (prima.ora ?? '') !== (b.ora ?? '') || (prima.ritrovo ?? '') !== (b.ritrovo ?? ''));
+      const avvisati = cambiata ? await accodaUscita(c.env.DB, id, 'cambio') : 0;
+      return json({ ok: true, id, avvisati });
     }
     // la pagina preparata nel percorso "Nuova uscita" nasce pubblicata: la nasconde la bozza dell'uscita
     const blocchi = Array.isArray(b.pagina) ? pulisciBlocchi(b.pagina) : [];
@@ -514,6 +523,9 @@ export function rotteDirettivo(app: App): void {
     ]);
     return json({ ok: true });
   });
+
+  // avvisi email dell'uscita per la finestra degli iscritti (change avvisi-email-iscritti)
+  app.get(`/api/admin/eventi/${ID}/avvisi-email`, async (c) => json(await riepilogoAvvisi(c.env, idDa(c))));
 
   app.get(`/api/admin/eventi/${ID}/iscritti`, async (c) => {
     await scadiConferme(c.env.DB);

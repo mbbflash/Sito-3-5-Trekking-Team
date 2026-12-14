@@ -22,7 +22,8 @@ async function entra(page: Page) {
 async function senzaProblemi(page: Page) {
   const r = await new AxeBuilder({ page })
     .include('.nu')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)).toEqual(
     [],
   );
@@ -84,7 +85,7 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   await expect(anteprima).toContainText('4,30 h');
   await expect(page.locator('.nu')).toContainText(/da completare/);
   await senzaProblemi(page);
-  await page.getByRole('button', { name: 'Salva come bozza' }).click();
+  await page.getByRole('button', { name: 'Salva come bozza', exact: true }).click();
 
   // in bozza: nell'elenco con l'etichetta, fuori dal calendario e dall'API pubblica
   await expect(page).toHaveURL(/\/area\/direttivo\/uscite$/);

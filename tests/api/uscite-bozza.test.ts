@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import listaAttesa from '../../src/worker/lista-attesa.ts?raw';
+import pagine from '../../src/worker/rotte/pagine.ts?raw';
 import pubbliche from '../../src/worker/rotte/pubbliche.ts?raw';
 import soci from '../../src/worker/rotte/soci.ts?raw';
 import { chiama } from './helpers';
@@ -117,8 +118,8 @@ describe('uscita in bozza', () => {
 describe('query pubbliche sulle uscite', () => {
   // Fuori dal pannello del direttivo le uscite si leggono dalla vista eventi_pubblicati: una query su eventi
   // mostrerebbe anche le bozze. L'unica eccezione dichiarata è la pagina dell'uscita, controllata a mano.
-  it('pubbliche, soci e lista d attesa leggono la vista eventi_pubblicati', () => {
-    for (const [file, codice] of Object.entries({ pubbliche, soci, listaAttesa })) {
+  it('pubbliche, soci, lista d attesa e pagine del sito leggono la vista eventi_pubblicati', () => {
+    for (const [file, codice] of Object.entries({ pubbliche, soci, listaAttesa, pagine })) {
       const dirette = codice
         .split('\n')
         .filter((r) => /\b(FROM|JOIN)\s+eventi\b(?!_)/.test(r) && !r.includes('solo per il direttivo'));

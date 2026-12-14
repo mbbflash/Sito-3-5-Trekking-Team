@@ -61,7 +61,9 @@ CREATE TABLE IF NOT EXISTS richieste (
   foglio_errore TEXT,
   deciso TEXT,                               -- quando è stata approvata o rifiutata
   google_sub TEXT,                           -- account Google della richiesta (change accesso-google)
-  google_email TEXT
+  google_email TEXT,
+  aics TEXT,                                 -- quando è stata segnata fatta sul portale AICS (change attivazione-assicurazione-aics)
+  aics_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL -- chi l'ha segnata
 );
 
 CREATE TABLE IF NOT EXISTS eventi (

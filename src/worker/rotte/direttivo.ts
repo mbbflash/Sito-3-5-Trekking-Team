@@ -1,5 +1,6 @@
 import { pulisciBlocchi } from '../../shared/blocchi';
 import {
+  azioneAicsZ,
   avvisoZ,
   documentoZ,
   emailPersonaZ,
@@ -22,6 +23,7 @@ import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 import { emailLibera, unisci, utentePerEmail } from '../persone';
 import { uscitaFatta } from '../uscite-fatte';
+import { voceRegistro } from '../registro';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -95,6 +97,47 @@ export function rotteDirettivo(app: App): void {
     await accodaNuovoSocio(c.env, r.email);
     const nuovo = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first<{ id: number }>();
     return json({ ok: true, email: r.email, nome: r.nome, password, id: nuovo?.id } satisfies Credenziali);
+  });
+
+  // ----- portale AICS (change attivazione-assicurazione-aics, spec aics) -----
+  // Il sito non parla mai con AICS: qui si registra solo che il direttivo ha copiato i dati o inserito il socio.
+  app.post(`/api/admin/richieste/${ID}/aics`, async (c) => {
+    const { azione } = await leggi(c, azioneAicsZ);
+    if (!azione) return errore('Azione non valida.');
+    const r = await c.env.DB.prepare(
+      'SELECT id, nome, cognome, stato, tessera, codice_fiscale, aics FROM richieste WHERE id = ?',
+    )
+      .bind(idDa(c))
+      .first<{
+        id: number;
+        nome: string;
+        cognome: string;
+        stato: string;
+        tessera: string | null;
+        codice_fiscale: string | null;
+        aics: string | null;
+      }>();
+    if (!r) return errore('Richiesta non trovata.', 404);
+    if (r.stato !== 'approvata' || (r.tessera || 'partecipante') !== 'partecipante')
+      return errore('Su AICS vanno solo le richieste partecipante approvate.');
+    if (azione !== 'annulla' && !r.codice_fiscale) return errore('La richiesta non ha più i dati anagrafici.');
+    const chi = `${r.nome} ${r.cognome}`;
+    const io = c.var.io.id;
+    if (azione === 'copiato') {
+      await c.env.DB.batch([voceRegistro(c.env.DB, io, 'aics', chi, 'dati copiati per AICS')]);
+      return json({ ok: true, aics: r.aics });
+    }
+    const fatto = azione === 'fatto';
+    await c.env.DB.batch([
+      fatto
+        ? c.env.DB.prepare("UPDATE richieste SET aics = datetime('now'), aics_da = ? WHERE id = ?").bind(io, r.id)
+        : c.env.DB.prepare('UPDATE richieste SET aics = NULL, aics_da = NULL WHERE id = ?').bind(r.id),
+      voceRegistro(c.env.DB, io, 'aics', chi, fatto ? 'fatto su AICS' : 'segno AICS annullato'),
+    ]);
+    const dopo = await c.env.DB.prepare('SELECT aics FROM richieste WHERE id = ?')
+      .bind(r.id)
+      .first<string | null>('aics');
+    return json({ ok: true, aics: dopo });
   });
 
   // ----- foglio soci (change sincronizzazione-soci) -----

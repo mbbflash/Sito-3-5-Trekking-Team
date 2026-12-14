@@ -60,6 +60,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
 | POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
 | GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
+| POST | `/api/admin/richieste/:id/aics` | `{azione}`: `copiato` (solo voce di registro), `fatto` (segna la richiesta inserita su AICS), `annulla`; solo richieste partecipante approvate. Il sito non chiama mai AICS |
 <<<<<<< Updated upstream
 | GET | `/api/admin/soci` | Elenco delle persone (una riga ciascuna) con email secondarie (`email_altre`), ruoli (`socio`, `ruolo`, `volontario`, `volontario_foglio`), metodi di accesso (`ha_password`, `google`, `google_email` con tutte le email Google separate da virgola), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) e l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) |
 =======

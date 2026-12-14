@@ -1,0 +1,161 @@
+// Stato AICS delle richieste e segnalibro per il portale AICS (change attivazione-assicurazione-aics, spec aics).
+// Il sito non parla mai con AICS: prepara i dati per gli appunti e registra cosa ha fatto il direttivo.
+import { useEffect, useRef, useState } from 'react';
+import { datiAics, testoAppuntiAics } from '../../shared/aics';
+import { api, ErroreApi } from '../api';
+import { giorno } from '../date';
+import type { Richiesta } from '../tipi';
+
+/** La richiesta va su AICS: partecipante approvata, con i dati anagrafici o già segnata. */
+export const vaSuAics = (x: Richiesta): boolean =>
+  x.stato === 'approvata' && (x.tessera || 'partecipante') === 'partecipante' && !!(x.codice_fiscale || x.aics);
+
+const dataCorta = (utc: string) => giorno(utc.slice(0, 10)).toLocaleDateString('it-IT');
+const messaggio = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
+
+export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promise<unknown> }) {
+  const [nota, setNota] = useState('');
+  const [occupato, setOccupato] = useState(false);
+  if (!vaSuAics(x)) return null;
+
+  const segna = async (azione: 'fatto' | 'annulla') => {
+    const domanda =
+      azione === 'fatto'
+        ? `Hai premuto Conferma su AICS per ${x.nome} ${x.cognome}? Il socio verrà segnato come inserito.`
+        : `Togliere il segno "fatto su AICS" a ${x.nome} ${x.cognome}?`;
+    if (!confirm(domanda)) return;
+    setOccupato(true);
+    try {
+      await api(`/api/admin/richieste/${x.id}/aics`, { method: 'POST', body: { azione } });
+      setNota('');
+      await aggiorna();
+    } catch (e) {
+      alert(messaggio(e));
+    }
+    setOccupato(false);
+  };
+
+  const compila = async () => {
+    setOccupato(true);
+    try {
+      const { CATASTALI } = await import('./catastali');
+      const esito = datiAics(x, CATASTALI);
+      if (!esito.ok) {
+        alert(esito.errore);
+        return;
+      }
+      const data = esito.avvisi.find((a) => a.startsWith('La data'));
+      if (data && !confirm(`${data}\n\nCopio lo stesso i dati con la data della richiesta?`)) return;
+      await navigator.clipboard.writeText(testoAppuntiAics(esito.dati));
+      await api(`/api/admin/richieste/${x.id}/aics`, { method: 'POST', body: { azione: 'copiato' } });
+      const altri = esito.avvisi.filter((a) => a !== data);
+      setNota(
+        'Dati copiati. Sul portale AICS apri Soci > Nuovo socio e premi il segnalibro "Compila AICS".' +
+          (altri.length ? ' ' + altri.join(' ') : ''),
+      );
+    } catch (e) {
+      alert(e instanceof ErroreApi ? e.message : 'Non riesco a copiare negli appunti: riprova da un computer.');
+    } finally {
+      setOccupato(false);
+    }
+  };
+
+  if (x.aics)
+    return (
+      <div className="aics">
+        <span className="tag">AICS: fatto il {dataCorta(x.aics)}</span>{' '}
+        <button className="btn sec pic" disabled={occupato} onClick={() => void segna('annulla')}>
+          Annulla
+        </button>
+      </div>
+    );
+  return (
+    <div className="aics">
+      <span className="tag terra">AICS: da fare</span>
+      <br />
+      {x.codice_fiscale && (
+        <button className="btn pic" disabled={occupato} onClick={() => void compila()}>
+          Compila AICS
+        </button>
+      )}{' '}
+      <button className="btn sec pic" disabled={occupato} onClick={() => void segna('fatto')}>
+        Fatto su AICS
+      </button>
+      {nota && (
+        <p className="meta" role="status">
+          {nota}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Spiegazione e link del segnalibro da trascinare nella barra dei preferiti. */
+export function SegnalibroAics() {
+  const link = useRef<HTMLAnchorElement>(null);
+  const [codice, setCodice] = useState('');
+  const [copiato, setCopiato] = useState(false);
+  useEffect(() => {
+    // React blocca gli href "javascript:": il link si imposta qui, solo su questo elemento
+    void import('./segnalibro').then(({ LINK_SEGNALIBRO }) => {
+      link.current?.setAttribute('href', LINK_SEGNALIBRO);
+      setCodice(LINK_SEGNALIBRO);
+    });
+  }, []);
+  const copia = async () => {
+    try {
+      await navigator.clipboard.writeText(codice);
+      setCopiato(true);
+    } catch {
+      alert('Non riesco a copiare: tieni premuto sul link e scegli "Copia indirizzo".');
+    }
+  };
+  return (
+    <details className="card" id="segnalibro-aics">
+      <summary>
+        <b>Segnalibro AICS</b>: come si inserisce un nuovo socio sul portale AICS
+      </summary>
+      <p>
+        Il segnalibro compila il modulo <b>Nuovo socio</b> del portale AICS con i dati della richiesta. Funziona da
+        computer (Chrome, Edge, Firefox) e non salva mai nulla da solo: il clic su Conferma resta vostro.
+      </p>
+      <ol>
+        <li>
+          Una volta sola: trascina questo pulsante nella barra dei preferiti del browser.{' '}
+          <a
+            ref={link}
+            className="btn pic"
+            onClick={(e) => {
+              e.preventDefault();
+              alert('Non va premuto qui: trascinalo nella barra dei preferiti e usalo sul portale AICS.');
+            }}
+          >
+            Compila AICS
+          </a>{' '}
+          Se non riesci a trascinarlo,{' '}
+          <button className="btn sec pic" disabled={!codice} onClick={() => void copia()}>
+            {copiato ? 'Codice copiato' : 'copia il codice'}
+          </button>{' '}
+          e crea un preferito nuovo incollandolo come indirizzo.
+        </li>
+        <li>Qui nelle Richieste premi &quot;Compila AICS&quot; sul socio partecipante approvato.</li>
+        <li>
+          Sul portale AICS entra con le credenziali del circolo, apri Soci &gt; Nuovo socio e premi il segnalibro. Se il
+          browser lo chiede, consenti la lettura degli appunti e le finestre popup.
+        </li>
+        <li>
+          Si apre una finestra nuova che si compila da sola (la pagina si ricarica qualche volta). I campi da completare
+          a mano restano bordati in arancione.
+        </li>
+        <li>
+          Premi &quot;Controlla se il codice fiscale è duplicato&quot;, guarda i dati e premi <b>Conferma</b>. Poi qui
+          premi &quot;Fatto su AICS&quot;.
+        </li>
+      </ol>
+      <p className="meta">
+        Gli appunti vengono svuotati appena il segnalibro li legge. Se AICS cambia il modulo e qualcosa non si compila
+        più, avvisa chi cura il sito: si aggiorna il segnalibro e lo si ritrascina.
+      </p>
+    </details>
+  );
+}

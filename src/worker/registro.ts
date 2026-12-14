@@ -20,7 +20,9 @@ export type AzioneRegistro =
   /** voce del Log della vecchia app, importata con la sua data (change registro-vecchia-app) */
   | 'vecchia_app'
   /** pagina del sito creata, pubblicata o eliminata (change pagine-modificabili) */
-  | 'pagina';
+  | 'pagina'
+  /** dati copiati per AICS, socio segnato fatto su AICS o segno annullato (change attivazione-assicurazione-aics) */
+  | 'aics';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

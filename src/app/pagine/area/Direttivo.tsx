@@ -152,7 +152,13 @@ export function Richieste() {
   const [copia, setCopia] = useState<number | null>(null);
   const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'richieste'] });
   const approva = async (id: number) => {
-    if (!confirm('Approvare e creare le credenziali?')) return;
+    // approvazione = quota incassata: il sito scrive il socio nel Libro Soci con la data di oggi (change libro-soci-dal-sito)
+    if (
+      !confirm(
+        'Hai già ricevuto il pagamento della quota?\n\nApprovando crei le credenziali e il sito scrive il socio nel Libro Soci con il numero di tessera successivo e la data di oggi.',
+      )
+    )
+      return;
     try {
       setCred(await api<Credenziali>(`/api/admin/richieste/${id}/approva`, { method: 'POST' }));
       await aggiorna();
@@ -310,8 +316,9 @@ export function Richieste() {
           </table>
           <p className="meta">
             Le richieste arrivano dal modulo d&apos;iscrizione del sito e vengono copiate anche nel foglio Google delle
-            iscrizioni. Approva dopo aver ricevuto la quota: crei l&apos;account del socio e ottieni la password
-            temporanea da mandare nell&apos;email di benvenuto. I dati anagrafici restano sul sito 12 mesi dopo la
+            iscrizioni. Approva dopo aver ricevuto la quota: crei l&apos;account del socio, ottieni la password
+            temporanea da mandare nell&apos;email di benvenuto e il sito scrive il socio nel Libro Soci con il numero di
+            tessera successivo (esito nella scheda Foglio soci). I dati anagrafici restano sul sito 12 mesi dopo la
             decisione. Per i soci partecipanti approvati, &quot;Compila AICS&quot; prepara l&apos;inserimento sul
             portale AICS (vedi il segnalibro qui sotto).
           </p>
@@ -715,6 +722,11 @@ export function Soci() {
     <>
       <div className="card">
         <h3>Aggiungi socio a mano</h3>
+        <p className="meta">
+          Serve per chi è già nel Libro Soci e non ha ancora l&apos;account sul sito. Un socio nuovo, anche se si
+          iscrive di persona, passa dal modulo &quot;Diventa socio&quot; (lo può compilare uno di voi per lui): così
+          finisce nel Libro Soci con tutti i dati.
+        </p>
         <form className="riga" onSubmit={crea}>
           <div>
             <label htmlFor="n-nome">Nome</label>

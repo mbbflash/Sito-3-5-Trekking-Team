@@ -8,11 +8,14 @@ import {
   lettera,
   sincronizzaSoci,
 } from '../../src/worker/soci-foglio';
+import { type CopiaFinta, rispostaDrive } from './drive-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
 
 // Spec sincronizzazione-soci (change sincronizzazione-soci). Dati inventati, Sheets API finta.
 const segreti = env as unknown as Record<string, string | undefined>;
+/** Copie di sicurezza fatte dal sito prima di scrivere (change libro-soci-dal-sito). */
+let copie: CopiaFinta[] = [];
 
 async function chiaveDiProva(): Promise<string> {
   const k = (await crypto.subtle.generateKey(
@@ -31,6 +34,8 @@ function foglioFinto(valori: string[][]) {
   const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = decodeURIComponent(String(input));
     if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
+    const d = rispostaDrive(url, init, copie);
+    if (d) return d;
     if (url.includes(':append')) {
       const corpo = JSON.parse(String(init?.body)) as { values: string[][] };
       valori.push(...corpo.values.map((r) => r.map((x) => x.replace(/^'/, ''))));
@@ -58,12 +63,15 @@ beforeEach(async () => {
   segreti.GOOGLE_SA_KEY = await chiaveDiProva();
   segreti.FOGLIO_SOCI_ID = 'FOGLIO';
   segreti.FOGLIO_SOCI_SCHEDA = 'Soci';
+  segreti.BACKUP_CARTELLA = 'BACKUP';
+  copie = [];
 });
 afterEach(() => {
   delete segreti.GOOGLE_SA_EMAIL;
   delete segreti.GOOGLE_SA_KEY;
   delete segreti.FOGLIO_SOCI_ID;
   delete segreti.FOGLIO_SOCI_SCHEDA;
+  delete segreti.BACKUP_CARTELLA;
 });
 
 const utente = (email: string) =>
@@ -193,6 +201,23 @@ describe('modifiche dal sito al foglio', () => {
     expect(r).toMatchObject({ scritti: 1, disattivati: 0 });
     expect(valori.some((riga) => riga.includes('nuovo@esempio.it'))).toBe(true);
     expect((await utente('nuovo@esempio.it'))?.attivo).toBe(1);
+  });
+
+  it('senza cartella di backup non scrive nulla e lo dice nella modifica (change libro-soci-dal-sito)', async () => {
+    delete segreti.BACKUP_CARTELLA;
+    const dir = await creaDirettivo('presidente@esempio.it');
+    await creaSocio(dir, 'nuovo@esempio.it', { cambia: false });
+    const valori = [INTESTAZIONE, ['Rossi', 'Mario', 'mario@esempio.it']];
+    const r = await sincronizzaSoci(env, foglioFinto(valori));
+    expect(r).toMatchObject({ scritti: 0, disattivati: 0 });
+    expect(valori).toHaveLength(2);
+    const el = await (
+      await chiama('/api/admin/foglio-soci', { cookie: dir })
+    ).json<{ modifiche: { stato: string; errore: string }[] }>();
+    expect(el.modifiche).toEqual([
+      expect.objectContaining({ stato: 'approvata', errore: expect.stringMatching(/backup non configurato/) }),
+    ]);
+    expect(copie).toEqual([]);
   });
 
   it('il telefono cambiato dal Profilo aspetta il direttivo; approvato va nel foglio, rifiutato no', async () => {
@@ -424,6 +449,8 @@ describe('Libro Soci con formule', () => {
     const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = decodeURIComponent(String(input));
       if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
+      const d = rispostaDrive(url, init, copie);
+      if (d) return d;
       const iscr = url.includes('/spreadsheets/ISCR');
       if (iscr && url.includes('?fields=sheets'))
         return Response.json({ sheets: [{ properties: { sheetId: 7, title: 'Risposte del modulo 1' } }] });
@@ -512,6 +539,8 @@ describe('Libro Soci con formule', () => {
       const r = await sincronizzaSoci(env, f);
       expect(scritture).toEqual(["ISCR 'Risposte del modulo 1'!R2"]);
       expect(risposte[1]?.[17]).toBe('444');
+      // prima di scrivere, una copia di ciascuno dei due file (change libro-soci-dal-sito)
+      expect(copie.map((c) => c.file)).toEqual(['FOGLIO', 'ISCR']);
       expect(r?.scritti).toBe(1);
       const aperte = await (
         await chiama('/api/admin/foglio-soci', { cookie: dir })

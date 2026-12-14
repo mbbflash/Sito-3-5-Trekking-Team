@@ -94,7 +94,11 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
 }) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
-  page.on('dialog', (d) => void d.accept());
+  const domande: string[] = [];
+  page.on('dialog', (d) => {
+    domande.push(d.message());
+    void d.accept();
+  });
   const email = `richiesta-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const r = await request.post('/api/richiesta', {
     multipart: {
@@ -130,6 +134,8 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
   const riga = page.locator('tr', { hasText: email });
   await riga.getByRole('button', { name: 'Approva' }).click();
   await expect(page.getByRole('heading', { name: 'Credenziali create' })).toBeVisible();
+  // prima di approvare si conferma il pagamento ricevuto (change libro-soci-dal-sito)
+  expect(domande.join('\n')).toMatch(/ricevuto il pagamento della quota/);
   await expect(page.locator('.pw')).not.toBeEmpty();
   await page.getByRole('button', { name: 'Chiudi' }).click();
   await expect(riga).toContainText('approvata');

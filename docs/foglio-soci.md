@@ -65,18 +65,49 @@ caso serve un'email personale nel modulo di iscrizione.
 
 ## Libro Soci con formule
 
-Nel Libro Soci dell'associazione le colonne da Tipo tessera a Codice fiscale sono formule (VLOOKUP sulle risposte del
-modulo di iscrizione, con il numero di tessera della colonna A come chiave). Il sito legge i valori calcolati e **non
-scrive mai sopra una formula**:
+Nel Libro Soci dell'associazione le colonne da Tipo tessera a Codice fiscale sono formule (CERCA.VERT con IMPORTRANGE
+sulle risposte del modulo di iscrizione, con il numero di tessera della colonna A come chiave). Il sito legge i valori
+calcolati e **non scrive mai sopra una formula** né cancella righe:
 
 - il telefono approvato viene scritto nelle risposte del modulo (colonna "Numero di Telefono", riga con lo stesso
   numero di tessera), che il Libro Soci rilegge da solo; serve il foglio delle iscrizioni collegato
   (`FOGLIO_ISCRIZIONI_ID`, `FOGLIO_ISCRIZIONI_GID`);
-- un socio nuovo non viene aggiunto in fondo: la richiesta è già nelle risposte del modulo, il direttivo assegna il
-  numero di tessera e aggiunge la riga nel Libro Soci come sempre. Fino ad allora la modifica resta tra quelle da
-  approvare con la nota "da completare nel foglio" e si chiude da sola quando il socio compare.
+- un socio nuovo approvato da una richiesta "Diventa socio" lo scrive il sito, subito dopo l'approvazione (change
+  `libro-soci-dal-sito`):
+  1. trova la riga della richiesta nelle risposte del modulo (stessa email e stessa data e ora dell'invio; se la
+     richiesta non era ancora stata copiata la copia adesso);
+  2. se la colonna A di quella riga è vuota ci scrive il numero di tessera, cioè il numero più alto già usato (nel
+     Libro Soci e nella colonna A delle risposte) più uno; un numero messo prima dal direttivo resta quello;
+  3. aggiunge nel Libro Soci la riga sotto l'ultimo socio numerato, con il numero, la **data tesseramento** uguale al
+     giorno dell'approvazione (che si fa quando la quota è arrivata), formato, caselle e formule copiati dalla riga
+     sopra; la **data scadenza** resta vuota, la mette il direttivo leggendola da AICS;
+  4. rilegge la riga e chiude la modifica solo se le formule mostrano l'email del socio.
+
+  Se più richieste vengono scritte insieme, i numeri seguono l'ordine in cui le persone si sono iscritte. Un blocco
+  impedisce a due scritture contemporanee di prendere lo stesso numero, quindi **i numeri di tessera dei soci nuovi li
+  assegna il sito**: non scriverli a mano nello stesso momento. Se qualcosa non torna (riga sotto l'ultimo socio già
+  occupata, richiesta non trovata, formule che non mostrano l'email) la modifica resta aperta nella scheda Foglio soci
+  con il motivo, e il sito non aggiunge una seconda riga;
+- un socio aggiunto a mano dal pannello non ha una riga nelle risposte: resta tra le modifiche con la nota "da
+  completare nel foglio" e si chiude da solo quando compare nel Libro Soci. L'aggiunta a mano serve per chi è già nel
+  Libro Soci; un socio nuovo passa dal modulo "Diventa socio", anche compilato dal direttivo per lui.
+
+Chi rinnova mantiene la sua riga e il suo numero di tessera: i rinnovi non passano ancora dal sito.
 
 Se il foglio non ha formule, il sito scrive direttamente nel foglio soci come descritto sopra.
+
+## Copie di sicurezza prima di ogni scrittura
+
+Prima di scrivere nel foglio soci o nelle risposte del modulo (socio nuovo o telefono approvato) il sito fa una copia
+completa dei due file, con formule e formattazione, nella sottocartella `Foglio soci` della cartella Backup del Drive
+condiviso (segreto `BACKUP_CARTELLA`, lo stesso delle copie del database: come collegarlo è in
+[database.md](database.md#collegare-il-drive-condiviso); la sottocartella la crea il sito). Il nome della copia è
+`AAAA-MM-GG HH.MM - <nome del file>`. **Senza `BACKUP_CARTELLA`, o se la copia non riesce, il sito non scrive nulla**: la
+modifica resta aperta con la nota "backup non configurato" o "backup non riuscito" e si riprova al giro dopo.
+
+Ogni notte il sito tiene tutte le copie degli ultimi 60 giorni e, fino a 24 mesi, la più recente di ogni mese; le altre
+vanno nel cestino del Drive condiviso (che si svuota da solo dopo 30 giorni). Tocca solo le copie fatte da lui. Per
+tornare indietro: apri la copia giusta e copia le righe che servono nel foglio vero, oppure File > Crea una copia.
 
 ## Collegare il foglio (dalla dashboard)
 

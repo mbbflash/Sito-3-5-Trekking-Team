@@ -14,7 +14,7 @@ import {
 } from '../../shared/schemi';
 import { emailValida, oggiRoma } from '../../shared/testo';
 import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
-import { corpoGrezzo, idDa, leggi, type App } from '../app';
+import { corpoGrezzo, idDa, leggi, type App, type Ctx } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { frenoR2, leggiConsumi } from '../consumi';
@@ -35,6 +35,13 @@ const ID = ':id{[0-9]+}';
 async function credenzialiNuove(): Promise<{ password: string; hash: string; salt: string }> {
   const password = passwordTemporanea();
   return { password, ...(await hashPassword(password)) };
+}
+
+/** Scrittura nel foglio soci subito dopo un'approvazione, senza far aspettare la risposta (change libro-soci-dal-sito).
+ * Gli errori restano nelle modifiche e la sincronizzazione oraria riprova. */
+function scriviSubito(c: Ctx): void {
+  if (!configSoci(c.env)) return;
+  c.executionCtx.waitUntil(sincronizzaSoci(c.env).catch(() => undefined));
 }
 
 /** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
@@ -87,7 +94,8 @@ export function rotteDirettivo(app: App): void {
         ).bind(r.google_sub, r.google_email ?? r.email, r.email),
         c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
       ]);
-      await accodaNuovoSocio(c.env, r.email);
+      await accodaNuovoSocio(c.env, r.email, r.id);
+      scriviSubito(c);
       return json({ ok: true, email: r.email, nome: r.nome, google: true } satisfies CredenzialiGoogle);
     }
     const { password, hash, salt } = await credenzialiNuove();
@@ -97,8 +105,10 @@ export function rotteDirettivo(app: App): void {
       ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, anno, r.tessera || 'partecipante'),
       c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
     ]);
-    // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci)
-    await accodaNuovoSocio(c.env, r.email);
+    // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci):
+    // numero di tessera e riga nel Libro Soci li scrive subito il sito, in sottofondo (change libro-soci-dal-sito)
+    await accodaNuovoSocio(c.env, r.email, r.id);
+    scriviSubito(c);
     const nuovo = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first<{ id: number }>();
     return json({ ok: true, email: r.email, nome: r.nome, password, id: nuovo?.id } satisfies Credenziali);
   });

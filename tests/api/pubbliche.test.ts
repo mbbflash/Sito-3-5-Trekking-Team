@@ -170,6 +170,17 @@ describe('Iscrizione ospite', () => {
     });
   });
 
+  it('rifiuta le uscite già passate, come per i soci', async () => {
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data, aperto_non_soci) VALUES (25, 'Ieri', ?, 1)")
+      .bind(traGiorni(-1))
+      .run();
+    expect(await (await chiama('/api/eventi/25/ospite', { method: 'POST', body: ospite })).json()).toEqual({
+      errore: 'Uscita già passata.',
+    });
+    const { results } = await env.DB.prepare('SELECT id FROM iscrizioni WHERE evento_id = 25').all();
+    expect(results).toEqual([]);
+  });
+
   it('chiede nome, email valida e privacy', async () => {
     await env.DB.prepare("INSERT INTO eventi (id, titolo, data, aperto_non_soci) VALUES (24, 'Aperta', ?, 1)")
       .bind(traGiorni(4))

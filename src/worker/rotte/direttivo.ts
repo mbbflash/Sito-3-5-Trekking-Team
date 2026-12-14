@@ -12,7 +12,7 @@ import {
   scartaDoppioniZ,
   unisciZ,
 } from '../../shared/schemi';
-import { emailValida } from '../../shared/testo';
+import { emailValida, oggiRoma } from '../../shared/testo';
 import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
@@ -483,8 +483,11 @@ export function rotteDirettivo(app: App): void {
   // elenco del pannello, con le bozze: da oggi in poi, oppure tutte con ?passate=1 (change uscite-guidate)
   app.get('/api/admin/eventi', async (c) => {
     const passate = !!c.req.query('passate');
-    const { results } = await c.env.DB.prepare(
-      `${ELENCO_ADMIN} ${passate ? 'ORDER BY e.data DESC LIMIT 300' : "WHERE e.data >= date('now') ORDER BY e.data, e.ora"}`,
+    // "oggi" in ora italiana, come nel calendario pubblico
+    const { results } = await (
+      passate
+        ? c.env.DB.prepare(`${ELENCO_ADMIN} ORDER BY e.data DESC LIMIT 300`)
+        : c.env.DB.prepare(`${ELENCO_ADMIN} WHERE e.data >= ? ORDER BY e.data, e.ora`).bind(oggiRoma())
     ).all();
     return json(results);
   });

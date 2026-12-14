@@ -248,3 +248,38 @@ test(
     expect(approva.width).toBeGreaterThan(approva.height);
   },
 );
+
+// change iscrizione-diretta: "Iscriviti" della pagina dell'uscita apre il modulo, anche per il direttivo e con
+// l'accesso in mezzo
+test(
+  'dal pulsante della pagina di un uscita al modulo di iscrizione aperto',
+  { tag: '@telefono' },
+  async ({ page }) => {
+    const titolo = `Iscrizione diretta ${Date.now()}`;
+    const quando = new Date(Date.now() + 11 * 864e5).toISOString().slice(0, 10);
+    await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
+    const r = await page.request.post('/api/admin/eventi', {
+      data: { titolo, tipo: 'escursione', data: quando, pagina: [{ tipo: 'testo', testo: 'Percorso ad anello.' }] },
+    });
+    const { id } = (await r.json()) as { id: number };
+    await page.request.post('/api/logout');
+
+    await page.goto(`/uscite/${id}`);
+    await page.getByRole('link', { name: 'Entra e iscriviti' }).click();
+    await expect(page).toHaveURL(new RegExp(`/area/uscite\\?iscrivi=${id}$`));
+    await page.getByLabel('Email').fill(PROVA.email);
+    await page.getByLabel('Password').fill(PROVA.password);
+    await page.getByRole('button', { name: 'Entra' }).click();
+
+    const modulo = page.getByRole('dialog');
+    await expect(modulo.getByRole('heading', { name: titolo })).toBeVisible();
+    await expect(page).toHaveURL(/\/area\/uscite$/);
+    await modulo.getByRole('button', { name: 'Conferma' }).click();
+    await expect(page.locator(`#uscita-${id}`)).toContainText('sei iscritto');
+
+    // già entrato: dalla pagina pubblica il pulsante porta di nuovo al modulo, mai a quello per gli ospiti
+    await page.goto(`/uscite/${id}`);
+    await page.locator('.hero').getByRole('link', { name: 'Iscriviti' }).click();
+    await expect(modulo.getByRole('heading', { name: titolo })).toBeVisible();
+  },
+);

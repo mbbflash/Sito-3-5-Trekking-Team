@@ -65,6 +65,21 @@ describe('Iscrizione del socio', () => {
     expect((await chiama('/api/eventi/9999/iscrivi', { method: 'POST', cookie: socio, body: {} })).status).toBe(404);
   });
 
+  // chi è nel direttivo è anche socio: si iscrive come tutti, con qualunque combinazione di ruoli e quota
+  it('anche il direttivo si iscrive, con o senza il ruolo Socio e la quota', async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5) });
+    const dirId = (await env.DB.prepare("SELECT id FROM utenti WHERE ruolo = 'direttivo'").first<{ id: number }>())?.id;
+    await env.DB.prepare('UPDATE utenti SET socio = 0, quota_anno = NULL WHERE id = ?').bind(dirId).run();
+    const r = await chiama(`/api/eventi/${id}/iscrivi`, {
+      method: 'POST',
+      cookie: direttivo,
+      body: { auto: true, posti_auto: 3 },
+    });
+    expect(r.status).toBe(200);
+    const mie = await (await chiama('/api/mie', { cookie: direttivo })).json<{ id: number; auto: number }[]>();
+    expect(mie).toMatchObject([{ id, auto: 1 }]);
+  });
+
   it("annulla l'iscrizione", async () => {
     const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5) });
     await chiama(`/api/eventi/${id}/iscrivi`, { method: 'POST', cookie: socio, body: {} });

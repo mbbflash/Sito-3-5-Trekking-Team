@@ -15,13 +15,6 @@ import { registraServiceWorker } from './pwa/registra';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
 import { PaginaNuova } from './componenti/BlocchiSito';
-import { Area } from './pagine/area/Area';
-import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Direttivo';
-import { Consumi } from './pagine/area/Consumi';
-import { FoglioSoci } from './pagine/area/FoglioSoci';
-import { PagineSito } from './pagine/area/PagineSito';
-import { Bacheca, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
-import { PrimoAccesso } from './pagine/PrimoAccesso';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
@@ -42,6 +35,11 @@ const client = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, networkMode: 'always' } },
 });
 
+// Area soci, pannello del direttivo e primo accesso si scaricano a parte, solo quando qualcuno li apre, così la home
+// resta leggera (change primo-caricamento-leggero). Dopo la prima visita il service worker li tiene in cache.
+const schede = () => import('./pagine/area/Schede');
+const direttivo = () => import('./pagine/area/Direttivo');
+
 const rotte: RouteObject[] = [
   {
     element: <Layout />,
@@ -58,21 +56,27 @@ const rotte: RouteObject[] = [
       { path: 'contatti', element: <Contatti /> },
       { path: 'privacy', element: <Privacy /> },
       { path: 'statuto', element: <Statuto /> },
-      { path: 'primo-accesso', element: <PrimoAccesso /> },
+      {
+        path: 'primo-accesso',
+        lazy: () => import('./pagine/PrimoAccesso').then((m) => ({ Component: m.PrimoAccesso })),
+      },
       {
         path: 'area',
-        element: <Area />,
+        lazy: () => import('./pagine/area/Area').then((m) => ({ Component: m.Area })),
         children: [
-          { index: true, element: <Bacheca /> },
-          { path: 'uscite', element: <UsciteSoci /> },
-          { path: 'mie', element: <MieUscite /> },
-          { path: 'proponi', element: <Proponi /> },
-          { path: 'profilo', element: <Profilo /> },
-          { path: 'direttivo', element: <Richieste /> },
-          { path: 'direttivo/soci', element: <Soci /> },
-          { path: 'direttivo/uscite', element: <GestioneUscite /> },
-          { path: 'direttivo/contenuti', element: <Contenuti /> },
-          { path: 'direttivo/pagine', element: <PagineSito /> },
+          { index: true, lazy: () => schede().then((m) => ({ Component: m.Bacheca })) },
+          { path: 'uscite', lazy: () => schede().then((m) => ({ Component: m.UsciteSoci })) },
+          { path: 'mie', lazy: () => schede().then((m) => ({ Component: m.MieUscite })) },
+          { path: 'proponi', lazy: () => schede().then((m) => ({ Component: m.Proponi })) },
+          { path: 'profilo', lazy: () => schede().then((m) => ({ Component: m.Profilo })) },
+          { path: 'direttivo', lazy: () => direttivo().then((m) => ({ Component: m.Richieste })) },
+          { path: 'direttivo/soci', lazy: () => direttivo().then((m) => ({ Component: m.Soci })) },
+          { path: 'direttivo/uscite', lazy: () => direttivo().then((m) => ({ Component: m.GestioneUscite })) },
+          { path: 'direttivo/contenuti', lazy: () => direttivo().then((m) => ({ Component: m.Contenuti })) },
+          {
+            path: 'direttivo/pagine',
+            lazy: () => import('./pagine/area/PagineSito').then((m) => ({ Component: m.PagineSito })),
+          },
           // statistiche e assistente si scaricano a parte, solo quando il direttivo li apre (change strumenti-direttivo)
           {
             path: 'direttivo/statistiche',
@@ -86,8 +90,14 @@ const rotte: RouteObject[] = [
             path: 'direttivo/registro',
             lazy: () => import('./pagine/area/Registro').then((m) => ({ Component: m.Registro })),
           },
-          { path: 'direttivo/foglio-soci', element: <FoglioSoci /> },
-          { path: 'direttivo/consumi', element: <Consumi /> },
+          {
+            path: 'direttivo/foglio-soci',
+            lazy: () => import('./pagine/area/FoglioSoci').then((m) => ({ Component: m.FoglioSoci })),
+          },
+          {
+            path: 'direttivo/consumi',
+            lazy: () => import('./pagine/area/Consumi').then((m) => ({ Component: m.Consumi })),
+          },
           // percorso "Nuova uscita" a passi, anche per modificare i dati (change uscite-guidate)
           {
             path: 'direttivo/uscite/nuova',

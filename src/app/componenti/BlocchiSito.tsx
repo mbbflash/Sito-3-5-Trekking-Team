@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { TIPI_BLOCCO, type Blocco, type Link as LinkBlocco } from '../../shared/blocchi';
@@ -11,7 +20,6 @@ import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } fro
 import type { PaginaSito as PaginaSitoDati } from '../tipi';
 import { Blocchi, immagine } from './Blocchi';
 import { Icona, esisteIcona } from './Icona';
-import { ModuloAdesione } from './ModuloAdesione';
 import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
 import { CardEvento, Cartello } from './Uscite';
 
@@ -367,10 +375,23 @@ function Contatti({ b }: { b: Extract<Blocco, { tipo: 'contatti' }> }) {
   );
 }
 
+// Il modulo "Diventa socio" si scarica solo quando la pagina che lo contiene viene aperta
+// (change primo-caricamento-leggero).
+const ModuloAdesione = lazy(() => import('./ModuloAdesione').then((m) => ({ default: m.ModuloAdesione })));
+
 function Adesione({ b }: { b: Extract<Blocco, { tipo: 'adesione' }> }) {
   return (
     <div className="sezione iscr-griglia">
-      <ModuloAdesione />
+      <Suspense
+        fallback={
+          // stesso id del modulo, così "Diventa socio" (/associazione#adesione) porta qui anche mentre si scarica
+          <div className="card modulo-isc" id="adesione">
+            <Segnaposto testo="Caricamento del modulo…" forma="testo" quante={6} />
+          </div>
+        }
+      >
+        <ModuloAdesione />
+      </Suspense>
       {b.riquadri.length > 0 && (
         <aside className="iscr-lato">
           {b.riquadri.map((r, k) => (

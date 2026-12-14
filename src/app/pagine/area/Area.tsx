@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MESSAGGI_ACCESSO, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
+import { MESSAGGI_ACCESSO, paginaDopoAccesso, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
@@ -50,6 +50,8 @@ export function Area() {
   const [esito] = useEsitoAccesso();
   const avviso = esito ? MESSAGGI_ACCESSO[esito] : undefined;
   const { pathname } = useLocation();
+  // dopo l'accesso con Google, che torna sempre su /area, si riapre la pagina chiesta (per esempio un'iscrizione)
+  const [dopo] = useState(() => (pathname === '/area' ? paginaDopoAccesso() : null));
 
   if (me.isPending)
     return (
@@ -93,6 +95,8 @@ export function Area() {
         </Riquadro>
       </Principale>
     );
+
+  if (dopo && pathname === '/area') return <Navigate to={dopo} replace />;
 
   const dir = io.ruolo === 'direttivo';
   const inDirettivo = pathname.startsWith('/area/direttivo');

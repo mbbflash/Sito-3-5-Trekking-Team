@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Icona } from '../componenti/Icona';
 import { Hero, Messaggio, Modale, Principale, Segnaposto } from '../componenti/Pagina';
 import { img } from '../img';
-import { CardEvento, FormOspite, puoAttendereOspite, puoIscriversiOspite } from '../componenti/Uscite';
+import { useMe } from '../componenti/Google';
+import { CardEvento, FormOspite, linkIscrizione, puoAttendereOspite, puoIscriversiOspite } from '../componenti/Uscite';
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
 import { useArchivio, useEventi } from '../query';
 import type { EventoPubblico } from '../tipi';
@@ -26,10 +27,18 @@ export function Uscite() {
   const [ospite, setOspite] = useState<EventoPubblico | null>(null);
   const fatto = () => void qc.invalidateQueries({ queryKey: ['eventi'] });
 
+  // chi è entrato si iscrive dall'area soci (auto, ritrovo, le mie uscite), mai come ospite
+  const entrato = !!useMe().data?.utente;
   const azioni = (e: EventoPubblico) =>
     chiuso(e) ? (
       <div style={{ marginTop: '.7rem' }} className="meta">
         Iscrizioni chiuse.
+      </div>
+    ) : entrato ? (
+      <div style={{ marginTop: '.7rem' }}>
+        <Link className="btn pic" to={linkIscrizione(e.id)}>
+          Iscriviti
+        </Link>
       </div>
     ) : puoIscriversiOspite(e) || puoAttendereOspite(e) ? (
       <div style={{ marginTop: '.7rem' }}>
@@ -39,14 +48,14 @@ export function Uscite() {
       </div>
     ) : !e.aperto_non_soci ? (
       <div style={{ marginTop: '.7rem' }} className="meta">
-        I soci si iscrivono dall&apos;<Link to="/area">area soci</Link>.
+        I soci si iscrivono dall&apos;<Link to={linkIscrizione(e.id)}>area soci</Link>.
       </div>
     ) : null;
 
   let corpo;
   if (eventi.isPending) corpo = <Segnaposto testo="Caricamento uscite…" />;
   else if (eventi.isError) corpo = <Messaggio testo={eventi.error.message} />;
-  else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} />;
+  else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} entrato={entrato} />;
   else if (vista === 'archivio') corpo = <Archivio />;
   else
     corpo = eventi.data.length ? (
@@ -150,7 +159,15 @@ function Archivio() {
 
 const due = (n: number) => String(n).padStart(2, '0');
 
-function Mese({ eventi, iscrivi }: { eventi: EventoPubblico[]; iscrivi: (e: EventoPubblico) => void }) {
+function Mese({
+  eventi,
+  iscrivi,
+  entrato,
+}: {
+  eventi: EventoPubblico[];
+  iscrivi: (e: EventoPubblico) => void;
+  entrato: boolean;
+}) {
   const [mese, setMese] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -211,7 +228,11 @@ function Mese({ eventi, iscrivi }: { eventi: EventoPubblico[]; iscrivi: (e: Even
           <CardEvento
             e={aperto}
             azioni={
-              puoIscriversiOspite(aperto) || puoAttendereOspite(aperto) ? (
+              entrato && !chiuso(aperto) ? (
+                <Link className="btn pic" style={{ marginTop: '.6rem' }} to={linkIscrizione(aperto.id)}>
+                  Iscriviti
+                </Link>
+              ) : puoIscriversiOspite(aperto) || puoAttendereOspite(aperto) ? (
                 <button
                   className="btn pic"
                   style={{ marginTop: '.6rem' }}

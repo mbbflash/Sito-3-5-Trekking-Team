@@ -38,8 +38,11 @@ export function rottePubbliche(app: App): void {
               e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina, e.stato,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
-       FROM eventi_pubblicati e WHERE e.data >= date('now') ORDER BY e.data, e.ora`,
-    ).all();
+       FROM eventi_pubblicati e WHERE e.data >= ? ORDER BY e.data, e.ora`,
+    )
+      // "oggi" in ora italiana: con date('now') (UTC) dopo mezzanotte restava in elenco l'uscita di ieri
+      .bind(oggiRoma())
+      .all();
     return json(results, 200, OFFLINE);
   });
 
@@ -47,10 +50,12 @@ export function rottePubbliche(app: App): void {
     const s = await c.env.DB.prepare(
       `SELECT
         (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
-        (SELECT COUNT(*) FROM eventi_pubblicati WHERE tipo = 'escursione' AND data < date('now') AND stato = '') AS uscite,
+        (SELECT COUNT(*) FROM eventi_pubblicati WHERE tipo = 'escursione' AND data < ?1 AND stato = '') AS uscite,
         (SELECT COUNT(*) FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
-          WHERE e.data < date('now') AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL) AS presenze`,
-    ).first();
+          WHERE e.data < ?1 AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL) AS presenze`,
+    )
+      .bind(oggiRoma())
+      .first();
     return json(s, 200, { 'cache-control': 'public, max-age=600', ...OFFLINE });
   });
 
@@ -58,8 +63,10 @@ export function rottePubbliche(app: App): void {
     const { results } = await c.env.DB.prepare(
       `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina, stato,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS partecipanti
-       FROM eventi_pubblicati e WHERE data < date('now') ORDER BY data DESC LIMIT 300`,
-    ).all();
+       FROM eventi_pubblicati e WHERE data < ? ORDER BY data DESC LIMIT 300`,
+    )
+      .bind(oggiRoma())
+      .all();
     return json(results, 200, OFFLINE);
   });
 
@@ -68,6 +75,7 @@ export function rottePubbliche(app: App): void {
   app.post('/api/eventi/:id{[0-9]+}/ospite', async (c) => {
     const ev = await c.env.DB.prepare('SELECT * FROM eventi_pubblicati WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
     if (!ev || !ev.aperto_non_soci) return errore('Questa uscita è riservata ai soci.', 403);
+    if (ev.data < oggiRoma()) return errore('Uscita già passata.');
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
     const b = await leggi(c, ospiteZ);

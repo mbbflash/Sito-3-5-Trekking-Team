@@ -1,7 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: Menu del direttivo a due livelli
-Il pannello del direttivo SHALL mostrare in alto quattro gruppi, in quest'ordine: Uscite, Soci, Sito, Gestione. Sotto SHALL mostrare solo le voci del gruppo che contiene la pagina aperta: Uscite (Uscite e pagine, Prossima uscita), Soci (Richieste, Soci, Foglio soci), Sito (Pagine del sito, Bacheca e documenti), Gestione (Statistiche, Registro, Consumi). Gruppo e voce della pagina aperta MUST risultare evidenziati, anche nelle pagine interne come nuova uscita o modifica di una pagina. Gli indirizzi delle pagine MUST restare quelli di prima.
+Il pannello del direttivo SHALL mostrare in alto quattro gruppi (Uscite, Soci, Sito, Gestione) e sotto solo le voci del gruppo che contiene la pagina aperta, evidenziando gruppo e voce anche nelle pagine interne. Gli indirizzi delle pagine MUST restare quelli di prima.
+
+### Requirement: Voci di ogni gruppo
+I gruppi SHALL contenere, in quest'ordine: Uscite (Uscite e pagine, Prossima uscita), Soci (Richieste, Soci, Foglio soci), Sito (Pagine del sito, Bacheca e documenti), Gestione (Statistiche, Registro, Consumi).
+
+#### Scenario: Voci del gruppo Soci
+- **WHEN** è aperta la pagina Soci
+- **THEN** sotto i gruppi compaiono Richieste, Soci e Foglio soci
 
 #### Scenario: Apertura di un gruppo
 - **WHEN** un membro del direttivo tocca il gruppo "Gestione"

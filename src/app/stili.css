@@ -1002,6 +1002,73 @@ table.tabella-soci .col-azioni {
   color: var(--grigio);
 }
 
+/* "Il tuo anno con 3/5" (change anno-con-tre-quinti): stessi numeri dello storico, con l'anno in grande */
+.anno-testa {
+  margin: 0 0 var(--sp-3);
+  text-align: center;
+}
+.anno-occhiello {
+  display: block;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--grigio);
+}
+.anno-titolo {
+  display: block;
+  font-family: var(--font-titoli);
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  line-height: 1;
+  color: var(--primario);
+}
+.anno-righe {
+  margin: var(--sp-4) 0 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.anno-righe > div {
+  border-top: 1px solid var(--bordo);
+  padding-top: 0.6rem;
+}
+.anno-righe dt {
+  font-size: 0.875rem;
+  color: var(--grigio);
+}
+.anno-righe dd {
+  margin: 0.1rem 0 0;
+  font-weight: 600;
+}
+.anno-data {
+  display: block;
+  font-weight: 400;
+}
+.anno-compagno {
+  display: inline-block;
+  margin-right: 1rem;
+}
+.anno-compagno i {
+  font-weight: 400;
+}
+.anno-crea {
+  display: block;
+  margin: var(--sp-4) auto 0;
+}
+.anno-immagine {
+  margin: 0 0 1rem;
+  text-align: center;
+}
+.anno-immagine img {
+  width: min(100%, 300px);
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
+}
+.azioni-finestra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
 /* Avatar del socio (change area-socio-arricchita): busto dell'escursionista del quiz o iniziali */
 .avatar-socio {
   display: inline-grid;
@@ -1362,6 +1429,23 @@ h1.area-saluto {
 #app:focus {
   outline: none;
 }
+/* invito a rinnovare la tessera in Bacheca (change rinnovo-con-ricevuta) */
+.card.invito-rinnovo h3 {
+  margin-top: 0;
+}
+a.tag {
+  text-decoration: none;
+}
+a.tag:hover {
+  text-decoration: underline;
+}
+.azioni-rinnovo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-top: var(--sp-2);
+}
 
 /* Pulsanti della pagina dell'evento: calendario, ritrovo, condividi (change pagina-evento-strumenti) */
 .strumenti-ev {
@@ -1449,4 +1533,21 @@ h1.area-saluto {
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
+}
+
+/* domande a scelta dentro i moduli di pagamento (change rinnovo-con-ricevuta) */
+fieldset.domanda {
+  border: 0;
+  padding: 0;
+  margin: var(--sp-3) 0 0;
+  min-width: 0;
+}
+fieldset.domanda legend {
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 0;
+  margin-bottom: var(--sp-2);
+}
+#rinnovo {
+  scroll-margin-top: 88px;
 }

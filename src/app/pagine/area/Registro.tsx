@@ -33,6 +33,7 @@ export const NOME_AZIONE: Record<string, string> = {
   pagina: 'pagina del sito',
   aics: 'assicurazione AICS',
   richiesta_dati: 'richiesta sui dati gestita',
+  rinnovo: 'rinnovo della tessera',
 };
 
 /** Voce della vecchia app senza account abbinato: chi ha agito è in fondo al dettaglio, dopo " · di ". */

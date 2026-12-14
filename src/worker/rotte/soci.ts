@@ -249,8 +249,10 @@ export function rotteSoci(app: App): void {
   // compagni di viaggio (change area-socio-arricchita, spec iscrizioni-uscite "Compagni di viaggio")
   app.get('/api/mie/compagni', async (c) => {
     const io = c.var.io;
+    // ?anno=AAAA per "Il tuo anno con 3/5" (change anno-con-tre-quinti); un valore diverso vale come tutti gli anni
+    const anno = /^\d{4}$/.test(c.req.query('anno') ?? '') ? Number(c.req.query('anno')) : undefined;
     const [lista, mia] = await Promise.all([
-      compagniDi(c.env.DB, io.id),
+      compagniDi(c.env.DB, io.id, anno),
       c.env.DB.prepare('SELECT nascondi_compagni FROM utenti WHERE id = ?')
         .bind(io.id)
         .first<{ nascondi_compagni: number }>(),

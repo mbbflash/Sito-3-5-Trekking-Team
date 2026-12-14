@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS richieste (
   google_sub TEXT,                           -- account Google della richiesta (change accesso-google)
   google_email TEXT,
   aics TEXT,                                 -- quando è stata segnata fatta sul portale AICS (change attivazione-assicurazione-aics)
-  aics_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL -- chi l'ha segnata
+  aics_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- chi l'ha segnata
+  pagamento TEXT NOT NULL DEFAULT 'bonifico' -- 'bonifico' | 'paypal' (change rinnovo-con-ricevuta)
 );
 
 CREATE TABLE IF NOT EXISTS eventi (
@@ -399,6 +400,22 @@ CREATE TABLE IF NOT EXISTS avvisi_email (
 CREATE INDEX IF NOT EXISTS avvisi_email_stato ON avvisi_email (stato, id);
 CREATE INDEX IF NOT EXISTS avvisi_email_evento ON avvisi_email (evento_id, tipo);
 
+-- Rinnovi della tessera con la ricevuta caricata dal socio (change rinnovo-con-ricevuta). Un solo rinnovo
+-- 'da_controllare' per socio; la pulizia giornaliera cancella riga e file 12 mesi dopo la decisione.
+CREATE TABLE IF NOT EXISTS rinnovi (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  tessera TEXT NOT NULL,                      -- 'partecipante' | 'sostenitore'
+  pagamento TEXT NOT NULL,                    -- 'bonifico' | 'paypal'
+  ricevuta TEXT,                              -- chiave R2 (ricevute/rinnovi/...), mai pubblica; NULL con il freno R2
+  stato TEXT NOT NULL DEFAULT 'da_controllare', -- 'da_controllare' | 'registrato' | 'scartato'
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  deciso TEXT,
+  deciso_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS rinnovi_stato ON rinnovi (stato, creato);
+CREATE INDEX IF NOT EXISTS rinnovi_utente ON rinnovi (utente_id, creato);
+
 -- Change email-conferme-iscrizioni: email di conferma che non hanno più un'iscrizione a cui appoggiarsi (disdetta) o
 -- che non riguardano un'uscita (ricevuta della richiesta di adesione). Destinatario e dati restano solo finché l'email
 -- non parte, poi diventano NULL; le righe si cancellano dopo 30 giorni.
@@ -414,4 +431,3 @@ CREATE TABLE IF NOT EXISTS email_conferme (
   inviato TEXT
 );
 CREATE INDEX IF NOT EXISTS email_conferme_stato ON email_conferme (stato, id);
-

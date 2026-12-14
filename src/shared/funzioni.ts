@@ -21,10 +21,31 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    chiave: 'rinnovo',
+    nome: 'Rinnovo della tessera dal sito con ricevuta',
+    descrizione:
+      'Nel Profilo dei soci la sezione "Quota e rinnovo" per caricare la ricevuta, e in Bacheca l’invito a rinnovare quando la tessera scade.',
+    predefinita: true,
+  },
+  {
+    chiave: 'paypal',
+    nome: 'Pagamento con PayPal',
+    descrizione:
+      'Nel modulo di adesione e nel rinnovo il pulsante "Paga con PayPal" (Amici e familiari). Serve il nome paypal.me nella scheda Richieste.',
+    predefinita: false,
+  },
+  {
     chiave: 'guida_prima_uscita',
     nome: 'Guida "La tua prima uscita"',
     descrizione:
       'Pagina /prima-uscita per chi arriva nuovo e link in fondo alle pagine. Spenta, la pagina non si vede; i testi restano salvati.',
+    predefinita: true,
+  },
+  {
+    // change anno-con-tre-quinti
+    chiave: 'anno_socio',
+    nome: 'Il tuo anno con 3/5',
+    descrizione: 'Riepilogo personale dell’anno con immagine da condividere, in "I miei eventi" a dicembre e gennaio.',
     predefinita: true,
   },
   // change email-conferme-iscrizioni

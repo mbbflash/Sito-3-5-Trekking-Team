@@ -42,7 +42,7 @@ Nessuna.
   `src/worker/rotte/pubbliche.ts`, `src/worker/iscrizione.ts`, `src/worker/index.ts` (cron), nuovo
   `src/worker/conferme.ts`; frontend: pagina `/disdici`, riga "ti abbiamo mandato un'email" dopo l'iscrizione;
   server finto dell'anteprima.
-- Database: nuova tabella `email_conferme` (migrazione `0014_email_conferme.sql`) per le email che non hanno più
+- Database: nuova tabella `email_conferme` (migrazione `0015_email_conferme.sql`) per le email che non hanno più
   un'iscrizione a cui appoggiarsi (disdetta) o che non riguardano un'uscita (adesione).
 - Dati personali: per le email in `email_conferme` destinatario e testo restano salvati solo finché l'email non
   parte; poi si cancellano e la riga sparisce dopo 30 giorni. Le altre email usano la coda `avvisi_email`, che non

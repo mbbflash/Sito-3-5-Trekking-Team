@@ -11,7 +11,9 @@ import { dataOraFoglio, tokenGoogle } from './foglio';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
-const AMBITI = ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive.file'];
+// drive e non drive.file: con drive.file l'account di servizio non può mettere file nella cartella creata a mano dal
+// direttivo. Senza delega di dominio vede comunque solo il Drive condiviso e i file condivisi con lui.
+const AMBITI = ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive'];
 /** Giorni dopo l'uscita in cui il foglio si aggiorna ancora. */
 export const GIORNI_DOPO = 7;
 /** Secondi oltre i quali un blocco rimasto (Worker interrotto) non vale più. */
@@ -169,6 +171,19 @@ class ErroreGoogle extends Error {
   }
 }
 
+/** Motivo dato da Google (per esempio "insufficientFilePermissions"), per capire subito cosa sistemare. */
+async function dettaglioGoogle(r: Response): Promise<string> {
+  try {
+    const j = (await r.json()) as { error?: { message?: string; errors?: { reason?: string }[] } };
+    const motivo = j.error?.errors?.[0]?.reason;
+    const testo = j.error?.message?.replace(/\s+/g, ' ').slice(0, 140);
+    const parti = [motivo, testo].filter(Boolean);
+    return parti.length ? ` [Google: ${parti.join(' - ')}]` : '';
+  } catch {
+    return '';
+  }
+}
+
 async function chiama(f: typeof fetch, token: string, url: string, metodo = 'GET', corpo?: unknown): Promise<unknown> {
   const r = await f(url, {
     method: metodo,
@@ -186,7 +201,7 @@ async function chiama(f: typeof fetch, token: string, url: string, metodo = 'GET
         : r.status === 403
           ? 'permesso negato (l’account di servizio è nel Drive condiviso?)'
           : `errore ${r.status}`;
-    throw new ErroreGoogle(r.status, `${cosa}: ${motivo}`);
+    throw new ErroreGoogle(r.status, `${cosa}: ${motivo}${await dettaglioGoogle(r)}`);
   }
   return r.status === 204 ? {} : r.json();
 }
@@ -395,7 +410,9 @@ export async function allineaUscita(
         .bind(ora(), id)
         .run();
     } catch (e) {
-      esito = { ok: false, errore: (e instanceof Error ? e.message : 'errore').slice(0, 200) };
+      // sul permesso negato si dice anche quale account di servizio va messo nel Drive condiviso
+      const chi = e instanceof ErroreGoogle && e.stato === 403 ? ` (account di servizio ${cfg.email})` : '';
+      esito = { ok: false, errore: `${(e instanceof Error ? e.message : 'errore').slice(0, 300)}${chi}` };
       await env.DB.prepare('UPDATE fogli_uscite SET errore = ? WHERE evento_id = ?').bind(esito.errore, id).run();
       break;
     }

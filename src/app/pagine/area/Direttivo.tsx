@@ -21,6 +21,7 @@ import { CardEvento } from '../../componenti/Uscite';
 import { CopertineSocial } from '../../componenti/CopertineSocial';
 import { ElencoIscritti } from './IscrittiDirettivo';
 import { CellaAics, SegnalibroAics } from '../../aics/Aics';
+import { NomePaypal, RinnoviDaControllare } from './RinnoviDirettivo';
 import {
   AvvisoSenzaQuota,
   AvvisoSenzaScadenza,
@@ -230,6 +231,12 @@ export function Richieste() {
                           <span className="tag">con Google</span>
                         </>
                       )}
+                      {x.pagamento === 'paypal' && (
+                        <>
+                          <br />
+                          <span className="tag">paga con PayPal</span>
+                        </>
+                      )}
                     </td>
                     <td data-etichetta="Dettagli">
                       {x.codice_fiscale ? (
@@ -326,6 +333,9 @@ export function Richieste() {
           </p>
         </div>
       )}
+      <h3 style={{ margin: '2rem 0 .8rem' }}>Rinnovi da controllare</h3>
+      <RinnoviDaControllare />
+      <NomePaypal />
       <SegnalibroAics />
       <h3 style={{ margin: '2rem 0 .8rem' }}>Richieste sui dati personali</h3>
       <RichiesteDati />

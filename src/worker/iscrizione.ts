@@ -11,6 +11,9 @@ import type { AppEnv } from './index';
 import { chiaveFirma, cookieVia, verifica } from './lib/firma';
 import { FINESTRA, leggiCookie } from './lib/sessione';
 import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
+import { leggiRicevuta, rispostaRicevuta, salvaRicevuta } from './lib/ricevute';
+import { impostazioniPagamenti, modoPagamento, pulisciRinnovi } from './rinnovi';
+import { ERRORE_RICEVUTA } from '../shared/ricevute';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -20,9 +23,6 @@ export const PAGAMENTO = {
 
 /** Mesi dopo i quali, a richiesta decisa, i dati anagrafici e la ricevuta vengono tolti dal sito. */
 export const MESI_CONSERVAZIONE = 12;
-
-const MAX_RICEVUTA = 5 * 1024 * 1024;
-const TIPI_RICEVUTA: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 /** Codice fiscale: formato (con omocodie) e carattere di controllo. */
 export function codiceFiscaleValido(cf: string): boolean {
@@ -115,7 +115,7 @@ export function controllaRichiesta(b: Campi): Controllo {
   if (pubbl === null)
     return { errore: 'Indica se autorizzi la pubblicazione su sito e social.', campo: 'pubblicazione' };
   if (!vero(b.bonifico_confermato))
-    return { errore: 'Conferma il bonifico della quota.', campo: 'bonifico_confermato' };
+    return { errore: 'Conferma il pagamento della quota.', campo: 'bonifico_confermato' };
 
   return {
     dati: {
@@ -147,7 +147,7 @@ export function controllaRichiesta(b: Campi): Controllo {
  */
 export async function pulisciDatiScaduti(
   env: Env,
-): Promise<{ ospiti: number; rifiutate: number; svuotate: number; tentativi: number }> {
+): Promise<{ ospiti: number; rifiutate: number; svuotate: number; tentativi: number; rinnovi: number }> {
   const limite = `-${MESI_CONSERVAZIONE} months`;
   const ospiti = await env.DB.prepare(
     `DELETE FROM iscrizioni WHERE utente_id IS NULL
@@ -188,7 +188,10 @@ export async function pulisciDatiScaduti(
   const tentativi = await env.DB.prepare('DELETE FROM tentativi_login WHERE dal < ?')
     .bind(Date.now() - FINESTRA)
     .run();
+  // ricevute di rinnovo decise da più di MESI_CONSERVAZIONE mesi (change rinnovo-con-ricevuta)
+  const { rinnovi } = await pulisciRinnovi(env);
   return {
+    rinnovi,
     tentativi: tentativi.meta.changes ?? 0,
     ospiti: ospiti.meta.changes ?? 0,
     rifiutate: rifiutate.results.length,
@@ -224,12 +227,15 @@ iscrizione.post('/api/richiesta', async (c) => {
   const ctl = controllaRichiesta(b);
   if (!ctl.dati) return errore(c, ctl.errore ?? 'Dati non validi.', 400, ctl.campo);
   const d = ctl.dati;
-  if (file && (!TIPI_RICEVUTA[file.type] || file.size > MAX_RICEVUTA))
-    return errore(c, 'La ricevuta deve essere un PDF, JPG o PNG fino a 5 MB.', 400, 'ricevuta');
+  // tipo, dimensione e primi byte del file (change rinnovo-con-ricevuta, spec piattaforma-sicurezza)
+  const contenuto = file ? await leggiRicevuta(file) : null;
+  if (file && !contenuto) return errore(c, ERRORE_RICEVUTA, 400, 'ricevuta');
 
   // freno su R2 (change controllo-consumi): oltre il 90% della quota gratuita la ricevuta non viene salvata e
   // con ricevuta_caricata: false il modulo chiede di mandarla per email
   if (file && (await frenoR2(c.env, c.req.url))) file = null;
+  // PayPal solo se il direttivo l'ha acceso (change rinnovo-con-ricevuta)
+  const pagamento = modoPagamento(b.pagamento, await impostazioniPagamenti(c.env.DB));
 
   const causale = `${d.tessera === 'sostenitore' ? 'Sostenitore' : 'Partecipante'} - ${d.nome} ${d.cognome}`;
   const risposta = { ok: true, causale, ...PAGAMENTO, ricevuta_caricata: !!file };
@@ -239,11 +245,7 @@ iscrizione.post('/api/richiesta', async (c) => {
     .first();
   if (gia) return c.json(risposta);
 
-  let chiaveRicevuta: string | null = null;
-  if (file) {
-    chiaveRicevuta = `ricevute/${crypto.randomUUID()}.${TIPI_RICEVUTA[file.type]}`;
-    await c.env.FOTO.put(chiaveRicevuta, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
-  }
+  const chiaveRicevuta = file && contenuto ? await salvaRicevuta(c.env.FOTO, 'ricevute/', file.type, contenuto) : null;
   const ins = await c.env.DB.prepare(
     `INSERT INTO richieste (nome, cognome, email, telefono, tessera, privacy, maggiorenne, luogo_nascita, data_nascita,
       indirizzo, cap, comune, provincia, codice_fiscale, accetta_condizioni, foto_riprese, pubblicazione,
@@ -269,6 +271,11 @@ iscrizione.post('/api/richiesta', async (c) => {
       google?.email ?? null,
     )
     .run();
+  // la colonna arriva con la migrazione 0014: si scrive solo per PayPal, così il bonifico funziona anche prima
+  if (pagamento === 'paypal')
+    await c.env.DB.prepare('UPDATE richieste SET pagamento = ? WHERE id = ?')
+      .bind(pagamento, ins.meta.last_row_id)
+      .run();
   if (google) c.header('set-cookie', cookieVia(COOKIE_ADESIONE));
   // email di ricevuta con i dati del bonifico (change email-conferme-iscrizioni); parte dopo la risposta
   const email =
@@ -302,15 +309,7 @@ iscrizione.get('/api/admin/richieste/:id/ricevuta', async (c) => {
     .bind(Number(c.req.param('id')))
     .first<{ ricevuta: string | null }>();
   if (!r?.ricevuta) return errore(c, 'Nessuna ricevuta.', 404);
-  const o = await c.env.FOTO.get(r.ricevuta);
-  if (!o) return errore(c, 'Ricevuta non trovata.', 404);
-  return new Response(o.body, {
-    headers: {
-      'content-type': o.httpMetadata?.contentType ?? 'application/octet-stream',
-      'cache-control': 'private, no-store',
-      'content-disposition': 'inline',
-    },
-  });
+  return (await rispostaRicevuta(c.env.FOTO, r.ricevuta)) ?? errore(c, 'Ricevuta non trovata.', 404);
 });
 
 // Elenco richieste (rotta storica): prima toglie i dati scaduti, poi passa al Worker storico.

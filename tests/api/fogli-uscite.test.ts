@@ -44,15 +44,31 @@ interface FileFinto {
 const colonna = (l: string) => l.charCodeAt(0) - 65;
 
 /** Drive condiviso e Fogli finti: tengono i file in memoria come li terrebbe Google. */
-function googleFinto(opz: { rotto?: boolean } = {}) {
+const ambitiChiesti: string[] = [];
+function googleFinto(opz: { rotto?: boolean; vietato?: boolean } = {}) {
   const file = new Map<string, FileFinto>();
   const corpi: string[] = [];
   let n = 0;
   const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const metodo = init?.method ?? 'GET';
-    if (url.href.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
+    if (url.href.startsWith('https://oauth2.googleapis.com/token')) {
+      const ambiti = new URLSearchParams(String(init?.body)).get('assertion')?.split('.')[1] ?? '';
+      ambitiChiesti.push(String(JSON.parse(atob(ambiti.replace(/-/g, '+').replace(/_/g, '/'))).scope));
+      return Response.json({ access_token: 'tok' });
+    }
     if (init?.body) corpi.push(String(init.body));
+    if (opz.vietato)
+      return Response.json(
+        {
+          error: {
+            code: 403,
+            message: 'Insufficient permissions for the specified parent.',
+            errors: [{ reason: 'insufficientFilePermissions' }],
+          },
+        },
+        { status: 403 },
+      );
     if (opz.rotto) return new Response('errore', { status: 503 });
     const corpo = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
     if (url.pathname === '/drive/v3/files' && metodo === 'POST') {
@@ -377,6 +393,21 @@ describe('foglio di ogni uscita', () => {
       .first<{ errore: string; occupato_fino: string | null }>();
     expect(e?.errore).toContain('Google Drive');
     expect(e?.occupato_fino).toBeNull();
+  });
+
+  it('permesso negato: motivo di Google e account di servizio nel messaggio, ambito drive', async () => {
+    const ev = await uscita();
+    const g = googleFinto({ vietato: true });
+    const r = await allineaUscita(env, ev, { f: g.f });
+    expect(r.ok).toBe(false);
+    expect(r.errore).toContain('Google Drive: permesso negato');
+    expect(r.errore).toContain(
+      '[Google: insufficientFilePermissions - Insufficient permissions for the specified parent.]',
+    );
+    expect(r.errore).toContain('(account di servizio sa@example.iam.gserviceaccount.com)');
+    expect(ambitiChiesti.at(-1)).toBe(
+      'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive',
+    );
   });
 
   it('un aggiornamento in corso fa solo segnare da rifare', async () => {

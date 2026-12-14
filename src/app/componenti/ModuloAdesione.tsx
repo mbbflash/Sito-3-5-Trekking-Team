@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { REGOLAMENTO_URL } from '../dati';
 import { dataIt } from '../date';
 import { PulsanteGoogle, useEsitoAccesso, useMe } from './Google';
 import { LinkScheda, Messaggio } from './Pagina';
+import { CaricaRicevuta, Copia, erroreRicevuta, PagaConPaypal } from './Ricevuta';
+import { useImpostazioni } from '../query';
+import { causale as causaleDi } from '../../shared/ricevute';
+import type { Tessera } from '../../shared/tipi';
 
 // Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione del sito storico.
 // I campi restano "non controllati": i valori vivono nel form e passano al server con FormData (ricevuta compresa).
@@ -75,31 +79,20 @@ function controlla(f: HTMLFormElement, n: number): Errore | null {
       return ['accetta_condizioni', "Per iscriverti devi accettare le condizioni e l'informativa."];
     if (!scelto('foto_riprese')) return ['foto_riprese', 'Indica se autorizzi foto e riprese.'];
     if (!scelto('pubblicazione')) return ['pubblicazione', 'Indica se autorizzi la pubblicazione.'];
-    const r = el('ricevuta')?.files?.[0];
-    if (r && (r.size > 5 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(r.type)))
-      return ['ricevuta', 'La ricevuta deve essere un PDF, JPG o PNG fino a 5 MB.'];
-    if (!el('bonifico_confermato')?.checked) return ['bonifico_confermato', 'Conferma il bonifico della quota.'];
+    const r = erroreRicevuta(el('ricevuta')?.files?.[0]);
+    if (r) return ['ricevuta', r];
+    if (!el('bonifico_confermato')?.checked) return ['bonifico_confermato', 'Conferma il pagamento della quota.'];
   }
   return null;
 }
 
-function Copia({ testo, etichetta = 'Copia' }: { testo: string; etichetta?: string }) {
-  const [fatto, setFatto] = useState(false);
-  return (
-    <button
-      type="button"
-      className="btn sec pic"
-      onClick={() =>
-        void navigator.clipboard
-          ?.writeText(testo)
-          .then(() => setFatto(true))
-          .catch(() => undefined)
-      }
-    >
-      {fatto ? 'Copiato' : etichetta}
-    </button>
-  );
-}
+/** Valore di un campo di testo del modulo (i campi non sono controllati da React). */
+const campo = (f: HTMLFormElement | null, k: string): string =>
+  ((f?.elements.namedItem(k) as HTMLInputElement | null)?.value ?? '').trim();
+const tesseraScelta = (f: HTMLFormElement | null): Tessera =>
+  f?.querySelector<HTMLInputElement>('[name=tessera]:checked')?.value === 'sostenitore'
+    ? 'sostenitore'
+    : 'partecipante';
 
 const PASSI = ['Tessera', 'Dati personali', 'Dichiarazioni e pagamento'];
 
@@ -120,6 +113,16 @@ export function ModuloAdesione() {
   const me = useMe();
   const [esito] = useEsitoAccesso();
   const [google, setGoogle] = useState<DatiGoogle | null>(null);
+  // pagamento con PayPal solo se il direttivo l'ha acceso (change rinnovo-con-ricevuta)
+  const paypal = useImpostazioni().data?.paypal ?? null;
+  const [modo, setModo] = useState<'bonifico' | 'paypal'>('bonifico');
+  const conPaypal = !!paypal && modo === 'paypal';
+  // tessera e nome per la nota di PayPal, letti dal modulo a ogni cambio di passaggio
+  const [chi, setChi] = useState<{ tessera: Tessera; nome: string; cognome: string }>({
+    tessera: 'partecipante',
+    nome: '',
+    cognome: '',
+  });
   useEffect(() => {
     if (esito !== 'google' && esito !== 'non-socio') return;
     api<{ dati: DatiGoogle | null }>('/api/auth/google/adesione')
@@ -128,6 +131,8 @@ export function ModuloAdesione() {
   }, [esito]);
 
   const vai = (n: number, scorri = true) => {
+    const f = form.current;
+    setChi({ tessera: tesseraScelta(f), nome: campo(f, 'nome'), cognome: campo(f, 'cognome') });
     setPasso(n);
     setMsg('');
     if (scorri) radice.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -186,7 +191,7 @@ export function ModuloAdesione() {
     }
   };
 
-  if (fatto) return <Conferma {...fatto} radice={radice} />;
+  if (fatto) return <Conferma {...fatto} radice={radice} paypal={conPaypal ? paypal : null} />;
 
   return (
     <div className="card modulo-isc" id="adesione" ref={radice}>
@@ -408,25 +413,63 @@ export function ModuloAdesione() {
           </div>
           <div className="pagamento">
             <h3>Pagamento della quota</h3>
-            <p>
-              Bonifico a <b>Tre Quinti Trekking APS</b>
-              <br />
-              IBAN <b className="iban">{IBAN}</b> <Copia testo={IBAN} />
-            </p>
-            <p className="meta">
-              Causale: &quot;Partecipante - Nome Cognome&quot; oppure &quot;Sostenitore - Nome Cognome&quot;, con il
-              nome di chi paga. Un bonifico può coprire più tessere, ma ogni persona compila il proprio modulo.
-            </p>
-            <p className="etichetta">Ricevuta del bonifico (facoltativa)</p>
-            <Ricevuta avvisa={setMsg} />
+            {paypal && (
+              <fieldset className="domanda">
+                <legend>Come paghi?</legend>
+                <div className="si-no">
+                  <label>
+                    <input
+                      type="radio"
+                      name="pagamento"
+                      value="bonifico"
+                      checked={modo === 'bonifico'}
+                      onChange={() => setModo('bonifico')}
+                    />{' '}
+                    Bonifico
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="pagamento"
+                      value="paypal"
+                      checked={modo === 'paypal'}
+                      onChange={() => setModo('paypal')}
+                    />{' '}
+                    PayPal
+                  </label>
+                </div>
+              </fieldset>
+            )}
+            {conPaypal && paypal ? (
+              <PagaConPaypal
+                nome={paypal}
+                tessera={chi.tessera}
+                causale={causaleDi(chi.tessera, chi.nome || 'Nome', chi.cognome || 'Cognome')}
+              />
+            ) : (
+              <>
+                <p>
+                  Bonifico a <b>Tre Quinti Trekking APS</b>
+                  <br />
+                  IBAN <b className="iban">{IBAN}</b> <Copia testo={IBAN} />
+                </p>
+                <p className="meta">
+                  Causale: &quot;Partecipante - Nome Cognome&quot; oppure &quot;Sostenitore - Nome Cognome&quot;, con il
+                  nome di chi paga. Un bonifico può coprire più tessere, ma ogni persona compila il proprio modulo.
+                </p>
+              </>
+            )}
+            <p className="etichetta">Ricevuta del pagamento (facoltativa)</p>
+            <CaricaRicevuta id="i-ric" avvisa={setMsg} />
             <p className="meta">
               Se non la carichi ora, mandala a trequintitrekking@gmail.com con oggetto &quot;Ricevuta pagamento - Nome
               Cognome&quot;.
             </p>
           </div>
           <label className="check">
-            <input type="checkbox" name="bonifico_confermato" required /> Confermo di aver fatto il bonifico (o che lo
-            faccio ora): senza pagamento la richiesta non viene accolta. *
+            <input type="checkbox" name="bonifico_confermato" required />{' '}
+            {conPaypal ? 'Confermo di aver pagato con PayPal' : 'Confermo di aver fatto il bonifico'} (o che lo faccio
+            ora): senza pagamento la richiesta non viene accolta. *
           </label>
         </fieldset>
         <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
@@ -456,10 +499,13 @@ function Conferma({
   d,
   v,
   radice,
+  paypal,
 }: {
   d: Esito;
   v: Record<string, string>;
   radice: React.RefObject<HTMLDivElement | null>;
+  /** nome paypal.me se la persona ha scelto PayPal */
+  paypal: string | null;
 }) {
   const riepilogo: [string, string][] = [
     ['Tessera', v.tessera === 'sostenitore' ? 'Sostenitore – 10 €' : 'Partecipante – 15 €'],
@@ -483,14 +529,24 @@ function Conferma({
       )}
       <div className="pagamento">
         <h3>Se non hai ancora pagato</h3>
-        <p>
-          Bonifico a <b>{d.intestatario}</b>
-          <br />
-          IBAN <b className="iban">{d.iban}</b> <Copia testo={d.iban} etichetta="Copia IBAN" />
-        </p>
-        <p>
-          Causale <b>{d.causale}</b> <Copia testo={d.causale} etichetta="Copia causale" />
-        </p>
+        {paypal ? (
+          <PagaConPaypal
+            nome={paypal}
+            tessera={v.tessera === 'sostenitore' ? 'sostenitore' : 'partecipante'}
+            causale={d.causale}
+          />
+        ) : (
+          <>
+            <p>
+              Bonifico a <b>{d.intestatario}</b>
+              <br />
+              IBAN <b className="iban">{d.iban}</b> <Copia testo={d.iban} etichetta="Copia IBAN" />
+            </p>
+            <p>
+              Causale <b>{d.causale}</b> <Copia testo={d.causale} etichetta="Copia causale" />
+            </p>
+          </>
+        )}
         {d.ricevuta_caricata ? (
           <p className="meta">Ricevuta caricata: non serve mandarla per email.</p>
         ) : (
@@ -509,97 +565,5 @@ function Conferma({
         ))}
       </dl>
     </div>
-  );
-}
-
-const TIPI_RICEVUTA = ['application/pdf', 'image/jpeg', 'image/png'];
-const peso = (n: number) =>
-  n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
-
-/** Riquadro della ricevuta: scelta, trascinamento, anteprima, Togli e controlli immediati (change modulo-iscrizione-in-evidenza). */
-function Ricevuta({ avvisa }: { avvisa: (testo: string) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [sopra, setSopra] = useState(false);
-  const [anteprima, setAnteprima] = useState<string | null>(null);
-  useEffect(() => {
-    if (!file?.type.startsWith('image/')) return setAnteprima(null);
-    const url = URL.createObjectURL(file);
-    setAnteprima(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-  const scegli = (f: File | undefined) => {
-    const el = input.current;
-    if (!el) return;
-    if (f && (f.size > 5 * 1024 * 1024 || !TIPI_RICEVUTA.includes(f.type))) {
-      el.value = '';
-      setFile(null);
-      avvisa(
-        f.size > 5 * 1024 * 1024
-          ? 'La ricevuta supera 5 MB: prova con una foto più piccola o un PDF.'
-          : 'La ricevuta deve essere un PDF, JPG o PNG.',
-      );
-      return;
-    }
-    setFile(f ?? null);
-    if (f) avvisa('');
-  };
-  const trascinato = (e: DragEvent<HTMLLabelElement>) => {
-    e.preventDefault();
-    setSopra(false);
-    const f = e.dataTransfer.files[0];
-    if (!f || !input.current) return;
-    const dt = new DataTransfer();
-    dt.items.add(f);
-    input.current.files = dt.files;
-    scegli(f);
-  };
-  return (
-    <label
-      className={'drop' + (sopra ? ' sopra' : '') + (file ? ' pieno' : '')}
-      htmlFor="i-ric"
-      onDragEnter={(e) => (e.preventDefault(), setSopra(true))}
-      onDragOver={(e) => (e.preventDefault(), setSopra(true))}
-      onDragLeave={() => setSopra(false)}
-      onDrop={trascinato}
-    >
-      <input
-        ref={input}
-        id="i-ric"
-        name="ricevuta"
-        type="file"
-        accept={TIPI_RICEVUTA.join(',')}
-        className="file-nascosto"
-        onChange={(e: ChangeEvent<HTMLInputElement>) => scegli(e.target.files?.[0])}
-      />
-      {file ? (
-        <span className="drop-pieno">
-          {anteprima && <img alt="" className="drop-img" src={anteprima} />}
-          <span className="drop-nome">
-            {file.name} ({peso(file.size)})
-          </span>
-          <button
-            type="button"
-            className="btn sec pic"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (input.current) input.current.value = '';
-              setFile(null);
-            }}
-          >
-            Togli
-          </button>
-        </span>
-      ) : (
-        <span className="drop-vuoto">
-          <b>Carica la ricevuta</b>
-          <br />
-          <span className="meta">
-            Tocca per scegliere un file o una foto, oppure trascinalo qui. PDF, JPG o PNG fino a 5 MB.
-          </span>
-        </span>
-      )}
-    </label>
   );
 }

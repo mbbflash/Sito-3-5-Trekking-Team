@@ -22,7 +22,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/eventi/:id/pagina` | Pagina dell'uscita; le bozze solo per il direttivo |
 | GET | `/api/pagine/:slug` | Pagina del sito a blocchi, versione pubblicata (per le pagine di base senza modifiche il contenuto di partenza); 404 per bozze e pagine inesistenti; cache 60 s |
 | GET | `/api/menu` | Pagine nuove pubblicate con "Mostra nel menu", in ordine; cache 60 s |
-| POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
+| POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa: PDF, JPG, PNG o WebP fino a 5 MB, controllata anche dai primi byte; `pagamento: paypal` vale solo con PayPal acceso); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
 | POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
 | GET | `/api/ospite/iscrizione?t=` | Uscita e stato dell'iscrizione dell'ospite dal link firmato delle email (non cambia nulla) |
 | POST | `/api/ospite/disdici` | Cancella l'iscrizione dell'ospite con il link firmato (`t`), fa subentrare il primo in coda e manda la conferma |
@@ -44,8 +44,10 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/password` | Cambio password (chiude le altre sessioni). Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
 | DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password |
 | POST | `/api/profilo` | Aggiorna il telefono |
+| GET | `/api/rinnovo` | `{ rinnovo }`: ultimo rinnovo della tessera del socio (`creato`, `tessera`, `pagamento`, `stato` `da_controllare`/`registrato`/`scartato`, `ricevuta_caricata`) oppure `null` |
+| POST | `/api/rinnovo` | `multipart/form-data` con `tessera`, `pagamento` e `ricevuta` obbligatoria (stesse regole del modulo di adesione); solo soci, solo con il rinnovo dal sito acceso. Sostituisce il rinnovo ancora da controllare; con il freno R2 si salva senza file (`ricevuta_caricata: false`) |
 | GET | `/api/profilo` | Dati facoltativi del Profilo, solo i propri: `avatar`, `auto_abituale`, `posti_abituali`, `zona_partenza`, `emergenza_nome`, `emergenza_telefono` e `richieste` (richieste sui dati ancora da gestire: `id`, `tipo`, `creato`) |
-| GET | `/api/profilo/dati` | Scarico dei propri dati in JSON (`content-disposition: attachment`, `tre-quinti-miei-dati-AAAA-MM-GG.json`, `no-store`): anagrafica e tessera, altre email, account collegati, profilo, iscrizioni, proposte, richieste di adesione con le proprie email (ricevuta solo come sì/no), richieste di modifica e richieste sui dati. Mai impronta e sale della password, sessioni, dati di altri o dati di gestione del direttivo |
+| GET | `/api/profilo/dati` | Scarico dei propri dati in JSON (`content-disposition: attachment`, `tre-quinti-miei-dati-AAAA-MM-GG.json`, `no-store`): anagrafica e tessera, altre email, account collegati, profilo, iscrizioni, proposte, richieste di adesione con le proprie email (ricevuta solo come sì/no), rinnovi della tessera (ricevuta solo come sì/no), richieste di modifica e richieste sui dati. Mai impronta e sale della password, sessioni, dati di altri o dati di gestione del direttivo |
 | POST | `/api/profilo/richiesta-dati` | `{ tipo, testo }`: richiesta sui propri dati (`cancellazione`, `correzione`, `copia`, `altro`; testo facoltativo di 1000 caratteri). Una seconda richiesta dello stesso tipo ancora da gestire dà "Hai già una richiesta di questo tipo in attesa." |
 | POST | `/api/profilo/preferenze` | `{ auto, posti, zona }`: auto abituale con posti da 0 a 8, zona di partenza (60 caratteri); vale subito anche con il foglio soci collegato |
 | POST | `/api/profilo/emergenza` | `{ nome, telefono }`: contatto di emergenza (80 e 30 caratteri); entrambi vuoti lo cancella, il nome senza telefono dà errore |
@@ -70,20 +72,19 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/richieste/:id/approva` | Crea il socio, restituisce la password temporanea e l'`id` del socio (per l'email di primo accesso); per una richiesta fatta con Google collega l'account e restituisce `google: true` senza password |
 | POST | `/api/admin/richieste/:id/rifiuta` | Rifiuta la richiesta |
 | POST | `/api/admin/richieste/:id/foglio` | Ritenta la copia nel foglio Google (mai due righe per la stessa richiesta) |
-| GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del bonifico (mai pubblica) |
+| GET | `/api/admin/richieste/:id/ricevuta` | Ricevuta del pagamento (mai pubblica, `private, no-store`) |
+| GET | `/api/admin/rinnovi` | Rinnovi da controllare e decisi negli ultimi 60 giorni, con nome, numero di tessera e scadenza attuale del socio |
+| POST | `/api/admin/rinnovi/:id` | `{ stato }`: `registrato` o `scartato`, solo per i rinnovi da controllare; voce `rinnovo` nel registro |
+| GET | `/api/admin/rinnovi/:id/ricevuta` | Ricevuta di rinnovo (mai pubblica, `private, no-store`) |
+| GET / PUT | `/api/admin/impostazioni/paypal` | Nome paypal.me dell'associazione (`{ nome }`, accetta anche il link incollato; lettere e numeri, 1-20) e stato dell'interruttore |
 | POST | `/api/admin/richieste/:id/aics` | `{azione}`: `copiato` (solo voce di registro), `fatto` (segna la richiesta inserita su AICS), `annulla`; solo richieste partecipante approvate. Il sito non chiama mai AICS |
-<<<<<<< Updated upstream
-| GET | `/api/admin/soci` | Elenco delle persone (una riga ciascuna) con email secondarie (`email_altre`), ruoli (`socio`, `ruolo`, `volontario`, `volontario_foglio`), metodi di accesso (`ha_password`, `google`, `google_email` con tutte le email Google separate da virgola), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) e l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) |
-=======
-| GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) e, per gli strumenti del direttivo, `scadenza`, `numero_tessera`, `tessera_preparata`, `tessera_consegnata`, `nota`, `ritrovo_abituale`, `passaggio_abituale` e l'ultimo sollecito (`sollecito_data` UTC, `sollecito_canale`, `sollecito_autore`) |
->>>>>>> Stashed changes
+| GET | `/api/admin/soci` | Elenco delle persone (una riga ciascuna) con email secondarie (`email_altre`), ruoli (`socio`, `ruolo`, `volontario`, `volontario_foglio`), metodi di accesso (`ha_password`, `google`, `google_email` con tutte le email Google separate da virgola), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`), l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) e, per gli strumenti del direttivo, `scadenza`, `numero_tessera`, `tessera_preparata`, `tessera_consegnata`, `nota`, `ritrovo_abituale`, `passaggio_abituale` e l'ultimo sollecito (`sollecito_data` UTC, `sollecito_canale`, `sollecito_autore`) |
 | POST | `/api/admin/soci` | Aggiunge un socio a mano; restituisce anche il suo `id` |
 | POST | `/api/admin/soci/:id/invito` | Email di primo accesso a un socio attivo senza un accesso suo: annulla il link precedente, risponde `{ stato: 'inviato' \| 'in_coda' \| 'errore' }`; 409 se il socio ha già un accesso, 503 se l'invio con Gmail non è configurato (`GMAIL_UTENTE`) |
 | GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
 | GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
 | POST | `/api/admin/email-prova` | Manda subito una email di prova all'indirizzo `a` (max 10 ogni 15 minuti per persona); risponde `{ ok: true }` oppure `{ ok: false, passo, codice, dettaglio, suggerimento }` con l'errore di Google |
 | POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |
-<<<<<<< Updated upstream
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |
 | POST | `/api/admin/soci/:id/email` | `{ email }`: aggiunge un'email secondaria, se nessuna persona la usa già |
 | DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |
@@ -92,8 +93,6 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/doppioni-scartati` | coppie `[{ a, b }]` segnate come "non doppioni" (change doppioni-scartati); `[]` se la tabella non c'è ancora |
 | POST | `/api/admin/doppioni-scartati` | `{ ids }` (2-20 id): segna come "non doppioni" tutte le coppie del gruppo |
 | DELETE | `/api/admin/doppioni-scartati` | rimette tutte le coppie scartate ("Mostrale di nuovo") |
-=======
-| POST | `/api/admin/soci/:id` | Modifica tessera, quota, ruolo, attivo |
 | POST | `/api/admin/soci/:id/scheda` | Tessera cartacea (`tessera_preparata`, `tessera_consegnata`: consegnata implica preparata), `nota` (max 1000, vuota = cancellata), `ritrovo_abituale` (max 80), `passaggio_abituale` (id di un altro socio o `null`); i campi non inviati restano. Scrive nel registro, mai il testo della nota |
 | POST | `/api/admin/soci/:id/solleciti` | Registra un sollecito `{ canale: 'whatsapp' \| 'telegram' \| 'email' \| 'voce' }` |
 | POST | `/api/admin/solleciti/gruppo` | Registra un sollecito `email_gruppo` per ogni id di `{ ids }` (max 500); risponde `{ registrati }` |
@@ -109,7 +108,6 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/eventi/:id/foglio` | Crea (anche per uscite fuori dalla finestra dei 7 giorni) o riprova il foglio Google degli iscritti dell'uscita (`FOGLI_USCITE_CARTELLA`): 200 con `foglio_id` (null se un altro aggiornamento è in corso), 502 con il motivo, 400 senza secret o per una bozza. Il foglio si aggiorna da solo dopo iscrizioni, disiscrizioni e modifiche del direttivo e ogni ora dal cron; `GET /api/admin/eventi` dà `foglio_id` e `foglio_errore` ([fogli-uscite.md](fogli-uscite.md)) |
 | POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note`, `Solleciti` e `Log` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome (per il `Log`, chi ha fatto la modifica per email o nome): `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con tipo `tessera`, `nota`, `sollecito` o `registro` ed esito `importa`, `gia_presente`, `senza_socio`, `non_valida` o `troppo_vecchia` (Log oltre 24 mesi) |
 | POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale, righe del `Log` come voci `vecchia_app` con la loro data, la chiave `tessera_N` tradotta nel nome del socio, chi abbinato per nome (o per email se manca il nome), senza il valore se parla di note o supera 60 caratteri, mai due volte) e lascia una voce `importazione` nel registro: `{ tessere, note, solleciti, registro, saltate }` |
->>>>>>> Stashed changes
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
 | GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
@@ -169,7 +167,7 @@ Le partite vivono in un Durable Object `PartitaQuiz`; giocatori, proiettore e re
 
 | Metodo | Percorso | Descrizione |
 |---|---|---|
-| GET | `/api/impostazioni` | `{ quizPulsante, quizIndirizzo, funzioni }`: pulsante "Quiz" e interruttori delle funzioni (`src/shared/funzioni.ts`) accesi dal direttivo (cache 60 s) |
+| GET | `/api/impostazioni` | `{ quizPulsante, quizIndirizzo, funzioni, paypal }`: pulsante "Quiz" e interruttori delle funzioni (`src/shared/funzioni.ts`) accesi dal direttivo, nome paypal.me solo con la funzione PayPal accesa (cache 60 s) |
 | PUT | `/api/admin/impostazioni/quiz` | Direttivo: `{ acceso }` accende o spegne il pulsante |
 | PUT | `/api/admin/impostazioni/funzioni` | Direttivo: `{ chiave, acceso }` accende o spegne una funzione del registro; chiave sconosciuta 400 |
 | GET | `/api/quiz/partita` | Partita aperta `{ id, titolo, accesso }`, 404 se nessuna |

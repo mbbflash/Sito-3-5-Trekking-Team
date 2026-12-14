@@ -18,7 +18,7 @@
 
 - `FOGLI_USCITE_CARTELLA`: id del Drive condiviso o di una cartella al suo interno (dall'indirizzo, dopo `/folders/`).
   Segreto di Cloudflare come gli altri id dei fogli. Senza, la funzione è spenta e il pannello non mostra link.
-- Token Google: `tokenGoogle` di `foglio.ts` accetta l'elenco degli ambiti; qui `spreadsheets` e `drive.file`
+- Token Google: `tokenGoogle` di `foglio.ts` accetta l'elenco degli ambiti; qui `spreadsheets` e `drive` (prima `drive.file`, vedi in fondo)
   (accesso solo ai file creati dal sito).
 
 ## Database
@@ -147,3 +147,14 @@ tutte le righe che mancano, prese in ordine di `creato` (ordine di arrivo), con 
 rifiuta le bozze (400) e risponde con `foglio_id`, così la finestra mostra subito "Apri foglio iscritti" senza aspettare
 il ricaricamento dell'elenco. Se un altro aggiornamento della stessa uscita è in corso, `foglio_id` può essere ancora
 vuoto: la finestra lo dice e il direttivo riprova dopo qualche secondo. Nessuna tabella nuova.
+
+## Permesso negato in produzione (14 dicembre)
+
+Alla prima prova vera il Drive rispondeva "permesso negato" e il messaggio non diceva perché. Due correzioni:
+
+- l'ambito passa da `drive.file` a `drive`: con `drive.file` l'app vede solo i file creati da lei e non può usare come
+  cartella di destinazione quella creata a mano dal direttivo. Senza delega di dominio l'account di servizio vede
+  comunque solo i Drive condivisi di cui è membro e i file condivisi con lui, quindi l'accesso reale non si allarga;
+- il messaggio salvato riporta il motivo dato da Google (`errors[0].reason` e `message`) e, sul permesso negato, l'email
+  dell'account di servizio da mettere nel Drive condiviso. È visibile solo al direttivo; l'email di un account di
+  servizio non è un segreto.

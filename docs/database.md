@@ -72,18 +72,20 @@ produzione con `wrangler d1 export` e salva il file compresso nel bucket R2 priv
 peso del file, mai il contenuto: la repo è pubblica.
 
 Ogni notte (03:30 UTC) la pulizia del Worker tiene in R2 le **8 copie più recenti** (circa due mesi) e, se c'è il
-segreto `COPIE_DATABASE_CARTELLA`, porta l'ultima anche nella cartella del Drive condiviso, dove tiene anch'esso le
+segreto `BACKUP_CARTELLA`, porta l'ultima anche nella sottocartella `Copie database` della cartella Backup del Drive
+condiviso (la crea il sito se manca), dove tiene anch'esso le
 ultime 8 (le altre vanno nel cestino del Drive, che si svuota da solo dopo 30 giorni). Lo stato si vede nella scheda
 **Consumi** del direttivo, riquadro "Copie del database", che avvisa se l'ultima copia ha più di 8 giorni. GitHub
 sospende i workflow pianificati dopo 60 giorni senza attività nella repo: in quel caso basta riattivarlo da Actions.
 
 ### Collegare il Drive condiviso
 
-1. Nel Drive condiviso "Condiviso 3/5" crea una cartella `Copie database`. L'account di servizio del sito è già membro
-   del Drive condiviso come **Gestore contenuti** (lo stesso dei fogli degli iscritti, [fogli-uscite.md](fogli-uscite.md)).
+1. Nel Drive condiviso "Condiviso 3/5" crea una cartella `Backup` (una sola per tutte le copie del sito: dentro il sito
+   crea da solo le sottocartelle, per esempio `Copie database`). L'account di servizio del sito è già membro del Drive
+   condiviso come **Gestore contenuti** (lo stesso dei fogli degli iscritti, [fogli-uscite.md](fogli-uscite.md)).
 2. Apri la cartella e copia il suo ID dall'indirizzo, dopo `/folders/`.
 3. Cloudflare > Workers e Pages > `tre-quinti-trekking` > Impostazioni > Variabili e segreti > Aggiungi > Segreto:
-   nome `COPIE_DATABASE_CARTELLA`, valore l'ID. Oppure `npx wrangler secret put COPIE_DATABASE_CARTELLA`.
+   nome `BACKUP_CARTELLA`, valore l'ID. Oppure `npx wrangler secret put BACKUP_CARTELLA`.
 
 ### Rimettere i dati da una copia
 

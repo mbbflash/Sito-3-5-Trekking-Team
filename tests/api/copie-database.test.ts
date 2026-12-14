@@ -44,16 +44,26 @@ async function chiaviR2(): Promise<string[]> {
   return (await env.FOTO.list({ prefix: PREFISSO_COPIE })).objects.map((o) => o.key).sort();
 }
 
-/** Drive finto: una cartella con file, upload resumable e cestino. */
-function driveFinto(iniziali: string[] = [], opz: { errore?: number } = {}) {
+/** Drive finto: cartella Backup con la sottocartella delle copie (già creata o no), upload resumable e cestino. */
+function driveFinto(iniziali: string[] = [], opz: { errore?: number; senzaSottocartella?: boolean } = {}) {
   const file = new Map<string, { nome: string; cestino: boolean; byte?: string }>();
   iniziali.forEach((n, i) => file.set(`f${i}`, { nome: n, cestino: false }));
+  let sottocartella = !opz.senzaSottocartella;
   let caricato = '';
   const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     const metodo = init?.method ?? 'GET';
     if (url.href.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
     if (opz.errore) return new Response('no', { status: opz.errore });
+    if (url.pathname === '/drive/v3/files' && metodo === 'GET' && url.searchParams.get('q')?.includes('folder')) {
+      expect(url.searchParams.get('q')).toContain("'CARTELLA-BACKUP' in parents and name = 'Copie database'");
+      return Response.json({ files: sottocartella ? [{ id: 'CARTELLA-COPIE', name: 'Copie database' }] : [] });
+    }
+    if (url.pathname === '/drive/v3/files' && metodo === 'POST') {
+      expect(JSON.parse(String(init?.body))).toMatchObject({ name: 'Copie database', parents: ['CARTELLA-BACKUP'] });
+      sottocartella = true;
+      return Response.json({ id: 'CARTELLA-COPIE' });
+    }
     if (url.pathname === '/drive/v3/files' && metodo === 'GET') {
       expect(url.searchParams.get('q')).toContain("'CARTELLA-COPIE' in parents");
       return Response.json({
@@ -82,18 +92,19 @@ function driveFinto(iniziali: string[] = [], opz: { errore?: number } = {}) {
     }
     return new Response('chiamata inattesa ' + metodo + ' ' + url.href, { status: 500 });
   });
+  const creata = () => sottocartella;
   const visibili = () =>
     [...file.values()]
       .filter((v) => !v.cestino)
       .map((v) => v.nome)
       .sort();
-  return { f: f as unknown as typeof fetch, file, visibili, chiamate: f };
+  return { f: f as unknown as typeof fetch, file, visibili, creata, chiamate: f };
 }
 
 async function configuraDrive(): Promise<void> {
   segreti.GOOGLE_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
   segreti.GOOGLE_SA_KEY = await chiaveDiProva();
-  segreti.COPIE_DATABASE_CARTELLA = 'CARTELLA-COPIE';
+  segreti.BACKUP_CARTELLA = 'CARTELLA-BACKUP';
 }
 
 beforeEach(async () => {
@@ -104,7 +115,7 @@ beforeEach(async () => {
 afterEach(() => {
   delete segreti.GOOGLE_SA_EMAIL;
   delete segreti.GOOGLE_SA_KEY;
-  delete segreti.COPIE_DATABASE_CARTELLA;
+  delete segreti.BACKUP_CARTELLA;
   vi.unstubAllGlobals();
 });
 
@@ -119,7 +130,7 @@ describe('Copia settimanale del database', () => {
     expect(chiavi).toContain(PREFISSO_COPIE + nome('2026-12-13'));
   });
 
-  it('senza COPIE_DATABASE_CARTELLA non chiama Google Drive', async () => {
+  it('senza BACKUP_CARTELLA non chiama Google Drive', async () => {
     await copieInR2(DOMENICHE.slice(0, 2));
     const finto = vi.fn(async () => new Response('no', { status: 500 }));
     vi.stubGlobal('fetch', finto);
@@ -136,6 +147,15 @@ describe('Copia settimanale del database', () => {
     expect([...d.file.values()].find((v) => v.nome === nome('2026-12-13'))?.byte).toBe('copia del 2026-12-13');
     const stato = await statoCopie(env, new Date('2026-12-15T10:00:00Z'));
     expect(stato.drive).toMatchObject({ configurato: true, esito: { file: nome('2026-12-13') } });
+  });
+
+  it('sottocartella "Copie database" creata dal sito se manca', async () => {
+    await configuraDrive();
+    await copieInR2(DOMENICHE.slice(0, 1));
+    const d = driveFinto([], { senzaSottocartella: true });
+    expect((await sistemaCopie(env, d.f)).drive).toBe('caricata');
+    expect(d.creata()).toBe(true);
+    expect(d.visibili()).toEqual([nome('2026-12-13')]);
   });
 
   it('copia già presente: nessun nuovo caricamento', async () => {

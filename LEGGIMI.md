@@ -110,7 +110,7 @@ Per togliere tutto: `DELETE FROM eventi WHERE pagina LIKE '%/foto/vs-%'` dalla c
 
 ## Backup
 Ogni domenica il workflow **Copia del database** fa da solo una copia completa del database in R2 e la pulizia
-notturna la porta anche nel Drive condiviso (segreto `COPIE_DATABASE_CARTELLA`); si tengono le ultime 8. Passi,
+notturna la porta anche nel Drive condiviso (segreto `BACKUP_CARTELLA`, sottocartella "Copie database"); si tengono le ultime 8. Passi,
 stato nella scheda Consumi e ripristino in [docs/database.md](docs/database.md#copie-settimanali-del-database).
 Copia a mano: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 

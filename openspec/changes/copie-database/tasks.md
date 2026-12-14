@@ -5,7 +5,7 @@
 
 ## 2. Copia su Drive
 
-- [x] 2.1 `COPIE_DATABASE_CARTELLA` in `segreti.d.ts`; senza segreto la copia su Drive è spenta
+- [x] 2.1 `BACKUP_CARTELLA` in `segreti.d.ts`, sottocartella `Copie database` creata se manca; senza segreto la copia su Drive è spenta
 - [x] 2.2 Upload resumable dell'ultima copia se manca, cestino oltre le 8 più recenti, esito in `impostazioni`
 - [x] 2.3 Test API con R2 e Google finti
 

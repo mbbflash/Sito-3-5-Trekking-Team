@@ -2,7 +2,7 @@
 # "Copia settimanale del database"). Ogni domenica alle 02:30 UTC, oppure a mano da Actions > Copia del database.
 # Esporta tre-quinti-db con l'export di D1 e salva il file compresso nel bucket R2 privato, sotto copie-database/
 # (il sito serve solo foto/). La pulizia notturna del Worker tiene le ultime 8 copie e le porta anche nel Drive
-# condiviso (COPIE_DATABASE_CARTELLA).
+# condiviso (BACKUP_CARTELLA, sottocartella "Copie database").
 # La repo è pubblica: il contenuto della copia non va MAI nei log (niente cat, niente artifact). Si stampa solo il peso.
 name: Copia del database
 

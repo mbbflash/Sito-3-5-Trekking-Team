@@ -16,7 +16,8 @@ scelto di tenere le copie **sia nell'archivio R2 sia nel Drive condiviso "Condiv
   privato `tre-quinti-foto` sotto `copie-database/`, che il sito non serve mai al pubblico (le foto stanno sotto
   `foto/`). Il contenuto non compare mai nei log e non diventa un artifact, perché la repo è pubblica.
 - La pulizia notturna del Worker tiene in R2 le ultime 8 copie e copia l'ultima nella cartella del Drive condiviso
-  indicata dal nuovo segreto facoltativo `COPIE_DATABASE_CARTELLA`, tenendo anche lì le ultime 8 (le più vecchie vanno
+  "Backup" indicata dal nuovo segreto facoltativo `BACKUP_CARTELLA`, nella sottocartella `Copie database` creata dal
+  sito, tenendo anche lì le ultime 8 (le più vecchie vanno
   nel cestino del Drive). Senza il segreto la copia su Drive è spenta, quella su R2 resta.
 - Scheda **Consumi** del direttivo: nuovo riquadro "Copie del database" con l'ultima copia su R2 e su Drive, la data,
   il peso e un avviso se l'ultima copia ha più di 8 giorni.

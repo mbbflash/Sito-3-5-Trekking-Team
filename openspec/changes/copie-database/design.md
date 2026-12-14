@@ -14,10 +14,14 @@ che produce un file SQL coerente (tabelle, viste, indici e righe) eseguito lato 
   un passo manuale; il Worker serve solo `foto/` (rotta `/foto/:nome`) e le ricevute stanno già sotto `ricevute/`,
   mai pubbliche. Il freno automatico di R2 conta anche le copie, che pesano pochi MB.
 - **Drive dal Worker, nella pulizia notturna**. Ogni notte (03:30 UTC) il Worker elenca `copie-database/` in R2,
-  cancella le copie oltre le 8 più recenti e, se `COPIE_DATABASE_CARTELLA` è impostato, controlla se l'ultima copia è
-  già nella cartella del Drive; se manca la carica con un upload "resumable" (due chiamate), passando i byte così come
+  cancella le copie oltre le 8 più recenti e, se `BACKUP_CARTELLA` è impostato, controlla se l'ultima copia è
+  già nella sottocartella `Copie database` del Drive (creata dal sito se manca); se manca la carica con un upload "resumable" (due chiamate), passando i byte così come
   sono, poi mette nel cestino le copie oltre le 8 più recenti. È idempotente: se la domenica fallisce, ci riprova la
   notte dopo. Ambito OAuth `drive.file`, come i fogli delle uscite: l'account di servizio vede solo i file che crea.
+- **Una cartella "Backup" per tutte le copie del sito**: il segreto `BACKUP_CARTELLA` è l'id di una cartella che
+  Matteo crea una volta; il sito crea le sottocartelle (`Copie database`, e la copia del Libro Soci della change che
+  scrive i nuovi soci nel foglio). `sottocartellaBackup()` trova o crea la sottocartella ed è riusabile. Con
+  `drive.file` l'account di servizio vede le cartelle che ha creato, quindi non serve un ambito più ampio.
 - **Cestino invece di cancellazione definitiva** su Drive: il ruolo "Gestore contenuti" dell'account di servizio può
   spostare nel cestino; il Drive condiviso svuota il cestino dopo 30 giorni.
 - **Esito su Drive in `impostazioni`** (chiave `copie_database_drive`): quando, file, errore. La scheda Consumi lo

@@ -173,7 +173,7 @@ function SezioneCopie() {
           <Riga titolo="Copie conservate">{numero.format(q.data.r2.length)} su 8</Riga>
           <Riga titolo="Ultima copia sul Drive">
             {!q.data.drive.configurato ? (
-              <span className="meta">non collegato (segreto COPIE_DATABASE_CARTELLA)</span>
+              <span className="meta">non collegato (segreto BACKUP_CARTELLA)</span>
             ) : !q.data.drive.esito ? (
               <span className="meta">non ancora fatta, arriva la notte dopo la prima copia</span>
             ) : q.data.drive.esito.errore ? (

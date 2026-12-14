@@ -1,3 +1,4 @@
+import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { scadiConferme } from './lista-attesa';
@@ -225,10 +226,15 @@ export default {
             console.error('Copie del database non sistemate', e);
             return null;
           }),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie]) =>
+          // copie di sicurezza del foglio soci: tutte per 60 giorni, poi una al mese fino a 24 mesi (change libro-soci-dal-sito)
+          pulisciBackupFoglioSoci(env).catch((e: unknown) => {
+            console.error('Copie del foglio soci non pulite', e instanceof Error ? e.message : 'errore sconosciuto');
+            return null;
+          }),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci]) =>
           console.log(
             'Pulizia dati scaduti',
-            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati, copie }),
+            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati, copie, backupSoci }),
           ),
         ),
       );

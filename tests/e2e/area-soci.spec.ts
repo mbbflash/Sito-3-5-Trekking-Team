@@ -295,3 +295,32 @@ test(
     await expect(modulo.getByRole('heading', { name: titolo })).toBeVisible();
   },
 );
+
+// change iscritto-in-home: il cartello della home dice a chi è iscritto che lo è, come elenco e pagina dell'evento
+test('nel cartello della home chi è iscritto vede "sei iscritto" e "Modifica iscrizione"', async ({ page }) => {
+  // visitatore: il pulsante porta al calendario
+  await page.goto('/');
+  const cartello = page.locator('.cartello');
+  await expect(cartello).toContainText('Cena di fine anno');
+  await expect(cartello.getByRole('link', { name: /iscriviti/i })).toHaveAttribute('href', '/eventi');
+
+  await page.goto('/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await expect(page.locator('.schede a').first()).toBeVisible();
+  const eventi = (await (await page.request.get('/api/eventi')).json()) as { id: number; titolo: string }[];
+  const cena = eventi.find((e) => e.titolo === 'Cena di fine anno');
+  if (!cena) throw new Error('cena del seed non trovata');
+  const r = await page.request.post(`/api/eventi/${cena.id}/iscrivi`, {
+    data: { auto: false, posti_auto: 0, note: '' },
+  });
+  expect(r.ok()).toBe(true);
+
+  await page.goto('/');
+  await expect(cartello).toContainText('sei iscritto');
+  await expect(cartello.getByRole('link', { name: 'Modifica iscrizione' })).toHaveAttribute(
+    'href',
+    `/area/uscite?iscrivi=${cena.id}`,
+  );
+});

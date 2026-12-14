@@ -6,7 +6,8 @@ import { ErroreChiaveGoogle, ErroreTokenGoogle, tokenGoogle } from '../foglio';
 
 export const GMAIL_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 export const SCOPE_GMAIL = 'https://www.googleapis.com/auth/gmail.send';
-export const NOME_MITTENTE = 'Tre Quinti Trekking';
+/** Nome visibile del mittente e firma di tutte le email (change email-automatiche). */
+export const NOME_MITTENTE = '3/5 Trekking Team';
 /** Casella dell'associazione che riceve le risposte dei soci (non un indirizzo personale). */
 export const RISPONDI_A_PREDEFINITO = 'trequintitrekking@gmail.com';
 
@@ -80,13 +81,15 @@ export async function inviaEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
     return { ok: false, codice: 'rete', riprova: true, dettaglio: e instanceof Error ? e.message.slice(0, 300) : '' };
   }
   const mittente = env.EMAIL_MITTENTE?.trim() || `${NOME_MITTENTE} <${cfg.utente}>`;
+  const rispondiA = env.EMAIL_RISPONDI_A?.trim() || RISPONDI_A_PREDEFINITO;
+  const corpo = conNotaAutomatica(m, rispondiA);
   const raw = messaggioMime({
     da: mittente,
     a: m.a,
-    rispondiA: env.EMAIL_RISPONDI_A?.trim() || RISPONDI_A_PREDEFINITO,
+    rispondiA,
     oggetto: m.oggetto,
-    testo: m.testo,
-    html: m.html,
+    testo: corpo.testo,
+    html: corpo.html,
   });
   let r: Response;
   try {
@@ -173,34 +176,53 @@ export function messaggioMime(p: {
 const escHtml = (s: string): string =>
   s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
 
+/** Solo l'indirizzo di "Nome <indirizzo>". */
+const soloIndirizzo = (s: string): string => /<([^<>\s]+)>/.exec(s)?.[1] ?? riga(s);
+
+/**
+ * Nota in fondo a ogni email (change email-automatiche): è automatica, non rispondere, per domande la casella
+ * dell'associazione. Il Reply-To resta: se qualcuno risponde lo stesso, la risposta non va persa.
+ */
+export function notaAutomatica(rispondiA: string): string {
+  return `Questa è un'email automatica, non serve rispondere. Per qualsiasi domanda scrivi a ${soloIndirizzo(rispondiA)}.`;
+}
+
+function conNotaAutomatica(m: Messaggio, rispondiA: string): { testo: string; html: string } {
+  const nota = notaAutomatica(rispondiA);
+  const p = `<p style="font-size:12px;line-height:1.5;color:#777;margin:24px 0 0;padding-top:16px;border-top:1px solid #e3dcdc">${escHtml(nota)}</p>`;
+  const fine = '</div></body></html>';
+  const html = m.html.includes(fine) ? m.html.replace(fine, `${p}\n${fine}`) : `${m.html}\n${p}`;
+  return { testo: `${m.testo}\n\n--\n${nota}`, html };
+}
+
 /** Testo dell'email di primo accesso: solo il nome del socio, il link e la scadenza. */
 export function emailPrimoAccesso(nome: string, link: string, giorni: number): Omit<Messaggio, 'a'> {
-  const oggetto = "Il tuo accesso all'area soci di Tre Quinti Trekking";
+  const oggetto = `Il tuo accesso all'area soci di ${NOME_MITTENTE}`;
   const saluto = nome ? `Ciao ${nome},` : 'Ciao,';
   const testo = [
     saluto,
     '',
-    "nell'area soci del sito di Tre Quinti Trekking trovi le uscite riservate ai soci, le iscrizioni, la bacheca e il tuo profilo.",
+    `nell'area soci del sito di ${NOME_MITTENTE} trovi le uscite riservate ai soci, le iscrizioni, la bacheca e il tuo profilo.`,
     'Per entrare la prima volta apri questo link e scegli se usare il tuo account Google o una password:',
     '',
     link,
     '',
-    `Il link vale ${giorni} giorni e si può usare una volta sola. Se scade, chiedine uno nuovo al direttivo rispondendo a questa email.`,
+    `Il link vale ${giorni} giorni e si può usare una volta sola. Se scade, chiedine uno nuovo al direttivo.`,
     '',
-    'Se non sei socio di Tre Quinti Trekking o non ti aspettavi questa email, ignorala.',
+    `Se non sei socio di ${NOME_MITTENTE} o non ti aspettavi questa email, ignorala.`,
     '',
     'A presto sui sentieri!',
-    'Tre Quinti Trekking',
+    NOME_MITTENTE,
   ].join('\n');
   const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
 <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
 <p style="font-size:16px;margin:0 0 16px">${escHtml(saluto)}</p>
-<p style="font-size:16px;line-height:1.5;margin:0 0 16px">nell'area soci del sito di Tre Quinti Trekking trovi le uscite riservate ai soci, le iscrizioni, la bacheca e il tuo profilo.</p>
+<p style="font-size:16px;line-height:1.5;margin:0 0 16px">nell'area soci del sito di ${NOME_MITTENTE} trovi le uscite riservate ai soci, le iscrizioni, la bacheca e il tuo profilo.</p>
 <p style="font-size:16px;line-height:1.5;margin:0 0 24px">Per entrare la prima volta scegli se usare il tuo account Google o una password:</p>
 <p style="text-align:center;margin:0 0 24px"><a href="${escHtml(link)}" style="display:inline-block;background:#730B2D;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:6px">Crea il tuo accesso</a></p>
-<p style="font-size:14px;line-height:1.5;color:#555;margin:0 0 16px">Il link vale ${giorni} giorni e si può usare una volta sola. Se scade, chiedine uno nuovo al direttivo rispondendo a questa email.</p>
+<p style="font-size:14px;line-height:1.5;color:#555;margin:0 0 16px">Il link vale ${giorni} giorni e si può usare una volta sola. Se scade, chiedine uno nuovo al direttivo.</p>
 <p style="font-size:13px;line-height:1.5;color:#777;margin:0 0 16px">Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${escHtml(link)}</span></p>
-<p style="font-size:13px;line-height:1.5;color:#777;margin:0">Se non sei socio di Tre Quinti Trekking o non ti aspettavi questa email, ignorala.</p>
+<p style="font-size:13px;line-height:1.5;color:#777;margin:0">Se non sei socio di ${NOME_MITTENTE} o non ti aspettavi questa email, ignorala.</p>
 </div></body></html>`;
   return { oggetto, testo, html };
 }
@@ -208,17 +230,16 @@ export function emailPrimoAccesso(nome: string, link: string, giorni: number): O
 /** Email di prova dal pannello del direttivo (change email-di-prova): nessun dato di chi la manda. */
 export function emailDiProva(quando: Date): Omit<Messaggio, 'a'> {
   const ora = quando.toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'long', timeStyle: 'short' });
-  const oggetto = 'Email di prova dal sito Tre Quinti Trekking';
+  const oggetto = `Email di prova dal sito ${NOME_MITTENTE}`;
   const righe = [
-    'Questa è una email di prova mandata dal pannello del direttivo del sito di Tre Quinti Trekking.',
+    `Questa è una email di prova mandata dal pannello del direttivo del sito di ${NOME_MITTENTE}.`,
     `Se la stai leggendo, l'invio delle email funziona. Inviata il ${ora}.`,
-    'Non serve rispondere.',
   ];
-  const testo = [...righe, '', 'Tre Quinti Trekking'].join('\n');
+  const testo = [...righe, '', NOME_MITTENTE].join('\n');
   const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
 <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
 ${righe.map((r) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${escHtml(r)}</p>`).join('\n')}
-<p style="font-size:14px;color:#555;margin:0">Tre Quinti Trekking</p>
+<p style="font-size:14px;color:#555;margin:0">${NOME_MITTENTE}</p>
 </div></body></html>`;
   return { oggetto, testo, html };
 }

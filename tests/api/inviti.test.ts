@@ -158,9 +158,15 @@ describe('Email di primo accesso al singolo socio', () => {
     expect(inviate).toHaveLength(1);
     const e = inviate[0];
     expect(e?.to).toEqual(['nuovo@esempio.it']);
-    expect(e?.from).toBe('Tre Quinti Trekking <noreply@trequintitrekking.it>');
+    expect(e?.from).toBe('3/5 Trekking Team <noreply@trequintitrekking.it>');
     expect(e?.reply_to).toBe('trequintitrekking@gmail.com');
-    expect(e?.subject).toMatch(/area soci/);
+    expect(e?.subject).toBe("Il tuo accesso all'area soci di 3/5 Trekking Team");
+    // nota dell'email automatica in fondo, nel testo e nell'HTML (change email-automatiche)
+    const nota =
+      "Questa è un'email automatica, non serve rispondere. Per qualsiasi domanda scrivi a trequintitrekking@gmail.com.";
+    expect(e?.text.trimEnd().endsWith(nota)).toBe(true);
+    expect(e?.html).toContain(nota.replace("'", '&#39;'));
+    expect(e?.text).not.toContain('rispondendo a questa email');
     expect(e?.text).toContain('https://trequinti.test/primo-accesso?t=');
     expect(e?.text).toContain('Ciao Mario');
     expect(e?.html).toContain('Crea il tuo accesso');
@@ -181,6 +187,7 @@ describe('Email di primo accesso al singolo socio', () => {
     const d = await creaDirettivo();
     await invita(d, await socioMaiEntrato(d));
     expect(inviate[0]).toMatchObject({ from: 'Prova <prova@esempio.it>', reply_to: 'risposte@esempio.it' });
+    expect(inviate[0]?.text).toContain('Per qualsiasi domanda scrivi a risposte@esempio.it.');
   });
 
   it('accenti e nomi nel messaggio arrivano intatti', async () => {
@@ -203,7 +210,7 @@ describe('Email di primo accesso al singolo socio', () => {
     expect(inviate[0]).toMatchObject({
       iss: 'email@progetto.iam.gserviceaccount.com',
       sub: 'invii@trequintitrekking.it',
-      from: 'Tre Quinti Trekking <invii@trequintitrekking.it>',
+      from: '3/5 Trekking Team <invii@trequintitrekking.it>',
     });
   });
 
@@ -485,9 +492,10 @@ describe('Email di prova', () => {
     expect(await (await prova(d, 'altra.casella@esempio.it')).json()).toEqual({ ok: true });
     expect(inviate.map((e) => e.to[0])).toEqual(['presidente@esempio.it', 'altra.casella@esempio.it']);
     const e = inviate[0];
-    expect(e?.from).toBe('Tre Quinti Trekking <noreply@trequintitrekking.it>');
+    expect(e?.from).toBe('3/5 Trekking Team <noreply@trequintitrekking.it>');
     expect(e?.reply_to).toBe('trequintitrekking@gmail.com');
-    expect(e?.subject).toBe('Email di prova dal sito Tre Quinti Trekking');
+    expect(e?.subject).toBe('Email di prova dal sito 3/5 Trekking Team');
+    expect(e?.text).toContain('non serve rispondere');
     expect(e?.text).toContain("l'invio delle email funziona");
     expect(e?.sub).toBe('noreply@trequintitrekking.it');
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM inviti').first('n')).toBe(0);

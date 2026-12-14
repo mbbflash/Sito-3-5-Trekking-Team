@@ -6,7 +6,8 @@ dalla colonna "Data tesseramento" del Libro Soci, confrontato con l'anno solare.
 guardano invece la data di scadenza del Libro Soci.
 
 Le tessere durano 12 mesi da quando si fanno (tesserata il 26/01/2026, scade il 25/01/2027), quindi l'anno solare non
-basta. In più, se la data di tesseramento di una riga non si legge (cella vuota, anno a due cifre, anno sbagliato),
+basta. Inoltre chi rinnova tiene la stessa riga del Libro Soci e la data di tesseramento resta quella della prima
+iscrizione: un socio iscritto nel 2024 e rinnovato fino a gennaio 2027 risulta fermo al 2024. Infine, se la data di tesseramento di una riga non si legge (cella vuota, anno a due cifre, anno sbagliato),
 l'anno della quota resta vuoto: un socio con la tessera valida fino a fine gennaio 2027 risulta "quota 2026 da
 rinnovare", non entra nel conteggio dei soci in regola e non riceve l'invito di primo accesso.
 

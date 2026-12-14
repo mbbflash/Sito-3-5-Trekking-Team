@@ -19,6 +19,7 @@ import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { PER_GIRO, inviaCoda, pulisciInviti } from './inviti';
 import { avvisiDaSpedire, inviaAvvisi, pulisciAvvisi } from './avvisi';
+import { anonimizzaGradimenti } from './gradimento';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
 import { rotteStorico } from './rotte/storico';
@@ -246,7 +247,9 @@ export default {
           }),
           // avvisi email agli iscritti creati da più di 30 giorni (change avvisi-email-iscritti)
           pulisciAvvisi(env),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi]) =>
+          // voti di gradimento senza più il socio 30 giorni dopo l'uscita (change gradimento-uscite)
+          anonimizzaGradimenti(env.DB),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, gradimenti]) =>
           console.log(
             'Pulizia dati scaduti',
             JSON.stringify({
@@ -261,6 +264,7 @@ export default {
               copie,
               backupSoci,
               avvisi,
+              ...gradimenti,
             }),
           ),
         ),

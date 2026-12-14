@@ -65,6 +65,8 @@ export const primoAccessoZ = z.object({ token: testoZ(200), password: passwordZ 
 export const profiloZ = z.object({ telefono: testoZ(30) });
 /** true = non mostrare il mio nome tra i compagni di viaggio degli altri soci (change area-socio-arricchita) */
 export const compagniZ = z.object({ nascondi: siNoZ });
+/** Voto di gradimento dopo un'uscita (change gradimento-uscite): voto controllato nella rotta, nota di 500 caratteri. */
+export const gradimentoZ = z.object({ voto: interoZ, nota: testoZ(500) });
 /** Preferenze per le auto del Profilo: posti da 0 a 8, zona al massimo 60 caratteri. */
 export const preferenzeZ = z.object({ auto: siNoZ, posti: interoZ, zona: testoZ(60) });
 /** Contatto di emergenza: entrambi vuoti = cancella; il nome senza telefono si rifiuta nella rotta. */

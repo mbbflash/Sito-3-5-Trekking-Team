@@ -17,6 +17,7 @@ import { NOME_TIPO, TIPI_RICHIESTA } from '../../../shared/richieste-dati';
 import { CambioPassword, useIo } from './Area';
 import { Storico, useCompagni } from './Storico';
 import { TuoAnno } from './TuoAnno';
+import { DomandeGradimento } from './Gradimento';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -39,6 +40,7 @@ export function Bacheca() {
   const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => apiSocio<Avviso[]>('/api/avvisi') });
   return (
     <>
+      <DomandeGradimento />
       <a
         className="card canale"
         href={TELEGRAM_CHAT}
@@ -337,6 +339,7 @@ export function MieUscite() {
     <>
       <h2 className="solo-lettori">I miei eventi</h2>
       <TuoAnno iscrizioni={m.data} />
+      <DomandeGradimento />
       <Storico iscrizioni={m.data} future={future} />
       <div className="card scorri">
         <h3>Tutte le tue iscrizioni</h3>

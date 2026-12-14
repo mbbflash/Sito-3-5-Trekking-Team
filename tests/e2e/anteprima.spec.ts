@@ -284,7 +284,7 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await page.getByRole('link', { name: 'I miei eventi' }).click();
 
   const storico = page.getByTestId('storico');
-  await expect(storico).toContainText('5eventi fatti');
+  await expect(storico).toContainText('6eventi fatti'); // con l'evento di 3 giorni fa (change gradimento-uscite)
   await expect(storico).toContainText('57km a piedi');
   await expect(storico).toContainText('3.500metri di salita'); // punto delle migliaia sempre, come "1.000 m" dei traguardi
   const auto = page.locator('.storico-auto');
@@ -298,7 +298,7 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await expect(traguardo('mille')).toHaveClass(/preso/);
   await expect(traguardo('ee')).toHaveClass(/preso/);
   await expect(traguardo('dieci')).not.toHaveClass(/preso/);
-  await expect(traguardo('dieci')).toContainText('ancora 5');
+  await expect(traguardo('dieci')).toContainText('ancora 4');
   await expect(traguardo('auto')).toContainText('ancora 3');
 
   // compagni di viaggio: chi ha scelto di non comparire resta contato senza nome
@@ -599,6 +599,37 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await page.getByRole('link', { name: 'I miei eventi' }).click();
   await expect(page.getByTestId('storico')).toBeVisible();
   await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
+});
+
+test("com'è andata: voto dopo l'uscita e gradimento anonimo per il direttivo (change gradimento-uscite)", async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  const domanda = page.getByTestId('gradimento');
+  await expect(domanda.getByRole('heading', { name: "Com'è andata?" })).toBeVisible();
+  await expect(domanda).toContainText('Pulizia del sentiero 3');
+  await domanda.getByRole('button', { name: 'Invia' }).click();
+  await expect(domanda).toContainText('Scegli un voto da 1 a 5.');
+  await domanda.getByRole('radio', { name: /4\s*Molto bene/ }).check();
+  await domanda.getByLabel('Vuoi aggiungere qualcosa? (facoltativo)').fill('Bella mattinata');
+  await domanda.getByRole('button', { name: 'Invia' }).click();
+  await expect(domanda).toContainText('senza il tuo nome');
+  await domanda.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page.getByTestId('gradimento')).toHaveCount(0);
+
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Statistiche' }).click();
+  const riquadro = page.getByTestId('gradimento-uscite');
+  const riga = riquadro.locator('tr', { hasText: 'Pulizia del sentiero 3' });
+  await expect(riga).toContainText('4 su 5');
+  await riga.getByText('1 nota').click();
+  await expect(riga).toContainText('Bella mattinata');
 });
 
 test('storico delle presenze: anteprima, nomi da abbinare e importazione (change storico-presenze)', async ({

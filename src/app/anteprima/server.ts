@@ -177,6 +177,8 @@ const S = {
   funzioni: [] as { chiave: string; valore: string }[],
   /** scelta del socio di prova di non comparire tra i compagni di viaggio (change area-socio-arricchita) */
   nascondiCompagni: false,
+  /** voti di gradimento dati nell'anteprima (change gradimento-uscite) */
+  gradimenti: [] as { evento_id: number; voto: number; nota: string }[],
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
   copiaFogli: null as string | null,
   nid: 100,
@@ -343,6 +345,8 @@ const S = {
       km: 11,
       dislivello: 850,
     }),
+    // evento di tre giorni fa della persona demo, per la domanda "Com'è andata?" (change gradimento-uscite)
+    evento({ id: 10, titolo: 'Pulizia del sentiero 3', tipo: 'evento', data: giorno(-3), ora: '09:00' }),
     // uscite passate della persona demo, per storico e traguardi di "Le mie uscite" (change area-socio-arricchita)
     ...(
       [
@@ -365,6 +369,7 @@ const S = {
     { id: 6, evento_id: 7, utente_id: 1, auto: 1, posti_auto: 2, note: '' },
     { id: 7, evento_id: 8, utente_id: 1, auto: 0, posti_auto: 0, note: '', partenza: 1 },
     { id: 8, evento_id: 9, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
+    { id: 9, evento_id: 10, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
   ] as Iscrizione[],
   richieste: [
     {
@@ -995,6 +1000,29 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     S.nascondiCompagni = !!b.nascondi;
     return ris({ ok: true, nascondi: S.nascondiCompagni });
   }
+  // gradimento dopo le uscite (change gradimento-uscite): uscite fatte tra 1 e 14 giorni fa, non ancora votate
+  const daVotare = () =>
+    S.iscrizioni
+      .filter((i) => i.utente_id === io.id && !i.in_attesa && !i.disdetto)
+      .flatMap((i) => {
+        const e = S.eventi.find((e) => e.id === i.evento_id);
+        return e && !e.stato && e.data < giorno(0) && e.data >= giorno(-14) ? [e] : [];
+      })
+      .filter((e) => !S.gradimenti.some((g) => g.evento_id === e.id));
+  if (p === '/api/mie/gradimento')
+    return ris(
+      valoriFunzioni(S.funzioni).gradimento
+        ? daVotare().map((e) => ({ id: e.id, titolo: e.titolo, data: e.data }))
+        : [],
+    );
+  if ((x = p.match(/^\/api\/eventi\/(\d+)\/gradimento$/))) {
+    const id = Number(x[1]);
+    const voto = Number(b.voto);
+    if (!daVotare().some((e) => e.id === id)) return err('Puoi dare un voto solo alle uscite a cui hai partecipato.');
+    if (!Number.isInteger(voto) || voto < 1 || voto > 5) return err('Scegli un voto da 1 a 5.');
+    S.gradimenti.push({ evento_id: id, voto, nota: s(b.nota).slice(0, 500) });
+    return ris({ ok: true });
+  }
   // compagni di viaggio finti: il secondo ha scelto di non comparire
   if (p === '/api/mie/compagni')
     return ris({
@@ -1609,6 +1637,37 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     r.gestita = new Date().toISOString().slice(0, 19).replace('T', ' ');
     r.gestita_da = `${io.nome} ${io.cognome}`;
     return ris({ ok: true });
+  }
+  // gradimento finto, più i voti dati nell'anteprima (change gradimento-uscite)
+  if (p === '/api/admin/gradimento') {
+    const veri = S.eventi
+      .filter((e) => S.gradimenti.some((g) => g.evento_id === e.id))
+      .map((e) => {
+        const g = S.gradimenti.filter((g) => g.evento_id === e.id);
+        return {
+          id: e.id,
+          titolo: e.titolo,
+          data: e.data,
+          media: Math.round((g.reduce((t, x) => t + x.voto, 0) / g.length) * 10) / 10,
+          voti: g.length,
+          note: g
+            .map((x) => x.nota)
+            .filter(Boolean)
+            .sort(),
+        };
+      });
+    return ris([
+      ...veri,
+      {
+        id: 9001,
+        titolo: 'Monte Esempio',
+        data: giorno(-30),
+        media: 4.6,
+        voti: 9,
+        note: ['Bellissima la cresta finale', 'Ritmo giusto, si poteva partire prima'],
+      },
+      { id: 9002, titolo: 'Colle dei Prati', data: giorno(-60), media: 3.8, voti: 5, note: [] },
+    ]);
   }
   if (p === '/api/admin/statistiche')
     return ris({ configurato: true, righe: PRESENZE, anni: [...new Set(PRESENZE.map((r) => r.anno))] });

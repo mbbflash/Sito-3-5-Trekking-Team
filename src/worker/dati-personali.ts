@@ -71,7 +71,7 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
       .all<Riga>()
       .then((r) => r.results)
       .catch(() => [] as Riga[]);
-  const [email, esterni, iscrizioni, proposte, modifiche, richieste] = await Promise.all([
+  const [email, esterni, iscrizioni, proposte, modifiche, richieste, gradimenti] = await Promise.all([
     tutte('SELECT email, creato FROM email_utenti WHERE utente_id = ? ORDER BY email', id),
     tutte('SELECT provider, email, creato FROM accessi_esterni WHERE utente_id = ? ORDER BY creato', id),
     tutte(
@@ -86,6 +86,12 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
       id,
     ),
     tutte('SELECT creato, tipo, testo, stato, gestita FROM richieste_dati WHERE utente_id = ? ORDER BY creato', id),
+    // voti ancora collegati: dopo 30 giorni dall'uscita diventano anonimi (change gradimento-uscite)
+    tutte(
+      `SELECT e.data, e.titolo, g.voto, g.nota FROM gradimenti g JOIN eventi e ON e.id = g.evento_id
+       WHERE g.utente_id = ? ORDER BY e.data DESC`,
+      id,
+    ),
   ]);
   // richieste di adesione fatte con una delle email della persona; la ricevuta resta su R2, qui solo sì/no
   const indirizzi = [String(u?.email ?? '').toLowerCase(), ...email.map((e) => String(e.email))].filter(Boolean);
@@ -112,6 +118,7 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
     richieste_di_adesione: adesioni,
     richieste_di_modifica: modifiche,
     richieste_sui_dati: richieste,
+    voti_di_gradimento: gradimenti,
   };
 }
 

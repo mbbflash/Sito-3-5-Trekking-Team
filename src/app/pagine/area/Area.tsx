@@ -99,7 +99,13 @@ export function Area() {
   const anno = new Date().getFullYear();
   const gruppo = inDirettivo ? DIRETTIVO : SOCI;
   // le schede nascoste (proponi, profilo) accendono la scheda a cui appartengono
-  const attiva = pathname === '/area/proponi' ? '/area/uscite' : pathname;
+  // anche nuova uscita, modifica dei dati ed editor della pagina appartengono a "Uscite e pagine"
+  const attiva =
+    pathname === '/area/proponi'
+      ? '/area/uscite'
+      : pathname.startsWith('/area/direttivo/uscite/')
+        ? '/area/direttivo/uscite'
+        : pathname;
 
   return (
     <Principale classe="area">

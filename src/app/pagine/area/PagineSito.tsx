@@ -206,9 +206,11 @@ export function PagineSito() {
                   }
                 />
               </label>
-              <b>{p.titolo}</b>
-              <span className="meta">
-                {!p.nel_menu ? 'fuori dal menu' : p.stato === 'bozza' ? 'dopo la pubblicazione' : 'nel menu'}
+              <span className="menu-nome">
+                <b>{p.titolo}</b>
+                <span className="meta">
+                  {!p.nel_menu ? 'fuori dal menu' : p.stato === 'bozza' ? 'dopo la pubblicazione' : 'nel menu'}
+                </span>
               </span>
               <span className="menu-frecce">
                 <button type="button" aria-label="Sposta su" disabled={!i} onClick={() => spostaMenu(p.slug, -1)}>

@@ -182,6 +182,7 @@ body.con-editor {
 }
 .ed-lato {
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--superficie, #fff);
   padding: 1rem;
 }
@@ -617,6 +618,9 @@ body.con-editor {
 .ed-campo textarea,
 .ed-campo select {
   font-weight: 400;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 .ed-campo small {
   font-weight: 400;
@@ -660,6 +664,7 @@ body.con-editor {
 }
 .ed-lista {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin: 0.4rem 0 0.8rem;
 }
@@ -932,9 +937,17 @@ body.con-editor {
   border-radius: var(--r-s);
   padding: 0.45rem 0.6rem;
 }
+.menu-nome {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
 .menu-voce .meta {
   margin-left: auto;
   font-size: var(--fs-xs);
+}
+.menu-nome .meta {
+  margin: 0;
 }
 .menu-voce.nuova {
   border: 2px solid var(--primario);

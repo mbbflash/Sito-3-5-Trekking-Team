@@ -44,8 +44,49 @@ export function nuovoBlocco(t: TipoBlocco): Blocco {
   return completa([{ tipo: t, ...base[t] }])[0] as Blocco;
 }
 
-/** Modello predefinito: la struttura è fissa, si sostituiscono solo testi, foto e link. */
-export function modello(tipo: string): Blocco[] {
+/** Dati dell'uscita e della scheda tecnica che riempiono il modello (change uscite-guidate). */
+export interface DatiModello {
+  durata?: string;
+  quota_max?: string;
+  quota_min?: string;
+  /** descrizione del percorso dalla scheda tecnica o scritta nel percorso "Nuova uscita" */
+  percorso?: string;
+  /** località di partenza del sentiero */
+  partenza?: string;
+  ritrovo?: string;
+  ora?: string;
+}
+
+/** Testo di esempio ancora da riscrivere: i modelli segnano con "…" i punti da completare. */
+export const daCompletare = (b: Blocco): boolean =>
+  (b.tipo === 'testo' || b.tipo === 'riquadro') && b.testo.includes('…');
+
+/**
+ * Modello predefinito: la struttura è fissa, si sostituiscono solo testi, foto e link. Con i dati dell'uscita
+ * (percorso "Nuova uscita") dati tecnici, descrizione e ritrovo sono già compilati.
+ */
+export function modello(tipo: string, d: DatiModello = {}): Blocco[] {
+  const blocchi = modelloVuoto(tipo);
+  const testo = (nome: string, t: string) => {
+    const b = blocchi.find((x) => x.nome === nome);
+    if (b && b.tipo === 'testo' && t) b.testo = t;
+  };
+  for (const b of blocchi)
+    if (b.tipo === 'dati') {
+      b.durata = d.durata ?? b.durata;
+      b.quota_max = d.quota_max ?? b.quota_max;
+      b.quota_min = d.quota_min ?? b.quota_min;
+    }
+  if (d.percorso) testo('Descrizione del percorso', `Partenza e arrivo: ${d.partenza || '…'}\n\n${d.percorso}`);
+  if (d.ritrovo)
+    testo(
+      'Auto e punti di ritrovo',
+      `- Ritrovo principale: ${d.ritrovo}${d.ora ? `, ore ${d.ora}` : ' alle ore …'}\n- Partenza dell'escursione: ${d.partenza || '…'} alle ore …\n- Rientro previsto: ore …\n- Punti di ritrovo secondari per chi non ha l'auto: da concordare nelle chat`,
+    );
+  return blocchi;
+}
+
+function modelloVuoto(tipo: string): Blocco[] {
   if (tipo === 'evento')
     return completa([
       { tipo: 'foto', nome: 'Foto di copertina', url: '', didascalia: '' },

@@ -54,6 +54,7 @@ test(
       'Richieste',
       'Soci',
       'Uscite e pagine',
+      'Pagine del sito',
       'Bacheca e documenti',
       'Statistiche',
       'Prossima uscita',
@@ -138,11 +139,15 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
   await expect(page.locator('tbody tr')).toHaveCount(1);
 
   await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
-  await page.getByRole('button', { name: '+ Nuova uscita' }).click();
+  await page.getByRole('link', { name: '+ Nuova uscita' }).click();
+  await page.getByRole('radio', { name: /Da zero/ }).click();
+  await page.getByRole('button', { name: /^Avanti/ }).click();
   const titolo = `Uscita di prova ${Date.now()}`;
   await page.getByLabel('Titolo *').fill(titolo);
   await page.getByLabel('Data *').fill('2030-06-15');
-  await page.getByRole('button', { name: 'Salva' }).click();
+  await page.getByRole('button', { name: /^Avanti/ }).click();
+  await page.getByRole('button', { name: /^Avanti/ }).click();
+  await page.getByRole('button', { name: "Pubblica l'uscita" }).click();
   await expect(page.locator('.card.evento', { hasText: titolo })).toBeVisible();
   expect(errori).toEqual([]);
 });

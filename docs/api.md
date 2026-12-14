@@ -99,7 +99,9 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
 | GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
-| POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica) |
+| GET | `/api/admin/eventi` | Uscite future con le bozze, iscritti e lista d'attesa; `?passate=1` tutte (max 300) |
+| POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica); `bozza` 1/0, `pagina` (blocchi, solo alla creazione); restituisce `id`. Con iscritti non torna bozza |
+| POST | `/api/admin/eventi/:id/pubblica` | Pubblica un'uscita in bozza: compare nel calendario |
 | DELETE | `/api/admin/eventi/:id` | Elimina uscita e iscrizioni |
 | GET | `/api/admin/eventi/:id/iscritti` | Iscritti (soci e ospiti) con conferma, nota del direttivo, disdetta, partenza, passaggio, uscite fatte e dati della tessera; i disdetti in fondo |
 | POST | `/api/admin/eventi/:id/stato` | Stato dell'uscita `{ stato: '' \| 'rimandata' \| 'annullata' }`; rimandata o annullata chiude le iscrizioni |

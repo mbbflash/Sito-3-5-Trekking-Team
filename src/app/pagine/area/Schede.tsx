@@ -13,6 +13,7 @@ import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 import type { Avviso, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
 import { CambioPassword, useIo } from './Area';
+import { Storico, useCompagni } from './Storico';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -280,25 +281,12 @@ export function MieUscite() {
   const m = useMie();
   if (!m.data) return <Stato q={m} />;
   const oggi = oggiRoma();
-  // chi è rimasto in coda non ha partecipato né è iscritto (change lista-attesa)
-  const valide = m.data.filter((x) => !x.in_attesa);
-  const fatte = valide.filter((x) => x.data < oggi).length;
-  const future = valide.length - fatte;
+  // chi è rimasto in coda non è iscritto (change lista-attesa); le uscite fatte le decide il server, con la regola
+  // del direttivo (change area-socio-arricchita)
+  const future = m.data.filter((x) => !x.in_attesa && x.data >= oggi && !x.stato).length;
   return (
     <>
-      <div className="card">
-        <h3>Riepilogo</h3>
-        <p>
-          Hai partecipato a <b>{fatte}</b> uscite
-          {future > 0 && (
-            <>
-              {' '}
-              e sei iscritto a <b>{future}</b> in programma
-            </>
-          )}
-          .
-        </p>
-      </div>
+      <Storico iscrizioni={m.data} future={future} />
       <div className="card scorri">
         <table>
           <thead>
@@ -458,6 +446,7 @@ export function Profilo() {
           Per cambiare nome o email, o per chiedere la cancellazione dei tuoi dati, scrivi al direttivo.
         </p>
       </div>
+      <SceltaCompagni />
       <MetodiAccesso />
       <div className="card" style={{ maxWidth: 440 }}>
         <CambioPassword
@@ -466,6 +455,47 @@ export function Profilo() {
         />
       </div>
     </>
+  );
+}
+
+/**
+ * Scelta di non comparire tra i compagni di viaggio degli altri soci (change area-socio-arricchita): vale subito,
+ * anche con il foglio soci collegato, perché è una preferenza del sito e non un dato del foglio.
+ */
+function SceltaCompagni() {
+  const q = useCompagni();
+  const qc = useQueryClient();
+  const inLinea = useInLinea();
+  const [msg, setMsg] = useState('');
+  const cambia = async (nascondi: boolean) => {
+    setMsg('');
+    try {
+      await api('/api/profilo/compagni', { method: 'POST', body: { nascondi } });
+      await qc.invalidateQueries({ queryKey: ['compagni'] });
+    } catch (e) {
+      setMsg(messaggioDi(e));
+    }
+  };
+  return (
+    <div className="card" style={{ maxWidth: 440 }}>
+      <h3>Compagni di viaggio</h3>
+      <p className="meta">
+        In &quot;Le mie uscite&quot; ogni socio vede con chi ha viaggiato più spesso in auto, con nome e iniziale del
+        cognome. Se preferisci, al tuo posto vedranno &quot;un&apos;altra persona&quot;.
+      </p>
+      <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={!!q.data?.nascondi}
+          disabled={!q.data || !inLinea}
+          onChange={(e) => void cambia(e.currentTarget.checked)}
+        />
+        Non mostrare il mio nome tra i compagni di viaggio degli altri soci
+      </label>
+      {msg && <Messaggio testo={msg} ok={false} />}
+      {!inLinea && <SenzaRete cosa="cambiare la scelta" />}
+    </div>
   );
 }
 

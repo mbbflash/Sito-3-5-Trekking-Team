@@ -115,6 +115,33 @@ Il workflow le applica da solo ad anteprima (al merge) e produzione (alla pubbli
 Il server finto `src/app/anteprima/server.ts` risponde alle rotte nuove con dati finti (uscite passate con km e
 difficoltà varie per mostrare i traguardi, un avatar, una richiesta aperta).
 
+### 8. Auto salvate e compagni di viaggio
+Oggi le auto si ricalcolano a ogni apertura dell'elenco iscritti (`formaEquipaggi`, `src/shared/auto.ts`) e non
+restano da nessuna parte. Matteo (14 dicembre) ha chiesto "con chi vai più spesso in auto" e di iniziare subito a
+salvarle.
+- Tabella `viaggi_auto (evento_id → eventi ON DELETE CASCADE, autista_id → utenti ON DELETE CASCADE,
+  passeggero_id → utenti ON DELETE CASCADE, PRIMARY KEY (evento_id, passeggero_id))`: solo coppie di soci, così
+  gli ospiti (cancellati dopo 12 mesi) non restano qui. Colonna `eventi.auto_salvate TEXT` (quando sono state
+  salvate) per non ricalcolare mai un'uscita, anche se non ha coppie.
+- Salvataggio nella pulizia notturna (`30 3 * * *`): uscite con `data < date('now')`, `stato = ''`,
+  `auto_salvate IS NULL`; iscritti letti come nell'elenco del direttivo (non in coda né disdetti, ordine
+  `creato, id`), con `passaggio_abituale` dell'utente, poi `formaEquipaggi` lato Worker. Tutte le righe e il segno
+  dell'uscita nella stessa `batch`. La prima esecuzione ricostruisce anche le uscite vecchie con i passaggi
+  abituali di quel momento: per quelle il risultato è indicativo, ed è accettato da Matteo.
+- Compagni di un socio X: coppie (X autista, Y passeggero), (X passeggero, Y autista) e (X e Y passeggeri dello
+  stesso autista nella stessa uscita), contate per uscita distinta e solo dove l'uscita è fatta per entrambi
+  (`uscitaFatta`). `GET /api/mie/compagni` restituisce al massimo tre righe `{ nome: string | null, volte }`
+  ordinate per volte e poi per uscita più recente, più `diversi` (soci diversi). `nome` è "Nome I." oppure null
+  se la persona ha `nascondi_compagni = 1` o `attivo = 0`: il nome non lascia mai il server.
+- Colonna `utenti.nascondi_compagni INTEGER NOT NULL DEFAULT 0`, impostata da `POST /api/profilo/compagni`,
+  salvata subito (non sta nel foglio). Nel Profilo nasce la sezione "Per le uscite", che poi ospita anche le
+  preferenze per le auto.
+- *Alternativa scartata*: salvare l'esito dell'elenco quando il direttivo lo apre. Il direttivo non lo apre
+  sempre, e il risultato dipenderebbe da quando lo apre.
+- Migrazione: `CREATE TABLE IF NOT EXISTS viaggi_auto (...)`, indice su `autista_id`,
+  `ALTER TABLE eventi ADD COLUMN auto_salvate TEXT;`, `ALTER TABLE utenti ADD COLUMN nascondi_compagni INTEGER NOT
+  NULL DEFAULT 0;`.
+
 ## Risks / Trade-offs
 
 - [Le pagine leggono colonne non ancora create, per esempio in un'anteprima di PR prima del merge] → le query che
@@ -127,6 +154,8 @@ difficoltà varie per mostrare i traguardi, un avatar, una richiesta aperta).
 - [Contatto di emergenza scaricato nel CSV su un telefono del direttivo] → è lo scopo (serve dove non c'è
   segnale); l'informativa lo dice; il CSV esiste già con telefoni ed email.
 - [Pacchetto più pesante per l'editor] → caricamento pigro; il busto è un SVG piccolo.
+- [Uscite vecchie ricostruite con i passaggi abituali di oggi] → è indicativo e dichiarato; da quando la PR è
+  pubblicata il salvataggio è fatto la notte dopo l'uscita.
 - [Piano gratuito Cloudflare] → nessun file su R2, poche letture in più, nessun Worker o servizio nuovo: si resta
   nei limiti gratuiti.
 

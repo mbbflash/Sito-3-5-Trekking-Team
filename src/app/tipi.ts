@@ -59,6 +59,15 @@ export interface PaginaUscita {
   blocchi: Blocco[];
 }
 
+/** Compagni di viaggio del socio (change area-socio-arricchita): nome null = "un'altra persona". */
+export interface MieiCompagni {
+  compagni: { nome: string | null; volte: number }[];
+  /** soci diversi con cui ha viaggiato */
+  diversi: number;
+  /** la scelta del socio di non comparire tra i compagni degli altri */
+  nascondi: boolean;
+}
+
 export interface MiaIscrizione {
   id: number;
   titolo: string;
@@ -75,6 +84,13 @@ export interface MiaIscrizione {
   /** 1 = va direttamente alla partenza (change strumenti-direttivo) */
   partenza?: number;
   stato?: string;
+  /** storico e traguardi (change area-socio-arricchita) */
+  tipo?: string;
+  difficolta?: string | null;
+  km?: number | null;
+  dislivello?: number | null;
+  /** 1 = conta come uscita fatta, con la regola del direttivo */
+  fatta?: number;
 }
 
 export interface Avviso {

@@ -41,10 +41,12 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/password` | Cambio password (chiude le altre sessioni). Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
 | DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password |
 | POST | `/api/profilo` | Aggiorna il telefono |
+| POST | `/api/profilo/compagni` | `{ nascondi }`: sceglie se comparire per nome tra i compagni di viaggio degli altri soci; vale subito, anche con il foglio soci collegato |
 | POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note, `partenza` per andare direttamente alla partenza); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è attiva |
 | DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione o esce dalla lista d'attesa; un posto liberato passa al primo in coda |
 | POST | `/api/eventi/:id/conferma` | Conferma il posto ottenuto dalla lista d'attesa (uscite con conferma entro 24 ore) |
-| GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma |
+| GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma; tipo, difficoltà, km, dislivello e `fatta` (1 se conta come uscita fatta, stessa regola del direttivo) per storico e traguardi |
+| GET | `/api/mie/compagni` | Compagni di viaggio: fino a tre `{ nome, volte }` (nome e iniziale del cognome, `null` per chi non vuole comparire o non è attivo), `diversi` (soci diversi) e `nascondi` (la scelta del socio); solo uscite fatte da entrambi |
 | POST | `/api/proposte` | Invia una proposta di uscita |
 | GET | `/api/documenti` | Documenti per categoria |
 | GET | `/api/avvisi` | Ultimi 30 avvisi |

@@ -156,6 +156,8 @@ const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
+  /** scelta del socio di prova di non comparire tra i compagni di viaggio (change area-socio-arricchita) */
+  nascondiCompagni: false,
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
   copiaFogli: null as string | null,
   nid: 100,
@@ -312,11 +314,28 @@ const S = {
       km: 11,
       dislivello: 850,
     }),
+    // uscite passate della persona demo, per storico e traguardi di "Le mie uscite" (change area-socio-arricchita)
+    ...(
+      [
+        [5, 'Anello del Monte Forato', -40, 'EE', 13, 1150],
+        [6, 'Sentiero dei mulini', -130, 'Facile', 9, 300],
+        [7, 'Crinale delle Apuane', -220, 'Media', 15, 900],
+        [8, 'Lago Santo al tramonto', -320, 'Media', 12, 700],
+        [9, 'Ciaspolata alla Foce', -400, 'Media', 8, 450],
+      ] as const
+    ).map(([id, titolo, n, difficolta, km, dislivello]) =>
+      evento({ id, titolo, tipo: 'escursione', data: giorno(n), ora: '08:00', difficolta, km, dislivello }),
+    ),
   ],
   iscrizioni: [
     { id: 1, evento_id: 2, utente_id: 2, auto: 1, posti_auto: 3, note: 'Parto da Lucca centro' },
     { id: 2, evento_id: 2, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
     { id: 3, evento_id: 4, utente_id: 2, auto: 0, posti_auto: 0, note: '' },
+    { id: 4, evento_id: 5, utente_id: 1, auto: 1, posti_auto: 3, note: '' },
+    { id: 5, evento_id: 6, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
+    { id: 6, evento_id: 7, utente_id: 1, auto: 1, posti_auto: 2, note: '' },
+    { id: 7, evento_id: 8, utente_id: 1, auto: 0, posti_auto: 0, note: '', partenza: 1 },
+    { id: 8, evento_id: 9, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
   ] as Iscrizione[],
   richieste: [
     {
@@ -850,6 +869,21 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     io.telefono = s(b.telefono);
     return ris({ ok: true });
   }
+  if (p === '/api/profilo/compagni') {
+    S.nascondiCompagni = !!b.nascondi;
+    return ris({ ok: true, nascondi: S.nascondiCompagni });
+  }
+  // compagni di viaggio finti: il secondo ha scelto di non comparire
+  if (p === '/api/mie/compagni')
+    return ris({
+      compagni: [
+        { nome: 'Giulia R.', volte: 3 },
+        { nome: null, volte: 2 },
+        { nome: 'Paolo B.', volte: 1 },
+      ],
+      diversi: 4,
+      nascondi: S.nascondiCompagni,
+    });
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/conferma$/))) {
     const i = S.iscrizioni.find((i) => i.evento_id === Number(x?.[1]) && i.utente_id === io.id);
     if (!i?.conferma_entro) return err('Non hai un posto da confermare per questa uscita.');
@@ -906,6 +940,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
                   subentrato: i.subentrato ?? null,
                   conferma_entro: i.conferma_entro ?? null,
                   partenza: i.partenza ?? 0,
+                  // stessa regola del Worker, semplificata: passata, non annullata, né in coda né disdetta
+                  fatta: e.data < giorno(0) && !e.stato && !i.in_attesa && !i.disdetto ? 1 : 0,
                 },
               ]
             : [];

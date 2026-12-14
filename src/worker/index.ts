@@ -4,6 +4,7 @@ import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
 import { sincronizzaSoci } from './soci-foglio';
+import { salvaAutoUscite } from './viaggi-auto';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
@@ -166,8 +167,13 @@ export default {
           pulisciRegistro(env.DB),
           // versioni delle pagine: 24 mesi, sempre le ultime 10 di ogni pagina (change storico-pagine)
           pulisciVersioni(env.DB),
-        ]).then(([n, inviti, q, reg, ver]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver })),
+          // auto delle uscite passate salvate per i compagni di viaggio (change area-socio-arricchita)
+          salvaAutoUscite(env.DB).catch((e: unknown) => {
+            console.error('Salvataggio auto non riuscito', e);
+            return { uscite: 0, coppie: 0 };
+          }),
+        ]).then(([n, inviti, q, reg, ver, auto]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto })),
         ),
       );
   },

@@ -39,6 +39,13 @@ Un'uscita SHALL contare come fatta per il socio con la stessa regola delle "usci
 - **WHEN** il socio ha fatto 7 uscite
 - **THEN** "10 uscite" è in grigio con "ancora 3"
 
+### Requirement: Numeri sulle auto
+"Le mie uscite" SHALL mostrare, sulle uscite fatte, quante volte il socio è venuto con la sua auto e quanti posti liberi ha offerto in tutto, e sulle escursioni fatte quante volte è venuto in auto con altri (senza la sua auto, dal ritrovo) e quante è andato direttamente alla partenza. Questi numeri MUST NOT contenere nomi di altri soci né la composizione delle auto decisa dal direttivo.
+
+#### Scenario: Autista e passeggero
+- **WHEN** il socio ha fatto due escursioni con la sua auto offrendo 3 e 2 posti, una senza auto dal ritrovo e una andando alla partenza
+- **THEN** vede 2 volte con la sua auto, 5 posti offerti, 1 volta in auto con altri e 1 volta direttamente alla partenza
+
 ### Requirement: Traguardo delle quattro stagioni
 "Quattro stagioni" SHALL essere raggiunto con almeno un'escursione fatta in ognuna delle stagioni, anche in anni diversi: inverno da dicembre a febbraio, primavera da marzo a maggio, estate da giugno ad agosto, autunno da settembre a novembre. Finché manca, SHALL indicare le stagioni mancanti.
 
@@ -64,3 +71,32 @@ Il modulo di iscrizione di un socio a un'uscita a cui non è ancora iscritto SHA
 #### Scenario: Socio senza preferenze
 - **WHEN** un socio che non ha mai impostato le preferenze apre il modulo di iscrizione
 - **THEN** la casella dell'auto non è spuntata
+
+### Requirement: Auto salvate delle uscite passate
+Una volta al giorno il sistema SHALL salvare, per ogni uscita passata non rimandata né annullata e non ancora salvata, le auto formate con le stesse regole degli equipaggi automatici del direttivo (iscritti non in coda né disdetti, in ordine di iscrizione, passaggi per l'uscita e abituali). Si SHALL salvare solo chi viaggia con chi tra soci; gli ospiti MUST NOT essere salvati. Un'uscita salvata MUST NOT essere ricalcolata.
+
+#### Scenario: Uscita di ieri
+- **WHEN** ieri c'è stata un'escursione con un autista socio e due passeggeri soci
+- **THEN** dopo la pulizia notturna risultano salvate due coppie autista e passeggero per quell'uscita
+
+#### Scenario: Uscite precedenti al salvataggio
+- **WHEN** la prima pulizia notturna trova uscite passate mai salvate
+- **THEN** le salva ricostruendo le auto con i passaggi abituali di quel momento
+
+### Requirement: Compagni di viaggio
+"Le mie uscite" SHALL mostrare fino a tre compagni di viaggio con cui il socio ha condiviso più volte l'auto nelle uscite fatte da entrambi, con nome e iniziale del cognome e quante volte, e il numero di soci diversi con cui ha viaggiato. Chi ha scelto di non comparire o non è più attivo SHALL comparire come "un'altra persona", senza nome. Non SHALL comparire la composizione delle auto di una singola uscita.
+
+#### Scenario: Compagni più frequenti
+- **WHEN** il socio ha viaggiato 6 volte con una socia e 4 con un socio
+- **THEN** vede "Giulia R., 6 volte" e "Paolo B., 4 volte" e quanti soci diversi in tutto
+
+#### Scenario: Chi non vuole comparire
+- **WHEN** il compagno più frequente ha scelto di non comparire
+- **THEN** al suo posto compare "un'altra persona, 6 volte" e il suo nome non è nella risposta del server
+
+### Requirement: Non comparire tra i compagni di viaggio
+Nel Profilo il socio SHALL poter scegliere "Non mostrare il mio nome tra i compagni di viaggio degli altri soci"; la scelta SHALL valere subito, anche con il foglio soci collegato.
+
+#### Scenario: Scelta di non comparire
+- **WHEN** un socio attiva la scelta e salva
+- **THEN** negli storici degli altri soci compare come "un'altra persona"

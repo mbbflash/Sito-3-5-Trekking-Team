@@ -81,7 +81,9 @@ test('area soci e pannello direttivo non finiscono nella copia offline', async (
         };
       }),
   );
-  expect(copie.filter((u) => !['/api/me', '/api/mie', '/api/avvisi', '/api/documenti'].includes(u))).toEqual([]);
+  // compagni di viaggio: dati di "Le mie uscite" del socio (change area-socio-arricchita, spec pwa)
+  const delSocio = ['/api/me', '/api/mie', '/api/mie/compagni', '/api/avvisi', '/api/documenti'];
+  expect(copie.filter((u) => !delSocio.includes(u))).toEqual([]);
 });
 
 async function entra(page: Page): Promise<void> {

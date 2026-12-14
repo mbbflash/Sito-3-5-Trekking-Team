@@ -2,10 +2,9 @@
 
 ### Requirement: Vecchi indirizzi di Google Sites
 Gli indirizzi del vecchio sito su Google Sites che non esistono nel sito nuovo SHALL rimandare con 301 alla pagina
-nuova corrispondente: `/home-page` alla home, `/prossima-escursione` e `/cena-fine-anno` a `/uscite`,
-`/archivio-escursioni` e le sue sottopagine a `/uscite?vista=archivio`, le sottopagine di `/associazione`
-(`/comitato-direttivo`, `/storia`) a `/associazione`. Il dominio del quiz SHALL NOT applicarli.
-Quegli indirizzi SHALL essere riservati: l'editor SHALL NOT accettarli per una pagina nuova.
+nuova più vicina: `/home-page` alla home, `/prossima-escursione` e `/cena-fine-anno` a `/uscite`, l'archivio e le sue
+sottopagine a `/uscite?vista=archivio`, le sottopagine di `/associazione` a `/associazione`. Il dominio del quiz SHALL
+NOT applicarli e l'editor SHALL NOT accettarli come indirizzo di una pagina nuova.
 
 #### Scenario: Link alla vecchia home
 - **WHEN** qualcuno apre `/home-page` da un vecchio link

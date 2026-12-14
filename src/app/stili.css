@@ -1318,3 +1318,39 @@ h1.area-saluto {
 .email-prova .msg li + li {
   margin-top: 0.3rem;
 }
+
+/* Menu del direttivo a due livelli (change menu-direttivo) */
+.gruppi-direttivo {
+  margin-top: 1rem;
+  display: flex;
+}
+.gruppi-direttivo a {
+  flex: 1 1 0;
+  justify-content: center;
+  white-space: nowrap;
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .gruppi-direttivo a {
+    padding-inline: 0.4rem;
+    font-size: 0.95em;
+    gap: 0;
+  }
+}
+.numerino {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.35em;
+  border-radius: var(--r-pill);
+  background: var(--primario);
+  color: #fff;
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1.4em;
+  text-align: center;
+  margin-left: 0.35em;
+}
+.schede a.attivo .numerino {
+  background: #fff;
+  color: var(--primario);
+}

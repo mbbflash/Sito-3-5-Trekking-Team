@@ -5,6 +5,7 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { apriVoceDirettivo } from './menu-direttivo';
 
 // Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
 // Il build si fa in una cartella temporanea e si serve da una sottocartella, come su un hosting di file statici.
@@ -89,7 +90,7 @@ test("con l'account dimostrativo si entra nel pannello e ricaricando i dati torn
     .click();
   await expect(page.locator('#corpo')).toContainText('Sara');
 
-  await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
+  await apriVoceDirettivo(page, 'Uscite e pagine');
   await page.getByRole('link', { name: '+ Nuova uscita' }).click();
   await page.getByRole('radio', { name: /Da zero/ }).click();
   await page.getByRole('button', { name: /^Avanti/ }).click();
@@ -115,7 +116,7 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
-  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  await apriVoceDirettivo(page, 'Soci');
   const conteggi = page.getByTestId('conteggi-accesso');
   await expect(conteggi).toContainText('Solo password 1');
   // Paolo Doppio su due righe: solo quella con la casella Socio conta (change persone-email-ruoli)
@@ -145,7 +146,7 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
-  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  await apriVoceDirettivo(page, 'Soci');
   const riga = (testo: string) => page.locator('tbody tr', { hasText: testo });
   // la persona di esempio entra con la email secondaria e ha tre ruoli su una riga
   const demo = riga('Direttivo Demo');
@@ -215,7 +216,7 @@ test('email di primo accesso: stato nel pannello, invio a tutti e pagina del lin
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
-  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  await apriVoceDirettivo(page, 'Soci');
   const riga = (nome: string) => page.locator('tbody tr', { hasText: nome });
   await expect(riga('Nuova Giulia')).toContainText(/Email inviata il \d{2}\/\d{2}\/\d{4}/);
   await expect(riga('Nuova Giulia').getByRole('button', { name: 'Reinvia email' })).toBeVisible();
@@ -260,14 +261,14 @@ test('statistiche e prossima uscita con i fogli di esempio (change strumenti-dir
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
-  await page.locator('.schede').getByRole('link', { name: 'Statistiche' }).click();
+  await apriVoceDirettivo(page, 'Statistiche');
   const totali = page.getByTestId('totali-statistiche');
   await expect(totali).toContainText('7uscite');
   await page.getByLabel('Cerca escursionista o uscita').fill('sara vetta');
   await expect(totali).toContainText('1escursionisti');
   await expect(page.locator('svg[role="img"]')).toBeVisible();
 
-  await page.locator('.schede').getByRole('link', { name: 'Prossima uscita' }).click();
+  await apriVoceDirettivo(page, 'Prossima uscita');
   await expect(page.getByTestId('riepilogo-assistente')).toContainText('6 percorsi');
   await page.getByLabel('Escludi i percorsi fatti negli ultimi 12 mesi').uncheck();
   await expect(page.locator('article.proposta').first()).toBeVisible();
@@ -432,7 +433,7 @@ test('I tuoi dati personali: scarico, richiesta al direttivo e richiesta gestita
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
-  await page.locator('.schede').getByRole('link', { name: 'Richieste', exact: true }).click();
+  await apriVoceDirettivo(page, 'Richieste');
   await expect(page.getByRole('heading', { name: 'Richieste sui dati personali' })).toBeVisible();
   const richiesta = page.getByTestId('richiesta-dati').filter({ hasText: 'Cancellazione' });
   await expect(richiesta).toContainText('Prova di richiesta');
@@ -499,4 +500,25 @@ test("foglio iscritti di un'uscita: link e Riprova dopo un errore (change fogli-
   await expect(finestra.getByTestId('foglio-errore')).toHaveCount(0);
   await expect(finestra.getByText('Foglio iscritti aggiornato.')).toBeVisible();
   expect(errori).toEqual([]);
+});
+
+test('menu del direttivo a due livelli (change menu-direttivo)', async ({ page }) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  const gruppi = page.getByRole('navigation', { name: 'Gruppi del direttivo' });
+  await expect(gruppi.getByRole('link')).toHaveText(['Uscite', /Soci/, 'Sito', 'Gestione']);
+  await expect(gruppi.getByRole('link', { name: /Soci/ })).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.schede a')).toHaveText([/Richieste/, 'Soci', 'Foglio soci']);
+  await gruppi.getByRole('link', { name: 'Gestione' }).click();
+  await expect(page).toHaveURL(/direttivo\/statistiche/);
+  await expect(page.locator('.schede a')).toHaveText(['Statistiche', 'Registro', 'Consumi']);
+  await page.goto(base + '#/area/direttivo/uscite/nuova');
+  await expect(gruppi.getByRole('link', { name: 'Uscite' })).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.schede a.attivo')).toHaveText('Uscite e pagine');
 });

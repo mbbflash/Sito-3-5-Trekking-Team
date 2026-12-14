@@ -31,18 +31,64 @@ const SOCI: [string, string][] = [
   ['/area/uscite', 'Uscite'],
   ['/area/mie', 'Le mie uscite'],
 ];
-const DIRETTIVO: [string, string][] = [
-  ['/area/direttivo', 'Richieste'],
-  ['/area/direttivo/soci', 'Soci'],
-  ['/area/direttivo/uscite', 'Uscite e pagine'],
-  ['/area/direttivo/pagine', 'Pagine del sito'],
-  ['/area/direttivo/contenuti', 'Bacheca e documenti'],
-  ['/area/direttivo/statistiche', 'Statistiche'],
-  ['/area/direttivo/prossima-uscita', 'Prossima uscita'],
-  ['/area/direttivo/registro', 'Registro'],
-  ['/area/direttivo/foglio-soci', 'Foglio soci'],
-  ['/area/direttivo/consumi', 'Consumi'],
+// Menu del direttivo a due livelli (change menu-direttivo): gruppi in alto, voci del gruppo sotto.
+// Gli indirizzi restano quelli di prima; il gruppo porta alla sua prima voce.
+const DIRETTIVO: { nome: string; voci: [string, string][] }[] = [
+  {
+    nome: 'Uscite',
+    voci: [
+      ['/area/direttivo/uscite', 'Uscite e pagine'],
+      ['/area/direttivo/prossima-uscita', 'Prossima uscita'],
+    ],
+  },
+  {
+    nome: 'Soci',
+    voci: [
+      ['/area/direttivo', 'Richieste'],
+      ['/area/direttivo/soci', 'Soci'],
+      ['/area/direttivo/foglio-soci', 'Foglio soci'],
+    ],
+  },
+  {
+    nome: 'Sito',
+    voci: [
+      ['/area/direttivo/pagine', 'Pagine del sito'],
+      ['/area/direttivo/contenuti', 'Bacheca e documenti'],
+    ],
+  },
+  {
+    nome: 'Gestione',
+    voci: [
+      ['/area/direttivo/statistiche', 'Statistiche'],
+      ['/area/direttivo/registro', 'Registro'],
+      ['/area/direttivo/consumi', 'Consumi'],
+    ],
+  },
 ];
+
+/** Richieste di iscrizione nuove e proposte in attesa, dalle stesse query delle pagine (cache condivisa). */
+function useInAttesa(attivo: boolean): number {
+  const r = useQuery({
+    queryKey: ['admin', 'richieste'],
+    queryFn: () => api<{ stato: string }[]>('/api/admin/richieste'),
+    enabled: attivo,
+  });
+  const p = useQuery({
+    queryKey: ['admin', 'proposte'],
+    queryFn: () => api<unknown[]>('/api/admin/proposte'),
+    enabled: attivo,
+  });
+  return (r.data?.filter((x) => x.stato === 'nuova').length ?? 0) + (p.data?.length ?? 0);
+}
+
+function Numerino({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <span className="numerino" aria-label={`${n} in attesa`}>
+      {n}
+    </span>
+  );
+}
 
 export function Area() {
   const qc = useQueryClient();
@@ -50,6 +96,7 @@ export function Area() {
   const [esito] = useEsitoAccesso();
   const avviso = esito ? MESSAGGI_ACCESSO[esito] : undefined;
   const { pathname } = useLocation();
+  const inAttesa = useInAttesa(me.data?.utente?.ruolo === 'direttivo' && pathname.startsWith('/area/direttivo'));
   // dopo l'accesso con Google, che torna sempre su /area, si riapre la pagina chiesta (per esempio un'iscrizione)
   const [dopo] = useState(() => (pathname === '/area' ? paginaDopoAccesso() : null));
 
@@ -102,7 +149,7 @@ export function Area() {
   const inDirettivo = pathname.startsWith('/area/direttivo');
   if (inDirettivo && !dir) return <Navigate to="/area" replace />;
   const anno = new Date().getFullYear();
-  const gruppo = inDirettivo ? DIRETTIVO : SOCI;
+
   // le schede nascoste (proponi, profilo) accendono la scheda a cui appartengono
   // anche nuova uscita, modifica dei dati ed editor della pagina appartengono a "Uscite e pagine"
   const attiva =
@@ -111,6 +158,8 @@ export function Area() {
       : pathname.startsWith('/area/direttivo/uscite/')
         ? '/area/direttivo/uscite'
         : pathname;
+  const gruppoDir = DIRETTIVO.find((g) => g.voci.some(([a]) => a === attiva)) ?? DIRETTIVO[1];
+  const gruppo = inDirettivo ? (gruppoDir?.voci ?? []) : SOCI;
 
   return (
     <Principale classe="area">
@@ -138,9 +187,24 @@ export function Area() {
           </Link>
         </div>
       )}
+      {inDirettivo && (
+        <nav className="interruttore gruppi-direttivo" aria-label="Gruppi del direttivo">
+          {DIRETTIVO.map((g) => (
+            <Link
+              key={g.nome}
+              to={g.voci[0]?.[0] ?? '/area/direttivo'}
+              className={g === gruppoDir ? 'on' : ''}
+              aria-current={g === gruppoDir ? 'true' : undefined}
+            >
+              {g.nome}
+              {g.nome === 'Soci' && <Numerino n={inAttesa} />}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div
         className="schede"
-        style={{ marginTop: '1rem' }}
+        style={{ marginTop: inDirettivo ? '.6rem' : '1rem' }}
         ref={(el) => {
           // nella fila che scorre di lato porta in vista la scheda attiva, senza muovere la pagina
           const a = el?.querySelector<HTMLElement>('a.attivo');
@@ -150,6 +214,7 @@ export function Area() {
         {gruppo.map(([a, n]) => (
           <NavLink key={a} to={a} end className={() => (attiva === a ? 'attivo' : '')}>
             {n}
+            {inDirettivo && a === '/area/direttivo' && <Numerino n={inAttesa} />}
           </NavLink>
         ))}
       </div>

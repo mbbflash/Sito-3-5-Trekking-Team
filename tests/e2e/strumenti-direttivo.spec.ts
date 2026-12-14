@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { apriVoceDirettivo } from './menu-direttivo';
 
 // Strumenti del direttivo sull'elenco soci (change strumenti-direttivo, gruppo 2). Solo dati finti.
 const PROVA = {
@@ -130,7 +131,7 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
   await expect(page.getByPlaceholder('Cerca nome, tessera, email, telefono…')).toBeFocused();
 
   // registro: la scheda si apre e mostra le voci
-  await page.getByRole('link', { name: 'Registro' }).click();
+  await apriVoceDirettivo(page, 'Registro');
   await expect(page.getByRole('heading', { name: 'Registro delle modifiche' })).toBeVisible();
 
   // all'uscita resta solo il tema; l'ora dell'ultimo controllo sparisce

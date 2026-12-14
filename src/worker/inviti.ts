@@ -1,7 +1,7 @@
 // Email di primo accesso (change email-primo-accesso, spec autenticazione e gestione-direttivo).
 // Il direttivo mette in coda gli inviti; la coda parte subito e poi a ogni cron orario, con al massimo
-// LIMITE_24H email in 24 ore (piano gratuito di Resend: 100 al giorno) e PER_GIRO per ogni esecuzione
-// (limite di sottorichieste del piano gratuito dei Workers).
+// LIMITE_24H email in 24 ore e PER_GIRO per ogni esecuzione (limite di sottorichieste del piano gratuito dei
+// Workers). Invio con Gmail di Google Workspace (change email-con-gmail).
 
 import { b64url } from './lib/firma';
 import { emailConfigurata, emailPrimoAccesso, inviaEmail } from './lib/email';
@@ -9,11 +9,12 @@ import { casuale } from './lib/password';
 import { hashToken } from './lib/sessione';
 import type { RiepilogoInviti } from '../shared/tipi';
 
-export const LIMITE_24H = 90;
+/** Workspace consente 2.000 email al giorno per utente (500 in prova): margine per gli invii a mano dalla stessa casella. */
+export const LIMITE_24H = 400;
 export const PER_GIRO = 25;
 export const GIORNI_VALIDITA = 7;
 export const MAX_TENTATIVI = 3;
-/** Pausa tra due email: Resend accetta poche richieste al secondo. */
+/** Pausa tra due email: l'API Gmail accetta circa 2 invii al secondo per utente. */
 const PAUSA_MS = 600;
 export const PERCORSO_PRIMO_ACCESSO = '/primo-accesso';
 /** Cookie firmato con l'id dell'invito, lasciato dalla pagina /primo-accesso per il flusso Google (15 minuti). */
@@ -105,7 +106,7 @@ const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 /**
  * Spedisce gli inviti in coda, i più vecchi prima, finché restano margine nelle 24 ore e nel giro.
- * Ogni riga passa a 'inviato' con il token prima della chiamata a Resend (così due esecuzioni insieme non
+ * Ogni riga passa a 'inviato' con il token prima della chiamata a Gmail (così due esecuzioni insieme non
  * spediscono la stessa email); se la chiamata fallisce torna in coda, o in errore dopo MAX_TENTATIVI.
  */
 export async function inviaCoda(
@@ -145,7 +146,6 @@ export async function inviaCoda(
     const r = await inviaEmail(env, {
       a: inv.email,
       ...emailPrimoAccesso(inv.nome, link, GIORNI_VALIDITA),
-      idempotenza: `invito-${inv.id}-${inv.tentativi}`,
     });
     if (r.ok) {
       esito.inviati++;

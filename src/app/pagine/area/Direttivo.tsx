@@ -451,9 +451,7 @@ function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
           {r.errori > 0 ? ` · non partite ${r.errori}` : ''}.
         </p>
       ) : (
-        <p className="meta">
-          Invio email non ancora configurato: manca la chiave di Resend (vedi docs/contributi-e-segreti.md).
-        </p>
+        <p className="meta">Invio email non ancora configurato: manca l'account Gmail del sito (vedi docs/email.md).</p>
       )}
       <button className="btn" disabled={!r.configurato || !r.da_invitare} onClick={() => void tutti()}>
         <Icona nome="posta" /> Invia a tutti i soci in regola mai entrati ({r.da_invitare})

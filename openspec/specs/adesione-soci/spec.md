@@ -23,13 +23,6 @@ Il direttivo SHALL poter approvare o rifiutare una richiesta. L'approvazione SHA
 - **WHEN** il direttivo approva una richiesta dopo aver incassato la quota
 - **THEN** il sistema mostra la password temporanea e offre "Prepara email di benvenuto" (link `mailto:`) e "Copia testo"
 
-### Requirement: Nessun invio email dal server
-Il sistema SHALL NOT inviare email dal server; le credenziali SHALL essere comunicate dal direttivo con il proprio client di posta.
-
-#### Scenario: Email di benvenuto
-- **WHEN** il direttivo preme "Prepara email di benvenuto"
-- **THEN** si apre il client di posta con oggetto e testo già compilati
-
 ### Requirement: Modulo in evidenza
 Nella pagina Associazione il modulo d'iscrizione SHALL essere la prima sezione dopo il blocco in alto. I pulsanti "Diventa socio" del menu, della home e della fascia in fondo alle pagine SHALL aprire la pagina Associazione già posizionata sul modulo.
 
@@ -83,3 +76,10 @@ I dati anagrafici di una richiesta di adesione SHALL restare sul sito al massimo
 #### Scenario: Richiesta rifiutata da 13 mesi
 - **WHEN** una richiesta è stata rifiutata 13 mesi fa
 - **THEN** alla pulizia giornaliera la richiesta e la sua ricevuta vengono cancellate
+
+### Requirement: Email di primo accesso dall'approvazione
+Dopo l'approvazione di una richiesta senza account Google, il pannello SHALL offrire "Invia email primo accesso" accanto alla password temporanea, a "Prepara email di benvenuto" e a "Copia testo". Il server SHALL inviare email ai soci solo quando il direttivo lo chiede.
+
+#### Scenario: Invio dall'approvazione
+- **WHEN** il direttivo approva una richiesta e preme "Invia email primo accesso"
+- **THEN** il nuovo socio riceve il link per scegliere password o Google, senza password in chiaro nell'email

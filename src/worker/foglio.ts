@@ -121,7 +121,22 @@ const b64url = (b: ArrayBuffer | Uint8Array | string) => {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-export async function tokenGoogle(cfg: Pick<ConfigFoglio, 'email' | 'chiave'>, f: typeof fetch): Promise<string> {
+/** Errore del token di Google, con lo stato HTTP della risposta (0 se la richiesta non è partita). */
+export class ErroreTokenGoogle extends Error {
+  constructor(readonly stato: number) {
+    super('accesso a Google non riuscito');
+  }
+}
+
+/**
+ * Token OAuth dell'account di servizio (JWT firmato RS256 con Web Crypto). Di base per i fogli; `sub` impersona
+ * un utente Workspace con la delega a livello di dominio (email con Gmail, change email-con-gmail).
+ */
+export async function tokenGoogle(
+  cfg: Pick<ConfigFoglio, 'email' | 'chiave'>,
+  f: typeof fetch,
+  opz: { scope?: string; sub?: string } = {},
+): Promise<string> {
   const pem = cfg.chiave
     .replace(/\\n/g, '\n')
     .replace(/-----[^-]+-----/g, '')
@@ -137,7 +152,8 @@ export async function tokenGoogle(cfg: Pick<ConfigFoglio, 'email' | 'chiave'>, f
     b64url(
       JSON.stringify({
         iss: cfg.email,
-        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        ...(opz.sub ? { sub: opz.sub } : {}),
+        scope: opz.scope ?? 'https://www.googleapis.com/auth/spreadsheets',
         aud: 'https://oauth2.googleapis.com/token',
         iat: ora,
         exp: ora + 3600,
@@ -152,7 +168,7 @@ export async function tokenGoogle(cfg: Pick<ConfigFoglio, 'email' | 'chiave'>, f
       assertion: corpo + '.' + b64url(firma),
     }),
   });
-  if (!r.ok) throw new Error('accesso a Google non riuscito');
+  if (!r.ok) throw new ErroreTokenGoogle(r.status);
   return (await r.json<{ access_token: string }>()).access_token;
 }
 

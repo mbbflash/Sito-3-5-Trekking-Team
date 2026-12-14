@@ -2,7 +2,7 @@
 
 ## 1. Preparazione
 
-- [ ] 1.1 Aspettare che la PR 139 (change `copie-database`) sia in `main` e aggiornare il branch; verificare che esistano `BACKUP_CARTELLA` in `src/worker/segreti.d.ts` e la funzione che trova o crea la sottocartella di backup (verifica: `npm run check` verde sul branch aggiornato)
+- [x] 1.1 Aspettare che la PR 139 (change `copie-database`) sia in `main` e aggiornare il branch; verificare che esistano `BACKUP_CARTELLA` in `src/worker/segreti.d.ts` e la funzione che trova o crea la sottocartella di backup (verifica: `npm run check` verde sul branch aggiornato)
 
 ## 2. Backup del foglio soci
 

@@ -537,6 +537,32 @@ describe('Email di prova', () => {
     expect(inviate).toHaveLength(10);
   });
 
+  it('chiave non leggibile: lo dice, con il motivo, senza chiamare Google', async () => {
+    const d = await creaDirettivo();
+    segreti.GOOGLE_SA_KEY = '"' + chiavePrivata.replace('-----END PRIVATE KEY-----', '') + '"';
+    const r = await (await prova(d, 'presidente@esempio.it')).json<Record<string, string>>();
+    expect(r).toMatchObject({ ok: false, passo: 'chiave', codice: 'chiave' });
+    expect(r.dettaglio).toContain('tagliata');
+    expect(r.suggerimento).toContain('private_key');
+    segreti.GOOGLE_SA_KEY = 'non-una-chiave!';
+    expect(await (await prova(d, 'presidente@esempio.it')).json()).toMatchObject({ passo: 'chiave' });
+    expect(richiesteToken).toBe(0);
+  });
+
+  it('accetta la chiave tra virgolette, con i \\n letterali o dentro il file JSON intero', async () => {
+    const d = await creaDirettivo();
+    const conBarre = chiavePrivata.replace(/\n/g, '\\n');
+    for (const k of [
+      `"${conBarre}"`,
+      JSON.stringify({ type: 'service_account', private_key: chiavePrivata, client_email: 'x@y.z' }),
+    ]) {
+      segreti.GOOGLE_SA_KEY = k;
+      svuotaCacheToken();
+      expect(await (await prova(d, 'presidente@esempio.it')).json()).toEqual({ ok: true });
+    }
+    expect(inviate).toHaveLength(2);
+  });
+
   it('riservata al direttivo', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d, 'socio@esempio.it');

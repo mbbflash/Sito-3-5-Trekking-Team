@@ -420,6 +420,7 @@ function Proposte() {
 // ---------- Soci ----------
 
 const PASSO_EMAIL = {
+  chiave: "Il sito non riesce a leggere la chiave dell'account di servizio.",
   token: 'Google non ha concesso il permesso di inviare (token).',
   gmail: "Il permesso c'è, ma Gmail ha rifiutato l'invio.",
   rete: 'Google non ha risposto.',
@@ -447,7 +448,7 @@ function EmailDiProva({ configurato }: { configurato: boolean }) {
           testo: `Email non partita. ${PASSO_EMAIL[r.passo]}`,
           dettagli: [
             `Codice: ${r.codice}`,
-            ...(r.dettaglio ? [`Messaggio di Google: ${r.dettaglio}`] : []),
+            ...(r.dettaglio ? [`${r.passo === 'chiave' ? 'Motivo' : 'Messaggio di Google'}: ${r.dettaglio}`] : []),
             r.suggerimento,
           ],
         });

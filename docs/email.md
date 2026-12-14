@@ -91,7 +91,7 @@ Se il Workspace è già usato per la posta del dominio, SPF e DKIM probabilmente
 ```bash
 npx wrangler secret put GMAIL_UTENTE      # noreply@trequintitrekking.it
 npx wrangler secret put GMAIL_SA_EMAIL    # client_email del file JSON
-npx wrangler secret put GMAIL_SA_KEY      # private_key del file JSON, da -----BEGIN a END PRIVATE KEY-----
+npx wrangler secret put GMAIL_SA_KEY      # private_key del file JSON (da -----BEGIN a END PRIVATE KEY-----) o il file intero
 ```
 
 Per provarlo anche nelle anteprime delle PR si ripetono con `--env anteprima`. In alternativa si inseriscono dalla
@@ -119,6 +119,7 @@ partono, mostrano solo il codice:
 | Codice | Causa probabile |
 |---|---|
 | `token-401` o `token-403` | delega del passo 3 mancante o non ancora attiva, ID client sbagliato, `GMAIL_UTENTE` inesistente |
+| `chiave` | il sito non riesce a leggere la chiave (tagliata, testo in più): ricrea il secret con `private_key` o con il file JSON intero |
 | `token-400` | chiave dell'account di servizio incollata male |
 | `http-403` | API Gmail non abilitata nel progetto (passo 2.1) |
 | `http-429` | troppe email per oggi dalla casella: la coda riparte da sola |

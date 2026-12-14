@@ -37,3 +37,13 @@ email va lì. Il modulo resta visibile anche senza configurazione, con il pulsan
 
 Breve, testo e HTML con lo stesso stile delle altre: dice che è una prova partita dal pannello del direttivo, con
 data e ora di Roma, e che non serve rispondere. Non contiene il nome di chi l'ha mandata.
+
+## Chiave non leggibile (dopo la prima prova sulla beta)
+
+Sulla beta la prova rispondeva "Codice: rete" anche se Google non era mai stato chiamato: `inviaEmail` metteva sotto
+`rete` ogni eccezione diversa da `ErroreTokenGoogle`, compresa la lettura della chiave (`atob` o `importKey`).
+Ora `derDaChiave` in `src/worker/foglio.ts` legge il secret e lancia `ErroreChiaveGoogle` con un motivo in italiano
+(mai il contenuto della chiave); `inviaEmail` lo riporta con il codice `chiave`. Il secret può essere la sola
+`private_key`, anche tra virgolette o con i `\n` come testo, oppure l'intero file JSON (se ne prende `private_key`).
+Vale anche per `GOOGLE_SA_KEY` dei fogli, che usa la stessa funzione; il solo base64 senza le righe BEGIN/END resta
+accettato come prima.

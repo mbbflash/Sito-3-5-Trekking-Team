@@ -132,6 +132,45 @@ export class ErroreTokenGoogle extends Error {
   }
 }
 
+/** Chiave dell'account di servizio che il sito non riesce a leggere: `motivo` dice cosa non va, senza la chiave. */
+export class ErroreChiaveGoogle extends Error {
+  constructor(readonly motivo: string) {
+    super('chiave Google non leggibile');
+  }
+}
+
+/**
+ * Chiave PKCS#8 in DER dal secret. Accetta la sola `private_key` (anche tra virgolette o con i `\\n` letterali)
+ * oppure l'intero file JSON dell'account di servizio (change email-di-prova).
+ */
+export function derDaChiave(testo: string): Uint8Array {
+  let t = testo.trim();
+  if (t.startsWith('{')) {
+    let j: { private_key?: unknown };
+    try {
+      j = JSON.parse(t) as { private_key?: unknown };
+    } catch {
+      throw new ErroreChiaveGoogle('sembra un file JSON ma non è completo: incollalo di nuovo per intero');
+    }
+    if (typeof j.private_key !== 'string') throw new ErroreChiaveGoogle('nel JSON manca il campo private_key');
+    t = j.private_key.trim();
+  }
+  t = t.replace(/^["']|["'],?$/g, '').replace(/\\n/g, '\n');
+  if (/BEGIN RSA PRIVATE KEY/.test(t))
+    throw new ErroreChiaveGoogle('è una chiave RSA in formato PKCS#1: serve quella "BEGIN PRIVATE KEY" del file JSON');
+  // senza le due righe si accetta anche il solo base64, come prima; con una sola la chiave è tagliata
+  if (/BEGIN PRIVATE KEY/.test(t) !== /END PRIVATE KEY/.test(t))
+    throw new ErroreChiaveGoogle('ha solo una delle righe BEGIN PRIVATE KEY ed END PRIVATE KEY: è tagliata');
+  const pem = t.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  try {
+    return Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  } catch {
+    throw new ErroreChiaveGoogle(
+      'contiene caratteri non validi tra BEGIN ed END (virgolette, spazi strani o testo in più)',
+    );
+  }
+}
+
 /** Codice e descrizione dell'errore OAuth di Google, se la risposta li ha (change email-di-prova). */
 async function dettaglioToken(r: Response): Promise<string> {
   try {
@@ -154,14 +193,17 @@ export async function tokenGoogle(
   opz: { scope?: string | string[]; sub?: string } = {},
 ): Promise<string> {
   const scope = opz.scope ?? 'https://www.googleapis.com/auth/spreadsheets';
-  const pem = cfg.chiave
-    .replace(/\\n/g, '\n')
-    .replace(/-----[^-]+-----/g, '')
-    .replace(/\s+/g, '');
-  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
-  const chiave = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, [
-    'sign',
-  ]);
+  const der = derDaChiave(cfg.chiave);
+  let chiave: CryptoKey;
+  try {
+    chiave = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, [
+      'sign',
+    ]);
+  } catch {
+    throw new ErroreChiaveGoogle(
+      'la chiave non è una chiave privata RSA valida: copia di nuovo private_key dal file JSON',
+    );
+  }
   const ora = Math.floor(Date.now() / 1000);
   const corpo =
     b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) +

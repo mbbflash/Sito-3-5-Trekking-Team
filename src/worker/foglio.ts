@@ -291,3 +291,16 @@ export async function copiaRichiesta(
     .run();
   return errore ? { ok: false, errore } : { ok: true };
 }
+
+/** Motivo dato da Google (per esempio "insufficientFilePermissions"), per capire subito cosa sistemare. */
+export async function dettaglioGoogle(r: Response): Promise<string> {
+  try {
+    const j = (await r.json()) as { error?: { message?: string; errors?: { reason?: string }[] } };
+    const motivo = j.error?.errors?.[0]?.reason;
+    const testo = j.error?.message?.replace(/\s+/g, ' ').slice(0, 140);
+    const parti = [motivo, testo].filter(Boolean);
+    return parti.length ? ` [Google: ${parti.join(' - ')}]` : '';
+  } catch {
+    return '';
+  }
+}

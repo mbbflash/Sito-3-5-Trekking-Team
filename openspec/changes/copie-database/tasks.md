@@ -21,3 +21,7 @@
 - [x] 4.1 `docs/database.md` (Time Travel 7 giorni, copie, ripristino), LEGGIMI, README, `docs/contributi-e-segreti.md`
 - [ ] 4.2 `npm run check`, PR e merge
 - [ ] 4.3 Dopo la pubblicazione: Matteo crea la cartella "Copie database" nel Drive condiviso e il segreto, lancia il workflow a mano e controlla la scheda Consumi il giorno dopo
+
+## Permesso Drive (14 dicembre)
+
+- [x] Ambito `drive` al posto di `drive.file`/`drive.readonly`; motivo di Google ed email dell'account di servizio negli errori

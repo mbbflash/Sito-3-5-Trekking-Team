@@ -171,6 +171,26 @@ describe('Compagni di viaggio', () => {
     expect((await compagni()).compagni).toEqual([{ nome: 'Giulia R.', volte: 1 }]);
   });
 
+  it("con l'anno conta solo le uscite di quell'anno (change anno-con-tre-quinti)", async () => {
+    const giulia = await persona('Giulia', 'Rossi');
+    const paolo = await persona('Paolo', 'Bianchi');
+    await viaggio(-400, giulia, [io.id]);
+    await viaggio(-401, paolo, [io.id]);
+    await viaggio(-10, giulia, [io.id]);
+    const anno = traGiorni(-10).slice(0, 4);
+    const r = await (
+      await chiama(`/api/mie/compagni?anno=${anno}`, { cookie: io.cookie })
+    ).json<{
+      compagni: { nome: string | null; volte: number }[];
+      diversi: number;
+    }>();
+    expect(r.compagni).toEqual([{ nome: 'Giulia R.', volte: 1 }]);
+    expect(r.diversi).toBe(1);
+    // un anno scritto male si ignora: tutti gli anni
+    const tutti = await (await chiama('/api/mie/compagni?anno=xx', { cookie: io.cookie })).json<{ diversi: number }>();
+    expect(tutti.diversi).toBe(2);
+  });
+
   it('senza accesso non risponde', async () => {
     expect((await chiama('/api/mie/compagni')).status).toBe(401);
     expect((await chiama('/api/profilo/compagni', { method: 'POST', body: { nascondi: true } })).status).toBe(401);

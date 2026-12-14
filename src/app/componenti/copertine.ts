@@ -9,11 +9,12 @@ import { etichette, MESI, riga, dataLunga, type DatiCopertina, type Formato } fr
 export { nomeFile, type DatiCopertina, type Formato } from './copertine-dati';
 import { img as percorsoImg } from '../img';
 
-const BORDEAUX = '#730B2D';
-const SCURO = '#28060F';
-const ROSA = '#F2A7BE';
-const GIALLO = '#FAD25A';
-const CHIARO = '#F5E9ED';
+// colori e aiuti condivisi con l'immagine del proprio anno (change anno-con-tre-quinti)
+export const BORDEAUX = '#730B2D';
+export const SCURO = '#28060F';
+export const ROSA = '#F2A7BE';
+export const GIALLO = '#FAD25A';
+export const CHIARO = '#F5E9ED';
 
 export const MISURE: Record<Formato, { w: number; h: number }> = {
   post: { w: 1280, h: 720 },
@@ -22,7 +23,7 @@ export const MISURE: Record<Formato, { w: number; h: number }> = {
 
 let risorse: Promise<HTMLImageElement | null> | null = null;
 /** Caratteri del sito e logo bianco, caricati una volta (con ripiego dopo 3 secondi). */
-function preparaRisorse(): Promise<HTMLImageElement | null> {
+export function preparaRisorse(): Promise<HTMLImageElement | null> {
   risorse ??= (async () => {
     const attesa = new Promise((r) => setTimeout(r, 3000));
     await Promise.race([
@@ -42,8 +43,8 @@ function preparaRisorse(): Promise<HTMLImageElement | null> {
   return risorse;
 }
 
-const TITOLO = (px: number) => `700 ${px}px "Barlow Semi Condensed", "Arial Narrow", sans-serif`;
-const TESTO = (px: number, peso = 600) => `${peso} ${px}px Barlow, system-ui, sans-serif`;
+export const TITOLO = (px: number) => `700 ${px}px "Barlow Semi Condensed", "Arial Narrow", sans-serif`;
+export const TESTO = (px: number, peso = 600) => `${peso} ${px}px Barlow, system-ui, sans-serif`;
 
 /** Va a capo sulle parole; riduce il corpo finché il titolo sta in `righe` righe. */
 function spezza(ctx: CanvasRenderingContext2D, t: string, larg: number, px: number, righe: number) {
@@ -66,7 +67,7 @@ function spezza(ctx: CanvasRenderingContext2D, t: string, larg: number, px: numb
 }
 
 /** Foto ritagliata al centro ("cover"), oppure una grafica di montagne. */
-function sfondo(ctx: CanvasRenderingContext2D, w: number, h: number, foto: ImageBitmap | null) {
+export function sfondo(ctx: CanvasRenderingContext2D, w: number, h: number, foto: ImageBitmap | null) {
   if (foto) {
     const s = Math.max(w / foto.width, h / foto.height);
     const fw = foto.width * s;
@@ -121,7 +122,15 @@ function velo(ctx: CanvasRenderingContext2D, w: number, h: number, f: Formato) {
   }
 }
 
-function pillola(ctx: CanvasRenderingContext2D, x: number, y: number, t: string, px: number, sf: string, col: string) {
+export function pillola(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  t: string,
+  px: number,
+  sf: string,
+  col: string,
+) {
   ctx.font = TESTO(px, 600);
   const h = Math.round(px * 1.9);
   const w = ctx.measureText(t).width + h * 0.8;

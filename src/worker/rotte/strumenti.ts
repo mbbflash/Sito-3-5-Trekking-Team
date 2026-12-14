@@ -370,11 +370,21 @@ export function rotteStrumenti(app: App): void {
     return json({ configurato: true, ...(await copiaSuiFogli(c.env, { subito: true })) });
   });
 
-  // riprova del foglio degli iscritti di un'uscita (change fogli-iscritti-uscite)
+  // crea o riprova il foglio degli iscritti di un'uscita, anche fuori dalla finestra dei 7 giorni
+  // (change fogli-iscritti-uscite): risponde con l'id del foglio, null se un altro aggiornamento è ancora in corso
   app.post(`/api/admin/eventi/${ID}/foglio`, async (c) => {
     if (!configFogliUscite(c.env)) return errore('Manca il secret FOGLI_USCITE_CARTELLA.', 400);
-    const esito = await allineaUscita(c.env, idDa(c));
-    return esito.ok ? json({ ok: true }) : errore(`Foglio non aggiornato: ${esito.errore ?? 'errore'}`, 502);
+    const id = idDa(c);
+    const ev = await c.env.DB.prepare('SELECT bozza FROM eventi WHERE id = ?').bind(id).first<{ bozza: number }>();
+    if (!ev) return errore('Uscita non trovata.', 404);
+    if (ev.bozza)
+      return errore("Pubblica prima l'uscita: il foglio iscritti si crea solo per le uscite pubblicate.", 400);
+    const esito = await allineaUscita(c.env, id);
+    if (!esito.ok) return errore(`Foglio non aggiornato: ${esito.errore ?? 'errore'}`, 502);
+    const f = await c.env.DB.prepare('SELECT file_id FROM fogli_uscite WHERE evento_id = ?')
+      .bind(id)
+      .first<{ file_id: string | null }>();
+    return json({ ok: true, foglio_id: f?.file_id ?? null });
   });
 
   app.post('/api/admin/vecchia-app/anteprima', async (c) => {

@@ -51,6 +51,16 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - **Navigazione**: barra bordeaux con il marchio bianco fissa; da telefono menu ☰.
 - **Piè di pagina**: dati legali APS, contatti, social; link a statuto e privacy.
 
+- **Blocchi delle pagine del sito** (change pagine-modificabili): intestazione con foto e punto di fuoco, fascia
+  fotografica a tutta larghezza, testo, titolo, foto, testo e foto affiancati, galleria, punti con icona, riquadro,
+  pulsante, persone (foto tonda o iniziali), domande a fisarmonica, schede convenzioni, contatti, invito bordeaux e i
+  blocchi automatici (prossima uscita a cartello, uscite successive, ultima uscita, numeri). Disegno in
+  `src/app/componenti/BlocchiSito.tsx`, uguale nel sito e nell'editor.
+- **Editor delle pagine**: barra in alto (indietro, titolo, stato, annulla/ripeti, Telefono/Computer, salvataggio,
+  Altro, Anteprima, Pubblica), "Aggiungi un blocco" a sinistra con miniature disegnate in CSS, pagina al centro su
+  fondo pietra, impostazioni a destra; blocco scelto con bordo bordeaux, etichetta col nome e strumenti ↑ ↓ ⧉ ✕; da
+  telefono i pannelli sono fogli dal basso. Stili in `src/app/stili-editor.css`.
+
 ## Immagini e icone
 - Foto reali del gruppo in cammino (mai foto da archivio). Orizzontali, velatura scura a sinistra per il testo.
 - Icone: un solo set a tratto disegnato nel codice (componente `<Icona nome>` in `src/app/componenti/Icona.tsx`, SVG in `icone-svg.ts`, tratto 1,75 px, colore del testo o bordeaux). **Niente emoji come icone.**

@@ -107,8 +107,12 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
 | POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa |
-| GET | `/api/admin/eventi/:id/bozza` | Blocchi della pagina per l'editor |
-| POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione |
+| GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche }` |
+| PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi }` senza toccare la versione pubblicata |
+| POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza; 400 se un controllo bloccante non passa |
+| POST | `/api/admin/eventi/:id/pagina/scarta` | Bozza di nuovo uguale alla versione pubblicata |
+| POST | `/api/admin/eventi/:id/pagina/nascondi` | Toglie la pagina dal sito senza perderla |
+| POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione in un colpo (rotta precedente, la bozza si azzera) |
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
 | GET | `/api/admin/pagine-sito` | Pagine del sito con stato (`originale`, `pubblicata`, `modifiche`, `bozza`), chi e quando |
 | GET | `/api/admin/pagine-sito/:slug/bozza` | Bozza, versione pubblicata e `versione` per l'editor |

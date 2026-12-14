@@ -9,6 +9,7 @@
 @source not '../quiz';
 @import './stili-storici.css';
 @import './tema-scuro.css';
+@import './stili-editor.css';
 
 @theme {
   --color-primario: #730b2d;

@@ -4,6 +4,7 @@ import { Hero, Principale, Segnaposto } from '../componenti/Pagina';
 import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
 import { usePagina } from '../query';
+import type { PaginaUscita } from '../tipi';
 
 /** Pagina di un'uscita, come pagUscita del sito storico. */
 export function Uscita() {
@@ -31,7 +32,11 @@ export function Uscita() {
       </Principale>
     );
   }
-  const { evento: e, blocchi } = q.data;
+  return <VistaUscita e={q.data.evento} blocchi={q.data.blocchi} />;
+}
+
+/** La pagina di un'uscita come la vede il visitatore; serve anche all'anteprima dell'editor. */
+export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi: PaginaUscita['blocchi'] }) {
   const futura = e.data >= oggiRoma() && !e.stato;
   const dove = e.aperto_non_soci ? '/uscite' : '/area';
   const dati = (

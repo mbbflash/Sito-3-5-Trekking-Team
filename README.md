@@ -50,11 +50,9 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio, primo accesso del socio da un link via email (Google o password, 7 giorni, una volta sola) | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale, proposte, documenti, profilo | [area-soci](openspec/specs/area-soci/spec.md) |
-<<<<<<< Updated upstream
 | Direttivo | Richieste, soci (una riga per persona con più email e caselle Socio, Direttivo, Volontario, unione dei doppioni con il motivo e il pulsante "Non è un doppione", quota, tessera, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google, email di primo accesso al singolo socio o a tutti i soci in regola mai entrati, con Resend e al massimo 90 al giorno; cruscotto delle tessere attive, in scadenza e scadute con filtri, ordinamento e CSV, scheda del socio con contatti, curriculum, tessera cartacea, nota interna e solleciti di rinnovo anche di gruppo), uscite (rimandate o annullate), iscritti con conferma, nota del direttivo, disdetta, uscite fatte, avvisi, auto formate in automatico, comunicazioni e CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
-=======
->>>>>>> Stashed changes
-| Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
+| Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza separata dalla versione pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
+| Pagine del sito | Scheda "Pagine del sito" del direttivo: editor visuale comune con le uscite (vista telefono e computer, annulla e ripeti, salvataggio automatico della bozza, anteprima, controlli prima di pubblicare), pagine nuove e ordine del menu | pagine-sito (change `pagine-modificabili` in corso) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
 | Privacy | Informativa del sito e informativa separata del quiz, statuto con link da piè di pagina e moduli, caratteri e foto serviti solo dal sito (nessuna richiesta a terzi), pulizia giornaliera dei dati scaduti | [privacy](openspec/specs/privacy/spec.md) |
@@ -78,6 +76,7 @@ src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Goog
 src/worker/inviti.ts  Email di primo accesso: coda, limite giornaliero e link (invio con Resend in lib/email.ts)
 src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine e contenuto di partenza delle pagine del sito, utilità di testo (usati da Worker e React)
 src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, privacy e statuto in dati.ts
+src/app/pagine/area/editor/  Editor visuale delle pagine (uscite e sito): blocchi, pannelli, annulla/ripeti, salvataggio automatico
 src/app/anteprima/    Server finto per l'anteprima statica del frontend React
 index.html            Pagina d'ingresso del frontend React
 quiz.html             Pagina dell'app del quiz della serata (React in src/quiz/, server in src/worker/quiz/, logica in src/shared/quiz/)

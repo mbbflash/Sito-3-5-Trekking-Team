@@ -34,6 +34,7 @@ const DIRETTIVO: [string, string][] = [
   ['/area/direttivo', 'Richieste'],
   ['/area/direttivo/soci', 'Soci'],
   ['/area/direttivo/uscite', 'Uscite e pagine'],
+  ['/area/direttivo/pagine', 'Pagine del sito'],
   ['/area/direttivo/contenuti', 'Bacheca e documenti'],
   ['/area/direttivo/statistiche', 'Statistiche'],
   ['/area/direttivo/prossima-uscita', 'Prossima uscita'],

@@ -45,7 +45,9 @@ describe('testo per Telegram', () => {
     );
     expect(t.split('\n')[0]).toBe('Camaiore Antiqua - Sabato 19 dicembre');
     expect(t).toContain('Percorso: 6 km, 270 m di dislivello, difficoltà medio-facile');
-    expect(t).toContain('Ritrovo: Stadio di Camaiore, ore 09:30');
+    expect(t).toContain('Ritrovo: Stadio di Camaiore');
+    expect(t).not.toContain('09:30');
+    expect(t).not.toContain('antichi borghi');
     expect(t).toContain('Iscrizioni entro giovedì 17 dicembre');
     expect(t).toContain('https://esempio.it/uscite/7');
     expect(t).toContain('entro martedì 15 dicembre');

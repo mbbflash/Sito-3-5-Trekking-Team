@@ -5,7 +5,7 @@ import { suDatiSalvati } from '../api';
 import { aggiorna, suNuovaVersione } from '../pwa/registra';
 import { MESI } from '../date';
 import { VERSIONE_SITO } from '../../shared/versione';
-import { useImpostazioni, useMenu } from '../query';
+import { useFunzione, useImpostazioni, useMenu } from '../query';
 import { MenuUtente } from './MenuUtente';
 import { useMe } from './Google';
 
@@ -41,6 +41,7 @@ export function Layout() {
   const [nuovaVersione, setNuovaVersione] = useState(false);
   const { pathname } = useLocation();
   const impostazioni = useImpostazioni().data;
+  const guidaAccesa = useFunzione('guida_prima_uscita');
   const menu = useMenu().data;
   // chi è entrato è già socio o del direttivo: niente invito a diventare socio (la quota da rinnovare la
   // ricordano area soci e menu del profilo; change iscrizioni-rifiniture)
@@ -170,6 +171,12 @@ export function Layout() {
               La tessera costa 15 € e comprende l&apos;assicurazione: con quella partecipi a tutte le escursioni,
               gratis.
             </p>
+            {/* change guida-prima-uscita */}
+            {guidaAccesa && (
+              <p className="banda-guida">
+                Prima volta con noi? Leggi <Link to="/prima-uscita">la guida per la tua prima uscita</Link>.
+              </p>
+            )}
           </div>
           <Link className="btn" to="/associazione#adesione">
             Diventa socio

@@ -20,6 +20,13 @@ export const FUNZIONI = [
     descrizione: 'Pulsanti "Aggiungi al calendario", "Ritrovo su Maps" e "Condividi" sotto il titolo di ogni evento.',
     predefinita: true,
   },
+  {
+    chiave: 'guida_prima_uscita',
+    nome: 'Guida "La tua prima uscita"',
+    descrizione:
+      'Pagina /prima-uscita per chi arriva nuovo e link in fondo alle pagine. Spenta, la pagina non si vede; i testi restano salvati.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

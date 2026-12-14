@@ -1,0 +1,36 @@
+## ADDED Requirements
+
+### Requirement: Pulsante copertina nella scheda dell'uscita
+Il pannello del direttivo SHALL mostrare in ogni scheda uscita un pulsante "Copertina social" che apre un'anteprima con le due copertine dell'uscita. Il pulsante MUST essere visibile solo a chi ha ruolo `direttivo`.
+
+#### Scenario: Apertura dell'anteprima
+- **WHEN** un membro del direttivo preme "Copertina social" nella scheda di un'uscita
+- **THEN** si apre un'anteprima con l'immagine per il post e quella per la storia
+
+### Requirement: Contenuto delle copertine
+Le copertine SHALL essere generate nel browser come PNG (post 1280×720, storia 1080×1920) con colori e carattere del sito, e SHALL riportare logo, titolo, data, ora, ritrovo, grado, km, dislivello, "solo soci" se riservata e scadenza iscrizioni. Un dato mancante MUST essere omesso. La generazione MUST NOT caricare risorse da siti esterni.
+
+#### Scenario: Uscita con tutti i dati
+- **WHEN** l'uscita "Camaiore Antiqua" del 19 dicembre ha grado Medio-Facile, 6 km, 270 m D+ ed è solo per soci
+- **THEN** entrambe le copertine mostrano titolo, "Sabato 19 dicembre", grado, "6 km", "270 m D+" e "solo soci"
+
+### Requirement: Foto della copertina
+La foto SHALL essere la prima foto della pagina dell'uscita; senza foto SHALL comparire una grafica di montagne.
+
+#### Scenario: Uscita senza foto e senza dislivello
+- **WHEN** la pagina dell'uscita non ha foto e il dislivello non è indicato
+- **THEN** le copertine mostrano la grafica di montagne e nessuna etichetta del dislivello
+
+### Requirement: Spazio per lo sticker link nella storia
+La storia SHALL lasciare nella parte bassa un riquadro libero da testi e grafica, con sopra la scritta "Iscriviti dal link", dove inserire lo sticker link di Instagram. Il riquadro MUST stare fuori dai 250 px in alto e in basso coperti dall'interfaccia di Instagram.
+
+#### Scenario: Storia pronta per lo sticker
+- **WHEN** si genera la storia di un'uscita
+- **THEN** in basso c'è un riquadro tratteggiato vuoto con sopra "Iscriviti dal link"
+
+### Requirement: Download e condivisione
+Ogni copertina SHALL potersi scaricare come file PNG con nome `copertina-<titolo>-post.png` o `copertina-<titolo>-storia.png`. Dove il browser supporta la condivisione di file, SHALL comparire anche il pulsante "Condividi" che apre la condivisione di sistema.
+
+#### Scenario: Download della storia
+- **WHEN** si preme "Scarica" sotto la storia di "Camaiore Antiqua"
+- **THEN** il browser scarica `copertina-camaiore-antiqua-storia.png` di 1080×1920 pixel

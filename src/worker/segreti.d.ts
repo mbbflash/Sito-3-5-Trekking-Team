@@ -54,6 +54,8 @@ declare namespace Cloudflare {
     FOGLIO_DIRETTIVO_ID?: string;
     /** ID del Drive condiviso (o di una sua cartella) in cui il sito crea un foglio degli iscritti per ogni uscita (change fogli-iscritti-uscite). */
     FOGLI_USCITE_CARTELLA?: string;
+    /** ID della cartella del Drive condiviso in cui la pulizia notturna porta le copie settimanali del database (change copie-database). */
+    COPIE_DATABASE_CARTELLA?: string;
   }
 }
 
@@ -111,4 +113,6 @@ interface Env {
   FOGLIO_DIRETTIVO_ID?: string;
   /** ID del Drive condiviso (o di una sua cartella) in cui il sito crea un foglio degli iscritti per ogni uscita (change fogli-iscritti-uscite). */
   FOGLI_USCITE_CARTELLA?: string;
+  /** ID della cartella del Drive condiviso in cui la pulizia notturna porta le copie settimanali del database (change copie-database). */
+  COPIE_DATABASE_CARTELLA?: string;
 }

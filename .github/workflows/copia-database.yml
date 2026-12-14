@@ -1,0 +1,59 @@
+# Copia settimanale del database di produzione (change copie-database, spec piattaforma-sicurezza
+# "Copia settimanale del database"). Ogni domenica alle 02:30 UTC, oppure a mano da Actions > Copia del database.
+# Esporta tre-quinti-db con l'export di D1 e salva il file compresso nel bucket R2 privato, sotto copie-database/
+# (il sito serve solo foto/). La pulizia notturna del Worker tiene le ultime 8 copie e le porta anche nel Drive
+# condiviso (COPIE_DATABASE_CARTELLA).
+# La repo è pubblica: il contenuto della copia non va MAI nei log (niente cat, niente artifact). Si stampa solo il peso.
+name: Copia del database
+
+on:
+  schedule:
+    - cron: '30 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# non insieme a Pubblica in produzione o Importa vecchio sito
+concurrency:
+  group: produzione
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  copia:
+    name: Copia del database
+    runs-on: ubuntu-latest
+    # mai sui fork: servono i segreti dell'associazione
+    if: github.repository == 'mbbflash/Sito-3-5-Trekking-Team'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Installa
+        run: npm ci
+
+      - name: Esporta e carica su R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          nome="tre-quinti-db-$(date -u +%F).sql.gz"
+          file="$RUNNER_TEMP/copia.sql"
+          npx wrangler d1 export tre-quinti-db --remote --output "$file" > /dev/null
+          if [ ! -s "$file" ]; then
+            echo "::error title=Copia vuota::L'export del database non ha prodotto dati."
+            exit 1
+          fi
+          gzip -9 "$file"
+          npx wrangler r2 object put "tre-quinti-foto/copie-database/$nome" --file "$file.gz" \
+            --content-type application/gzip --remote > /dev/null
+          echo "Copia salvata: copie-database/$nome ($(du -h "$file.gz" | cut -f1))" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$file.gz"

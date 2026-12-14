@@ -58,6 +58,45 @@ quello di prima. Nessun SQL da lanciare a mano.
 - `0000_schema_iniziale.sql` è lo schema già in produzione prima delle migrazioni (tutto `IF NOT EXISTS`): sui
   database esistenti non cambia nulla.
 - Una migrazione già su `main` non si modifica: per correggerla se ne scrive una nuova.
-- Per tornare indietro: dashboard Cloudflare > D1 > database > **Time Travel** (ripristino a un momento degli ultimi
-  30 giorni). Per una copia: `npx wrangler d1 export tre-quinti-db --remote --output copia.sql`.
+- Per tornare indietro di poco: dashboard Cloudflare > D1 > database > **Time Travel** (ripristino a un momento
+  degli ultimi **7 giorni** sul piano gratuito, 30 solo sul piano a pagamento). Oltre, si usano le copie settimanali
+  (sezione sotto). Per una copia a mano: `npx wrangler d1 export tre-quinti-db --remote --output copia.sql`.
 - In locale: `npx wrangler d1 migrations apply tre-quinti-db --local` su un database creato con le migrazioni.
+
+## Copie settimanali del database
+
+Change `copie-database`. Ogni domenica alle 02:30 UTC il workflow **Copia del database** esporta il database di
+produzione con `wrangler d1 export` e salva il file compresso nel bucket R2 privato `tre-quinti-foto`, sotto
+`copie-database/tre-quinti-db-AAAA-MM-GG.sql.gz`. Il sito non serve mai quel prefisso (le foto pubbliche stanno sotto
+`foto/`). Si può lanciare anche a mano: Actions > **Copia del database** > Run workflow. Il log mostra solo il nome e il
+peso del file, mai il contenuto: la repo è pubblica.
+
+Ogni notte (03:30 UTC) la pulizia del Worker tiene in R2 le **8 copie più recenti** (circa due mesi) e, se c'è il
+segreto `COPIE_DATABASE_CARTELLA`, porta l'ultima anche nella cartella del Drive condiviso, dove tiene anch'esso le
+ultime 8 (le altre vanno nel cestino del Drive, che si svuota da solo dopo 30 giorni). Lo stato si vede nella scheda
+**Consumi** del direttivo, riquadro "Copie del database", che avvisa se l'ultima copia ha più di 8 giorni. GitHub
+sospende i workflow pianificati dopo 60 giorni senza attività nella repo: in quel caso basta riattivarlo da Actions.
+
+### Collegare il Drive condiviso
+
+1. Nel Drive condiviso "Condiviso 3/5" crea una cartella `Copie database`. L'account di servizio del sito è già membro
+   del Drive condiviso come **Gestore contenuti** (lo stesso dei fogli degli iscritti, [fogli-uscite.md](fogli-uscite.md)).
+2. Apri la cartella e copia il suo ID dall'indirizzo, dopo `/folders/`.
+3. Cloudflare > Workers e Pages > `tre-quinti-trekking` > Impostazioni > Variabili e segreti > Aggiungi > Segreto:
+   nome `COPIE_DATABASE_CARTELLA`, valore l'ID. Oppure `npx wrangler secret put COPIE_DATABASE_CARTELLA`.
+
+### Rimettere i dati da una copia
+
+Il ripristino si fa a mano, di proposito. Prima di tutto, se l'errore è degli ultimi 7 giorni, conviene Time Travel.
+
+1. Scarica la copia: da Cloudflare (R2 > `tre-quinti-foto` > cartella `copie-database/`) oppure dal Drive.
+2. Decomprimi: `gunzip tre-quinti-db-AAAA-MM-GG.sql.gz`.
+3. Prova sempre prima su un database nuovo: `npx wrangler d1 create tre-quinti-ripristino`, poi
+   `npx wrangler d1 execute tre-quinti-ripristino --remote --file tre-quinti-db-AAAA-MM-GG.sql` e controlla i dati con
+   `npx wrangler d1 execute tre-quinti-ripristino --remote --command "SELECT COUNT(*) FROM utenti"`.
+4. Per recuperare solo alcune righe, copiale dal database di prova a quello di produzione con query mirate. Per
+   rimettere tutto, svuota il database di produzione (o creane uno nuovo e cambia il suo id in `wrangler.jsonc` con una
+   PR) ed esegui lo stesso file. Se compare "cannot start a transaction within a transaction", togli dal file le righe
+   `BEGIN TRANSACTION;` e `COMMIT;`.
+5. Dopo, cancella il database di prova: `npx wrangler d1 delete tre-quinti-ripristino`.
+

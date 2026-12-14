@@ -73,10 +73,10 @@ describe('vecchi indirizzi di Google Sites', () => {
   const casi: [string, string][] = [
     ['/home-page', '/'],
     ['/home-page/', '/'],
-    ['/prossima-escursione', '/uscite'],
-    ['/cena-fine-anno', '/uscite'],
-    ['/archivio-escursioni', '/uscite?vista=archivio'],
-    ['/archivio-escursioni/monte-corchia', '/uscite?vista=archivio'],
+    ['/prossima-escursione', '/eventi'],
+    ['/cena-fine-anno', '/eventi'],
+    ['/archivio-escursioni', '/eventi?vista=archivio'],
+    ['/archivio-escursioni/monte-corchia', '/eventi?vista=archivio'],
     ['/associazione/comitato-direttivo', '/associazione'],
     ['/associazione/storia', '/associazione'],
   ];

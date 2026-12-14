@@ -10,7 +10,7 @@ import { MenuUtente } from './MenuUtente';
 import { useMe } from './Google';
 
 const VOCI: [string, string][] = [
-  ['/uscite', 'Uscite'],
+  ['/eventi', 'Eventi'],
   ['/associazione', 'Associazione'],
   ['/convenzioni', 'Convenzioni'],
   ['/faq', 'FAQ'],

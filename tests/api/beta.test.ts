@@ -58,7 +58,7 @@ describe('avviso "sito in costruzione" con il pulsante OK', () => {
 
   it('prima visita: pagina "Vetta in costruzione" con OK e nessun campo per la parola', async () => {
     segreti.BETA_PAROLA = ACCESO;
-    for (const p of ['/', '/area', '/uscite?x=1']) {
+    for (const p of ['/', '/area', '/eventi?x=1']) {
       const r = await apri(p);
       expect(r.status, p).toBe(200);
       expect(r.headers.get('x-robots-tag'), p).toBe('noindex');
@@ -70,14 +70,14 @@ describe('avviso "sito in costruzione" con il pulsante OK', () => {
       expect(html, p).not.toContain('name="parola"');
       expect(html, p).not.toContain('/assets/');
     }
-    expect(await (await apri('/uscite?x=1')).text()).toContain('name="ritorno" value="/uscite?x=1"');
+    expect(await (await apri('/eventi?x=1')).text()).toContain('name="ritorno" value="/eventi?x=1"');
   });
 
   it('OK lascia il cookie e riporta alla pagina chiesta; dopo il sito si apre', async () => {
     segreti.BETA_PAROLA = ACCESO;
-    const r = await ok({ ritorno: '/uscite?x=1' });
+    const r = await ok({ ritorno: '/eventi?x=1' });
     expect(r.status).toBe(303);
-    expect(r.headers.get('location')).toBe('/uscite?x=1');
+    expect(r.headers.get('location')).toBe('/eventi?x=1');
     const c = r.headers.get('set-cookie') ?? '';
     expect(c).toMatch(/^tq_beta=/);
     for (const attr of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/', `Max-Age=${30 * 24 * 3600}`])

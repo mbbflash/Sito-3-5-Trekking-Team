@@ -1,7 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createBrowserRouter, createHashRouter, type RouteObject } from 'react-router';
+import {
+  Navigate,
+  RouterProvider,
+  createBrowserRouter,
+  createHashRouter,
+  useLocation,
+  useParams,
+  type RouteObject,
+} from 'react-router';
 import { Layout } from './componenti/Layout';
 import { registraServiceWorker } from './pwa/registra';
 import { Home } from './pagine/Home';
@@ -11,6 +19,13 @@ import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
 import { avviaTema } from './tema';
+
+/** /uscite e /uscite/:id portano a /eventi con la stessa vista (app installata e anteprima con dati finti). */
+function VersoEventi() {
+  const { id } = useParams();
+  const { search } = useLocation();
+  return <Navigate replace to={`/eventi${id ? `/${id}` : ''}${search}`} />;
+}
 
 // Frontend React del sito (change migrazione-stack), servito su / dal Worker.
 
@@ -30,8 +45,11 @@ const rotte: RouteObject[] = [
     element: <Layout />,
     children: [
       { index: true, element: <Home /> },
-      { path: 'uscite', element: <Uscite /> },
-      { path: 'uscite/:id', element: <Uscita /> },
+      { path: 'eventi', element: <Uscite /> },
+      { path: 'eventi/:id', element: <Uscita /> },
+      // vecchi indirizzi: sul sito vero li rimanda già il Worker con un 301 (change uscite-diventano-eventi)
+      { path: 'uscite', element: <VersoEventi /> },
+      { path: 'uscite/:id', element: <VersoEventi /> },
       { path: 'associazione', element: <Associazione /> },
       { path: 'convenzioni', element: <Convenzioni /> },
       { path: 'faq', element: <Faq /> },

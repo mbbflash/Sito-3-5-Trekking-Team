@@ -28,8 +28,8 @@ function Riquadro({ children, largo = 420 }: { children: ReactNode; largo?: numb
 
 const SOCI: [string, string][] = [
   ['/area', 'Bacheca'],
-  ['/area/uscite', 'Uscite'],
-  ['/area/mie', 'Le mie uscite'],
+  ['/area/uscite', 'Eventi'],
+  ['/area/mie', 'I miei eventi'],
 ];
 const DIRETTIVO: [string, string][] = [
   ['/area/direttivo', 'Richieste'],

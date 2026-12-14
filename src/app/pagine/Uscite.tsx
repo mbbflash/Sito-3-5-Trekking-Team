@@ -41,7 +41,7 @@ export function Uscite() {
     ) : puoIscriversiOspite(e) || puoAttendereOspite(e) ? (
       <div style={{ marginTop: '.7rem' }}>
         <button className="btn pic" onClick={() => setOspite(e)}>
-          {puoAttendereOspite(e) ? 'Mettiti in lista d’attesa' : 'Iscriviti a questa uscita'}
+          {puoAttendereOspite(e) ? 'Mettiti in lista d’attesa' : 'Iscriviti a questo evento'}
         </button>
       </div>
     ) : !e.aperto_non_soci ? (
@@ -51,7 +51,7 @@ export function Uscite() {
     ) : null;
 
   let corpo;
-  if (eventi.isPending) corpo = <Segnaposto testo="Caricamento uscite…" />;
+  if (eventi.isPending) corpo = <Segnaposto testo="Caricamento eventi…" />;
   else if (eventi.isError) corpo = <Messaggio testo={eventi.error.message} />;
   else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} entrato={entrato} mie={mie} />;
   else if (vista === 'archivio') corpo = <Archivio />;
@@ -60,15 +60,15 @@ export function Uscite() {
       eventi.data.map((e) => <CardEvento key={e.id} e={e} azioni={azioni(e)} />)
     ) : (
       <div className="card vuoto-msg">
-        Nessuna uscita in programma. Il calendario del mese prossimo esce a fine mese.
+        Nessun evento in programma. Il calendario del mese prossimo esce a fine mese.
       </div>
     );
 
   return (
     <>
       <Hero
-        titolo="Le nostre uscite"
-        testo="Escursioni ogni mese, dal facile al difficile, per scoprire le nostre montagne in compagnia."
+        titolo="I nostri eventi"
+        testo="Escursioni ogni mese, dal facile al difficile, e serate per stare insieme anche a tavola."
         foto={img('fascia-crinale.jpg')}
         classe="hero-corto"
       />
@@ -83,7 +83,7 @@ export function Uscite() {
             marginBottom: '1rem',
           }}
         >
-          <h2 style={{ margin: 0 }}>Prossime uscite</h2>
+          <h2 style={{ margin: 0 }}>Prossimi eventi</h2>
           <div className="schede" style={{ margin: 0 }}>
             {VISTE.map(([id, nome]) => (
               <button
@@ -147,7 +147,7 @@ function Archivio() {
             a.data.map((x) => (
               <tr key={x.id}>
                 <td>{dataIt(x.data)}</td>
-                <td>{x.ha_pagina ? <Link to={`/uscite/${x.id}`}>{x.titolo}</Link> : x.titolo}</td>
+                <td>{x.ha_pagina ? <Link to={`/eventi/${x.id}`}>{x.titolo}</Link> : x.titolo}</td>
                 <td className="meta">
                   {[
                     x.difficolta,

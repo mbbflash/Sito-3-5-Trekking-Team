@@ -157,19 +157,19 @@ function Successive({ titolo, salta }: { titolo: string; salta: number }) {
         <Messaggio testo={eventi.error.message} />
       ) : ev.length > salta ? (
         <>
-          <div className="fila" tabIndex={0} role="region" aria-label={titolo || 'Le prossime uscite'}>
+          <div className="fila" tabIndex={0} role="region" aria-label={titolo || 'I prossimi eventi'}>
             {ev.slice(salta, salta + 6).map((e) => (
               <CardEvento key={e.id} e={e} />
             ))}
           </div>
           {ev.length > 3 && (
-            <Link className="btn sec" to="/uscite">
-              Vedi tutte le {ev.length} uscite in programma
+            <Link className="btn sec" to="/eventi">
+              Vedi tutti i {ev.length} eventi in programma
             </Link>
           )}
         </>
       ) : ev.length ? (
-        <div className="card vuoto-msg">Le altre uscite del mese arrivano a fine mese.</div>
+        <div className="card vuoto-msg">Gli altri eventi del mese arrivano a fine mese.</div>
       ) : (
         <div className="card vuoto-msg">
           Il programma del prossimo mese arriva a fine mese: seguici sul canale Telegram per non perderlo.
@@ -207,7 +207,7 @@ function Ultima({ titolo }: { titolo: string }) {
               onError={(e) => e.currentTarget.remove()}
             />
             <div style={{ marginTop: '.6rem' }}>
-              <Link className="btn sec pic" to="/uscite?vista=archivio">
+              <Link className="btn sec pic" to="/eventi?vista=archivio">
                 Archivio escursioni
               </Link>
             </div>

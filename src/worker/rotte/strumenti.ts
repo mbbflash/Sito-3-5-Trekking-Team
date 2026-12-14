@@ -325,12 +325,20 @@ export function rotteStrumenti(app: App): void {
       .bind(dal)
       .first<{ n: number }>()
       .catch(() => null);
+    // rinnovi della tessera arrivati (change rinnovo-con-ricevuta), a parte per lo stesso motivo
+    const rinnovi = await c.env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM rinnovi WHERE stato = 'da_controllare' AND creato > ? AND creato > datetime('now', '-7 days')",
+    )
+      .bind(dal)
+      .first<{ n: number }>()
+      .catch(() => null);
     return json({
       adesso: adesso?.t,
       iscrizioni: isc?.results ?? [],
       richieste: (ric?.results[0] as { n: number } | undefined)?.n ?? 0,
       proposte: (pro?.results[0] as { n: number } | undefined)?.n ?? 0,
       dati: dati?.n ?? 0,
+      rinnovi: rinnovi?.n ?? 0,
     });
   });
 

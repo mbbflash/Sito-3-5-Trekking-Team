@@ -12,7 +12,7 @@ import { pubblicataDi, type RigaPagina } from './rotte/pagine';
 import { leggiBlocchi } from './rotte/pubbliche';
 
 const DESCRIZIONE_SITO =
-  'Tre Quinti Trekking APS di Lucca: escursioni e trekking in compagnia. Calendario degli eventi, iscrizioni, archivio delle escursioni e area soci.';
+  'Tre Quinti Trekking APS: escursioni e trekking in compagnia. Calendario degli eventi, iscrizioni, archivio delle escursioni e area soci.';
 const FOTO_SITO = '/img/home.jpg';
 
 export interface MetaPagina {

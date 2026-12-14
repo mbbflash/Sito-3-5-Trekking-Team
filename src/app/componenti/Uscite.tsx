@@ -49,12 +49,17 @@ export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNod
               {e.ritrovo}
             </span>
           )}
+          {e.scadenza && (
+            <span>
+              <Icona nome="orologio" />
+              iscrizioni entro {dataIt(e.scadenza)}
+            </span>
+          )}
         </div>
         <div>
           {e.stato && <span className="tag stato-uscita">{NOME_STATO_USCITA[e.stato as 'rimandata'] ?? e.stato}</span>}
           {e.tipo === 'evento' && <span className="tag terra">evento</span>}
           {!!e.prezzo && <span className="tag">{e.prezzo} €</span>}
-          {e.scadenza && <span className="tag">iscrizioni entro {dataIt(e.scadenza)}</span>}
           {e.difficolta && <span className="tag">{e.difficolta}</span>}
           {!!e.km && <span className="tag">{e.km} km</span>}
           {!!e.dislivello && <span className="tag">{e.dislivello} m D+</span>}
@@ -75,11 +80,6 @@ export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNod
             style={{ margin: '.5rem 0 0', whiteSpace: 'pre-line' }}
             dangerouslySetInnerHTML={{ __html: linkifica(e.descrizione) }}
           />
-        )}
-        {!!e.ha_pagina && (
-          <div style={{ marginTop: '.5rem' }}>
-            <Link to={`/uscite/${e.id}`}>Leggi la pagina dell&apos;uscita</Link>
-          </div>
         )}
         {azioni}
       </div>

@@ -199,7 +199,7 @@ export function Richieste() {
               {lista.length ? (
                 lista.map((x) => (
                   <tr key={x.id}>
-                    <td data-etichetta="Data">{x.creato.slice(0, 10)}</td>
+                    <td data-etichetta="Data">{dataIt(x.creato.slice(0, 10))}</td>
                     <td data-etichetta="Nome">
                       {x.nome} {x.cognome}
                       {doppie.has(x.email) && (
@@ -1128,7 +1128,7 @@ export function GestioneUscite() {
                   <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/modifica?passo=2`}>
                     Modifica dati
                   </Link>
-                  <button className="btn rosso pic" onClick={() => void elimina(e.id)}>
+                  <button className="btn elimina pic" onClick={() => void elimina(e.id)}>
                     Elimina
                   </button>
                 </div>

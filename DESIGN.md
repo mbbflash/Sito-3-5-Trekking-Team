@@ -47,6 +47,8 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 ## Componenti
 - **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: opacità 50%.
 - **Pulsante secondario**: bianco con bordo bordeaux. **Discreto**: solo testo bordeaux sottolineato.
+- **Elimina**: discreto in rosso (`.btn.elimina`), in fondo alla riga dei pulsanti, sempre con conferma; mai pulsante rosso pieno accanto alle altre azioni.
+- **Schede di navigazione dell'area**: una sola riga; da telefono scorre di lato con la scheda attiva in vista.
 - **Link**: `--primario2`, sottolineati nel testo.
 - **Campi**: bordo `--bordo`, raggio 8, altezza ≥44 px, etichetta sopra; errore sotto il campo in `--rosso`.
 - **Scheda uscita**: blocco data (tenue) a sinistra + titolo, meta, etichette, azione.

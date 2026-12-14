@@ -88,6 +88,10 @@
 [data-tema='scuro'] .avatar.entrato {
   color: var(--marchio);
 }
+/* iniziali dell'avatar del socio: nel tema scuro il fondo resta il bordeaux del marchio (sul rosa il bianco non si legge) */
+[data-tema='scuro'] .avatar-iniziali {
+  background: var(--marchio);
+}
 [data-tema='scuro'] .riq-attenzione {
   background: #33261a;
   border-color: #6b4b22;

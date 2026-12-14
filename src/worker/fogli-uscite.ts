@@ -1,9 +1,11 @@
 // Un foglio Google per ogni uscita con i suoi iscritti (change fogli-iscritti-uscite, spec fogli-iscritti-uscite).
 // Il file lo crea l'account di servizio in un Drive condiviso (FOGLI_USCITE_CARTELLA): lì i file appartengono al Drive
-// condiviso e non all'account di servizio, che non ha spazio suo. Il sito scrive solo le colonne A–L; dalla M in poi
-// il foglio è del direttivo. Le righe si ritrovano per chiave (colonna L), chi non è più iscritto resta barrato.
-// Nel foglio non vanno mai contatto di emergenza, note del direttivo, conferme, passaggi, tessere o zona di partenza.
+// condiviso e non all'account di servizio, che non ha spazio suo. Il sito scrive solo le colonne A–O: A–J come le
+// risposte dei vecchi moduli Google delle escursioni, K–O sue; dalla P in poi il foglio è del direttivo. Le righe si
+// ritrovano per chiave (colonna O), chi non è più iscritto resta barrato.
+// Nel foglio non vanno mai contatto di emergenza, note del direttivo, conferme, passaggi o numeri di tessera.
 
+import { statoTessera, type DatiTessera } from '../shared/tessera';
 import { oggiRoma } from '../shared/testo';
 import { dataOraFoglio, tokenGoogle } from './foglio';
 
@@ -15,23 +17,34 @@ export const GIORNI_DOPO = 7;
 /** Secondi oltre i quali un blocco rimasto (Worker interrotto) non vale più. */
 const BLOCCO = 60;
 
+/** Colonne A–J: stessi testi del vecchio foglio delle risposte del modulo Google delle escursioni (emoji comprese:
+ * sono testo del foglio, come nei vecchi moduli, non icone del sito). K–O: colonne aggiunte dal sito. */
 export const INTESTAZIONE = [
-  'Iscritto il',
-  'Partecipante',
-  'Socio/Ospite',
-  'Telefono',
-  'Email',
-  'Ritrovo',
-  'Auto',
+  'Informazioni cronologiche',
+  'Indirizzo email',
+  'Sei un/una tesserato/a della TRE QUINTI TREKKING APS e la tua tessera è ancora attiva?',
+  '🆔 Nome e Cognome',
+  '🏘 Città da dove parti:',
+  '🚗 Sei automunito/a per questo evento? (non ti preoccupare se non lo sei, faremo del nostro meglio per trovare una soluzione)',
+  "👥 Se si, saresti disposto/a a mettere il tuo mezzo a disposizione? (dal punto di ritrovo fino al raggiungimento del punto di partenza dell'evento)",
+  "🤝 Raggiungerai il punto di ritrovo con un altro partecipante dell'escursione? Se si, scrivici con chi sei in auto e ci aiuterai con l’organizzazione",
+  '📱Numero di telefono:',
+  "✅ Con la compilazione di questo form garantisci la tua partecipazione all'evento.",
   'Posti offerti',
   "Lista d'attesa",
   'Note',
   'Stato (sito)',
   'Chiave (sito)',
 ];
-const COLONNE = INTESTAZIONE.length; // A–L
-const STATO = COLONNE - 2; // K
-const CHIAVE = COLONNE - 1; // L
+const COLONNE = INTESTAZIONE.length; // A–O
+const STATO = COLONNE - 2; // N
+const CHIAVE = COLONNE - 1; // O
+/** Formato precedente (change fogli-iscritti-uscite, prima versione): 12 colonne con la chiave in L. */
+const CHIAVE_VECCHIA = 11;
+/** Viola dell'intestazione dei vecchi fogli delle risposte (colore del foglio, non del sito). */
+const VIOLA = { red: 0x4a / 255, green: 0x2c / 255, blue: 0x82 / 255 };
+const BIANCO = { red: 1, green: 1, blue: 1 };
+const GRIGIO = { red: 0xf3 / 255, green: 0xf0 / 255, blue: 0xf7 / 255 };
 
 type Cella = string | number;
 
@@ -40,6 +53,10 @@ export interface IscrittoFoglio {
   creato: string;
   partecipante: string | null;
   ospite: number;
+  /** 1 = socio con tessera non scaduta */
+  tesserato: number;
+  /** zona di partenza dal Profilo del socio */
+  zona: string | null;
   telefono: string | null;
   email: string | null;
   partenza: number;
@@ -62,7 +79,7 @@ export interface Piano {
   nuove: Cella[][];
   daRiga: number;
   /** celle esistenti da riscrivere: tutta la riga (da A) o solo lo stato (da K) */
-  aggiorna: { riga: number; da: 'A' | 'K'; valori: Cella[] }[];
+  aggiorna: { riga: number; da: 'A' | 'N'; valori: Cella[] }[];
   /** righe da barrare (true) o da rimettere normali (false) */
   barrato: { riga: number; si: boolean }[];
 }
@@ -76,22 +93,27 @@ export const chiaveIscritto = (id: number) => `sito:${id}`;
 export const urlFoglio = (fileId: string) => `https://docs.google.com/spreadsheets/d/${fileId}/edit`;
 
 const STATI_NOME: Record<string, string> = { annullata: ' (ANNULLATA)', rimandata: ' (RIMANDATA)' };
-export const nomeFile = (u: UscitaFoglio) => `Iscritti - ${u.data} ${u.titolo}${STATI_NOME[u.stato] ?? ''}`;
+/** Come i vecchi fogli delle risposte: "Iscrizioni 2026.11.21 - Il Monte Fiocca (Risposte)". */
+export const nomeFile = (u: UscitaFoglio) =>
+  `Iscrizioni ${u.data.replace(/-/g, '.')} - ${u.titolo}${STATI_NOME[u.stato] ?? ''} (Risposte)`;
 
 const barrata = (stato: string) => stato.startsWith('Disiscritto') || stato.startsWith('Disdetto');
 
-/** Valori A–L di un iscritto, come li scrive il sito. */
+/** Valori A–O di un iscritto, come li scrive il sito: A–J come le risposte del vecchio modulo. */
 export function rigaIscritto(i: IscrittoFoglio): Cella[] {
   return [
     dataOraFoglio(i.creato),
-    i.partecipante ?? '',
-    i.ospite ? 'Ospite' : 'Socio',
-    i.telefono ?? '',
     i.email ?? '',
-    i.partenza ? 'Direttamente alla partenza' : 'Punto di ritrovo',
-    i.auto ? 'Sì' : 'No',
+    i.tesserato ? 'SI' : 'NO',
+    i.partecipante ?? '',
+    i.zona ?? '',
+    i.auto ? 'SI' : 'NO',
+    i.auto ? (i.posti_auto > 0 ? 'SI' : 'NO') : '',
+    i.partenza ? 'Vado direttamente alla partenza' : '',
+    i.telefono ?? '',
+    'Confermo',
     i.auto ? i.posti_auto : 0,
-    i.in_attesa ? 'Sì' : 'No',
+    i.in_attesa ? 'SI' : 'NO',
     i.note ?? '',
     i.disdetto ? 'Disdetto' : 'Iscritto',
     chiaveIscritto(i.id),
@@ -99,7 +121,7 @@ export function rigaIscritto(i: IscrittoFoglio): Cella[] {
 }
 
 /**
- * Confronta le righe lette dal foglio (A–L, intestazione compresa) con gli iscritti del sito.
+ * Confronta le righe lette dal foglio (A–O, intestazione compresa) con gli iscritti del sito.
  * `adesso` è l'ora UTC "AAAA-MM-GG HH:MM:SS" usata per lo stato dei disiscritti.
  */
 export function piano(righe: string[][], iscritti: IscrittoFoglio[], adesso: string): Piano {
@@ -129,7 +151,7 @@ export function piano(righe: string[][], iscritti: IscrittoFoglio[], adesso: str
     if (presenti.has(k)) continue;
     const prima = righe[n] ?? [];
     if ((prima[STATO] ?? '').startsWith('Disiscritto')) continue;
-    p.aggiorna.push({ riga: n + 1, da: 'K', valori: [`Disiscritto (visto il ${dataOraFoglio(adesso)})`] });
+    p.aggiorna.push({ riga: n + 1, da: 'N', valori: [`Disiscritto (visto il ${dataOraFoglio(adesso)})`] });
     if (!barrata(prima[STATO] ?? '')) p.barrato.push({ riga: n + 1, si: true });
   }
   return p;
@@ -179,19 +201,22 @@ export async function usciteDaAllineare(db: D1Database, oggi = oggiRoma()): Prom
 }
 
 /** Iscritti dell'uscita con le sole colonne che vanno nel foglio. */
-export async function iscrittiFoglio(db: D1Database, eventoId: number): Promise<IscrittoFoglio[]> {
+export async function iscrittiFoglio(db: D1Database, eventoId: number, oggi = oggiRoma()): Promise<IscrittoFoglio[]> {
   const { results } = await db
     .prepare(
-      `SELECT i.id, i.creato, COALESCE(TRIM(u.cognome || ' ' || u.nome), i.nome_ospite) AS partecipante,
-              i.utente_id IS NULL AS ospite, COALESCE(u.telefono, i.telefono_ospite) AS telefono,
-              COALESCE(u.email, i.email_ospite) AS email, i.partenza, i.auto, i.posti_auto, i.in_attesa, i.note,
-              i.disdetto
+      `SELECT i.id, i.creato, COALESCE(TRIM(u.nome || ' ' || u.cognome), i.nome_ospite) AS partecipante,
+              i.utente_id IS NULL AS ospite, u.scadenza, u.quota_anno, u.zona_partenza AS zona,
+              COALESCE(u.telefono, i.telefono_ospite) AS telefono, COALESCE(u.email, i.email_ospite) AS email,
+              i.partenza, i.auto, i.posti_auto, i.in_attesa, i.note, i.disdetto
        FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
        WHERE i.evento_id = ? ORDER BY i.creato, i.id`,
     )
     .bind(eventoId)
-    .all<IscrittoFoglio>();
-  return results;
+    .all<Omit<IscrittoFoglio, 'tesserato'> & DatiTessera>();
+  return results.map(({ scadenza, quota_anno, ...i }) => ({
+    ...i,
+    tesserato: !i.ospite && statoTessera({ scadenza, quota_anno }, oggi).stato !== 'scaduta' ? 1 : 0,
+  }));
 }
 
 async function prendiBlocco(db: D1Database, id: number): Promise<boolean> {
@@ -268,12 +293,25 @@ async function giro(env: Env, cfg: Config, f: typeof fetch, token: string, id: n
     });
     await db.prepare('UPDATE fogli_uscite SET nome = ? WHERE evento_id = ?').bind(nome, id).run();
   }
-  const letto = nuovo
-    ? {}
-    : ((await chiama(f, token, `${base}/values/${encodeURIComponent(intervallo(scheda.titolo, 'A1:L'))}`)) as {
+  const leggi = async () =>
+    (
+      (await chiama(f, token, `${base}/values/${encodeURIComponent(intervallo(scheda.titolo, 'A1:O'))}`)) as {
         values?: string[][];
-      });
-  const righe = letto.values ?? [];
+      }
+    ).values ?? [];
+  let righe = nuovo ? [] : await leggi();
+  if (righe[0]?.[CHIAVE_VECCHIA] === 'Chiave (sito)' && righe[0]?.[CHIAVE] !== 'Chiave (sito)') {
+    // foglio nel formato precedente: resta com'è, con "(vecchio formato)" nel nome, e se ne fa uno nuovo
+    await chiama(f, token, `${DRIVE}/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=id`, 'PATCH', {
+      name: `${stato?.nome ?? nome} (vecchio formato)`,
+    });
+    fileId = await creaFile(f, token, cfg, nome);
+    nuovo = true;
+    await db.prepare('UPDATE fogli_uscite SET file_id = ?, nome = ? WHERE evento_id = ?').bind(fileId, nome, id).run();
+    scheda = await primaScheda(f, token, fileId);
+    righe = [];
+  }
+  const indirizzo = `${SHEETS}/${encodeURIComponent(fileId)}`;
   const p = piano(righe, await iscrittiFoglio(db, id), ora());
   const dati: { range: string; values: Cella[][] }[] = [];
   const intestazioneGiusta = INTESTAZIONE.every((h, c) => (righe[0]?.[c] ?? '') === h);
@@ -282,7 +320,7 @@ async function giro(env: Env, cfg: Config, f: typeof fetch, token: string, id: n
   if (p.nuove.length) dati.push({ range: intervallo(scheda.titolo, `A${p.daRiga}`), values: p.nuove });
   if (dati.length)
     // RAW: i testi restano testi (telefoni, note che iniziano con "="), nessuna formula
-    await chiama(f, token, `${base}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: dati });
+    await chiama(f, token, `${indirizzo}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: dati });
   const richieste: unknown[] = p.barrato.map((b) => ({
     repeatCell: {
       range: {
@@ -296,23 +334,42 @@ async function giro(env: Env, cfg: Config, f: typeof fetch, token: string, id: n
       fields: 'userEnteredFormat.textFormat.strikethrough',
     },
   }));
-  if (nuovo)
+  if (nuovo) {
+    const colonne = { sheetId: scheda.id, startColumnIndex: 0, endColumnIndex: COLONNE };
     richieste.push(
       {
+        // intestazione come i vecchi fogli delle risposte: grassetto bianco su viola
         repeatCell: {
-          range: { sheetId: scheda.id, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: COLONNE },
-          cell: { userEnteredFormat: { textFormat: { bold: true } } },
-          fields: 'userEnteredFormat.textFormat.bold',
+          range: { ...colonne, startRowIndex: 0, endRowIndex: 1 },
+          cell: { userEnteredFormat: { textFormat: { bold: true, foregroundColor: BIANCO } } },
+          fields: 'userEnteredFormat.textFormat.bold,userEnteredFormat.textFormat.foregroundColor',
+        },
+      },
+      {
+        addBanding: {
+          bandedRange: {
+            range: colonne,
+            rowProperties: { headerColor: VIOLA, firstBandColor: BIANCO, secondBandColor: GRIGIO },
+          },
+        },
+      },
+      { setBasicFilter: { filter: { range: colonne } } },
+      {
+        updateDimensionProperties: {
+          range: { sheetId: scheda.id, dimension: 'COLUMNS', startIndex: 0, endIndex: COLONNE },
+          properties: { pixelSize: 180 },
+          fields: 'pixelSize',
         },
       },
       {
         updateSheetProperties: {
-          properties: { sheetId: scheda.id, title: 'Iscritti', gridProperties: { frozenRowCount: 1 } },
+          properties: { sheetId: scheda.id, title: 'Risposte', gridProperties: { frozenRowCount: 1 } },
           fields: 'title,gridProperties.frozenRowCount',
         },
       },
     );
-  if (richieste.length) await chiama(f, token, `${base}:batchUpdate`, 'POST', { requests: richieste });
+  }
+  if (richieste.length) await chiama(f, token, `${indirizzo}:batchUpdate`, 'POST', { requests: richieste });
 }
 
 /**

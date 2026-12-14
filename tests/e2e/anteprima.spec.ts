@@ -341,3 +341,49 @@ test('avatar da escursionista: scelta, salvataggio e ritorno alle iniziali (chan
   await expect(pulsante).toHaveText('DD');
   await expect(page.getByRole('button', { name: 'Scegli avatar' })).toBeVisible();
 });
+
+test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di emergenza (change area-socio-arricchita)', async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('button', { name: /^Account di / }).click();
+  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+
+  // Per le uscite: auto e posti abituali, zona di partenza
+  const uscite = page.locator('.card', { has: page.getByRole('heading', { name: 'Per le uscite' }) });
+  await uscite.getByRole('switch', { name: 'Di solito vengo con la mia auto' }).click();
+  await uscite.getByLabel(/Posti liberi di solito/).fill('2');
+  await uscite.getByLabel(/Parto da/).fill('Capannori');
+  await uscite.getByRole('button', { name: 'Salva' }).click();
+  await expect(uscite.getByText('Salvato.')).toBeVisible();
+
+  // Contatto di emergenza: il nome da solo non basta
+  const emergenza = page.locator('.card', { has: page.getByRole('heading', { name: 'Contatto di emergenza' }) });
+  await expect(emergenza).toContainText('la vede solo il direttivo');
+  await emergenza.getByLabel('Nome').fill('Familiare Inventato');
+  await emergenza.getByRole('button', { name: 'Salva' }).click();
+  await expect(emergenza).toContainText('Scrivi anche il telefono del contatto di emergenza.');
+  await emergenza.getByLabel('Telefono').fill('333 5555555');
+  await emergenza.getByRole('button', { name: 'Salva' }).click();
+  await expect(emergenza).toContainText('Contatto salvato.');
+  await expect(emergenza.getByRole('button', { name: 'Cancella contatto' })).toBeVisible();
+
+  // il modulo di una nuova uscita parte dalle preferenze, e cambiarle per l'uscita non tocca il Profilo
+  await page.locator('.schede').getByRole('link', { name: 'Uscite', exact: true }).click();
+  await page.getByRole('button', { name: 'Iscriviti' }).first().click();
+  const auto = page.getByLabel(/Vengo con la mia auto/);
+  await expect(auto).toBeChecked();
+  await expect(page.getByLabel(/Posti liberi in auto/)).toHaveValue('2');
+  await auto.uncheck();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Conferma|lista d’attesa/ })
+    .click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('button', { name: /^Account di / }).click();
+  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await expect(page.getByRole('switch', { name: 'Di solito vengo con la mia auto' })).toBeChecked();
+});

@@ -1,8 +1,8 @@
 import { cambioPasswordZ, loginZ, setupZ } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
-import type { RigaUtente, RispostaMe } from '../../shared/tipi';
+import type { RigaUtente, RispostaMe, Utente } from '../../shared/tipi';
 import { leggi, type App } from '../app';
-import { avatarDi } from '../avatar';
+import { datiProfilo } from '../profilo';
 import { chiaveFirma, verifica } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
 import { confrontoSicuro, hashPassword } from '../lib/password';
@@ -82,13 +82,19 @@ export function rotteAccesso(app: App): void {
   app.all('/api/me', async (c) => {
     const io = await utenteCorrente(c.req.raw, c.env);
     const risposta: RispostaMe = {
-      // l'avatar lo vede solo il socio stesso (e il direttivo): si legge a parte, fuori dalla sessione
-      utente: io ? { ...io, avatar: await avatarDi(c.env.DB, io.id) } : null,
+      // avatar e preferenze per le auto: solo per il socio stesso, letti a parte, fuori dalla sessione
+      utente: io ? await conProfilo(c.env.DB, io) : null,
       google: googleConfigurato(c.env),
       accesso: io ? await metodiAccesso(c.env, io.id) : null,
     };
     return json(risposta);
   });
+}
+
+/** Utente di /api/me con avatar e preferenze per le auto (change area-socio-arricchita). */
+async function conProfilo(db: D1Database, io: Utente): Promise<Utente> {
+  const p = await datiProfilo(db, io.id);
+  return { ...io, avatar: p.avatar, auto_abituale: p.auto_abituale, posti_abituali: p.posti_abituali };
 }
 
 /** Da qui in poi serve una sessione valida; l'utente resta in c.var.io. */

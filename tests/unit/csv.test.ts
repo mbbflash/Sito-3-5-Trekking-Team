@@ -24,3 +24,39 @@ describe('cellaCsv', () => {
     expect(cellaCsv('(0583) 123456')).toBe('"(0583) 123456"');
   });
 });
+
+// Spec gestione-direttivo "Iscritti a un'uscita" (change area-socio-arricchita): zona e contatto di emergenza.
+describe('csvIscritti', () => {
+  const base = {
+    id: 1,
+    email: 'socio@esempio.it',
+    telefono: '333',
+    auto: 0,
+    posti_auto: 0,
+    note: '',
+    in_attesa: 0,
+    posizione: null,
+    subentrato: null,
+    conferma_entro: null,
+    utente_id: 7,
+    uscite_fatte: 2,
+  };
+  it('aggiunge Parto da, Contatto di emergenza e Telefono emergenza, vuote per gli ospiti', async () => {
+    const { csvIscritti } = await import('../../src/app/pagine/area/iscritti-csv');
+    const righe = csvIscritti([
+      {
+        ...base,
+        nome: 'Mario Socio',
+        ospite: 0,
+        zona_partenza: 'Lucca centro',
+        emergenza_nome: 'Anna Familiare',
+        emergenza_telefono: '333 1234567',
+      },
+      { ...base, id: 2, nome: 'Ospite Prova', ospite: 1, utente_id: null },
+    ] as never).split('\n');
+    const titoli = righe[0]?.split(';') ?? [];
+    expect(titoli.slice(9, 12)).toEqual(['Parto da', 'Contatto di emergenza', 'Telefono emergenza']);
+    expect(righe[1]?.split(';').slice(9, 12)).toEqual(['"Lucca centro"', '"Anna Familiare"', '"333 1234567"']);
+    expect(righe[2]?.split(';').slice(9, 12)).toEqual(['""', '""', '""']);
+  });
+});

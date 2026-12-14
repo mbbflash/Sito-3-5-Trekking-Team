@@ -59,6 +59,16 @@ export interface PaginaUscita {
   blocchi: Blocco[];
 }
 
+/** Dati facoltativi del Profilo (change area-socio-arricchita), da /api/profilo: solo i propri. */
+export interface DatiProfilo {
+  avatar: string | null;
+  auto_abituale: number;
+  posti_abituali: number | null;
+  zona_partenza: string | null;
+  emergenza_nome: string | null;
+  emergenza_telefono: string | null;
+}
+
 /** Compagni di viaggio del socio (change area-socio-arricchita): nome null = "un'altra persona". */
 export interface MieiCompagni {
   compagni: { nome: string | null; volte: number }[];
@@ -159,6 +169,12 @@ export interface Socio {
   cambio_password: number;
   /** avatar da escursionista: in /api/me per il socio stesso, nell'anteprima anche per l'elenco iscritti */
   avatar?: string | null;
+  /** preferenze e contatto di emergenza del Profilo, usati dal server finto dell'anteprima */
+  auto_abituale?: number;
+  posti_abituali?: number | null;
+  zona_partenza?: string | null;
+  emergenza_nome?: string | null;
+  emergenza_telefono?: string | null;
   /** metodi di accesso (change accesso-google) */
   ha_password?: number;
   google?: number;
@@ -229,8 +245,11 @@ export interface Iscritto {
   ritrovo_abituale?: string | null;
   passaggio_abituale?: number | null;
   uscite_fatte?: number;
-  /** avatar del socio, visto solo dal direttivo (change area-socio-arricchita) */
+  /** avatar, zona di partenza e contatto di emergenza del socio, visti solo dal direttivo (change area-socio-arricchita) */
   avatar?: string | null;
+  zona_partenza?: string | null;
+  emergenza_nome?: string | null;
+  emergenza_telefono?: string | null;
 }
 
 /** Pagina del sito a blocchi (change pagine-modificabili). */

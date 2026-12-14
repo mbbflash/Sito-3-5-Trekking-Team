@@ -216,6 +216,12 @@ const S = {
       nota: 'Porta sempre la torta per la cena sociale',
       // avatar da escursionista, visto dal direttivo nell'elenco iscritti (change area-socio-arricchita)
       avatar: 'v3:f:2:curly:3:none:sun:cap:1:2:risata:piccolo:3:1:borraccia:vetta:corti:2:1',
+      // preferenze e contatto di emergenza inventati, visti dal direttivo nell'elenco iscritti
+      auto_abituale: 1,
+      posti_abituali: 3,
+      zona_partenza: 'Lucca centro',
+      emergenza_nome: 'Familiare di prova',
+      emergenza_telefono: '333 9999999',
       ultimo_accesso: `${giorno(-3)} 18:20:00`,
       ultimo_metodo: 'google',
     }),
@@ -868,8 +874,31 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     io.google_email = null;
     return ris({ ok: true });
   }
-  if (p === '/api/profilo') {
+  if (p === '/api/profilo' && m === 'POST') {
     io.telefono = s(b.telefono);
+    return ris({ ok: true });
+  }
+  if (p === '/api/profilo' && m === 'GET')
+    return ris({
+      avatar: io.avatar ?? null,
+      auto_abituale: io.auto_abituale ?? 0,
+      posti_abituali: io.posti_abituali ?? null,
+      zona_partenza: io.zona_partenza ?? null,
+      emergenza_nome: io.emergenza_nome ?? null,
+      emergenza_telefono: io.emergenza_telefono ?? null,
+    });
+  if (p === '/api/profilo/preferenze') {
+    io.auto_abituale = b.auto ? 1 : 0;
+    io.posti_abituali = b.auto ? Math.max(0, Math.min(8, parseInt(s(b.posti), 10) || 0)) : null;
+    io.zona_partenza = s(b.zona).slice(0, 60) || null;
+    return ris({ ok: true });
+  }
+  if (p === '/api/profilo/emergenza') {
+    const nome = s(b.nome).slice(0, 80);
+    const tel = s(b.telefono).slice(0, 30);
+    if (nome && !tel) return err('Scrivi anche il telefono del contatto di emergenza.');
+    io.emergenza_nome = nome || null;
+    io.emergenza_telefono = tel || null;
     return ris({ ok: true });
   }
   if (p === '/api/profilo/avatar') {
@@ -1191,6 +1220,9 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
             numero_tessera: u?.numero_tessera ?? null,
             ritrovo_abituale: u?.ritrovo_abituale ?? null,
             avatar: u?.avatar ?? null,
+            zona_partenza: u?.zona_partenza ?? null,
+            emergenza_nome: u?.emergenza_nome ?? null,
+            emergenza_telefono: u?.emergenza_telefono ?? null,
             passaggio_abituale: u?.passaggio_abituale ?? null,
             uscite_fatte: S.iscrizioni.filter(
               (k) =>
@@ -1344,6 +1376,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     const presenze = u ? presenzeDi(PRESENZE, `${u.nome} ${u.cognome}`) : [];
     return ris({
       uscite,
+      emergenza: u?.emergenza_telefono ? { nome: u.emergenza_nome ?? null, telefono: u.emergenza_telefono } : null,
       foglio: {
         configurato: true,
         presenze,

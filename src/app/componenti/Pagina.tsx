@@ -137,7 +137,16 @@ export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
   return <div className={`msg ${ok ? 'ok' : 'err'}`}>{testo}</div>;
 }
 
-export function Modale({ children, chiudi }: { children: ReactNode; chiudi: () => void }) {
+export function Modale({
+  children,
+  chiudi,
+  larga = false,
+}: {
+  children: ReactNode;
+  chiudi: () => void;
+  /** finestra più larga per le tabelle (elenco iscritti) */
+  larga?: boolean;
+}) {
   useEffect(() => {
     const tasti = (e: KeyboardEvent) => e.key === 'Escape' && chiudi();
     document.addEventListener('keydown', tasti);
@@ -145,7 +154,7 @@ export function Modale({ children, chiudi }: { children: ReactNode; chiudi: () =
   }, [chiudi]);
   return (
     <div className="velo" onClick={(e) => e.target === e.currentTarget && chiudi()}>
-      <div className="modale" role="dialog" aria-modal="true">
+      <div className={larga ? 'modale larga' : 'modale'} role="dialog" aria-modal="true">
         {children}
       </div>
     </div>

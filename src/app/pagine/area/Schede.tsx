@@ -12,7 +12,7 @@ import { TELEGRAM_CHAT } from '../../dati';
 import { useEventi } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
-import type { Avviso, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
+import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
 import { CambioPassword, useIo } from './Area';
 import { Storico, useCompagni } from './Storico';
 
@@ -215,7 +215,9 @@ function FormIscrizione({
   chiudi: () => void;
   fatto: () => Promise<unknown>;
 }) {
-  const [auto, setAuto] = useState(!!i?.auto);
+  // un'uscita nuova parte dalle preferenze del Profilo, una già fatta dalla sua iscrizione (change area-socio-arricchita)
+  const io = useIo();
+  const [auto, setAuto] = useState(i ? !!i.auto : !!io.auto_abituale);
   const [partenza, setPartenza] = useState(!!i?.partenza);
   const [msg, setMsg] = useState('');
   const inLinea = useInLinea();
@@ -253,7 +255,14 @@ function FormIscrizione({
         {auto && (
           <div>
             <label htmlFor="i-posti">Posti liberi in auto (oltre a te)</label>
-            <input id="i-posti" name="posti_auto" type="number" min={0} max={8} defaultValue={i ? i.posti_auto : 3} />
+            <input
+              id="i-posti"
+              name="posti_auto"
+              type="number"
+              min={0}
+              max={8}
+              defaultValue={i ? i.posti_auto : (io.posti_abituali ?? 3)}
+            />
           </div>
         )}
         {e.tipo === 'escursione' && <SceltaRitrovo partenza={partenza} cambia={setPartenza} />}
@@ -450,7 +459,8 @@ export function Profilo() {
         </p>
       </div>
       <SceltaAvatar />
-      <SceltaCompagni />
+      <PerLeUscite />
+      <ContattoEmergenza />
       <MetodiAccesso />
       <div className="card" style={{ maxWidth: 440 }}>
         <CambioPassword
@@ -528,43 +538,162 @@ function SceltaAvatar() {
   );
 }
 
+const useProfilo = () => useQuery({ queryKey: ['profilo'], queryFn: () => apiSocio<DatiProfilo>('/api/profilo') });
+
 /**
- * Scelta di non comparire tra i compagni di viaggio degli altri soci (change area-socio-arricchita): vale subito,
- * anche con il foglio soci collegato, perché è una preferenza del sito e non un dato del foglio.
+ * "Per le uscite" (change area-socio-arricchita): auto e posti abituali, che precompilano il modulo di iscrizione,
+ * zona di partenza per chi forma le auto e la scelta di non comparire tra i compagni di viaggio degli altri soci.
+ * Sono preferenze del sito: valgono subito anche con il foglio soci collegato.
  */
-function SceltaCompagni() {
-  const q = useCompagni();
+function PerLeUscite() {
+  const q = useProfilo();
+  const compagni = useCompagni();
   const qc = useQueryClient();
   const inLinea = useInLinea();
-  const [msg, setMsg] = useState('');
-  const cambia = async (nascondi: boolean) => {
-    setMsg('');
+  const [auto, setAuto] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const conAuto = auto ?? !!q.data?.auto_abituale;
+  const salva = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const f = new FormData(ev.currentTarget);
+    setMsg(null);
     try {
-      await api('/api/profilo/compagni', { method: 'POST', body: { nascondi } });
+      await api('/api/profilo/preferenze', {
+        method: 'POST',
+        body: { auto: conAuto, posti: f.get('posti') ?? '', zona: f.get('zona') ?? '' },
+      });
+      await Promise.all([qc.invalidateQueries({ queryKey: ['profilo'] }), qc.invalidateQueries({ queryKey: ['me'] })]);
+      setMsg({ testo: 'Salvato.', ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    }
+  };
+  const nascondi = async (v: boolean) => {
+    setMsg(null);
+    try {
+      await api('/api/profilo/compagni', { method: 'POST', body: { nascondi: v } });
       await qc.invalidateQueries({ queryKey: ['compagni'] });
     } catch (e) {
-      setMsg(messaggioDi(e));
+      setMsg({ testo: messaggioDi(e) });
     }
   };
   return (
     <div className="card" style={{ maxWidth: 440 }}>
-      <h3>Compagni di viaggio</h3>
+      <h3>Per le uscite</h3>
+      {!q.data ? (
+        <Stato q={q} />
+      ) : (
+        <form onSubmit={salva}>
+          <label className="riga-interruttore">
+            <input type="checkbox" role="switch" checked={conAuto} onChange={(e) => setAuto(e.currentTarget.checked)} />
+            Di solito vengo con la mia auto
+          </label>
+          {conAuto && (
+            <>
+              <label htmlFor="pf-posti">Posti liberi di solito (oltre a te)</label>
+              <input
+                id="pf-posti"
+                name="posti"
+                type="number"
+                min={0}
+                max={8}
+                defaultValue={q.data.posti_abituali ?? 3}
+              />
+            </>
+          )}
+          <label htmlFor="pf-zona">Parto da (zona o comune)</label>
+          <input
+            id="pf-zona"
+            name="zona"
+            maxLength={60}
+            placeholder="Es. Lucca centro"
+            defaultValue={q.data.zona_partenza ?? ''}
+          />
+          <p className="meta">
+            Le iscrizioni partono da queste scelte, che puoi sempre cambiare per la singola uscita. La zona la vede solo
+            il direttivo, per formare le auto.
+          </p>
+          {!inLinea && <SenzaRete cosa="salvare" />}
+          <button className="btn pic" disabled={!inLinea}>
+            Salva
+          </button>
+        </form>
+      )}
+      <h4 className="sotto-titolo">Compagni di viaggio</h4>
       <p className="meta">
         In &quot;Le mie uscite&quot; ogni socio vede con chi ha viaggiato più spesso in auto, con nome e iniziale del
         cognome. Se preferisci, al tuo posto vedranno &quot;un&apos;altra persona&quot;.
       </p>
-      <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+      <label className="riga-interruttore">
         <input
           type="checkbox"
           role="switch"
-          checked={!!q.data?.nascondi}
-          disabled={!q.data || !inLinea}
-          onChange={(e) => void cambia(e.currentTarget.checked)}
+          checked={!!compagni.data?.nascondi}
+          disabled={!compagni.data || !inLinea}
+          onChange={(e) => void nascondi(e.currentTarget.checked)}
         />
         Non mostrare il mio nome tra i compagni di viaggio degli altri soci
       </label>
-      {msg && <Messaggio testo={msg} ok={false} />}
-      {!inLinea && <SenzaRete cosa="cambiare la scelta" />}
+      {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+    </div>
+  );
+}
+
+/**
+ * Contatto di emergenza facoltativo (change area-socio-arricchita): è il dato di un'altra persona, lo vede solo il
+ * direttivo negli elenchi delle uscite e si cancella quando non si è più soci.
+ */
+function ContattoEmergenza() {
+  const q = useProfilo();
+  const qc = useQueryClient();
+  const inLinea = useInLinea();
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const salva = async (nome: string, telefono: string) => {
+    setMsg(null);
+    try {
+      await api('/api/profilo/emergenza', { method: 'POST', body: { nome, telefono } });
+      await qc.invalidateQueries({ queryKey: ['profilo'] });
+      setMsg({ testo: nome || telefono ? 'Contatto salvato.' : 'Contatto cancellato.', ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    }
+  };
+  const invia = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const f = new FormData(ev.currentTarget);
+    void salva(String(f.get('nome') ?? ''), String(f.get('telefono') ?? ''));
+  };
+  const c = q.data;
+  return (
+    <div className="card" style={{ maxWidth: 440 }}>
+      <h3>Contatto di emergenza</h3>
+      <p className="meta">
+        Facoltativo. Una persona da avvisare se ti succede qualcosa durante un&apos;uscita: la vede solo il direttivo
+        negli elenchi delle uscite a cui sei iscritto. Avvisala che hai lasciato il suo numero. Si cancella da sola
+        quando non sei più socio.
+      </p>
+      {!c ? (
+        <Stato q={q} />
+      ) : (
+        <form onSubmit={invia} key={`${c.emergenza_nome ?? ''}|${c.emergenza_telefono ?? ''}`}>
+          <label htmlFor="em-nome">Nome</label>
+          <input id="em-nome" name="nome" maxLength={80} defaultValue={c.emergenza_nome ?? ''} />
+          <label htmlFor="em-tel">Telefono</label>
+          <input id="em-tel" name="telefono" type="tel" maxLength={30} defaultValue={c.emergenza_telefono ?? ''} />
+          {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+          {!inLinea && <SenzaRete cosa="salvare" />}
+          <div className="profilo-avatar-azioni" style={{ marginTop: '.7rem' }}>
+            <button className="btn pic" disabled={!inLinea}>
+              Salva
+            </button>
+            {c.emergenza_telefono && (
+              <button type="button" className="btn sec pic" disabled={!inLinea} onClick={() => void salva('', '')}>
+                Cancella contatto
+              </button>
+            )}
+          </div>
+        </form>
+      )}
     </div>
   );
 }

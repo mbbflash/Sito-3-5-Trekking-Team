@@ -13,6 +13,7 @@ import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp
 import { leggiStatistiche } from '../statistiche';
 import { presenzeDi } from '../../shared/statistiche';
 import { uscitaFatta } from '../uscite-fatte';
+import { datiProfilo } from '../profilo';
 
 const ID = ':id{[0-9]+}';
 /** Voci del registro per pagina. */
@@ -139,6 +140,8 @@ export function rotteStrumenti(app: App): void {
     const u = await c.env.DB.prepare('SELECT nome, cognome FROM utenti WHERE id = ?')
       .bind(idDa(c))
       .first<{ nome: string; cognome: string }>();
+    // contatto di emergenza per la scheda del socio (change area-socio-arricchita)
+    const p = await datiProfilo(c.env.DB, idDa(c));
     if (!u) return errore('Socio non trovato.', 404);
     // presenze vere dal foglio statistiche, se configurato (gruppo 4)
     const s = await leggiStatistiche(c.env);
@@ -158,7 +161,8 @@ export function rotteStrumenti(app: App): void {
     )
       .bind(idDa(c))
       .all();
-    return json({ uscite: results, foglio });
+    const emergenza = p.emergenza_telefono ? { nome: p.emergenza_nome, telefono: p.emergenza_telefono } : null;
+    return json({ uscite: results, foglio, emergenza });
   });
 
   // ----- uscite e partecipanti (gruppo 3) -----

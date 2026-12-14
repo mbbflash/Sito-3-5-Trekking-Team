@@ -50,6 +50,10 @@ export interface VoceArchivio {
 export interface Impostazioni {
   quizPulsante: boolean;
   quizIndirizzo: string;
+  /** nome paypal.me se il pagamento con PayPal è acceso, altrimenti null (change rinnovo-con-ricevuta) */
+  paypal?: string | null;
+  /** rinnovo della tessera dal Profilo acceso (change rinnovo-con-ricevuta) */
+  rinnovoSito?: boolean;
 }
 
 export interface Numeri {
@@ -164,6 +168,8 @@ export interface Richiesta {
   foglio_errore?: string | null;
   /** quando è stata segnata fatta su AICS (change attivazione-assicurazione-aics) */
   aics?: string | null;
+  /** modo di pagamento scelto nel modulo (change rinnovo-con-ricevuta) */
+  pagamento?: 'bonifico' | 'paypal';
 }
 
 /** Credenziali da consegnare: password temporanea, oppure google: true per un socio approvato con Google. */

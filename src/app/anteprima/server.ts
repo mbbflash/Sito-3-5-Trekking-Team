@@ -15,6 +15,7 @@ import { inRegola } from '../../shared/tessera';
 import { avatarNormale } from '../../shared/quiz/avatar';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, RichiestaDati, Socio } from '../tipi';
 import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati';
+import { nomePaypal, type MioRinnovo, type RinnovoDirettivo } from '../../shared/ricevute';
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
 // Si include solo con `npm run build:anteprima`: intercetta le chiamate a /api/* e risponde da dati in memoria,
@@ -161,6 +162,28 @@ const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
+  /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal spento e senza nome, come sul sito vero */
+  rinnovoSito: true,
+  paypalAttivo: false,
+  paypalNome: null as string | null,
+  rinnovi: [
+    {
+      id: 1,
+      utente_id: 2,
+      nome: 'Giulia',
+      cognome: 'Esempio',
+      numero_tessera: '102',
+      scadenza: giorno(10),
+      quota_anno: oggi.getFullYear(),
+      tessera: 'partecipante',
+      pagamento: 'bonifico',
+      stato: 'da_controllare',
+      ricevuta: true,
+      creato: `${giorno(-1)} 18:40:00`,
+      deciso: null,
+      deciso_da_nome: null,
+    },
+  ] as RinnovoDirettivo[],
   /** scelta del socio di prova di non comparire tra i compagni di viaggio (change area-socio-arricchita) */
   nascondiCompagni: false,
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
@@ -830,7 +853,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     });
     return attesa ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length }) : ris({ ok: true });
   }
-  if (p === '/api/impostazioni') return ris({ quizPulsante: S.quizPulsante, quizIndirizzo: '/quiz' });
+  if (p === '/api/impostazioni')
+    return ris({
+      quizPulsante: S.quizPulsante,
+      quizIndirizzo: '/quiz',
+      paypal: S.paypalAttivo ? S.paypalNome : null,
+      rinnovoSito: S.rinnovoSito,
+    });
   if (p === '/api/numeri') {
     const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
     return ris({
@@ -888,6 +917,44 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
 
   const io = S.io;
   if (!io) return err('Accesso richiesto.', 401);
+  // rinnovo della tessera dal Profilo (change rinnovo-con-ricevuta): la ricevuta resta solo nel browser
+  if (p === '/api/rinnovo') {
+    const mio = (): MioRinnovo | null => {
+      const r = S.rinnovi.filter((x) => x.utente_id === io.id).sort((a, c) => c.id - a.id)[0];
+      return r
+        ? {
+            creato: r.creato,
+            tessera: r.tessera,
+            pagamento: r.pagamento,
+            stato: r.stato,
+            ricevuta_caricata: r.ricevuta,
+          }
+        : null;
+    };
+    if (m === 'GET') return ris({ rinnovo: mio() });
+    if (!S.rinnovoSito) return err('Il rinnovo dal sito è sospeso: scrivi al direttivo.', 403);
+    const f = corpo instanceof FormData ? corpo : null;
+    const ric = f?.get('ricevuta');
+    if (!(ric instanceof File) || !ric.size) return err('Carica la ricevuta del pagamento.');
+    S.rinnovi = S.rinnovi.filter((x) => !(x.utente_id === io.id && x.stato === 'da_controllare'));
+    S.rinnovi.unshift({
+      id: ++S.nid,
+      utente_id: io.id,
+      nome: io.nome,
+      cognome: io.cognome,
+      numero_tessera: io.numero_tessera ?? null,
+      scadenza: io.scadenza ?? null,
+      quota_anno: io.quota_anno,
+      tessera: f?.get('tessera') === 'sostenitore' ? 'sostenitore' : 'partecipante',
+      pagamento: f?.get('pagamento') === 'paypal' && S.paypalAttivo && S.paypalNome ? 'paypal' : 'bonifico',
+      stato: 'da_controllare',
+      ricevuta: true,
+      creato: ora(),
+      deciso: null,
+      deciso_da_nome: null,
+    });
+    return ris({ ok: true, ricevuta_caricata: true, rinnovo: mio() });
+  }
   if (p === '/api/password') {
     io.cambio_password = 0;
     io.ha_password = 1;
@@ -1056,6 +1123,25 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
 
   if (io.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+  if (p === '/api/admin/rinnovi') return ris(S.rinnovi);
+  if ((x = p.match(/^\/api\/admin\/rinnovi\/(\d+)$/))) {
+    const r = S.rinnovi.find((q) => q.id === Number(x?.[1]));
+    if (!r) return err('Rinnovo non trovato.', 404);
+    if (r.stato !== 'da_controllare') return err('Questo rinnovo è già stato deciso.');
+    r.stato = b.stato === 'scartato' ? 'scartato' : 'registrato';
+    r.deciso = ora();
+    r.deciso_da_nome = `${io.nome} ${io.cognome}`;
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/impostazioni/paypal') {
+    if (m === 'GET') return ris({ nome: S.paypalNome, attivo: S.paypalAttivo });
+    const t = s(b.nome);
+    const nome = t ? nomePaypal(t) : '';
+    if (nome === null)
+      return err('Il nome paypal.me può avere solo lettere e numeri, fino a 20 (oppure incolla il link).');
+    S.paypalNome = nome || null;
+    return ris({ nome: S.paypalNome });
+  }
   if (p === '/api/admin/impostazioni/quiz') {
     S.quizPulsante = Boolean(b.acceso);
     return ris({ quizPulsante: S.quizPulsante });
@@ -1563,6 +1649,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       richieste: 0,
       proposte: 0,
       dati: 0,
+      rinnovi: 0,
     });
   if (p === '/api/admin/richieste-dati') return ris(S.richiesteDati);
   if ((x = p.match(/^\/api\/admin\/richieste-dati\/(\d+)\/gestita$/))) {

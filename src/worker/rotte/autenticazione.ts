@@ -97,7 +97,8 @@ async function conProfilo(db: D1Database, io: Utente): Promise<Utente> {
     datiProfilo(db, io.id),
     // scadenza della tessera per lo stato della quota (change quota-in-regola), fuori dalla query della sessione
     // e "è socio" per la sezione di rinnovo del Profilo (change rinnovo-con-ricevuta)
-    db.prepare('SELECT scadenza, socio FROM utenti WHERE id = ?')
+    db
+      .prepare('SELECT scadenza, socio FROM utenti WHERE id = ?')
       .bind(io.id)
       .first<{ scadenza: string | null; socio: number }>(),
   ]);

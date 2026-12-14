@@ -1362,3 +1362,24 @@ h1.area-saluto {
 #app:focus {
   outline: none;
 }
+/* invito a rinnovare la tessera in Bacheca (change rinnovo-con-ricevuta) */
+.card.invito-rinnovo {
+  background: var(--tenue);
+  border-color: transparent;
+}
+.card.invito-rinnovo h3 {
+  margin-top: 0;
+}
+a.tag {
+  text-decoration: none;
+}
+a.tag:hover {
+  text-decoration: underline;
+}
+.azioni-rinnovo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-top: var(--sp-2);
+}

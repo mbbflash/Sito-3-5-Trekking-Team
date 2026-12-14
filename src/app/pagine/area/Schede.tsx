@@ -16,6 +16,7 @@ import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } fr
 import { NOME_TIPO, TIPI_RICHIESTA } from '../../../shared/richieste-dati';
 import { CambioPassword, useIo } from './Area';
 import { Storico, useCompagni } from './Storico';
+import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -38,6 +39,7 @@ export function Bacheca() {
   const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => apiSocio<Avviso[]>('/api/avvisi') });
   return (
     <>
+      <InvitoRinnovo />
       <a
         className="card canale"
         href={TELEGRAM_CHAT}
@@ -506,6 +508,7 @@ export function Profilo() {
             personali&quot;.
           </p>
         </div>
+        <QuotaERinnovo />
         <SceltaAvatar />
         <PerLeUscite />
         <ContattoEmergenza />

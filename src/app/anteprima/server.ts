@@ -163,6 +163,7 @@ const S = {
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
   funzioni: [] as { chiave: string; valore: string }[],
+  calendario: null as string | null,
   /** scelta del socio di prova di non comparire tra i compagni di viaggio (change area-socio-arricchita) */
   nascondiCompagni: false,
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
@@ -1015,6 +1016,12 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     }
     const mia = S.iscrizioni.find((i) => i.evento_id === id && i.utente_id === io.id);
     return mia?.in_attesa ? ris({ ok: true, in_attesa: true, posizione: posizione(mia) }) : ris({ ok: true });
+  }
+  // calendario personale (change calendario-personale): nell'anteprima il link è finto
+  if (p === '/api/calendario-personale') {
+    if (m === 'POST') S.calendario = `${location.origin}/calendario/${'x'.repeat(43)}.ics`;
+    if (m === 'DELETE') S.calendario = null;
+    return ris({ url: S.calendario });
   }
   if (p === '/api/mie')
     return ris(

@@ -137,6 +137,23 @@ Change `repo-pubblica`.
   database `tre-quinti-db`, `wrangler secret put` sul Worker di produzione.
 - Cancellare file, change o spec che non c'entrano con la richiesta.
 
+## Skill di design (Impeccable)
+
+Per rivedere o rifinire la grafica si usa una sola skill di design, [Impeccable](https://github.com/pbakaus/impeccable)
+(Apache 2.0), in `.claude/skills/impeccable/`. Change `skill-design-impeccable`.
+
+- **Quando**: richieste sull'aspetto del sito ("controlla la grafica della home", "sistema la pagina da telefono",
+  "rendi più chiaro il modulo"). In Claude Code `/impeccable <comando> <cosa>`, per esempio
+  `/impeccable critique la home` o `/impeccable audit l'area soci`; gli altri assistenti leggono
+  `.claude/skills/impeccable/SKILL.md` e il file del comando in `reference/`.
+- **`DESIGN.md` prevale sempre** sulla skill: si lavora solo come rifinitura dell'identità attuale, mai come redesign.
+  `init`, `document` ed `extract` (che scrivono `PRODUCT.md` o riscrivono `DESIGN.md`) solo se la persona lo chiede.
+- `critique` e `audit` sono letture: danno un elenco di miglioramenti e non toccano il codice. Applicare un
+  miglioramento è una modifica come le altre: change OpenSpec, branch, PR, `npm run check`, e `DESIGN.md` aggiornato
+  se cambiano le regole grafiche.
+- Gli script, gli hook e la modalità live della skill originale non sono installati (scaricano ed eseguono un programma
+  esterno) e non vanno aggiunti senza una change. Provenienza e aggiornamento in `.claude/skills/impeccable/PROVENIENZA.md`.
+
 ## Regole del progetto
 
 - TypeScript strict per tutto il codice (`src/worker/`, `src/app/`, `src/shared/`, `tests/`). Il frontend è React in `src/app/`, servito su `/`: il vecchio `src/pagina.html` è stato rimosso e non va rimesso.

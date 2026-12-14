@@ -183,11 +183,17 @@ function Totale({ n, testo }: { n: number | string; testo: string }) {
 function Grafico({ uscite }: { uscite: UscitaStatistica[] }) {
   if (!uscite.length) return <p className="meta">Nessuna presenza per questa scelta.</p>;
   const max = Math.max(...uscite.map((u) => u.presenti.length));
-  const largo = Math.max(320, uscite.length * 14);
+  // sta nello schermo del telefono quando le uscite sono poche; con tante uscite la fila scorre di lato
+  const largo = Math.max(270, uscite.length * 14);
   const alto = 140;
   const barra = largo / uscite.length;
   return (
-    <div className="scorri" style={{ marginTop: '.8rem' }}>
+    <div
+      className="scorri"
+      style={{ marginTop: '.8rem' }}
+      tabIndex={0}
+      aria-label="Grafico delle presenze, scorre di lato"
+    >
       <svg
         width={largo}
         height={alto + 20}
@@ -211,10 +217,10 @@ function Grafico({ uscite }: { uscite: UscitaStatistica[] }) {
           );
         })}
         <line x1={0} x2={largo} y1={alto} y2={alto} stroke="var(--bordo)" />
-        <text x={0} y={alto + 15} fontSize="11" fill="var(--grigio)">
+        <text x={0} y={alto + 15} fontSize="12" fill="var(--grigio)">
           {uscite[0]?.data ? dataIt(uscite[0].data) : ''}
         </text>
-        <text x={largo} y={alto + 15} fontSize="11" fill="var(--grigio)" textAnchor="end">
+        <text x={largo - 1} y={alto + 15} fontSize="12" fill="var(--grigio)" textAnchor="end">
           {uscite[uscite.length - 1]?.data ? dataIt(uscite[uscite.length - 1]?.data ?? '') : ''}
         </text>
       </svg>

@@ -112,6 +112,8 @@ function Numeri() {
         ] as [number, string][]
       ).filter(([x], k) => (k === 0 ? x > 0 : x >= 10))
     : [];
+  // gli anni da soli sembrano un numero di riempimento: il blocco compare solo con almeno un dato della comunità
+  if (cifre.length < 2) return null;
   return (
     <div className="numeri">
       {cifre.map(([x, t]) => (

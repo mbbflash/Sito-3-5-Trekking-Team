@@ -361,8 +361,9 @@ header .menu-utente :focus-visible {
 
 /* Strumenti del direttivo sull'elenco soci (change strumenti-direttivo) */
 .cruscotto {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  /* i riquadri riempiono la riga invece di lasciarne vuota metà */
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
   gap: var(--sp-2);
   margin: var(--sp-3) 0;
 }
@@ -1110,4 +1111,92 @@ table.tabella-soci .col-azioni {
 }
 .contatto-emergenza a {
   white-space: nowrap;
+}
+
+/* Rifiniture dall'audit Impeccable, seconda parte (change rifiniture-grafiche-2) */
+
+/* schede dell'area soci e del direttivo: una fila sola che scorre di lato invece di 4 righe da telefono */
+.area-testa ~ .schede {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 1rem;
+}
+.area-testa ~ .schede::-webkit-scrollbar {
+  display: none;
+}
+.area-testa ~ .schede a {
+  flex: none;
+  white-space: nowrap;
+}
+@media (min-width: 761px) {
+  /* da computer le 10 schede del direttivo stanno in una riga senza scorrere */
+  .area-testa ~ .schede {
+    gap: 0.3rem;
+  }
+  .area-testa ~ .schede a {
+    padding: 0.4rem 0.75rem;
+  }
+}
+@media (max-width: 760px) {
+  .area-testa ~ .schede {
+    margin-inline: -1rem;
+    /* a destra c'è spazio oltre la sfumatura, così l'ultima scheda si legge intera quando si arriva in fondo */
+    padding-inline: 1rem 2.5rem;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+  }
+}
+
+/* "Elimina" discreto: testo rosso sottolineato, separato dalle altre azioni (la conferma resta) */
+.btn.elimina,
+[data-tema='scuro'] button.btn.elimina {
+  background: transparent;
+  color: var(--rosso);
+  border: 0;
+  text-decoration: underline;
+  margin-left: auto;
+}
+.btn.elimina:hover {
+  background: transparent;
+  text-decoration-thickness: 2px;
+}
+
+/* meno spazio vuoto tra il blocco in alto e il primo contenuto */
+.hero + main {
+  padding-top: var(--sp-4);
+}
+.hero + main > .sezione:first-child {
+  margin-top: 0;
+}
+
+/* titolo dell'area soci: ora è h1, stessa misura di prima */
+h1.area-saluto {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  letter-spacing: -0.01em;
+  font-weight: 700;
+}
+
+/* modulo di adesione: casella più grande e passi su una riga da telefono */
+.check input:not([role='switch']) {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  margin-top: 0.1rem;
+  accent-color: var(--primario);
+}
+@media (max-width: 640px) {
+  .passi li {
+    flex: none;
+    min-width: 0;
+  }
+  .passi li.on {
+    flex: 1;
+  }
+  .passi li:not(.on) {
+    font-size: 0;
+  }
+  .passi li:not(.on)::before {
+    font-size: var(--fs-s);
+    content: counter(p);
+  }
 }

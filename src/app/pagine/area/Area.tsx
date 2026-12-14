@@ -111,10 +111,10 @@ export function Area() {
   return (
     <Principale classe="area">
       <div className="area-testa">
-        <h2 className="area-saluto" style={{ margin: 0 }}>
+        <h1 className="area-saluto" style={{ margin: 0 }}>
           <AvatarSocio nome={io.nome} cognome={io.cognome} avatar={io.avatar} dimensione={44} />
           Ciao {io.nome}
-        </h2>
+        </h1>
         <div className="area-azioni">
           {dir && inDirettivo && <Campanella />}
           {(io.quota_anno ?? 0) >= anno ? (
@@ -134,7 +134,15 @@ export function Area() {
           </Link>
         </div>
       )}
-      <div className="schede" style={{ marginTop: '1rem' }}>
+      <div
+        className="schede"
+        style={{ marginTop: '1rem' }}
+        ref={(el) => {
+          // nella fila che scorre di lato porta in vista la scheda attiva, senza muovere la pagina
+          const a = el?.querySelector<HTMLElement>('a.attivo');
+          if (el && a) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2;
+        }}
+      >
         {gruppo.map(([a, n]) => (
           <NavLink key={a} to={a} end className={() => (attiva === a ? 'attivo' : '')}>
             {n}

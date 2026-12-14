@@ -45,7 +45,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 
 | Area | Cosa fa | Spec |
 |---|---|---|
-| Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio uscite, pagine Associazione, Convenzioni, FAQ, Contatti | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
+| Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio uscite, pagine Associazione, Convenzioni, FAQ, Contatti a blocchi (contenuto di partenza nel codice, modificabile dal direttivo) e pagine nuove | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
 | Adesione | Modulo "Diventa socio" (anche precompilato con Google), approvazione dal direttivo con password temporanea o account Google già collegato, email di benvenuto precompilata o email di primo accesso inviata dal sito | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
 | Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio, primo accesso del socio da un link via email (Google o password, 7 giorni, una volta sola) | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
@@ -76,8 +76,8 @@ src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
 src/worker/lib/       Password, sessioni, risposte JSON, feed .ics
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
 src/worker/inviti.ts  Email di primo accesso: coda, limite giornaliero e link (invio con Resend in lib/email.ts)
-src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine, utilità di testo (usati da Worker e React)
-src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, contenuti fissi in dati.ts
+src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine e contenuto di partenza delle pagine del sito, utilità di testo (usati da Worker e React)
+src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, privacy e statuto in dati.ts
 src/app/anteprima/    Server finto per l'anteprima statica del frontend React
 index.html            Pagina d'ingresso del frontend React
 quiz.html             Pagina dell'app del quiz della serata (React in src/quiz/, server in src/worker/quiz/, logica in src/shared/quiz/)

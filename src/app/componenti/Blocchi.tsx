@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Blocco } from '../../shared/blocchi';
-import { formatta, urlFoto } from '../../shared/formatta';
+import { formatta, formattaRiga, urlFoto } from '../../shared/formatta';
 import type { EventoPubblico } from '../tipi';
 import { Grafica, Icona, esisteIcona } from './Icona';
 
@@ -11,14 +11,29 @@ const Html = ({ html, className }: { html: string; className?: string }) => (
   <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
 );
 
-/** Pagina di un'uscita: stessi blocchi e stesse regole di renderBlocchi del sito storico. */
-export function Blocchi({ blocchi, evento }: { blocchi: Blocco[]; evento: Partial<EventoPubblico> }) {
+/** Indirizzo di una foto delle pagine: /foto/ dall'archivio, /img/ dai file del sito (anche nell'anteprima statica). */
+export const immagine = (u: unknown): string =>
+  typeof u === 'string' && /^\/img\//.test(u) ? import.meta.env.BASE_URL + u.slice(1) : urlFoto(u);
+
+/**
+ * Pagina di un'uscita: stessi blocchi e stesse regole di renderBlocchi del sito storico. Nelle pagine del sito
+ * (`sito`) un titolo resta anche se dopo c'è un blocco del sito, che questo componente non disegna.
+ */
+export function Blocchi({
+  blocchi,
+  evento,
+  sito,
+}: {
+  blocchi: Blocco[];
+  evento: Partial<EventoPubblico>;
+  sito?: boolean;
+}) {
   const [luce, setLuce] = useState<number | null>(null);
   const foto: FotoLuce[] = [];
   const pezzi = blocchi.map((b, i) => pezzo(b, i, evento, foto, setLuce));
   // un titolo senza contenuto fino al titolo/separatore/grafica successivo non si mostra
   const visibili = pezzi.map((x, i) => {
-    if (blocchi[i]?.tipo !== 'titolo') return x;
+    if (blocchi[i]?.tipo !== 'titolo' || sito) return x;
     for (
       let k = i + 1;
       k < blocchi.length && !['titolo', 'separatore', 'grafica'].includes(blocchi[k]?.tipo ?? '');
@@ -83,7 +98,7 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
     case 'grafica':
       return <Grafica key={i} nome={b.nome} />;
     case 'foto': {
-      const u = urlFoto(b.url);
+      const u = immagine(b.url);
       if (!u) return null;
       const n = foto.push(b) - 1;
       return (
@@ -94,7 +109,7 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
       );
     }
     case 'galleria': {
-      const lista = (b.foto || []).filter((f) => urlFoto(f.url));
+      const lista = (b.foto || []).filter((f) => immagine(f.url));
       if (!(b.foto || []).length) return null;
       return (
         <div key={i} className="galleria">
@@ -102,7 +117,7 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
             const n = foto.push(f) - 1;
             return (
               <button key={k} type="button" aria-label="Ingrandisci foto" onClick={() => apri(n)}>
-                <img src={urlFoto(f.url)} alt={f.didascalia || ''} loading="lazy" />
+                <img src={immagine(f.url)} alt={f.didascalia || ''} loading="lazy" />
               </button>
             );
           })}
@@ -122,6 +137,48 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
     }
     case 'separatore':
       return <hr key={i} className="sep" />;
+    case 'punti':
+      return b.punti.length ? (
+        <div key={i} className="punti">
+          {b.punti.map((p, k) => (
+            <div key={k} className="punto">
+              {esisteIcona(p.icona) && <Icona nome={p.icona} />}
+              <div>
+                {p.titolo && <h2>{p.titolo}</h2>}
+                {p.testo && <p dangerouslySetInnerHTML={{ __html: formattaRiga(p.testo) }} />}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null;
+    case 'affiancati': {
+      const u = immagine(b.foto);
+      if (!u && !b.testo && !b.titolo) return null;
+      const n = u ? foto.push({ url: b.foto, didascalia: b.didascalia }) - 1 : -1;
+      return (
+        <div key={i} className={'affiancati' + (b.lato === 'destra' ? ' foto-destra' : '')}>
+          {u && (
+            <figure>
+              <img
+                src={u}
+                alt={b.didascalia || ''}
+                loading="lazy"
+                style={{ cursor: 'zoom-in' }}
+                onClick={() => apri(n)}
+              />
+              {b.didascalia && <figcaption>{b.didascalia}</figcaption>}
+            </figure>
+          )}
+          <div>
+            {b.titolo && <h2>{b.titolo}</h2>}
+            {b.testo && <Html html={formatta(b.testo)} />}
+          </div>
+        </div>
+      );
+    }
+    default:
+      // blocchi delle pagine del sito: li disegna BlocchiSito
+      return null;
   }
 }
 
@@ -141,7 +198,7 @@ function Luce({ foto, inizio, chiudi }: { foto: FotoLuce[]; inizio: number; chiu
   if (!f) return null;
   return (
     <div className="luce" role="dialog" onClick={(e) => e.target === e.currentTarget && chiudi()}>
-      <img src={urlFoto(f.url)} alt={f.didascalia || ''} />
+      <img src={immagine(f.url)} alt={f.didascalia || ''} />
       <button className="btn sec pic chiudi-l" onClick={chiudi}>
         Chiudi
       </button>

@@ -23,8 +23,12 @@ Il direttivo SHALL poter importare spunte delle tessere, note e solleciti dalla 
 - **THEN** il registro ha una voce "dalla vecchia app" con la data originale, quell'account come autore e tipo e chiave della riga
 
 #### Scenario: Chi non trovato
-- **WHEN** il "chi" di una riga del Log non corrisponde a nessun account del sito
-- **THEN** la voce viene importata senza autore, con il nome della vecchia app nel dettaglio, e il Registro mostra "vecchia app" come autore
+- **WHEN** il "chi" di una riga del Log è "Nome (account condiviso)" e nessun account del sito ha quel nome
+- **THEN** la voce viene importata senza autore e il Registro mostra quel nome nella colonna Chi
+
+#### Scenario: Chiave con il numero di tessera
+- **WHEN** una riga del Log ha chiave "tessera_7" e un solo socio del sito ha la tessera numero 7
+- **THEN** la voce importata riguarda quel socio, con nome e cognome come le voci scritte dal sito
 
 #### Scenario: Testo delle note
 - **WHEN** una riga del Log ha un tipo che parla di note, o un valore più lungo di 60 caratteri

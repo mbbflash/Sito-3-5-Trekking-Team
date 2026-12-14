@@ -369,6 +369,16 @@ export function quandoVecchio(testo: string): string | null {
   return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 19).replace('T', ' ') : null;
 }
 
+/**
+ * "chi" del Log della vecchia app: "Nome (account@esempio.it)", solo il nome o solo l'email. La vecchia app usava
+ * spesso l'account condiviso dell'associazione, quindi quando c'è un nome conta quello.
+ */
+export function chiVecchio(chi: string): { nome: string; email: string } {
+  const m = /^(.*?)\s*\(([^()\s]+@[^()\s]+)\)$/.exec(chi.trim());
+  if (m) return { nome: (m[1] ?? '').trim(), email: (m[2] ?? '').trim() };
+  return chi.includes('@') ? { nome: '', email: chi.trim() } : { nome: chi.trim(), email: '' };
+}
+
 /** Valori del Log più lunghi di così non entrano nel registro: potrebbero essere testo libero, come una nota. */
 const MAX_VALORE_LOG = 60;
 
@@ -457,11 +467,16 @@ export async function anteprimaVecchiaApp(env: Env, f: typeof fetch = fetch): Pr
     const e = (s.email ?? '').trim().toLowerCase();
     if (e) perEmail.set(e, [...(perEmail.get(e) ?? []), s]);
   }
-  const trovaChi = (chi: string) => {
-    const e = perEmail.get(chi.trim().toLowerCase());
-    if (e?.length === 1) return e[0];
-    const n = perNome.get(normale(chi));
-    return n?.length === 1 ? n[0] : undefined;
+  const trovaChi = ({ nome, email }: { nome: string; email: string }) => {
+    // con un nome si cerca solo quello: l'email accanto è di solito l'account condiviso
+    const trovati = nome ? perNome.get(normale(nome)) : perEmail.get(email.toLowerCase());
+    return trovati?.length === 1 ? trovati[0] : undefined;
+  };
+  /** "tessera_154" della vecchia app nel nome del socio, come nelle voci scritte dal sito. */
+  const socioDaChiave = (chiave: string) => {
+    const n = /^tessera[_ ]?(\d+)$/i.exec(chiave)?.[1];
+    const s = n ? perTessera.get(tesseraNormale(n)) : undefined;
+    return s?.length === 1 && s[0] ? `${s[0].nome} ${s[0].cognome}` : null;
   };
   const trova = (tessera: string, socio: string) => {
     const t = perTessera.get(tesseraNormale(tessera));
@@ -535,12 +550,14 @@ export async function anteprimaVecchiaApp(env: Env, f: typeof fetch = fetch): Pr
     const [quando, chi, tipo, chiave, valore] = [0, 1, 2, 3, 4].map(testo) as [string, string, string, string, string];
     if (!tipo && !chiave && !valore) continue;
     const creato = quandoVecchio(quando);
-    const autore = chi ? trovaChi(chi) : undefined;
+    const persona = chiVecchio(chi);
+    const autore = chi ? trovaChi(persona) : undefined;
     // mai il testo delle note: niente valore per i tipi che parlano di note e per i valori lunghi
     const copiabile = valore && !/not/i.test(tipo) && !/not/i.test(chiave) && valore.length <= MAX_VALORE_LOG;
-    const oggetto = (chiave || tipo || 'vecchia app').slice(0, 200);
+    const oggetto = (socioDaChiave(chiave) ?? (chiave || tipo || 'vecchia app')).slice(0, 200);
+    const chiNonTrovato = !autore && chi ? ` · di ${persona.nome || persona.email}` : '';
     const dettaglio =
-      `${tipo || 'modifica'}${copiabile ? `: ${valore}` : ''}${!autore && chi ? ` (${chi})` : ''}`.slice(0, 200);
+      `${tipo || 'modifica'}${copiabile ? `: ${valore}` : ''}`.slice(0, 150) + chiNonTrovato.slice(0, 50);
     const doppione = `${creato}|${oggetto}|${dettaglio}`;
     const e: RigaVecchia['esito'] = !creato
       ? 'non_valida'

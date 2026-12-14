@@ -5,7 +5,7 @@ import { suDatiSalvati } from '../api';
 import { aggiorna, suNuovaVersione } from '../pwa/registra';
 import { MESI } from '../date';
 import { VERSIONE_SITO } from '../../shared/versione';
-import { useImpostazioni } from '../query';
+import { useImpostazioni, useMenu } from '../query';
 import { MenuUtente } from './MenuUtente';
 
 const VOCI: [string, string][] = [
@@ -32,6 +32,7 @@ export function Layout() {
   const [nuovaVersione, setNuovaVersione] = useState(false);
   const { pathname } = useLocation();
   const impostazioni = useImpostazioni().data;
+  const menu = useMenu().data;
 
   useEffect(() => {
     setAperto(false);
@@ -108,6 +109,12 @@ export function Layout() {
                 {t}
               </NavLink>,
             ])}
+            {/* pagine nuove create dal direttivo, dopo le voci fisse (change pagine-modificabili) */}
+            {(menu ?? []).map((p) => (
+              <NavLink key={p.slug} to={'/' + p.slug} className={({ isActive }) => (isActive ? 'attivo' : '')}>
+                {p.titolo}
+              </NavLink>
+            ))}
             {installa && (
               <a href="#installa" onClick={(e) => (e.preventDefault(), void installaApp())}>
                 Installa l&apos;app

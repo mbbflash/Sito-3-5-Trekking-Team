@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   anteprimaVecchiaApp,
+  chiVecchio,
   copiaSuiFogli,
   importaVecchiaApp,
   leggiEsito,
@@ -204,6 +205,12 @@ describe('importazione dalla vecchia app', () => {
 
 // Change registro-vecchia-app: la scheda Log della vecchia app entra nel registro con la sua data.
 describe('Log della vecchia app nel registro', () => {
+  it('separa nome ed email di chi ha agito', () => {
+    expect(chiVecchio('Anna (condiviso@esempio.it)')).toEqual({ nome: 'Anna', email: 'condiviso@esempio.it' });
+    expect(chiVecchio('condiviso@esempio.it')).toEqual({ nome: '', email: 'condiviso@esempio.it' });
+    expect(chiVecchio('Anna Prova')).toEqual({ nome: 'Anna Prova', email: '' });
+  });
+
   it('legge le date della vecchia app come ora di Roma o come istante', () => {
     expect(quandoVecchio('13/12/2026 22.10.05')).toBe('2026-12-13 21:10:05');
     expect(quandoVecchio('1/7/2026 12:00')).toBe('2026-07-01 10:00:00');
@@ -211,6 +218,7 @@ describe('Log della vecchia app nel registro', () => {
     expect(quandoVecchio('2026-03-29 03:30')).toBe('2026-03-29 01:30:00');
     expect(quandoVecchio('2026-10-25 03:30:00')).toBe('2026-10-25 02:30:00');
     expect(quandoVecchio('2026-12-13T21:10:05.123Z')).toBe('2026-12-13 21:10:05');
+    expect(quandoVecchio('22/11/2026, 16:25:26')).toBe('2026-11-22 15:25:26');
     expect(quandoVecchio('ieri')).toBeNull();
     expect(quandoVecchio('31/13/2026')).toBeNull();
   });
@@ -218,6 +226,10 @@ describe('Log della vecchia app nel registro', () => {
   it('importa con data, autore e senza testo delle note, salta le righe vecchie e non crea doppioni', async () => {
     const cookie = await creaDirettivo();
     const io = await idDirettivo();
+    const socio = await creaSocio(cookie, 'socio7@esempio.it');
+    await env.DB.prepare("UPDATE utenti SET nome = 'Mario', cognome = 'Prova', numero_tessera = '7' WHERE id = ?")
+      .bind(socio.id)
+      .run();
     // data "gg/mm/aaaa" di n giorni fa
     const giorniFa = (n: number) =>
       new Date(Date.now() - n * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/');
@@ -226,7 +238,8 @@ describe('Log della vecchia app nel registro', () => {
       Log: [
         ...VECCHIE.Log,
         [`${giorniFa(30)} 10.00.00`, 'presidente@esempio.it', 'tessera', 'k7', 'SI'],
-        [giorniFa(20), 'Persona Inventata', 'conferma', 'uscita-3|riga 5', 'SI'],
+        [giorniFa(20), 'Persona Inventata (condiviso@esempio.it)', 'conferma', 'uscita-3|riga 5', 'SI'],
+        [`${giorniFa(15)}, 16:25:26`, 'Anna Direttivo (condiviso@esempio.it)', 'Tessere', 'tessera_7', 'preparata=SI'],
         [giorniFa(10), 'presidente@esempio.it', 'nota', 'k7', 'Testo riservato della nota'],
         [giorniFa(9), 'Direttivo Anna', 'altro', 'k8', 'x'.repeat(80)],
         ['01/01/2020 10.00', 'presidente@esempio.it', 'tessera', 'k1', 'SI'],
@@ -241,6 +254,7 @@ describe('Log della vecchia app nel registro', () => {
       'importa',
       'importa',
       'importa',
+      'importa',
       'troppo_vecchia',
       'non_valida',
     ]);
@@ -249,7 +263,7 @@ describe('Log della vecchia app nel registro', () => {
 
     // una modifica fatta oggi dal sito
     await voceRegistro(env.DB, io, 'nota', 'Socio Oggi').run();
-    expect((await importaVecchiaApp(env, io, f)).registro).toBe(4);
+    expect((await importaVecchiaApp(env, io, f)).registro).toBe(5);
 
     const voci = (
       await env.DB.prepare(
@@ -258,7 +272,8 @@ describe('Log della vecchia app nel registro', () => {
     ).results;
     expect(voci).toEqual([
       { autore_id: io, oggetto: 'k7', dettaglio: 'tessera: SI' },
-      { autore_id: null, oggetto: 'uscita-3|riga 5', dettaglio: 'conferma: SI (Persona Inventata)' },
+      { autore_id: null, oggetto: 'uscita-3|riga 5', dettaglio: 'conferma: SI · di Persona Inventata' },
+      { autore_id: io, oggetto: 'Mario Prova', dettaglio: 'Tessere: preparata=SI' },
       { autore_id: io, oggetto: 'k7', dettaglio: 'nota' },
       { autore_id: io, oggetto: 'k8', dettaglio: 'altro' },
     ]);
@@ -278,7 +293,7 @@ describe('Log della vecchia app nel registro', () => {
         .slice(0, 2)
         .sort(),
     ).toEqual(['importazione', 'nota']);
-    expect(lista.slice(2).map((v) => v.oggetto)).toEqual(['k8', 'k7', 'uscita-3|riga 5', 'k7']);
+    expect(lista.slice(2).map((v) => v.oggetto)).toEqual(['k8', 'k7', 'Mario Prova', 'uscita-3|riga 5', 'k7']);
 
     // seconda importazione: già presenti, nessun doppione
     const seconda = (await anteprimaVecchiaApp(env, f)).filter((x) => x.tipo === 'registro' && x.esito === 'importa');
@@ -286,6 +301,6 @@ describe('Log della vecchia app nel registro', () => {
     expect((await importaVecchiaApp(env, io, f)).registro).toBe(0);
     expect(
       await env.DB.prepare("SELECT COUNT(*) n FROM registro_direttivo WHERE azione = 'vecchia_app'").first('n'),
-    ).toBe(4);
+    ).toBe(5);
   });
 });

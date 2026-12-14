@@ -5,8 +5,8 @@ salvo dove indicato. Le richieste non GET devono arrivare dallo stesso sito (con
 L'autenticazione usa il cookie `tq_sessione`.
 
 Le risposte pubbliche che il service worker può conservare per l'uso offline hanno l'intestazione
-`X-Offline: si`: `/api/eventi`, `/api/archivio`, `/api/numeri` e `/api/eventi/:id/pagina` solo se la pagina
-è pubblicata. Nessuna risposta dell'area soci o del direttivo la riceve mai.
+`X-Offline: si`: `/api/eventi`, `/api/archivio`, `/api/numeri`, `/api/pagine/:slug`, `/api/menu` e
+`/api/eventi/:id/pagina` solo se la pagina è pubblicata. Nessuna risposta dell'area soci o del direttivo la riceve mai.
 
 ## Pubbliche
 
@@ -19,6 +19,8 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze (cache 10 min) |
 | GET | `/api/archivio` | Uscite passate (max 300) |
 | GET | `/api/eventi/:id/pagina` | Pagina dell'uscita; le bozze solo per il direttivo |
+| GET | `/api/pagine/:slug` | Pagina del sito a blocchi, versione pubblicata (per le pagine di base senza modifiche il contenuto di partenza); 404 per bozze e pagine inesistenti; cache 60 s |
+| GET | `/api/menu` | Pagine nuove pubblicate con "Mostra nel menu", in ordine; cache 60 s |
 | POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
 | POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
 | GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
@@ -92,7 +94,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/copia-fogli` | Stato della copia sul foglio della vecchia app (`FOGLIO_DIRETTIVO_ID`): `{ configurato, ultima, tentativo, errore, sospesa }`. La copia parte da sola dopo ogni modifica riuscita sotto `/api/admin/` (al massimo una al minuto) e ogni ora dal cron |
 | POST | `/api/admin/copia-fogli` | Copia ora: riscrive per intero le schede `Sito_Tessere`, `Sito_Note`, `Sito_Solleciti`, `Sito_Conferme_Escursioni`, `Sito_Log` e `Sito_Info`, creando quelle che mancano; non tocca le altre schede; 400 senza secret |
 | POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note`, `Solleciti` e `Log` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome (per il `Log`, chi ha fatto la modifica per email o nome): `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con tipo `tessera`, `nota`, `sollecito` o `registro` ed esito `importa`, `gia_presente`, `senza_socio`, `non_valida` o `troppo_vecchia` (Log oltre 24 mesi) |
-| POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale, righe del `Log` come voci `vecchia_app` con la loro data e senza il valore se parla di note o supera 60 caratteri, mai due volte) e lascia una voce `importazione` nel registro: `{ tessere, note, solleciti, registro, saltate }` |
+| POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale, righe del `Log` come voci `vecchia_app` con la loro data, la chiave `tessera_N` tradotta nel nome del socio, chi abbinato per nome (o per email se manca il nome), senza il valore se parla di note o supera 60 caratteri, mai due volte) e lascia una voce `importazione` nel registro: `{ tessere, note, solleciti, registro, saltate }` |
 >>>>>>> Stashed changes
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
@@ -108,6 +110,16 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/eventi/:id/bozza` | Blocchi della pagina per l'editor |
 | POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione |
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
+| GET | `/api/admin/pagine-sito` | Pagine del sito con stato (`originale`, `pubblicata`, `modifiche`, `bozza`), chi e quando |
+| GET | `/api/admin/pagine-sito/:slug/bozza` | Bozza, versione pubblicata e `versione` per l'editor |
+| PUT | `/api/admin/pagine-sito/:slug/bozza` | Salva la bozza `{ blocchi, versione }`; 409 se nel frattempo un altro l'ha modificata |
+| POST | `/api/admin/pagine-sito/:slug/pubblica` | Pubblica la bozza `{ versione }`; 400 se un controllo bloccante non passa; voce nel registro |
+| POST | `/api/admin/pagine-sito/:slug/scarta` | Bozza di nuovo uguale alla versione pubblicata |
+| POST | `/api/admin/pagine-sito/:slug/originale` | Pagine di base: rimette nella bozza il contenuto di partenza |
+| POST | `/api/admin/pagine-sito` | Pagina nuova `{ titolo, slug, nel_menu }`; voce nel registro |
+| PATCH | `/api/admin/pagine-sito/:slug` | Titolo e voce nel menu di una pagina nuova |
+| DELETE | `/api/admin/pagine-sito/:slug` | Elimina una pagina nuova (le pagine di base no); voce nel registro |
+| PUT | `/api/admin/menu` | Ordine delle pagine nuove nel menu `{ ordine: [slug, ...] }` |
 | POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB; sospeso oltre il 90% della quota R2) |
 | GET | `/api/admin/consumi` | Uso dell'account Cloudflare rispetto ai limiti gratuiti (cache 15 minuti) |
 | GET | `/api/admin/consumi-github` | Minuti di GitHub Actions e spesa del mese (cache 15 minuti) |

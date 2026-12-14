@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
-import type { EventoPubblico, Impostazioni, Numeri, PaginaUscita, VoceArchivio } from './tipi';
+import type { EventoPubblico, Impostazioni, Numeri, PaginaSito, PaginaUscita, VoceArchivio } from './tipi';
 
 // Query delle API pubbliche, condivise tra le schermate (TanStack Query tiene la cache).
 
@@ -13,3 +13,14 @@ export const usePagina = (id: string) =>
 /** Pulsante "Quiz" acceso dal direttivo (change quiz-annuale). */
 export const useImpostazioni = () =>
   useQuery({ queryKey: ['impostazioni'], queryFn: () => api<Impostazioni>('/api/impostazioni') });
+/** Pagina del sito a blocchi (change pagine-modificabili): `iniziale` = contenuto di partenza, mostrato in attesa. */
+export const usePaginaSito = (slug: string, iniziale?: PaginaSito) =>
+  useQuery({
+    queryKey: ['pagina-sito', slug],
+    queryFn: () => api<PaginaSito>(`/api/pagine/${slug}`),
+    retry: false,
+    placeholderData: iniziale,
+  });
+/** Pagine nuove nel menu, dopo le voci fisse. */
+export const useMenu = () =>
+  useQuery({ queryKey: ['menu'], queryFn: () => api<{ slug: string; titolo: string }[]>('/api/menu') });

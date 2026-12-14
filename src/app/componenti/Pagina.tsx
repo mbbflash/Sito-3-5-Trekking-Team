@@ -10,6 +10,7 @@ export function Hero({
   children,
   laterale,
   classe,
+  fuoco,
 }: {
   titolo: string;
   testo: ReactNode;
@@ -17,6 +18,8 @@ export function Hero({
   children?: ReactNode;
   laterale?: ReactNode;
   classe?: string;
+  /** punto da tenere al centro della foto; senza, quello di INQUADRATURA */
+  fuoco?: string;
 }) {
   const [conFoto, setConFoto] = useState(false);
   useEffect(() => {
@@ -39,7 +42,11 @@ export function Hero({
   return (
     <section
       className={'hero' + (conFoto ? ' foto' : '') + (classe ? ' ' + classe : '')}
-      style={conFoto && foto ? { backgroundImage: `url(${foto})`, backgroundPosition: inquadratura(foto) } : undefined}
+      style={
+        conFoto && foto
+          ? { backgroundImage: `url(${foto})`, backgroundPosition: fuoco || inquadratura(foto) }
+          : undefined
+      }
     >
       <img className="filigrana" src={img('marchio-bianco.png')} alt="" />
       <div className="dentro">

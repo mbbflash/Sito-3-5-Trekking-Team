@@ -776,3 +776,104 @@ table.tabella-soci .col-azioni {
     left: 0;
   }
 }
+
+/* Pagine del sito a blocchi (change pagine-modificabili) */
+.blocchi-sito {
+  max-width: none;
+}
+.blocchi-sito > :first-child {
+  margin-top: 0;
+}
+.blocchi-sito p,
+.blocchi-sito ul {
+  max-width: 46rem;
+}
+.fascia {
+  position: relative;
+}
+.fascia-testo {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-5);
+  transform: translateX(-50%);
+  max-width: min(46rem, 90vw);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: var(--r-s);
+  background: rgba(43, 29, 34, 0.72);
+  color: #fff;
+  font-family: 'Barlow Semi Condensed', sans-serif;
+  font-weight: 600;
+  font-size: var(--fs-l);
+  text-align: center;
+}
+.affiancati {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--sp-5);
+  align-items: center;
+  margin: var(--sp-5) 0;
+}
+.affiancati.foto-destra > figure {
+  order: 2;
+}
+.affiancati figure {
+  margin: 0;
+}
+.affiancati h2 {
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .affiancati {
+    grid-template-columns: 1fr;
+  }
+  .affiancati.foto-destra > figure {
+    order: 0;
+  }
+}
+.invito {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6);
+  border-radius: var(--r-m, 14px);
+  background: var(--primario);
+  color: #fff;
+}
+.invito h2 {
+  color: #fff;
+  margin: 0 0 var(--sp-1);
+}
+.invito p {
+  margin: 0;
+}
+.invito .btn {
+  background: #fff;
+  color: var(--primario);
+}
+.testo-riquadro ul {
+  padding-left: 1.1rem;
+  margin: 0;
+}
+.testo-riquadro p {
+  margin: 0;
+}
+.blocchi-sito .punto h2 {
+  margin-top: 0;
+}
+.pagina-sito main > .griglia + *,
+.pagina-sito main > .faq + * {
+  margin-top: var(--sp-6);
+}
+.pagina-sito main > .faq + .blocchi-sito {
+  margin-top: var(--sp-4);
+}
+.pagina-sito main > .blocchi-sito:last-child {
+  margin-bottom: 0;
+}
+.blocchi-sito .punto p {
+  margin: 0;
+  line-height: inherit;
+}

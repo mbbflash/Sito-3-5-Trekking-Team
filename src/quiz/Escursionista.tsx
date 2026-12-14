@@ -8,7 +8,7 @@ import {
   PELLI,
   decodificaAvatar,
   type Avatar as DatiAvatar,
-} from '../shared/quiz';
+} from '../shared/quiz/avatar';
 import { Capelli, Cappello, SFONDI, Viso } from './Testa';
 
 // Escursionista a figura intera (change quiz-annuale, design "Avatar (escursionista a figura intera)"): stesso

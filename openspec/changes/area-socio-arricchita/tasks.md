@@ -19,17 +19,17 @@ Quattro PR, una per gruppo da 1 a 4, ognuna con `npm run check` e `npm run test:
 
 ## 2. Avatar (PR 2)
 
-- [ ] 2.1 Colonna `utenti.avatar` in `schema.sql` e migrazione nuova con il primo numero libero; verificare
+- [x] 2.1 Colonna `utenti.avatar` in `schema.sql` e migrazione nuova con il primo numero libero; verificare
   `tests/unit/migrazioni.test.ts`
-- [ ] 2.2 `avatar` in `GET /api/me` (sessione) e `POST /api/profilo/avatar` con normalizzazione; test API dagli
+- [x] 2.2 `avatar` in `GET /api/me` (sessione) e `POST /api/profilo/avatar` con normalizzazione; test API dagli
   scenari "Scelta dell'avatar", "Codice non valido" e "Altri soci" (nessuna risposta pubblica o per altri soci
   contiene l'avatar)
-- [ ] 2.3 Componenti `AvatarSocio` (busto o iniziali) ed `EditorAvatar` nello stile del sito, editor caricato con
+- [x] 2.3 Componenti `AvatarSocio` (busto o iniziali) ed `EditorAvatar` nello stile del sito, editor caricato con
   `React.lazy` in una `Modale`; controllare che `Busto` del quiz si disegni correttamente con il CSS del sito
-- [ ] 2.4 Avatar nel pulsante profilo della barra, nella testata dell'area, nel Profilo e accanto al nome
+- [x] 2.4 Avatar nel pulsante profilo della barra, nella testata dell'area, nel Profilo e accanto al nome
   nell'elenco iscritti del direttivo; unione di due righe (`persone.ts`) che conserva l'avatar; test e2e
   (scelta, salvataggio, iniziali, "Togli avatar")
-- [ ] 2.5 Server finto dell'anteprima; `docs/api.md`, `docs/database.md` e README
+- [x] 2.5 Server finto dell'anteprima; `docs/api.md`, `docs/database.md` e README
 
 ## 3. Preferenze per le auto e contatto di emergenza (PR 3)
 

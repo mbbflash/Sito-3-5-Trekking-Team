@@ -65,6 +65,13 @@ export const primoAccessoZ = z.object({ token: testoZ(200), password: passwordZ 
 export const profiloZ = z.object({ telefono: testoZ(30) });
 /** true = non mostrare il mio nome tra i compagni di viaggio degli altri soci (change area-socio-arricchita) */
 export const compagniZ = z.object({ nascondi: siNoZ });
+/** Avatar del socio: codice del quiz (normalizzato dal server) oppure null per tornare alle iniziali. */
+export const avatarZ = z.object({
+  avatar: z
+    .unknown()
+    .optional()
+    .transform((v) => (typeof v === 'string' && v.trim() ? v.slice(0, 200) : null)),
+});
 
 export const iscrizioneZ = z.object({
   /** true = se l'uscita è piena, mettimi in lista d'attesa (change lista-attesa) */

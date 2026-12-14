@@ -509,6 +509,7 @@ export function rotteDirettivo(app: App): void {
               -- strumenti del direttivo (change strumenti-direttivo)
               i.utente_id, i.confermato, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
               u.socio, u.scadenza, u.quota_anno, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
+              u.avatar, -- solo il direttivo vede l'avatar degli altri soci (change area-socio-arricchita)
               CASE WHEN i.utente_id IS NOT NULL THEN
                 (SELECT COUNT(DISTINCT e2.id) FROM iscrizioni i2 JOIN eventi e2 ON e2.id = i2.evento_id
                  WHERE i2.utente_id = i.utente_id AND ${uscitaFatta('i2', 'e2')})

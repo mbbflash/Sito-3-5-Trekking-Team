@@ -2,6 +2,7 @@ import { cambioPasswordZ, loginZ, setupZ } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
 import type { RigaUtente, RispostaMe } from '../../shared/tipi';
 import { leggi, type App } from '../app';
+import { avatarDi } from '../avatar';
 import { chiaveFirma, verifica } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
 import { confrontoSicuro, hashPassword } from '../lib/password';
@@ -81,7 +82,8 @@ export function rotteAccesso(app: App): void {
   app.all('/api/me', async (c) => {
     const io = await utenteCorrente(c.req.raw, c.env);
     const risposta: RispostaMe = {
-      utente: io,
+      // l'avatar lo vede solo il socio stesso (e il direttivo): si legge a parte, fuori dalla sessione
+      utente: io ? { ...io, avatar: await avatarDi(c.env.DB, io.id) } : null,
       google: googleConfigurato(c.env),
       accesso: io ? await metodiAccesso(c.env, io.id) : null,
     };

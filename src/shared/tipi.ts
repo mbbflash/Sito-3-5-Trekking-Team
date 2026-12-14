@@ -14,6 +14,8 @@ export interface Utente {
   cambio_password: number;
   quota_anno: number | null;
   tessera: Tessera;
+  /** codice dell'avatar da escursionista, null = iniziali; solo in /api/me (change area-socio-arricchita) */
+  avatar?: string | null;
 }
 
 export interface RigaUtente extends Utente {

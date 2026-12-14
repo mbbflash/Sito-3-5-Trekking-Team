@@ -11,6 +11,7 @@ import {
 import type { Consumi, ConsumiGithub, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
+import { avatarNormale } from '../../shared/quiz/avatar';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
@@ -213,6 +214,8 @@ const S = {
       scadenza: giorno(10),
       tessera_consegnata: 0,
       nota: 'Porta sempre la torta per la cena sociale',
+      // avatar da escursionista, visto dal direttivo nell'elenco iscritti (change area-socio-arricchita)
+      avatar: 'v3:f:2:curly:3:none:sun:cap:1:2:risata:piccolo:3:1:borraccia:vetta:corti:2:1',
       ultimo_accesso: `${giorno(-3)} 18:20:00`,
       ultimo_metodo: 'google',
     }),
@@ -869,6 +872,10 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     io.telefono = s(b.telefono);
     return ris({ ok: true });
   }
+  if (p === '/api/profilo/avatar') {
+    io.avatar = typeof b.avatar === 'string' && b.avatar.trim() ? avatarNormale(b.avatar) : null;
+    return ris({ ok: true, avatar: io.avatar });
+  }
   if (p === '/api/profilo/compagni') {
     S.nascondiCompagni = !!b.nascondi;
     return ris({ ok: true, nascondi: S.nascondiCompagni });
@@ -1183,6 +1190,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
             quota_anno: u?.quota_anno ?? null,
             numero_tessera: u?.numero_tessera ?? null,
             ritrovo_abituale: u?.ritrovo_abituale ?? null,
+            avatar: u?.avatar ?? null,
             passaggio_abituale: u?.passaggio_abituale ?? null,
             uscite_fatte: S.iscrizioni.filter(
               (k) =>

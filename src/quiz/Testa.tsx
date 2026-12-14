@@ -1,4 +1,4 @@
-import { COLORI, type Avatar as DatiAvatar } from '../shared/quiz';
+import { COLORI, type Avatar as DatiAvatar } from '../shared/quiz/avatar';
 
 // Parti della testa dell'escursionista (capelli, cappello, viso) e colori degli sfondi, usate da Escursionista.tsx.
 

@@ -11,6 +11,7 @@ import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../ap
 import { testo } from '../comuni';
 import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
+import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
 import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
 import {
@@ -164,7 +165,9 @@ export function rotteQuiz(app: App): void {
     const r = await c.env.DB.prepare("SELECT valore FROM impostazioni WHERE chiave = 'quiz_pulsante'").first<{
       valore: string;
     }>();
-    return json({ quizPulsante: r?.valore === '1', quizIndirizzo: indirizzoQuiz(c.req.url) }, 200, {
+    // change funzioni-attivabili: anche gli interruttori delle funzioni non essenziali
+    const funzioni = await leggiFunzioni(c.env.DB);
+    return json({ quizPulsante: r?.valore === '1', quizIndirizzo: indirizzoQuiz(c.req.url), funzioni }, 200, {
       'cache-control': 'public, max-age=60',
     });
   });

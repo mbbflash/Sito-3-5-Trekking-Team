@@ -1,4 +1,5 @@
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
+import { rotteFunzioni } from './funzioni';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { scadiConferme } from './lista-attesa';
@@ -147,6 +148,7 @@ rotteStrumenti(app);
 rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
+rotteFunzioni(app);
 
 // Il calendario si chiama Eventi: i vecchi indirizzi /uscite e /uscite/<id> rimandano lì con la stessa query
 // (change uscite-diventano-eventi). Le schede dell'area soci restano su /area/uscite.

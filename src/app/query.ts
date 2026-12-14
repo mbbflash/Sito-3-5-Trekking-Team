@@ -1,3 +1,4 @@
+import { FUNZIONI, type ChiaveFunzione } from '../shared/funzioni';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import { apiSocio } from './pwa/area-offline';
@@ -22,6 +23,10 @@ export const usePagina = (id: string) =>
 /** Pulsante "Quiz" acceso dal direttivo (change quiz-annuale). */
 export const useImpostazioni = () =>
   useQuery({ queryKey: ['impostazioni'], queryFn: () => api<Impostazioni>('/api/impostazioni') });
+/** Funzione non essenziale accesa dal direttivo (change funzioni-attivabili). Finché le impostazioni non arrivano,
+ *  o se non rispondono, vale il valore predefinito. */
+export const useFunzione = (chiave: ChiaveFunzione): boolean =>
+  useImpostazioni().data?.funzioni?.[chiave] ?? FUNZIONI.find((f) => f.chiave === chiave)?.predefinita ?? false;
 /** Pagina del sito a blocchi (change pagine-modificabili): `iniziale` = contenuto di partenza, mostrato in attesa. */
 export const usePaginaSito = (slug: string, iniziale?: PaginaSito) =>
   useQuery({

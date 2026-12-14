@@ -35,6 +35,19 @@ export function rottePubbliche(app: App): void {
     });
   });
 
+  // File .ics di un solo evento, dal pulsante "Aggiungi al calendario" della sua pagina (change pagina-evento-strumenti)
+  app.on(['GET', 'HEAD'], '/eventi/:file{[0-9]+\\.ics}', async (c) => {
+    const id = Number(c.req.param('file').replace('.ics', ''));
+    const e = await c.env.DB.prepare('SELECT * FROM eventi_pubblicati WHERE id = ?').bind(id).first<RigaEvento>();
+    if (!e) return new Response('Evento non trovato', { status: 404 });
+    return new Response(ics([e], new URL(c.req.url).origin), {
+      headers: {
+        'content-type': 'text/calendar; charset=utf-8',
+        'content-disposition': `attachment; filename="evento-${id}.ics"`,
+      },
+    });
+  });
+
   app.get('/api/eventi', async (c) => {
     await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(

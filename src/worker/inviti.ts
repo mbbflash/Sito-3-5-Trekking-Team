@@ -9,6 +9,7 @@ import { casuale } from './lib/password';
 import { hashToken } from './lib/sessione';
 import { oggiRoma } from '../shared/testo';
 import type { RiepilogoInviti } from '../shared/tipi';
+import { avvisiUltime24h } from './avvisi';
 
 /** Workspace consente 2.000 email al giorno per utente (500 in prova): margine per gli invii a mano dalla stessa casella. */
 export const LIMITE_24H = 400;
@@ -84,11 +85,12 @@ export async function accodaTutti(env: Env, origine: string, da: number): Promis
   return r.meta.changes ?? 0;
 }
 
+/** Email spedite nelle ultime 24 ore dalla casella del sito: inviti e avvisi agli iscritti (change avvisi-email-iscritti). */
 export async function inviatiUltime24h(env: Env): Promise<number> {
   const r = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM inviti WHERE inviato IS NOT NULL AND inviato > datetime('now', '-1 day')",
   ).first<{ n: number }>();
-  return r?.n ?? 0;
+  return (r?.n ?? 0) + (await avvisiUltime24h(env.DB));
 }
 
 export async function riepilogoInviti(env: Env): Promise<RiepilogoInviti> {

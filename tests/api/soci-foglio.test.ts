@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  annoQuota,
   colonne,
   dataFoglio,
   leggiImpostazioniSito,
@@ -369,6 +370,22 @@ describe('Libro Soci con formule', () => {
     expect(dataFoglio('mai')).toBeNull();
   });
 
+  // change quota-in-regola: l'anno di tesseramento si legge come le date della scadenza
+  it("anno di quota da date con anno a due cifre, numeri data e testo con l'anno", () => {
+    expect(annoQuota('29/01/26')).toBe(2026);
+    expect(annoQuota('29/01/2026')).toBe(2026);
+    expect(annoQuota('46051')).toBe(2026);
+    expect(annoQuota('2026')).toBe(2026);
+    expect(annoQuota('quota 2025')).toBe(2025);
+    expect(annoQuota('')).toBeNull();
+    expect(annoQuota('pagata')).toBeNull();
+    const { soci } = leggiRighe([
+      LIBRO,
+      Object.assign(rigaLibro('9', 'NERI', 'ELENA', '333', 'elena@esempio.it'), { 10: '29/01/26', 11: '28/01/2027' }),
+    ]);
+    expect(soci[0]?.quota).toBe(2026);
+  });
+
   it('il tipo di tessera non prende mai la colonna del numero', () => {
     expect(colonne(['Tessera n°', 'Nome', 'Cognome', 'Email'])).toEqual({ numero: 0, nome: 1, cognome: 2, email: 3 });
   });
@@ -388,6 +405,7 @@ describe('Libro Soci con formule', () => {
       LIBRO,
       rigaLibro('7', 'BIANCHI', 'ANNA', '333', 'anna@esempio.it'),
       Object.assign(rigaLibro('8', 'VERDI', 'LUCA', '333', 'luca@esempio.it'), { 11: '' }),
+      Object.assign(rigaLibro('10', 'GIALLI', 'SARA', '333', 'sara@esempio.it'), { 10: '' }),
     ];
     const rie = await sincronizzaSoci(env, foglioFinto(libro));
     expect(rie?.errore).toBeUndefined();
@@ -396,12 +414,15 @@ describe('Libro Soci con formule', () => {
     ).first();
     expect(anna).toEqual({ scadenza: '2027-01-25', numero_tessera: '7' });
     const stato = (await (await chiama('/api/admin/foglio-soci', { cookie })).json()) as {
-      avvisi: { colonneMancanti: string[]; senzaScadenza: string[] };
+      avvisi: { colonneMancanti: string[]; senzaScadenza: string[]; senzaQuota: string[] };
     };
     expect(stato.avvisi.colonneMancanti).toEqual([]);
     // il direttivo creato a mano non è nel foglio e non ha scadenza: compare con il nome
     expect(stato.avvisi.senzaScadenza).toContain('n° 8');
     expect(stato.avvisi.senzaScadenza).not.toContain('n° 7');
+    // data di tesseramento vuota: avviso con il numero di tessera (change quota-in-regola)
+    expect(stato.avvisi.senzaQuota).toContain('n° 10');
+    expect(stato.avvisi.senzaQuota).not.toContain('n° 7');
 
     // foglio senza le colonne di scadenza e numero: la sincronizzazione va avanti e lo segnala
     await sincronizzaSoci(

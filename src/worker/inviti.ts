@@ -7,6 +7,7 @@ import { b64url } from './lib/firma';
 import { emailConfigurata, emailPrimoAccesso, inviaEmail } from './lib/email';
 import { casuale } from './lib/password';
 import { hashToken } from './lib/sessione';
+import { oggiRoma } from '../shared/testo';
 import type { RiepilogoInviti } from '../shared/tipi';
 
 /** Workspace consente 2.000 email al giorno per utente (500 in prova): margine per gli invii a mano dalla stessa casella. */
@@ -61,13 +62,15 @@ export async function accodaInvito(env: Env, utenteId: number, origine: string, 
   return nuovo?.results[0]?.id ?? 0;
 }
 
-/** Soci in regola (quota dell'anno in corso) senza un accesso e senza un invito valido. */
-const DA_INVITARE = `FROM utenti u WHERE ${SENZA_ACCESSO} AND u.quota_anno >= ? AND NOT ${INVITO_VALIDO}`;
+/** Soci in regola senza un accesso e senza un invito valido. In regola = tessera non scaduta oggi, con la regola di
+ * scadenzaTessera(): la scadenza del Libro Soci, altrimenti il 31 dicembre dell'anno di quota (change quota-in-regola).
+ * Le date sono AAAA-MM-GG, quindi il confronto tra testi è corretto. */
+const DA_INVITARE = `FROM utenti u WHERE ${SENZA_ACCESSO}
+  AND COALESCE(u.scadenza, CASE WHEN u.quota_anno IS NOT NULL THEN u.quota_anno || '-12-31' END) >= ?
+  AND NOT ${INVITO_VALIDO}`;
 
 export async function contaDaInvitare(env: Env): Promise<number> {
-  const r = await env.DB.prepare(`SELECT COUNT(*) AS n ${DA_INVITARE}`)
-    .bind(new Date().getFullYear())
-    .first<{ n: number }>();
+  const r = await env.DB.prepare(`SELECT COUNT(*) AS n ${DA_INVITARE}`).bind(oggiRoma()).first<{ n: number }>();
   return r?.n ?? 0;
 }
 
@@ -76,7 +79,7 @@ export async function accodaTutti(env: Env, origine: string, da: number): Promis
   const r = await env.DB.prepare(
     `INSERT INTO inviti (utente_id, origine, richiesto_da) SELECT u.id, ?, ? ${DA_INVITARE} ORDER BY u.cognome, u.nome`,
   )
-    .bind(origine, da, new Date().getFullYear())
+    .bind(origine, da, oggiRoma())
     .run();
   return r.meta.changes ?? 0;
 }

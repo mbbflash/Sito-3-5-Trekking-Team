@@ -652,7 +652,7 @@ export function rotteDirettivo(app: App): void {
   });
 }
 
-/** Colonne utili mancanti nel foglio e soci attivi senza scadenza (change strumenti-direttivo). */
+/** Colonne utili mancanti nel foglio, soci attivi senza scadenza (change strumenti-direttivo) o senza anno di quota. */
 export async function avvisiFoglio(db: D1Database): Promise<AvvisiFoglioSoci> {
   const salvati = await db
     .prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
@@ -667,12 +667,23 @@ export async function avvisiFoglio(db: D1Database): Promise<AvvisiFoglioSoci> {
   }
   const { results } = await db
     .prepare(
-      `SELECT numero_tessera, nome, cognome FROM utenti WHERE attivo = 1 AND scadenza IS NULL
+      `SELECT numero_tessera, nome, cognome, scadenza IS NULL AS senza_scadenza, quota_anno IS NULL AND socio = 1 AS senza_quota
+       FROM utenti WHERE attivo = 1 AND (scadenza IS NULL OR quota_anno IS NULL)
        ORDER BY CAST(numero_tessera AS INTEGER), cognome, nome`,
     )
-    .all<{ numero_tessera: string | null; nome: string; cognome: string }>();
+    .all<{
+      numero_tessera: string | null;
+      nome: string;
+      cognome: string;
+      senza_scadenza: number;
+      senza_quota: number;
+    }>();
+  const chi = (u: { numero_tessera: string | null; nome: string; cognome: string }) =>
+    u.numero_tessera ? `n° ${u.numero_tessera}` : `${u.nome} ${u.cognome}`;
   return {
     colonneMancanti,
-    senzaScadenza: results.map((u) => (u.numero_tessera ? `n° ${u.numero_tessera}` : `${u.nome} ${u.cognome}`)),
+    senzaScadenza: results.filter((u) => u.senza_scadenza).map(chi),
+    // data di tesseramento vuota o non leggibile nel Libro Soci (change quota-in-regola)
+    senzaQuota: results.filter((u) => u.senza_quota).map(chi),
   };
 }

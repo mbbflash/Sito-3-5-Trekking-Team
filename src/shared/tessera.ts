@@ -50,6 +50,12 @@ export function statoTessera(s: DatiTessera, oggi: string): EsitoTessera {
 }
 
 /**
+ * Socio in regola: tessera non scaduta alla data `oggi` (attiva o in scadenza). Criterio unico per bollino dell'area
+ * soci, conteggio del direttivo e inviti di primo accesso (change quota-in-regola).
+ */
+export const inRegola = (s: DatiTessera, oggi: string): boolean => statoTessera(s, oggi).stato !== 'scaduta';
+
+/**
  * Un socio è da sollecitare se la tessera è in scadenza o scaduta e non è stato sollecitato negli ultimi 14 giorni.
  * `ultimoSollecito` è la data (o data e ora UTC di SQLite) dell'ultimo sollecito, null se non ce ne sono.
  */

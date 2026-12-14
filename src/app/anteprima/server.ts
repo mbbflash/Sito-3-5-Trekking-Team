@@ -11,6 +11,7 @@ import {
 import type { Consumi, ConsumiGithub, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
+import { inRegola } from '../../shared/tessera';
 import { avatarNormale } from '../../shared/quiz/avatar';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, RichiestaDati, Socio } from '../tipi';
 import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati';
@@ -233,6 +234,8 @@ const S = {
       cognome: 'Campione',
       // stesso telefono di Giulia ma persona diversa: doppione da scartare (change doppioni-scartati)
       telefono: '333 0000000',
+      // data di tesseramento non leggibile ma tessera valida: in regola, con l'avviso (change quota-in-regola)
+      quota_anno: null,
       ha_password: 0,
       google: 1,
       google_email: 'marta.campione@gmail.com',
@@ -1156,7 +1159,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       ultima: ultimaSincro(),
       modifiche: modificheFoglio,
       // dati inventati: un socio senza data di scadenza nel foglio (change strumenti-direttivo)
-      avvisi: { colonneMancanti: [], senzaScadenza: ['n° 128'] },
+      avvisi: {
+        colonneMancanti: [],
+        senzaScadenza: ['n° 128'],
+        senzaQuota: S.utenti
+          .filter((u) => u.attivo && u.socio !== 0 && u.quota_anno == null)
+          .map((u) => (u.numero_tessera ? `n° ${u.numero_tessera}` : `${u.nome} ${u.cognome}`)),
+      },
     });
   if (p === '/api/admin/foglio-soci/sincronizza') return ris(ultimaSincro());
   if ((x = p.match(/^\/api\/admin\/modifiche-foglio\/(\d+)\/(approva|rifiuta)$/))) {
@@ -1587,7 +1596,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         u.attivo &&
         u.cambio_password &&
         !u.google &&
-        (u.quota_anno ?? 0) >= anno &&
+        inRegola({ scadenza: u.scadenza ?? null, quota_anno: u.quota_anno }, oggiS()) &&
         u.invito_stato !== 'in_coda' &&
         u.invito_stato !== 'inviato',
     );

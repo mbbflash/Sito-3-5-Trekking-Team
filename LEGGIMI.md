@@ -133,6 +133,12 @@ nuove, con lo stato (Pubblicata, Modifiche non pubblicate, Bozza), chi l'ha tocc
   ("Vai al blocco"), le foto senza descrizione e i testi di esempio sono solo avvisi. Il sito si aggiorna entro un minuto.
 - **Altro**: "Scarta le modifiche" (torna alla versione pubblicata) e, per le pagine di base, "Torna al contenuto
   originale".
+- **Storico**: ogni pubblicazione resta salvata con chi l'ha fatta, quando e la nota facoltativa scritta nella finestra
+  Pubblica. Scegliendo una versione si vedono le **differenze** con quella online (testi prima e dopo, blocchi
+  aggiunti, tolti, spostati) o la **pagina intera**. **Ripristina questa versione** la rimette nella bozza: il sito
+  cambia solo dopo Pubblica. Le versioni restano 24 mesi, e le ultime 10 di ogni pagina sempre.
+- Se un altro del direttivo ha salvato la pagina negli ultimi 5 minuti, in alto compare "Mattia sta modificando
+  questa pagina (2 minuti fa)": si può continuare, ma conviene sentirsi.
 - **Nuova pagina**: titolo, indirizzo (trequintitrekking.it/indirizzo) e se mostrarla nel menu, dopo le voci fisse; le
   frecce nel riquadro "Menu del sito" ne cambiano l'ordine. Le pagine nuove si possono eliminare, quelle di base no.
 - Se due persone modificano la stessa pagina, la seconda che salva vede l'avviso "Qualcun altro ha modificato questa
@@ -147,3 +153,4 @@ Direttivo → Uscite e pagine → **Crea pagina** (o **Modifica pagina**) su un'
 - Le foto si caricano dal telefono o dal PC e vengono rimpicciolite in automatico (max 1600 px).
 - **Pubblica** mette la pagina nel calendario e nell'archivio; dopo, le modifiche restano in bozza finché non si
   ripubblica. **Altro → Togli la pagina dal sito** la nasconde ai visitatori senza perderla.
+- **Storico** funziona come per le pagine del sito: ogni pubblicazione resta salvata e si può rimettere nella bozza.

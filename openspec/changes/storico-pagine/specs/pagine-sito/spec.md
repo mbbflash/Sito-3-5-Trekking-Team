@@ -11,7 +11,7 @@ SHALL essere visibile solo al direttivo, dalla più recente.
 - **THEN** lo storico mostra in cima la versione con il suo nome, la data e la nota "Nuovo direttivo"
 
 #### Scenario: Socio semplice
-- **WHEN** un socio con ruolo `socio` chiama `GET /api/admin/pagine/associazione/versioni`
+- **WHEN** un socio con ruolo `socio` chiama `GET /api/admin/pagine-sito/associazione/versioni`
 - **THEN** la risposta è 403 "Riservato al direttivo."
 
 ### Requirement: Confronto e ripristino

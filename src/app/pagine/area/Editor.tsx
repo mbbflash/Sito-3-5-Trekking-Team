@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
 import { api } from '../../api';
@@ -7,12 +8,19 @@ import type { EventoPubblico } from '../../tipi';
 import { VistaUscita } from '../Uscita';
 import { modello } from './editor-util';
 import { EditorBlocchi, type StatoPagina } from './editor/EditorBlocchi';
+import type { FunzioniStorico, VoceStorico } from './editor/storico';
 
 // Editor della pagina di un'uscita (spec pagine-uscite): lo stesso editor delle pagine del sito, con la bozza
 // separata dalla versione pubblicata (change pagine-modificabili). Si carica a parte, solo quando il direttivo lo apre.
 
 type PaginaArchivio = { id: number; titolo: string; data: string };
-type Bozza = { blocchi: Blocco[]; pubblicata: boolean; pubblicati: Blocco[] | null; modifiche: boolean };
+type Bozza = {
+  blocchi: Blocco[];
+  pubblicata: boolean;
+  pubblicati: Blocco[] | null;
+  modifiche: boolean;
+  in_modifica?: { nome: string; minuti: number } | null;
+};
 const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 export function Editor() {
@@ -66,9 +74,21 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
       qc.invalidateQueries({ queryKey: ['eventi'] }),
       qc.invalidateQueries({ queryKey: ['pagina', String(e.id)] }),
     ]);
+  const storico = useMemo<FunzioniStorico>(
+    () => ({
+      elenco: () => api<VoceStorico[]>(`/api/admin/eventi/${e.id}/versioni`),
+      leggi: async (id) => (await api<{ blocchi: Blocco[] }>(`/api/admin/versioni/${id}`)).blocchi,
+      ripristina: async (id) =>
+        (await api<{ blocchi: Blocco[] }>(`/api/admin/versioni/${id}/ripristina`, { method: 'POST', body: {} }))
+          .blocchi,
+    }),
+    [e.id],
+  );
   return (
     <EditorBlocchi
       chiave={'uscita:' + e.id}
+      storico={storico}
+      inModifica={bozza.in_modifica}
       titolo={e.titolo}
       indietro={{ a: '/area/direttivo/uscite', testo: 'Uscite' }}
       sito={false}
@@ -89,8 +109,8 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
         });
         return r;
       }}
-      pubblica={async () => {
-        await api(`/api/admin/eventi/${e.id}/pagina/pubblica`, { method: 'POST' });
+      pubblica={async (nota) => {
+        await api(`/api/admin/eventi/${e.id}/pagina/pubblica`, { method: 'POST', body: { nota } });
         await aggiorna();
       }}
       scarta={async () => {

@@ -234,3 +234,68 @@ test('dal telefono le impostazioni del blocco si aprono in un foglio dal basso',
   await foglio.getByRole('button', { name: 'Chiudi' }).click();
   await expect(page.locator('.ed-destra-pannello.aperto')).toHaveCount(0);
 });
+
+// Storico delle versioni (change storico-pagine, spec pagine-sito "Storico delle versioni", "Confronto e ripristino")
+test('ogni pubblicazione resta nello storico e una versione vecchia si rimette nella bozza', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  page.on('dialog', (d) => void d.accept());
+  await entra(page);
+  const n = unico();
+  const indirizzo = `storico-${n}`.slice(0, 40).replace(/-+$/, '');
+  const r = await page.request.post('/api/admin/pagine-sito', { data: { titolo: `Storico ${n}`, slug: indirizzo } });
+  expect(r.ok()).toBe(true);
+  await page.goto(`/area/direttivo/pagine/${indirizzo}`);
+
+  const testo = page.locator('.ed-b[data-tipo="testo"] [contenteditable]').first();
+  const pubblica = async (nota: string, riepilogo?: string) => {
+    await page.locator('.ed-barra').getByRole('button', { name: 'Pubblica' }).click();
+    if (riepilogo) await expect(page.locator('.ed-differenze summary')).toHaveText(riepilogo);
+    await page.getByLabel('Nota per lo storico (facoltativa)').fill(nota);
+    await page.getByRole('button', { name: 'Pubblica ora' }).click();
+    await expect(page.locator('.ed-stato')).toHaveText('Pubblicata');
+  };
+  await testo.click();
+  await page.keyboard.type('Ritrovo in piazza alle 8.');
+  await salvato(page);
+  await pubblica('Prima versione');
+
+  await testo.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('Ritrovo alla chiesa alle 9.');
+  await salvato(page);
+  await pubblica('Orario cambiato', 'Cosa cambia: 1 blocco modificato.');
+
+  await page.locator('.ed-barra').getByRole('button', { name: 'Storico' }).click();
+  const storico = page.getByRole('dialog', { name: 'Storico delle versioni' });
+  const versioni = storico.getByRole('list', { name: 'Versioni pubblicate' }).getByRole('button');
+  await expect(versioni).toHaveCount(2);
+  await expect(versioni.first()).toContainText('Orario cambiato');
+  await expect(versioni.first()).toContainText('Prova Direttivo');
+  await expect(storico).toContainText('Questa versione è uguale a quella online ora.');
+
+  // la versione precedente: il testo è segnato come cambiato, con prima e dopo
+  await versioni.nth(1).click();
+  const cambio = storico.locator('.ed-cf-cambiato');
+  await expect(cambio.locator('del')).toHaveText('in piazza alle 8.');
+  await expect(cambio.locator('ins')).toHaveText('alla chiesa alle 9.');
+  await expect(cambio.locator('.ed-cf-riga').first()).toHaveText('Prima Ritrovo in piazza alle 8.');
+  await storico.getByRole('button', { name: 'Pagina intera' }).click();
+  await expect(storico.locator('.ed-storico-pagina')).toContainText('Ritrovo in piazza alle 8.');
+
+  await storico.getByRole('button', { name: 'Ripristina questa versione' }).click();
+  await expect(storico).toHaveCount(0);
+  await expect(page.locator('.ed-stato')).toHaveText('Modifiche non pubblicate');
+  await expect(testo).toHaveText('Ritrovo in piazza alle 8.');
+  // il sito non cambia finché non si pubblica
+  const sito = await (await page.request.get(`/api/pagine/${indirizzo}`)).text();
+  expect(sito).toContain('Ritrovo alla chiesa alle 9.');
+  // e la bozza ripristinata resta dopo aver ricaricato
+  await page.reload();
+  await expect(page.locator('.ed-b[data-tipo="testo"] [contenteditable]').first()).toHaveText(
+    'Ritrovo in piazza alle 8.',
+  );
+
+  await page.request.delete(`/api/admin/pagine-sito/${indirizzo}`);
+  expect(errori).toEqual([]);
+});

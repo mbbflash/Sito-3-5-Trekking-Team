@@ -13,6 +13,8 @@ import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { inviaCoda, pulisciInviti } from './inviti';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
+import { rotteStorico } from './rotte/storico';
+import { pulisciVersioni } from './versioni';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { rotteStatistiche } from './rotte/statistiche';
@@ -106,6 +108,7 @@ rotteSoci(app);
 rotteDirettivo(app);
 rottePagineDirettivo(app);
 rottePagineUscite(app);
+rotteStorico(app);
 rotteStrumenti(app);
 rotteStatistiche(app);
 rotteInviti(app);
@@ -161,8 +164,10 @@ export default {
           pulisciInviti(env),
           pulisciRisultatiQuiz(env),
           pulisciRegistro(env.DB),
-        ]).then(([n, inviti, q, reg]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg })),
+          // versioni delle pagine: 24 mesi, sempre le ultime 10 di ogni pagina (change storico-pagine)
+          pulisciVersioni(env.DB),
+        ]).then(([n, inviti, q, reg, ver]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver })),
         ),
       );
   },

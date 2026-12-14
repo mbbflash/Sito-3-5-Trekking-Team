@@ -59,6 +59,15 @@ export interface PaginaUscita {
   blocchi: Blocco[];
 }
 
+/** Compagni di viaggio del socio (change area-socio-arricchita): nome null = "un'altra persona". */
+export interface MieiCompagni {
+  compagni: { nome: string | null; volte: number }[];
+  /** soci diversi con cui ha viaggiato */
+  diversi: number;
+  /** la scelta del socio di non comparire tra i compagni degli altri */
+  nascondi: boolean;
+}
+
 export interface MiaIscrizione {
   id: number;
   titolo: string;

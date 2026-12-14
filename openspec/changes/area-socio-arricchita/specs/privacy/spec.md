@@ -41,7 +41,7 @@ Nel Profilo il socio SHALL poter inviare al direttivo una richiesta sui propri d
 - **THEN** la risposta è "Hai già una richiesta di questo tipo in attesa."
 
 ### Requirement: Dati del profilo nell'informativa
-L'informativa SHALL indicare i dati facoltativi del Profilo (avatar disegnato, preferenze per le auto, zona di partenza, contatto di emergenza), a cosa servono, chi li vede, che il contatto di emergenza è un dato di un'altra persona da avvisare, che non vanno nei Fogli Google e quando si cancellano; e SHALL indicare che i diritti si esercitano anche dal Profilo, con lo scarico dei dati e le richieste.
+L'informativa SHALL indicare i dati facoltativi del Profilo (avatar disegnato, preferenze per le auto, zona di partenza, contatto di emergenza), le auto salvate con i compagni di viaggio e la scelta di non comparire, a cosa servono, chi li vede, che il contatto di emergenza è un dato di un'altra persona da avvisare, che non vanno nei Fogli Google e quando si cancellano; e SHALL indicare che i diritti si esercitano anche dal Profilo, con lo scarico dei dati e le richieste.
 
 #### Scenario: Socio che legge l'informativa
 - **WHEN** un socio legge la sezione sull'area soci dell'informativa

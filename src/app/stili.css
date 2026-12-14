@@ -954,6 +954,9 @@ table.tabella-soci .col-azioni {
   border-top: 0;
   padding-top: 0;
 }
+.storico-diversi {
+  margin: var(--sp-3) 0 0;
+}
 .traguardi {
   list-style: none;
   margin: 0;

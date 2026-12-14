@@ -22,6 +22,11 @@ dei soci senza passare da email al direttivo.
 - **Numeri sulle auto.** Quante volte il socio è venuto con la sua auto e quanti posti ha offerto, quante volte è
   venuto in auto con altri e quante è andato direttamente alla partenza. Solo numeri, senza nomi di altri soci
   (richiesta di Matteo del 14 dicembre).
+- **Auto salvate e compagni di viaggio.** Ogni notte il sito salva le auto delle uscite appena passate (oggi si
+  ricalcolano e non restano); le uscite precedenti si ricostruiscono una volta con le regole di oggi. In "Le mie
+  uscite" compaiono fino a tre compagni con cui il socio ha viaggiato più spesso, come "Nome I." e quante volte,
+  e con quanti soci diversi ha viaggiato. Nel Profilo ognuno può scegliere di non comparire: resta contato come
+  "un'altra persona". Scelte di Matteo del 14 dicembre.
 - **Traguardi personali.** Otto traguardi calcolati al volo dalle uscite fatte: prima uscita, 10 uscite,
   25 uscite, 100 km, 1.000 m di salita in un giorno, prima escursione EE, escursioni in tutte e quattro le
   stagioni, 5 volte con la propria auto. Quelli non ancora raggiunti si vedono in grigio con quanto manca.
@@ -77,14 +82,18 @@ Nessuna: i requisiti nuovi stanno nelle capacità esistenti.
 - **Zona sensibile prevista da questa change: schema del database.** Colonne nuove in `utenti` (`avatar`,
   `auto_abituale`, `posti_abituali`, `zona_partenza`, `emergenza_nome`, `emergenza_telefono`) e una tabella nuova
   `richieste_dati`, con `schema.sql` e una migrazione nuova in `migrations/` applicata dal workflow (niente SQL a
-  mano). Nessun tocco a login, sessioni, permessi, intestazioni di sicurezza, workflow o configurazione
+  mano); per le auto salvate una tabella `viaggi_auto` e le colonne `eventi.auto_salvate` e
+  `utenti.nascondi_compagni`. Nessun tocco a login, sessioni, permessi, intestazioni di sicurezza, workflow o configurazione
   Cloudflare; nessuna dipendenza nuova.
 - **API.** `GET /api/mie` restituisce anche tipo, difficoltà, km, dislivello e se l'uscita conta come fatta;
   `GET /api/me` restituisce l'avatar; nuove `GET /api/profilo`, `POST /api/profilo/avatar`,
   `POST /api/profilo/preferenze`, `POST /api/profilo/emergenza`, `GET /api/profilo/dati`,
   `POST /api/profilo/richiesta-dati`; per il direttivo `GET /api/admin/richieste-dati` e
   `POST /api/admin/richieste-dati/:id/gestita`; l'elenco iscritti del direttivo ha campi in più.
-- **Dati personali (GDPR).** Dati nuovi tutti facoltativi e scelti dal socio. Il contatto di emergenza è un dato
+- **Dati personali (GDPR).** Dati nuovi del Profilo tutti facoltativi e scelti dal socio. I compagni di viaggio
+  mostrano a un socio nome e iniziale di altri soci con cui ha già viaggiato (lo stesso formato che il direttivo
+  già copia nel gruppo con "Copia per il gruppo"); chi non vuole compare come "un'altra persona" e gli ospiti non
+  vengono salvati. Il contatto di emergenza è un dato
   di una terza persona: il Profilo ricorda di avvisarla; serve solo alla sicurezza durante le uscite, lo vede
   solo il direttivo, non va nei Fogli Google e si cancella quando il socio esce. Nessun dato di salute. L'avatar è
   un disegno, non una foto. Lo scarico dei dati e le richieste aiutano a rispondere ai diritti di accesso,
@@ -95,6 +104,7 @@ Nessuna: i requisiti nuovi stanno nelle capacità esistenti.
 - **Sicurezza.** Tutte le rotte nuove del socio agiscono solo sui dati di chi è collegato; input limitati con
   `testo()`, codice avatar ricostruito dal server, query con `prepare().bind()`.
 - **Piano gratuito Cloudflare.** Qualche lettura in più all'apertura del Profilo e di "Le mie uscite";
-  traguardi calcolati nel browser. Nessun file su R2. Trascurabile.
+  traguardi calcolati nel browser. Nessun file su R2. Il salvataggio notturno delle
+  auto legge e scrive poche righe per uscita. Trascurabile.
 - **Codice toccato in parallelo.** Elenco iscritti e scheda del socio del direttivo sono toccati anche da altri
   lavori in corso: modifiche piccole e separate per ridurre i conflitti.

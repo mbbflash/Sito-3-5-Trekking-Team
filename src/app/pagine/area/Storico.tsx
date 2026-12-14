@@ -1,10 +1,18 @@
 // Storico e traguardi in cima a "Le mie uscite" (change area-socio-arricchita, spec iscrizioni-uscite). I conti
 // li fa calcolaStorico dalla risposta di /api/mie, quindi funzionano anche dalla copia offline.
 
+import { useQuery } from '@tanstack/react-query';
 import { calcolaStorico, type IdTraguardo, type UscitaStorico } from '../../../shared/traguardi';
 import { Icona } from '../../componenti/Icona';
+import { apiSocio } from '../../pwa/area-offline';
+import type { MieiCompagni } from '../../tipi';
 
 const num = (n: number) => n.toLocaleString('it-IT');
+const volte = (n: number) => `${n} ${n === 1 ? 'volta' : 'volte'}`;
+
+/** Compagni di viaggio e scelta di non comparire: stessa richiesta, salvata anche per l'offline. */
+export const useCompagni = () =>
+  useQuery({ queryKey: ['compagni'], queryFn: () => apiSocio<MieiCompagni>('/api/mie/compagni') });
 
 /** Icona del set del sito per ogni traguardo (DESIGN.md: niente emoji). */
 const ICONA_TRAGUARDO: Record<IdTraguardo, string> = {
@@ -23,6 +31,8 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
   const piuAnno = Math.max(1, ...s.perAnno.map((x) => x.uscite));
   const a = s.auto;
   const conAuto = a.guidate + a.passeggero + a.partenza > 0;
+  const c = useCompagni().data;
+  const conCompagni = !!c?.compagni.length;
   return (
     <>
       <div className="card storico" data-testid="storico">
@@ -54,7 +64,7 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
         )}
       </div>
 
-      {(s.perAnno.length > 0 || conAuto) && (
+      {(s.perAnno.length > 0 || conAuto || conCompagni) && (
         <div className="storico-griglia">
           {s.perAnno.length > 0 && (
             <div className="card">
@@ -78,9 +88,7 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
               <ul className="storico-auto">
                 <li>
                   <span>Con la tua auto</span>
-                  <b>
-                    {a.guidate} {a.guidate === 1 ? 'volta' : 'volte'}
-                  </b>
+                  <b>{volte(a.guidate)}</b>
                 </li>
                 <li>
                   <span>Posti offerti agli altri</span>
@@ -88,17 +96,30 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
                 </li>
                 <li>
                   <span>In auto con altri</span>
-                  <b>
-                    {a.passeggero} {a.passeggero === 1 ? 'volta' : 'volte'}
-                  </b>
+                  <b>{volte(a.passeggero)}</b>
                 </li>
                 <li>
                   <span>Direttamente alla partenza</span>
-                  <b>
-                    {a.partenza} {a.partenza === 1 ? 'volta' : 'volte'}
-                  </b>
+                  <b>{volte(a.partenza)}</b>
                 </li>
               </ul>
+            </div>
+          )}
+          {c && conCompagni && (
+            <div className="card" data-testid="compagni">
+              <h3>Con chi viaggi più spesso</h3>
+              <ul className="storico-auto">
+                {c.compagni.map((x, i) => (
+                  <li key={i}>
+                    {/* chi ha scelto di non comparire resta contato, senza nome */}
+                    <span>{x.nome ?? <i>Un&apos;altra persona</i>}</span>
+                    <b>{volte(x.volte)}</b>
+                  </li>
+                ))}
+              </ul>
+              <p className="meta storico-diversi">
+                In tutto hai viaggiato in auto con {c.diversi} {c.diversi === 1 ? 'socio' : 'soci diversi'}.
+              </p>
             </div>
           )}
         </div>

@@ -156,6 +156,8 @@ const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
+  /** scelta del socio di prova di non comparire tra i compagni di viaggio (change area-socio-arricchita) */
+  nascondiCompagni: false,
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
   copiaFogli: null as string | null,
   nid: 100,
@@ -798,6 +800,21 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     io.telefono = s(b.telefono);
     return ris({ ok: true });
   }
+  if (p === '/api/profilo/compagni') {
+    S.nascondiCompagni = !!b.nascondi;
+    return ris({ ok: true, nascondi: S.nascondiCompagni });
+  }
+  // compagni di viaggio finti: il secondo ha scelto di non comparire
+  if (p === '/api/mie/compagni')
+    return ris({
+      compagni: [
+        { nome: 'Giulia R.', volte: 3 },
+        { nome: null, volte: 2 },
+        { nome: 'Paolo B.', volte: 1 },
+      ],
+      diversi: 4,
+      nascondi: S.nascondiCompagni,
+    });
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/conferma$/))) {
     const i = S.iscrizioni.find((i) => i.evento_id === Number(x?.[1]) && i.utente_id === io.id);
     if (!i?.conferma_entro) return err('Non hai un posto da confermare per questa uscita.');

@@ -26,6 +26,7 @@ import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
+import { sistemaCopie } from './copie-database';
 
 export { PartitaQuiz } from './quiz/partita';
 
@@ -202,10 +203,15 @@ export default {
           pulisciProfili(env.DB),
           // richieste sui dati personali gestite da più di 24 mesi (change area-socio-arricchita)
           pulisciRichiesteDati(env.DB),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati]) =>
+          // ultime 8 copie settimanali del database in R2 e nel Drive condiviso (change copie-database)
+          sistemaCopie(env).catch((e: unknown) => {
+            console.error('Copie del database non sistemate', e);
+            return null;
+          }),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie]) =>
           console.log(
             'Pulizia dati scaduti',
-            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati }),
+            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati, copie }),
           ),
         ),
       );

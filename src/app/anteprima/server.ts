@@ -8,7 +8,7 @@ import {
   eBase,
   indirizzoValido,
 } from '../../shared/pagine-predefinite';
-import type { Consumi, ConsumiGithub, VoceConsumo } from '../../shared/tipi';
+import type { Consumi, ConsumiGithub, StatoCopie, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import { inRegola } from '../../shared/tessera';
@@ -1093,6 +1093,16 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
+  // copie settimanali del database (change copie-database): due copie finte, Drive collegato
+  if (p === '/api/admin/copie-database') {
+    const giorno = (n: number) => new Date(Date.now() - n * 86_400_000);
+    const nome = (d: Date) => `tre-quinti-db-${d.toISOString().slice(0, 10)}.sql.gz`;
+    return ris({
+      r2: [3, 10].map((n) => ({ nome: nome(giorno(n)), dimensione: 1_840_000, data: giorno(n).toISOString() })),
+      drive: { configurato: true, esito: { quando: giorno(3).toISOString(), file: nome(giorno(3)) } },
+      avviso: false,
+    } satisfies StatoCopie);
+  }
   if (p === '/api/admin/consumi-github')
     return ris({
       configurato: true,

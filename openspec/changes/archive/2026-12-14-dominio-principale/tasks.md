@@ -21,7 +21,7 @@
 
 ## 4. Passaggio (dopo il merge, con Matteo)
 
-- [ ] 4.1 Matteo: CNAME `old`, dominio personalizzato `old.` in Google Sites, URI OAuth del dominio principale
-- [ ] 4.2 Matteo: avviso OFF nel foglio soci, cancella CNAME `*` e `ftp`, CNAME www e A della radice, poi "pubblica"
-- [ ] 4.3 Matteo: toglie `www.` dai domini del Google Sites; prove su dominio, www, beta, login Google, old
-- [ ] 4.4 Archiviare la change
+- [x] 4.1 Matteo: CNAME `old`, dominio personalizzato `old.` in Google Sites, URI OAuth del dominio principale
+- [x] 4.2 Matteo: avviso OFF nel foglio soci, cancella CNAME `*` e `ftp`, CNAME www e A della radice, poi "pubblica"
+- [x] 4.3 Matteo: toglie `www.` dai domini del Google Sites; prove su dominio, www, beta, login Google, old
+- [x] 4.4 Archiviare la change

@@ -10,4 +10,4 @@
 - [x] 2.2 Test e2e di area soci, direttivo, adesione e PWA verdi
 - [x] 2.3 Revisione Impeccable (critique + audit) a 390 e 1440 px, tema chiaro e scuro, sulle schermate toccate
 - [x] 2.5 Riflesso dei segnaposto con un colore per tema (nel tema scuro era una banda chiara)
-- [ ] 2.4 `npm run check`, PR e merge
+- [x] 2.4 `npm run check`, PR e merge

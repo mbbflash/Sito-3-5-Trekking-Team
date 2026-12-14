@@ -14,7 +14,7 @@ Il Libro Soci dell'associazione prende quasi tutte le colonne con formule (CERCA
 - **Informativa privacy**: dice che il sito tiene copie di sicurezza del foglio soci nel Drive dell'associazione e per quanto.
 
 Resta fuori:
-- **Rinnovi** (riga nuova con numero nuovo per chi è già socio): oggi il sito non approva una richiesta con l'email di un socio, e i rinnovi si faranno con una change successiva.
+- **Rinnovi**: chi rinnova mantiene la sua riga nel Libro Soci e il suo numero di tessera, senza riga nuova (in passato si faceva diversamente, per questo nel Libro ci sono soci su più righe). Oggi il sito non approva una richiesta con l'email di un socio; i rinnovi si faranno con una change successiva, che aggiornerà la riga esistente. Questa change non aggiunge mai una seconda riga per un socio già nel Libro (scenario "Socio già nel foglio").
 - **Data scadenza**: la mette sempre il direttivo, leggendola da AICS.
 - **Backup per le richieste appena inviate**: la riga nuova nelle risposte, scritta quando un visitatore invia il modulo, non fa partire un backup (è solo un'aggiunta in fondo, e un modulo pubblico non deve poter creare copie a piacere). Il backup successivo la comprende.
 - **Soci aggiunti a mano non presenti nel Libro**: non vengono scritti nel Libro Soci (non hanno una riga nelle risposte da cui le formule leggono i dati); la modifica resta aperta con la nota "da completare nel foglio" come oggi.

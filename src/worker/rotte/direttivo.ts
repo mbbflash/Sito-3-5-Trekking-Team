@@ -545,23 +545,30 @@ export function rotteDirettivo(app: App): void {
   app.post(`/api/admin/eventi/${ID}/pagina`, async (c) => {
     const b = await leggi(c, paginaZ);
     const blocchi = pulisciBlocchi(b.blocchi);
-    await c.env.DB.prepare('UPDATE eventi SET pagina = ?, pagina_pubblicata = ? WHERE id = ?')
+    // salvataggio diretto (pagina e visibilità insieme): non resta nessuna bozza in sospeso
+    await c.env.DB.prepare('UPDATE eventi SET pagina = ?, pagina_bozza = NULL, pagina_pubblicata = ? WHERE id = ?')
       .bind(JSON.stringify(blocchi), b.pubblicata ? 1 : 0, idDa(c))
       .run();
     return json({ ok: true, blocchi });
   });
 
   app.get(`/api/admin/eventi/${ID}/bozza`, async (c) => {
-    const e = await c.env.DB.prepare('SELECT pagina, pagina_pubblicata FROM eventi WHERE id = ?')
+    const e = await c.env.DB.prepare('SELECT pagina, pagina_bozza, pagina_pubblicata FROM eventi WHERE id = ?')
       .bind(idDa(c))
-      .first<{ pagina: string | null; pagina_pubblicata: number }>();
+      .first<{ pagina: string | null; pagina_bozza: string | null; pagina_pubblicata: number }>();
     if (!e) return errore('Uscita non trovata.', 404);
-    return json({ blocchi: leggiBlocchi(e.pagina), pubblicata: !!e.pagina_pubblicata });
+    // la bozza separata dalla versione visibile (change pagine-modificabili): l'editor parte dalla bozza
+    return json({
+      blocchi: leggiBlocchi(e.pagina_bozza ?? e.pagina),
+      pubblicata: !!e.pagina_pubblicata,
+      pubblicati: e.pagina_pubblicata ? leggiBlocchi(e.pagina) : null,
+      modifiche: e.pagina_bozza !== null,
+    });
   });
 
   app.get('/api/admin/pagine', async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT id, titolo, tipo, data, pagina_pubblicata FROM eventi WHERE pagina IS NOT NULL AND pagina != '[]' ORDER BY data DESC LIMIT 300`,
+      `SELECT id, titolo, tipo, data, pagina_pubblicata FROM eventi WHERE COALESCE(pagina_bozza, pagina) IS NOT NULL AND COALESCE(pagina_bozza, pagina) != '[]' ORDER BY data DESC LIMIT 300`,
     ).all();
     return json(results);
   });

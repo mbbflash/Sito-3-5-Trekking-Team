@@ -11,6 +11,7 @@ import { Area } from './pagine/area/Area';
 import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Direttivo';
 import { Consumi } from './pagine/area/Consumi';
 import { FoglioSoci } from './pagine/area/FoglioSoci';
+import { PagineSito } from './pagine/area/PagineSito';
 import { Bacheca, MieUscite, Profilo, Proponi, UsciteSoci } from './pagine/area/Schede';
 import { PrimoAccesso } from './pagine/PrimoAccesso';
 import { Uscita } from './pagine/Uscita';
@@ -53,6 +54,7 @@ const rotte: RouteObject[] = [
           { path: 'direttivo/soci', element: <Soci /> },
           { path: 'direttivo/uscite', element: <GestioneUscite /> },
           { path: 'direttivo/contenuti', element: <Contenuti /> },
+          { path: 'direttivo/pagine', element: <PagineSito /> },
           // statistiche e assistente si scaricano a parte, solo quando il direttivo li apre (change strumenti-direttivo)
           {
             path: 'direttivo/statistiche',
@@ -81,6 +83,10 @@ const rotte: RouteObject[] = [
             // l'editor delle pagine si scarica a parte, solo quando il direttivo lo apre
             path: 'direttivo/uscite/:id/pagina',
             lazy: () => import('./pagine/area/Editor').then((m) => ({ Component: m.Editor })),
+          },
+          {
+            path: 'direttivo/pagine/:slug',
+            lazy: () => import('./pagine/area/EditorPagina').then((m) => ({ Component: m.EditorPagina })),
           },
         ],
       },

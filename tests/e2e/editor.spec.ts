@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-// Editor delle pagine nel frontend React (change migrazione-stack, task 3.7). Solo dati finti.
+// Editor delle pagine (change pagine-modificabili, spec editor-pagine, pagine-sito, pagine-uscite). Solo dati finti.
 const PROVA = {
   nome: 'Prova',
   cognome: 'Direttivo',
@@ -12,98 +12,225 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
+const unico = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
 
-test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la pubblica', async ({ page }) => {
-  const errori: string[] = [];
-  page.on('pageerror', (e) => errori.push(e.message));
-  page.on('dialog', (d) => void d.accept());
-
+async function entra(page: Page) {
   await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(page.locator('.schede a').first()).toBeVisible();
-  // uscita senza pagina creata dall'API: la procedura guidata la creerebbe già con il modello compilato
-  const titolo = `Pagina di prova ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-  expect((await page.request.post('/api/admin/eventi', { data: { titolo, data: '2030-07-20' } })).ok()).toBe(true);
-  await page.goto('/area/direttivo/uscite');
-  const card = page.locator('.card.evento', { hasText: titolo });
-  await card.getByRole('link', { name: 'Crea pagina' }).click();
+  await expect(page.getByRole('tab', { name: 'Direttivo' })).toBeVisible();
+}
 
-  // si parte dal modello dell'escursione
-  await expect(page).toHaveURL(/\/area\/direttivo\/uscite\/\d+\/pagina$/);
-  const id = /uscite\/(\d+)\/pagina/.exec(page.url())?.[1];
-  await expect(page.locator('.ve-stato')).toContainText('Modello pronto');
-  await expect(page.locator('.ve-b')).toHaveCount(16);
-  await expect(page.locator('.ve-blocchi h2', { hasText: 'Necessario' })).toBeVisible();
+/** Uscita nuova creata dalle API, così il test non dipende dalla finestra "Nuova uscita". */
+async function nuovaUscita(page: Page): Promise<{ id: number; titolo: string }> {
+  const titolo = `Pagina di prova ${unico()}`;
+  const r = await page.request.post('/api/admin/eventi', { data: { titolo, tipo: 'escursione', data: '2030-07-20' } });
+  expect(r.ok()).toBe(true);
+  const eventi = (await (await page.request.get('/api/admin/eventi-tutti')).json()) as { id: number; titolo: string }[];
+  const e = eventi.find((x) => x.titolo === titolo);
+  if (!e) throw new Error('uscita di prova non trovata');
+  return { id: e.id, titolo };
+}
+
+const salvato = (page: Page) => expect(page.locator('.ed-salvataggio')).toContainText('Bozza salvata alle');
+
+test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la pubblica', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  page.on('dialog', (d) => void d.accept());
+  await entra(page);
+  const { id } = await nuovaUscita(page);
+
+  // si parte dal modello dell'escursione, salvato subito come bozza
+  await page.goto(`/area/direttivo/uscite/${id}/pagina`);
+  await expect(page.locator('.ed-avviso')).toContainText('Modello pronto');
+  await expect(page.locator('.ed-stato')).toHaveText('Bozza');
+  await expect(page.locator('.ed-b')).toHaveCount(16);
+  await expect(page.locator('.ed-pagina h2', { hasText: 'Necessario' })).toBeVisible();
+  await salvato(page);
 
   // nuovo blocco di testo in fondo, con una parola in grassetto
   await page.getByRole('button', { name: '+ Aggiungi un blocco' }).click();
-  await page.getByRole('menuitem', { name: 'Testo' }).click();
-  const nuovo = page.locator('.ve-b').last().locator('[contenteditable]');
-  await expect(nuovo).toBeFocused();
+  await page.locator('.ed-sinistra').getByRole('button', { name: 'Testo', exact: true }).click();
+  await expect(page.locator('.ed-b')).toHaveCount(17);
+  const nuovo = page.locator('.ed-b').last().locator('[contenteditable]');
+  await nuovo.click();
   await page.keyboard.type('Ritrovo alla piazza della chiesa');
   await page.keyboard.press('Shift+Home');
   await page.locator('.ve-formato').getByRole('button', { name: 'Grassetto' }).click();
   await expect(nuovo.locator('b, strong')).toHaveText('Ritrovo alla piazza della chiesa');
-  await expect(page.locator('.ve-stato')).toContainText('Modifiche non salvate');
+
+  // annulla e ripeti
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click();
+  await expect(nuovo.locator('b, strong')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ripeti', exact: true }).click();
+  await expect(page.locator('.ed-b').last().locator('[contenteditable] :is(b, strong)')).toHaveText(
+    'Ritrovo alla piazza della chiesa',
+  );
+
+  // un blocco eliminato per sbaglio torna con Annulla
+  await page.locator('.ed-b.scelto').getByRole('button', { name: 'Elimina' }).click();
+  await expect(page.locator('.ed-b')).toHaveCount(16);
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.ed-b')).toHaveCount(17);
+  await page.locator('.ed-b').last().click();
 
   // lo sposto su di un posto e cambio l'icona del primo titolo
-  await page.locator('.ve-b.scelto').getByRole('button', { name: 'Sposta su' }).click();
-  await expect(page.locator('.ve-b').nth(15).locator('[contenteditable]')).toContainText('Ritrovo alla piazza');
-  const primoTitolo = page.locator('.ve-b', { has: page.locator('h2') }).first();
+  await page.locator('.ed-b.scelto').getByRole('button', { name: 'Sposta su' }).click();
+  await expect(page.locator('.ed-b').nth(15).locator('[contenteditable]')).toContainText('Ritrovo alla piazza');
+  const primoTitolo = page.locator('.ed-b[data-tipo="titolo"]').first();
   await primoTitolo.click();
   await primoTitolo.getByRole('button', { name: "Scegli un'icona" }).click();
   await page.locator('.ve-picker').getByRole('button', { name: 'montagna' }).click();
   await expect(page.locator('.ve-picker')).toHaveCount(0);
 
-  // foto di copertina
-  const copertina = page.locator('.ve-b').first();
+  // foto di copertina (senza bucket R2 in locale arriva il messaggio d'errore)
+  const copertina = page.locator('.ed-b').first();
   await copertina.click();
   await copertina.locator('input[type=file]').setInputFiles({ name: 'prova.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.locator('.ve-stato')).toContainText(/Foto caricate|bucket R2/);
+  await expect(page.locator('.ed-avviso')).toContainText(/Foto caricate|bucket R2/);
+  await salvato(page);
 
-  await page.getByRole('switch', { name: 'Visibile sul sito' }).check();
-  await page.locator('.ve-barra').getByRole('button', { name: 'Salva' }).click();
-  await expect(page.locator('.ve-stato')).toContainText('Salvato e pubblicato.');
+  // la bozza non è ancora sul sito
+  expect((await page.request.get(`/api/eventi/${id}/pagina`)).status()).toBe(200);
+  const prima = (await (await page.request.get(`/api/eventi/${id}/pagina`)).json()) as { blocchi: unknown[] };
+  expect(JSON.stringify(prima.blocchi)).not.toContain('Ritrovo alla piazza');
+
+  await page.locator('.ed-barra').getByRole('button', { name: 'Pubblica' }).click();
+  await expect(page.getByRole('heading', { name: 'Pubblica la pagina' })).toBeVisible();
+  // il pulsante della traccia del modello non ha ancora il link: si pubblica solo dopo averlo sistemato
+  const errore = page.locator('.msg.err li', { hasText: 'senza link' });
+  await expect(page.getByRole('button', { name: 'Pubblica ora' })).toBeDisabled();
+  await errore.getByRole('button', { name: 'Vai al blocco' }).click();
+  await page.locator('.ed-b.scelto').getByLabel('Link del pulsante').fill('https://example.com/traccia');
+  await page.locator('.ed-barra').getByRole('button', { name: 'Pubblica' }).click();
+  await expect(page.locator('.msg.err')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pubblica ora' }).click();
+  await expect(page.locator('.ed-avviso')).toContainText('Pubblicata');
+  await expect(page.locator('.ed-stato')).toHaveText('Pubblicata');
 
   // la pagina pubblica mostra il testo nuovo in grassetto e il titolo con l'icona scelta
   await page.goto(`/uscite/${id}`);
   await expect(page.locator('strong, b', { hasText: 'Ritrovo alla piazza della chiesa' })).toBeVisible();
   await expect(page.locator('h2', { hasText: 'Difficoltà lungo il sentiero' }).locator('svg.ico')).toBeVisible();
 
-  // riaprendo l'editor ritrovo il contenuto salvato
+  // riaprendo l'editor ritrovo il contenuto pubblicato
   await page.goto(`/area/direttivo/uscite/${id}/pagina`);
-  await expect(page.locator('.ve-stato')).toContainText('Clicca su un blocco');
-  await expect(page.locator('.ve-b')).toHaveCount(17);
+  await expect(page.locator('.ed-stato')).toHaveText('Pubblicata');
+  await expect(page.locator('.ed-b')).toHaveCount(17);
   expect(errori).toEqual([]);
 });
 
-test('uscendo con modifiche non salvate chiede conferma', async ({ page }) => {
-  await page.goto('/area');
-  await page.getByLabel('Email').fill(PROVA.email);
-  await page.getByLabel('Password').fill(PROVA.password);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await page.goto('/area/direttivo/uscite');
-  await page.getByLabel(/Mostra anche le uscite passate/).check();
+test('uscendo dall’editor la bozza viene salvata', async ({ page }) => {
+  await entra(page);
+  const { id } = await nuovaUscita(page);
+  await page.goto(`/area/direttivo/uscite/${id}/pagina`);
+  await salvato(page);
+  const testo = page.locator('.ed-b[data-tipo="testo"] [contenteditable]').first();
+  await testo.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' parola-da-ritrovare');
+  // esco subito, prima del salvataggio automatico
   await page
-    .locator('.card.evento')
-    .first()
-    .getByRole('link', { name: /^(Crea|Modifica) pagina$/ })
+    .locator('.ed-barra')
+    .getByRole('link', { name: /Uscite/ })
     .click();
-  await expect(page.locator('.ve-barra')).toBeVisible();
-  await page.locator('.ve-blocchi [contenteditable]').first().click();
-  await page.keyboard.type(' modifica');
-  let domanda = '';
-  page.once('dialog', (d) => {
-    domanda = d.message();
-    void d.dismiss();
-  });
-  await page.getByRole('button', { name: '← Uscite' }).click();
-  await expect.poll(() => domanda).toContain('modifiche non salvate');
-  await expect(page.locator('.ve-barra')).toBeVisible();
+  await expect(page).toHaveURL(/\/area\/direttivo\/uscite$/);
+  await page.goto(`/area/direttivo/uscite/${id}/pagina`);
+  await expect(page.locator('.ed-pagina')).toContainText('parola-da-ritrovare');
+});
+
+test('il direttivo crea una pagina nuova del sito, la vede in anteprima e la pubblica nel menu', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await entra(page);
+  await page.goto('/area/direttivo/pagine');
+  await expect(page.locator('.pagina-riga', { hasText: 'Domande frequenti' })).toBeVisible();
+
+  const n = unico();
+  const titolo = `Corso di prova ${n}`;
+  await page.getByRole('button', { name: '+ Nuova pagina' }).click();
+  await page.getByLabel('Titolo *').fill(titolo);
+  const indirizzo = `corso-di-prova-${n}`.slice(0, 40).replace(/-+$/, '');
+  await expect(page.getByLabel('Indirizzo')).toHaveValue(indirizzo);
+  await page.getByRole('button', { name: 'Crea e modifica' }).click();
+  await expect(page).toHaveURL(new RegExp(`/area/direttivo/pagine/${indirizzo}$`));
+  await expect(page.locator('.ed-stato')).toHaveText('Bozza');
+
+  // prima della pubblicazione la pagina non esiste per i visitatori
+  expect((await page.request.get(`/api/pagine/${indirizzo}`)).status()).toBe(404);
+
+  await page.locator('.ed-b[data-tipo="testo"] [contenteditable]').first().click();
+  await page.keyboard.type('Iscrizioni aperte a tutti i soci.');
+  await salvato(page);
+
+  await page.locator('.ed-barra').getByRole('button', { name: 'Anteprima' }).click();
+  const anteprima = page.getByRole('dialog', { name: 'Anteprima' });
+  await expect(anteprima).toContainText('Anteprima: non ancora pubblicata');
+  await expect(anteprima.locator('h1')).toHaveText(titolo);
+  await expect(anteprima).toContainText('Iscrizioni aperte a tutti i soci.');
+  await anteprima.getByRole('button', { name: 'Pubblica' }).click();
+  await expect(page.getByText('È la prima pubblicazione')).toBeVisible();
+  await page.getByRole('button', { name: 'Pubblica ora' }).click();
+  await expect(page.locator('.ed-stato')).toHaveText('Pubblicata');
+
+  // la pagina è sul sito e nel menu
+  await page.goto(`/${indirizzo}`);
+  await expect(page.locator('h1')).toHaveText(titolo);
+  await expect(page.getByText('Iscrizioni aperte a tutti i soci.')).toBeVisible();
+  await expect(page.locator('nav').getByRole('link', { name: titolo })).toBeVisible();
+
+  // e si può togliere
+  page.on('dialog', (d) => void d.accept());
+  await page.goto('/area/direttivo/pagine');
+  await page.locator('.pagina-riga', { hasText: titolo }).getByRole('button', { name: 'Elimina' }).click();
+  await expect(page.locator('.pagina-riga', { hasText: titolo })).toHaveCount(0);
+  expect((await page.request.get(`/api/pagine/${indirizzo}`)).status()).toBe(404);
+  expect(errori).toEqual([]);
+});
+
+test('le modifiche a una pagina di base restano in bozza finché non si pubblica', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept());
+  await entra(page);
+  await page.goto('/area/direttivo/pagine');
+  await page.locator('.pagina-riga', { hasText: 'Domande frequenti' }).getByRole('link', { name: 'Modifica' }).click();
+  await expect(page).toHaveURL(/\/area\/direttivo\/pagine\/faq$/);
+
+  const frase = `Frase in bozza ${unico()}`;
+  await page.getByRole('button', { name: '+ Aggiungi un blocco' }).click();
+  await page.locator('.ed-sinistra').getByRole('button', { name: 'Testo', exact: true }).click();
+  await page.locator('.ed-b').last().locator('[contenteditable]').click();
+  await page.keyboard.type(frase);
+  await salvato(page);
+  await expect(page.locator('.ed-stato')).toHaveText('Modifiche non pubblicate');
+
+  // i visitatori vedono ancora la versione pubblicata
+  const pubblica = await (await page.request.get('/api/pagine/faq')).text();
+  expect(pubblica).not.toContain(frase);
+
+  // scartando si torna alla versione pubblicata
+  await page.locator('.ed-barra').getByRole('button', { name: 'Altro' }).click();
+  await page.getByRole('menuitem', { name: 'Scarta le modifiche' }).click();
+  await expect(page.locator('.ed-stato')).toHaveText('Pubblicata');
+  await expect(page.locator('.ed-pagina')).not.toContainText(frase);
+});
+
+test('dal telefono le impostazioni del blocco si aprono in un foglio dal basso', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await entra(page);
+  await page.goto('/area/direttivo/pagine/faq');
+  const domande = page.locator('.ed-b[data-tipo="domande"]').first();
+  await domande.scrollIntoViewIfNeeded();
+  await domande.click({ position: { x: 40, y: 20 } });
+  await domande.getByRole('button', { name: 'Modifica' }).click();
+  const foglio = page.locator('.ed-destra-pannello.aperto');
+  await expect(foglio).toBeVisible();
+  await expect(foglio.getByRole('heading', { name: 'Domande' })).toBeVisible();
+  await foglio.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page.locator('.ed-destra-pannello.aperto')).toHaveCount(0);
 });

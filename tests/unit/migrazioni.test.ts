@@ -44,6 +44,11 @@ async function schema(db: D1Database): Promise<Record<string, unknown>> {
       .sort();
     foto[t] = { colonne, indici, esterne };
   }
+  // viste (change uscite-guidate): stesso nome e stessa definizione, spazi a parte
+  for (const v of await righe(db, "SELECT name, sql FROM sqlite_master WHERE type = 'view' ORDER BY name"))
+    foto[`vista ${String(v.name)}`] = String(v.sql)
+      .replace(/\s+/g, ' ')
+      .replace(/ IF NOT EXISTS/i, '');
   return foto;
 }
 

@@ -84,8 +84,12 @@ CREATE TABLE IF NOT EXISTS eventi (
   aperto_non_soci INTEGER NOT NULL DEFAULT 0,
   lista_attesa TEXT NOT NULL DEFAULT 'no',     -- 'no' | 'tutti' | 'soci' (change lista-attesa)
   conferma_subentro INTEGER NOT NULL DEFAULT 0, -- 1 = chi subentra conferma entro 24 ore
-  stato TEXT NOT NULL DEFAULT ''               -- '' | 'rimandata' | 'annullata' (change strumenti-direttivo)
+  stato TEXT NOT NULL DEFAULT '',              -- '' | 'rimandata' | 'annullata' (change strumenti-direttivo)
+  bozza INTEGER NOT NULL DEFAULT 0             -- 1 = visibile solo al direttivo (change uscite-guidate)
 );
+
+-- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.
+CREATE VIEW IF NOT EXISTS eventi_pubblicati AS SELECT * FROM eventi WHERE bozza = 0;
 
 CREATE TABLE IF NOT EXISTS iscrizioni (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

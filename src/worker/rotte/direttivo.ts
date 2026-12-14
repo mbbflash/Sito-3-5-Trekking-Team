@@ -33,6 +33,13 @@ async function credenzialiNuove(): Promise<{ password: string; hash: string; sal
   return { password, ...(await hashPassword(password)) };
 }
 
+/** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
+const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
+        e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
+        (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
+        (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
+ FROM eventi e`;
+
 export function rotteDirettivo(app: App): void {
   // ----- richieste di adesione -----
   app.get('/api/admin/richieste', async (c) => {
@@ -395,21 +402,47 @@ export function rotteDirettivo(app: App): void {
       b.conferma_subentro,
     ];
     if (b.id) {
+      const id = Number(b.id);
+      if (b.bozza === 1) {
+        // un'uscita con iscritti non può sparire dal calendario: si usa "Annullata" (change uscite-guidate)
+        const n = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ?')
+          .bind(id)
+          .first<{ n: number }>();
+        if (n?.n) return errore("L'uscita ha già degli iscritti: non può tornare bozza.");
+      }
       await c.env.DB.prepare(
-        'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=? WHERE id=?',
+        'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=?, bozza=COALESCE(?, bozza) WHERE id=?',
       )
-        .bind(...v, b.id)
+        .bind(...v, b.bozza ?? null, id)
         .run();
       // più posti (o nessun limite) fanno subentrare chi è in coda
-      await promuoviDaCoda(c.env.DB, Number(b.id));
-    } else {
-      await c.env.DB.prepare(
-        'INSERT INTO eventi (titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza, lista_attesa, conferma_subentro) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-      )
-        .bind(...v)
-        .run();
+      await promuoviDaCoda(c.env.DB, id);
+      return json({ ok: true, id });
     }
+    // la pagina preparata nel percorso "Nuova uscita" nasce pubblicata: la nasconde la bozza dell'uscita
+    const blocchi = Array.isArray(b.pagina) ? pulisciBlocchi(b.pagina) : [];
+    const nuova = await c.env.DB.prepare(
+      'INSERT INTO eventi (titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza, lista_attesa, conferma_subentro, bozza, pagina, pagina_pubblicata) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+    )
+      .bind(...v, b.bozza ?? 0, blocchi.length ? JSON.stringify(blocchi) : null, blocchi.length ? 1 : 0)
+      .first<{ id: number }>();
+    return json({ ok: true, id: nuova?.id });
+  });
+
+  // pubblica un'uscita salvata come bozza (change uscite-guidate)
+  app.post(`/api/admin/eventi/${ID}/pubblica`, async (c) => {
+    const r = await c.env.DB.prepare('UPDATE eventi SET bozza = 0 WHERE id = ? RETURNING id').bind(idDa(c)).first();
+    if (!r) return errore('Uscita non trovata.', 404);
     return json({ ok: true });
+  });
+
+  // elenco del pannello, con le bozze: da oggi in poi, oppure tutte con ?passate=1 (change uscite-guidate)
+  app.get('/api/admin/eventi', async (c) => {
+    const passate = !!c.req.query('passate');
+    const { results } = await c.env.DB.prepare(
+      `${ELENCO_ADMIN} ${passate ? 'ORDER BY e.data DESC LIMIT 300' : "WHERE e.data >= date('now') ORDER BY e.data, e.ora"}`,
+    ).all();
+    return json(results);
   });
 
   app.delete(`/api/admin/eventi/${ID}`, async (c) => {
@@ -461,13 +494,7 @@ export function rotteDirettivo(app: App): void {
   });
 
   app.get('/api/admin/eventi-tutti', async (c) => {
-    const { results } = await c.env.DB.prepare(
-      `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti, e.aperto_non_soci, e.prezzo, e.scadenza,
-              e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
-       FROM eventi e ORDER BY e.data DESC LIMIT 300`,
-    ).all();
+    const { results } = await c.env.DB.prepare(`${ELENCO_ADMIN} ORDER BY e.data DESC LIMIT 300`).all();
     return json(results);
   });
 

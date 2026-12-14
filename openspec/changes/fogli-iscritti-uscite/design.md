@@ -107,3 +107,33 @@ riga "Foglio non aggiornato: <motivo>. Riprova" con un pulsante che chiama `POST
 - [Membri esterni non permessi] Il Gmail non può entrare nel Drive condiviso → nella console di Workspace va permesso
   ai Drive condivisi di avere membri esterni; in alternativa il Gmail riceve i file in condivisione dalla cartella.
 - [Limiti delle API] Fogli: 300 richieste al minuto per progetto; ogni aggiornamento ne usa 2–4.
+
+## Formato come i vecchi fogli delle risposte (aggiunta del 14 dicembre)
+
+Il direttivo vuole consultare i fogli come quelli che nascevano dai moduli Google delle escursioni, in versione estesa.
+
+- Nome: "Iscrizioni AAAA.MM.GG - Titolo (Risposte)"; uscita annullata o rimandata: "(ANNULLATA)" o "(RIMANDATA)" prima di "(Risposte)". Scheda "Risposte".
+- Colonne A–J, stessi testi del vecchio modulo (emoji comprese, sono testo del foglio e non icone del sito):
+
+| Col. | Intestazione | Valore |
+|---|---|---|
+| A | Informazioni cronologiche | data e ora dell'iscrizione (ora italiana, formato del modulo) |
+| B | Indirizzo email | email del socio o dell'ospite |
+| C | Sei un/una tesserato/a ... tessera è ancora attiva? | SI per un socio con tessera non scaduta (`statoTessera`), altrimenti NO |
+| D | 🆔 Nome e Cognome | "Nome Cognome" del socio o nome dell'ospite |
+| E | 🏘 Città da dove parti: | zona di partenza del Profilo del socio; vuota per gli ospiti |
+| F | 🚗 Sei automunito/a per questo evento? ... | SI / NO |
+| G | 👥 Se si, saresti disposto/a a mettere il tuo mezzo a disposizione? ... | SI se offre almeno un posto, NO se è in auto senza posti, vuota senza auto |
+| H | 🤝 Raggiungerai il punto di ritrovo con un altro partecipante ... | "Vado direttamente alla partenza" se l'ha scelto, altrimenti vuota |
+| I | 📱Numero di telefono: | telefono |
+| J | ✅ Con la compilazione di questo form garantisci la tua partecipazione all'evento. | Confermo |
+
+- Colonne K–O del sito: Posti offerti, Lista d'attesa, Note, Stato (sito), Chiave (sito). Dalla P il foglio è del direttivo.
+- La zona di partenza entra nei fogli (prima esclusa): il foglio lo vede solo il direttivo, che la vedeva già nel pannello;
+  l'informativa lo dice.
+- Aspetto: intestazione in grassetto, testo bianco su viola (`#4A2C82`, colore del foglio, non del sito), righe alterne
+  bianco / grigio chiaro con `addBanding` su A:O, filtro di base su A:O, prima riga bloccata, colonne larghe 180 px.
+  Niente "Tabella" di Google: con righe aggiunte via API il suo intervallo va aggiornato a ogni scrittura e si rompe facilmente.
+- Formato precedente: se la riga 1 ha "Chiave (sito)" in L, il file viene rinominato con " (vecchio formato)", si
+  azzera `file_id` e si crea il foglio nuovo nello stesso giro. Nessuna migrazione del database.
+

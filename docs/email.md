@@ -15,7 +15,7 @@ Area soci > Direttivo > **Soci**:
 
 - **Invia email** / **Reinvia email** sulla riga di un socio attivo "Mai entrato". Un reinvio annulla il link
   precedente.
-- **Invia a tutti i soci in regola mai entrati**: soci attivi con la quota dell'anno in corso, senza un accesso
+- **Invia a tutti i soci in regola mai entrati**: soci attivi in regola (tessera non scaduta oggi: data di scadenza del Libro Soci, oppure 31 dicembre dell'anno di quota se manca), senza un accesso
   loro e senza un invito ancora valido. Prima di partire il pannello mostra quante email saranno e chiede conferma.
 - Dopo l'approvazione di una richiesta di adesione (o l'aggiunta a mano di un socio) c'è anche
   **Invia email primo accesso** accanto alla password temporanea.

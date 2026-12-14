@@ -200,6 +200,22 @@ export function AvvisoSenzaScadenza({ lista }: { lista: Socio[] }) {
   );
 }
 
+/** "1 socio con la data di tesseramento non leggibile nel Libro Soci" (change quota-in-regola). */
+export const testoSenzaQuota = (n: number): string =>
+  `${n === 1 ? '1 socio' : `${n} soci`} con la data di tesseramento non leggibile nel Libro Soci`;
+
+export function AvvisoSenzaQuota({ lista }: { lista: Socio[] }) {
+  const senza = lista.filter((x) => x.attivo && x.socio !== 0 && x.quota_anno == null);
+  if (!senza.length) return null;
+  return (
+    <p className="msg attenzione" data-testid="senza-quota">
+      {testoSenzaQuota(senza.length)} (
+      {senza.map((x) => (x.numero_tessera ? `n° ${x.numero_tessera}` : `${x.nome} ${x.cognome}`)).join(', ')}):
+      controllala nel foglio. Intanto lo stato della quota segue la data di scadenza.
+    </p>
+  );
+}
+
 async function registraSollecito(id: number, canale: Exclude<CanaleSollecito, 'email_gruppo'>): Promise<void> {
   await api(`/api/admin/soci/${id}/solleciti`, { method: 'POST', body: { canale } });
 }

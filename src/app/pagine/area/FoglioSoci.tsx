@@ -4,6 +4,7 @@ import type { StatoFoglioSoci } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { CopiaFogli } from './CopiaFogli';
+import { testoSenzaQuota } from './SociDirettivo';
 
 // Scheda "Foglio soci" del direttivo (change sincronizzazione-soci): comanda il foglio Google; le modifiche nate
 // sul sito arrivano al foglio solo dopo l'approvazione qui. La guida è in docs/foglio-soci.md.
@@ -111,6 +112,12 @@ function LibroSoci() {
               : `${d.avvisi.senzaScadenza.length} soci senza data di scadenza nel Libro Soci`}
             : aggiungila nel foglio ({d.avvisi.senzaScadenza.join(', ')}). Intanto vale il 31 dicembre dell&apos;anno di
             quota.
+          </p>
+        )}
+        {d.avvisi.senzaQuota.length > 0 && (
+          <p className="msg attenzione">
+            {testoSenzaQuota(d.avvisi.senzaQuota.length)} ({d.avvisi.senzaQuota.join(', ')}): controllala nel foglio.
+            Intanto lo stato della quota segue la data di scadenza.
           </p>
         )}
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}

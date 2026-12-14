@@ -157,6 +157,8 @@ export interface Socio {
   tessera: 'partecipante' | 'sostenitore';
   attivo: number;
   cambio_password: number;
+  /** avatar da escursionista: in /api/me per il socio stesso, nell'anteprima anche per l'elenco iscritti */
+  avatar?: string | null;
   /** metodi di accesso (change accesso-google) */
   ha_password?: number;
   google?: number;
@@ -227,6 +229,8 @@ export interface Iscritto {
   ritrovo_abituale?: string | null;
   passaggio_abituale?: number | null;
   uscite_fatte?: number;
+  /** avatar del socio, visto solo dal direttivo (change area-socio-arricchita) */
+  avatar?: string | null;
 }
 
 /** Pagina del sito a blocchi (change pagine-modificabili). */

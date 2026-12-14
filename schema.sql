@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS utenti (
   numero_tessera TEXT,                       -- numero di tessera dal Libro Soci
   ritrovo_abituale TEXT,                     -- deciso dal direttivo, per le auto delle uscite
   passaggio_abituale INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- socio con cui viaggia di solito
-  nascondi_compagni INTEGER NOT NULL DEFAULT 0 -- 1 = non nominato tra i compagni di viaggio degli altri (change area-socio-arricchita)
+  nascondi_compagni INTEGER NOT NULL DEFAULT 0, -- 1 = non nominato tra i compagni di viaggio degli altri (change area-socio-arricchita)
+  avatar TEXT -- codice dell'escursionista disegnato (formato del quiz), NULL = iniziali (change area-socio-arricchita)
 );
 
 -- Email in più di una persona, oltre alla principale utenti.email (change persone-email-ruoli). Sempre in minuscolo;

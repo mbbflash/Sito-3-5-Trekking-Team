@@ -27,7 +27,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/setup` | Crea il primo account del direttivo |
 | POST | `/api/login` | Login, imposta il cookie |
 | POST | `/api/logout` | Chiude la sessione |
-| GET | `/api/me` | `{ utente, google, accesso }`: utente corrente (o `null`), `google` vero se l'accesso con Google è configurato, `accesso` con i metodi del socio (`{ password: boolean, google: email \| null }`) |
+| GET | `/api/me` | `{ utente, google, accesso }`: utente corrente (o `null`), `google` vero se l'accesso con Google è configurato, `accesso` con i metodi del socio (`{ password: boolean, google: email \| null }`); l'utente ha anche `avatar` (codice o `null`), solo per sé stesso |
 | GET | `/api/auth/google?scopo=login\|adesione\|collega\|invito` | Avvia l'accesso con Google (OpenID Connect con `state`, `nonce` e PKCE in un cookie firmato `tq_oauth` di 10 minuti) e reindirizza a Google; `collega` richiede la sessione, `invito` il cookie `tq_invito` della pagina di primo accesso |
 | GET | `/api/auth/google/callback` | Ritorno da Google: verifica `state` e `id_token`, poi sessione, collegamento o modulo di adesione. Torna al sito con `?accesso=<esito>` (`collegato`, `non-socio`, `in-attesa`, `negato`, `errore`, `annullato`, `google-collegato`, `google-gia-usato`...), mai con dati personali nell'URL |
 | POST | `/api/primo-accesso/verifica` | `{ token }` del link dell'email di primo accesso: `{ ok, nome, email, google }` senza consumarlo, e cookie firmato `tq_invito` (15 minuti) per il flusso Google; altrimenti 400 con `codice` `non-valido`, `scaduto`, `usato` o `ha-gia-accesso`. 20 token sbagliati ogni 15 minuti per IP |
@@ -41,6 +41,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/password` | Cambio password (chiude le altre sessioni). Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
 | DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password |
 | POST | `/api/profilo` | Aggiorna il telefono |
+| POST | `/api/profilo/avatar` | `{ avatar }`: salva l'avatar da escursionista (codice del quiz ricostruito con i soli valori ammessi) oppure `null` per tornare alle iniziali; vale subito, anche con il foglio soci collegato |
 | POST | `/api/profilo/compagni` | `{ nascondi }`: sceglie se comparire per nome tra i compagni di viaggio degli altri soci; vale subito, anche con il foglio soci collegato |
 | POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note, `partenza` per andare direttamente alla partenza); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è attiva |
 | DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione o esce dalla lista d'attesa; un posto liberato passa al primo in coda |

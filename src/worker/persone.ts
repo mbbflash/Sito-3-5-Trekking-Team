@@ -84,6 +84,7 @@ interface RigaUnione {
   ultimo_metodo: string | null;
   creato: string;
   nascondi_compagni: number;
+  avatar: string | null;
 }
 
 /** Quanto vale la password di una riga: 2 scelta dalla persona, 1 temporanea, 0 nessuna. */
@@ -96,7 +97,7 @@ const forzaPassword = (u: RigaUnione) => (u.ha_password ? (u.cambio_password ? 1
  */
 export async function unisci(db: D1Database, id: number, altro: number): Promise<boolean> {
   const sel =
-    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni FROM utenti WHERE id = ?';
+    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar FROM utenti WHERE id = ?';
   const p = await db.prepare(sel).bind(id).first<RigaUnione>();
   const a = await db.prepare(sel).bind(altro).first<RigaUnione>();
   if (!p || !a) return false;
@@ -162,7 +163,7 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
       .prepare(
         `UPDATE utenti SET ruolo = ?, socio = ?, quota_anno = ?, tessera = ?, telefono = ?, attivo = ?,
            hash = ?, salt = ?, ha_password = ?, cambio_password = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?,
-           nascondi_compagni = ?
+           nascondi_compagni = ?, avatar = ?
          WHERE id = ?`,
       )
       .bind(
@@ -181,6 +182,8 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
         a.creato < p.creato ? a.creato : p.creato,
         // se una delle due righe aveva scelto di non comparire tra i compagni di viaggio, la scelta resta
         p.nascondi_compagni || a.nascondi_compagni ? 1 : 0,
+        // avatar della riga principale o, se non l'aveva scelto, dell'altra
+        p.avatar ?? a.avatar,
         id,
       ),
     // 7. la riga vuota sparisce (quello che resta di suo va via in cascata)

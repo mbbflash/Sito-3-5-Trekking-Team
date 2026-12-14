@@ -994,3 +994,95 @@ table.tabella-soci .col-azioni {
 .traguardi li:not(.preso) b {
   color: var(--grigio);
 }
+
+/* Avatar del socio (change area-socio-arricchita): busto dell'escursionista del quiz o iniziali */
+.avatar-socio {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.avatar-socio svg {
+  display: block;
+}
+.avatar-iniziali {
+  background: var(--primario);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.avatar.disegnato {
+  overflow: hidden;
+}
+.area-saluto {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.nome-iscritto .avatar-socio {
+  margin-right: 0.4rem;
+}
+.profilo-avatar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.profilo-avatar-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.editor-avatar h3 {
+  margin-top: 0;
+}
+.editor-avatar-anteprima {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.editor-avatar-anteprima svg {
+  border-radius: var(--r-m);
+}
+.editor-avatar-pannello {
+  display: grid;
+  gap: 0.8rem;
+  min-height: 12rem;
+}
+.avatar-scelte {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.avatar-scelte legend {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+.avatar-scelte .schede {
+  margin-bottom: 0;
+}
+.avatar-colori {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.avatar-colori button {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--bordo);
+  cursor: pointer;
+  padding: 0;
+}
+.avatar-colori button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--primario);
+}
+.azioni-modale {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.2rem;
+}

@@ -1,4 +1,4 @@
-import { compagniZ, iscrizioneZ, profiloZ, propostaZ } from '../../shared/schemi';
+import { avatarZ, compagniZ, iscrizioneZ, profiloZ, propostaZ } from '../../shared/schemi';
 import { oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
@@ -7,6 +7,7 @@ import { configSoci } from '../soci-foglio';
 import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { uscitaFatta } from '../uscite-fatte';
 import { compagniDi } from '../viaggi-auto';
+import { salvaAvatar } from '../avatar';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
@@ -113,6 +114,12 @@ export function rotteSoci(app: App): void {
       .bind(c.var.io.id)
       .all();
     return json(results);
+  });
+
+  // avatar da escursionista (change area-socio-arricchita): preferenza del sito, vale subito anche con il foglio soci
+  app.post('/api/profilo/avatar', async (c) => {
+    const b = await leggi(c, avatarZ);
+    return json({ ok: true, avatar: await salvaAvatar(c.env.DB, c.var.io.id, b.avatar) });
   });
 
   // compagni di viaggio (change area-socio-arricchita, spec iscrizioni-uscite "Compagni di viaggio")

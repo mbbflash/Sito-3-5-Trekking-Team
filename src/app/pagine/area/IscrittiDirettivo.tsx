@@ -5,6 +5,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formaEquipaggi, testoPerGruppo } from '../../../shared/auto';
+import { AvatarSocio } from '../../componenti/AvatarSocio';
 import { cellaCsv } from '../../../shared/csv';
 import { postaInCcn } from '../../../shared/solleciti';
 import { normalizzaTelefono } from '../../../shared/telefono';
@@ -198,7 +199,10 @@ export function ElencoIscritti({
                   return (
                     <tr key={x.id} className={x.disdetto ? 'disdetto' : undefined}>
                       <td data-etichetta="Nome">
-                        <span className="nome-iscritto">{x.nome}</span>
+                        <span className="nome-iscritto">
+                          {x.avatar && <AvatarSocio nome={x.nome} cognome="" avatar={x.avatar} dimensione={26} />}
+                          {x.nome}
+                        </span>
                         {!!x.ospite && (
                           <>
                             {' '}

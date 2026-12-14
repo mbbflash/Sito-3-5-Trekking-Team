@@ -6,11 +6,12 @@ import { dimenticaSocio } from '../pwa/area-offline';
 import { useMe } from './Google';
 import { CHIAVE_NOVITA } from './Campanella';
 import { dimenticaNuovaUscita } from '../pagine/area/bozza-locale';
+import { AvatarSocio, iniziali } from './AvatarSocio';
 import { Icona } from './Icona';
 import { NOME_TEMA, scegliTema, temaScelto, temaSuccessivo } from '../tema';
 
 // Pulsante tondo stile immagine di profilo in fondo a destra della barra (change menu-utente):
-// iniziali del socio se ha fatto l'accesso, sagoma di una persona altrimenti.
+// avatar o iniziali del socio se ha fatto l'accesso (change area-socio-arricchita), sagoma di una persona altrimenti.
 
 /** Esci: chiude la sessione e cancella dal dispositivo i dati salvati del socio, anche senza rete. */
 export function useEsci() {
@@ -29,9 +30,6 @@ export function useEsci() {
     void navigate('/area');
   };
 }
-
-const iniziali = (nome: string, cognome: string) =>
-  ((nome.trim()[0] ?? '') + (cognome.trim()[0] ?? '')).toUpperCase() || '?';
 
 export function MenuUtente() {
   const me = useMe();
@@ -68,13 +66,19 @@ export function MenuUtente() {
     <div className="utente" ref={box}>
       <button
         type="button"
-        className={'avatar' + (io ? ' entrato' : '')}
+        className={'avatar' + (io ? ' entrato' : '') + (io?.avatar ? ' disegnato' : '')}
         aria-label={io ? `Account di ${io.nome} ${io.cognome}` : 'Accedi'}
         aria-haspopup="menu"
         aria-expanded={aperto}
         onClick={() => setAperto((x) => !x)}
       >
-        {io ? iniziali(io.nome, io.cognome) : <Icona nome="persona" />}
+        {io?.avatar ? (
+          <AvatarSocio nome={io.nome} cognome={io.cognome} avatar={io.avatar} dimensione={34} />
+        ) : io ? (
+          iniziali(io.nome, io.cognome)
+        ) : (
+          <Icona nome="persona" />
+        )}
       </button>
       {aperto && (
         <div className="menu-utente" role="menu">

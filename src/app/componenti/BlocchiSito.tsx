@@ -13,11 +13,13 @@ import { useQuery } from '@tanstack/react-query';
 import { TIPI_BLOCCO, type Blocco, type Link as LinkBlocco } from '../../shared/blocchi';
 import { formatta, formattaRiga } from '../../shared/formatta';
 import { TITOLI_BASE, blocchiPredefiniti, type PaginaBase } from '../../shared/pagine-predefinite';
+import { TITOLO_HOME, titoloPagina } from '../../shared/titoli';
 import { api } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import { img, inquadratura } from '../img';
 import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } from '../query';
 import type { PaginaSito as PaginaSitoDati } from '../tipi';
+import { useTitolo } from '../titolo';
 import { Blocchi, immagine } from './Blocchi';
 import { Icona, esisteIcona } from './Icona';
 import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
@@ -516,6 +518,7 @@ export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: R
 export function PaginaSito({ slug }: { slug: PaginaBase }) {
   const iniziale = useMemo(() => ({ slug, titolo: TITOLI_BASE[slug], blocchi: blocchiPredefiniti(slug) }), [slug]);
   const q = usePaginaSito(slug, iniziale);
+  useTitolo(slug === 'home' ? TITOLO_HOME : titoloPagina((q.data ?? iniziale).titolo));
   return <VistaPagina blocchi={(q.data ?? iniziale).blocchi} />;
 }
 
@@ -529,6 +532,7 @@ export function PaginaNuova() {
     retry: false,
     enabled: valido,
   });
+  useTitolo(q.data ? titoloPagina(q.data.titolo) : null);
   if (!valido || q.isError) return <NonTrovata />;
   if (!q.data)
     return (
@@ -540,6 +544,7 @@ export function PaginaNuova() {
 }
 
 export function NonTrovata() {
+  useTitolo(titoloPagina('Pagina non trovata'));
   return (
     <Principale>
       <div className="card">

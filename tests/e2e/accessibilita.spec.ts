@@ -49,3 +49,32 @@ for (const indirizzo of PAGINE)
     );
     expect(problemi).toEqual([]);
   });
+
+// Salto al contenuto, focus dopo la navigazione e titolo della scheda (change anteprima-link-e-ricerca, spec
+// interfaccia "Salto al contenuto e focus dopo la navigazione" e "Titolo della scheda per ogni pagina").
+test('Tab mostra "Vai al contenuto", che porta il focus al contenuto saltando il menu', async ({ page }) => {
+  await page.goto('/eventi');
+  await expect(page.locator('main')).not.toContainText('Caricamento');
+  await page.keyboard.press('Tab');
+  const salta = page.getByRole('link', { name: 'Vai al contenuto' });
+  await expect(salta).toBeFocused();
+  await expect(salta).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main#app')).toBeFocused();
+  await expect(page).toHaveURL(/\/eventi$/);
+});
+
+test('cambiando pagina dal menu il focus va al contenuto e la scheda prende il nome della pagina', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('Tre Quinti Trekking | Escursioni e trekking a Lucca');
+  if (isMobile) await page.locator('#menuBtn').click();
+  await page.locator('nav').getByRole('link', { name: 'FAQ' }).click();
+  await expect(page).toHaveURL(/\/faq$/);
+  await expect(page).toHaveTitle('Domande frequenti | Tre Quinti Trekking');
+  await expect(page.locator('main#app')).toBeFocused();
+  await page.goto('/pagina-che-non-esiste');
+  await expect(page).toHaveTitle('Pagina non trovata | Tre Quinti Trekking');
+});

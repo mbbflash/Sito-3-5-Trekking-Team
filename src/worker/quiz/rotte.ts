@@ -12,6 +12,7 @@ import { testo } from '../comuni';
 import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
 import { utentePerEmail } from '../persone';
+import { impostazioniPagamenti } from '../rinnovi';
 import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
 import {
   SCHEDA_DOMANDE,
@@ -164,9 +165,18 @@ export function rotteQuiz(app: App): void {
     const r = await c.env.DB.prepare("SELECT valore FROM impostazioni WHERE chiave = 'quiz_pulsante'").first<{
       valore: string;
     }>();
-    return json({ quizPulsante: r?.valore === '1', quizIndirizzo: indirizzoQuiz(c.req.url) }, 200, {
-      'cache-control': 'public, max-age=60',
-    });
+    // pagamenti (change rinnovo-con-ricevuta): nome paypal.me solo con PayPal acceso, rinnovo dal sito sì/no
+    const pag = await impostazioniPagamenti(c.env.DB);
+    return json(
+      {
+        quizPulsante: r?.valore === '1',
+        quizIndirizzo: indirizzoQuiz(c.req.url),
+        paypal: pag.paypal,
+        rinnovoSito: pag.rinnovo,
+      },
+      200,
+      { 'cache-control': 'public, max-age=60' },
+    );
   });
 
   app.get('/api/quiz/partita', async (c) => {

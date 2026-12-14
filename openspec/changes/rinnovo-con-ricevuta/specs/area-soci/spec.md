@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Rinnovo della tessera con ricevuta
-Il Profilo di un socio SHALL mostrare la sezione "Quota e rinnovo" con scadenza della tessera, dati per il bonifico
+Con il rinnovo dal sito acceso, il Profilo di un socio SHALL mostrare la sezione "Quota e rinnovo" con scadenza della tessera, dati per il bonifico
 (IBAN e causale), link PayPal se attivo, scelta tra partecipante e sostenitore e caricamento della ricevuta (PDF, JPG,
 PNG o WebP fino a 5 MB), obbligatoria per inviare. Dopo l'invio SHALL mostrare la data e lo stato del rinnovo. La
 sezione SHALL NOT comparire a chi non è socio.
@@ -26,7 +26,7 @@ Un nuovo invio SHALL sostituire il rinnovo dello stesso socio ancora da controll
 - **THEN** il direttivo vede un solo rinnovo da controllare, con la ricevuta nuova
 
 ### Requirement: Invito a rinnovare in Bacheca
-Quando la tessera del socio è in scadenza o scaduta la Bacheca SHALL mostrare in alto il riquadro "Rinnova la tessera"
+Con il rinnovo dal sito acceso, quando la tessera del socio è in scadenza o scaduta la Bacheca SHALL mostrare in alto il riquadro "Rinnova la tessera"
 con la scadenza e il link alla sezione "Quota e rinnovo" del Profilo; se c'è un rinnovo da controllare il riquadro
 SHALL dire che la ricevuta è stata inviata e che il direttivo la sta controllando. Il bollino "quota in scadenza" o
 "quota da rinnovare" SHALL portare alla stessa sezione.

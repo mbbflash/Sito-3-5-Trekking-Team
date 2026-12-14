@@ -52,8 +52,17 @@ Così un file sbagliato si corregge da solo e il direttivo non vede doppioni.
   direttivo.
 - `GET /api/admin/rinnovi/:id/ricevuta` (direttivo): come la ricevuta delle richieste, `private, no-store`,
   `content-disposition: inline` con `x-content-type-options: nosniff` già globale.
-- `GET /api/impostazioni` restituisce anche `paypal` (link paypal.me oppure `null`); `PUT /api/admin/impostazioni/paypal`
-  `{ attivo, nome }` per il direttivo. Chiavi `paypal_attivo` ('1'/'0') e `paypal_nome` nella tabella `impostazioni`.
+- `GET /api/impostazioni` restituisce anche `paypal` (nome paypal.me oppure `null`) e `rinnovoSito` (sì/no);
+  `PUT /api/admin/impostazioni/pagamenti` `{ rinnovo, paypal, paypalNome }` per il direttivo. Chiavi `rinnovo_sito`
+  ('1'/'0', assente = acceso), `paypal_attivo` ('1'/'0', assente = spento) e `paypal_nome` nella tabella `impostazioni`.
+  `GET /api/admin/impostazioni/pagamenti` dà al direttivo i valori salvati, anche il nome con PayPal spento.
+
+### Interruttori
+
+Regola di Matteo (15 dicembre): ogni funzione non essenziale si accende e spegne dal direttivo. Il rinnovo dal sito è
+utile ma non essenziale (si può sempre pagare e mandare la ricevuta come oggi), quindi ha il suo interruttore, acceso
+di default perché è il motivo della change. PayPal parte spento. La ricevuta nel modulo di adesione esisteva già e
+resta sempre disponibile (è facoltativa).
 
 ### File
 

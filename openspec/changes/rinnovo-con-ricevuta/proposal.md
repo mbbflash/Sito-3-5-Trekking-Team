@@ -22,7 +22,7 @@ sito" (14 dicembre 2026) e note di Matteo sulla stessa proposta.
 - **Pannello del direttivo**, scheda Richieste: sezione "Rinnovi da controllare" con socio, tessera scelta, modo di
   pagamento, data, link alla ricevuta e i pulsanti "Registrato" (dopo aver aggiornato la scadenza nel Libro Soci) e
   "Scarta". La campanella conta anche i rinnovi nuovi.
-- **PayPal**: interruttore "Pagamento con PayPal" con il nome paypal.me dell'associazione, nella scheda Richieste.
+- **PayPal**: interruttore "Pagamento con PayPal" con il nome paypal.me dell'associazione.
   Da acceso, il modulo di adesione e il rinnovo mostrano "Paga con PayPal" (link paypal.me con l'importo della
   tessera già scritto) e l'invito a scegliere "Amici e familiari" con la causale nella nota. Da spento, o senza nome,
   non compare nulla di PayPal.
@@ -30,6 +30,10 @@ sito" (14 dicembre 2026) e note di Matteo sulla stessa proposta.
   modo scelto accanto alla richiesta.
 - **File accettati**: PDF, JPG, PNG e WebP fino a 5 MB, sia in adesione sia in rinnovo. Il server controlla anche i
   primi byte del file, non solo il tipo dichiarato dal browser.
+- **Interruttori** (regola di Matteo del 15 dicembre: le funzioni non essenziali si accendono e spengono dal
+  direttivo): nella scheda Richieste, riquadro "Pagamenti e rinnovi" con "Rinnovo dal sito con ricevuta" (acceso di
+  default) e "Pagamento con PayPal" (spento di default). Con il rinnovo spento spariscono sezione del Profilo e
+  riquadro in Bacheca e il server rifiuta nuovi invii; i rinnovi già arrivati restano da controllare.
 - Nuova tabella `rinnovi` e colonna `richieste.pagamento` (migrazione `0014_rinnovi.sql`).
 
 Restano fuori:

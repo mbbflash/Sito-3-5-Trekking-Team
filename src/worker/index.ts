@@ -1,6 +1,7 @@
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
+import { rotteRinnoviDirettivo, rotteRinnoviSoci } from './rinnovi';
 import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
@@ -137,8 +138,11 @@ rotteGoogle(app);
 // pagina /primo-accesso dal link dell'email (change email-primo-accesso): pubblica, prima del login obbligatorio
 rottePrimoAccesso(app);
 richiediLogin(app);
+// rinnovo della tessera con ricevuta (change rinnovo-con-ricevuta): prima del blocco del direttivo in rotteSoci
+rotteRinnoviSoci(app);
 rotteSoci(app);
 rotteDirettivo(app);
+rotteRinnoviDirettivo(app);
 rottePagineDirettivo(app);
 rottePagineUscite(app);
 rotteStorico(app);

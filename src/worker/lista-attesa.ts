@@ -1,4 +1,5 @@
 import { oggiRoma } from '../shared/testo';
+import { accodaSubentri } from './avvisi';
 
 // Change lista-attesa: coda per le uscite piene, subentro automatico e conferma a tempo.
 
@@ -67,16 +68,22 @@ export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<
   if (!ev || ev.data < oggiRoma()) return;
   const entro = ev.conferma_subentro ? limiteConferma(ev.data) : null;
   // posti vuoti = nessun limite: entra tutta la coda (LIMIT -1 in SQLite)
-  await db
+  const { results } = await db
     .prepare(
       `UPDATE iscrizioni SET in_attesa = 0, subentrato = datetime('now'),
               conferma_entro = CASE WHEN utente_id IS NOT NULL THEN ?3 END
        WHERE id IN (SELECT id FROM iscrizioni WHERE evento_id = ?1 AND in_attesa = 1 ORDER BY creato, id
                     LIMIT CASE WHEN ?2 IS NULL THEN -1 ELSE max(0, ?2 - (SELECT COUNT(*) FROM iscrizioni
-                                                                         WHERE evento_id = ?1 AND in_attesa = 0 AND disdetto IS NULL)) END)`,
+                                                                         WHERE evento_id = ?1 AND in_attesa = 0 AND disdetto IS NULL)) END)
+       RETURNING id`,
     )
     .bind(ev.id, ev.posti, entro)
-    .run();
+    .all<{ id: number }>();
+  // chi subentra riceve un'email (change avvisi-email-iscritti)
+  await accodaSubentri(
+    db,
+    results.map((r) => r.id),
+  );
 }
 
 /** Cancella i subentri non confermati in tempo e passa il posto al successivo. Restituisce quanti ne ha tolti. */
@@ -87,9 +94,12 @@ export async function scadiConferme(db: D1Database): Promise<number> {
     )
     .all<{ evento_id: number }>();
   if (!results.length) return 0;
+  // conteggio da RETURNING: meta.changes conterebbe anche gli avvisi email cancellati a cascata
   const tolte = await db
-    .prepare("DELETE FROM iscrizioni WHERE conferma_entro IS NOT NULL AND conferma_entro < datetime('now')")
-    .run();
+    .prepare(
+      "DELETE FROM iscrizioni WHERE conferma_entro IS NOT NULL AND conferma_entro < datetime('now') RETURNING id",
+    )
+    .all();
   for (const r of results) await promuoviDaCoda(db, r.evento_id);
-  return tolte.meta.changes ?? 0;
+  return tolte.results.length;
 }

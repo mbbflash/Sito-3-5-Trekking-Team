@@ -13,6 +13,7 @@ import {
 import { oggiRoma } from '../../shared/testo';
 import { avvisiUscita, type IscrittoAvvisi } from '../../shared/uscite';
 import { idDa, leggi, type App } from '../app';
+import { accodaUscita } from '../avvisi';
 import { promuoviDaCoda } from '../lista-attesa';
 import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
@@ -190,7 +191,9 @@ export function rotteStrumenti(app: App): void {
       c.env.DB.prepare('UPDATE eventi SET stato = ? WHERE id = ?').bind(stato, id),
       voceRegistro(c.env.DB, c.var.io.id, 'stato_uscita', nomeUscita(e), stato || 'di nuovo in programma'),
     ]);
-    return json({ ok: true, stato });
+    // iscritti e lista d'attesa ricevono un'email (change avvisi-email-iscritti)
+    const avvisati = await accodaUscita(c.env.DB, id, stato || 'in_programma');
+    return json({ ok: true, stato, avvisati });
   });
 
   app.post(`/api/admin/iscrizioni/${ID}/direttivo`, async (c) => {

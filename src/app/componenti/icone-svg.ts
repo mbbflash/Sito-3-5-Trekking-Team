@@ -2,6 +2,7 @@
 // Sono stringhe costanti scritte nel codice, mai dati degli utenti: per questo si possono inserire come HTML.
 
 export const ICONE: Record<string, string> = {
+  giu: '<path d="M6 9l6 6 6-6"/>',
   persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   scarpone: '<path d="M4 4h6v7l7 2a3 3 0 0 1 3 3v2H4z"/><path d="M4 18v2h16"/><path d="M10 8h2M10 11h3"/>',
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',

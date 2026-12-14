@@ -608,20 +608,21 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if (p === '/api/eventi')
     return ris(
       S.eventi
-        .filter((e) => e.data >= oggiS())
+        .filter((e) => e.data >= oggiS() && !e.bozza)
         .sort((a, c) => a.data.localeCompare(c.data))
         .map(pub),
     );
   if (p === '/api/archivio')
     return ris(
       S.eventi
-        .filter((e) => e.data < oggiS())
+        .filter((e) => e.data < oggiS() && !e.bozza)
         .sort((a, c) => c.data.localeCompare(a.data))
         .map(pub),
     );
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/pagina$/))) {
     const e = trova(S.eventi, x[1]);
-    if (!e || (!e.pagina_pubblicata && S.io?.ruolo !== 'direttivo')) return err('Pagina non trovata.', 404);
+    if (!e || ((!e.pagina_pubblicata || e.bozza) && S.io?.ruolo !== 'direttivo'))
+      return err('Pagina non trovata.', 404);
     return ris({ evento: { ...pub(e), pagina_pubblicata: e.pagina_pubblicata || 0 }, blocchi: e.pagina || [] });
   }
   if (p === '/api/richiesta') {
@@ -954,6 +955,20 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         })),
     );
   if (p === '/api/admin/eventi-tutti') return ris([...S.eventi].sort((a, c) => c.data.localeCompare(a.data)).map(pub));
+  // elenco del pannello con le bozze (change uscite-guidate)
+  if (p === '/api/admin/eventi' && m === 'GET')
+    return ris(
+      S.eventi
+        .filter((e) => e.data >= oggiS())
+        .sort((a, c) => a.data.localeCompare(c.data))
+        .map(pub),
+    );
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pubblica$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    e.bozza = 0;
+    return ris({ ok: true });
+  }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/bozza$/))) {
     const e = trova(S.eventi, x[1]);
     if (!e) return err('Uscita non trovata.', 404);
@@ -1030,11 +1045,22 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       lista_attesa: b.lista_attesa === 'tutti' || b.lista_attesa === 'soci' ? b.lista_attesa : 'no',
       conferma_subentro: b.conferma_subentro ? 1 : 0,
     });
+    const bozza = b.bozza === undefined || b.bozza === null ? undefined : b.bozza ? 1 : 0;
     const vecchio = S.eventi.find((x) => x.id === e.id);
-    if (vecchio) Object.assign(vecchio, { ...e, pagina: vecchio.pagina, pagina_pubblicata: vecchio.pagina_pubblicata });
-    else S.eventi.push(e);
+    if (vecchio) {
+      if (bozza && nIsc(vecchio.id)) return err("L'uscita ha già degli iscritti: non può tornare bozza.");
+      Object.assign(vecchio, {
+        ...e,
+        pagina: vecchio.pagina,
+        pagina_pubblicata: vecchio.pagina_pubblicata,
+        bozza: bozza ?? vecchio.bozza ?? 0,
+      });
+    } else {
+      const pagina = Array.isArray(b.pagina) ? (b.pagina as Blocco[]) : [];
+      S.eventi.push({ ...e, bozza: bozza ?? 0, pagina, pagina_pubblicata: pagina.length ? 1 : 0 });
+    }
     promuovi(e.id);
-    return ris({ ok: true });
+    return ris({ ok: true, id: e.id });
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)$/))) {
     S.eventi = S.eventi.filter((e) => String(e.id) !== x?.[1]);
@@ -1443,7 +1469,12 @@ export function avviaAnteprima() {
         // corpo non JSON
       }
     await new Promise((r) => setTimeout(r, 120));
-    return rispondi(url.pathname, m, b, init.body);
+    // ?passate=1 del pannello (change uscite-guidate): tutte le uscite, come eventi-tutti
+    const percorso =
+      url.pathname === '/api/admin/eventi' && m === 'GET' && url.searchParams.get('passate')
+        ? '/api/admin/eventi-tutti'
+        : url.pathname;
+    return rispondi(percorso, m, b, init.body);
   };
   const avviso = document.createElement('div');
   avviso.className = 'avviso-anteprima';

@@ -24,7 +24,7 @@ interface EventoDb {
 const EVENTI = `SELECT e.id, e.titolo, e.data, e.tipo, e.stato, e.km, e.dislivello,
     (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS validi,
     (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.confermato = 1 AND i.disdetto IS NULL) AS confermati
-  FROM eventi e`;
+  FROM eventi_pubblicati e`;
 
 export function rotteStatistiche(app: App): void {
   app.get('/api/admin/statistiche', async (c) => json(await leggiStatistiche(c.env, !!c.req.query('aggiorna'))));

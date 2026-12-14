@@ -6,7 +6,7 @@
 export { TELEGRAM_CHAT } from '../shared/pagine-predefinite';
 
 // Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni.
-export const INFORMATIVA_AGGIORNATA = '13 dicembre 2026';
+export const INFORMATIVA_AGGIORNATA = '14 dicembre 2026';
 export const INFORMATIVA: [string, string[]][] = [
   [
     'Chi tratta i tuoi dati',
@@ -52,7 +52,7 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'Cookie e dati sul dispositivo',
     [
-      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Se entri con Google si aggiungono per pochi minuti cookie tecnici temporanei che proteggono l'accesso. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete. Sul dispositivo restano anche la scelta del tema chiaro o scuro e, per il direttivo con le notifiche attive, l'ora dell'ultimo controllo delle novità, cancellata quando esci dall'account.",
+      "Il sito usa un solo cookie tecnico, <b>tq_sessione</b>, che ti tiene collegato all'area soci per 30 giorni. Se entri con Google si aggiungono per pochi minuti cookie tecnici temporanei che proteggono l'accesso. Non usiamo cookie di profilazione né statistiche di terzi; caratteri e immagini arrivano dal sito stesso. Se installi l'app, il telefono conserva una copia delle pagine già aperte per farle funzionare senza rete. Sul dispositivo restano anche la scelta del tema chiaro o scuro e, per il direttivo, l'ora dell'ultimo controllo delle novità (con le notifiche attive) e l'uscita che sta preparando finché non la salva, cancellate quando esci dall'account.",
     ],
   ],
   [

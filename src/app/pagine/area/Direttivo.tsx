@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   dataAccesso,
   etichettaInvito,
@@ -1060,12 +1060,13 @@ function UnisciPersone({
 
 export function GestioneUscite() {
   const qc = useQueryClient();
+  const fatto = (useLocation().state as { fatto?: string } | null)?.fatto;
   const [passate, setPassate] = useState(false);
+  // elenco del pannello: comprende le uscite in bozza (change uscite-guidate)
   const ev = useQuery({
     queryKey: ['admin', 'eventi', passate],
-    queryFn: () => api<EventoPubblico[]>(passate ? '/api/admin/eventi-tutti' : '/api/eventi'),
+    queryFn: () => api<EventoPubblico[]>(passate ? '/api/admin/eventi?passate=1' : '/api/admin/eventi'),
   });
-  const [modifica, setModifica] = useState<Partial<EventoPubblico> | null>(null);
   const [iscritti, setIscritti] = useState<EventoPubblico | null>(null);
   const aggiorna = () =>
     Promise.all([
@@ -1077,12 +1078,17 @@ export function GestioneUscite() {
     await api(`/api/admin/eventi/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
     await aggiorna();
   };
+  const pubblica = async (id: number) => {
+    await api(`/api/admin/eventi/${id}/pubblica`, { method: 'POST' }).catch(avvisaErrore);
+    await aggiorna();
+  };
   return (
     <>
+      {fatto && <Messaggio testo={fatto} ok />}
       <div style={{ marginBottom: '1rem', display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        <button className="btn" onClick={() => setModifica({})}>
+        <Link className="btn" to="/area/direttivo/uscite/nuova">
           + Nuova uscita
-        </button>
+        </Link>
         <label className="check" style={{ margin: 0 }}>
           <input type="checkbox" role="switch" checked={passate} onChange={(e) => setPassate(e.target.checked)} />{' '}
           Mostra anche le uscite passate (per scrivere il racconto)
@@ -1096,143 +1102,41 @@ export function GestioneUscite() {
             key={e.id}
             e={e}
             azioni={
-              <div style={{ marginTop: '.7rem', display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
-                <button className="btn pic" onClick={() => setIscritti(e)}>
-                  Iscritti ({e.iscritti})
-                </button>
-                <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/pagina`}>
-                  {e.ha_pagina ? 'Modifica pagina' : 'Crea pagina'}
-                </Link>
-                <button className="btn sec pic" onClick={() => setModifica(e)}>
-                  Modifica dati
-                </button>
-                <button className="btn rosso pic" onClick={() => void elimina(e.id)}>
-                  Elimina
-                </button>
-              </div>
+              <>
+                {!!e.bozza && (
+                  <p className="avviso-bozza">
+                    <span className="tag terra">Bozza</span> La vedete solo voi del direttivo: non è nel calendario.
+                  </p>
+                )}
+                <div style={{ marginTop: '.7rem', display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
+                  {e.bozza ? (
+                    <button className="btn pic" onClick={() => void pubblica(e.id)}>
+                      Pubblica
+                    </button>
+                  ) : (
+                    <button className="btn pic" onClick={() => setIscritti(e)}>
+                      Iscritti ({e.iscritti})
+                    </button>
+                  )}
+                  <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/pagina`}>
+                    {e.ha_pagina ? 'Modifica pagina' : 'Crea pagina'}
+                  </Link>
+                  <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/modifica?passo=2`}>
+                    Modifica dati
+                  </Link>
+                  <button className="btn rosso pic" onClick={() => void elimina(e.id)}>
+                    Elimina
+                  </button>
+                </div>
+              </>
             }
           />
         ))
       ) : (
         <div className="card vuoto-msg">Nessuna uscita futura.</div>
       )}
-      {modifica && <FormUscita e={modifica} chiudi={() => setModifica(null)} fatto={aggiorna} />}
       {iscritti && <ElencoIscritti e={iscritti} chiudi={() => setIscritti(null)} cambiato={aggiorna} />}
     </>
-  );
-}
-
-function FormUscita({
-  e,
-  chiudi,
-  fatto,
-}: {
-  e: Partial<EventoPubblico>;
-  chiudi: () => void;
-  fatto: () => Promise<unknown>;
-}) {
-  const [msg, setMsg] = useState('');
-  const salva = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    const f: Record<string, unknown> = Object.fromEntries(new FormData(ev.currentTarget));
-    f.aperto_non_soci = !!f.aperto_non_soci;
-    f.conferma_subentro = !!f.conferma_subentro;
-    if (e.id) f.id = e.id;
-    try {
-      await api('/api/admin/eventi', { method: 'POST', body: f });
-      await fatto();
-      chiudi();
-    } catch (err) {
-      setMsg(messaggioDi(err));
-    }
-  };
-  const v = (x: string | number | null | undefined) => (x === null || x === undefined || x === 0 ? '' : String(x));
-  return (
-    <Modale chiudi={chiudi}>
-      <h2>{e.id ? 'Modifica uscita' : 'Nuova uscita'}</h2>
-      <form onSubmit={salva}>
-        <div className="riga">
-          <div>
-            <label htmlFor="u-tipo">Tipo</label>
-            <select id="u-tipo" name="tipo" defaultValue={e.tipo ?? 'escursione'}>
-              <option value="escursione">Escursione</option>
-              <option value="evento">Evento (cena, serata…)</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="u-scad">Iscrizioni entro</label>
-            <input id="u-scad" name="scadenza" type="date" defaultValue={v(e.scadenza)} />
-          </div>
-        </div>
-        <label htmlFor="u-titolo">Titolo *</label>
-        <input id="u-titolo" name="titolo" required defaultValue={v(e.titolo)} />
-        <div className="riga">
-          <div>
-            <label htmlFor="u-data">Data *</label>
-            <input id="u-data" name="data" type="date" required defaultValue={v(e.data)} />
-          </div>
-          <div>
-            <label htmlFor="u-ora">Ora ritrovo</label>
-            <input id="u-ora" name="ora" type="time" defaultValue={v(e.ora)} />
-          </div>
-        </div>
-        <label htmlFor="u-ritrovo">Luogo di ritrovo</label>
-        <input id="u-ritrovo" name="ritrovo" defaultValue={v(e.ritrovo)} />
-        <div className="riga">
-          <div>
-            <label htmlFor="u-diff">Difficoltà</label>
-            <select id="u-diff" name="difficolta" defaultValue={e.difficolta ?? ''}>
-              {['', 'Facile', 'Media', 'Difficile'].map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="u-km">Km</label>
-            <input id="u-km" name="km" type="number" step="0.1" defaultValue={v(e.km)} />
-          </div>
-          <div>
-            <label htmlFor="u-disl">Dislivello (m)</label>
-            <input id="u-disl" name="dislivello" type="number" defaultValue={v(e.dislivello)} />
-          </div>
-          <div>
-            <label htmlFor="u-posti">Posti max</label>
-            <input id="u-posti" name="posti" type="number" defaultValue={v(e.posti)} />
-          </div>
-          <div>
-            <label htmlFor="u-prezzo">Prezzo € (eventi)</label>
-            <input id="u-prezzo" name="prezzo" type="number" step="0.5" defaultValue={v(e.prezzo)} />
-          </div>
-        </div>
-        <label htmlFor="u-desc">Descrizione</label>
-        <textarea id="u-desc" name="descrizione" defaultValue={v(e.descrizione)} />
-        <label className="check">
-          <input type="checkbox" role="switch" name="aperto_non_soci" defaultChecked={!!e.aperto_non_soci} /> Aperta
-          anche ai non soci (iscrizione dal sito pubblico)
-        </label>
-        <div className="riga">
-          <div>
-            <label htmlFor="u-coda">Lista d&apos;attesa quando è piena</label>
-            <select id="u-coda" name="lista_attesa" defaultValue={e.lista_attesa ?? 'no'}>
-              <option value="no">Disattivata</option>
-              <option value="tutti">Per tutti (soci e, se aperta, ospiti)</option>
-              <option value="soci">Solo soci</option>
-            </select>
-          </div>
-        </div>
-        <label className="check">
-          <input type="checkbox" role="switch" name="conferma_subentro" defaultChecked={!!e.conferma_subentro} /> Chi
-          subentra dalla lista deve confermare entro 24 ore (i soci, dall&apos;area soci)
-        </label>
-        {msg && <Messaggio testo={msg} />}
-        <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-          <button className="btn">Salva</button>
-          <button type="button" className="btn sec" onClick={chiudi}>
-            Annulla
-          </button>
-        </div>
-      </form>
-    </Modale>
   );
 }
 

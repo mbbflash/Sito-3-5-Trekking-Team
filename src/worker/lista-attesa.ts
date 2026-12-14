@@ -59,7 +59,7 @@ export async function lunghezzaCoda(db: D1Database, eventoId: number): Promise<n
  */
 export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<void> {
   const ev = await db
-    .prepare('SELECT id, data, posti, lista_attesa, conferma_subentro FROM eventi WHERE id = ?')
+    .prepare('SELECT id, data, posti, lista_attesa, conferma_subentro FROM eventi_pubblicati WHERE id = ?')
     .bind(eventoId)
     .first<UscitaCoda>();
   if (!ev || ev.lista_attesa === 'no' || ev.data < oggiRoma()) return;

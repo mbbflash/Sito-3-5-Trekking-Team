@@ -90,10 +90,14 @@ test("con l'account dimostrativo si entra nel pannello e ricaricando i dati torn
   await expect(page.locator('#corpo')).toContainText('Sara');
 
   await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
-  await page.getByRole('button', { name: '+ Nuova uscita' }).click();
+  await page.getByRole('link', { name: '+ Nuova uscita' }).click();
+  await page.getByRole('radio', { name: /Da zero/ }).click();
+  await page.getByRole('button', { name: /^Avanti/ }).click();
   await page.getByLabel('Titolo *').fill('Uscita inventata in anteprima');
   await page.getByLabel('Data *').fill('2030-06-15');
-  await page.getByRole('button', { name: 'Salva' }).click();
+  await page.getByRole('button', { name: /^Avanti/ }).click();
+  await page.getByRole('button', { name: /^Avanti/ }).click();
+  await page.getByRole('button', { name: "Pubblica l'uscita" }).click();
   await expect(page.locator('.card.evento', { hasText: 'Uscita inventata in anteprima' })).toBeVisible();
 
   await page.reload();

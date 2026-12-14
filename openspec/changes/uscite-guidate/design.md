@@ -15,8 +15,9 @@ In fondo a ogni passo ci sono sempre gli stessi due pulsanti: *Indietro* e *Avan
 e *Pubblica*).
 
 ### Da dove parti
-- *Scheda tecnica*: nuova rotta `GET /api/admin/schede` che riusa la lettura dell'assistente e restituisce nome,
-  difficoltà, dislivello, durata, quote, ritrovo e descrizione. Senza configurazione la scelta non compare.
+- *Scheda tecnica*: il percorso legge le schede da `GET /api/admin/assistente`, la rotta che l'assistente usa già
+  (nome, difficoltà, dislivello, durata, quote, ritrovo, descrizione e punteggio), senza una rotta nuova. Senza
+  configurazione la scelta non compare.
 - *Rifai un'uscita già fatta*: elenco delle uscite passate (ricerca per nome), copia di titolo, tipo, ritrovo, dati
   tecnici, posti e pagina; data, scadenza e iscrizioni no.
 - *Da zero*: campi vuoti e pagina dal modello di oggi.
@@ -33,12 +34,17 @@ statistiche, assistente, avvisi e solleciti. Per non dimenticarne una, le query 
 vista SQL `eventi_pubblicati` (`CREATE VIEW ... WHERE bozza = 0`), e un test controlla che in `src/worker/` nessuna
 query fuori dal pannello del direttivo legga direttamente `FROM eventi`.
 
-Migrazione `migrations/NNNN_uscite_bozza.sql`:
+Migrazione `migrations/0005_uscite_bozza.sql` (la 0004 è della change `pagine-modificabili`):
 ```sql
 ALTER TABLE eventi ADD COLUMN bozza INTEGER NOT NULL DEFAULT 0;
 CREATE VIEW IF NOT EXISTS eventi_pubblicati AS SELECT * FROM eventi WHERE bozza = 0;
 ```
 e le stesse righe in `schema.sql` (il test `migrazioni.test.ts` controlla che coincidano).
+
+Rotte del pannello: `GET /api/admin/eventi` (uscite future con le bozze; `?passate=1` tutte, per "Rifai"),
+`POST /api/admin/eventi` con i campi `bozza` e `pagina` (blocchi della pagina compilata, salvati e pubblicati con
+l'uscita) che restituisce l'`id`, e `POST /api/admin/eventi/:id/pubblica`. La pagina di un'uscita in bozza risponde
+solo al direttivo.
 
 Pubblicare una bozza la fa comparire in calendario; una volta pubblicata e con iscritti, l'uscita non può tornare
 bozza (si usa *Annullata*).
@@ -46,6 +52,10 @@ bozza (si usa *Annullata*).
 ### Salvataggio sul dispositivo
 Ogni passo scrive i campi in `localStorage` sotto una chiave del pannello (`tq-nuova-uscita`), cancellata alla
 pubblicazione, al salvataggio come bozza e al logout. Nessun dato dei soci.
+
+### Limite della difficoltà
+Il campo `difficolta` passa da 12 a 20 caratteri: il percorso offre le difficoltà del sito per nome e
+"Medio-Difficile" (15) non entrava.
 
 ## Piano gratuito
 

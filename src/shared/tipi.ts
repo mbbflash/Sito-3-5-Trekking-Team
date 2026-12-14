@@ -63,6 +63,8 @@ export interface RigaEvento {
   conferma_subentro: number;
   /** '' | 'rimandata' | 'annullata' (change strumenti-direttivo) */
   stato: string;
+  /** 1 = bozza visibile solo al direttivo (change uscite-guidate) */
+  bozza: number;
 }
 
 export interface RigaRichiesta {

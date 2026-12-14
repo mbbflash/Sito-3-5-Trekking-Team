@@ -121,9 +121,9 @@ export function calcolaStorico(iscrizioni: UscitaStorico[]): Storico {
   });
 
   const traguardi: Traguardo[] = [
-    conta('prima', 'Prima uscita', 'La prima uscita con noi', fatte.length, 1),
-    conta('dieci', '10 uscite', '10 uscite fatte', fatte.length, 10),
-    conta('venticinque', '25 uscite', '25 uscite fatte', fatte.length, 25),
+    conta('prima', 'Primo evento', 'Il primo evento con noi', fatte.length, 1),
+    conta('dieci', '10 eventi', '10 eventi fatti', fatte.length, 10),
+    conta('venticinque', '25 eventi', '25 eventi fatti', fatte.length, 25),
     conta('cento-km', '100 km', '100 km a piedi in totale', km, 100, ' km'),
     {
       id: 'mille',
@@ -146,7 +146,7 @@ export function calcolaStorico(iscrizioni: UscitaStorico[]): Storico {
       raggiunto: mancanti.length === 0,
       manca: mancanti.length ? mancanoStagioni(mancanti) : null,
     },
-    conta('auto', "5 volte con l'auto", '5 uscite con la tua auto', conAuto, 5),
+    conta('auto', "5 volte con l'auto", '5 eventi con la tua auto', conAuto, 5),
   ];
 
   return {

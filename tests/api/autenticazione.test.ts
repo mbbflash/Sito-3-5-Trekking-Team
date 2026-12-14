@@ -121,6 +121,15 @@ describe('Login e sessione', () => {
     expect(me.utente).not.toHaveProperty('hash');
   });
 
+  it('/api/me dice la scadenza della tessera per lo stato della quota (change quota-in-regola)', async () => {
+    const c = await creaDirettivo();
+    const leggi = async () =>
+      (await (await chiama('/api/me', { cookie: c })).json<{ utente: { scadenza?: string | null } }>()).utente;
+    expect((await leggi()).scadenza).toBeNull();
+    await env.DB.prepare("UPDATE utenti SET scadenza = '2027-01-28' WHERE email = 'presidente@esempio.it'").run();
+    expect((await leggi()).scadenza).toBe('2027-01-28');
+  });
+
   it('il logout cancella la sessione e il cookie', async () => {
     const c = await creaDirettivo();
     const r = await chiama('/api/logout', { method: 'POST', cookie: c });

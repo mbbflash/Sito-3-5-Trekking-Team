@@ -12,6 +12,7 @@ import type { EsitoEmailProva, EsitoInvito, RiepilogoInviti } from '../../../sha
 import { chiaveCoppia, possibiliDoppioni } from '../../../shared/persone';
 import { dataIt as dataItIso, NOME_CANALE, type CanaleSollecito } from '../../../shared/solleciti';
 import { oggiRoma } from '../../../shared/testo';
+import { inRegola } from '../../../shared/tessera';
 import { api, ErroreApi } from '../../api';
 import { useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
@@ -21,6 +22,7 @@ import { CopertineSocial } from '../../componenti/CopertineSocial';
 import { ElencoIscritti } from './IscrittiDirettivo';
 import { CellaAics, SegnalibroAics } from '../../aics/Aics';
 import {
+  AvvisoSenzaQuota,
   AvvisoSenzaScadenza,
   BadgeTessera,
   Cruscotto,
@@ -627,7 +629,7 @@ export function Soci() {
   const [aperto, setAperto] = useState<number | null>(null);
   const filtra = (f: Partial<Filtri>) => setFiltri((x) => ({ ...x, ...f }));
   const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'soci'] });
-  const anno = new Date().getFullYear();
+  const oggi = oggiRoma();
   const crea = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const form = ev.currentTarget;
@@ -745,13 +747,22 @@ export function Soci() {
         <div className="card scorri">
           <h3>
             Soci ({lista.filter((x) => x.attivo && x.socio !== 0).length} attivi ·{' '}
-            {lista.filter((x) => x.attivo && x.socio !== 0 && (x.quota_anno ?? 0) >= anno).length} in regola {anno})
+            {
+              lista.filter(
+                (x) =>
+                  x.attivo &&
+                  x.socio !== 0 &&
+                  inRegola({ scadenza: x.scadenza ?? null, quota_anno: x.quota_anno }, oggi),
+              ).length
+            }{' '}
+            in regola)
           </h3>
           <PossibiliDoppioni lista={lista} unisci={(a, b) => setUnione({ a, b })} />
           <p data-testid="conteggi-accesso">
             <small>Accesso dei soci attivi: {conteggi.map((c) => `${c.m} ${c.n}`).join(' · ') || 'nessuno'}</small>
           </p>
           <AvvisoSenzaScadenza lista={lista} />
+          <AvvisoSenzaQuota lista={lista} />
           <Cruscotto lista={lista} attivo={filtri.stato} scegli={(stato) => filtra({ stato })} />
           <div className="riga filtri-soci" style={{ marginBottom: '.6rem' }}>
             <input

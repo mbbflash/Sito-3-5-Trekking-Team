@@ -19,6 +19,8 @@ export interface Utente {
   /** preferenze per le auto del Profilo, per precompilare il modulo di iscrizione (solo in /api/me) */
   auto_abituale?: number;
   posti_abituali?: number | null;
+  /** scadenza della tessera dal Libro Soci (AAAA-MM-GG), solo in /api/me (change quota-in-regola) */
+  scadenza?: string | null;
 }
 
 export interface RigaUtente extends Utente {
@@ -205,4 +207,28 @@ export interface AvvisiFoglioSoci {
   colonneMancanti: string[];
   /** Soci attivi senza data di scadenza nel foglio: numero di tessera, o nome se manca anche quello. */
   senzaScadenza: string[];
+  /** Soci attivi con la data di tesseramento vuota o non leggibile (change quota-in-regola), come sopra. */
+  senzaQuota: string[];
+}
+
+/** Copie settimanali del database (change copie-database), per la scheda Consumi. */
+export interface CopiaR2 {
+  nome: string;
+  dimensione: number;
+  /** quando è stata caricata in R2 (ISO) */
+  data: string;
+}
+
+export interface EsitoDrive {
+  quando: string;
+  file?: string;
+  errore?: string;
+}
+
+export interface StatoCopie {
+  /** copie in R2, dalla più recente */
+  r2: CopiaR2[];
+  drive: { configurato: boolean; esito: EsitoDrive | null };
+  /** true se manca una copia o l'ultima ha più di 8 giorni */
+  avviso: boolean;
 }

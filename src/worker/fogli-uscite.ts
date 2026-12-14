@@ -5,7 +5,7 @@
 // ritrovano per chiave (colonna O), chi non è più iscritto resta barrato.
 // Nel foglio non vanno mai contatto di emergenza, note del direttivo, conferme, passaggi o numeri di tessera.
 
-import { statoTessera, type DatiTessera } from '../shared/tessera';
+import { inRegola, type DatiTessera } from '../shared/tessera';
 import { oggiRoma } from '../shared/testo';
 import { dataOraFoglio, tokenGoogle } from './foglio';
 
@@ -215,7 +215,7 @@ export async function iscrittiFoglio(db: D1Database, eventoId: number, oggi = og
     .all<Omit<IscrittoFoglio, 'tesserato'> & DatiTessera>();
   return results.map(({ scadenza, quota_anno, ...i }) => ({
     ...i,
-    tesserato: !i.ospite && statoTessera({ scadenza, quota_anno }, oggi).stato !== 'scaduta' ? 1 : 0,
+    tesserato: !i.ospite && inRegola({ scadenza, quota_anno }, oggi) ? 1 : 0,
   }));
 }
 

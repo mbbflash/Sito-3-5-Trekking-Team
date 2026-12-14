@@ -53,6 +53,8 @@ export interface Impostazioni {
   quizIndirizzo: string;
   /** interruttori delle funzioni non essenziali (change funzioni-attivabili); assenti nelle copie offline vecchie */
   funzioni?: Partial<Record<ChiaveFunzione, boolean>>;
+  /** nome paypal.me se il pagamento con PayPal è acceso, altrimenti null (change rinnovo-con-ricevuta) */
+  paypal?: string | null;
 }
 
 export interface Numeri {
@@ -167,6 +169,8 @@ export interface Richiesta {
   foglio_errore?: string | null;
   /** quando è stata segnata fatta su AICS (change attivazione-assicurazione-aics) */
   aics?: string | null;
+  /** modo di pagamento scelto nel modulo (change rinnovo-con-ricevuta) */
+  pagamento?: 'bonifico' | 'paypal';
 }
 
 /** Credenziali da consegnare: password temporanea, oppure google: true per un socio approvato con Google. */

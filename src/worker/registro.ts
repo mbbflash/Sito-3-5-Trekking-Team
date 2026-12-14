@@ -24,7 +24,9 @@ export type AzioneRegistro =
   /** dati copiati per AICS, socio segnato fatto su AICS o segno annullato (change attivazione-assicurazione-aics) */
   | 'aics'
   /** richiesta sui dati personali segnata come gestita: nome del socio e tipo, mai il testo (change area-socio-arricchita) */
-  | 'richiesta_dati';
+  | 'richiesta_dati'
+  /** rinnovo della tessera registrato o scartato: nome del socio ed esito (change rinnovo-con-ricevuta) */
+  | 'rinnovo';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

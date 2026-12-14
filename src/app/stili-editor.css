@@ -483,6 +483,24 @@ body.con-editor {
 .ed-b.ed-largo .ed-etichetta {
   top: 8px;
 }
+/* testo di esempio ancora da completare (change testi-da-completare) */
+.ed-b.da-completare:not(.scelto) {
+  border-color: var(--accento);
+  background: color-mix(in srgb, var(--accento-bg) 55%, transparent);
+}
+.ed-b.da-completare .ed-etichetta {
+  display: inline-flex;
+}
+.ed-b.scelto .ed-da-completare {
+  display: none;
+}
+.ed-da-completare {
+  margin-left: 4px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--accento-bg);
+  color: var(--accento);
+}
 .ed-strumenti {
   position: absolute;
   top: -17px;

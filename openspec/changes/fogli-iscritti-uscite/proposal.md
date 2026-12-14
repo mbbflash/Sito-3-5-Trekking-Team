@@ -27,7 +27,7 @@ L'account di servizio Google che il sito usa per gli altri fogli non ha spazio s
 ## Impact
 
 - **Schema del database, previsto in modo esplicito da questa change**: nuova tabella `fogli_uscite` (uscita, id del file, stato, ultimo aggiornamento, blocco per evitare due aggiornamenti insieme) in `schema.sql` e nella migrazione `migrations/0012_fogli_uscite.sql`.
-- Worker: nuovo `src/worker/fogli-uscite.ts` (creazione del file con l'API di Drive, scrittura con l'API di Fogli, confronto per chiave); aggancio dopo le rotte che cambiano gli iscritti e nel cron orario in `src/worker/index.ts`; test in `tests/api/`. Il token Google per questi fogli chiede gli ambiti `spreadsheets` e `drive.file` (solo i file creati dal sito).
+- Worker: nuovo `src/worker/fogli-uscite.ts` (creazione del file con l'API di Drive, scrittura con l'API di Fogli, confronto per chiave); aggancio dopo le rotte che cambiano gli iscritti e nel cron orario in `src/worker/index.ts`; test in `tests/api/`. Il token Google per questi fogli chiede gli ambiti `spreadsheets` e `drive` (l'account di servizio vede solo il Drive condiviso di cui è membro e i file condivisi con lui).
 - Nuova impostazione `FOGLI_USCITE_CARTELLA` (id del Drive condiviso o di una sua cartella), come segreto di Cloudflare accanto agli altri id dei fogli. Senza, la funzione è spenta. Riusa `GOOGLE_SA_EMAIL` e `GOOGLE_SA_KEY`.
 - Frontend: link e stato del foglio nel pannello del direttivo, testo dell'informativa in `src/app/dati.ts`; server finto dell'anteprima aggiornato. Revisione Impeccable.
 - Nessun cambio a login, ruoli, permessi, workflow, `wrangler.jsonc`, `vite.config.ts` o dipendenze.

@@ -41,7 +41,7 @@ test('cruscotto, filtri, scheda socio, nota e sollecito', async ({ page }) => {
   await expect(riga).toContainText('provvisoria');
 
   // scheda del socio: nota e sollecito "a voce"
-  await riga.getByRole('button', { name: 'Sentiero Rosa' }).click();
+  await riga.getByRole('button', { name: 'Sentiero Rosa', exact: true }).click();
   const scheda = page.getByTestId('scheda-socio');
   await expect(scheda).toBeVisible();
   await scheda.getByLabel('Nota del direttivo').fill('Tessera da ritirare in sede');

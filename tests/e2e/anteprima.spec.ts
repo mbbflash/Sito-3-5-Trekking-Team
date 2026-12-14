@@ -120,7 +120,7 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
   await expect(conteggi).toContainText('Mai entrato 2');
   const riga = (nome: string) => page.locator('tbody tr', { hasText: nome });
   await expect(riga('Prova Luca')).toContainText('Mai entrato');
-  await expect(riga('Prova Luca')).toContainText('Ultimo accesso: —');
+  await expect(riga('Prova Luca')).not.toContainText('Ultimo accesso'); // mai entrato: basta l'etichetta
   await expect(riga('Esempio Giulia')).toContainText('Google + password');
   await expect(riga('Esempio Giulia')).toContainText('giulia.esempio@gmail.com');
   await expect(riga('Esempio Giulia')).toContainText(/Ultimo accesso: \d{2}\/\d{2}\/\d{4} con Google/);
@@ -155,7 +155,14 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
   await expect(luca.getByLabel('Volontario')).toBeChecked();
   await expect(riga('paolo.doppio@esempio.it').getByLabel('Volontario')).toBeDisabled();
 
+  // azioni della riga in un menu che si chiude con Esc (change tabella-soci-leggibile)
+  await luca.getByRole('button', { name: 'Azioni per Prova Luca' }).click();
+  await expect(luca.getByRole('button', { name: 'Nuova password' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(luca.getByRole('button', { name: 'Nuova password' })).toHaveCount(0);
+
   // email in più
+  await luca.getByRole('button', { name: 'Azioni per Prova Luca' }).click();
   await luca.getByRole('button', { name: 'Altre email' }).click();
   await page.getByLabel('Aggiungi email').fill('luca.casa@esempio.it');
   await page.getByRole('button', { name: 'Aggiungi', exact: true }).click();

@@ -43,6 +43,7 @@
 [data-tema='scuro'] .interruttore button.on,
 [data-tema='scuro'] .interruttore a.on,
 [data-tema='scuro'] .menu-utente,
+[data-tema='scuro'] .menu-azioni ul,
 [data-tema='scuro'] .drop,
 [data-tema='scuro'] .cruscotto .contatore {
   background: var(--superficie);

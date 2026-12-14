@@ -4,17 +4,17 @@ Quattro PR, una per gruppo da 1 a 4, ognuna con `npm run check` e `npm run test:
 
 ## 1. Storico e traguardi (PR 1, nessuna modifica al database)
 
-- [ ] 1.1 Spostare `uscitaFatta()` in un modulo comune del Worker e usarla in elenco iscritti, curriculum e
+- [x] 1.1 Spostare `uscitaFatta()` in un modulo comune del Worker e usarla in elenco iscritti, curriculum e
   `GET /api/mie`; verificare che i test API esistenti su uscite fatte e curriculum restino verdi
-- [ ] 1.2 `GET /api/mie` restituisce anche `tipo`, `difficolta`, `km`, `dislivello` e `fatta`; test API in
+- [x] 1.2 `GET /api/mie` restituisce anche `tipo`, `difficolta`, `km`, `dislivello` e `fatta`; test API in
   `tests/api/` dagli scenari "Uscita annullata", "Uscita senza chilometri" e "Stesso numero del direttivo"
-- [ ] 1.3 Funzione pura `src/shared/traguardi.ts` (totali, uscite per anno, otto traguardi con quanto manca,
-  stagioni); test unitari dagli scenari dei requisiti "Le mie uscite" e "Traguardi personali"
-- [ ] 1.4 `MieUscite`: riquadro con uscite, km e metri di salita (paragone Everest), barre per anno, traguardi con
+- [x] 1.3 Funzione pura `src/shared/traguardi.ts` (totali, uscite per anno, numeri sulle auto, otto traguardi con
+  quanto manca, stagioni); test unitari dagli scenari dei requisiti "Le mie uscite" e "Traguardi personali"
+- [x] 1.4 `MieUscite`: riquadro con uscite, km e metri di salita (paragone Everest), barre per anno, numeri sulle auto, traguardi con
   le icone del set del sito (`Icona`, niente emoji), poi l'elenco; verificare a 400 px e con il tema scuro
-- [ ] 1.5 Server finto dell'anteprima con uscite passate varie (km, EE, stagioni, auto) e test e2e "Le mie
+- [x] 1.5 Server finto dell'anteprima con uscite passate varie (km, EE, stagioni, auto) e test e2e "Le mie
   uscite" (storico, traguardo raggiunto e da raggiungere, vista offline dalla copia)
-- [ ] 1.6 Aggiornare `docs/api.md` (`/api/mie`) e la riga dell'area soci nel README; nota nel "Cosa cambia" della
+- [x] 1.6 Aggiornare `docs/api.md` (`/api/mie`) e la riga dell'area soci nel README; nota nel "Cosa cambia" della
   PR che il conteggio delle uscite fatte ora coincide con quello del direttivo
 
 ## 2. Avatar (PR 2)
@@ -66,9 +66,18 @@ Quattro PR, una per gruppo da 1 a 4, ognuna con `npm run check` e `npm run test:
 - [ ] 4.6 Informativa `/privacy`: diritti esercitabili dal Profilo; server finto dell'anteprima; `docs/api.md`,
   `docs/database.md` e README
 
-## 5. Verifica finale
+## 5. Compagni di viaggio (da definire)
 
-- [ ] 5.1 Dopo la pubblicazione (solo quando Matteo scrive "pubblica"), prova sulla beta: avatar, storico,
+Scelta di Matteo (14 dicembre): prima i numeri sulle auto (gruppo 1), poi "con chi vai più spesso in auto". Oggi le
+auto si ricalcolano e non si salvano, e il socio non vede né le auto né gli altri soci: prima di scrivere codice
+questa parte va aggiunta alla change (proposta, design e delta spec) e mostrata a Matteo.
+
+- [ ] 5.1 Aggiornare la change con il salvataggio delle auto delle uscite passate e i compagni di viaggio più
+  frequenti (chi vede quali nomi), e farla approvare a Matteo
+
+## 6. Verifica finale
+
+- [ ] 6.1 Dopo la pubblicazione (solo quando Matteo scrive "pubblica"), prova sulla beta: avatar, storico,
   preferenze, contatto di emergenza visto dal direttivo, scarico dei dati e richiesta gestita
 
 ## Workflow follow-up

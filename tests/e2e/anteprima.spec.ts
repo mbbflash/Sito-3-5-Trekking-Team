@@ -265,3 +265,29 @@ test('statistiche e prossima uscita con i fogli di esempio (change strumenti-dir
   await expect(page.locator('article.proposta h3')).toHaveCount(2);
   expect(errori).toEqual([]);
 });
+
+test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-arricchita)', async ({ page }) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('link', { name: 'Le mie uscite' }).click();
+
+  const storico = page.getByTestId('storico');
+  await expect(storico).toContainText('5uscite fatte');
+  await expect(storico).toContainText('57km a piedi');
+  await expect(storico).toContainText('3500metri di salita'); // in italiano il punto delle migliaia parte da 10.000;
+  const auto = page.locator('.storico-auto');
+  await expect(auto.locator('li', { hasText: 'Con la tua auto' })).toContainText('2 volte');
+  await expect(auto.locator('li', { hasText: 'Posti offerti' })).toContainText('5');
+  await expect(auto.locator('li', { hasText: 'In auto con altri' })).toContainText('2 volte');
+  await expect(auto.locator('li', { hasText: 'Direttamente alla partenza' })).toContainText('1 volta');
+
+  const traguardo = (id: string) => page.locator(`[data-traguardo="${id}"]`);
+  await expect(traguardo('prima')).toHaveClass(/preso/);
+  await expect(traguardo('mille')).toHaveClass(/preso/);
+  await expect(traguardo('ee')).toHaveClass(/preso/);
+  await expect(traguardo('dieci')).not.toHaveClass(/preso/);
+  await expect(traguardo('dieci')).toContainText('ancora 5');
+  await expect(traguardo('auto')).toContainText('ancora 3');
+});

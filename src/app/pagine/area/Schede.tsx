@@ -13,6 +13,7 @@ import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 import type { Avviso, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
 import { CambioPassword, useIo } from './Area';
+import { Storico } from './Storico';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -280,25 +281,12 @@ export function MieUscite() {
   const m = useMie();
   if (!m.data) return <Stato q={m} />;
   const oggi = oggiRoma();
-  // chi è rimasto in coda non ha partecipato né è iscritto (change lista-attesa)
-  const valide = m.data.filter((x) => !x.in_attesa);
-  const fatte = valide.filter((x) => x.data < oggi).length;
-  const future = valide.length - fatte;
+  // chi è rimasto in coda non è iscritto (change lista-attesa); le uscite fatte le decide il server, con la regola
+  // del direttivo (change area-socio-arricchita)
+  const future = m.data.filter((x) => !x.in_attesa && x.data >= oggi && !x.stato).length;
   return (
     <>
-      <div className="card">
-        <h3>Riepilogo</h3>
-        <p>
-          Hai partecipato a <b>{fatte}</b> uscite
-          {future > 0 && (
-            <>
-              {' '}
-              e sei iscritto a <b>{future}</b> in programma
-            </>
-          )}
-          .
-        </p>
-      </div>
+      <Storico iscrizioni={m.data} future={future} />
       <div className="card scorri">
         <table>
           <thead>

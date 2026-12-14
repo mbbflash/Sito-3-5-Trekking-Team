@@ -19,6 +19,9 @@ dei soci senza passare da email al direttivo.
   socio (passate, non rimandate né annullate, senza coda o disdetta, con la conferma dove il direttivo ha
   confermato qualcuno). Il riepilogo di oggi, che conta anche uscite annullate e disdette, si allinea a questa
   regola. Funziona anche senza rete, dalla copia già salvata sul dispositivo.
+- **Numeri sulle auto.** Quante volte il socio è venuto con la sua auto e quanti posti ha offerto, quante volte è
+  venuto in auto con altri e quante è andato direttamente alla partenza. Solo numeri, senza nomi di altri soci
+  (richiesta di Matteo del 14 dicembre).
 - **Traguardi personali.** Otto traguardi calcolati al volo dalle uscite fatte: prima uscita, 10 uscite,
   25 uscite, 100 km, 1.000 m di salita in un giorno, prima escursione EE, escursioni in tutte e quattro le
   stagioni, 5 volte con la propria auto. Quelli non ancora raggiunti si vedono in grigio con quanto manca.

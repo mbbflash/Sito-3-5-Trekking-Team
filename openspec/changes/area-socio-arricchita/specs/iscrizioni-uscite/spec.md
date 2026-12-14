@@ -39,6 +39,13 @@ Un'uscita SHALL contare come fatta per il socio con la stessa regola delle "usci
 - **WHEN** il socio ha fatto 7 uscite
 - **THEN** "10 uscite" è in grigio con "ancora 3"
 
+### Requirement: Numeri sulle auto
+"Le mie uscite" SHALL mostrare, sulle uscite fatte, quante volte il socio è venuto con la sua auto e quanti posti liberi ha offerto in tutto, e sulle escursioni fatte quante volte è venuto in auto con altri (senza la sua auto, dal ritrovo) e quante è andato direttamente alla partenza. Questi numeri MUST NOT contenere nomi di altri soci né la composizione delle auto decisa dal direttivo.
+
+#### Scenario: Autista e passeggero
+- **WHEN** il socio ha fatto due escursioni con la sua auto offrendo 3 e 2 posti, una senza auto dal ritrovo e una andando alla partenza
+- **THEN** vede 2 volte con la sua auto, 5 posti offerti, 1 volta in auto con altri e 1 volta direttamente alla partenza
+
 ### Requirement: Traguardo delle quattro stagioni
 "Quattro stagioni" SHALL essere raggiunto con almeno un'escursione fatta in ognuna delle stagioni, anche in anni diversi: inverno da dicembre a febbraio, primavera da marzo a maggio, estate da giugno ad agosto, autunno da settembre a novembre. Finché manca, SHALL indicare le stagioni mancanti.
 

@@ -205,7 +205,7 @@ function allegatoCalendario(r: RigaInvio, sito: string): Allegato {
     descrizione: r.descrizione,
     stato: r.stato_uscita,
   } as unknown as RigaEvento;
-  return { nome: `uscita-${r.data}.ics`, tipo: 'text/calendar', contenuto: ics([ev], `${sito}/eventi/${r.evento_id}`) };
+  return { nome: `uscita-${r.data}.ics`, tipo: 'text/calendar', contenuto: ics([ev], sito) };
 }
 
 /** Vale ancora la pena mandarlo? Uscita passata o in bozza, iscrizione disdetta, stato cambiato: no. */

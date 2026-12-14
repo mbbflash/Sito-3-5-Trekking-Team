@@ -1426,3 +1426,27 @@ h1.area-saluto {
   background: var(--tenue);
   color: var(--primario);
 }
+
+/* Pagina "Cancella iscrizione" dal link delle email (change email-conferme-iscrizioni) */
+.disdici-uscita {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  margin: 0 0 1.25rem;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+  background: var(--tenue);
+}
+.disdici-uscita b {
+  font-size: 1.15rem;
+}
+.disdici-uscita .tag {
+  align-self: flex-start;
+}
+.disdici-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}

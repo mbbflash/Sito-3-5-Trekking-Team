@@ -12,6 +12,9 @@ In sintesi:
   (`gh pr checks --watch`, aggiornare da `main` e riverificare se ha cambiato codice, poi `gh pr merge --squash --delete-branch`;
   dettagli in AGENTS.md, sezione "Merge in autonomia");
 - `npm run check` deve passare prima della PR; mai saltare o disattivare test;
+- **ogni PR che tocca l'interfaccia passa dalla revisione di design con Impeccable** (`/impeccable critique` e
+  `/impeccable audit` sulle schermate toccate, P0 e P1 corretti, esito nel template della PR; AGENTS.md, sezione
+  "Skill di design");
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;
 - Node 24 con npm 11, installazione con `npm ci`; `package-lock.json` cambia solo se cambiano le dipendenze;
 - `README.md` sempre allineato alla realtà: se la PR cambia comportamento, architettura, comandi o pubblicazione, aggiorna il README nella stessa PR;

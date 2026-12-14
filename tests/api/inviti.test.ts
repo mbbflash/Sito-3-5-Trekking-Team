@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { inviaCoda, LIMITE_24H, pulisciInviti } from '../../src/worker/inviti';
 import { GMAIL_URL, SCOPE_GMAIL, svuotaCacheToken } from '../../src/worker/lib/email';
 import { chiama } from './helpers';
-import { cookieDa, creaDirettivo, creaSocio, entra, svuota } from './utenti';
+import { cookieDa, creaDirettivo, creaSocio, entra, svuota, traGiorni } from './utenti';
 
 // Scenari dalle spec autenticazione (primo accesso da link d'invito), gestione-direttivo (email di primo accesso,
 // invio con Gmail) e privacy (pulizia), change email-primo-accesso ed email-con-gmail. Il token di Google e l'API
@@ -133,7 +133,11 @@ afterEach(() => {
 });
 
 /** Socio "Mai entrato": password temporanea mai cambiata, come quelli creati dal foglio soci. */
-async function socioMaiEntrato(direttivo: string, email = 'nuovo@esempio.it', quota = new Date().getFullYear()) {
+async function socioMaiEntrato(
+  direttivo: string,
+  email = 'nuovo@esempio.it',
+  quota: number | null = new Date().getFullYear(),
+) {
   const s = await creaSocio(direttivo, email, { cambia: false });
   await env.DB.prepare('UPDATE utenti SET quota_anno = ? WHERE id = ?').bind(quota, s.id).run();
   return s.id;
@@ -308,20 +312,28 @@ describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
     await socioMaiEntrato(d, 'a@esempio.it');
     await socioMaiEntrato(d, 'b@esempio.it');
     await socioMaiEntrato(d, 'scaduto@esempio.it', anno - 1);
+    // change quota-in-regola: conta la scadenza della tessera, non l'anno di quota
+    const valida = await socioMaiEntrato(d, 'valida@esempio.it', null);
+    await env.DB.prepare('UPDATE utenti SET scadenza = ? WHERE id = ?').bind(traGiorni(60), valida).run();
+    const finita = await socioMaiEntrato(d, 'finita@esempio.it');
+    await env.DB.prepare('UPDATE utenti SET scadenza = ? WHERE id = ?').bind(traGiorni(-7), finita).run();
     await creaSocio(d, 'entrato@esempio.it');
     const disattivato = await socioMaiEntrato(d, 'via@esempio.it');
     await env.DB.prepare('UPDATE utenti SET attivo = 0 WHERE id = ?').bind(disattivato).run();
 
     const conta = await (await chiama('/api/admin/inviti/tutti', { cookie: d })).json();
-    expect(conta).toEqual({ quanti: 2, oggi: 2, configurato: true });
+    expect(conta).toEqual({ quanti: 3, oggi: 3, configurato: true });
     expect(inviate).toHaveLength(0);
 
     const r = await chiama('/api/admin/inviti/tutti', { method: 'POST', cookie: d });
-    expect(await r.json()).toEqual({ ok: true, in_coda: 2 });
+    expect(await r.json()).toEqual({ ok: true, in_coda: 3 });
     // le email partono in sottofondo, senza far aspettare il pannello
-    await vi.waitFor(() => expect(inviate.map((e) => e.to[0]).sort()).toEqual(['a@esempio.it', 'b@esempio.it']), {
-      timeout: 5000,
-    });
+    await vi.waitFor(
+      () => expect(inviate.map((e) => e.to[0]).sort()).toEqual(['a@esempio.it', 'b@esempio.it', 'valida@esempio.it']),
+      {
+        timeout: 5000,
+      },
+    );
   });
 
   it('doppio clic: ogni socio riceve una sola email', async () => {

@@ -91,10 +91,20 @@ export function rotteAccesso(app: App): void {
   });
 }
 
-/** Utente di /api/me con avatar e preferenze per le auto (change area-socio-arricchita). */
+/** Utente di /api/me con avatar, preferenze per le auto (change area-socio-arricchita) e scadenza della tessera. */
 async function conProfilo(db: D1Database, io: Utente): Promise<Utente> {
-  const p = await datiProfilo(db, io.id);
-  return { ...io, avatar: p.avatar, auto_abituale: p.auto_abituale, posti_abituali: p.posti_abituali };
+  const [p, t] = await Promise.all([
+    datiProfilo(db, io.id),
+    // scadenza della tessera per lo stato della quota (change quota-in-regola), fuori dalla query della sessione
+    db.prepare('SELECT scadenza FROM utenti WHERE id = ?').bind(io.id).first<{ scadenza: string | null }>(),
+  ]);
+  return {
+    ...io,
+    avatar: p.avatar,
+    auto_abituale: p.auto_abituale,
+    posti_abituali: p.posti_abituali,
+    scadenza: t?.scadenza ?? null,
+  };
 }
 
 /** Da qui in poi serve una sessione valida; l'utente resta in c.var.io. */

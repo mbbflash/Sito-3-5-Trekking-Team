@@ -1,4 +1,4 @@
-import { pulisciPagina, type Blocco } from '../../shared/blocchi';
+import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi';
 import { controllaPagina } from '../../shared/controlli-pagina';
 import {
   INDIRIZZI_RISERVATI,
@@ -20,6 +20,7 @@ import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } fr
 
 type Ev = Omit<EventoPubblico, 'ha_pagina' | 'iscritti' | 'in_attesa'> & {
   pagina?: Blocco[];
+  pagina_bozza?: Blocco[] | null;
   pagina_pubblicata?: number;
 };
 type Iscrizione = {
@@ -413,8 +414,9 @@ const SCHEDE = PERCORSI.map(([nome, difficolta, km, disl, durata, quota, ritrovo
 const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa && !i.disdetto).length;
 const coda = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && i.in_attesa);
 const pub = (e: Ev) => {
-  const r: Omit<Ev, 'pagina'> & { pagina?: unknown } = { ...e };
+  const r: Omit<Ev, 'pagina' | 'pagina_bozza'> & { pagina?: unknown; pagina_bozza?: unknown } = { ...e };
   delete r.pagina;
+  delete r.pagina_bozza;
   return {
     ...r,
     ha_pagina: e.pagina_pubblicata ? 1 : 0,
@@ -974,7 +976,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if (p === '/api/admin/pagine')
     return ris(
       S.eventi
-        .filter((e) => (e.pagina ?? []).length)
+        .filter((e) => (e.pagina_bozza ?? e.pagina ?? []).length)
         .map((e) => ({
           id: e.id,
           titolo: e.titolo,
@@ -1001,7 +1003,35 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/bozza$/))) {
     const e = trova(S.eventi, x[1]);
     if (!e) return err('Uscita non trovata.', 404);
-    return ris({ blocchi: structuredClone(e.pagina ?? []), pubblicata: !!e.pagina_pubblicata });
+    return ris({
+      blocchi: structuredClone(e.pagina_bozza ?? e.pagina ?? []),
+      pubblicata: !!e.pagina_pubblicata,
+      pubblicati: e.pagina_pubblicata ? structuredClone(e.pagina ?? []) : null,
+      modifiche: !!e.pagina_bozza,
+    });
+  }
+  // bozza separata dalla pagina pubblicata, come nel Worker (src/worker/rotte/pagine.ts, rottePagineUscite)
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina\/(bozza|pubblica|scarta|nascondi)$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    if (x[2] === 'bozza') {
+      const blocchi = pulisciBlocchi(b.blocchi);
+      const uguale = !!e.pagina && JSON.stringify(blocchi) === JSON.stringify(e.pagina);
+      e.pagina_bozza = uguale ? null : blocchi;
+      return ris({ ok: true, blocchi, modifiche: !uguale });
+    }
+    if (x[2] === 'pubblica') {
+      const blocchi = e.pagina_bozza ?? e.pagina ?? [];
+      const { errori } = controllaPagina(blocchi);
+      if (errori[0]) return err(`Prima di pubblicare sistema: ${errori[0].testo}.`);
+      e.pagina = blocchi;
+      e.pagina_bozza = null;
+      e.pagina_pubblicata = 1;
+    } else if (x[2] === 'scarta') {
+      if (!e.pagina) return err('Questa pagina non è mai stata pubblicata: non c’è una versione a cui tornare.');
+      e.pagina_bozza = null;
+    } else e.pagina_pubblicata = 0;
+    return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina$/))) {
     const e = trova(S.eventi, x[1]);

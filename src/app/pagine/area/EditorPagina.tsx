@@ -1,0 +1,133 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { Link, useParams } from 'react-router';
+import type { Blocco } from '../../../shared/blocchi';
+import { api } from '../../api';
+import { rinfresca } from '../../query';
+import { VistaPagina } from '../../componenti/BlocchiSito';
+import { img } from '../../img';
+import { EditorBlocchi, type StatoPagina } from './editor/EditorBlocchi';
+
+// Editor di una pagina del sito (change pagine-modificabili, spec pagine-sito): bozza con versione, salvataggio
+// automatico, anteprima e pubblicazione. Si carica a parte, solo quando il direttivo lo apre.
+
+type BozzaPagina = {
+  slug: string;
+  titolo: string;
+  di_base: boolean;
+  blocchi: Blocco[];
+  pubblicati: Blocco[] | null;
+  modifiche: boolean;
+  mai_pubblicata: boolean;
+  versione: number;
+};
+const VOCI_MENU = ['Uscite', 'Associazione', 'Convenzioni', 'FAQ', 'Contatti'];
+const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
+
+/** Barra del sito sopra la pagina, come la vedono i visitatori (solo disegno, i link non portano via). */
+export function TestataSito() {
+  return (
+    <div className="ed-testata" aria-hidden="true">
+      <img src={img('marchio-bianco.png')} alt="" />
+      <span className="ed-testata-voci">
+        {VOCI_MENU.map((v) => (
+          <span key={v}>{v}</span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+export function EditorPagina() {
+  const { slug = '' } = useParams();
+  const q = useQuery({
+    queryKey: ['bozza-pagina', slug],
+    queryFn: () => api<BozzaPagina>(`/api/admin/pagine-sito/${slug}/bozza`),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  if (q.isError)
+    return (
+      <div className="card">
+        <p className="msg err">{messaggioDi(q.error)}</p>
+        <Link className="btn sec pic" to="/area/direttivo/pagine">
+          ← Pagine del sito
+        </Link>
+      </div>
+    );
+  if (!q.data) return <div className="card vuoto-msg">Carico la pagina…</div>;
+  return <Tela key={slug} d={q.data} />;
+}
+
+function Tela({ d }: { d: BozzaPagina }) {
+  const qc = useQueryClient();
+  // versione letta dal server: cresce a ogni salvataggio, serve per accorgersi delle modifiche di altri
+  const versione = useRef(d.versione);
+  const stato: StatoPagina = d.mai_pubblicata ? 'bozza' : d.modifiche ? 'modifiche' : 'pubblicata';
+  const aggiorna = async () => {
+    await rinfresca(`/api/pagine/${d.slug}`, '/api/menu');
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ['admin', 'pagine-sito'] }),
+      qc.invalidateQueries({ queryKey: ['pagina-sito', d.slug] }),
+      qc.invalidateQueries({ queryKey: ['menu'] }),
+    ]);
+  };
+  const rileggi = async () => {
+    const n = await api<BozzaPagina>(`/api/admin/pagine-sito/${d.slug}/bozza`);
+    versione.current = n.versione;
+    return n.blocchi;
+  };
+  return (
+    <EditorBlocchi
+      chiave={'pagina:' + d.slug}
+      titolo={d.titolo}
+      indietro={{ a: '/area/direttivo/pagine', testo: 'Pagine' }}
+      sito
+      iniziali={d.blocchi}
+      pubblicati={d.mai_pubblicata ? null : d.pubblicati}
+      statoIniziale={stato}
+      messaggioIniziale="Clicca su un blocco per modificarlo. Le modifiche si salvano da sole: i visitatori le vedono solo quando premi Pubblica."
+      salva={async (blocchi) => {
+        const r = await api<{ versione: number; modifiche: boolean }>(`/api/admin/pagine-sito/${d.slug}/bozza`, {
+          method: 'PUT',
+          body: { blocchi, versione: versione.current },
+        });
+        versione.current = r.versione;
+        void qc.invalidateQueries({ queryKey: ['admin', 'pagine-sito'] });
+        return r;
+      }}
+      pubblica={async () => {
+        const r = await api<{ versione: number }>(`/api/admin/pagine-sito/${d.slug}/pubblica`, {
+          method: 'POST',
+          body: { versione: versione.current },
+        });
+        versione.current = r.versione;
+        await aggiorna();
+      }}
+      scarta={
+        d.mai_pubblicata
+          ? undefined
+          : async () => {
+              await api(`/api/admin/pagine-sito/${d.slug}/scarta`, { method: 'POST' });
+              return rileggi();
+            }
+      }
+      originale={
+        d.di_base
+          ? async () => {
+              await api(`/api/admin/pagine-sito/${d.slug}/originale`, { method: 'POST' });
+              return rileggi();
+            }
+          : undefined
+      }
+      testata={<TestataSito />}
+      anteprima={(blocchi) => (
+        <>
+          <TestataSito />
+          <VistaPagina blocchi={blocchi} />
+        </>
+      )}
+    />
+  );
+}

@@ -117,14 +117,33 @@ Il dominio oggi punta a Google Sites. Per spostarlo:
 3. Workers → tre-quinti-trekking → Settings → Domains & Routes → aggiungi trequintitrekking.it e www.trequintitrekking.it.
 4. In Google Sites rimuovi il dominio personalizzato dal sito vecchio.
 
-## Contenuti fissi
-Direttivo, convenzioni, FAQ, informativa privacy e sintesi dello statuto sono in `src/app/dati.ts` (costanti DIRETTIVO, CONVENZIONI, FAQ, INFORMATIVA, ...): si modificano lì con una PR e si ripubblica con il workflow **Pubblica in produzione**.
+## Pagine del sito
+Area soci → Direttivo → **Pagine del sito**: Home, Associazione, Convenzioni, Domande frequenti, Contatti e le pagine
+nuove, con lo stato (Pubblicata, Modifiche non pubblicate, Bozza), chi l'ha toccata per ultimo e quando.
+- **Modifica** apre l'editor: la pagina si vede com'è sul sito. Clic su un testo per scriverci; clic su un blocco per
+  vederne le impostazioni a destra (foto, elenchi di persone, domande, convenzioni, contatti, pulsanti). Da telefono le
+  impostazioni si aprono dal basso col pulsante **Modifica** sul blocco.
+- **Aggiungi un blocco** (a sinistra, o "+" tra due blocchi): testo, foto, galleria, punti con icona, riquadro,
+  pulsante, intestazione con foto, fascia fotografica, persone, domande, convenzioni, contatti, invito a diventare socio
+  e i blocchi che **si aggiornano da soli** (prossima uscita, uscite successive, ultima uscita, numeri).
+- Le modifiche si salvano da sole nella **bozza** dopo qualche secondo ("Bozza salvata alle…"); i visitatori vedono
+  sempre l'ultima versione pubblicata. **Annulla** e **Ripeti** (anche Ctrl+Z e Ctrl+Y) tornano indietro di un passo.
+- **Telefono / Computer** cambia la larghezza della pagina; **Anteprima** la mostra come la vedranno i visitatori.
+- **Pubblica** mostra cosa cambia e i controlli: un pulsante senza link o un titolo vuoto vanno sistemati prima
+  ("Vai al blocco"), le foto senza descrizione e i testi di esempio sono solo avvisi. Il sito si aggiorna entro un minuto.
+- **Altro**: "Scarta le modifiche" (torna alla versione pubblicata) e, per le pagine di base, "Torna al contenuto
+  originale".
+- **Nuova pagina**: titolo, indirizzo (trequintitrekking.it/indirizzo) e se mostrarla nel menu, dopo le voci fisse; le
+  frecce nel riquadro "Menu del sito" ne cambiano l'ordine. Le pagine nuove si possono eliminare, quelle di base no.
+- Se due persone modificano la stessa pagina, la seconda che salva vede l'avviso "Qualcun altro ha modificato questa
+  pagina" con **Ricarica**. Senza rete la bozza resta sul dispositivo e si salva al ritorno della connessione.
+- Privacy e Statuto sono testi legali: restano in `src/app/dati.ts` e si cambiano con una PR.
 
 ## Pagine delle uscite
-Area soci → ⚙ Gestisci uscite → **Crea pagina** su un'uscita.
-- **Editor grafico**: la pagina si modifica direttamente com'è: clic su un testo per scriverci (barra in alto: grassetto, corsivo, sottolineato, evidenziatore, testo bordeaux, elenco, link, allineamento e dimensione del testo); clic sul quadratino accanto a un titolo per scegliere un'icona; blocchi "Riquadro" (informazione, attenzione, consiglio) e "Grafica" (montagne, sentiero, bosco, segnavia), clic su "Cambia foto", "+" tra due blocchi per aggiungerne uno, maniglia ⠿ per trascinarli, ⧉ per duplicare, ✕ per eliminare.
+Direttivo → Uscite e pagine → **Crea pagina** (o **Modifica pagina**) su un'uscita: stesso editor delle pagine del sito.
 - La pagina parte già dal **modello** (stesso schema delle pagine del vecchio sito: foto, dati tecnici, difficoltà, necessario, percorso, auto e ritrovi, com'è andata).
 - Difficoltà, km e dislivello si prendono dai dati dell'uscita; durata e quote si scrivono nel blocco "Dati tecnici".
-- **Riusa una pagina già fatta**: copia testi e foto di un'uscita precedente (utile per i percorsi che si ripetono).
+- **Altro → Riusa una pagina già fatta**: copia testi e foto di un'uscita precedente (utile per i percorsi che si ripetono).
 - Le foto si caricano dal telefono o dal PC e vengono rimpicciolite in automatico (max 1600 px).
-- Spunta "Pubblicata" e salva: la pagina compare nel calendario e nell'archivio.
+- **Pubblica** mette la pagina nel calendario e nell'archivio; dopo, le modifiche restano in bozza finché non si
+  ripubblica. **Altro → Togli la pagina dal sito** la nasconde ai visitatori senza perderla.

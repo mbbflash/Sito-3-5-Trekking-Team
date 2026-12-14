@@ -9,8 +9,8 @@
 
 - [x] 2.1 `src/worker/rotte/pagine.ts`: pubbliche (`/api/pagine/:slug`, `/api/menu`) con cache di 60 secondi
 - [x] 2.2 Rotte del direttivo: elenco, bozza con versione (409), pubblica, scarta, nuova, elimina, menu; registro
-- [ ] 2.3 Bozza, pubblica e scarta per le pagine delle uscite (`eventi.pagina_bozza`)
-- [ ] 2.4 Test API dagli scenari di `pagine-sito`, `sito-pubblico` e `pagine-uscite`
+- [x] 2.3 Bozza, pubblica e scarta per le pagine delle uscite (`eventi.pagina_bozza`)
+- [x] 2.4 Test API dagli scenari di `pagine-sito`, `sito-pubblico` e `pagine-uscite`
 
 ## 3. Sito pubblico
 
@@ -20,15 +20,15 @@
 
 ## 4. Editor
 
-- [ ] 4.1 `EditorBlocchi` comune a uscite e pagine; barra con stato, Annulla/Ripeti, Telefono/Computer, Anteprima, Pubblica
-- [ ] 4.2 Pannello Aggiungi con miniature e pannello Impostazioni del blocco; fogli dal basso da telefono
-- [ ] 4.3 Salvataggio automatico con ripresa da `localStorage` in caso di errore di rete
-- [ ] 4.4 Anteprima con fascia, riepilogo delle differenze e controlli prima di pubblicare
-- [ ] 4.5 Scheda "Pagine del sito" nel pannello: elenco con stato, nuova pagina, menu, elimina
-- [ ] 4.6 Server finto dell'anteprima: pagine e rotte nuove
+- [x] 4.1 `EditorBlocchi` comune a uscite e pagine; barra con stato, Annulla/Ripeti, Telefono/Computer, Anteprima, Pubblica
+- [x] 4.2 Pannello Aggiungi con miniature e pannello Impostazioni del blocco; fogli dal basso da telefono
+- [x] 4.3 Salvataggio automatico con ripresa da `localStorage` in caso di errore di rete
+- [x] 4.4 Anteprima con fascia, riepilogo delle differenze e controlli prima di pubblicare
+- [x] 4.5 Scheda "Pagine del sito" nel pannello: elenco con stato, nuova pagina, menu, elimina
+- [x] 4.6 Server finto dell'anteprima: pagine e rotte nuove
 
 ## 5. Verifica e documenti
 
-- [ ] 5.1 Test e2e: modifica di una FAQ, anteprima, pubblicazione; pagina nuova nel menu; modifica da telefono
+- [x] 5.1 Test e2e: modifica di una FAQ, anteprima, pubblicazione; pagina nuova nel menu; modifica da telefono
 - [ ] 5.2 `npm run check` e `npm run test:e2e`
-- [ ] 5.3 README.md (contenuti non più nel codice), DESIGN.md (blocchi del sito), guida del direttivo in `docs/`
+- [x] 5.3 README.md (contenuti non più nel codice), DESIGN.md (blocchi del sito), guida del direttivo (in `LEGGIMI.md`, sezioni "Pagine del sito" e "Pagine delle uscite")

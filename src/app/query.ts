@@ -21,6 +21,10 @@ export const usePaginaSito = (slug: string, iniziale?: PaginaSito) =>
     retry: false,
     placeholderData: iniziale,
   });
+/** Rilegge dal server risposte che il browser tiene per un minuto (Cache-Control), dopo che il direttivo le ha
+ *  cambiate: così chi pubblica vede subito la versione nuova. */
+export const rinfresca = (...indirizzi: string[]) =>
+  Promise.all(indirizzi.map((u) => fetch(u, { cache: 'reload' }).catch(() => undefined)));
 /** Pagine nuove nel menu, dopo le voci fisse. */
 export const useMenu = () =>
   useQuery({ queryKey: ['menu'], queryFn: () => api<{ slug: string; titolo: string }[]>('/api/menu') });

@@ -54,6 +54,7 @@ test(
       'Richieste',
       'Soci',
       'Uscite e pagine',
+      'Pagine del sito',
       'Bacheca e documenti',
       'Statistiche',
       'Prossima uscita',

@@ -117,6 +117,8 @@ describe('Pubblicazione', () => {
     expect(await (await chiama(`/api/admin/eventi/${id}/bozza`, { cookie: d })).json()).toEqual({
       blocchi: [{ tipo: 'separatore' }],
       pubblicata: true,
+      pubblicati: [{ tipo: 'separatore' }],
+      modifiche: false,
     });
     const pagine = await (await chiama('/api/admin/pagine', { cookie: d })).json<{ id: number }[]>();
     expect(pagine.map((p) => p.id)).toEqual([id]);
@@ -170,5 +172,65 @@ describe('Foto su R2', () => {
     );
     expect(r.status).toBe(401);
     expect(await env.DB.prepare('SELECT 1').first()).toBeTruthy();
+  });
+});
+
+// change pagine-modificabili: la bozza della pagina di un'uscita è separata dalla versione visibile
+describe('Bozza separata dalla pagina pubblicata', () => {
+  const testo = (t: string) => [
+    { tipo: 'titolo', testo: 'Ritrovo' },
+    { tipo: 'testo', testo: t },
+  ];
+  const salvaBozza = (blocchi: unknown[]) =>
+    chiama(`/api/admin/eventi/${id}/pagina/bozza`, { method: 'PUT', cookie: d, body: { blocchi } });
+  const pubblica = () => chiama(`/api/admin/eventi/${id}/pagina/pubblica`, { method: 'POST', cookie: d });
+  const pubblico = async () => (await chiama(`/api/eventi/${id}/pagina`)).json<{ blocchi: { testo?: string }[] }>();
+
+  it('le modifiche restano nella bozza finché non si pubblica', async () => {
+    await salvaBozza(testo('Piazza della chiesa alle 8'));
+    expect((await chiama(`/api/eventi/${id}/pagina`)).status).toBe(404);
+    expect((await pubblica()).status).toBe(200);
+    expect((await pubblico()).blocchi[1]?.testo).toBe('Piazza della chiesa alle 8');
+
+    // modifica di una pagina già online: i visitatori vedono ancora il ritrovo precedente
+    await salvaBozza(testo('Parcheggio del campo sportivo alle 7'));
+    expect((await pubblico()).blocchi[1]?.testo).toBe('Piazza della chiesa alle 8');
+    const b = await (
+      await chiama(`/api/admin/eventi/${id}/bozza`, { cookie: d })
+    ).json<{
+      blocchi: { testo?: string }[];
+      pubblicati: { testo?: string }[];
+      modifiche: boolean;
+    }>();
+    expect(b.modifiche).toBe(true);
+    expect(b.blocchi[1]?.testo).toBe('Parcheggio del campo sportivo alle 7');
+    expect(b.pubblicati[1]?.testo).toBe('Piazza della chiesa alle 8');
+
+    await pubblica();
+    expect((await pubblico()).blocchi[1]?.testo).toBe('Parcheggio del campo sportivo alle 7');
+  });
+
+  it('scarta le modifiche e nascondi la pagina', async () => {
+    await salvaBozza(testo('Prima versione'));
+    await pubblica();
+    await salvaBozza(testo('Da buttare'));
+    await chiama(`/api/admin/eventi/${id}/pagina/scarta`, { method: 'POST', cookie: d });
+    const b = await (await chiama(`/api/admin/eventi/${id}/bozza`, { cookie: d })).json<{ modifiche: boolean }>();
+    expect(b.modifiche).toBe(false);
+    await chiama(`/api/admin/eventi/${id}/pagina/nascondi`, { method: 'POST', cookie: d });
+    expect((await chiama(`/api/eventi/${id}/pagina`)).status).toBe(404);
+  });
+
+  it('un pulsante senza link blocca la pubblicazione', async () => {
+    await salvaBozza([{ tipo: 'pulsante', testo: 'Traccia', url: '' }]);
+    const r = await pubblica();
+    expect(r.status).toBe(400);
+    expect((await r.json<{ errore: string }>()).errore).toContain('Pulsante "Traccia" senza link');
+  });
+
+  it('solo il direttivo salva le bozze', async () => {
+    const { cookie } = await creaSocio(d);
+    const r = await chiama(`/api/admin/eventi/${id}/pagina/bozza`, { method: 'PUT', cookie, body: { blocchi: [] } });
+    expect(r.status).toBe(403);
   });
 });

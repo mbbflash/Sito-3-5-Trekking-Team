@@ -30,6 +30,7 @@ export const NOME_AZIONE: Record<string, string> = {
   foglio_statistiche: 'righe nel foglio statistiche',
   importazione: 'importazione dalla vecchia app',
   vecchia_app: 'dalla vecchia app',
+  pagina: 'pagina del sito',
 };
 
 /** Voce della vecchia app senza account abbinato: chi ha agito è in fondo al dettaglio, dopo " · di ". */

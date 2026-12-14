@@ -30,7 +30,7 @@ export const TIPI_AGG: [TipoBlocco, string][] = [
 const completa = (grezzi: Record<string, unknown>[]): Blocco[] => pulisciBlocchi(grezzi);
 
 export function nuovoBlocco(t: TipoBlocco): Blocco {
-  const base: Record<TipoBlocco, Record<string, unknown>> = {
+  const base: Partial<Record<TipoBlocco, Record<string, unknown>>> = {
     titolo: { testo: '' },
     testo: { testo: '' },
     foto: { url: '', didascalia: '' },

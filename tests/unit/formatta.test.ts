@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatta, linkifica } from '../../src/shared/formatta';
+import { formatta, formattaRiga, linkifica } from '../../src/shared/formatta';
 
 // Casi presi dalle pagine esistenti: l'HTML atteso è quello prodotto da formatta() del sito storico.
 
@@ -33,5 +33,26 @@ describe('formatta', () => {
     expect(linkifica('Vedi https://a.it <b>')).toBe(
       'Vedi <a href="https://a.it" target="_blank" rel="noopener">https://a.it</a> &lt;b&gt;',
     );
+  });
+});
+
+// change pagine-modificabili: parole collegate a un indirizzo, anche a una pagina del sito
+describe('link con parole', () => {
+  it('pagine del sito, siti esterni, email e telefono', () => {
+    expect(formatta("Proponi dall'[area soci](/area) o [scrivici](mailto:a@b.it)")).toBe(
+      '<p>Proponi dall&#39;<a href="/area">area soci</a> o <a href="mailto:a@b.it">scrivici</a></p>',
+    );
+    expect(formatta('- Vedi i [partner](https://esempio.it/partner)')).toBe(
+      '<ul><li>Vedi i <a href="https://esempio.it/partner" target="_blank" rel="noopener">partner</a></li></ul>',
+    );
+    expect(formattaRiga('Chiama il [numero](tel:+39333)\nsubito')).toBe(
+      'Chiama il <a href="tel:+39333">numero</a><br>subito',
+    );
+  });
+
+  it('niente javascript né indirizzi di altri protocolli', () => {
+    expect(formatta('[clicca](javascript:alert(1))')).not.toContain('href');
+    expect(formatta('[clicca](//altro.sito/x)')).not.toContain('href');
+    expect(formatta('[a"b](/x" onclick="y)')).not.toContain('onclick="');
   });
 });

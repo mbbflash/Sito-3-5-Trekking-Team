@@ -1,7 +1,8 @@
 // Conversione del testo formattato delle pagine delle uscite in HTML (task 3.6 di migrazione-stack).
 // Porta fedele di `formatta`/`inLinea` del sito storico: le pagine già salvate nel database
 // devono apparire identiche. Sintassi: **grassetto**, *corsivo*, __sottolineato__, ==evidenziato==,
-// ^^rosso^^, righe che iniziano con "- " = elenco, riga vuota = nuovo paragrafo, link https automatici.
+// ^^rosso^^, righe che iniziano con "- " = elenco, riga vuota = nuovo paragrafo, link https automatici,
+// [parole](indirizzo) = parole collegate a un https, mailto:, tel: o a una pagina del sito (change pagine-modificabili).
 
 /** Escape HTML di qualsiasi valore. */
 export const esc = (s: unknown): string =>
@@ -13,7 +14,21 @@ export const esc = (s: unknown): string =>
 const link = (u: string) =>
   `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40)}</a>`;
 
-const inLinea = (s: string): string =>
+// [parole](indirizzo): il testo è già escapato, quindi l'indirizzo non contiene < > " '. Il link diventa un segnaposto
+// (carattere privato U+E000) per non essere toccato dalle altre sostituzioni, link https compresi, e torna alla fine.
+const LINK_NOMINATO = /\[([^\]\n]{1,120})\]\(((?:https:\/\/|mailto:|tel:)[^\s()]+|\/(?!\/)[^\s()]*|#[\w-]+)\)/g;
+const SEGNAPOSTO = /\uE000(\d+)\uE000/g;
+
+function conLink(s: string, resto: (s: string) => string): string {
+  const fatti: string[] = [];
+  const via = s.replace(LINK_NOMINATO, (_, parole: string, u: string) => {
+    const fuori = u.startsWith('https://') ? ' target="_blank" rel="noopener"' : '';
+    return '\uE000' + (fatti.push(`<a href="${u}"${fuori}>${parole}</a>`) - 1) + '\uE000';
+  });
+  return resto(via).replace(SEGNAPOSTO, (_, n: string) => fatti[Number(n)] ?? '');
+}
+
+const inLineaSemplice = (s: string): string =>
   s
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
@@ -23,7 +38,7 @@ const inLinea = (s: string): string =>
     .replace(/https:\/\/[^\s<]+/g, link);
 
 /** Nei paragrafi l'ordine delle sostituzioni è diverso da quello degli elenchi: si conserva com'era. */
-const paragrafo = (s: string): string =>
+const paragrafoSemplice = (s: string): string =>
   s
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
@@ -32,6 +47,9 @@ const paragrafo = (s: string): string =>
     .replace(/==(.+?)==/g, '<mark>$1</mark>')
     .replace(/\^\^(.+?)\^\^/g, '<span class="rosso">$1</span>')
     .replace(/\n/g, '<br>');
+
+const inLinea = (s: string): string => conLink(s, inLineaSemplice);
+const paragrafo = (s: string): string => conLink(s, paragrafoSemplice);
 
 export function formatta(t: string): string {
   return esc(t)
@@ -49,6 +67,9 @@ export function formatta(t: string): string {
     )
     .join('');
 }
+
+/** Una riga formattata senza paragrafi (intestazioni, punti, risposte): a capo = <br>. */
+export const formattaRiga = (t: string): string => paragrafo(esc(t));
 
 /** Testo semplice con i link https resi cliccabili (descrizioni delle uscite). */
 export const linkifica = (t: string): string =>

@@ -1,0 +1,530 @@
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { TIPI_BLOCCO, type Blocco, type Link as LinkBlocco } from '../../shared/blocchi';
+import { formatta, formattaRiga } from '../../shared/formatta';
+import { TITOLI_BASE, blocchiPredefiniti, type PaginaBase } from '../../shared/pagine-predefinite';
+import { api } from '../api';
+import { MESI, dataIt, giorno } from '../date';
+import { img, inquadratura } from '../img';
+import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } from '../query';
+import type { PaginaSito as PaginaSitoDati } from '../tipi';
+import { Blocchi, immagine } from './Blocchi';
+import { Icona, esisteIcona } from './Icona';
+import { ModuloAdesione } from './ModuloAdesione';
+import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
+import { CardEvento, Cartello } from './Uscite';
+
+// Pagine del sito a blocchi (change pagine-modificabili, spec pagine-sito e sito-pubblico): stessa grafica delle
+// pagine che prima erano scritte nel codice. I blocchi delle uscite passano da <Blocchi>, gli altri sono qui.
+
+const DELLE_USCITE: readonly string[] = TIPI_BLOCCO;
+const Riga = ({
+  testo,
+  tag = 'p',
+  className,
+  style,
+}: {
+  testo: string;
+  tag?: 'p' | 'span';
+  className?: string;
+  style?: CSSProperties;
+}) => {
+  const Tag = tag;
+  return <Tag className={className} style={style} dangerouslySetInnerHTML={{ __html: formattaRiga(testo) }} />;
+};
+
+const iniziali = (n: string) =>
+  n
+    .split(' ')
+    .map((x) => x[0])
+    .slice(0, 2)
+    .join('');
+
+/** Foto di una persona; senza foto, o se non si carica, le iniziali (change direttivo-con-foto). */
+export function FotoPersona({ nome, foto }: { nome: string; foto?: string }) {
+  const [rotta, setRotta] = useState(false);
+  const u = immagine(foto);
+  if (!u || rotta) return <div className="iniz">{iniziali(nome)}</div>;
+  return (
+    <img
+      className="iniz foto"
+      src={u}
+      alt={nome}
+      width={64}
+      height={64}
+      loading="lazy"
+      onError={() => setRotta(true)}
+    />
+  );
+}
+
+/** Link di un pulsante: pagina del sito, ancora della pagina, sito esterno, email o telefono. */
+export function Collegamento({ l, className }: { l: LinkBlocco; className?: string }) {
+  if (l.url.startsWith('/'))
+    return (
+      <Link className={className} to={l.url}>
+        {l.testo}
+      </Link>
+    );
+  const esterno = l.url.startsWith('https://');
+  return (
+    <a className={className} href={l.url} {...(esterno ? { target: '_blank', rel: 'noopener' } : {})}>
+      {l.testo}
+    </a>
+  );
+}
+
+/** Fascia fotografica a tutta larghezza; le fasce del sito hanno anche la versione da 800 px. */
+function FasciaFoto({ foto, fuoco, testo }: { foto: string; fuoco: string; testo: string }) {
+  const [errore, setErrore] = useState(false);
+  const u = immagine(foto);
+  const piccola = /^\/img\/fascia-[a-z]+\.jpg$/.test(foto) ? immagine(foto.replace(/\.jpg$/, '-800.jpg')) : '';
+  return (
+    <div className="fascia">
+      {u && !errore && (
+        <img
+          src={u}
+          srcSet={piccola ? `${piccola} 800w, ${u} 1600w` : undefined}
+          sizes={piccola ? '100vw' : undefined}
+          alt=""
+          style={{ objectPosition: fuoco || inquadratura(foto) }}
+          loading="lazy"
+          decoding="async"
+          onError={() => setErrore(true)}
+        />
+      )}
+      {testo && <p className="fascia-testo">{testo}</p>}
+    </div>
+  );
+}
+
+function Numeri() {
+  const n = useNumeri().data;
+  const anni = new Date().getFullYear() - 2018;
+  const cifre: [number, string][] = n
+    ? (
+        [
+          [anni, 'anni sui sentieri'],
+          [n.uscite, 'escursioni nel nostro archivio'],
+          [n.soci, 'soci'],
+          [n.presenze, 'presenze alle uscite'],
+        ] as [number, string][]
+      ).filter(([x], k) => (k === 0 ? x > 0 : x >= 10))
+    : [];
+  return (
+    <div className="numeri">
+      {cifre.map(([x, t]) => (
+        <div key={t}>
+          <b>{x}</b>
+          <span>{t}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Prossima({ titolo }: { titolo: string }) {
+  const prima = useEventi().data?.[0];
+  if (!prima) return null;
+  return (
+    <div className="sezione">
+      {titolo && <h2>{titolo}</h2>}
+      <Cartello e={prima} />
+    </div>
+  );
+}
+
+function Successive({ titolo, salta }: { titolo: string; salta: number }) {
+  const eventi = useEventi();
+  const ev = eventi.data ?? [];
+  return (
+    <div className="sezione">
+      {titolo && <h2>{titolo}</h2>}
+      {eventi.isPending ? (
+        <Segnaposto quante={2} />
+      ) : eventi.isError ? (
+        <Messaggio testo={eventi.error.message} />
+      ) : ev.length > salta ? (
+        <>
+          <div className="fila" tabIndex={0} role="region" aria-label={titolo || 'Le prossime uscite'}>
+            {ev.slice(salta, salta + 6).map((e) => (
+              <CardEvento key={e.id} e={e} />
+            ))}
+          </div>
+          {ev.length > 3 && (
+            <Link className="btn sec" to="/uscite">
+              Vedi tutte le {ev.length} uscite in programma
+            </Link>
+          )}
+        </>
+      ) : ev.length ? (
+        <div className="card vuoto-msg">Le altre uscite del mese arrivano a fine mese.</div>
+      ) : (
+        <div className="card vuoto-msg">
+          Il programma del prossimo mese arriva a fine mese: seguici sul canale Telegram per non perderlo.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Ultima({ titolo }: { titolo: string }) {
+  const ultima = useArchivio().data?.find((x) => x.tipo !== 'evento');
+  return (
+    <div className="sezione">
+      {titolo && <h2>{titolo}</h2>}
+      {ultima && (
+        <div className="card evento">
+          <div className="data">
+            <b>{giorno(ultima.data).getDate()}</b>
+            <span>{MESI[giorno(ultima.data).getMonth()]}</span>
+          </div>
+          <div style={{ flex: 1 }}>
+            <h3>{ultima.titolo}</h3>
+            <div className="meta">{dataIt(ultima.data)}</div>
+            <img
+              src={img('ultima.jpg')}
+              alt=""
+              style={{
+                width: '100%',
+                maxHeight: 340,
+                objectFit: 'cover',
+                objectPosition: inquadratura('ultima.jpg'),
+                borderRadius: 'var(--r-s)',
+                marginTop: '.6rem',
+              }}
+              onError={(e) => e.currentTarget.remove()}
+            />
+            <div style={{ marginTop: '.6rem' }}>
+              <Link className="btn sec pic" to="/uscite?vista=archivio">
+                Archivio escursioni
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Intestazione con foto; nella home anche il cartello della prossima uscita e il riquadro del quiz. */
+function Intestazione({ b }: { b: Extract<Blocco, { tipo: 'intestazione' }> }) {
+  const prima = useEventi().data?.[0];
+  const impostazioni = useImpostazioni().data;
+  const pulsanti = b.pulsanti.filter((p) => p.testo && p.url);
+  const laterale =
+    b.cartello && (prima || impostazioni?.quizPulsante) ? (
+      <>
+        {prima && <Cartello e={prima} />}
+        {impostazioni?.quizPulsante && (
+          // riquadro del quiz sotto il cartello (change quiz-annuale)
+          <a className="riquadro-quiz" href={impostazioni.quizIndirizzo}>
+            <strong>Quiz della serata</strong>
+            <span>Il sentiero dei quiz è aperto: entra con il codice che ti danno in sala.</span>
+          </a>
+        )}
+      </>
+    ) : undefined;
+  return (
+    <Hero
+      titolo={b.titolo}
+      testo={b.testo ? <Riga tag="span" testo={b.testo} /> : ''}
+      foto={immagine(b.foto) || undefined}
+      fuoco={b.fuoco || undefined}
+      classe={b.grande ? undefined : 'hero-corto'}
+      laterale={laterale}
+    >
+      {pulsanti.length > 0 && (
+        <div className="pulsanti">
+          {pulsanti.map((p, k) => (
+            <Collegamento key={k} l={p} className={k ? 'btn sec' : 'btn'} />
+          ))}
+        </div>
+      )}
+    </Hero>
+  );
+}
+
+function Persone({ b }: { b: Extract<Blocco, { tipo: 'persone' }> }) {
+  return (
+    <div className="sezione">
+      {b.titolo && <h2>{b.titolo}</h2>}
+      <div className="griglia">
+        {b.persone.map((m, k) => (
+          <div key={k} className="card persona">
+            <FotoPersona nome={m.nome} foto={m.foto} />
+            <div>
+              <b>{m.nome}</b>
+              <div className="meta">{m.ruolo}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {b.nota && <Riga className="meta" testo={b.nota} />}
+    </div>
+  );
+}
+
+function Domande({ b }: { b: Extract<Blocco, { tipo: 'domande' }> }) {
+  return (
+    <div className="faq">
+      {b.domande.map((x, i) => (
+        <details key={i} open={i === 0}>
+          <summary>{x.d}</summary>
+          <p style={{ margin: '.6rem 0 0' }} dangerouslySetInnerHTML={{ __html: formattaRiga(x.r) }} />
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function Convenzioni({ b }: { b: Extract<Blocco, { tipo: 'convenzioni' }> }) {
+  return (
+    <div className="griglia">
+      {b.schede.map((c, k) => (
+        <div key={k} className="card">
+          <h3>{c.nome}</h3>
+          {c.tipo && <div className="meta">{c.tipo}</div>}
+          {c.offerta && (
+            <p style={{ margin: '.7rem 0' }}>
+              <span className="tag terra">offerta</span> {c.offerta}
+            </p>
+          )}
+          {c.come && (
+            <p className="meta" style={{ margin: '.3rem 0' }}>
+              Come: {c.come}
+            </p>
+          )}
+          {c.indirizzo && (
+            <p className="meta" style={{ margin: '.3rem 0' }}>
+              <Icona nome="luogo" /> {c.indirizzo}
+            </p>
+          )}
+          {c.tel && (
+            <p className="meta" style={{ margin: '.3rem 0' }}>
+              <Icona nome="telefono" /> <a href={'tel:' + c.tel.replace(/ /g, '')}>{c.tel}</a>
+            </p>
+          )}
+          <div>
+            {c.link
+              .filter((l) => l.url)
+              .map((l, j) => (
+                <span key={j} style={{ marginRight: '.7rem' }}>
+                  <Collegamento l={{ testo: l.testo || l.url, url: l.url }} />
+                </span>
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Contatti({ b }: { b: Extract<Blocco, { tipo: 'contatti' }> }) {
+  return (
+    <div className="griglia">
+      {(b.email || b.telefono || b.pec || b.nota) && (
+        <div className="card">
+          <h3>Scrivici</h3>
+          <p>
+            {b.email && (
+              <>
+                <Icona nome="posta" /> <a href={'mailto:' + b.email}>{b.email}</a>
+                <br />
+              </>
+            )}
+            {b.telefono && (
+              <>
+                <Icona nome="telefono" /> <a href={'tel:' + b.telefono.replace(/ /g, '')}>{b.telefono}</a>
+                <br />
+              </>
+            )}
+            {b.pec && <>PEC: {b.pec}</>}
+          </p>
+          {b.nota && <Riga className="meta" style={{ margin: 0 }} testo={b.nota} />}
+        </div>
+      )}
+      {b.canali
+        .filter((x) => x.url)
+        .map((x, k) => (
+          <a
+            key={k}
+            className="card canale"
+            href={x.url}
+            {...(x.url.startsWith('https://') ? { target: '_blank', rel: 'noopener' } : {})}
+          >
+            {esisteIcona(x.icona) && <Icona nome={x.icona} />}
+            <div>
+              <h3 style={{ margin: 0 }}>{x.titolo}</h3>
+              <div className="meta">{x.testo}</div>
+            </div>
+          </a>
+        ))}
+    </div>
+  );
+}
+
+function Adesione({ b }: { b: Extract<Blocco, { tipo: 'adesione' }> }) {
+  return (
+    <div className="sezione iscr-griglia">
+      <ModuloAdesione />
+      {b.riquadri.length > 0 && (
+        <aside className="iscr-lato">
+          {b.riquadri.map((r, k) => (
+            <div key={k} className="card">
+              {r.titolo && <h3>{r.titolo}</h3>}
+              <div className="testo-riquadro" dangerouslySetInnerHTML={{ __html: formatta(r.testo) }} />
+            </div>
+          ))}
+        </aside>
+      )}
+    </div>
+  );
+}
+
+function Invito({ b }: { b: Extract<Blocco, { tipo: 'invito' }> }) {
+  return (
+    <div className="sezione invito">
+      <div>
+        {b.titolo && <h2>{b.titolo}</h2>}
+        {b.testo && <Riga testo={b.testo} />}
+      </div>
+      {b.pulsante && b.url && <Collegamento l={{ testo: b.pulsante, url: b.url }} className="btn" />}
+    </div>
+  );
+}
+
+/** Un blocco del sito che non è anche delle uscite. `salta` = uscite già mostrate nel cartello in alto. */
+export function BloccoSito({ b, salta }: { b: Blocco; salta: number }): ReactNode {
+  switch (b.tipo) {
+    case 'intestazione':
+      return <Intestazione b={b} />;
+    case 'fascia':
+      return <FasciaFoto foto={b.foto} fuoco={b.fuoco} testo={b.testo} />;
+    case 'persone':
+      return <Persone b={b} />;
+    case 'domande':
+      return <Domande b={b} />;
+    case 'convenzioni':
+      return <Convenzioni b={b} />;
+    case 'contatti':
+      return <Contatti b={b} />;
+    case 'adesione':
+      return <Adesione b={b} />;
+    case 'invito':
+      return <Invito b={b} />;
+    case 'automatico':
+      if (b.cosa === 'numeri') return <Numeri />;
+      if (b.cosa === 'prossima') return <Prossima titolo={b.titolo} />;
+      if (b.cosa === 'successive') return <Successive titolo={b.titolo} salta={salta} />;
+      return <Ultima titolo={b.titolo} />;
+    default:
+      return null;
+  }
+}
+
+/** Gruppi di blocchi consecutivi: quelli delle uscite insieme (testi, foto...), quelli del sito uno per uno. */
+export function gruppi(blocchi: Blocco[]): { inizio: number; blocchi: Blocco[]; uscita: boolean }[] {
+  const r: { inizio: number; blocchi: Blocco[]; uscita: boolean }[] = [];
+  blocchi.forEach((b, i) => {
+    const uscita = DELLE_USCITE.includes(b.tipo);
+    const ultimo = r[r.length - 1];
+    if (uscita && ultimo?.uscita) ultimo.blocchi.push(b);
+    else r.push({ inizio: i, blocchi: [b], uscita });
+  });
+  return r;
+}
+
+/** Uscite già mostrate in cima alla pagina (cartello dell'intestazione o blocco "prossima uscita"). */
+export const usciteInCima = (blocchi: Blocco[]): number =>
+  blocchi.some((b) => (b.tipo === 'intestazione' && b.cartello) || (b.tipo === 'automatico' && b.cosa === 'prossima'))
+    ? 1
+    : 0;
+
+/** Una pagina del sito intera: intestazione in cima a tutta larghezza, poi il contenuto. */
+export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: ReactNode }) {
+  const navigate = useNavigate();
+  const { hash, key } = useLocation();
+  // indirizzi con #ancora ("Diventa socio" porta a /associazione#adesione): la sezione deve essere già in vista.
+  // Il ritardo lascia passare lo scorrimento in cima che il layout fa a ogni cambio di pagina.
+  useEffect(() => {
+    if (!hash) return;
+    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [hash, key]);
+  const testa = blocchi[0]?.tipo === 'intestazione' ? blocchi[0] : null;
+  const resto = testa ? blocchi.slice(1) : blocchi;
+  const salta = usciteInCima(blocchi);
+  // i link scritti nei testi ([parole](/pagina)) restano dentro l'app invece di ricaricare il sito
+  const clic = (e: MouseEvent) => {
+    const a = (e.target as Element).closest('a');
+    const href = a?.getAttribute('href') ?? '';
+    if (!a || e.defaultPrevented || a.target || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+    } else if (href.startsWith('/') && !href.startsWith('//')) {
+      e.preventDefault();
+      void navigate(href);
+    }
+  };
+  return (
+    <div className="pagina-sito" onClick={clic}>
+      {fascia}
+      {testa && <BloccoSito b={testa} salta={salta} />}
+      {/* la pagina con il modulo di adesione non ripete in fondo la fascia "Diventa socio" */}
+      <Principale classe={blocchi.some((b) => b.tipo === 'adesione') ? 'pag-associazione' : undefined}>
+        {gruppi(resto).map((g) =>
+          g.uscita ? (
+            <div key={g.inizio} className="sezione blocchi blocchi-sito">
+              <Blocchi blocchi={g.blocchi} evento={{}} sito />
+            </div>
+          ) : (
+            <BloccoSito key={g.inizio} b={g.blocchi[0] as Blocco} salta={salta} />
+          ),
+        )}
+      </Principale>
+    </div>
+  );
+}
+
+/** Pagina di base del sito: in attesa della versione pubblicata mostra il contenuto di partenza (già nel bundle). */
+export function PaginaSito({ slug }: { slug: PaginaBase }) {
+  const iniziale = useMemo(() => ({ slug, titolo: TITOLI_BASE[slug], blocchi: blocchiPredefiniti(slug) }), [slug]);
+  const q = usePaginaSito(slug, iniziale);
+  return <VistaPagina blocchi={(q.data ?? iniziale).blocchi} />;
+}
+
+/** Pagina nuova creata dal direttivo, su /<indirizzo>: visibile solo dopo la prima pubblicazione. */
+export function PaginaNuova() {
+  const { indirizzo = '' } = useParams();
+  const valido = /^[a-z0-9-]{2,40}$/.test(indirizzo);
+  const q = useQuery({
+    queryKey: ['pagina-sito', indirizzo],
+    queryFn: () => api<PaginaSitoDati>(`/api/pagine/${indirizzo}`),
+    retry: false,
+    enabled: valido,
+  });
+  if (!valido || q.isError) return <NonTrovata />;
+  if (!q.data)
+    return (
+      <Principale>
+        <Segnaposto forma="testo" />
+      </Principale>
+    );
+  return <VistaPagina blocchi={q.data.blocchi} />;
+}
+
+export function NonTrovata() {
+  return (
+    <Principale>
+      <div className="card">
+        <h2>Pagina non trovata</h2>
+        <p>
+          L&apos;indirizzo non corrisponde a nessuna pagina. <Link to="/">Torna alla home</Link>.
+        </p>
+      </div>
+    </Principale>
+  );
+}

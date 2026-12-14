@@ -18,7 +18,9 @@ export type AzioneRegistro =
   | 'foglio_statistiche'
   | 'importazione'
   /** voce del Log della vecchia app, importata con la sua data (change registro-vecchia-app) */
-  | 'vecchia_app';
+  | 'vecchia_app'
+  /** pagina del sito creata, pubblicata o eliminata (change pagine-modificabili) */
+  | 'pagina';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

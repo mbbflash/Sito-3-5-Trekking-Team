@@ -11,6 +11,7 @@ import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { inviaCoda, pulisciInviti } from './inviti';
+import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { rotteStatistiche } from './rotte/statistiche';
@@ -77,9 +78,12 @@ app.use('/api/*', async (c, next) => {
 
 // dopo ogni modifica riuscita del direttivo, copia sui Fogli della vecchia app senza far aspettare la risposta
 // (change strumenti-direttivo); senza FOGLIO_DIRETTIVO_ID non fa nulla
+// Il salvataggio automatico delle bozze delle pagine (ogni pochi secondi, change pagine-modificabili) non cambia
+// nulla di quello che finisce sui Fogli: non fa ripartire la copia.
+const SENZA_COPIA = /^\/api\/admin\/(copia-fogli$|pagine-sito\/[a-z0-9-]+\/bozza$|eventi\/\d+\/pagina\/bozza$)/;
 app.use('/api/admin/*', async (c, next) => {
   await next();
-  if (c.req.method !== 'GET' && c.res.ok && c.req.path !== '/api/admin/copia-fogli' && copiaConfigurata(c.env))
+  if (c.req.method !== 'GET' && c.res.ok && !SENZA_COPIA.test(c.req.path) && copiaConfigurata(c.env))
     c.executionCtx.waitUntil(copiaSuiFogli(c.env).catch(() => undefined));
 });
 
@@ -91,6 +95,7 @@ rotteQuiz(app);
 app.route('/', iscrizione);
 
 rottePubbliche(app);
+rottePaginePubbliche(app);
 rotteAccesso(app);
 rotteGoogle(app);
 // pagina /primo-accesso dal link dell'email (change email-primo-accesso): pubblica, prima del login obbligatorio
@@ -98,6 +103,7 @@ rottePrimoAccesso(app);
 richiediLogin(app);
 rotteSoci(app);
 rotteDirettivo(app);
+rottePagineDirettivo(app);
 rotteStrumenti(app);
 rotteStatistiche(app);
 rotteInviti(app);

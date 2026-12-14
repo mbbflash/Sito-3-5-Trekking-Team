@@ -9,6 +9,7 @@ import { TITOLI_BASE, eBase } from '../shared/pagine-predefinite';
 import { oggiRoma } from '../shared/testo';
 import type { RigaEvento } from '../shared/tipi';
 import { NOME_SITO, TITOLO_HOME, dataLunga, titoloEvento, titoloPagina } from '../shared/titoli';
+import { funzioneAccesa } from './funzioni';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { impostazioniGuida, pubblicataDi, type RigaPagina } from './rotte/pagine';
 import { leggiBlocchi } from './rotte/pubbliche';
@@ -214,7 +215,8 @@ export async function metaPerIndirizzo(env: Env, indirizzo: string): Promise<Met
     const g = slug === GUIDA ? await impostazioniGuida(env.DB) : null;
     const vero = g ? slugGuida(versioneDellaGuida(g, oggiRoma())) : slug;
     const r = await leggiPagina(env, vero);
-    const blocchi = g && !g.attiva ? null : pubblicataDi(vero, r);
+    const spenta = g !== null && !(await funzioneAccesa(env.DB, 'guida_prima_uscita'));
+    const blocchi = spenta ? null : pubblicataDi(vero, r);
     if (blocchi) {
       const titolo = slug === GUIDA ? TITOLI_BASE[GUIDA] : (r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug));
       const testo = riassunto(primoTesto(blocchi));

@@ -1,6 +1,7 @@
 // Forme delle risposte delle API usate dall'interfaccia (vedi docs/api.md).
 
 import type { Blocco } from '../shared/blocchi';
+import type { ChiaveFunzione } from '../shared/funzioni';
 import type { TipoRichiesta } from '../shared/richieste-dati';
 import type { StatoInvito } from '../shared/tipi';
 
@@ -50,8 +51,8 @@ export interface VoceArchivio {
 export interface Impostazioni {
   quizPulsante: boolean;
   quizIndirizzo: string;
-  /** guida per la prima uscita accesa dal direttivo (change guida-prima-uscita) */
-  guidaPrimaUscita?: boolean;
+  /** interruttori delle funzioni non essenziali (change funzioni-attivabili); assenti nelle copie offline vecchie */
+  funzioni?: Partial<Record<ChiaveFunzione, boolean>>;
 }
 
 export interface Numeri {

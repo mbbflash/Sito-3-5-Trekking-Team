@@ -7,11 +7,11 @@ import {
   partitaQuizZ,
   type Domanda,
 } from '../../shared/quiz';
-import { CHIAVE_GUIDA, guidaDa } from '../../shared/guida';
 import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../app';
 import { testo } from '../comuni';
 import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
+import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
 import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
 import {
@@ -162,20 +162,14 @@ export function rotteQuiz(app: App): void {
 
   // pulsante "Quiz" nel sito (spec sito-pubblico)
   app.get('/api/impostazioni', async (c) => {
-    const { results } = await c.env.DB.prepare('SELECT chiave, valore FROM impostazioni WHERE chiave IN (?, ?)')
-      .bind('quiz_pulsante', CHIAVE_GUIDA)
-      .all<{ chiave: string; valore: string }>();
-    const valore = (k: string) => results.find((r) => r.chiave === k)?.valore;
-    return json(
-      {
-        quizPulsante: valore('quiz_pulsante') === '1',
-        quizIndirizzo: indirizzoQuiz(c.req.url),
-        // link alla guida per la prima uscita (change guida-prima-uscita)
-        guidaPrimaUscita: guidaDa(valore(CHIAVE_GUIDA)).attiva,
-      },
-      200,
-      { 'cache-control': 'public, max-age=60' },
-    );
+    const r = await c.env.DB.prepare("SELECT valore FROM impostazioni WHERE chiave = 'quiz_pulsante'").first<{
+      valore: string;
+    }>();
+    // change funzioni-attivabili: anche gli interruttori delle funzioni non essenziali
+    const funzioni = await leggiFunzioni(c.env.DB);
+    return json({ quizPulsante: r?.valore === '1', quizIndirizzo: indirizzoQuiz(c.req.url), funzioni }, 200, {
+      'cache-control': 'public, max-age=60',
+    });
   });
 
   app.get('/api/quiz/partita', async (c) => {

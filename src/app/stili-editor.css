@@ -896,8 +896,27 @@
   align-items: start;
 }
 /* interruttore del pulsante Quiz in cima alla scheda, su tutta la larghezza (change quiz-in-pagine-sito) */
-.pagine-sito > .interruttore-quiz {
+.pagine-sito > .interruttore-quiz,
+.pagine-sito > .funzioni-sito {
   grid-column: 1 / -1;
+}
+/* interruttori delle funzioni non essenziali (change funzioni-attivabili) */
+.funzioni-elenco {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.funzioni-elenco label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 600;
+}
+.funzioni-elenco .meta {
+  margin: 0.2rem 0 0;
+  padding-left: calc(2.75rem + 0.6rem);
 }
 .pagine-testa {
   display: flex;

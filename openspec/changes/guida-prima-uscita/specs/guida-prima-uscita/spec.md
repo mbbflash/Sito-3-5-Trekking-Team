@@ -74,8 +74,8 @@ Il sito SHALL portare alla guida dalla fascia "Cammina con noi tutto l'anno" in 
 - **THEN** trova accanto a "Diventa socio" un link a "La tua prima uscita"
 
 ### Requirement: Interruttore della guida
-Il direttivo SHALL poter spegnere e riaccendere la guida con l'interruttore "Mostra la guida nel sito", che vale subito
-come quello del pulsante Quiz. Di partenza la guida SHALL essere accesa. Spenta, `/prima-uscita` SHALL rispondere
+Il direttivo SHALL poter spegnere e riaccendere la guida con un interruttore che vale subito, nel riquadro della guida
+e tra le "Funzioni del sito". Di partenza la guida SHALL essere accesa. Spenta, `/prima-uscita` SHALL rispondere
 "pagina non trovata", SHALL NOT comparire nella mappa del sito e il link nella fascia in fondo alle pagine SHALL
 sparire; le versioni e i loro testi restano salvati.
 

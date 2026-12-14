@@ -1,5 +1,6 @@
 import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi';
 import { controllaPagina } from '../../shared/controlli-pagina';
+import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
 import {
   GUIDA,
   GUIDA_PARTENZA,
@@ -173,6 +174,7 @@ const S = {
   quizPulsante: true,
   /** guida per la prima uscita (change guida-prima-uscita) */
   guida: GUIDA_PARTENZA,
+  funzioni: [] as { chiave: string; valore: string }[],
   /** scelta del socio di prova di non comparire tra i compagni di viaggio (change area-socio-arricchita) */
   nascondiCompagni: false,
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
@@ -612,7 +614,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   if (versioni) return versioni;
   const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
   if (p === `/api/pagine/${GUIDA}`) {
-    if (!S.guida.attiva) return err('Pagina non trovata.', 404);
+    if (!valoriFunzioni(S.funzioni).guida_prima_uscita) return err('Pagina non trovata.', 404);
     const versione = versioneDellaGuida(S.guida, oggi());
     return ris({ slug: GUIDA, titolo: TITOLO_GUIDA, versione, blocchi: visibileDi(slugGuida(versione)) ?? [] });
   }
@@ -859,7 +861,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return attesa ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length }) : ris({ ok: true });
   }
   if (p === '/api/impostazioni')
-    return ris({ quizPulsante: S.quizPulsante, quizIndirizzo: '/quiz', guidaPrimaUscita: S.guida.attiva });
+    return ris({ quizPulsante: S.quizPulsante, quizIndirizzo: '/quiz', funzioni: valoriFunzioni(S.funzioni) });
   if (p === '/api/numeri') {
     const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
     return ris({
@@ -1085,6 +1087,12 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
 
   if (io.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+  if (p === '/api/admin/impostazioni/funzioni') {
+    if (!eFunzione(b.chiave)) return err('Funzione sconosciuta.');
+    const chiave = PREFISSO_FUNZIONE + b.chiave;
+    S.funzioni = [...S.funzioni.filter((f) => f.chiave !== chiave), { chiave, valore: b.acceso ? '1' : '0' }];
+    return ris({ funzioni: valoriFunzioni(S.funzioni) });
+  }
   if (p === '/api/admin/impostazioni/quiz') {
     S.quizPulsante = Boolean(b.acceso);
     return ris({ quizPulsante: S.quizPulsante });

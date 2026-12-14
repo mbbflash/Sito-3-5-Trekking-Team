@@ -19,8 +19,7 @@ const con = (cambi: Partial<ImpostazioniGuida>, stagioni: Partial<ImpostazioniGu
 });
 
 describe('versione della guida', () => {
-  it('di partenza: accesa, con la stagione, tutte spente, online la generale', () => {
-    expect(GUIDA_PARTENZA.attiva).toBe(true);
+  it('di partenza: con la stagione, tutte spente, online la generale', () => {
     expect(versioneDellaGuida(GUIDA_PARTENZA, '2027-07-10')).toBe('generale');
   });
 
@@ -80,10 +79,7 @@ describe('impostazioni della guida', () => {
   it('lettura: valori rovinati tornano a quelli di partenza', () => {
     expect(guidaDa(null)).toEqual(GUIDA_PARTENZA);
     expect(guidaDa('non json')).toEqual(GUIDA_PARTENZA);
-    const g = guidaDa(
-      JSON.stringify({ attiva: false, modo: 'fissa', fissa: 'estate', stagioni: { estate: { dal: 'x' } } }),
-    );
-    expect(g.attiva).toBe(false);
+    const g = guidaDa(JSON.stringify({ modo: 'fissa', fissa: 'estate', stagioni: { estate: { dal: 'x' } } }));
     expect(g.fissa).toBe('estate');
     expect(g.stagioni.estate.dal).toBe('06-21');
   });

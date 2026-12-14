@@ -80,14 +80,18 @@ describe('Guida per la prima uscita', () => {
   });
 
   it('spenta dal direttivo: la pagina non esiste e il link sparisce', async () => {
-    const prima = await (await chiama('/api/impostazioni')).json<{ guidaPrimaUscita: boolean }>();
-    expect(prima.guidaPrimaUscita).toBe(true);
-    await salvaGuida({ ...GUIDA_PARTENZA, attiva: false });
+    const prima = await (await chiama('/api/impostazioni')).json<{ funzioni: Record<string, boolean> }>();
+    expect(prima.funzioni.guida_prima_uscita).toBe(true);
+    await chiama('/api/admin/impostazioni/funzioni', {
+      method: 'PUT',
+      cookie: d,
+      body: { chiave: 'guida_prima_uscita', acceso: false },
+    });
     expect((await chiama('/api/pagine/prima-uscita')).status).toBe(404);
     expect((await chiama(`${SITO}/prima-uscita`)).status).toBe(404);
     expect(await (await chiama(`${SITO}/sitemap.xml`)).text()).not.toContain('prima-uscita');
-    const dopo = await (await chiama('/api/impostazioni')).json<{ guidaPrimaUscita: boolean }>();
-    expect(dopo.guidaPrimaUscita).toBe(false);
+    const dopo = await (await chiama('/api/impostazioni')).json<{ funzioni: Record<string, boolean> }>();
+    expect(dopo.funzioni.guida_prima_uscita).toBe(false);
   });
 
   it('periodo non valido: rifiutato, impostazioni invariate', async () => {
@@ -103,7 +107,7 @@ describe('Guida per la prima uscita', () => {
 
   it('socio senza ruolo direttivo: errore di permessi', async () => {
     const socio = await creaSocio(d);
-    const r = await salvaGuida({ ...GUIDA_PARTENZA, attiva: false }, socio.cookie);
+    const r = await salvaGuida({ ...GUIDA_PARTENZA, modo: 'fissa' }, socio.cookie);
     expect(r.status).toBe(403);
   });
 

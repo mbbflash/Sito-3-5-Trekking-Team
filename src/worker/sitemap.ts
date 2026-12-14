@@ -1,8 +1,9 @@
 // Mappa del sito per i motori di ricerca (change anteprima-link-e-ricerca, spec sito-pubblico "Mappa del sito").
 // Solo pagine pubbliche: niente bozze, area soci, API o pagine degli eventi non pubblicate.
 
-import { CHIAVE_GUIDA, GUIDA, eStagioneGuida, guidaDa } from '../shared/guida';
+import { GUIDA, eStagioneGuida } from '../shared/guida';
 import { PAGINE_BASE } from '../shared/pagine-predefinite';
+import { funzioneAccesa } from './funzioni';
 import { origineCanonica } from './meta-pagine';
 
 /** Eventi con pagina pubblicata messi nella mappa, i più recenti per primi. */
@@ -12,17 +13,16 @@ const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 export async function mappaDelSito(env: Env, indirizzo: string): Promise<Response> {
   const origine = origineCanonica(indirizzo);
-  const [pagine, eventi, guida] = await Promise.all([
+  const [pagine, eventi, guidaAccesa] = await Promise.all([
     env.DB.prepare(
       'SELECT slug, pubblicata_il FROM pagine WHERE di_base = 0 AND pubblicata IS NOT NULL ORDER BY ordine, slug',
     ).all<{ slug: string; pubblicata_il: string | null }>(),
     env.DB.prepare('SELECT id FROM eventi_pubblicati WHERE pagina_pubblicata = 1 ORDER BY data DESC LIMIT ?')
       .bind(MAX_EVENTI)
       .all<{ id: number }>(),
-    env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(CHIAVE_GUIDA).first<{ valore: string }>(),
+    funzioneAccesa(env.DB, 'guida_prima_uscita'),
   ]);
   // guida per la prima uscita: solo /prima-uscita, e solo se il direttivo non l'ha spenta (change guida-prima-uscita)
-  const guidaAccesa = guidaDa(guida?.valore).attiva;
   const voci: [string, string?][] = [
     ['/'],
     ['/eventi'],

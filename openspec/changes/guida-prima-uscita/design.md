@@ -24,9 +24,10 @@ condizionali dentro una pagina, invio della guida per email.
   `fissa` restituisce la versione scelta; modo `stagioni` la prima stagione accesa, nell'ordine primavera, estate,
   autunno, inverno, il cui periodo comprende la data di oggi a Roma (un periodo con `dal` dopo `al`, come l'inverno,
   passa il capodanno), altrimenti `generale`.
-- **Interruttore sì/no** (`attiva`, di partenza `true`) nello stesso JSON: si salva subito al clic, come quello del
-  Quiz, senza toccare le altre modifiche non salvate del riquadro. `/api/impostazioni` espone `guidaPrimaUscita` per
-  mostrare o nascondere il link nella fascia in fondo alle pagine.
+- **Interruttore sì/no** nel registro delle funzioni (change `funzioni-attivabili`): voce `guida_prima_uscita` in
+  `FUNZIONI`, predefinita accesa, quindi compare anche nella card "Funzioni del sito". Il riquadro della guida mostra
+  lo stesso interruttore (stessa query e stessa rotta, restano allineati) e si salva subito al clic; il Worker lo
+  legge con `funzioneAccesa`, il link in fondo alle pagine con `useFunzione`.
 - **Periodi di partenza**: primavera 21/03-20/06, estate 21/06-22/09, autunno 23/09-20/12, inverno 21/12-20/03.
 - **Indirizzo pubblico unico**: `GET /api/pagine/prima-uscita` restituisce i blocchi pubblicati della versione scelta
   con titolo "La tua prima uscita" e `versione`; `GET /api/pagine/prima-uscita-<stagione>` risponde 404, e così le

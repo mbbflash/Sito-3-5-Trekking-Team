@@ -10,7 +10,6 @@ const PROVA = {
 };
 
 const PARTENZA = {
-  attiva: true,
   modo: 'stagioni',
   fissa: 'generale',
   stagioni: {
@@ -28,6 +27,7 @@ test('il direttivo sceglie la versione della guida e la spegne', async ({ page }
   await page.request.post('/api/setup', { data: PROVA });
   await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
   await page.request.put('/api/admin/guida', { data: PARTENZA });
+  await page.request.put('/api/admin/impostazioni/funzioni', { data: { chiave: 'guida_prima_uscita', acceso: true } });
   try {
     await page.goto('/area/direttivo/pagine');
     const guida = page.getByRole('region', { name: 'Guida per la prima uscita' });
@@ -57,5 +57,8 @@ test('il direttivo sceglie la versione della guida e la spegne', async ({ page }
     expect(errori).toEqual([]);
   } finally {
     await page.request.put('/api/admin/guida', { data: PARTENZA });
+    await page.request.put('/api/admin/impostazioni/funzioni', {
+      data: { chiave: 'guida_prima_uscita', acceso: true },
+    });
   }
 });

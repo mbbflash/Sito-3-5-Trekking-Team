@@ -31,9 +31,8 @@ export const eGuida = (slug: string): boolean => (Object.values(SLUG_VERSIONI) a
 export const eStagioneGuida = (slug: string): boolean => eGuida(slug) && slug !== GUIDA;
 
 export type PeriodoStagione = { attiva: boolean; dal: string; al: string };
+// L'interruttore sì/no della guida è nel registro delle funzioni (src/shared/funzioni.ts, chiave guida_prima_uscita).
 export type ImpostazioniGuida = {
-  /** interruttore del direttivo: spenta, /prima-uscita non esiste e i link spariscono */
-  attiva: boolean;
   modo: 'stagioni' | 'fissa';
   fissa: VersioneGuida;
   stagioni: Record<Stagione, PeriodoStagione>;
@@ -42,9 +41,8 @@ export type ImpostazioniGuida = {
 /** Chiave della tabella impostazioni. */
 export const CHIAVE_GUIDA = 'guida_prima_uscita';
 
-/** Di partenza: guida accesa, con la stagione, tutte spente, quindi online la generale. Date "MM-GG". */
+/** Di partenza: con la stagione, tutte spente, quindi online la generale. Date "MM-GG". */
 export const GUIDA_PARTENZA: ImpostazioniGuida = {
-  attiva: true,
   modo: 'stagioni',
   fissa: 'generale',
   stagioni: {
@@ -103,7 +101,6 @@ export function leggiGuida(grezzo: unknown, rigido = false): ImpostazioniGuida |
     };
   }
   return {
-    attiva: g.attiva !== false,
     modo: g.modo === 'fissa' ? 'fissa' : 'stagioni',
     fissa: eVersione(g.fissa) ? g.fissa : 'generale',
     stagioni,

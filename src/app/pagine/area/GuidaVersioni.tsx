@@ -17,6 +17,7 @@ import {
 import { api } from '../../api';
 import { rinfresca } from '../../query';
 import { Messaggio } from '../../componenti/Pagina';
+import type { Impostazioni } from '../../tipi';
 
 // Riquadro "Guida per la prima uscita" nella scheda "Pagine del sito" (change guida-prima-uscita, spec
 // guida-prima-uscita): quale versione mostrare su /prima-uscita, stagioni accese e periodi, e le cinque versioni da
@@ -29,7 +30,6 @@ const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di
 
 /** Impostazioni come le scrive il direttivo: date "gg/mm". */
 const inModulo = (g: ImpostazioniGuida) => ({
-  attiva: g.attiva,
   modo: g.modo,
   fissa: g.fissa,
   stagioni: Object.fromEntries(
@@ -51,7 +51,7 @@ function daModulo(m: Modulo): ImpostazioniGuida | string {
       return `Il periodo di ${NOMI_VERSIONI[s].toLowerCase()} non è una data valida: scrivi giorno e mese, per esempio 21/06.`;
     stagioni[s] = { attiva: m.stagioni[s].attiva, dal, al };
   }
-  return { attiva: m.attiva, modo: m.modo, fissa: m.fissa, stagioni };
+  return { modo: m.modo, fissa: m.fissa, stagioni };
 }
 
 export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNode }) {
@@ -61,6 +61,12 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
   const [errore, setErrore] = useState('');
   const [salvato, setSalvato] = useState(false);
   const [invio, setInvio] = useState(false);
+  // interruttore sì/no: lo stesso della card "Funzioni del sito" (stessa chiave di query, restano allineati)
+  const imp = useQuery({
+    queryKey: ['impostazioni', 'direttivo'],
+    queryFn: () => api<Impostazioni>('/api/impostazioni', { cache: 'no-store' }),
+  });
+  const accesa = imp.data?.funzioni?.guida_prima_uscita ?? true;
   // il modulo si riempie una volta: dopo, i salvataggi lo aggiornano senza perdere le modifiche in corso
   useEffect(() => {
     if (q.data && !m) setM(inModulo(q.data.impostazioni));
@@ -70,7 +76,7 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
   if (!q.data || !m) return <div className="card guida-versioni vuoto-msg">Carico la guida…</div>;
 
   const pronte = daModulo(m);
-  const online = typeof pronte === 'string' || !m.attiva ? null : versioneDellaGuida(pronte, q.data.oggi);
+  const online = typeof pronte === 'string' || !accesa ? null : versioneDellaGuida(pronte, q.data.oggi);
   const salvate = q.data.impostazioni;
   const cambiato = JSON.stringify(m) !== JSON.stringify(inModulo(salvate));
   const cambia = (f: (m: Modulo) => Modulo) => {
@@ -80,29 +86,38 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
   };
   const cambiaStagione = (s: Stagione, v: Partial<Periodi[Stagione]>) =>
     cambia((x) => ({ ...x, stagioni: { ...x.stagioni, [s]: { ...x.stagioni[s], ...v } } }));
-  const invia = async (corpo: ImpostazioniGuida, tutto: boolean) => {
+  const salva = async () => {
+    if (typeof pronte === 'string') return setErrore(pronte);
     setInvio(true);
     try {
-      const r = await api<StatoGuida>('/api/admin/guida', { method: 'PUT', body: corpo });
-      // l'interruttore si salva da solo: le altre modifiche non salvate restano nel modulo
-      setM((x) => (tutto || !x ? inModulo(r.impostazioni) : { ...x, attiva: r.impostazioni.attiva }));
+      const r = await api<StatoGuida>('/api/admin/guida', { method: 'PUT', body: pronte });
+      setM(inModulo(r.impostazioni));
       qc.setQueryData(['admin', 'guida'], r);
       await rinfresca(`/api/pagine/${GUIDA}`, '/api/impostazioni');
       void qc.invalidateQueries({ queryKey: ['pagina-sito', GUIDA] });
       void qc.invalidateQueries({ queryKey: ['impostazioni'] });
-      setSalvato(tutto);
+      setSalvato(true);
     } catch (e) {
       setErrore(messaggioDi(e));
     } finally {
       setInvio(false);
     }
   };
-  const salva = () => (typeof pronte === 'string' ? setErrore(pronte) : invia(pronte, true));
-  /** Interruttore "Mostra la guida nel sito": come quello del Quiz, vale subito. */
-  const accendi = (attiva: boolean) => {
+  /** Interruttore "Mostra la guida nel sito": come quelli delle funzioni, vale subito. */
+  const accendi = async (acceso: boolean) => {
     setErrore('');
-    setSalvato(false);
-    return invia({ ...salvate, attiva }, false);
+    try {
+      const r = await api<{ funzioni: Impostazioni['funzioni'] }>('/api/admin/impostazioni/funzioni', {
+        method: 'PUT',
+        body: { chiave: 'guida_prima_uscita', acceso },
+      });
+      const aggiorna = (v: Impostazioni | undefined) => (v ? { ...v, funzioni: r.funzioni } : v);
+      qc.setQueryData<Impostazioni>(['impostazioni', 'direttivo'], aggiorna);
+      qc.setQueryData<Impostazioni>(['impostazioni'], aggiorna);
+      await rinfresca(`/api/pagine/${GUIDA}`, '/api/impostazioni');
+    } catch (e) {
+      setErrore(messaggioDi(e));
+    }
   };
 
   const periodo = (s: Stagione) => `dal ${m.stagioni[s].dal} al ${m.stagioni[s].al}`;
@@ -118,8 +133,8 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
         <input
           type="checkbox"
           role="switch"
-          checked={m.attiva}
-          disabled={invio}
+          checked={accesa}
+          disabled={!imp.data}
           onChange={(e) => void accendi(e.currentTarget.checked)}
         />
         Mostra la guida nel sito
@@ -127,7 +142,7 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
       <p className="meta">
         Una pagina per chi arriva nuovo, su /{GUIDA}. C&apos;è una versione generale e una per ogni stagione: scegli
         quale mostrare e modifica i testi come le altre pagine.
-        {!m.attiva && ' Ora è spenta: la pagina e il link in fondo al sito non si vedono.'}
+        {!accesa && ' Ora è spenta: la pagina e il link in fondo al sito non si vedono.'}
       </p>
 
       <fieldset className="guida-modo">

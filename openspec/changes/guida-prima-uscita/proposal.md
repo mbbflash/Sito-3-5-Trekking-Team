@@ -29,7 +29,8 @@ Explore (in breve, con la richiesta già chiara): confrontati due modi per le st
     direttivo non accende una stagione.
 - Le versioni di stagione non hanno un indirizzo pubblico proprio: i visitatori vedono solo `/prima-uscita`.
 - **Interruttore "Mostra la guida nel sito"** (regola di Matteo: le funzioni non essenziali si accendono e spengono
-  dal direttivo): spenta, la pagina non esiste e il link sparisce; i testi restano salvati.
+  dal direttivo), voce del registro "Funzioni del sito" mostrata anche nel riquadro: spenta, la pagina non esiste e il
+  link sparisce; i testi restano salvati.
 - **Link alla guida** nella fascia "Cammina con noi tutto l'anno" in fondo alle pagine (visibile a chi non è socio in
   regola), solo con la guida accesa. Il direttivo può aggiungerne altri dall'editor, per esempio in home.
 - Il cambio di impostazioni finisce nel registro del direttivo.
@@ -49,7 +50,7 @@ comportamento.
 - **Codice**: `src/shared/guida.ts` (versioni, impostazioni, scelta della versione), `src/shared/pagine-predefinite.ts`
   (contenuti di partenza e cinque pagine di base in più), `src/worker/rotte/pagine.ts` (pagina pubblica e rotte
   `/api/admin/guida`), `src/worker/meta-pagine.ts` e `src/worker/sitemap.ts`, `src/app/pagine/area/GuidaVersioni.tsx`
-  e `PagineSito.tsx`, `src/app/main.tsx`, `src/app/componenti/Layout.tsx`, `src/worker/quiz/rotte.ts` (`/api/impostazioni` dice se la guida è accesa), server finto dell'anteprima.
+  e `PagineSito.tsx`, `src/app/main.tsx`, `src/app/componenti/Layout.tsx`, `src/shared/funzioni.ts` (voce `guida_prima_uscita`), server finto dell'anteprima.
 - **Database**: nessuna migrazione. Le versioni sono righe della tabella `pagine` (slug `prima-uscita` e
   `prima-uscita-<stagione>`), le impostazioni una riga di `impostazioni` (chiave `guida_prima_uscita`).
 - **Sicurezza e permessi**: rotte di modifica sotto `/api/admin/` (solo direttivo), impostazioni validate sul server.

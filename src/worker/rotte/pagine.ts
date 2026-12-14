@@ -25,6 +25,7 @@ import { oggiRoma, testo } from '../../shared/testo';
 import { corpoGrezzo, type App, type Ctx } from '../app';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
+import { funzioneAccesa } from '../funzioni';
 import { cancellaVersioni, inModifica, salvaVersione } from '../versioni';
 
 // Pagine del sito a blocchi (change pagine-modificabili, spec pagine-sito e sito-pubblico).
@@ -77,8 +78,8 @@ export async function impostazioniGuida(db: D1Database): Promise<ImpostazioniGui
 
 /** Versione della guida da mostrare oggi, con i suoi blocchi pubblicati; null se il direttivo l'ha spenta. */
 export async function guidaDiOggi(c: Ctx): Promise<{ versione: VersioneGuida; blocchi: Blocco[] } | null> {
+  if (!(await funzioneAccesa(c.env.DB, 'guida_prima_uscita'))) return null;
   const g = await impostazioniGuida(c.env.DB);
-  if (!g.attiva) return null;
   const versione = versioneDellaGuida(g, oggiRoma());
   const slug = slugGuida(versione);
   return { versione, blocchi: pubblicataDi(slug, await leggiRiga(c, slug)) ?? [] };

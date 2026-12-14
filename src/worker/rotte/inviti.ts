@@ -1,6 +1,7 @@
 import { primoAccessoZ } from '../../shared/schemi';
-import type { EsitoInvito, RispostaPrimoAccesso } from '../../shared/tipi';
-import { idDa, leggi, type App, type Ctx } from '../app';
+import { emailValida, testo } from '../../shared/testo';
+import type { EsitoEmailProva, EsitoInvito, RispostaPrimoAccesso } from '../../shared/tipi';
+import { corpoGrezzo, idDa, leggi, type App, type Ctx } from '../app';
 import {
   accodaInvito,
   accodaTutti,
@@ -16,7 +17,7 @@ import {
   riepilogoInviti,
   senzaAccesso,
 } from '../inviti';
-import { emailConfigurata } from '../lib/email';
+import { emailConfigurata, emailDiProva, inviaEmail } from '../lib/email';
 import { chiaveFirma, cookieTemporaneo, firma } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
 import { hashPassword } from '../lib/password';
@@ -35,6 +36,25 @@ const MESSAGGI_TOKEN = {
   usato: 'Questo link è già stato usato. Entra nell’area soci con Google o con la tua password.',
   'ha-gia-accesso': 'Hai già un accesso all’area soci: entra con Google o con la tua password.',
 } as const;
+
+/** Email di prova ammesse ogni 15 minuti per ogni membro del direttivo (change email-di-prova). */
+export const MASSIMO_PROVE = 10;
+
+/** Suggerimento in italiano sulla causa probabile di un invio di prova non riuscito. */
+export function suggerimentoEmail(codice: string, dettaglio: string): string {
+  if (codice.startsWith('token-')) {
+    if (/unauthorized_client/.test(dettaglio))
+      return "Google non concede il token: controlla nell'admin Workspace (Sicurezza > Controllo API > Delega a livello di dominio) che l'ID client dell'account di servizio sia autorizzato con lo scope https://www.googleapis.com/auth/gmail.send. Le modifiche possono richiedere qualche minuto.";
+    if (/invalid_grant/.test(dettaglio))
+      return "Google rifiuta l'utente o la chiave: controlla che GMAIL_UTENTE sia un utente esistente del Workspace e che la chiave dell'account di servizio non sia stata revocata.";
+    return "Google non concede il token: controlla email e chiave dell'account di servizio nei secret di Cloudflare e la delega a livello di dominio.";
+  }
+  if (codice === 'http-400' || codice === 'http-403')
+    return "Il token è valido ma Gmail rifiuta l'invio: controlla che l'API Gmail sia attiva nel progetto Google Cloud, che l'utente abbia Gmail attivo e che EMAIL_MITTENTE, se impostato, sia l'utente o un suo alias.";
+  if (codice === 'http-429') return 'Gmail ha ricevuto troppe richieste: riprova tra qualche minuto.';
+  if (codice === 'rete') return 'Google non ha risposto: riprova tra poco.';
+  return 'Gmail ha risposto con un errore: riprova tra poco; se continua, controlla la configurazione in docs/email.md.';
+}
 
 const chiaveTentativi = (c: Ctx): string => 'invito|' + (c.req.header('cf-connecting-ip') || '');
 
@@ -115,6 +135,30 @@ export function rotteInviti(app: App): void {
       stato: r?.stato === 'inviato' ? 'inviato' : r?.stato === 'errore' ? 'errore' : 'in_coda',
     };
     return json(risposta);
+  });
+
+  // email di prova a un indirizzo scelto, subito e fuori dalla coda (change email-di-prova)
+  app.post('/api/admin/email-prova', async (c) => {
+    if (!emailConfigurata(c.env)) return errore("Invio email non configurato: manca l'account Gmail del sito.", 503);
+    const a = testo((await corpoGrezzo(c)).a, 200).trim();
+    if (!emailValida(a)) return errore('Scrivi un indirizzo email valido.', 400);
+    const chiave = `email-prova|${c.var.io.id}`;
+    if (!(await puoProvare(c.env, chiave, MASSIMO_PROVE)))
+      return errore(`Hai già mandato ${MASSIMO_PROVE} email di prova negli ultimi 15 minuti: riprova più tardi.`, 429);
+    // ogni prova conta, riuscita o no
+    await registraFallimento(c.env, chiave);
+    const r = await inviaEmail(c.env, { a, ...emailDiProva(new Date()) });
+    if (r.ok) return json({ ok: true } satisfies EsitoEmailProva);
+    const passo = r.codice.startsWith('token-') ? 'token' : r.codice === 'rete' ? 'rete' : 'gmail';
+    const dettaglio = r.dettaglio ?? '';
+    const esito: EsitoEmailProva = {
+      ok: false,
+      passo,
+      codice: r.codice,
+      dettaglio,
+      suggerimento: suggerimentoEmail(r.codice, dettaglio),
+    };
+    return json(esito);
   });
 
   app.get('/api/admin/inviti/tutti', async (c) => {

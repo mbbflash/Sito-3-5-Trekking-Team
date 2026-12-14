@@ -224,6 +224,16 @@ test('email di primo accesso: stato nel pannello, invio a tutti e pagina del lin
   await expect(riga('Campione Marta').getByRole('button', { name: /Invia email|Reinvia email/ })).toHaveCount(0);
   const inviti = page.getByTestId('inviti-primo-accesso');
   await expect(inviti.getByRole('button', { name: /Invia a tutti i soci in regola mai entrati \(0\)/ })).toBeDisabled();
+  // email di prova (change email-di-prova): indirizzo scelto, poi il caso della delega mancante
+  const prova = inviti.getByTestId('email-prova');
+  await expect(prova.getByLabel('Email di prova a')).not.toHaveValue('');
+  await prova.getByLabel('Email di prova a').fill('casella.scelta@esempio.it');
+  await prova.getByRole('button', { name: 'Invia email di prova' }).click();
+  await expect(prova.locator('.msg.ok')).toContainText('Email di prova inviata a casella.scelta@esempio.it');
+  await prova.getByLabel('Email di prova a').fill('errore@esempio.it');
+  await prova.getByRole('button', { name: 'Invia email di prova' }).click();
+  await expect(prova.locator('.msg.err')).toContainText('unauthorized_client');
+  await expect(prova.locator('.msg.err')).toContainText('Delega a livello di dominio');
   await riga('Prova Luca').getByRole('button', { name: 'Invia email' }).click();
   await expect(riga('Prova Luca')).toContainText('Email inviata il');
 

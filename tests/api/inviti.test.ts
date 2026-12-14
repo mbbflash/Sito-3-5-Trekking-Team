@@ -473,3 +473,74 @@ describe('Pulizia degli inviti', () => {
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM inviti').first('n')).toBe(1);
   });
 });
+
+// Spec gestione-direttivo: email di prova ed errore preciso (change email-di-prova).
+describe('Email di prova', () => {
+  const prova = (cookie: string, a: unknown) =>
+    chiama('/api/admin/email-prova', { method: 'POST', cookie, body: { a } });
+
+  it('parte subito verso l’indirizzo scelto, con mittente e risposta delle email vere, fuori dalla coda', async () => {
+    const d = await creaDirettivo();
+    expect(await (await prova(d, 'presidente@esempio.it')).json()).toEqual({ ok: true });
+    expect(await (await prova(d, 'altra.casella@esempio.it')).json()).toEqual({ ok: true });
+    expect(inviate.map((e) => e.to[0])).toEqual(['presidente@esempio.it', 'altra.casella@esempio.it']);
+    const e = inviate[0];
+    expect(e?.from).toBe('Tre Quinti Trekking <noreply@trequintitrekking.it>');
+    expect(e?.reply_to).toBe('trequintitrekking@gmail.com');
+    expect(e?.subject).toBe('Email di prova dal sito Tre Quinti Trekking');
+    expect(e?.text).toContain("l'invio delle email funziona");
+    expect(e?.sub).toBe('noreply@trequintitrekking.it');
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM inviti').first('n')).toBe(0);
+  });
+
+  it('delega mancante: mostra il passo, il codice, il messaggio di Google e un suggerimento', async () => {
+    const d = await creaDirettivo();
+    rispostaToken = () =>
+      Response.json(
+        { error: 'unauthorized_client', error_description: 'Client is unauthorized to retrieve access tokens.' },
+        { status: 401 },
+      );
+    const r = await (await prova(d, 'presidente@esempio.it')).json<Record<string, string>>();
+    expect(r).toMatchObject({
+      ok: false,
+      passo: 'token',
+      codice: 'token-401',
+      dettaglio: 'unauthorized_client: Client is unauthorized to retrieve access tokens.',
+    });
+    expect(r.suggerimento).toContain('Delega a livello di dominio');
+    expect(r.suggerimento).toContain('gmail.send');
+    expect(inviate).toHaveLength(0);
+  });
+
+  it('Gmail rifiuta l’invio: mostra codice HTTP e messaggio di Gmail', async () => {
+    const d = await creaDirettivo();
+    rispostaGmail = () =>
+      Response.json({ error: { code: 400, message: 'Precondition check failed.' } }, { status: 400 });
+    const r = await (await prova(d, 'presidente@esempio.it')).json<Record<string, string>>();
+    expect(r).toMatchObject({ ok: false, passo: 'gmail', codice: 'http-400', dettaglio: 'Precondition check failed.' });
+    expect(r.suggerimento).toContain('API Gmail');
+  });
+
+  it('invio non configurato o indirizzo non valido: nessuna email', async () => {
+    const d = await creaDirettivo();
+    expect((await prova(d, 'non-una-email')).status).toBe(400);
+    delete segreti.GMAIL_UTENTE;
+    expect((await prova(d, 'presidente@esempio.it')).status).toBe(503);
+    expect(richiesteToken).toBe(0);
+  });
+
+  it('al massimo 10 prove ogni 15 minuti', async () => {
+    const d = await creaDirettivo();
+    for (let i = 0; i < 10; i++) expect((await prova(d, 'presidente@esempio.it')).status).toBe(200);
+    const r = await prova(d, 'presidente@esempio.it');
+    expect(r.status).toBe(429);
+    expect(inviate).toHaveLength(10);
+  });
+
+  it('riservata al direttivo', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d, 'socio@esempio.it');
+    expect((await prova(s.cookie, 'socio@esempio.it')).status).toBe(403);
+    expect(inviate).toHaveLength(0);
+  });
+});

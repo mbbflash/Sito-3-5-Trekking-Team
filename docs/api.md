@@ -78,6 +78,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/soci/:id/invito` | Email di primo accesso a un socio attivo senza un accesso suo: annulla il link precedente, risponde `{ stato: 'inviato' \| 'in_coda' \| 'errore' }`; 409 se il socio ha già un accesso, 503 se l'invio con Gmail non è configurato (`GMAIL_UTENTE`) |
 | GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
 | GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
+| POST | `/api/admin/email-prova` | Manda subito una email di prova all'indirizzo `a` (max 10 ogni 15 minuti per persona); risponde `{ ok: true }` oppure `{ ok: false, passo, codice, dettaglio, suggerimento }` con l'errore di Google |
 | POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |
 <<<<<<< Updated upstream
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |

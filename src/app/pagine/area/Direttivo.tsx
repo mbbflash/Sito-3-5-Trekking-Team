@@ -8,11 +8,12 @@ import {
   metodoAccesso,
   puoRicevereInvito,
 } from '../../../shared/accesso';
-import type { EsitoInvito, RiepilogoInviti } from '../../../shared/tipi';
+import type { EsitoEmailProva, EsitoInvito, RiepilogoInviti } from '../../../shared/tipi';
 import { chiaveCoppia, possibiliDoppioni } from '../../../shared/persone';
 import { dataIt as dataItIso, NOME_CANALE, type CanaleSollecito } from '../../../shared/solleciti';
 import { oggiRoma } from '../../../shared/testo';
 import { api, ErroreApi } from '../../api';
+import { useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
@@ -418,6 +419,85 @@ function Proposte() {
 
 // ---------- Soci ----------
 
+const PASSO_EMAIL = {
+  token: 'Google non ha concesso il permesso di inviare (token).',
+  gmail: "Il permesso c'è, ma Gmail ha rifiutato l'invio.",
+  rete: 'Google non ha risposto.',
+} as const;
+
+/** Invio di una email di prova a un indirizzo scelto, con l'errore preciso di Google (change email-di-prova). */
+function EmailDiProva({ configurato }: { configurato: boolean }) {
+  const io = useMe().data?.utente?.email ?? '';
+  const [a, setA] = useState<string | null>(null);
+  const [invio, setInvio] = useState(false);
+  const [esito, setEsito] = useState<
+    { ok: true; a: string } | { ok: false; testo: string; dettagli?: string[] } | null
+  >(null);
+  const indirizzo = a ?? io;
+  const manda = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    setInvio(true);
+    setEsito(null);
+    try {
+      const r = await api<EsitoEmailProva>('/api/admin/email-prova', { method: 'POST', body: { a: indirizzo } });
+      if (r.ok) setEsito({ ok: true, a: indirizzo });
+      else
+        setEsito({
+          ok: false,
+          testo: `Email non partita. ${PASSO_EMAIL[r.passo]}`,
+          dettagli: [
+            `Codice: ${r.codice}`,
+            ...(r.dettaglio ? [`Messaggio di Google: ${r.dettaglio}`] : []),
+            r.suggerimento,
+          ],
+        });
+    } catch (e) {
+      setEsito({ ok: false, testo: messaggioDi(e) });
+    } finally {
+      setInvio(false);
+    }
+  };
+  return (
+    <div className="email-prova" data-testid="email-prova">
+      <form className="riga" onSubmit={(e) => void manda(e)}>
+        <div>
+          <label htmlFor="email-prova-a">Email di prova a</label>
+          <input
+            id="email-prova-a"
+            type="email"
+            required
+            autoComplete="email"
+            value={indirizzo}
+            onChange={(e) => setA(e.target.value)}
+          />
+        </div>
+        <div style={{ alignSelf: 'end' }}>
+          <button className="btn sec" disabled={!configurato || invio}>
+            <Icona nome="posta" /> {invio ? 'Invio in corso…' : 'Invia email di prova'}
+          </button>
+        </div>
+      </form>
+      <div role="status">
+        {esito?.ok && (
+          <Messaggio testo={`Email di prova inviata a ${esito.a}. Controlla la posta, anche lo spam.`} ok />
+        )}
+        {esito && !esito.ok && (
+          <div className="msg err">
+            <p>{esito.testo}</p>
+            {esito.dettagli && (
+              <ul>
+                {esito.dettagli.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Riepilogo delle email di primo accesso e invio a tutti i soci in regola mai entrati (change email-primo-accesso). */
 function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
   const qc = useQueryClient();
@@ -456,6 +536,7 @@ function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
         <Icona nome="posta" /> Invia a tutti i soci in regola mai entrati ({r.da_invitare})
       </button>
       {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+      <EmailDiProva configurato={r.configurato} />
     </div>
   );
 }

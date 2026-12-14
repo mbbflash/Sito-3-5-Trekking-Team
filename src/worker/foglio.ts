@@ -123,8 +123,23 @@ const b64url = (b: ArrayBuffer | Uint8Array | string) => {
 
 /** Errore del token di Google, con lo stato HTTP della risposta (0 se la richiesta non è partita). */
 export class ErroreTokenGoogle extends Error {
-  constructor(readonly stato: number) {
+  /** `error` ed `error_description` della risposta di Google (testo senza segreti), per l'email di prova. */
+  constructor(
+    readonly stato: number,
+    readonly dettaglio = '',
+  ) {
     super('accesso a Google non riuscito');
+  }
+}
+
+/** Codice e descrizione dell'errore OAuth di Google, se la risposta li ha (change email-di-prova). */
+async function dettaglioToken(r: Response): Promise<string> {
+  try {
+    const j = await r.json<{ error?: unknown; error_description?: unknown }>();
+    const parti = [j.error, j.error_description].filter((x): x is string => typeof x === 'string' && !!x);
+    return parti.join(': ').slice(0, 300);
+  } catch {
+    return '';
   }
 }
 
@@ -170,7 +185,7 @@ export async function tokenGoogle(
       assertion: corpo + '.' + b64url(firma),
     }),
   });
-  if (!r.ok) throw new ErroreTokenGoogle(r.status);
+  if (!r.ok) throw new ErroreTokenGoogle(r.status, await dettaglioToken(r));
   return (await r.json<{ access_token: string }>()).access_token;
 }
 

@@ -30,12 +30,13 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `registro_direttivo` | Chi e quando delle modifiche del direttivo, senza il testo delle note; cancellato dopo 24 mesi | autore_id, azione, oggetto, dettaglio, creato |
 | `pagine` | Pagine del sito a blocchi (change pagine-modificabili) | slug, titolo, bozza e pubblicata (blocchi JSON), di_base, nel_menu, ordine, versione (controllo delle modifiche di altri), modificata e modificata_da (usate anche per l'avviso "sta modificando"), pubblicata_il, pubblicata_da |
 | `versioni_pagine` | Storico delle pubblicazioni di pagine del sito e pagine delle uscite (change storico-pagine) | tipo (`pagina`/`uscita`), rif (slug o id dell'uscita), titolo, blocchi (JSON), nota (facoltativa, max 200), autore_id, creato. La pulizia giornaliera cancella le versioni più vecchie di 24 mesi tenendo sempre le ultime 10 di ogni pagina; spariscono con la pagina o l'uscita |
+| `richieste_dati` | Richieste dei soci sui propri dati personali (change area-socio-arricchita), gestite a mano dal direttivo; le gestite si cancellano dopo 24 mesi, mai nei fogli Google | utente_id, tipo (cancellazione, correzione, copia, altro), testo, stato (aperta, gestita), creato, gestita, gestita_da |
 | `viaggi_auto` | Auto delle uscite passate, salvate dalla pulizia notturna una volta per uscita (change area-socio-arricchita): solo coppie di soci, mai ospiti; servono ai compagni di viaggio di "Le mie uscite" e non vanno nei fogli Google | evento_id, autista_id, passeggero_id (chiave evento_id + passeggero_id); spariscono con l'uscita o con la persona |
 | `doppioni_scartati` | Coppie di persone segnate dal direttivo come "non doppioni" nell'avviso Possibili doppioni (change doppioni-scartati); spariscono con la persona | a, b (id, sempre a < b), autore_id, creato |
 
 ## Dati personali
 
-Contengono dati personali: `quiz_risultati` (nome o soprannome scelto dal giocatore, meta), `utenti`, `email_utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono), `schede_soci` (nota interna), `solleciti`, `registro_direttivo`, `viaggi_auto` (chi ha viaggiato con chi). `inviti` collega un socio alle email ricevute, senza indirizzi né link.
+Contengono dati personali: `quiz_risultati` (nome o soprannome scelto dal giocatore, meta), `utenti`, `email_utenti`, `accessi_esterni`, `richieste`, `iscrizioni` (ospiti), `proposte`, `modifiche_foglio` (telefono), `schede_soci` (nota interna), `solleciti`, `registro_direttivo`, `viaggi_auto` (chi ha viaggiato con chi), `richieste_dati` (testo delle richieste). `inviti` collega un socio alle email ricevute, senza indirizzi né link.
 Oggi non c'è una cancellazione automatica: vedi [punti-aperti.md](punti-aperti.md).
 
 ## Migrazioni

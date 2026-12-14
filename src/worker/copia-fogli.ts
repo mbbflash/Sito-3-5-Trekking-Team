@@ -93,7 +93,10 @@ export async function righeDaCopiare(db: D1Database, adesso = ora()): Promise<Re
     ),
     db.prepare(
       `SELECT r.creato, ${AUTORE} AS autore, r.azione, r.oggetto, r.dettaglio
-       FROM registro_direttivo r LEFT JOIN utenti a ON a.id = r.autore_id ORDER BY r.creato, r.id`,
+       FROM registro_direttivo r LEFT JOIN utenti a ON a.id = r.autore_id
+       -- le richieste sui dati personali restano solo sul sito (spec privacy, change area-socio-arricchita)
+       WHERE r.azione <> 'richiesta_dati'
+       ORDER BY r.creato, r.id`,
     ),
   ]);
   type Scheda = {

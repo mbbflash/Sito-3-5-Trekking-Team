@@ -69,6 +69,14 @@ export const compagniZ = z.object({ nascondi: siNoZ });
 export const preferenzeZ = z.object({ auto: siNoZ, posti: interoZ, zona: testoZ(60) });
 /** Contatto di emergenza: entrambi vuoti = cancella; il nome senza telefono si rifiuta nella rotta. */
 export const emergenzaZ = z.object({ nome: testoZ(80), telefono: testoZ(30) });
+/** Richiesta sui dati personali: tipo fra quelli previsti (altrimenti '') e testo facoltativo di 1000 caratteri. */
+export const richiestaDatiZ = z.object({
+  tipo: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'cancellazione' || v === 'correzione' || v === 'copia' || v === 'altro' ? v : '')),
+  testo: testoZ(1000),
+});
 /** Avatar del socio: codice del quiz (normalizzato dal server) oppure null per tornare alle iniziali. */
 export const avatarZ = z.object({
   avatar: z

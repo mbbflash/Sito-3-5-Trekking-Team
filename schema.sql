@@ -306,6 +306,20 @@ CREATE TABLE IF NOT EXISTS registro_direttivo (
 );
 CREATE INDEX IF NOT EXISTS registro_creato ON registro_direttivo(creato);
 
+-- Richieste del socio sui propri dati personali, gestite a mano dal direttivo (change area-socio-arricchita).
+-- Le gestite si cancellano dopo 24 mesi; il registro dice chi l'ha gestita, mai il testo.
+CREATE TABLE IF NOT EXISTS richieste_dati (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK (tipo IN ('cancellazione', 'correzione', 'copia', 'altro')),
+  testo TEXT,                                -- facoltativo, al massimo 1000 caratteri
+  stato TEXT NOT NULL DEFAULT 'aperta',      -- 'aperta' | 'gestita'
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  gestita TEXT,                              -- quando è stata segnata come gestita (UTC)
+  gestita_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS richieste_dati_stato ON richieste_dati (stato, creato);
+
 -- Auto delle uscite passate, salvate una volta dalla pulizia notturna (change area-socio-arricchita): solo coppie
 -- autista e passeggero tra soci, mai ospiti. Servono ai compagni di viaggio di "Le mie uscite".
 CREATE TABLE IF NOT EXISTS viaggi_auto (

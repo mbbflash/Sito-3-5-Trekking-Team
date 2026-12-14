@@ -53,17 +53,17 @@ Quattro PR, una per gruppo da 1 a 4, ognuna con `npm run check` e `npm run test:
 
 ## 4. I miei dati e richieste sui dati personali (PR 4)
 
-- [ ] 4.1 Tabella `richieste_dati` in `schema.sql` e migrazione nuova; verificare il test delle migrazioni
-- [ ] 4.2 `GET /api/profilo/dati` con tutti i dati del socio previsti dal requisito e nessun dato del direttivo
+- [x] 4.1 Tabella `richieste_dati` in `schema.sql` e migrazione nuova; verificare il test delle migrazioni
+- [x] 4.2 `GET /api/profilo/dati` con tutti i dati del socio previsti dal requisito e nessun dato del direttivo
   o di altri; test API (contenuto, nota interna assente, 401 senza sessione, `no-store`)
-- [ ] 4.3 `POST /api/profilo/richiesta-dati`, `GET /api/admin/richieste-dati`,
+- [x] 4.3 `POST /api/profilo/richiesta-dati`, `GET /api/admin/richieste-dati`,
   `POST /api/admin/richieste-dati/:id/gestita` con voce di registro nella stessa batch; `dati` nelle novità
   della campanella; test API dagli scenari "Richiesta di cancellazione", "Richiesta gestita", "Richiesta doppia"
   e "Richiesta sui dati gestita"; test unitario di `righeNovita`
-- [ ] 4.4 Profilo: sezione "I miei dati" con "Scarica i miei dati" (download senza copia offline), modulo della
+- [x] 4.4 Profilo: sezione "I miei dati" con "Scarica i miei dati" (download senza copia offline), modulo della
   richiesta e richieste aperte; scheda Richieste del direttivo con la sezione nuova; test e2e
-- [ ] 4.5 Pulizia giornaliera delle richieste gestite da più di 24 mesi, con test
-- [ ] 4.6 Informativa `/privacy`: diritti esercitabili dal Profilo; server finto dell'anteprima; `docs/api.md`,
+- [x] 4.5 Pulizia giornaliera delle richieste gestite da più di 24 mesi, con test
+- [x] 4.6 Informativa `/privacy`: diritti esercitabili dal Profilo; server finto dell'anteprima; `docs/api.md`,
   `docs/database.md` e README
 
 ## 5. Auto salvate e compagni di viaggio (PR 2)

@@ -118,7 +118,7 @@ describe('copia sui Fogli', () => {
   });
 
   // spec privacy "Dati del profilo fuori dai Fogli Google" (change area-socio-arricchita)
-  it('le schede Sito_ non contengono contatto di emergenza, zona di partenza né avatar dei soci', async () => {
+  it('le schede Sito_ non contengono contatto di emergenza, zona di partenza, avatar né richieste sui dati', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
     await env.DB.prepare(
@@ -131,11 +131,26 @@ describe('copia sui Fogli', () => {
     await env.DB.prepare('INSERT INTO schede_soci (utente_id, tessera_preparata, nota) VALUES (?, 1, ?)')
       .bind(s.id, 'Nota qualsiasi')
       .run();
+    // richiesta sui dati gestita: né la richiesta né la sua voce di registro vanno sui fogli
+    await chiama('/api/profilo/richiesta-dati', {
+      method: 'POST',
+      cookie: s.cookie,
+      body: { tipo: 'correzione', testo: 'Testo Richiesta Inventato' },
+    });
+    const rd = await env.DB.prepare('SELECT id FROM richieste_dati').first<{ id: number }>();
+    await chiama(`/api/admin/richieste-dati/${rd?.id}/gestita`, { method: 'POST', cookie: d });
     const { f, richieste } = foglioFinto({ ...VECCHIE });
     await scriviCopia(env, f, '2026-12-13 10:00:00');
     const tutto = JSON.stringify(richieste.map((r) => r.corpo));
     expect(tutto).toContain('Nota qualsiasi');
-    for (const dato of ['Zia Emergenza', '3330009999', 'Borgo Inventato', 'v3:f:2:curly'])
+    for (const dato of [
+      'Zia Emergenza',
+      '3330009999',
+      'Borgo Inventato',
+      'v3:f:2:curly',
+      'Testo Richiesta',
+      'Correzione',
+    ])
       expect(tutto).not.toContain(dato);
   });
 

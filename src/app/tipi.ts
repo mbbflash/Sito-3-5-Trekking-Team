@@ -1,6 +1,7 @@
 // Forme delle risposte delle API usate dall'interfaccia (vedi docs/api.md).
 
 import type { Blocco } from '../shared/blocchi';
+import type { TipoRichiesta } from '../shared/richieste-dati';
 import type { StatoInvito } from '../shared/tipi';
 
 export interface EventoPubblico {
@@ -67,6 +68,20 @@ export interface DatiProfilo {
   zona_partenza: string | null;
   emergenza_nome: string | null;
   emergenza_telefono: string | null;
+  /** richieste sui dati personali ancora da gestire */
+  richieste?: { id: number; tipo: TipoRichiesta; creato: string }[];
+}
+
+/** Richiesta sui dati personali vista dal direttivo (scheda Richieste). */
+export interface RichiestaDati {
+  id: number;
+  tipo: TipoRichiesta;
+  testo: string | null;
+  stato: 'aperta' | 'gestita';
+  creato: string;
+  gestita: string | null;
+  socio: string;
+  gestita_da: string | null;
 }
 
 /** Compagni di viaggio del socio (change area-socio-arricchita): nome null = "un'altra persona". */

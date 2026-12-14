@@ -144,6 +144,7 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
     db.prepare('UPDATE proposte SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE inviti SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE modifiche_foglio SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    db.prepare('UPDATE richieste_dati SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE sessioni SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     // 5. volontari (il foglio vince sul sito) e organizzatori del quiz
     db

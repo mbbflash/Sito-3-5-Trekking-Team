@@ -1113,6 +1113,19 @@ table.tabella-soci .col-azioni {
   white-space: nowrap;
 }
 
+/* Richieste sui dati personali ancora da gestire, nel Profilo (change area-socio-arricchita) */
+.richieste-aperte {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+.richieste-aperte li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--bordo);
+}
+
 /* Rifiniture dall'audit Impeccable, seconda parte (change rifiniture-grafiche-2) */
 
 /* schede dell'area soci e del direttivo: una fila sola che scorre di lato invece di 4 righe da telefono */

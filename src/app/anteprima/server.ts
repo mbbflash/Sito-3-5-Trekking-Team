@@ -12,7 +12,8 @@ import type { Consumi, ConsumiGithub, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import { avatarNormale } from '../../shared/quiz/avatar';
-import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, Socio } from '../tipi';
+import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, RichiestaDati, Socio } from '../tipi';
+import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati';
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
 // Si include solo con `npm run build:anteprima`: intercetta le chiamate a /api/* e risponde da dati in memoria,
@@ -399,6 +400,20 @@ const S = {
     },
   ] as Documento[],
   proposte: [] as Proposta[],
+  // richieste sui dati personali (change area-socio-arricchita): una aperta di un socio inventato
+  richiesteDati: [
+    {
+      id: 1,
+      utente_id: 2,
+      tipo: 'correzione',
+      testo: 'Il mio telefono è cambiato, vi scrivo il nuovo numero in privato.',
+      stato: 'aperta',
+      creato: '2026-12-10 18:30:00',
+      gestita: null,
+      gestita_da: null,
+      socio: 'Giulia Esempio',
+    },
+  ] as (RichiestaDati & { utente_id: number })[],
 };
 
 // foglio statistiche e schede tecniche finti (change strumenti-direttivo, gruppo 4): nomi e percorsi inventati
@@ -886,7 +901,37 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       zona_partenza: io.zona_partenza ?? null,
       emergenza_nome: io.emergenza_nome ?? null,
       emergenza_telefono: io.emergenza_telefono ?? null,
+      richieste: S.richiesteDati
+        .filter((r) => r.utente_id === io.id && r.stato === 'aperta')
+        .map((r) => ({ id: r.id, tipo: r.tipo, creato: r.creato })),
     });
+  // scarico dei propri dati: nel server finto solo una parte, con le stesse sezioni
+  if (p === '/api/profilo/dati')
+    return ris({
+      scaricato: new Date().toISOString(),
+      anagrafica: { email: io.email, nome: io.nome, cognome: io.cognome, telefono: io.telefono ?? null },
+      profilo: { avatar: io.avatar ?? null, zona_partenza: io.zona_partenza ?? null },
+      iscrizioni: S.iscrizioni.filter((i) => i.utente_id === io.id).map((i) => ({ evento: i.evento_id, note: i.note })),
+      richieste_sui_dati: S.richiesteDati.filter((r) => r.utente_id === io.id),
+    });
+  if (p === '/api/profilo/richiesta-dati') {
+    const tipo = TIPI_RICHIESTA.find((t) => t === b.tipo);
+    if (!tipo) return err('Scegli il tipo di richiesta.');
+    if (S.richiesteDati.some((r) => r.utente_id === io.id && r.tipo === tipo && r.stato === 'aperta'))
+      return err('Hai già una richiesta di questo tipo in attesa.');
+    S.richiesteDati.push({
+      id: S.richiesteDati.length + 1,
+      utente_id: io.id,
+      tipo: tipo as TipoRichiesta,
+      testo: s(b.testo).slice(0, 1000) || null,
+      stato: 'aperta',
+      creato: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      gestita: null,
+      gestita_da: null,
+      socio: `${io.nome} ${io.cognome}`,
+    });
+    return ris({ ok: true });
+  }
   if (p === '/api/profilo/preferenze') {
     io.auto_abituale = b.auto ? 1 : 0;
     io.posti_abituali = b.auto ? Math.max(0, Math.min(8, parseInt(s(b.posti), 10) || 0)) : null;
@@ -1431,7 +1476,17 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       iscrizioni: [],
       richieste: 0,
       proposte: 0,
+      dati: 0,
     });
+  if (p === '/api/admin/richieste-dati') return ris(S.richiesteDati);
+  if ((x = p.match(/^\/api\/admin\/richieste-dati\/(\d+)\/gestita$/))) {
+    const r = S.richiesteDati.find((q) => q.id === Number(x?.[1]) && q.stato === 'aperta');
+    if (!r) return err('Richiesta non trovata o già gestita.', 404);
+    r.stato = 'gestita';
+    r.gestita = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    r.gestita_da = `${io.nome} ${io.cognome}`;
+    return ris({ ok: true });
+  }
   if (p === '/api/admin/statistiche')
     return ris({ configurato: true, righe: PRESENZE, anni: [...new Set(PRESENZE.map((r) => r.anno))] });
   if (p === '/api/admin/statistiche/mancanti') {

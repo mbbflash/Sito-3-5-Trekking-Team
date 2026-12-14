@@ -15,9 +15,6 @@
   color: var(--grigio);
 }
 
-body.con-editor {
-  overflow: hidden;
-}
 .ed {
   position: fixed;
   inset: 0;

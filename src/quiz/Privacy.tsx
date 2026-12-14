@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBloccaScorrimento } from '../app/componenti/bloccaScorrimento';
 import { INFORMATIVA_QUIZ, INFORMATIVA_QUIZ_AGGIORNATA } from './informativa';
 
 // Riferimenti legali nel quiz (change privacy-senza-terzi): nome, codice fiscale e informativa del quiz, che è
@@ -20,6 +21,8 @@ export function PiedeLegale() {
 
 function Informativa({ chiudi }: { chiudi: () => void }) {
   const finestra = useRef<HTMLDialogElement>(null);
+  // la pagina del quiz sotto l'informativa resta ferma (change pagina-ferma-con-finestre)
+  useBloccaScorrimento();
   useEffect(() => {
     finestra.current?.showModal();
   }, []);
@@ -28,7 +31,7 @@ function Informativa({ chiudi }: { chiudi: () => void }) {
       ref={finestra}
       onClose={chiudi}
       aria-labelledby="titolo-privacy"
-      className="m-0 size-full max-h-none max-w-none bg-white p-0 text-left text-base text-inchiostro"
+      className="m-0 size-full overscroll-contain max-h-none max-w-none bg-white p-0 text-left text-base text-inchiostro"
     >
       <div className="mx-auto grid max-w-2xl gap-4 px-5 py-6">
         <div className="flex items-start justify-between gap-3">

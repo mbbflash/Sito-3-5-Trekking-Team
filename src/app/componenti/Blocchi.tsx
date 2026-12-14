@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Blocco } from '../../shared/blocchi';
 import { formatta, formattaRiga, urlFoto } from '../../shared/formatta';
 import type { EventoPubblico } from '../tipi';
+import { useBloccaScorrimento } from './bloccaScorrimento';
 import { Grafica, Icona, esisteIcona } from './Icona';
 
 type FotoLuce = { url: string; didascalia?: string };
@@ -199,6 +200,7 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
 
 function Luce({ foto, inizio, chiudi }: { foto: FotoLuce[]; inizio: number; chiudi: () => void }) {
   const [i, setI] = useState(inizio);
+  useBloccaScorrimento();
   const sposta = useCallback((d: number) => setI((x) => (x + d + foto.length) % foto.length), [foto.length]);
   useEffect(() => {
     const tasti = (e: KeyboardEvent) => {

@@ -1320,3 +1320,13 @@ h1.area-saluto {
 .email-prova .msg li + li {
   margin-top: 0.3rem;
 }
+
+/* Pagina ferma con una finestra aperta (change pagina-ferma-con-finestre): arrivati in fondo al contenuto di una
+   finestra, lo scorrimento e il rimbalzo del telefono restano dentro la finestra invece di passare alla pagina. */
+.velo,
+.modale,
+.luce,
+.ed,
+.ed-anteprima {
+  overscroll-behavior: contain;
+}

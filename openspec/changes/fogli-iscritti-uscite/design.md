@@ -2,95 +2,108 @@
 
 ## Punto di partenza
 
-- Il sito scrive già nei fogli Google con un account di servizio (`GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`): foglio delle
-  iscrizioni all'associazione (`src/worker/foglio.ts`), libro soci (`soci-foglio.ts`), copia dei dati di gestione nelle
-  schede `Sito_*` (`copia-fogli.ts`). Scrive solo in file esistenti, condivisi con lui come Editor.
-- Gli account di servizio creati di recente hanno zero spazio su Drive: un file creato da loro, anche in una cartella
-  condivisa, è loro e fallisce con `storageQuotaExceeded`. La proprietà non si può passare a un account Gmail.
-  Il direttivo invece vuole un file per uscita **di proprietà di trequintitrekking@gmail.com**.
-- Alternative scartate: un solo file con una scheda per uscita (niente script, ma non un file per uscita); file creati
-  da un account Workspace con delega di dominio (il proprietario sarebbe Workspace, non il Gmail).
+- Il sito scrive già nei fogli Google con un account di servizio (`GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`): iscrizioni
+  all'associazione (`src/worker/foglio.ts`), libro soci (`soci-foglio.ts`), copia dei dati di gestione (`copia-fogli.ts`).
+  Scrive solo in file esistenti condivisi con lui.
+- Gli account di servizio recenti hanno zero spazio su Drive: un file creato nel loro Drive, o in una cartella
+  condivisa da un account Gmail, fallisce con `storageQuotaExceeded`. In un **Drive condiviso** invece i file
+  appartengono al Drive condiviso e il problema non c'è.
+- Scelta di Matteo (14 dic 2026): Drive condiviso del Workspace @trequintitrekking.it, con trequintitrekking@gmail.com
+  tra i membri; aggiornamento immediato; righe barrate per chi si disiscrive.
+- Basta che l'account di servizio sia **membro del Drive condiviso** (Gestore contenuti): non serve la delega a livello
+  di dominio per Drive, che darebbe accesso a tutto il Drive di un utente. La delega resta solo per l'invio email, se
+  la change delle email la usa.
 
-## Architettura: lo script chiede, il sito risponde
+## Configurazione
 
-```
-Apps Script (account Gmail, ogni 5 min) --GET /api/fogli-uscite + token--> Worker (D1)
-          |
-          +--> crea / aggiorna "Iscritti - AAAA-MM-GG Titolo" nella cartella di Drive
-```
+- `FOGLI_USCITE_CARTELLA`: id del Drive condiviso o di una cartella al suo interno (dall'indirizzo, dopo `/folders/`).
+  Segreto di Cloudflare come gli altri id dei fogli. Senza, la funzione è spenta e il pannello non mostra link.
+- Token Google: `tokenGoogle` di `foglio.ts` accetta l'elenco degli ambiti; qui `spreadsheets` e `drive.file`
+  (accesso solo ai file creati dal sito).
 
-- Il sito non chiama Google e non tiene stato della copia: lo script confronta ogni volta l'elenco del sito con il
-  foglio. Questo serve anche alle disiscrizioni, perché `DELETE /api/eventi/:id/iscrivi` cancella la riga in D1: chi
-  c'era nel foglio e non c'è più nell'elenco è disiscritto.
-- Se il sito o Google non rispondono, lo script riprova al giro dopo; Apps Script manda all'account Gmail un'email
-  quando una esecuzione fallisce.
+## Database
 
-## Rotta `GET /api/fogli-uscite`
-
-- `Authorization: Bearer <FOGLI_USCITE_TOKEN>`. Confronto con `confrontoSicuro` (`src/worker/lib/password.ts`).
-  Senza segreto impostato: 404. Token sbagliato o mancante: 401, senza dettagli. `Cache-Control: no-store`.
-- Uscite: `bozza = 0`, `data >= oggi - 7 giorni` (fuso Europe/Rome), tutti i tipi (escursioni ed eventi).
-- Risposta:
-
-```json
-{ "uscite": [ { "id": 12, "titolo": "...", "data": "2027-01-10", "stato": "",
-    "iscritti": [ { "chiave": "sito:12:345", "iscritto": "10/01/2027 9.05.00", "partecipante": "Rossi Mario",
-      "tipo": "Socio", "telefono": "...", "email": "...", "ritrovo": "Punto di ritrovo", "auto": "Sì", "posti": 3,
-      "attesa": "No", "note": "...", "disdetto": "No" } ] } ] }
+```sql
+CREATE TABLE IF NOT EXISTS fogli_uscite (
+  evento_id INTEGER PRIMARY KEY REFERENCES eventi(id) ON DELETE CASCADE,
+  file_id TEXT,                 -- id del foglio Google, NULL finché non è creato
+  nome TEXT,                    -- nome dato al file, per rinominarlo se cambiano titolo, data o stato
+  occupato_fino TEXT,           -- blocco: un solo aggiornamento alla volta per uscita (UTC)
+  da_rifare INTEGER NOT NULL DEFAULT 0, -- un cambiamento è arrivato durante un aggiornamento
+  errore TEXT,                  -- ultimo errore, NULL se l'ultimo aggiornamento è riuscito
+  aggiornato TEXT               -- ultimo aggiornamento riuscito (UTC)
+);
 ```
 
-- Socio: `cognome nome`, telefono ed email da `utenti`. Ospite: `nome_ospite`, `telefono_ospite`, `email_ospite`.
-- **Mai** nella risposta: contatto di emergenza, nota del direttivo, conferma, passaggio, numero di tessera, zona di
-  partenza, avatar. La query sceglie le colonne una per una (niente `SELECT *`).
-- Nessuna voce nel registro del direttivo a ogni chiamata (sarebbero 290 al giorno).
+Migrazione `0012_fogli_uscite.sql` con lo stesso `CREATE TABLE`; il test delle migrazioni lo controlla.
+
+## Quali uscite
+
+Pubblicate (`bozza = 0`) con data da 7 giorni fa in poi (fuso Europe/Rome), escursioni ed eventi. Il file si crea
+alla prima occasione dopo la pubblicazione, anche senza iscritti, così il direttivo ha subito il link. Oltre i 7 giorni
+il file resta com'è e il sito non lo tocca più.
 
 ## Il foglio di ogni uscita
 
-Colonne del sito, sempre A–L, con intestazione in grassetto e prima riga bloccata:
+Colonne del sito, sempre A–L, intestazione in grassetto e prima riga bloccata:
 
-| | A | B | C | D | E | F | G | H | I | J | K | L |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| | Iscritto il | Partecipante | Socio/Ospite | Telefono | Email | Ritrovo | Auto | Posti offerti | Lista d'attesa | Note | Stato (sito) | Chiave (sito) |
+| A | B | C | D | E | F | G | H | I | J | K | L |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Iscritto il | Partecipante | Socio/Ospite | Telefono | Email | Ritrovo | Auto | Posti offerti | Lista d'attesa | Note | Stato (sito) | Chiave (sito) |
 
-- Dalla colonna M in poi il foglio è del direttivo: lo script non legge e non scrive mai lì.
-- Le righe si ritrovano per **chiave** (colonna L), quindi il direttivo può riordinare o filtrare.
-- Iscritto nuovo: riga aggiunta in coda (prima riga vuota dopo l'ultima con una chiave).
-- Iscritto modificato: si riscrivono solo le celle A–K della sua riga se sono cambiate.
-- Iscritto sparito dall'elenco: A–L barrate e stato "Disiscritto (visto il gg/mm/aaaa h.mm)". Se è segnato disdetto
-  dal direttivo: barrato e "Disdetto". Una nuova iscrizione della stessa persona ha una chiave nuova e quindi una riga
-  nuova; la vecchia resta barrata.
-- Testi scritti come testo (apostrofo iniziale come in `foglio.ts`) per evitare formule e numeri di telefono rovinati.
-- Nome del file: "Iscritti - AAAA-MM-GG Titolo"; se il direttivo cambia titolo o data, lo script rinomina il file.
-  Uscita annullata o rimandata: al nome si aggiunge " (ANNULLATA)" o " (RIMANDATA)".
-- Uscite più vecchie di 7 giorni escono dall'elenco: il file resta com'è e non viene più toccato (e le righe non
-  vengono barrate, perché lo script tratta solo le uscite presenti nell'elenco).
-- Un file per uscita si crea appena l'uscita è pubblicata, anche senza iscritti, così il direttivo ha subito il link.
+- Socio: "Cognome Nome", telefono ed email da `utenti`. Ospite: `nome_ospite`, `telefono_ospite`, `email_ospite`.
+- **Mai** nel foglio: contatto di emergenza, nota del direttivo, conferma, passaggio, numero di tessera, zona di partenza.
+  La query sceglie le colonne una per una.
+- Dalla colonna M in poi il foglio è del direttivo: il sito non legge e non scrive mai lì.
+- Le righe si ritrovano per **chiave** (colonna L, `sito:<id iscrizione>`), quindi il direttivo può riordinare o filtrare.
+- Testi scritti come testo (apostrofo iniziale, come in `foglio.ts`) per non rovinare telefoni e formule.
 
-## Script Apps Script
+## Aggiornamento di un'uscita (`allineaUscita`)
 
-- File `apps-script/fogli-uscite.js`, JavaScript semplice compatibile con il motore V8 di Apps Script, nessuna libreria.
-- Proprietà dello script (Impostazioni progetto > Proprietà script): `SITO_URL`, `TOKEN`, `CARTELLA_ID` (facoltativa:
-  senza, crea la cartella "Iscrizioni escursioni (sito)" e ne salva l'id). Mappa uscita → file nelle proprietà
-  (`uscita_<id>` = id del file). Se un file viene cestinato, lo script ne crea uno nuovo.
-- Funzioni: `installa()` (da lanciare una volta: autorizzazioni e trigger ogni 5 minuti), `allinea()` (il giro),
-  `disinstalla()`. `LockService` evita due giri insieme.
-- La logica di confronto (`piano(righeFoglio, iscritti, adesso)` → righe da aggiungere, aggiornare, barrare) è una
-  funzione pura, provata con Vitest caricando il file in un contesto `vm`, senza Apps Script.
-- Ambienti: lo script punta a un solo sito (`SITO_URL`). Per le prove si usa l'anteprima con una copia dello script
-  su un account di prova, mai il Gmail dell'associazione.
+1. Prende il blocco: `UPDATE fogli_uscite SET occupato_fino = now+60s, da_rifare = 0 WHERE evento_id = ? AND
+   (occupato_fino IS NULL OR occupato_fino < now)`. Se è occupato, segna `da_rifare = 1` ed esce: ci pensa chi lo tiene.
+2. Se manca il file lo crea con l'API di Drive (`files.create`, tipo foglio Google, `parents` = cartella,
+   `supportsAllDrives=true`), scrive intestazione e formato. Se il nome atteso è cambiato, lo rinomina
+   (aggiunge " (ANNULLATA)" o " (RIMANDATA)" se serve).
+3. Legge `A:L` del foglio e gli iscritti dal database; la funzione pura `piano(righe, iscritti, adesso)` dice:
+   - iscritto nuovo: riga in coda (dopo l'ultima riga con una chiave);
+   - iscritto cambiato: nuove celle A–K sulla sua riga;
+   - chiave nel foglio ma non più tra gli iscritti: A–L barrate, stato "Disiscritto (visto il gg/mm/aaaa h.mm)";
+   - iscritto segnato disdetto dal direttivo: barrato, stato "Disdetto"; se il direttivo toglie il disdetto, riga normale;
+   - riga già barrata e disiscritta: nessun cambiamento.
+4. Scrive tutto con una `values:batchUpdate` e una `batchUpdate` per il barrato; salva `aggiornato` o `errore`.
+5. Lascia il blocco; se nel frattempo è arrivato `da_rifare = 1`, rifà un giro (al massimo uno).
+
+Una nuova iscrizione della stessa persona ha una chiave nuova e quindi una riga nuova; la vecchia resta barrata.
+Se il file viene cestinato a mano, al giro dopo Drive risponde 404 e il sito ne crea uno nuovo.
+
+## Quando parte
+
+- **Subito**: middleware su `/api/*` per le richieste che modificano, a risposta riuscita, con `waitUntil`:
+  - `/api/eventi/:id/(iscrivi|ospite|...)` → solo l'uscita `:id`;
+  - rotte del direttivo che toccano iscritti o uscite (`/api/admin/...`) → tutte le uscite della finestra, al massimo
+    una volta al minuto (come `copia-fogli`), e comunque riprese dal giro orario.
+- **Ogni ora** nel cron esistente, dopo `scadiConferme` (subentri scaduti dalla lista d'attesa): tutte le uscite.
+- L'iscrizione non aspetta mai Google e non fallisce se Google non risponde.
+
+## Pannello del direttivo
+
+Nella scheda dell'uscita: link "Foglio iscritti" (apre il file in una scheda nuova) e, se `errore` è valorizzato, una
+riga "Foglio non aggiornato: <motivo>. Riprova" con un pulsante che chiama `POST /api/admin/eventi/:id/foglio`.
+`GET` delle uscite del direttivo restituisce `foglio_url` e `foglio_errore`. Anteprima con dati finti: link finto.
 
 ## Privacy
 
-- Gli stessi dati andavano già nei fogli dei moduli Google; cambia solo chi li scrive. L'informativa (`src/app/dati.ts`)
-  aggiunge le iscrizioni alle uscite tra i dati copiati nei fogli del direttivo.
+- Gli stessi dati andavano già nei fogli dei moduli Google; cambia solo chi li scrive. L'informativa aggiunge le
+  iscrizioni alle uscite tra i dati copiati nei fogli del direttivo; Google è già indicato tra i fornitori.
 - Gli ospiti vengono cancellati dal sito 12 mesi dopo l'uscita; nei fogli restano finché il direttivo non li toglie,
-  come succedeva con i moduli Google. La guida lo ricorda.
+  come con i moduli Google. La guida lo ricorda.
 
 ## Rischi
 
-- [Token rubato] Chi lo ha legge gli iscritti delle prossime uscite → token lungo e casuale, solo nei segreti di
-  Cloudflare e nelle proprietà dello script; si cambia in due minuti (guida). Nessuna scrittura possibile dalla rotta.
-- [Riga cancellata a mano dal direttivo] Al giro dopo lo script la riscrive in coda → la guida dice di non cancellare
-  righe ma di usare una propria colonna.
-- [Ritardo] Fino a 5 minuti tra iscrizione e foglio → accettato; il sito resta la fonte.
-- [Quote Apps Script] 288 giri al giorno di pochi secondi, sotto i 90 minuti giornalieri dei trigger su Gmail.
+- [Riga cancellata a mano] Al giro dopo il sito la riscrive in coda → la guida dice di non cancellare righe ma di usare
+  una propria colonna.
+- [Due aggiornamenti insieme] Righe doppie → blocco per uscita in `fogli_uscite`.
+- [Membri esterni non permessi] Il Gmail non può entrare nel Drive condiviso → nella console di Workspace va permesso
+  ai Drive condivisi di avere membri esterni; in alternativa il Gmail riceve i file in condivisione dalla cartella.
+- [Limiti delle API] Fogli: 300 richieste al minuto per progetto; ogni aggiornamento ne usa 2–4.

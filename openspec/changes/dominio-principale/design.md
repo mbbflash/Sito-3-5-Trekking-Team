@@ -25,8 +25,7 @@ Quindi nessuna di queste parti va cambiata: cambia solo da dove arrivano le rich
    cache, si cancella e porta le schede aperte sul dominio principale. Su `www.` non c'è mai stato un service worker
    del sito, ma la stessa risposta è innocua.
 5. **Vecchi indirizzi di Google Sites.** Rimandi 301 fissi in una tabella (`/home-page` → `/`, `/prossima-escursione`
-   → `/uscite`, `/archivio-escursioni` e sottopagine → `/uscite?vista=archivio`, `/cena-fine-anno` → `/uscite`), su
-   tutti gli host tranne il quiz. I quattro indirizzi diventano riservati per le pagine nuove dell'editor, così una
+   → `/uscite`, `/archivio-escursioni` e sottopagine → `/uscite?vista=archivio`, `/cena-fine-anno` → `/uscite`, sottopagine di `/associazione` → `/associazione`), su tutti gli host tranne il quiz. I quattro indirizzi diventano riservati per le pagine nuove dell'editor, così una
    pagina creata dal direttivo non resta nascosta dietro un rimando.
 6. **robots.txt statico** in `public/`: `Disallow` per `/area`, `/api/` e `/primo-accesso`. Con l'avviso "Vetta in
    costruzione" acceso il Worker continua a mandare `x-robots-tag: noindex` come oggi.

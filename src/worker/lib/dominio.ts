@@ -20,6 +20,11 @@ export const VECCHI_INDIRIZZI: Record<string, string> = {
   'cena-fine-anno': '/uscite',
   'archivio-escursioni': '/uscite?vista=archivio',
 };
+/** Pagine del vecchio sito con sottopagine (per esempio /associazione/storia): ogni sottopagina va qui. */
+const SOTTOPAGINE: Record<string, string> = {
+  associazione: '/associazione',
+  'archivio-escursioni': '/uscite?vista=archivio',
+};
 
 // Service worker che prende il posto di quello della beta: si attiva subito, svuota le cache, si cancella
 // e porta le schede aperte sulla stessa pagina del dominio principale.
@@ -61,10 +66,16 @@ export const dominioPrincipale: MiddlewareHandler<AppEnv> = async (c, next) => {
 
   if (!suDominioQuiz(c.req.url) && (metodo === 'GET' || metodo === 'HEAD')) {
     const pezzo = primoPezzo(url.pathname);
-    const nuovo = Object.hasOwn(VECCHI_INDIRIZZI, pezzo) ? VECCHI_INDIRIZZI[pezzo] : undefined;
-    // solo l'indirizzo della pagina (con o senza barra finale) o, per l'archivio, le sue sottopagine
     const esatto = url.pathname === `/${pezzo}` || url.pathname === `/${pezzo}/`;
-    if (nuovo && (esatto || pezzo === 'archivio-escursioni')) return rimando(nuovo, metodo);
+    // l'indirizzo della pagina, con o senza barra finale, oppure una sottopagina di quelle che ne avevano
+    const nuovo = esatto
+      ? Object.hasOwn(VECCHI_INDIRIZZI, pezzo)
+        ? VECCHI_INDIRIZZI[pezzo]
+        : undefined
+      : Object.hasOwn(SOTTOPAGINE, pezzo)
+        ? SOTTOPAGINE[pezzo]
+        : undefined;
+    if (nuovo && url.pathname !== nuovo) return rimando(nuovo, metodo);
   }
 
   await next();

@@ -17,7 +17,9 @@ Il vecchio sito deve restare consultabile su `old.trequintitrekking.it`.
 - Su `beta.` l'indirizzo `/sw.js` non rimanda ma restituisce un service worker che svuota le cache, si cancella e porta
   le schede aperte sul dominio principale: chi aveva aperto o installato la beta non resta con una copia vecchia.
 - I vecchi indirizzi di Google Sites (`/home-page`, `/prossima-escursione`, `/archivio-escursioni` e le sue
-  sottopagine, `/cena-fine-anno`) rimandano alle pagine nuove (home, uscite, archivio delle uscite). `/associazione`,
+  sottopagine, `/cena-fine-anno`, `/associazione/comitato-direttivo`, `/associazione/storia`) rimandano alle pagine
+  nuove (home, uscite, archivio delle uscite, associazione). L'elenco viene dalla lettura di tutte le pagine del
+  vecchio sito il 14 dicembre 2026. `/associazione`,
   `/convenzioni`, `/contatti` e `/faq` hanno già lo stesso indirizzo. Quegli indirizzi diventano riservati nell'editor
   delle pagine.
 - Nuovo `robots.txt` pubblico: tiene fuori dai motori di ricerca area soci, API e primo accesso.

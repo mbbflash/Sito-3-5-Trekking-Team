@@ -77,6 +77,8 @@ describe('vecchi indirizzi di Google Sites', () => {
     ['/cena-fine-anno', '/uscite'],
     ['/archivio-escursioni', '/uscite?vista=archivio'],
     ['/archivio-escursioni/monte-corchia', '/uscite?vista=archivio'],
+    ['/associazione/comitato-direttivo', '/associazione'],
+    ['/associazione/storia', '/associazione'],
   ];
   for (const [vecchio, nuovo] of casi)
     it(`${vecchio} rimanda a ${nuovo}`, async () => {

@@ -27,7 +27,8 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 Il vecchio sito su Google Sites resta consultabile su `old.trequintitrekking.it` (change `dominio-principale`, passi in
 [LEGGIMI.md](LEGGIMI.md#dominio-trequintitrekkingit)). I suoi vecchi indirizzi (`/home-page`, `/prossima-escursione`,
-`/archivio-escursioni`, `/cena-fine-anno`) rimandano alle pagine nuove. Su ogni ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, `/uscite/12`, `/area`.
+`/archivio-escursioni`, `/cena-fine-anno`, `/associazione/storia`, `/associazione/comitato-direttivo`) rimandano alle
+pagine nuove; `/associazione`, `/convenzioni`, `/contatti` e `/faq` hanno lo stesso indirizzo. Su ogni ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, `/uscite/12`, `/area`.
 
 ## Stack
 

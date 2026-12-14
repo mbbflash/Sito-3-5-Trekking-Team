@@ -35,3 +35,7 @@
 ## Workflow follow-up
 
 - Archiviare la change con `/openspec-archive-change` dopo le prove 5.2 e 5.3.
+
+## Permesso Drive (14 dicembre)
+
+- [x] Ambito `drive` al posto di `drive.file`/`drive.readonly`; motivo di Google ed email dell'account di servizio negli errori

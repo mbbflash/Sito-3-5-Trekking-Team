@@ -36,7 +36,7 @@ Resta fuori:
 ## Impact
 
 - Worker: `src/worker/soci-foglio.ts` (assegnazione del numero, scrittura nelle risposte e nel Libro con le formule copiate, blocco, backup prima della prima scrittura); nuovo `src/worker/backup-foglio-soci.ts` (copia dei file con l'API di Drive e pulizia delle copie vecchie nel cron notturno); `src/worker/rotte/direttivo.ts` (id della richiesta nella modifica, scrittura in sottofondo dopo l'approvazione); `src/worker/index.ts` (pulizia notturna). Riusa `tokenGoogle` e la funzione per la sottocartella di backup della change `copie-database`, che deve essere in `main` prima del codice.
-- Il token Google per il backup chiede in più l'ambito `drive.readonly` (per leggere il file del Libro Soci da copiare) oltre a `drive.file`. Nessuna nuova dipendenza, nessun nuovo segreto oltre a `BACKUP_CARTELLA` già introdotto da `copie-database`.
+- Il token Google per il backup chiede l'ambito `drive` (per leggere il file del Libro Soci da copiare e creare le copie nella cartella Backup; vedi design). Nessuna nuova dipendenza, nessun nuovo segreto oltre a `BACKUP_CARTELLA` già introdotto da `copie-database`.
 - Schema del database: nessuna modifica. L'id della richiesta si salva nel campo `valore` della modifica `nuovo`, oggi vuoto.
 - Frontend: testo della conferma di "Approva" e riga di spiegazione in "Aggiungi socio a mano" (`src/app/pagine/area/Direttivo.tsx`), informativa in `src/app/dati.ts`. Passa dalla revisione di design con Impeccable.
 - Documentazione: `docs/foglio-soci.md` (sezione "Libro Soci con formule" e backup), README se cambia la descrizione del foglio soci.

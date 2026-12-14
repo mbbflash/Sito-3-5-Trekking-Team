@@ -6,7 +6,7 @@
 // prefisso (la rotta /foto/ legge solo foto/).
 
 import type { CopiaR2, EsitoDrive, StatoCopie } from '../shared/tipi';
-import { tokenGoogle } from './foglio';
+import { dettaglioGoogle, tokenGoogle } from './foglio';
 
 export const PREFISSO_COPIE = 'copie-database/';
 export const COPIE_DA_TENERE = 8;
@@ -18,8 +18,9 @@ export const SOTTOCARTELLA_COPIE = 'Copie database';
 const CARTELLA = 'application/vnd.google-apps.folder';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
-// drive.file: l'account di servizio vede solo i file che ha creato lui, come per i fogli delle uscite
-const AMBITO = 'https://www.googleapis.com/auth/drive.file';
+// drive e non drive.file: con drive.file l'account di servizio non può creare file nella cartella Backup creata a mano
+// dal direttivo. Senza delega di dominio vede comunque solo i Drive condivisi di cui è membro e i file condivisi con lui.
+export const AMBITO_DRIVE = 'https://www.googleapis.com/auth/drive';
 
 /** Cartella "Backup" del Drive condiviso (segreto BACKUP_CARTELLA), comune alle copie del sito: ogni copia ha la sua
  * sottocartella, creata dal sito se manca. */
@@ -57,7 +58,7 @@ async function chiama(f: typeof fetch, token: string, url: string, init: Request
           : r.status === 403
             ? "permesso negato (l'account di servizio è nel Drive condiviso come Gestore contenuti?)"
             : `errore ${r.status}`
-      }`,
+      }${await dettaglioGoogle(r)}`,
     );
   return r;
 }
@@ -81,8 +82,7 @@ async function cerca(f: typeof fetch, token: string, condizioni: string): Promis
 const tra = (x: string) => `'${x.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
 /**
- * Id della sottocartella `nome` dentro la cartella Backup, creata se manca. Con l'ambito drive.file l'account di servizio
- * vede le cartelle che ha creato lui: per trovarle non serve un accesso più ampio al Drive. Riusabile dalle altre copie.
+ * Id della sottocartella `nome` dentro la cartella Backup, creata se manca. Riusabile dalle altre copie.
  */
 export async function sottocartellaBackup(
   f: typeof fetch,
@@ -105,7 +105,10 @@ export async function sottocartellaBackup(
 }
 
 const copieNellaCartella = async (f: typeof fetch, token: string, cartella: string) =>
-  (await cerca(f, token, `${tra(cartella)} in parents`)).filter((x) => x.name.startsWith('tre-quinti-db-'));
+  // con l'ambito drive si vedono anche i file messi a mano: si contano e si cestinano solo le copie del workflow
+  (await cerca(f, token, `${tra(cartella)} in parents`)).filter((x) =>
+    /^tre-quinti-db-\d{4}-\d{2}-\d{2}\.sql\.gz$/.test(x.name),
+  );
 
 /** Carica la copia con un upload "resumable": prima i dati del file, poi i byte, senza rielaborarli. */
 async function carica(f: typeof fetch, token: string, cartella: string, nome: string, o: R2ObjectBody): Promise<void> {
@@ -179,7 +182,7 @@ export async function sistemaCopie(env: Env, f: typeof fetch = fetch): Promise<R
   const ultima = copie[0];
   if (!ultima || !env.FOTO) return { ...risultato, drive: 'nessuna copia' };
   try {
-    const token = await tokenGoogle(cfg, f, { scope: AMBITO });
+    const token = await tokenGoogle(cfg, f, { scope: AMBITO_DRIVE });
     const cartella = await sottocartellaBackup(f, token, cfg.cartella, SOTTOCARTELLA_COPIE);
     let presenti = await copieNellaCartella(f, token, cartella);
     if (presenti.some((x) => x.name === ultima.nome)) risultato.drive = 'già presente';
@@ -197,7 +200,9 @@ export async function sistemaCopie(env: Env, f: typeof fetch = fetch): Promise<R
     for (const x of daTogliere) await nelCestino(f, token, x.id);
     await salvaEsito(env.DB, { quando: new Date().toISOString(), file: ultima.nome });
   } catch (e) {
-    const errore = e instanceof Error ? e.message : 'errore sconosciuto';
+    const testo = e instanceof Error ? e.message : 'errore sconosciuto';
+    // sul permesso negato si dice anche quale account di servizio va messo nel Drive condiviso
+    const errore = testo.includes('permesso negato') ? `${testo} (account di servizio ${cfg.email})` : testo;
     console.error('Copia del database su Drive non riuscita', errore);
     await salvaEsito(env.DB, { quando: new Date().toISOString(), errore });
     risultato.drive = 'errore';

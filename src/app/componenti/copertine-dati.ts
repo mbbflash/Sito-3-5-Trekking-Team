@@ -68,3 +68,39 @@ export function dataLunga(s: string): string {
   const d = giorno(s);
   return `${(GIORNI[d.getDay()] ?? '').toLowerCase()} ${d.getDate()} ${MESI[d.getMonth()] ?? ''}`;
 }
+
+/** Data ISO spostata di `giorni` (anche negativi), senza problemi di fuso. */
+function sposta(s: string, giorni: number): string {
+  const d = giorno(s);
+  d.setDate(d.getDate() + giorni);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Testo da pubblicare su Telegram insieme alla copertina (change copertine-social): titolo e data, descrizione,
+ * dati del percorso, ritrovo, scadenza, link alla pagina dell'uscita e, per le uscite solo soci, l'invito a fare la
+ * tessera 4 giorni prima per i tempi di attivazione dell'assicurazione.
+ */
+export function testoTelegram(e: DatiCopertina & { descrizione?: string | null }, link: string): string {
+  const quando = dataLunga(e.data);
+  const righe: string[] = [`${e.titolo} - ${quando.charAt(0).toUpperCase()}${quando.slice(1)}`];
+  if (e.descrizione?.trim()) righe.push('', e.descrizione.trim());
+  const percorso = [
+    e.km ? `${String(e.km).replace('.', ',')} km` : '',
+    e.dislivello ? `${e.dislivello} m di dislivello` : '',
+    e.difficolta?.trim() ? `difficoltà ${e.difficolta.trim().toLowerCase()}` : '',
+  ].filter(Boolean);
+  const dati: string[] = [];
+  if (percorso.length) dati.push(`Percorso: ${percorso.join(', ')}`);
+  const ritrovo = [e.ritrovo?.trim(), e.ora?.trim() && `ore ${e.ora.trim()}`].filter(Boolean).join(', ');
+  if (ritrovo) dati.push(`Ritrovo: ${ritrovo}`);
+  if (e.scadenza) dati.push(`Iscrizioni entro ${dataLunga(e.scadenza)}`);
+  if (dati.length) righe.push('', ...dati);
+  righe.push('', `Per la descrizione completa, l'organizzazione delle auto e per iscriversi: ${link}`);
+  if (!e.aperto_non_soci)
+    righe.push(
+      '',
+      `L'uscita è riservata ai soci. Chi vuole partecipare ma non ha ancora la tessera la sottoscriva entro ${dataLunga(sposta(e.data, -4))}, per lasciare il tempo di attivare l'assicurazione.`,
+    );
+  return righe.join('\n');
+}

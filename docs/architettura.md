@@ -17,7 +17,7 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
 - **Test di contratto**: `tests/api/` copre tutte le API con gli scenari delle spec. Sono stati scritti e fatti passare sul Worker storico `src/index.js` prima del porting in Hono (PR 10), poi il vecchio file è stato rimosso.
 - **Build** con Vite e `@cloudflare/vite-plugin` (v1, legge `wrangler.jsonc`): `npm run dev` avvia Worker, D1 e R2 locali, `npm run build` produce `dist/`, poi `wrangler deploy`.
 - **Frontend**: React 19 + React Router + TanStack Query + Tailwind 4 in `src/app/`, servito su `/` (fase 4 della change `migrazione-stack`; il vecchio `src/pagina.html` è stato rimosso).
-  - entrata `index.html` e `src/app/main.tsx`; indirizzi a percorso (`/uscite`, `/uscite/12`, `/area/direttivo/soci`); schermate in `src/app/pagine/`, pezzi comuni in `src/app/componenti/`;
+  - entrata `index.html` e `src/app/main.tsx`; indirizzi a percorso (`/eventi`, `/eventi/12`, `/area/direttivo/soci`; i vecchi `/uscite` rimandano a `/eventi`); schermate in `src/app/pagine/`, pezzi comuni in `src/app/componenti/`;
   - lo stile è il CSS del sito storico copiato in `src/app/stili-storici.css`, più i token di `DESIGN.md` in Tailwind (senza il reset di base, per non cambiare l'aspetto);
   - la formattazione dei testi delle pagine (`src/shared/formatta.ts`) è condivisa e ha test in `tests/unit/`;
   - il build mette il frontend in `dist/client/` (`index.html` e `assets/`); gli indirizzi che non sono API né file li gestisce il Worker, che risponde con `index.html` (binding `ASSETS`) e una CSP senza script inline. I vecchi link con hash (`/#uscite`) e quelli della beta (`/nuovo/...`) non vengono convertiti: portano alla home o a "Pagina non trovata";

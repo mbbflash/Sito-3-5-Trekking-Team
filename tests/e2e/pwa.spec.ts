@@ -33,13 +33,13 @@ test('il sito è installabile e si apre senza rete con l avviso offline', async 
   expect(manifest.start_url).toBe('/');
   const cdp = await context.newCDPSession(page);
   expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
-  await page.goto('/uscite');
-  await expect(page.getByRole('heading', { name: 'Prossime uscite' })).toBeVisible();
+  await page.goto('/eventi');
+  await expect(page.getByRole('heading', { name: 'Prossimi eventi' })).toBeVisible();
   await expect(page.locator('#prossima, .card.evento, .vuoto-msg').first()).toBeVisible();
 
   await context.setOffline(true);
-  await page.goto('/uscite');
-  await expect(page.getByRole('heading', { name: 'Prossime uscite' })).toBeVisible();
+  await page.goto('/eventi');
+  await expect(page.getByRole('heading', { name: 'Prossimi eventi' })).toBeVisible();
   await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline');
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /Camminiamo insieme dal 2018/ })).toBeVisible();
@@ -115,7 +115,7 @@ test('area soci offline: le mie uscite dalla copia, iscrizione disattivata', asy
   await page.goto('/area/mie');
   await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
   await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline');
-  await page.getByRole('link', { name: 'Uscite', exact: true }).last().click();
+  await page.getByRole('link', { name: 'Eventi', exact: true }).last().click();
   const pulsante = page.locator('.card.evento', { hasText: titolo }).getByRole('button', { name: 'Iscriviti' });
   await expect(pulsante).toBeDisabled();
   await expect(page.getByText('Serve la connessione a internet per iscriversi').first()).toBeVisible();

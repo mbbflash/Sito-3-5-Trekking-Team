@@ -117,7 +117,7 @@ describe('indirizzo e dominio del quiz', () => {
       expect(r.headers.get('x-frame-options')).toBe('DENY');
       expect(r.headers.get('x-robots-tag')).toBe('noindex');
     }
-    for (const p of ['/api/eventi', '/area', '/uscite', '/quiz-file/quiz.js', '/api/quiz/altro'])
+    for (const p of ['/api/eventi', '/area', '/eventi', '/uscite', '/quiz-file/quiz.js', '/api/quiz/altro'])
       expect((await apri(QUIZ + p)).status, p).toBe(404);
   });
 

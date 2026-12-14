@@ -27,8 +27,8 @@ export function Uscita() {
           <p>
             {offline
               ? 'Questa pagina non è ancora salvata sul dispositivo: aprila una volta con la connessione. '
-              : 'Questa uscita non ha ancora una pagina. '}
-            <Link to="/uscite">Torna alle uscite</Link>.
+              : 'Questo evento non ha ancora una pagina. '}
+            <Link to="/eventi">Torna agli eventi</Link>.
           </p>
         </div>
       </Principale>
@@ -47,7 +47,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
   const mia = useMie(entrato).data?.find((x) => x.id === e.id && !x.disdetto);
   const etichetta = mia ? 'Modifica iscrizione' : 'Iscriviti';
   const ospite = !!e.aperto_non_soci && !entrato;
-  const dove = ospite ? '/uscite' : linkIscrizione(e.id);
+  const dove = ospite ? '/eventi' : linkIscrizione(e.id);
   const dati = (
     [
       e.difficolta && ['Difficoltà', e.difficolta],
@@ -73,7 +73,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
       </Hero>
       <Principale>
         <p>
-          <Link to="/uscite">← Tutte le uscite</Link>
+          <Link to="/eventi">← Tutti gli eventi</Link>
         </p>
         {!e.pagina_pubblicata && <div className="msg err">Bozza: questa pagina è visibile solo al direttivo.</div>}
         {e.stato && (
@@ -127,7 +127,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
                     ? `Sei in lista d'attesa, posizione ${mia.posizione ?? '—'}: se si libera un posto subentri in automatico.`
                     : 'Sei iscritto: puoi cambiare auto, ritrovo e note fino alla chiusura delle iscrizioni.'
                   : ospite
-                    ? 'Compila il modulo dalla pagina delle uscite.'
+                    ? 'Compila il modulo dalla pagina degli eventi.'
                     : entrato
                       ? "Premi il pulsante: puoi anche dire se porti l'auto."
                       : "Entra nell'area soci e conferma l'iscrizione: puoi anche dire se porti l'auto."}

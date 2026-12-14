@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 // ruoli. Regole WCAG 2.1 livello A e AA controllate con axe-core.
 const PAGINE = [
   '/',
-  '/uscite',
-  '/uscite?vista=archivio',
+  '/eventi',
+  '/eventi?vista=archivio',
   '/associazione',
   '/convenzioni',
   '/faq',

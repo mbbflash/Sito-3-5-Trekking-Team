@@ -19,7 +19,7 @@ export function CopertineSocial({
   e: DatiCopertina & { id: number; descrizione?: string | null };
   chiudi: () => void;
 }) {
-  const [testo, setTesto] = useState(() => testoTelegram(e, `${location.origin}/uscite/${e.id}`));
+  const [testo, setTesto] = useState(() => testoTelegram(e, `${location.origin}/eventi/${e.id}`));
   const [copiato, setCopiato] = useState(false);
   const copia = async () => {
     try {

@@ -23,7 +23,7 @@ type BozzaPagina = {
   versione: number;
   in_modifica: { nome: string; minuti: number } | null;
 };
-const VOCI_MENU = ['Uscite', 'Associazione', 'Convenzioni', 'FAQ', 'Contatti'];
+const VOCI_MENU = ['Eventi', 'Associazione', 'Convenzioni', 'FAQ', 'Contatti'];
 const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 /** Barra del sito sopra la pagina, come la vedono i visitatori (solo disegno, i link non portano via). */

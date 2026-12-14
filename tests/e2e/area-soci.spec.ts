@@ -28,10 +28,10 @@ test(
     await page.getByRole('button', { name: 'Entra' }).click();
 
     const schede = page.locator('.schede a');
-    await expect(schede).toHaveText(['Bacheca', 'Uscite', 'Le mie uscite']);
+    await expect(schede).toHaveText(['Bacheca', 'Eventi', 'I miei eventi']);
     await expect(page.locator('#corpo')).toContainText('Documenti');
 
-    await schede.filter({ hasText: 'Uscite' }).first().click();
+    await schede.filter({ hasText: 'Eventi' }).first().click();
     await expect(page).toHaveURL(/\/area\/uscite$/);
     const cena = page.locator('.card.evento', { hasText: 'Cena di fine anno' });
     const iscriviti = cena.getByRole('button', { name: /Iscriviti|Modifica/ });
@@ -43,7 +43,7 @@ test(
       await expect(cena).toContainText("porti l'auto (2 posti liberi)");
     }
 
-    await page.getByRole('link', { name: 'Le mie uscite' }).click();
+    await page.getByRole('link', { name: 'I miei eventi' }).click();
     await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
 
     await page
@@ -264,7 +264,7 @@ test(
     const { id } = (await r.json()) as { id: number };
     await page.request.post('/api/logout');
 
-    await page.goto(`/uscite/${id}`);
+    await page.goto(`/eventi/${id}`);
     await page.getByRole('link', { name: 'Entra e iscriviti' }).click();
     await expect(page).toHaveURL(new RegExp(`/area/uscite\\?iscrivi=${id}$`));
     await page.getByLabel('Email').fill(PROVA.email);
@@ -278,13 +278,13 @@ test(
     await expect(page.locator(`#uscita-${id}`)).toContainText('sei iscritto');
 
     // nell'elenco pubblico chi è iscritto lo vede, con "Modifica" al posto di "Iscriviti" (change iscrizioni-rifiniture)
-    await page.goto('/uscite');
+    await page.goto('/eventi');
     const card = page.locator('.card.evento', { hasText: titolo });
     await expect(card).toContainText('sei iscritto');
     await expect(card.getByRole('link', { name: 'Modifica' })).toBeVisible();
 
     // già entrato e iscritto: dalla pagina pubblica "Modifica iscrizione" riapre il modulo, mai quello per gli ospiti
-    await page.goto(`/uscite/${id}`);
+    await page.goto(`/eventi/${id}`);
     await page.locator('.hero').getByRole('link', { name: 'Modifica iscrizione' }).click();
     await expect(modulo.getByRole('heading', { name: titolo })).toBeVisible();
   },

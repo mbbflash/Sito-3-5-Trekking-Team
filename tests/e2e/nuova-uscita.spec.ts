@@ -103,7 +103,7 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   const pubblici = (await (await page.request.get('/api/eventi')).json()) as { titolo: string }[];
   expect(pubblici.some((e) => e.titolo === titolo)).toBe(false);
   expect(await page.evaluate(() => localStorage.getItem('tq-nuova-uscita'))).toBeNull();
-  await page.goto('/uscite');
+  await page.goto('/eventi');
   await expect(page.locator('main')).not.toContainText('Caricamento');
   await expect(page.getByText(titolo)).toHaveCount(0);
 
@@ -111,7 +111,7 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   await page.goto('/area/direttivo/uscite');
   await scheda.getByRole('button', { name: 'Pubblica', exact: true }).click();
   await expect(scheda.locator('.tag', { hasText: 'Bozza' })).toHaveCount(0);
-  await page.goto('/uscite');
+  await page.goto('/eventi');
   await expect(page.getByText(titolo).first()).toBeVisible();
 
   // "Modifica dati" riapre gli stessi passi, dal secondo

@@ -197,7 +197,7 @@ export const CATALOGO: VoceCatalogo[] = [
     cat: 'Si aggiornano da soli',
     parole: 'calendario programma',
     dove: 'sito',
-    base: { cosa: 'successive', titolo: 'Le uscite successive' },
+    base: { cosa: 'successive', titolo: 'Gli eventi successivi' },
   },
   {
     chiave: 'ultima',

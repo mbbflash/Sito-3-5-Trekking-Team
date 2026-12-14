@@ -196,12 +196,26 @@ describe('Iscrizione ospite', () => {
 describe('Rotte sconosciute', () => {
   // spec sito-pubblico, "Applicazione a pagina singola": la pagina "non trovata" la mostra il frontend
   it('un indirizzo fuori da /api riceve il frontend, che mostra "Pagina non trovata"', async () => {
-    for (const p of ['/qualcosa', '/uscite/12', '/area/direttivo/soci', '/nuovo/uscite']) {
+    for (const p of ['/qualcosa', '/eventi/12', '/eventi', '/area/direttivo/soci', '/nuovo/uscite']) {
       const r = await chiama(p);
       expect(r.status, p).toBe(200);
       expect(r.headers.get('content-security-policy'), p).toContain("default-src 'self'");
       expect(r.headers.get('x-frame-options'), p).toBe('DENY');
       expect(await r.text(), p).toContain('<div id="radice">');
+    }
+  });
+
+  // spec sito-pubblico, "Rimando dai vecchi indirizzi delle uscite" (change uscite-diventano-eventi)
+  it('i vecchi indirizzi /uscite rimandano con 301 a /eventi, query compresa', async () => {
+    for (const [da, a] of [
+      ['/uscite', '/eventi'],
+      ['/uscite?vista=archivio', '/eventi?vista=archivio'],
+      ['/uscite/12', '/eventi/12'],
+      ['/uscite/12?vista=mese', '/eventi/12?vista=mese'],
+    ] as const) {
+      const r = await chiama(da);
+      expect(r.status, da).toBe(301);
+      expect(r.headers.get('location'), da).toBe(a);
     }
   });
 

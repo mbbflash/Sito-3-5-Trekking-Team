@@ -40,7 +40,7 @@ test('un socio entra in lista d’attesa e subentra quando un iscritto rinuncia'
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.locator('.schede a').filter({ hasText: 'Uscite' }).first().click();
+  await page.locator('.schede a').filter({ hasText: 'Eventi' }).first().click();
   const scheda = page.locator('.card.evento', { hasText: titolo });
   await expect(scheda).toContainText("completa, lista d'attesa aperta");
   await scheda.getByRole('button', { name: 'Mettiti in lista d’attesa' }).click();

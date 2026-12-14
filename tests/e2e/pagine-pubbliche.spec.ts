@@ -17,7 +17,7 @@ test(
     await expect(page).toHaveTitle('Tre Quinti Trekking');
     await expect(page.getByRole('heading', { level: 1, name: /Camminiamo insieme dal 2018/ })).toBeVisible();
     await expect(page.locator('.cartello')).toContainText('Cena di fine anno');
-    await expect(page.getByRole('heading', { name: 'Le uscite successive' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Gli eventi successivi' })).toBeVisible();
     await expect(page.locator('main')).not.toContainText('Caricamento');
     expect(errori).toEqual([]);
   },
@@ -26,9 +26,9 @@ test(
 test('il menu porta alle uscite e le viste cambiano indirizzo', { tag: '@telefono' }, async ({ page, isMobile }) => {
   await page.goto('/');
   if (isMobile) await page.locator('#menuBtn').click();
-  await page.locator('nav').getByRole('link', { name: 'Uscite' }).click();
-  await expect(page).toHaveURL(/\/uscite$/);
-  await expect(page.getByRole('heading', { name: 'Prossime uscite' })).toBeVisible();
+  await page.locator('nav').getByRole('link', { name: 'Eventi' }).click();
+  await expect(page).toHaveURL(/\/eventi$/);
+  await expect(page.getByRole('heading', { name: 'Prossimi eventi' })).toBeVisible();
   await page.getByRole('button', { name: 'Archivio' }).click();
   await expect(page).toHaveURL(/vista=archivio/);
   await expect(page.locator('table')).toContainText('Monte Fiocca');
@@ -66,10 +66,10 @@ test('il menu non ha la voce Home e il logo porta alla home', { tag: '@telefono'
 });
 
 test("l'ospite si iscrive alla cena dal modulo", async ({ page }) => {
-  await page.goto('/uscite');
+  await page.goto('/eventi');
   const card = page.locator('.card.evento', { hasText: 'Cena di fine anno' });
   await expect(card).toBeVisible();
-  const pulsante = card.getByRole('button', { name: 'Iscriviti a questa uscita' });
+  const pulsante = card.getByRole('button', { name: 'Iscriviti a questo evento' });
   await pulsante.click();
   const email = `ospite-${Date.now()}-${Math.floor(Math.random() * 1e6)}@esempio.it`;
   await page.getByLabel('Nome e cognome *').fill('Ospite Di Prova');

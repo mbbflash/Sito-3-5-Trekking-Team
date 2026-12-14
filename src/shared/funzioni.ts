@@ -21,6 +21,13 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    chiave: 'guida_prima_uscita',
+    nome: 'Guida "La tua prima uscita"',
+    descrizione:
+      'Pagina /prima-uscita per chi arriva nuovo e link in fondo alle pagine. Spenta, la pagina non si vede; i testi restano salvati.',
+    predefinita: true,
+  },
+  {
     // change anno-con-tre-quinti
     chiave: 'anno_socio',
     nome: 'Il tuo anno con 3/5',

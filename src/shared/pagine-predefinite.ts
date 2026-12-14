@@ -1,4 +1,5 @@
 import { pulisciPagina, type Blocco } from './blocchi';
+import { NOMI_VERSIONI, SLUG_VERSIONI, STAGIONI, TITOLO_GUIDA, type Stagione } from './guida';
 
 // Contenuto di partenza delle pagine del sito (change pagine-modificabili): sono i testi che prima erano scritti
 // nel codice (dati.ts, Home.tsx, Statiche.tsx). Finché il direttivo non pubblica una pagina dall'editor, il sito
@@ -6,8 +7,22 @@ import { pulisciPagina, type Blocco } from './blocchi';
 
 export const TELEGRAM_CHAT = 'https://t.me/+UYGcBGLzDH_jbrRc';
 
-/** Pagine di base: non si eliminano e hanno un posto fisso nel menu. */
-export const PAGINE_BASE = ['home', 'associazione', 'convenzioni', 'faq', 'contatti'] as const;
+/**
+ * Pagine di base: non si eliminano. Le prime cinque hanno un posto fisso nel menu; le versioni della guida "La tua
+ * prima uscita" (change guida-prima-uscita) non stanno nel menu e solo la generale ha un indirizzo pubblico.
+ */
+export const PAGINE_BASE = [
+  'home',
+  'associazione',
+  'convenzioni',
+  'faq',
+  'contatti',
+  SLUG_VERSIONI.generale,
+  SLUG_VERSIONI.primavera,
+  SLUG_VERSIONI.estate,
+  SLUG_VERSIONI.autunno,
+  SLUG_VERSIONI.inverno,
+] as const;
 export type PaginaBase = (typeof PAGINE_BASE)[number];
 export const TITOLI_BASE: Record<PaginaBase, string> = {
   home: 'Home',
@@ -15,6 +30,11 @@ export const TITOLI_BASE: Record<PaginaBase, string> = {
   convenzioni: 'Convenzioni',
   faq: 'Domande frequenti',
   contatti: 'Contatti',
+  [SLUG_VERSIONI.generale]: TITOLO_GUIDA,
+  [SLUG_VERSIONI.primavera]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.primavera.toLowerCase()})`,
+  [SLUG_VERSIONI.estate]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.estate.toLowerCase()})`,
+  [SLUG_VERSIONI.autunno]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.autunno.toLowerCase()})`,
+  [SLUG_VERSIONI.inverno]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.inverno.toLowerCase()})`,
 };
 export const eBase = (slug: string): slug is PaginaBase => (PAGINE_BASE as readonly string[]).includes(slug);
 
@@ -302,7 +322,152 @@ const contatti: unknown[] = [
   },
 ];
 
-const GREZZE: Record<PaginaBase, unknown[]> = { home, associazione, convenzioni, faq, contatti };
+// Guida "La tua prima uscita" (change guida-prima-uscita): la generale, e le stagioni con un riquadro di consigli in più
+// dopo lo zaino. Testi presi dalle FAQ dove possibile.
+const guida = (stagione?: Stagione): unknown[] => [
+  {
+    tipo: 'intestazione',
+    titolo: TITOLO_GUIDA,
+    testo:
+      'Non hai mai camminato con noi? Ecco cosa aspettarti, cosa mettere nello zaino e come funziona una giornata in gruppo.',
+    foto: '/img/fascia-crinale.jpg',
+    fuoco: '40% 45%',
+    pulsanti: [{ testo: 'Vedi i prossimi eventi', url: '/eventi' }],
+  },
+  { tipo: 'titolo', testo: 'Prima di partire', icona: 'calendario' },
+  {
+    tipo: 'punti',
+    punti: [
+      {
+        icona: 'persone',
+        titolo: 'Diventa socio',
+        testo:
+          "Le escursioni sono riservate ai soci perché serve l'assicurazione. La tessera costa 15 € l'anno e la richiedi dalla pagina [Associazione](/associazione#adesione).",
+      },
+      {
+        icona: 'sentiero',
+        titolo: 'Scegli un percorso facile',
+        testo:
+          "Le uscite hanno tre livelli, facile, media e difficile. La prima volta scegline una facile e leggi bene la pagina dell'evento, dove trovi lunghezza, dislivello e durata.",
+      },
+      {
+        icona: 'idea',
+        titolo: "Iscriviti dall'area soci",
+        testo:
+          "Ti iscrivi con un clic dall'[area soci](/area) e indichi se porti l'auto. Se poi non puoi venire disdici, così il posto passa a chi è in lista d'attesa.",
+      },
+    ],
+  },
+  { tipo: 'titolo', testo: 'Cosa mettere nello zaino', icona: 'zaino' },
+  {
+    tipo: 'testo',
+    testo: [
+      '- Scarpe da trekking con la suola scolpita, già provate prima',
+      '- Uno zaino da 20-30 litri',
+      "- Almeno un litro e mezzo d'acqua",
+      '- Pranzo al sacco e qualcosa di energetico, come frutta secca o cioccolato',
+      "- Giacca antivento e impermeabile, anche se c'è il sole",
+      '- Una maglia e un paio di calze di ricambio',
+      '- Documento, tessera sanitaria e telefono carico',
+      '- Le tue medicine e qualche cerotto per le vesciche',
+    ].join('\n'),
+  },
+  {
+    tipo: 'riquadro',
+    icona: 'scarpone',
+    stile: 'consiglio',
+    testo:
+      'Vestiti a strati. Si parte con il fresco, in salita si scalda e in cima spesso tira vento: meglio poter togliere qualcosa che restare senza.',
+  },
+  ...(stagione ? [CONSIGLI_STAGIONE[stagione]] : []),
+  { tipo: 'titolo', testo: "Il giorno dell'uscita", icona: 'orologio' },
+  {
+    tipo: 'punti',
+    punti: [
+      {
+        icona: 'auto',
+        titolo: 'Ritrovo e auto',
+        testo:
+          'Quando le iscrizioni chiudono organizziamo ritrovi e passaggi in auto in base ai posti messi a disposizione. Ti contattiamo in privato o nella chat Telegram.',
+      },
+      {
+        icona: 'orologio',
+        titolo: 'Puntuali al ritrovo',
+        testo: "Arriva qualche minuto prima dell'orario: si parte tutti insieme.",
+      },
+      {
+        icona: 'montagna',
+        titolo: 'Sul sentiero',
+        testo:
+          'Si cammina in gruppo e ci si aspetta nelle salite. Se sei stanco o hai un problema dillo subito a chi accompagna il gruppo.',
+      },
+    ],
+  },
+  {
+    tipo: 'riquadro',
+    icona: 'attenzione',
+    stile: 'attenzione',
+    testo:
+      'Siamo accompagnatori, non guide. Ognuno valuta la propria preparazione; nel dubbio [scrivici](/contatti) prima di iscriverti.',
+  },
+  { tipo: 'titolo', testo: "Dopo l'uscita", icona: 'cuore' },
+  {
+    tipo: 'testo',
+    testo:
+      "Nell'area soci ritrovi le uscite a cui hai partecipato e puoi proporre un percorso. Per altre domande leggi le [domande frequenti](/faq).",
+  },
+  {
+    tipo: 'invito',
+    titolo: 'Pronto a partire?',
+    testo: 'Guarda il calendario e scegli la tua prima escursione.',
+    pulsante: 'Vedi gli eventi',
+    url: '/eventi',
+  },
+];
+
+const CONSIGLI_STAGIONE: Record<Stagione, unknown> = {
+  primavera: {
+    tipo: 'riquadro',
+    icona: 'pioggia',
+    stile: 'info',
+    testo:
+      "**In primavera** il tempo cambia in fretta: tieni sempre nello zaino la giacca impermeabile e un pile leggero. Dopo la pioggia i sentieri sono fangosi. Nell'erba alta ci sono le zecche, quindi pantaloni lunghi e un controllo a fine giornata.",
+  },
+  estate: {
+    tipo: 'riquadro',
+    icona: 'sole',
+    stile: 'info',
+    testo:
+      "**In estate** si parte presto per evitare le ore più calde. Porta almeno due litri d'acqua, cappello, occhiali da sole e crema solare. Nel pomeriggio in montagna possono arrivare i temporali.",
+  },
+  autunno: {
+    tipo: 'riquadro',
+    icona: 'montagna',
+    stile: 'info',
+    testo:
+      "**In autunno** le giornate si accorciano: metti nello zaino una pila frontale anche per un'uscita breve. Foglie bagnate e sassi umidi scivolano, quindi scarpe con una buona suola e, se li hai, i bastoncini.",
+  },
+  inverno: {
+    tipo: 'riquadro',
+    icona: 'neve',
+    stile: 'info',
+    testo:
+      "**In inverno** vestiti a strati con una maglia tecnica a contatto con la pelle (niente cotone), un pile e la giacca. Porta guanti, berretto e un thermos con qualcosa di caldo. Se la pagina dell'evento chiede ramponcini o ciaspole sono obbligatori; se non li hai scrivici prima.",
+  },
+};
+
+const GREZZE: Record<PaginaBase, unknown[]> = {
+  home,
+  associazione,
+  convenzioni,
+  faq,
+  contatti,
+  [SLUG_VERSIONI.generale]: guida(),
+  ...(Object.fromEntries(STAGIONI.map((s) => [SLUG_VERSIONI[s], guida(s)])) as Record<
+    (typeof SLUG_VERSIONI)[Stagione],
+    unknown[]
+  >),
+};
 
 /** Blocchi di partenza di una pagina di base, passati dalle stesse regole dei blocchi salvati. */
 export const blocchiPredefiniti = (slug: PaginaBase): Blocco[] => pulisciPagina(slug, GREZZE[slug]);

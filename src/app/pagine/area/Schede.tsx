@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
+import { AvatarSocio } from '../../componenti/AvatarSocio';
 import { LogoGoogle, PulsanteGoogle, useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
@@ -16,6 +17,8 @@ import { CambioPassword, useIo } from './Area';
 import { Storico, useCompagni } from './Storico';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
+
+const EditorAvatar = lazy(() => import('../../componenti/EditorAvatar'));
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const useMie = () => useQuery({ queryKey: ['mie'], queryFn: () => apiSocio<MiaIscrizione[]>('/api/mie') });
@@ -446,6 +449,7 @@ export function Profilo() {
           Per cambiare nome o email, o per chiedere la cancellazione dei tuoi dati, scrivi al direttivo.
         </p>
       </div>
+      <SceltaAvatar />
       <SceltaCompagni />
       <MetodiAccesso />
       <div className="card" style={{ maxWidth: 440 }}>
@@ -455,6 +459,72 @@ export function Profilo() {
         />
       </div>
     </>
+  );
+}
+
+/** Avatar da escursionista (change area-socio-arricchita): lo vedono solo il socio e il direttivo. */
+function SceltaAvatar() {
+  const io = useIo();
+  const qc = useQueryClient();
+  const inLinea = useInLinea();
+  const [editor, setEditor] = useState(false);
+  const [occupato, setOccupato] = useState(false);
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const salva = async (avatar: string | null) => {
+    setOccupato(true);
+    setMsg(null);
+    try {
+      await api('/api/profilo/avatar', { method: 'POST', body: { avatar } });
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      setEditor(false);
+      setMsg({ testo: avatar ? 'Avatar salvato.' : 'Avatar tolto: al suo posto ci sono le tue iniziali.', ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    } finally {
+      setOccupato(false);
+    }
+  };
+  return (
+    <div className="card" style={{ maxWidth: 440 }}>
+      <h3>Avatar</h3>
+      <div className="profilo-avatar">
+        <AvatarSocio nome={io.nome} cognome={io.cognome} avatar={io.avatar} dimensione={88} />
+        <div>
+          <p className="meta" style={{ marginTop: 0 }}>
+            Il tuo escursionista compare nel pulsante in alto e nell&apos;area soci. Lo vedete solo tu e il direttivo.
+          </p>
+          <div className="profilo-avatar-azioni">
+            <button type="button" className="btn pic" disabled={!inLinea} onClick={() => setEditor(true)}>
+              {io.avatar ? 'Cambia avatar' : 'Scegli avatar'}
+            </button>
+            {io.avatar && (
+              <button
+                type="button"
+                className="btn sec pic"
+                disabled={!inLinea || occupato}
+                onClick={() => void salva(null)}
+              >
+                Togli avatar
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+      {!inLinea && <SenzaRete cosa="cambiare l'avatar" />}
+      {editor && (
+        <Modale chiudi={() => setEditor(false)}>
+          <Suspense fallback={<p className="meta">Caricamento…</p>}>
+            <EditorAvatar
+              iniziale={io.avatar ?? null}
+              occupato={occupato}
+              salva={(v) => void salva(v)}
+              annulla={() => setEditor(false)}
+            />
+          </Suspense>
+        </Modale>
+      )}
+    </div>
   );
 }
 

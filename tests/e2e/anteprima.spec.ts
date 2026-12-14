@@ -307,3 +307,37 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await scelta.click();
   await expect(scelta).toBeChecked();
 });
+
+test('avatar da escursionista: scelta, salvataggio e ritorno alle iniziali (change area-socio-arricchita)', async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  const pulsante = page.getByRole('button', { name: /^Account di / });
+  // senza avatar: iniziali di nome e cognome
+  await expect(pulsante).toHaveText('DD');
+  await pulsante.click();
+  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+
+  await page.getByRole('button', { name: 'Scegli avatar' }).click();
+  const editor = page.getByRole('dialog');
+  await editor.getByRole('tab', { name: 'Capelli' }).click();
+  await editor.getByRole('button', { name: 'Ricci' }).click();
+  await expect(editor.getByRole('button', { name: 'Ricci' })).toHaveAttribute('aria-pressed', 'true');
+  await editor.getByRole('tab', { name: 'Cappello' }).click();
+  await editor.getByRole('button', { name: 'Alpino' }).click();
+  await editor.getByRole('button', { name: 'Salva' }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText('Avatar salvato.')).toBeVisible();
+
+  // barra e testata mostrano il disegno al posto delle iniziali
+  await expect(pulsante.locator('svg')).toBeVisible();
+  await expect(pulsante).not.toHaveText('DD');
+  await expect(page.locator('.area-saluto svg')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Togli avatar' }).click();
+  await expect(pulsante).toHaveText('DD');
+  await expect(page.getByRole('button', { name: 'Scegli avatar' })).toBeVisible();
+});

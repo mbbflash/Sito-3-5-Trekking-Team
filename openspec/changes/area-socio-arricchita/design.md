@@ -53,8 +53,10 @@ coperta da test unitari, chiamata da `MieUscite`.
 - Colonna `utenti.avatar TEXT` (NULL = iniziali). `POST /api/profilo/avatar` con `{ avatar: string | null }`: il
   server salva `codificaAvatar(decodificaAvatar(valore))` oppure NULL, quindi solo valori ammessi e al massimo
   200 caratteri.
-- `GET /api/me` restituisce `avatar` nell'utente (lo legge già la sessione in `src/worker/lib/sessione.ts`):
-  barra, testata e Profilo lo usano senza chiamate in più, ed è nella copia offline di `/api/me`.
+- `GET /api/me` restituisce `avatar` nell'utente, letto con una query a parte in `src/worker/avatar.ts` e non
+  dalla sessione: login e sessioni restano come sono, e se la colonna non c'è ancora (anteprima di una PR prima
+  della migrazione) `/api/me` risponde con `avatar: null`. Barra, testata e Profilo lo usano senza chiamate in più,
+  ed è nella copia offline di `/api/me`.
 - Disegno: `Busto` ed `Escursionista` in posa ferma importati da `src/quiz/` (già compilati in `tsconfig.app.json`).
   Editor: componente nuovo `src/app/componenti/EditorAvatar.tsx` con le opzioni di `src/shared/quiz/avatar.ts`,
   pulsanti a pillola del sito, niente animazioni (DESIGN.md), caricato con `React.lazy` dentro una `Modale` per

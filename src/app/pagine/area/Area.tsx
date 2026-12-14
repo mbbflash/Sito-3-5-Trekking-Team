@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MESSAGGI_ACCESSO, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
+import { AvatarSocio } from '../../componenti/AvatarSocio';
 import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
@@ -110,7 +111,10 @@ export function Area() {
   return (
     <Principale classe="area">
       <div className="area-testa">
-        <h2 style={{ margin: 0 }}>Ciao {io.nome}</h2>
+        <h2 className="area-saluto" style={{ margin: 0 }}>
+          <AvatarSocio nome={io.nome} cognome={io.cognome} avatar={io.avatar} dimensione={44} />
+          Ciao {io.nome}
+        </h2>
         <div className="area-azioni">
           {dir && inDirettivo && <Campanella />}
           {(io.quota_anno ?? 0) >= anno ? (

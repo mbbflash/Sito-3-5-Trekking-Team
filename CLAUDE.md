@@ -7,7 +7,7 @@ Prima di iniziare leggi [PREREQUISITI.md](PREREQUISITI.md) ed esegui i controlli
 
 In sintesi:
 - **ogni nuova feature richiede una change OpenSpec prima del codice**, approvata da chi la scrive
-  (`/openspec-propose`, poi `/openspec-apply-change`, poi `/openspec-archive-change`);
+  (si parte sempre da `/openspec-explore`, poi `/openspec-propose`, `/openspec-apply-change` e `/openspec-archive-change`);
 - si lavora su un branch, mai su `main`; si apre una PR e, appena la CI è verde, si fa da soli squash merge e si cancella il branch
   (`gh pr checks --watch`, aggiornare da `main` e riverificare se ha cambiato codice, poi `gh pr merge --squash --delete-branch`;
   dettagli in AGENTS.md, sezione "Merge in autonomia");

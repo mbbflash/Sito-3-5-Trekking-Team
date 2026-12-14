@@ -9,7 +9,7 @@ import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento, conCoda, SceltaRitrovo, pieno as uscitaPiena } from '../../componenti/Uscite';
 import { chiuso, dataIt, oggiRoma, quandoRoma } from '../../date';
 import { TELEGRAM_CHAT } from '../../dati';
-import { useEventi } from '../../query';
+import { useEventi, useMie } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
@@ -22,7 +22,6 @@ import { Storico, useCompagni } from './Storico';
 const EditorAvatar = lazy(() => import('../../componenti/EditorAvatar'));
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
-const useMie = () => useQuery({ queryKey: ['mie'], queryFn: () => apiSocio<MiaIscrizione[]>('/api/mie') });
 
 /** Senza rete le azioni che modificano dati restano disattivate (spec pwa, "Area soci offline"). */
 export function SenzaRete({ cosa }: { cosa: string }) {
@@ -130,7 +129,7 @@ export function UsciteSoci() {
     const e = eventi.data.find((x) => x.id === richiesta);
     if (!e) return;
     const i = mie.data.find((x) => x.id === e.id);
-    if (!chiuso(e) && (i || !uscitaPiena(e) || conCoda(e)) && inLinea) setAperta({ e, i });
+    if (!chiuso(e) && ((i && !i.disdetto) || !uscitaPiena(e) || conCoda(e)) && inLinea) setAperta({ e, i });
     else document.getElementById(`uscita-${e.id}`)?.scrollIntoView({ block: 'center' });
   }, [richiesta, eventi.data, mie.data, setParametri, inLinea]);
   return (
@@ -160,7 +159,10 @@ export function UsciteSoci() {
         eventi.data.map((e) => {
           const i = mappa.get(e.id);
           const pieno = uscitaPiena(e);
-          const inCoda = !!i?.in_attesa;
+          // un'iscrizione disdetta dal direttivo non vale più: si può fare di nuovo (change iscrizioni-rifiniture)
+          const disdetta = !!i?.disdetto;
+          const valida = !!i && !disdetta;
+          const inCoda = valida && !!i?.in_attesa;
           return (
             <CardEvento
               key={e.id}
@@ -168,13 +170,19 @@ export function UsciteSoci() {
               ancora={`uscita-${e.id}`}
               azioni={
                 <div style={{ marginTop: '.8rem', paddingTop: '.8rem', borderTop: '1px dashed var(--bordo)' }}>
+                  {disdetta && (
+                    <>
+                      <span className="tag terra">il direttivo ha segnato la tua iscrizione come disdetta</span>
+                      <br />
+                    </>
+                  )}
                   {i && inCoda && (
                     <>
                       <span className="tag">in lista d&apos;attesa, posizione {i.posizione ?? '—'}</span>
                       <br />
                     </>
                   )}
-                  {i && !inCoda && (
+                  {valida && !inCoda && (
                     <>
                       <span className="tag">
                         ✓ sei iscritto{i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}
@@ -197,15 +205,21 @@ export function UsciteSoci() {
                   )}
                   {chiuso(e) ? (
                     <span className="meta">Iscrizioni chiuse.</span>
-                  ) : pieno && !i && !conCoda(e) ? (
+                  ) : pieno && !valida && !conCoda(e) ? (
                     <span className="meta">Posti esauriti.</span>
                   ) : (
                     <button className="btn pic" disabled={!inLinea} onClick={() => setAperta({ e, i })}>
-                      {i ? 'Modifica' : pieno ? 'Mettiti in lista d’attesa' : 'Iscriviti'}
+                      {valida
+                        ? 'Modifica'
+                        : pieno
+                          ? 'Mettiti in lista d’attesa'
+                          : disdetta
+                            ? 'Iscriviti di nuovo'
+                            : 'Iscriviti'}
                     </button>
                   )}
                   {!inLinea && !chiuso(e) && <SenzaRete cosa="iscriversi o modificare l'iscrizione" />}
-                  {i && (
+                  {valida && (
                     <>
                       {' '}
                       <button className="btn sec pic" disabled={!inLinea} onClick={() => void annulla(e.id, inCoda)}>
@@ -244,7 +258,7 @@ function FormIscrizione({
   const [msg, setMsg] = useState('');
   const inLinea = useInLinea();
   // uscita piena con lista attiva: chi non è ancora iscritto entra in coda (change lista-attesa)
-  const attesa = !i && uscitaPiena(e) && conCoda(e);
+  const attesa = (!i || !!i.disdetto) && uscitaPiena(e) && conCoda(e);
   const conferma = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
@@ -317,7 +331,7 @@ export function MieUscite() {
   const oggi = oggiRoma();
   // chi è rimasto in coda non è iscritto (change lista-attesa); le uscite fatte le decide il server, con la regola
   // del direttivo (change area-socio-arricchita)
-  const future = m.data.filter((x) => !x.in_attesa && x.data >= oggi && !x.stato).length;
+  const future = m.data.filter((x) => !x.in_attesa && !x.disdetto && x.data >= oggi && !x.stato).length;
   return (
     <>
       <h2 className="solo-lettori">Le mie uscite</h2>
@@ -339,7 +353,13 @@ export function MieUscite() {
                   <td>{dataIt(x.data)}</td>
                   <td>
                     {x.titolo}
-                    {x.data >= oggi && !x.in_attesa && (
+                    {!!x.disdetto && (
+                      <>
+                        {' '}
+                        <span className="tag terra">disdetta</span>
+                      </>
+                    )}
+                    {x.data >= oggi && !x.in_attesa && !x.disdetto && (
                       <>
                         {' '}
                         <span className="tag">in programma</span>

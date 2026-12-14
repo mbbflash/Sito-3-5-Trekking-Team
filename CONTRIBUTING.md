@@ -16,6 +16,7 @@ la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e 
 | **PR** (pull request) | La richiesta di portare le modifiche del tuo branch dentro `main`. Resta nello storico |
 | **CI** | I controlli automatici che GitHub fa su ogni PR. Verde = tutto ok, rosso = c'è un errore |
 | **Anteprima** | Una copia del sito con le tue modifiche, con dati finti, su un indirizzo tutto suo |
+| **Explore** | Il primo passo di ogni modifica: l'AI ragiona con te sull'idea e legge il codice, senza ancora scrivere niente |
 | **Change OpenSpec** | Una breve scheda che descrive cosa vuoi cambiare, scritta prima del codice |
 | **Impeccable** | La guida di design dell'AI: prima della PR controlla che le schermate toccate siano belle, leggibili e accessibili, seguendo [DESIGN.md](DESIGN.md) |
 | **Merge** | Il momento in cui la tua PR entra in `main` |
@@ -33,9 +34,11 @@ Hai due strade, scegli la più comoda.
   Il sito di prova si avvia con `npm run dev`.
 - **Sul tuo computer** (solo se sai già come fare): segui [PREREQUISITI.md](PREREQUISITI.md), serve Node 24.
 
-### 2. Chiedi all'AI di proporre la modifica
+### 2. Ragiona con l'AI sull'idea, poi chiedile la proposta
 
-Descrivi cosa vuoi come lo spiegheresti a una persona. L'AI prima scrive la **change OpenSpec** (cosa cambia,
+Descrivi cosa vuoi come lo spiegheresti a una persona. L'AI parte sempre da **explore** (`/openspec-explore`): ragiona
+con te sull'idea, legge il codice, ti propone le strade possibili e ti fa le domande che servono, senza ancora
+scrivere niente. Quando l'idea è chiara scrive la **change OpenSpec** (cosa cambia,
 perché, cosa resta fuori) e te la mostra. Leggila: se va bene, dille di andare avanti. Sei tu ad approvarla.
 
 ### 3. Lascia che scriva il codice e faccia i controlli
@@ -80,8 +83,9 @@ Sostituisci le parti tra parentesi quadre.
 **Iniziare una modifica**
 ```
 Leggi PREREQUISITI.md, AGENTS.md e CONTRIBUTING.md e fai i controlli di PREREQUISITI.md. Voglio [descrivi cosa vuoi, per esempio: aggiungere nella pagina Convenzioni
-il negozio X con lo sconto del 10%]. Crea un branch nuovo, scrivi la change OpenSpec e mostramela
-spiegandomela in parole semplici prima di scrivere codice.
+il negozio X con lo sconto del 10%]. Parti da /openspec-explore: leggi il codice coinvolto, dimmi le strade
+possibili e fammi le domande che servono. Quando siamo d'accordo crea un branch nuovo, scrivi la change OpenSpec
+con /openspec-propose e mostramela spiegandomela in parole semplici prima di scrivere codice.
 ```
 
 **Dopo aver letto la proposta**

@@ -12,7 +12,7 @@ Nessun livello di approvazione: chiunque apre la sua PR e fa il merge da solo qu
 Le PR servono per avere lo storico, non per chiedere permesso.
 
 1. **Branch**. Mai lavorare o fare push direttamente su `main`. Si parte sempre da un branch nuovo aggiornato a `main`.
-2. **Change OpenSpec** (se serve, vedi sotto), auto-approvata da chi la scrive.
+2. **Explore e change OpenSpec** (se serve, vedi sotto): prima `/openspec-explore`, poi la change, auto-approvata da chi la scrive.
 3. **Codice**, seguendo `tasks.md` della change e spuntando i task.
 4. **Controlli in locale**: `npm run check` deve passare. Se si tocca l'interfaccia anche `npm run test:e2e` e la
    **revisione di design con Impeccable** (`critique` + `audit` sulle schermate toccate), obbligatoria come OpenSpec:
@@ -75,15 +75,19 @@ Il progetto usa [OpenSpec](https://github.com/Fission-AI/OpenSpec) (spec-driven 
 **Nessuna nuova feature, modifica di comportamento, cambio di API o di schema del database
 può essere implementata senza una change OpenSpec.**
 
-1. **Proposta**. `/openspec-propose "descrizione"` (skill in `.claude/skills/` e `.agents/skills/`) oppure
+1. **Explore**. Si parte sempre da `/openspec-explore "descrizione"` (skill in `.claude/skills/` e
+   `.agents/skills/`): si ragiona sull'idea, si leggono il codice e le spec coinvolte, si confrontano le alternative
+   e si chiariscono i dubbi con la persona. Non si creano file e non si scrive codice. Se la richiesta è già chiara
+   può essere breve, ma non si salta.
+2. **Proposta**. Solo dopo explore, `/openspec-propose "descrizione"` (skill in `.claude/skills/` e `.agents/skills/`) oppure
    `npx openspec new change <nome>`. Si ottiene `openspec/changes/<nome>/` con `proposal.md`, `design.md`,
    `tasks.md` e le delta spec in `specs/`.
-2. **Approvazione**. La change la approva chi la scrive: non serve il via libera del direttivo o di altri.
+3. **Approvazione**. La change la approva chi la scrive: non serve il via libera del direttivo o di altri.
    Se a scrivere è un assistente AI, mostra la proposta alla persona che sta lavorando con lui e procede quando
    quella persona dice di andare avanti.
-3. **Validazione**. `npm run spec:validate` deve passare (gira anche in CI su ogni PR).
-4. **Implementazione**. Con `/openspec-apply-change`, seguendo `tasks.md` e spuntando i task.
-5. **Archiviazione**. A lavoro finito e verificato, `/openspec-archive-change` (oppure
+4. **Validazione**. `npm run spec:validate` deve passare (gira anche in CI su ogni PR).
+5. **Implementazione**. Con `/openspec-apply-change`, seguendo `tasks.md` e spuntando i task.
+6. **Archiviazione**. A lavoro finito e verificato, `/openspec-archive-change` (oppure
    `npx openspec archive <nome>`) porta le delta spec in `openspec/specs/` e sposta la change
    in `openspec/changes/archive/`.
 
@@ -101,6 +105,8 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 
 **Sempre**
 - Leggere questo file, [PREREQUISITI.md](PREREQUISITI.md), la change in corso e le spec coinvolte prima di modificare qualcosa.
+- Davanti a una richiesta nuova, partire da `/openspec-explore` e scrivere la change con `/openspec-propose` solo
+  quando l'idea è chiara con la persona.
 - Verificare a inizio sessione Node 24 e npm 11 (`node -v`, `npm -v`) e installare con `npm ci`.
 - Non committare `package-lock.json` se le dipendenze non sono cambiate.
 - Lavorare su un branch nuovo con un nome chiaro (per esempio `idea/pagina-convenzioni`).

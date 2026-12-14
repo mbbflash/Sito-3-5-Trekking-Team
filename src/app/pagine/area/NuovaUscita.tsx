@@ -340,7 +340,7 @@ export function NuovaUscita() {
       {passo === 1 && <Passo1 l={lavoro} cambia={cambia} uscite={tutte.data ?? []} />}
       {passo === 2 && <Passo2 l={lavoro} cambia={cambia} uscite={tutte.data ?? []} errori={provato ? errori : []} />}
       {passo === 3 && <Passo3 l={lavoro} cambia={cambia} errori={provato ? errori : []} />}
-      {passo === 4 && <Passo4 l={lavoro} vai={vai} modifica={modifica} />}
+      {passo === 4 && <Passo4 l={lavoro} cambia={cambia} vai={vai} modifica={modifica} />}
       {provato && errori.length > 0 && passo < 4 && <Messaggio testo={errori[0]?.[1] ?? ''} />}
       {msg && <Messaggio testo={msg} />}
       <div className="nu-piede">
@@ -926,7 +926,17 @@ function Passo3({
 
 // ---------- passo 4: pagina e anteprima ----------
 
-function Passo4({ l, vai, modifica }: { l: Lavoro; vai: (n: number) => void; modifica: number | null }) {
+function Passo4({
+  l,
+  cambia,
+  vai,
+  modifica,
+}: {
+  l: Lavoro;
+  cambia: (x: Partial<Lavoro>) => void;
+  vai: (n: number) => void;
+  modifica: number | null;
+}) {
   const [vista, setVista] = useState<'telefono' | 'computer'>('telefono');
   const esistente = useQuery({
     queryKey: ['bozza', modifica],
@@ -935,6 +945,14 @@ function Passo4({ l, vai, modifica }: { l: Lavoro; vai: (n: number) => void; mod
   });
   const blocchi = (modifica ? esistente.data?.blocchi : l.pagina) ?? [];
   const mancano = blocchi.filter(daCompletare);
+  // i testi da scrivere qui si fissano all'ingresso nel passo: un campo non sparisce mentre lo si completa
+  const [daScrivere, setDaScrivere] = useState<number[] | null>(null);
+  useEffect(() => {
+    if (modifica || daScrivere || !l.pagina?.length) return;
+    setDaScrivere(l.pagina.flatMap((b, i) => (daCompletare(b) ? [i] : [])));
+  }, [modifica, daScrivere, l.pagina]);
+  const scrivi = (i: number, testo: string) =>
+    cambia({ pagina: (l.pagina ?? []).map((b, j) => (j === i ? ({ ...b, testo } as Blocco) : b)) });
   const escursione = l.tipo === 'escursione';
   const posti = l.posti ? `${l.posti} posti` : 'posti senza limite';
   const chi = l.aperto_non_soci ? 'aperta a tutti' : 'solo soci';
@@ -980,17 +998,57 @@ function Passo4({ l, vai, modifica }: { l: Lavoro; vai: (n: number) => void; mod
             </div>
           ))}
         </dl>
-        {mancano.length > 0 && (
+        {!modifica && !!daScrivere?.length && (
+          <div className="nu-completa">
+            <h4>
+              {mancano.length === 0
+                ? 'Testi della pagina completati'
+                : mancano.length === 1
+                  ? '1 testo da completare nella pagina'
+                  : `${mancano.length} testi da completare nella pagina`}
+            </h4>
+            <p className="meta">
+              Scrivi qui sotto al posto dei puntini «…»: la pagina accanto si aggiorna mentre scrivi. Per un elenco,
+              inizia la riga con «- ». Puoi anche pubblicare e completarli dopo dall&apos;editor della pagina.
+            </p>
+            {daScrivere.map((i) => {
+              const b = l.pagina?.[i];
+              if (!b || (b.tipo !== 'testo' && b.tipo !== 'riquadro')) return null;
+              const manca = daCompletare(b);
+              const id = `nu-completa-${i}`;
+              return (
+                <div key={i} className={'nu-campo nu-testo-pagina' + (manca ? ' da-fare' : ' fatto')}>
+                  <label htmlFor={id}>
+                    {b.nome || 'Testo'}
+                    <span className="nu-stato">{manca ? 'da completare' : 'fatto'}</span>
+                  </label>
+                  <textarea
+                    id={id}
+                    rows={Math.min(10, Math.max(4, b.testo.split('\n').length + 1))}
+                    maxLength={b.tipo === 'testo' ? 6000 : 3000}
+                    value={b.testo}
+                    onChange={(x) => scrivi(i, x.target.value)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {modifica && mancano.length > 0 && (
           <div className="nu-avviso">
             <b>
               {mancano.length === 1 ? '1 testo da completare' : `${mancano.length} testi da completare`} nella pagina
             </b>
             <ul>
-              {mancano.map((b, i) => (
-                <li key={i}>{b.nome || 'Testo'}</li>
-              ))}
+              {blocchi.map((b, i) =>
+                daCompletare(b) ? (
+                  <li key={i}>
+                    <Link to={`/area/direttivo/uscite/${modifica}/pagina?blocco=${i}`}>{b.nome || 'Testo'}</Link>
+                  </li>
+                ) : null,
+              )}
             </ul>
-            <span className="meta">Puoi pubblicare lo stesso e completarli dopo dall&apos;editor della pagina.</span>
+            <span className="meta">Tocca una voce: si apre l&apos;editor della pagina proprio su quel testo.</span>
           </div>
         )}
         {modifica && (
@@ -1025,7 +1083,7 @@ function Passo4({ l, vai, modifica }: { l: Lavoro; vai: (n: number) => void; mod
           </div>
           <div className="nu-schermo-corpo">
             {blocchi.length ? (
-              <Blocchi blocchi={blocchi} evento={evento} />
+              <Blocchi blocchi={blocchi} evento={evento} segna={daCompletare} />
             ) : (
               <p className="meta">Questa uscita non ha ancora una pagina.</p>
             )}

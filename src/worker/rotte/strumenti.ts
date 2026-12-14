@@ -2,7 +2,14 @@
 // nota interna, solleciti di rinnovo e curriculum. Tutte sotto /api/admin/, quindi solo per il direttivo.
 // Ogni modifica scrive una voce nel registro nella stessa batch; il testo delle note non va mai nel registro.
 
-import { iscrittoDirettivoZ, schedaSocioZ, sollecitoGruppoZ, sollecitoZ, statoUscitaZ } from '../../shared/schemi';
+import {
+  iscrittoDirettivoZ,
+  schedaSocioZ,
+  sollecitoGruppoZ,
+  sollecitoZ,
+  statoUscitaZ,
+  storicoPresenzeZ,
+} from '../../shared/schemi';
 import { oggiRoma } from '../../shared/testo';
 import { avvisiUscita, type IscrittoAvvisi } from '../../shared/uscite';
 import { idDa, leggi, type App } from '../app';
@@ -11,6 +18,7 @@ import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
 import { leggiStatistiche } from '../statistiche';
+import { anteprimaStorico, importaStorico } from '../storico-presenze';
 import { allineaUscita, configFogliUscite } from '../fogli-uscite';
 import { presenzeDi } from '../../shared/statistiche';
 import { uscitaFatta } from '../uscite-fatte';
@@ -370,11 +378,42 @@ export function rotteStrumenti(app: App): void {
     return json({ configurato: true, ...(await copiaSuiFogli(c.env, { subito: true })) });
   });
 
-  // riprova del foglio degli iscritti di un'uscita (change fogli-iscritti-uscite)
+  // crea o riprova il foglio degli iscritti di un'uscita, anche fuori dalla finestra dei 7 giorni
+  // (change fogli-iscritti-uscite): risponde con l'id del foglio, null se un altro aggiornamento è ancora in corso
   app.post(`/api/admin/eventi/${ID}/foglio`, async (c) => {
     if (!configFogliUscite(c.env)) return errore('Manca il secret FOGLI_USCITE_CARTELLA.', 400);
-    const esito = await allineaUscita(c.env, idDa(c));
-    return esito.ok ? json({ ok: true }) : errore(`Foglio non aggiornato: ${esito.errore ?? 'errore'}`, 502);
+    const id = idDa(c);
+    const ev = await c.env.DB.prepare('SELECT bozza FROM eventi WHERE id = ?').bind(id).first<{ bozza: number }>();
+    if (!ev) return errore('Uscita non trovata.', 404);
+    if (ev.bozza)
+      return errore("Pubblica prima l'uscita: il foglio iscritti si crea solo per le uscite pubblicate.", 400);
+    const esito = await allineaUscita(c.env, id);
+    if (!esito.ok) return errore(`Foglio non aggiornato: ${esito.errore ?? 'errore'}`, 502);
+    const f = await c.env.DB.prepare('SELECT file_id FROM fogli_uscite WHERE evento_id = ?')
+      .bind(id)
+      .first<{ file_id: string | null }>();
+    return json({ ok: true, foglio_id: f?.file_id ?? null });
+  });
+
+  // storico delle presenze da un foglio Google del direttivo (change storico-presenze)
+  app.post('/api/admin/storico-presenze/anteprima', async (c) => {
+    const b = await leggi(c, storicoPresenzeZ);
+    if (!b.link) return errore('Incolla il link del foglio.');
+    try {
+      return json(await anteprimaStorico(c.env, b.link));
+    } catch (e) {
+      return errore(`Foglio non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+    }
+  });
+
+  app.post('/api/admin/storico-presenze/importa', async (c) => {
+    const b = await leggi(c, storicoPresenzeZ);
+    if (!b.link) return errore('Incolla il link del foglio.');
+    try {
+      return json(await importaStorico(c.env, b.link, b.scelte, c.var.io.id));
+    } catch (e) {
+      return errore(`Foglio non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+    }
   });
 
   app.post('/api/admin/vecchia-app/anteprima', async (c) => {

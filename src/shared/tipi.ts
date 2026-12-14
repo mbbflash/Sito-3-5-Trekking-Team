@@ -232,3 +232,53 @@ export interface StatoCopie {
   /** true se manca una copia o l'ultima ha più di 8 giorni */
   avviso: boolean;
 }
+
+/** Escursione del foglio dello storico nell'anteprima dell'import (change storico-presenze). */
+export interface EscursioneStorico {
+  /** primo giorno */
+  data: string;
+  /** giorni dell'uscita (le uscite di più giorni sono unite) */
+  giorni: number;
+  titolo: string;
+  km: number | null;
+  dislivello: number | null;
+  /** evento del sito abbinato per data, null = verrà creato nell'archivio */
+  evento: { id: number; titolo: string } | null;
+  /** titolo di un evento dello stesso giorno che non si abbina perché non ha parole in comune */
+  diverso: string | null;
+  /** persone diverse nel foglio per questa escursione */
+  partecipanti: number;
+  /** quelle abbinate a un socio */
+  abbinati: number;
+}
+
+/** Nome del foglio senza un solo socio corrispondente: lo sceglie il direttivo, oppure si salta. */
+export interface NomeDaScegliere {
+  /** chiave normalizzata del nome, da rimandare con la scelta */
+  chiave: string;
+  /** il nome come è scritto nel foglio (prima volta che compare) */
+  nome: string;
+  /** presenze nel foglio */
+  righe: number;
+  /** soci con lo stesso nome e cognome (più di uno = omonimi; vuoto = nessuno) */
+  candidati: { id: number; nome: string; attivo: number; numero_tessera: string | null }[];
+}
+
+export interface AnteprimaStorico {
+  escursioni: EscursioneStorico[];
+  /** righe valide del foglio, escursioni passate */
+  presenze: number;
+  /** presenze abbinate a un socio, una per socio ed escursione */
+  abbinate: number;
+  nuoviEventi: number;
+  daScegliere: NomeDaScegliere[];
+  /** righe senza nome, titolo o data leggibile */
+  scartate: number;
+}
+
+export interface EsitoStorico {
+  salvate: number;
+  giaPresenti: number;
+  nuoviEventi: number;
+  saltati: number;
+}

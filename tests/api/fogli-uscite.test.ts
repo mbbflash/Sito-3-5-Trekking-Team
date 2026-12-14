@@ -454,6 +454,48 @@ describe('quando parte', () => {
     );
   });
 
+  it('"Crea foglio iscritti" per un\'uscita vecchia: iscritti in ordine di arrivo, disiscritti barrati, id nella risposta', async () => {
+    const d = await creaDirettivo();
+    const ev = await uscita({ data: traGiorni(-30) });
+    const primo = await iscriviOspite(ev, 'Ospite Primo', 'primo@esempio.it');
+    const secondo = await iscriviOspite(ev, 'Ospite Secondo', 'secondo@esempio.it');
+    const terzo = await iscriviOspite(ev, 'Ospite Terzo', 'terzo@esempio.it');
+    // ordine di arrivo diverso dall'ordine degli id; il secondo si è disiscritto
+    const quando = [
+      [primo, '2026-01-02 09:00:00'],
+      [secondo, '2026-01-03 09:00:00'],
+      [terzo, '2026-01-01 09:00:00'],
+    ] as const;
+    for (const [id, creato] of quando)
+      await env.DB.prepare('UPDATE iscrizioni SET creato = ? WHERE id = ?').bind(creato, id).run();
+    await env.DB.prepare("UPDATE iscrizioni SET disdetto = '2026-01-04 09:00:00' WHERE id = ?").bind(secondo).run();
+    // fuori dalla finestra del giro automatico
+    expect(await usciteDaAllineare(env.DB)).not.toContain(ev);
+    const g = googleFinto();
+    vi.stubGlobal('fetch', g.f);
+    const r = await chiama(`/api/admin/eventi/${ev}/foglio`, { method: 'POST', cookie: d });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ ok: true, foglio_id: 'FILE1' });
+    const x = unico(g);
+    expect(x.righe.slice(1).map((q) => [q[3], q[13]])).toEqual([
+      ['Ospite Terzo', 'Iscritto'],
+      ['Ospite Primo', 'Iscritto'],
+      ['Ospite Secondo', 'Disdetto'],
+    ]);
+    expect([...x.barrate]).toEqual([4]);
+  });
+
+  it('niente foglio per una bozza', async () => {
+    const d = await creaDirettivo();
+    const ev = await uscita({ bozza: 1 });
+    const g = googleFinto();
+    vi.stubGlobal('fetch', g.f);
+    const r = await chiama(`/api/admin/eventi/${ev}/foglio`, { method: 'POST', cookie: d });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { errore: string }).errore).toContain("Pubblica prima l'uscita");
+    expect(g.file.size).toBe(0);
+  });
+
   it('il pannello del direttivo vede link ed errore, e può riprovare', async () => {
     const d = await creaDirettivo();
     const ev = await uscita();

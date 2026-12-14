@@ -287,3 +287,19 @@ export const aggiungiStatisticheZ = z.object({
       }),
     ),
 });
+
+/** Importazione dello storico delle presenze (change storico-presenze): link del foglio e scelte del direttivo per i
+ * nomi senza un solo socio (chiave del nome -> id del socio, oppure null per saltare). */
+export const storicoPresenzeZ = z.object({
+  link: testoZ(500),
+  scelte: z
+    .unknown()
+    .optional()
+    .transform((v) => {
+      const out: Record<string, number | null> = {};
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+      for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 2000))
+        out[testo(k, 120)] = typeof x === 'number' && Number.isInteger(x) && x > 0 ? x : null;
+      return out;
+    }),
+});

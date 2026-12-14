@@ -102,20 +102,20 @@ function sfondo(ctx: CanvasRenderingContext2D, w: number, h: number, foto: Image
  * in basso la zona dei testi quasi opaca: il bianco e il giallo restano sopra 4,5:1 anche su una foto chiara.
  */
 function velo(ctx: CanvasRenderingContext2D, w: number, h: number, f: Formato) {
+  // come l'esempio scelto dal direttivo: foto libera fino a metà circa, poi velo che sale fino a quasi pieno
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  const inizio = f === 'post' ? 0.28 : 0.34;
+  const [libera, scura] = f === 'post' ? [0.42, 0.72] : [0.36, 0.6];
   g.addColorStop(0, 'rgba(40,6,15,.55)');
   g.addColorStop(0.16, 'rgba(40,6,15,0)');
-  g.addColorStop(inizio, 'rgba(40,6,15,0)');
-  g.addColorStop(inizio + 0.12, 'rgba(40,6,15,.82)');
-  g.addColorStop(inizio + 0.2, 'rgba(40,6,15,.9)');
+  g.addColorStop(libera, 'rgba(40,6,15,0)');
+  g.addColorStop(scura, 'rgba(40,6,15,.84)');
   g.addColorStop(1, 'rgba(40,6,15,.96)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   if (f === 'post') {
     const l = ctx.createLinearGradient(0, 0, w, 0);
-    l.addColorStop(0, 'rgba(40,6,15,.55)');
-    l.addColorStop(0.6, 'rgba(40,6,15,0)');
+    l.addColorStop(0, 'rgba(40,6,15,.5)');
+    l.addColorStop(0.55, 'rgba(40,6,15,0)');
     ctx.fillStyle = l;
     ctx.fillRect(0, 0, w, h);
   }
@@ -179,10 +179,13 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
   // titolo e righe di testo
   const larg = w - m * 2;
   const t = spezza(ctx, e.titolo, storia ? larg : larg * 0.72, storia ? 170 : 116, 2);
-  let y = storia ? 760 : 270;
+  let y = storia ? 785 : 260;
   ctx.fillStyle = GIALLO;
   ctx.font = TESTO(storia ? 40 : 27, 600);
+  ctx.shadowColor = 'rgba(20,0,8,.85)';
+  ctx.shadowBlur = 10;
   ctx.fillText(riga(e), m, y);
+  ctx.shadowBlur = 0;
   y += storia ? 30 : 18;
   ctx.font = TITOLO(t.px);
   ctx.fillStyle = '#fff';
@@ -198,7 +201,7 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
   y += storia ? 76 : 50;
 
   // etichette, a capo se non ci stanno
-  const px = storia ? 34 : 24;
+  const px = storia ? 36 : 24;
   let x = m;
   let hRiga = 0;
   for (const et of etichette(e)) {
@@ -213,7 +216,7 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
     x += p.w + 14;
     hRiga = p.h;
   }
-  y += hRiga + (storia ? 60 : 36);
+  y += hRiga + (storia ? 70 : 36);
 
   // ritrovo e scadenza
   ctx.fillStyle = CHIARO;
@@ -226,18 +229,28 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
 
   // spazio per lo sticker link di Instagram, sopra i 250 px coperti in basso
   if (storia) {
-    const zy = 1520;
+    const zy = Math.min(Math.max(y + 110, 1560), 1600);
     ctx.textAlign = 'center';
     ctx.fillStyle = GIALLO;
-    ctx.font = TESTO(38, 600);
-    ctx.fillText('ISCRIVITI DAL LINK', w / 2, zy - 30);
+    ctx.font = TESTO(40, 600);
+    ctx.fillText('ISCRIVITI DAL LINK', w / 2 - 22, zy - 34);
+    // freccia disegnata (niente emoji né caratteri speciali)
+    const fx = w / 2 + ctx.measureText('ISCRIVITI DAL LINK').width / 2 + 18;
+    ctx.strokeStyle = GIALLO;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx, zy - 66);
+    ctx.lineTo(fx, zy - 40);
+    ctx.moveTo(fx - 11, zy - 51);
+    ctx.lineTo(fx, zy - 40);
+    ctx.lineTo(fx + 11, zy - 51);
+    ctx.stroke();
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 4;
-    ctx.setLineDash([18, 12]);
     ctx.beginPath();
-    ctx.roundRect(140, zy, w - 280, 140, 32);
+    ctx.roundRect(140, zy, w - 280, 130, 32);
     ctx.stroke();
-    ctx.setLineDash([]);
     ctx.textAlign = 'left';
   }
   return c;

@@ -93,6 +93,23 @@
 [data-tema='scuro'] .avatar-iniziali {
   background: var(--marchio);
 }
+/* riquadro "consiglio" e fascia "invito" dei blocchi (change guida-prima-uscita): nel tema scuro il fondo chiaro
+   del consiglio e il rosa dell'invito lasciavano il testo bianco o scuro quasi illeggibile */
+[data-tema='scuro'] .riq-consiglio {
+  background: #26301f;
+  border-color: #45543a;
+}
+[data-tema='scuro'] .riq-consiglio > .ico {
+  color: #a9bb95;
+}
+[data-tema='scuro'] .invito {
+  background: var(--marchio);
+}
+[data-tema='scuro'] .invito a.btn:not(.sec),
+[data-tema='scuro'] .invito button.btn:not(.sec) {
+  background: #fff;
+  color: #7d1535;
+}
 [data-tema='scuro'] .riq-attenzione {
   background: #33261a;
   border-color: #6b4b22;

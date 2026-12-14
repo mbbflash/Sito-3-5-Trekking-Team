@@ -106,7 +106,9 @@ export function rotteSoci(app: App): void {
     const nuova = !gia || diNuovo;
     const cambiata =
       !!gia &&
-      (gia.auto !== auto || (gia.posti_auto ?? 0) !== posti || (gia.note ?? '') !== (b.note ?? '') ||
+      (gia.auto !== auto ||
+        (gia.posti_auto ?? 0) !== posti ||
+        (gia.note ?? '') !== (b.note ?? '') ||
         gia.partenza !== (b.partenza ? 1 : 0));
     let email = false;
     if (nuova || cambiata) {
@@ -116,7 +118,9 @@ export function rotteSoci(app: App): void {
           .bind(ev.id, io.id)
           .first<number>('id'));
       email =
-        !!id && (await accodaConfermaIscrizione(c.env.DB, id, nuova ? 'iscrizione' : 'modifica')) && emailConfigurata(c.env);
+        !!id &&
+        (await accodaConfermaIscrizione(c.env.DB, id, nuova ? 'iscrizione' : 'modifica')) &&
+        emailConfigurata(c.env);
     }
     if (attesa) {
       const p = await c.env.DB.prepare(`SELECT ${POSIZIONE_SQL} AS posizione FROM iscrizioni i WHERE i.id = ?`)
@@ -151,7 +155,13 @@ export function rotteSoci(app: App): void {
       !tolta.disdetto &&
       (await accodaConferma(c.env, io.email, {
         tipo: 'disdetta',
-        dati: { nome: io.nome, titolo: ev.titolo, data: ev.data, inAttesa: !!tolta.in_attesa, subentro: subentrati > 0 },
+        dati: {
+          nome: io.nome,
+          titolo: ev.titolo,
+          data: ev.data,
+          inAttesa: !!tolta.in_attesa,
+          subentro: subentrati > 0,
+        },
       })) &&
       emailConfigurata(c.env);
     return json({ ok: true, ...(email ? { email } : {}) });

@@ -62,8 +62,7 @@ export function impagina(c: Corpo): { testo: string; html: string } {
     NOME_MITTENTE,
   ].join('\n');
 
-  const par = (t: string) =>
-    `<p style="font-size:16px;line-height:1.55;margin:0 0 16px">${conGrassetto(t, ev)}</p>`;
+  const par = (t: string) => `<p style="font-size:16px;line-height:1.55;margin:0 0 16px">${conGrassetto(t, ev)}</p>`;
   const piccolo = (t: string) =>
     `<p style="font-size:15px;line-height:1.55;margin:0 0 20px;color:#444444">${conGrassetto(t, ev)}</p>`;
   const etichetta = c.etichetta

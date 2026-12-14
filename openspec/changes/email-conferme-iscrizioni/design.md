@@ -49,12 +49,12 @@ dell'ospite, inviti calendario veri (METHOD:REQUEST) che si aggiornano da soli.
    l'invio è configurato (`email: true` nella risposta). Il server finto dell'anteprima risponde alle due rotte
    nuove.
 
-10. **Interruttori del direttivo** (regola di Matteo: ogni funzione non essenziale si accende e si spegne). Tre
-   chiavi nella tabella `impostazioni`, accese se mancano: `email_conferme` (conferme di iscrizione, modifica,
-   disdetta e ricevuta dell'adesione), `email_promemoria` (promemoria della sera prima), `email_calendario` (file
-   `.ics` allegato). Si cambiano dalla scheda del direttivo dove c'è già "Email di prova", con
-   `GET`/`PUT /api/admin/impostazioni/email`. Con un interruttore spento non si accoda nulla di quel tipo; quello che
-   è già in coda parte lo stesso. Nessuna migrazione: la tabella esiste già.
+10. **Interruttori del direttivo** (regola di Matteo: ogni funzione non essenziale si accende e si spegne). Tre voci
+   nel registro comune `src/shared/funzioni.ts` (change `funzioni-attivabili`), accese all'inizio: `email_conferme`
+   (conferme di iscrizione, modifica, disdetta e ricevuta dell'adesione), `email_promemoria` (promemoria della sera
+   prima), `email_calendario` (file `.ics` allegato). Compaiono da sole nella card "Funzioni del sito" del direttivo e
+   il Worker le legge con `funzioneAccesa`. Con un interruttore spento non si accoda nulla di quel tipo; quello che è
+   già in coda parte lo stesso. Nessuna migrazione: la tabella `impostazioni` esiste già.
 
 Piano gratuito: nessun servizio nuovo; ogni richiesta resta sotto le 50 sottorichieste (al massimo 15 email più il
 token), il cron usa il margine già previsto.

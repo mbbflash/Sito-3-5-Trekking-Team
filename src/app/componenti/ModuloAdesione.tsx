@@ -479,9 +479,7 @@ function Conferma({
         Grazie {v.nome}! Il direttivo controlla il pagamento e ti manda via email le credenziali dell&apos;area soci.
       </p>
       {d.email && (
-        <p className="meta">
-          Ti abbiamo mandato un&apos;email con questi dati. Se non la trovi, guarda nello spam.
-        </p>
+        <p className="meta">Ti abbiamo mandato un&apos;email con questi dati. Se non la trovi, guarda nello spam.</p>
       )}
       <div className="pagamento">
         <h3>Se non hai ancora pagato</h3>

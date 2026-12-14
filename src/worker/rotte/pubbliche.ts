@@ -118,8 +118,7 @@ export function rottePubbliche(app: App): void {
       .run();
     // email di conferma con il link per cancellare l'iscrizione (change email-conferme-iscrizioni)
     const email =
-      (await accodaConfermaIscrizione(c.env.DB, Number(ins.meta.last_row_id), 'iscrizione')) &&
-      emailConfigurata(c.env);
+      (await accodaConfermaIscrizione(c.env.DB, Number(ins.meta.last_row_id), 'iscrizione')) && emailConfigurata(c.env);
     if (piena)
       return json({
         ok: true,

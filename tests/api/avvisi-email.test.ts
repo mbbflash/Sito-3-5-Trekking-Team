@@ -33,7 +33,10 @@ const intestazione = (testa: string, nome: string): string =>
 function leggi(raw: string): Inviata {
   const [testa = ''] = raw.split('\r\n\r\n');
   // la parte di testo, anche dentro un multipart/mixed con allegati (change email-conferme-iscrizioni)
-  const parte = /Content-Type: text\/plain[^\r]*\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/.exec(raw)?.[1];
+  const parte =
+    /Content-Type: text\/plain[^\r]*\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/.exec(
+      raw,
+    )?.[1];
   return {
     a: intestazione(testa, 'To'),
     oggetto: intestazione(testa, 'Subject'),

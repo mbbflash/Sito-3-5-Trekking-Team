@@ -1021,7 +1021,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     if (m === 'DELETE') {
       S.iscrizioni = S.iscrizioni.filter((i) => i !== gia);
       if (gia && !gia.in_attesa) promuovi(id);
-      return ris({ ok: true });
+      // come se l'email di conferma fosse partita (change email-conferme-iscrizioni)
+      return ris(gia ? { ok: true, email: true } : { ok: true });
     }
     if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
     const dati = {
@@ -1044,7 +1045,9 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       });
     }
     const mia = S.iscrizioni.find((i) => i.evento_id === id && i.utente_id === io.id);
-    return mia?.in_attesa ? ris({ ok: true, in_attesa: true, posizione: posizione(mia) }) : ris({ ok: true });
+    return mia?.in_attesa
+      ? ris({ ok: true, in_attesa: true, posizione: posizione(mia), email: true })
+      : ris({ ok: true, email: true });
   }
   if (p === '/api/mie')
     return ris(

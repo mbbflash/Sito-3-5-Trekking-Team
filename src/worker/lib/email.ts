@@ -167,11 +167,7 @@ export function messaggioMime(p: {
       '',
       corpo64(contenuto.replace(/\r?\n/g, '\r\n')),
     ].join('\r\n');
-  const alternative = [
-    parte('text/plain', p.testo),
-    parte('text/html', p.html),
-    `--${confine}--`,
-  ];
+  const alternative = [parte('text/plain', p.testo), parte('text/html', p.html), `--${confine}--`];
   const testa = [
     `From: ${indirizzo(p.da)}`,
     `To: ${indirizzo(p.a)}`,
@@ -286,14 +282,7 @@ ${righe.map((r) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${
 // --- Avvisi e conferme agli iscritti delle uscite (change avvisi-email-iscritti e email-conferme-iscrizioni) ---
 
 export type TipoAvviso =
-  | 'subentro'
-  | 'annullata'
-  | 'rimandata'
-  | 'in_programma'
-  | 'cambio'
-  | 'iscrizione'
-  | 'modifica'
-  | 'promemoria';
+  'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio' | 'iscrizione' | 'modifica' | 'promemoria';
 
 export interface DatiAvviso {
   tipo: TipoAvviso;
@@ -406,7 +395,9 @@ export function emailAvviso(d: DatiAvviso): Omit<Messaggio, 'a'> {
       if (d.inAttesa) {
         oggetto = `Sei in lista d'attesa per ${d.titolo}`;
         c.etichetta = { testo: "In lista d'attesa", tono: 'attesa' };
-        c.paragrafi = [`i posti per ${d.titolo} sono finiti e sei in lista d'attesa${posizione ? `, ${posizione}` : ''}.`];
+        c.paragrafi = [
+          `i posti per ${d.titolo} sono finiti e sei in lista d'attesa${posizione ? `, ${posizione}` : ''}.`,
+        ];
         c.dati = datiUscita(d);
         c.dopo = ['Se si libera un posto ti scriviamo subito.'];
         if (!d.socio && d.linkCancella) c.dopo.push("Se non ti interessa più cancella l'iscrizione da qui.");
@@ -478,7 +469,10 @@ export function emailAvviso(d: DatiAvviso): Omit<Messaggio, 'a'> {
     case 'annullata':
       oggetto = `${d.titolo} di ${quando} è annullata`;
       c.etichetta = { testo: 'Uscita annullata', tono: 'spento' };
-      c.paragrafi = [`ti scriviamo perché l'uscita ${uscita} è stata annullata.`, 'Ci dispiace, ti aspettiamo alla prossima.'];
+      c.paragrafi = [
+        `ti scriviamo perché l'uscita ${uscita} è stata annullata.`,
+        'Ci dispiace, ti aspettiamo alla prossima.',
+      ];
       c.pulsanti = [{ testo: 'Guarda i prossimi eventi', url: `${d.sito}/eventi` }];
       break;
     case 'rimandata':

@@ -164,10 +164,10 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
     f.attesa = attesa;
     f.partenza = partenza;
     try {
-      const r = await api<{ in_attesa?: boolean; posizione?: number; email?: boolean }>(
-        `/api/eventi/${e.id}/ospite`,
-        { method: 'POST', body: f },
-      );
+      const r = await api<{ in_attesa?: boolean; posizione?: number; email?: boolean }>(`/api/eventi/${e.id}/ospite`, {
+        method: 'POST',
+        body: f,
+      });
       setPosizione(r.in_attesa ? (r.posizione ?? 1) : 0);
       setConEmail(!!r.email);
       setInviato(true);

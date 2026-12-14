@@ -12,11 +12,12 @@ import { testo } from '../../shared/testo';
 import { corpoGrezzo, type App, type Ctx } from '../app';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
+import { cancellaVersioni, inModifica, salvaVersione } from '../versioni';
 
 // Pagine del sito a blocchi (change pagine-modificabili, spec pagine-sito e sito-pubblico).
 // Le pagine di base senza riga nella tabella mostrano il contenuto di partenza del codice.
 
-type RigaPagina = {
+export type RigaPagina = {
   slug: string;
   titolo: string;
   bozza: string | null;
@@ -34,9 +35,9 @@ type RigaPagina = {
 const SLUG = ':slug{[a-z0-9-]{1,40}}';
 /** Le pagine pubbliche cambiano solo alla pubblicazione: un minuto di cache basta (piano gratuito). */
 const CACHE = { 'cache-control': 'public, max-age=60', ...OFFLINE };
-const ALTRI = 'Qualcun altro ha modificato questa pagina. Ricarica per vedere la versione più recente.';
+export const ALTRI = 'Qualcun altro ha modificato questa pagina. Ricarica per vedere la versione più recente.';
 
-function blocchiDa(json: string | null, slug: string): Blocco[] | null {
+export function blocchiDa(json: string | null, slug: string): Blocco[] | null {
   if (json === null) return null;
   try {
     return pulisciPagina(slug, JSON.parse(json));
@@ -45,11 +46,11 @@ function blocchiDa(json: string | null, slug: string): Blocco[] | null {
   }
 }
 
-const leggiRiga = (c: Ctx, slug: string) =>
+export const leggiRiga = (c: Ctx, slug: string) =>
   c.env.DB.prepare('SELECT * FROM pagine WHERE slug = ?').bind(slug).first<RigaPagina>();
 
 /** Versione visibile ai visitatori: quella pubblicata, altrimenti il contenuto di partenza delle pagine di base. */
-function pubblicataDi(slug: string, r: RigaPagina | null): Blocco[] | null {
+export function pubblicataDi(slug: string, r: RigaPagina | null): Blocco[] | null {
   return blocchiDa(r?.pubblicata ?? null, slug) ?? (eBase(slug) ? blocchiPredefiniti(slug) : null);
 }
 
@@ -130,6 +131,8 @@ export function rottePagineDirettivo(app: App): void {
       mai_pubblicata: !eBase(slug) && r?.pubblicata == null,
       versione: r?.versione ?? 0,
       modificata: r?.modificata ?? null,
+      // un altro membro del direttivo ha salvato da poco (change storico-pagine)
+      in_modifica: await inModifica(c.env.DB, r?.modificata_da, r?.modificata, c.var.io.id),
     });
   });
 
@@ -174,6 +177,35 @@ export function rottePagineDirettivo(app: App): void {
     if (errori[0]) return errore(`Prima di pubblicare sistema: ${errori[0].testo}.`);
     const titolo = r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug);
     const versione = (r?.versione ?? 0) + 1;
+    const nota = testo(corpo.nota, 200);
+    const pubblicataOra = {
+      sql: 'EXISTS (SELECT 1 FROM pagine WHERE slug = ? AND versione = ? AND bozza IS NULL AND pubblicata = ?)',
+      valori: [slug, versione, JSON.stringify(blocchi)],
+    };
+    // storico (change storico-pagine): alla prima pubblicazione di una pagina di base si tiene anche il punto di partenza
+    const storico = [
+      ...(eBase(slug) && r?.pubblicata == null
+        ? [
+            salvaVersione(
+              c.env.DB,
+              {
+                tipo: 'pagina',
+                rif: slug,
+                titolo,
+                blocchi: blocchiPredefiniti(slug),
+                nota: 'Contenuto originale del sito',
+                autoreId: null,
+              },
+              pubblicataOra,
+            ),
+          ]
+        : []),
+      salvaVersione(
+        c.env.DB,
+        { tipo: 'pagina', rif: slug, titolo, blocchi, nota, autoreId: c.var.io.id },
+        pubblicataOra,
+      ),
+    ];
     const [fatto] = await c.env.DB.batch([
       r
         ? c.env.DB.prepare(
@@ -183,6 +215,7 @@ export function rottePagineDirettivo(app: App): void {
             "INSERT INTO pagine (slug, titolo, pubblicata, di_base, nel_menu, versione, pubblicata_il, pubblicata_da) VALUES (?, ?, ?, 1, 1, 1, datetime('now'), ?) ON CONFLICT(slug) DO NOTHING",
           ).bind(slug, titolo, JSON.stringify(blocchi), c.var.io.id),
       voceRegistro(c.env.DB, c.var.io.id, 'pagina', titolo, 'pagina pubblicata'),
+      ...storico,
     ]);
     if (!fatto?.meta.changes) return errore(ALTRI, 409);
     return json({ ok: true, versione });
@@ -261,6 +294,7 @@ export function rottePagineDirettivo(app: App): void {
     if (!r) return errore('Pagina non trovata.', 404);
     await c.env.DB.batch([
       c.env.DB.prepare('DELETE FROM pagine WHERE slug = ?').bind(slug),
+      cancellaVersioni(c.env.DB, 'pagina', slug),
       voceRegistro(c.env.DB, c.var.io.id, 'pagina', r.titolo, 'pagina eliminata'),
     ]);
     return json({ ok: true });

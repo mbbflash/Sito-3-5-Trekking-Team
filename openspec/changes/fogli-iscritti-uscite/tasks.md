@@ -1,0 +1,25 @@
+## 1. Database
+
+- [x] 1.1 Tabella `fogli_uscite` in `schema.sql` e migrazione `migrations/0012_fogli_uscite.sql`
+- [x] 1.2 `docs/database.md`
+
+## 2. Server
+
+- [x] 2.1 Test in `tests/api/` dagli scenari della spec (Google finto): creazione, riga nuova, modifica, disiscrizione barrata, disdetto, colonne del direttivo intatte, emergenza esclusa, bozze, funzione spenta, Google che non risponde, blocco
+- [x] 2.2 `tokenGoogle` con ambiti a scelta; `src/worker/fogli-uscite.ts`: query a colonne scelte, funzione pura `piano`, creazione con Drive, scrittura con Fogli, blocco e `da_rifare`
+- [x] 2.3 Aggancio dopo le rotte che cambiano gli iscritti e nel cron orario dopo `scadiConferme`
+- [x] 2.4 `POST /api/admin/eventi/:id/foglio` (riprova) e `foglio_url` / `foglio_errore` nelle uscite del direttivo
+- [x] 2.5 `FOGLI_USCITE_CARTELLA` in `src/worker/segreti.d.ts` e `docs/contributi-e-segreti.md`
+
+## 3. Interfaccia e testi
+
+- [x] 3.1 Link "Foglio iscritti" e stato con "Riprova" nella scheda dell'uscita del direttivo; server finto dell'anteprima
+- [x] 3.2 Informativa in `src/app/dati.ts`
+- [x] 3.3 Revisione Impeccable (critique + audit) a 390 e 1440 px, tema chiaro e scuro
+- [x] 3.4 Guida `docs/fogli-uscite.md` (Drive condiviso, membri, membri esterni, segreto, ospiti dopo 12 mesi, non cancellare righe), `README.md`, `docs/api.md`
+
+## 4. Verifica e rilascio
+
+- [ ] 4.1 `npm run check` e `npm run test:e2e` verdi, PR e merge
+- [ ] 4.2 Matteo crea il Drive condiviso, aggiunge account di servizio e Gmail, imposta il segreto (dopo "pubblica")
+- [ ] 4.3 Prova con un'uscita di prova: iscrizione, modifica, disiscrizione; poi archiviare la change

@@ -4,6 +4,7 @@ import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
 import { sincronizzaSoci } from './soci-foglio';
+import { allineaTutte, allineaUscita, configFogliUscite, usciteToccate } from './fogli-uscite';
 import { salvaAutoUscite } from './viaggi-auto';
 import { pulisciProfili } from './profilo';
 import { pulisciRichiesteDati } from './dati-personali';
@@ -93,6 +94,16 @@ app.use('/api/admin/*', async (c, next) => {
     c.executionCtx.waitUntil(copiaSuiFogli(c.env).catch(() => undefined));
 });
 
+// dopo ogni cambiamento riuscito degli iscritti aggiorna i fogli Google delle uscite senza far aspettare la risposta
+// (change fogli-iscritti-uscite); senza FOGLI_USCITE_CARTELLA non fa nulla
+app.use('/api/*', async (c, next) => {
+  await next();
+  if (!c.res.ok || !configFogliUscite(c.env)) return;
+  const toccate = usciteToccate(c.req.method, c.req.path);
+  if (toccate === 'tutte') c.executionCtx.waitUntil(allineaTutte(c.env).catch(() => undefined));
+  else if (toccate !== null) c.executionCtx.waitUntil(allineaUscita(c.env, toccate).catch(() => undefined));
+});
+
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
 // Le sue rotte fanno da sole i controlli di origine e ruolo; GET /api/admin/richieste pulisce i dati scaduti e passa avanti.
 // Quiz della serata: pagine /quiz, /api/quiz/* con la sua area amministrativa, /api/impostazioni (change quiz-annuale).
@@ -153,7 +164,8 @@ export default {
       ctx.waitUntil(
         Promise.all([
           sincronizzaSoci(env),
-          scadiConferme(env.DB),
+          // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
+          scadiConferme(env.DB).then(() => allineaTutte(env)),
           inviaCoda(env),
           copiaSuiFogli(env, { subito: true }),
         ]),

@@ -48,6 +48,20 @@ export function ElencoIscritti({
   const [stato, setStato] = useState<StatoUscita>((e.stato ?? '') as StatoUscita);
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const [auto, setAuto] = useState<Iscritto | null>(null);
+  const [foglioErrore, setFoglioErrore] = useState(e.foglio_errore ?? null);
+  const [riprovo, setRiprovo] = useState(false);
+  const riprovaFoglio = async () => {
+    setRiprovo(true);
+    try {
+      await api(`/api/admin/eventi/${e.id}/foglio`, { method: 'POST' });
+      setFoglioErrore(null);
+      setMsg({ testo: 'Foglio iscritti aggiornato.', ok: true });
+      await cambiato();
+    } catch (err) {
+      setFoglioErrore(messaggioDi(err).replace(/^Foglio non aggiornato: /, ''));
+    }
+    setRiprovo(false);
+  };
   const ricarica = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }),
@@ -99,6 +113,20 @@ export function ElencoIscritti({
         {dataIt(e.data)} · {attivi.length} iscritti
         {disdetti.length ? ` · ${disdetti.length} disdetti` : ''}
       </p>
+      {/* foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite) */}
+      {e.foglio_id && (
+        <p style={{ margin: '0 0 .6rem' }}>
+          <a
+            className="btn sec pic"
+            href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(e.foglio_id)}/edit`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icona nome="documento" /> Foglio iscritti
+            <span className="solo-lettori"> (si apre in una nuova scheda)</span>
+          </a>
+        </p>
+      )}
       <div className="riga" style={{ alignItems: 'center', marginBottom: '.6rem' }}>
         <label htmlFor="stato-uscita" style={{ margin: 0 }}>
           Stato dell&apos;uscita
@@ -110,6 +138,14 @@ export function ElencoIscritti({
         </select>
         {stato && <span className="tag terra">{NOME_STATO_USCITA[stato]}: iscrizioni chiuse</span>}
       </div>
+      {foglioErrore && (
+        <p className="msg attenzione" data-testid="foglio-errore">
+          Foglio iscritti non aggiornato: {foglioErrore}.{' '}
+          <button className="btn sec pic" disabled={riprovo} onClick={() => void riprovaFoglio()}>
+            {riprovo ? 'Riprovo…' : 'Riprova'}
+          </button>
+        </p>
+      )}
       {msg && <Messaggio testo={msg.testo} ok={msg.ok} />}
       {!!av.data?.length && (
         <div className="msg attenzione" data-testid="avvisi-uscita">

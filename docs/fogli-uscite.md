@@ -5,18 +5,25 @@ circa 10 minuti. Finché non è fatta il sito funziona come prima e non crea nes
 
 ## Cosa fa il sito
 
-- Per ogni uscita pubblicata, da 7 giorni fa in poi, il sito crea nel Drive condiviso un foglio Google chiamato
-  "Iscritti - AAAA-MM-GG Titolo". Se l'uscita viene annullata o rimandata il nome lo dice.
+- Per ogni uscita pubblicata, da 7 giorni fa in poi, il sito crea nel Drive condiviso un foglio Google che somiglia ai
+  vecchi fogli delle risposte dei moduli Google: nome "Iscrizioni AAAA.MM.GG - Titolo (Risposte)", scheda "Risposte",
+  intestazione viola con testo bianco, righe a colori alterni, filtri sulle colonne. Se l'uscita viene annullata o
+  rimandata il nome lo dice.
 - Lo aggiorna **subito** dopo ogni iscrizione, modifica o disiscrizione, dopo ogni modifica del direttivo su uscite,
   iscritti e soci, e comunque **ogni ora**.
-- Colonne del sito, da A a L: Iscritto il, Partecipante, Socio/Ospite, Telefono, Email, Ritrovo, Auto, Posti offerti,
-  Lista d'attesa, Note, Stato (sito), Chiave (sito).
-- **Dalla colonna M in poi il foglio è vostro**: il sito non legge e non scrive mai lì. Potete aggiungere colonne
+- Colonne da A a J, come le domande del vecchio modulo: Informazioni cronologiche, Indirizzo email, tesserato/a con
+  tessera attiva (SI per i soci con tessera non scaduta), Nome e Cognome, Città da dove parti (la zona di partenza del
+  Profilo; vuota per gli ospiti), automunito/a, mezzo a disposizione (SI se offre almeno un posto), ritrovo con un altro
+  partecipante ("Vado direttamente alla partenza" se l'ha scelto), Numero di telefono, conferma ("Confermo").
+- Colonne da K a O, aggiunte dal sito: Posti offerti, Lista d'attesa, Note, Stato (sito), Chiave (sito).
+- **Dalla colonna P in poi il foglio è vostro**: il sito non legge e non scrive mai lì. Potete aggiungere colonne
   (pagato, presente, auto...), ordinare e filtrare: il sito ritrova ogni riga dalla colonna "Chiave (sito)".
 - Chi si disiscrive **resta nel foglio con la riga barrata** e lo stato "Disiscritto (visto il ...)"; chi segnate
   come disdetto diventa barrato con stato "Disdetto".
 - Nel foglio non vanno mai contatto di emergenza, note del direttivo, conferme, passaggi in auto, numeri di tessera.
 - Oltre 7 giorni dopo l'uscita il foglio resta com'è e il sito non lo tocca più.
+- I fogli creati con il primo formato ("Iscritti - AAAA-MM-GG Titolo", 12 colonne) vengono rinominati con
+  "(vecchio formato)" e non sono più aggiornati: al loro posto il sito crea il foglio nuovo con tutti gli iscritti.
 - Nel pannello, nella finestra degli iscritti di un'uscita, c'è il pulsante **Foglio iscritti**; se l'ultimo
   aggiornamento non è riuscito compare il motivo con **Riprova**.
 

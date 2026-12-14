@@ -5,6 +5,7 @@ import {
   allineaUscita,
   INTESTAZIONE,
   piano,
+  rigaIscritto,
   usciteDaAllineare,
   usciteToccate,
   type IscrittoFoglio,
@@ -36,6 +37,8 @@ interface FileFinto {
   barrate: Set<number>;
   grassetto: boolean;
   bloccate: number;
+  bande?: boolean;
+  filtro?: boolean;
 }
 
 const colonna = (l: string) => l.charCodeAt(0) - 65;
@@ -80,7 +83,7 @@ function googleFinto(opz: { rotto?: boolean } = {}) {
     if (resto === '' && metodo === 'GET')
       return Response.json({ sheets: [{ properties: { sheetId: 0, title: x.titolo, index: 0 } }] });
     if (resto.startsWith('/values/')) {
-      const righe = x.righe.map((r) => r.slice(0, 12));
+      const righe = x.righe.map((r) => r.slice(0, 15));
       while (righe.length && righe[righe.length - 1]?.every((c) => c === '')) righe.pop();
       return Response.json({ values: righe.map((r) => (r.length ? r : [])) });
     }
@@ -110,6 +113,8 @@ function googleFinto(opz: { rotto?: boolean } = {}) {
           cell: { userEnteredFormat: { textFormat: { strikethrough?: boolean } } };
         };
         updateSheetProperties?: { properties: { title: string; gridProperties: { frozenRowCount: number } } };
+        addBanding?: unknown;
+        setBasicFilter?: unknown;
       }
       for (const q of corpo.requests as Richiesta[]) {
         if (q.repeatCell?.fields === 'userEnteredFormat.textFormat.strikethrough') {
@@ -117,7 +122,9 @@ function googleFinto(opz: { rotto?: boolean } = {}) {
           if (q.repeatCell.cell.userEnteredFormat.textFormat.strikethrough) x.barrate.add(r + 1);
           else x.barrate.delete(r + 1);
         }
-        if (q.repeatCell?.fields === 'userEnteredFormat.textFormat.bold') x.grassetto = true;
+        if (q.repeatCell?.fields.includes('textFormat.bold')) x.grassetto = true;
+        if (q.addBanding) x.bande = true;
+        if (q.setBasicFilter) x.filtro = true;
         if (q.updateSheetProperties) {
           x.titolo = q.updateSheetProperties.properties.title;
           x.bloccate = q.updateSheetProperties.properties.gridProperties.frozenRowCount;
@@ -134,7 +141,7 @@ const unico = (g: ReturnType<typeof googleFinto>): FileFinto => {
   expect(g.file.size).toBe(1);
   return [...g.file.values()][0] as FileFinto;
 };
-const riga = (x: FileFinto, chiave: string) => x.righe.findIndex((r) => r[11] === chiave) + 1;
+const riga = (x: FileFinto, chiave: string) => x.righe.findIndex((r) => r[14] === chiave) + 1;
 
 beforeEach(async () => {
   await svuota();
@@ -164,8 +171,10 @@ async function iscriviOspite(evento: number, nome: string, email: string): Promi
 const base: IscrittoFoglio = {
   id: 1,
   creato: '2027-01-10 08:05:00',
-  partecipante: 'Socio Mario',
+  partecipante: 'Mario Socio',
   ospite: 0,
+  tesserato: 1,
+  zona: 'Lucca',
   telefono: '333',
   email: 'socio@esempio.it',
   partenza: 0,
@@ -176,52 +185,54 @@ const base: IscrittoFoglio = {
   disdetto: null,
 };
 
+const testi = (i: IscrittoFoglio) => rigaIscritto(i).map(String);
+
 describe('piano di allineamento', () => {
+  it('scrive A–J come le risposte del vecchio modulo e K–O del sito', () => {
+    expect(rigaIscritto(base)).toEqual([
+      '10/01/2027 9.05.00',
+      'socio@esempio.it',
+      'SI',
+      'Mario Socio',
+      'Lucca',
+      'SI',
+      'SI',
+      '',
+      '333',
+      'Confermo',
+      3,
+      'NO',
+      '',
+      'Iscritto',
+      'sito:1',
+    ]);
+    const ospite = rigaIscritto({ ...base, ospite: 1, tesserato: 0, zona: null, auto: 0, partenza: 1, in_attesa: 1 });
+    expect(ospite.slice(2, 8)).toEqual(['NO', 'Mario Socio', '', 'NO', '', 'Vado direttamente alla partenza']);
+    expect(ospite[11]).toBe('SI');
+    expect(rigaIscritto({ ...base, posti_auto: 0 })[6]).toBe('NO');
+  });
+
   it('aggiunge in coda, aggiorna per chiave, barra i disiscritti e lascia stare il resto', () => {
-    const righe = [
-      INTESTAZIONE,
-      ['x', 'Vecchio', 'Socio', '', '', '', '', '', '', '', 'Iscritto', 'sito:9'],
-      [
-        '10/01/2027 9.05.00',
-        'Socio Mario',
-        'Socio',
-        '333',
-        'socio@esempio.it',
-        'Punto di ritrovo',
-        'Sì',
-        '0',
-        'No',
-        '',
-        'Iscritto',
-        'sito:1',
-      ],
-      ['', '', '', '', '', '', '', '', '', '', 'Disiscritto (visto il 01/01/2027 10.00.00)', 'sito:7'],
+    const vecchia = testi({ ...base, id: 9 });
+    const cambiata = testi({ ...base, posti_auto: 0 });
+    const disiscritta = [
+      ...testi({ ...base, id: 7 }).slice(0, 13),
+      'Disiscritto (visto il 01/01/2027 10.00.00)',
+      'sito:7',
     ];
-    const p = piano(righe, [base, { ...base, id: 2, partecipante: 'Nuova Anna' }], '2027-01-11 10:00:00');
+    const righe = [INTESTAZIONE, vecchia, cambiata, disiscritta];
+    const p = piano(righe, [base, { ...base, id: 2, partecipante: 'Anna Nuova' }], '2027-01-11 10:00:00');
     expect(p.daRiga).toBe(5);
-    expect(p.nuove.map((r) => r[11])).toEqual(['sito:2']);
+    expect(p.nuove.map((r) => r[14])).toEqual(['sito:2']);
     expect(p.aggiorna).toEqual([
-      { riga: 3, da: 'A', valori: expect.arrayContaining([3, 'sito:1']) as unknown },
-      { riga: 2, da: 'K', valori: ['Disiscritto (visto il 11/01/2027 11.00.00)'] },
+      { riga: 3, da: 'A', valori: rigaIscritto(base) },
+      { riga: 2, da: 'N', valori: ['Disiscritto (visto il 11/01/2027 11.00.00)'] },
     ]);
     expect(p.barrato).toEqual([{ riga: 2, si: true }]);
   });
 
   it('barra e toglie il barrato a chi il direttivo segna o non segna più disdetto', () => {
-    const iscritto = [
-      '10/01/2027 9.05.00',
-      'Socio Mario',
-      'Socio',
-      '333',
-      'socio@esempio.it',
-      'Punto di ritrovo',
-      'Sì',
-      '3',
-      'No',
-      '',
-      'Iscritto',
-      'sito:1',
-    ];
+    const iscritto = testi(base);
     const disdetto = piano(
       [INTESTAZIONE, iscritto],
       [{ ...base, disdetto: '2027-01-11 10:00:00' }],
@@ -229,12 +240,12 @@ describe('piano di allineamento', () => {
     );
     expect(disdetto.barrato).toEqual([{ riga: 2, si: true }]);
     const tornato = piano(
-      [INTESTAZIONE, [...iscritto.slice(0, 10), 'Disdetto', 'sito:1']],
+      [INTESTAZIONE, [...iscritto.slice(0, 13), 'Disdetto', 'sito:1']],
       [base],
       '2027-01-11 10:00:00',
     );
     expect(tornato.barrato).toEqual([{ riga: 2, si: false }]);
-    expect(tornato.aggiorna[0]?.valori[10]).toBe('Iscritto');
+    expect(tornato.aggiorna[0]?.valori[13]).toBe('Iscritto');
   });
 });
 
@@ -243,9 +254,9 @@ describe('foglio di ogni uscita', () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
     await env.DB.prepare(
-      "UPDATE utenti SET emergenza_nome = 'Zia Contatto', emergenza_telefono = '3999999999', zona_partenza = 'Zona Segreta' WHERE id = ?",
+      "UPDATE utenti SET emergenza_nome = 'Zia Contatto', emergenza_telefono = '3999999999', zona_partenza = 'Lucca centro', scadenza = ? WHERE id = ?",
     )
-      .bind(s.id)
+      .bind(traGiorni(200), s.id)
       .run();
     const ev = await uscita();
     await env.DB.prepare(
@@ -258,17 +269,16 @@ describe('foglio di ogni uscita', () => {
     expect(await allineaUscita(env, ev, { f: g.f })).toEqual({ ok: true });
     const x = unico(g);
     expect(x.cartella).toBe('DRIVE-CONDIVISO');
-    expect(x.nome).toBe(`Iscritti - ${traGiorni(10)} Monte Prova`);
-    expect(x.titolo).toBe('Iscritti');
-    expect(x.grassetto && x.bloccate === 1).toBe(true);
+    expect(x.nome).toBe(`Iscrizioni ${traGiorni(10).replace(/-/g, '.')} - Monte Prova (Risposte)`);
+    expect(x.titolo).toBe('Risposte');
+    expect(x.grassetto && x.bloccate === 1 && x.bande && x.filtro).toBe(true);
     expect(x.righe[0]).toEqual(INTESTAZIONE);
-    expect(x.righe.slice(1).map((r) => [r[1], r[2], r[6], r[7], r[10]])).toEqual([
-      ['Socio Mario', 'Socio', 'Sì', '2', 'Iscritto'],
-      ['Ospite Luca', 'Ospite', 'No', '0', 'Iscritto'],
+    expect(x.righe.slice(1).map((r) => [r[2], r[3], r[4], r[5], r[6], r[9], r[10], r[13]])).toEqual([
+      ['SI', 'Mario Socio', 'Lucca centro', 'SI', 'SI', 'Confermo', '2', 'Iscritto'],
+      ['NO', 'Ospite Luca', '', 'NO', '', 'Confermo', '0', 'Iscritto'],
     ]);
     const tutto = g.corpi.join(' ');
-    for (const vietato of ['Zia Contatto', '3999999999', 'Zona Segreta', 'nota riservata'])
-      expect(tutto).not.toContain(vietato);
+    for (const vietato of ['Zia Contatto', '3999999999', 'nota riservata']) expect(tutto).not.toContain(vietato);
     const f = await env.DB.prepare('SELECT file_id, errore, aggiornato FROM fogli_uscite WHERE evento_id = ?')
       .bind(ev)
       .first<{ file_id: string; errore: string | null; aggiornato: string | null }>();
@@ -286,8 +296,8 @@ describe('foglio di ogni uscita', () => {
     // il direttivo annota in M e mette la seconda riga in cima
     x.righe = [x.righe[0] ?? [], x.righe[2] ?? [], x.righe[1] ?? []];
     for (const r of x.righe.slice(1)) {
-      while (r.length < 12) r.push('');
-      r.push(`annotazione ${r[1] ?? ''}`);
+      while (r.length < 15) r.push('');
+      r.push(`annotazione ${r[3] ?? ''}`);
     }
     await env.DB.prepare('DELETE FROM iscrizioni WHERE id = ?').bind(a).run();
     await env.DB.prepare('UPDATE iscrizioni SET auto = 1, posti_auto = 3 WHERE id = ?').bind(b).run();
@@ -295,12 +305,12 @@ describe('foglio di ogni uscita', () => {
     const ra = riga(x, `sito:${a}`);
     const rb = riga(x, `sito:${b}`);
     expect(ra).toBe(3);
-    expect(x.righe[ra - 1]?.[10]).toMatch(/^Disiscritto \(visto il \d{2}\/\d{2}\/\d{4} /);
+    expect(x.righe[ra - 1]?.[13]).toMatch(/^Disiscritto \(visto il \d{2}\/\d{2}\/\d{4} /);
     expect(x.barrate.has(ra)).toBe(true);
-    expect(x.righe[rb - 1]?.slice(6, 8)).toEqual(['Sì', '3']);
+    expect([x.righe[rb - 1]?.[5], x.righe[rb - 1]?.[6], x.righe[rb - 1]?.[10]]).toEqual(['SI', 'SI', '3']);
     expect(x.barrate.has(rb)).toBe(false);
-    expect(x.righe[ra - 1]?.[12]).toBe('annotazione Ospite Uno');
-    expect(x.righe[rb - 1]?.[12]).toBe('annotazione Ospite Due');
+    expect(x.righe[ra - 1]?.[15]).toBe('annotazione Ospite Uno');
+    expect(x.righe[rb - 1]?.[15]).toBe('annotazione Ospite Due');
     expect(x.righe).toHaveLength(3);
     // nuova iscrizione dopo: in coda
     const c = await iscriviOspite(ev, 'Ospite Tre', 'tre@esempio.it');
@@ -314,7 +324,47 @@ describe('foglio di ogni uscita', () => {
     await allineaUscita(env, ev, { f: g.f });
     await env.DB.prepare("UPDATE eventi SET stato = 'annullata' WHERE id = ?").bind(ev).run();
     await allineaUscita(env, ev, { f: g.f });
-    expect(unico(g).nome).toBe(`Iscritti - ${traGiorni(10)} Monte Prova (ANNULLATA)`);
+    expect(unico(g).nome).toBe(`Iscrizioni ${traGiorni(10).replace(/-/g, '.')} - Monte Prova (ANNULLATA) (Risposte)`);
+  });
+
+  it('un foglio nel formato precedente diventa "(vecchio formato)" e se ne crea uno nuovo', async () => {
+    const ev = await uscita();
+    const a = await iscriviOspite(ev, 'Ospite Uno', 'uno@esempio.it');
+    const g = googleFinto();
+    await allineaUscita(env, ev, { f: g.f });
+    // simula il file creato dalla prima versione: 12 colonne con la chiave in L e il vecchio nome
+    const prima = unico(g);
+    const vecchiaIntestazione = [
+      'Iscritto il',
+      'Partecipante',
+      'Socio/Ospite',
+      'Telefono',
+      'Email',
+      'Ritrovo',
+      'Auto',
+      'Posti offerti',
+      "Lista d'attesa",
+      'Note',
+      'Stato (sito)',
+      'Chiave (sito)',
+    ];
+    prima.righe = [
+      vecchiaIntestazione,
+      ['x', 'Ospite Uno', 'Ospite', '', '', '', '', '', '', '', 'Iscritto', `sito:${a}`],
+    ];
+    prima.nome = `Iscritti - ${traGiorni(10)} Monte Prova`;
+    await env.DB.prepare('UPDATE fogli_uscite SET nome = ? WHERE evento_id = ?').bind(prima.nome, ev).run();
+    await allineaUscita(env, ev, { f: g.f });
+    expect(g.file.size).toBe(2);
+    const [vecchio, nuovo] = [...g.file.values()] as [FileFinto, FileFinto];
+    expect(vecchio.nome).toBe(`Iscritti - ${traGiorni(10)} Monte Prova (vecchio formato)`);
+    expect(vecchio.righe[1]?.[1]).toBe('Ospite Uno');
+    expect(nuovo.nome).toBe(`Iscrizioni ${traGiorni(10).replace(/-/g, '.')} - Monte Prova (Risposte)`);
+    expect(nuovo.righe[0]).toEqual(INTESTAZIONE);
+    expect(riga(nuovo, `sito:${a}`)).toBe(2);
+    expect(await env.DB.prepare('SELECT file_id FROM fogli_uscite WHERE evento_id = ?').bind(ev).first('file_id')).toBe(
+      'FILE2',
+    );
   });
 
   it('Google che non risponde: errore salvato, nessuna eccezione', async () => {

@@ -61,6 +61,28 @@ test('non socio: modulo di adesione precompilato con email non modificabile', as
   await expect(page.locator('#i-cognome')).toHaveValue('Prova');
 });
 
+// Il modulo sta dentro una pagina del sito, dove i link di testo si aprono senza ricaricare: il pulsante Google deve
+// invece arrivare al server (change link-server-dalle-pagine). Qui il server è sostituito da una pagina finta.
+test('adesione: "Compila con Google" carica l\'avvio dell\'accesso dal server', async ({ page }) => {
+  await googleAttivo(page);
+  await page.route(/\/api\/auth\/google\?scopo=adesione$/, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Google simulato</h1>' }),
+  );
+  await page.goto('/associazione#adesione');
+  await page.getByRole('link', { name: 'Compila con Google' }).click();
+  await expect(page).toHaveURL(/\/api\/auth\/google\?scopo=adesione$/);
+  await expect(page.getByRole('heading', { name: 'Google simulato' })).toBeVisible();
+  await expect(page.getByText('Pagina non trovata')).toHaveCount(0);
+});
+
+test("i link di testo verso le pagine restano dentro l'app", async ({ page }) => {
+  await page.goto('/associazione');
+  await page.evaluate(() => Object.assign(window, { stessaPagina: true }));
+  await page.getByRole('link', { name: 'domande frequenti' }).click();
+  await expect(page).toHaveURL(/\/faq$/);
+  expect(await page.evaluate(() => (window as unknown as { stessaPagina?: boolean }).stessaPagina)).toBe(true);
+});
+
 test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"', async ({ page }) => {
   await googleAttivo(page);
   await page.goto('/area');

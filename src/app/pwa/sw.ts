@@ -27,8 +27,11 @@ const SERVE_RETE = 'Serve la connessione a internet per questa operazione.';
 // Le rotte si controllano nell'ordine in cui sono registrate: la navigazione va prima dei file del build,
 // così le pagine (index.html è anche nell'elenco del build) seguono la regola rete-prima e non copia-prima.
 registerRoute(({ request, url }) => request.mode === 'navigate' && paginaDelSito(url), pagina);
+// Le navigazioni verso /api/ (accesso con Google, link dalle email) non passano da qui: vanno in rete come senza
+// service worker, così i rimandi al login di Google restano quelli del server (change link-server-dalle-pagine).
 registerRoute(
-  ({ request, url }) => stessoSito(url) && url.pathname.startsWith('/api/') && request.method === 'GET',
+  ({ request, url }) =>
+    stessoSito(url) && url.pathname.startsWith('/api/') && request.method === 'GET' && request.mode !== 'navigate',
   ({ request }) => apiConCopia(request),
 );
 

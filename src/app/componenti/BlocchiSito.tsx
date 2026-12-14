@@ -467,6 +467,17 @@ export const usciteInCima = (blocchi: Blocco[]): number =>
     ? 1
     : 0;
 
+/**
+ * Vero per gli indirizzi dello stesso sito che apre il frontend React (/eventi, /associazione, /area/...), falso per
+ * API, foto, file con estensione e quiz, che servono dal Worker con una navigazione completa (change
+ * link-server-dalle-pagine).
+ */
+export function paginaDellApp(href: string): boolean {
+  if (!href.startsWith('/') || href.startsWith('//')) return false;
+  const percorso = href.split(/[?#]/)[0] ?? '';
+  return !/^\/(api|foto|quiz)(\/|$)/.test(percorso) && !/\.[a-z0-9]+$/i.test(percorso);
+}
+
 /** Una pagina del sito intera: intestazione in cima a tutta larghezza, poi il contenuto. */
 export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: ReactNode }) {
   const navigate = useNavigate();
@@ -481,7 +492,8 @@ export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: R
   const testa = blocchi[0]?.tipo === 'intestazione' ? blocchi[0] : null;
   const resto = testa ? blocchi.slice(1) : blocchi;
   const salta = usciteInCima(blocchi);
-  // i link scritti nei testi ([parole](/pagina)) restano dentro l'app invece di ricaricare il sito
+  // i link scritti nei testi ([parole](/pagina)) restano dentro l'app invece di ricaricare il sito; quelli verso
+  // API, foto, file e quiz (per esempio "Compila con Google" del modulo di adesione) caricano l'indirizzo dal server
   const clic = (e: MouseEvent) => {
     const a = (e.target as Element).closest('a');
     const href = a?.getAttribute('href') ?? '';
@@ -489,7 +501,7 @@ export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: R
     if (href.startsWith('#')) {
       e.preventDefault();
       document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth' });
-    } else if (href.startsWith('/') && !href.startsWith('//')) {
+    } else if (paginaDellApp(href)) {
       e.preventDefault();
       void navigate(href);
     }

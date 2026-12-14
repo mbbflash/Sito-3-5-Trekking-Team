@@ -51,6 +51,16 @@ test('il sito è installabile e si apre senza rete con l avviso offline', async 
   await context.setOffline(false);
 });
 
+// change link-server-dalle-pagine: le navigazioni verso /api/ vanno in rete e il rimando del server arriva al browser.
+// Qui Google non è configurato, quindi il server rimanda al modulo di adesione con l'esito "non-disponibile".
+test("con il service worker l'avvio dell'accesso con Google segue il rimando del server", async ({ page }) => {
+  await conServiceWorker(page, '/associazione');
+  await page.goto('/api/auth/google?scopo=adesione');
+  await expect(page).toHaveURL(/\/associazione\?accesso=non-disponibile$/);
+  await expect(page.getByText('Pagina non trovata')).toHaveCount(0);
+  expect(await indirizziInCache(page)).not.toContain('/api/auth/google');
+});
+
 test('area soci e pannello direttivo non finiscono nella copia offline', async ({ page }) => {
   await conServiceWorker(page, '/');
   await page.request.post('/api/setup', { data: PROVA });

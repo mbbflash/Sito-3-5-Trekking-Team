@@ -22,6 +22,20 @@ export function rottePubbliche(app: App): void {
     });
   });
 
+  // file delle tracce GPX delle uscite (change traccia-gpx): sempre da scaricare, mai da aprire nel browser
+  app.get('/tracce/:nome{[a-z0-9-]+\\.gpx}', async (c) => {
+    if (!c.env.FOTO) return new Response('Archivio non configurato', { status: 404 });
+    const o = await c.env.FOTO.get('tracce/' + c.req.param('nome'));
+    if (!o) return new Response('Traccia non trovata', { status: 404 });
+    return new Response(o.body, {
+      headers: {
+        'content-type': 'application/gpx+xml',
+        'content-disposition': 'attachment; filename="traccia.gpx"',
+        'cache-control': 'public, max-age=31536000, immutable',
+      },
+    });
+  });
+
   app.all('/calendario.ics', async (c) => {
     const { results } = await c.env.DB.prepare(
       "SELECT * FROM eventi_pubblicati WHERE data >= date('now','-60 day') ORDER BY data",

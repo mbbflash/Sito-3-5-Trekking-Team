@@ -6,10 +6,14 @@
 // partono subito dopo la richiesta che li crea (middleware in index.ts) e i restanti al giro orario.
 
 import { oggiRoma } from '../shared/testo';
-import type { RiepilogoAvvisi } from '../shared/tipi';
+import type { RiepilogoAvvisi, RigaEvento } from '../shared/tipi';
+import { FUNZIONE_CALENDARIO, FUNZIONE_CONFERME, FUNZIONE_PROMEMORIA, linkCancella } from './conferme';
+import { funzioneAccesa } from './funzioni';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
-import { emailAvviso, emailConfigurata, inviaEmail, type TipoAvviso } from './lib/email';
+import { emailAvviso, emailConfigurata, inviaEmail, type Allegato, type TipoAvviso } from './lib/email';
+import { ics } from './lib/ics';
 import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h } from './inviti';
+import { POSIZIONE_SQL, oraRomaInUtc } from './lista-attesa';
 
 export type { TipoAvviso };
 /**
@@ -21,10 +25,16 @@ export const PER_INVIO = 15;
 const PAUSA_MS = 600;
 const GIORNI_CONSERVAZIONE = 30;
 const TIPI_STATO = ['annullata', 'rimandata', 'in_programma'] as const;
+/** Ora italiana da cui parte il promemoria del giorno prima (change email-conferme-iscrizioni). */
+export const ORA_PROMEMORIA = 17;
 
 // Segnale nell'isolate: qualcuno ha appena accodato avvisi. Il middleware lo legge a risposta pronta e lancia
 // l'invio; se va perso (per esempio un altro isolate), ci pensa il giro orario.
 let daSpedire = false;
+/** Segnala che c'è qualcosa da spedire subito dopo la richiesta (anche per le conferme di conferme.ts). */
+export function segnalaInvio(): void {
+  daSpedire = true;
+}
 /** Vero se dall'ultima chiamata sono stati accodati avvisi; azzera il segnale. */
 export function avvisiDaSpedire(): boolean {
   const v = daSpedire;
@@ -57,7 +67,7 @@ export async function accodaSubentri(db: D1Database, iscrizioni: number[]): Prom
 export async function accodaUscita(
   db: D1Database,
   eventoId: number,
-  tipo: Exclude<TipoAvviso, 'subentro'>,
+  tipo: 'annullata' | 'rimandata' | 'in_programma' | 'cambio',
 ): Promise<number> {
   const ev = await db
     .prepare('SELECT id FROM eventi_pubblicati WHERE id = ? AND data >= ?')
@@ -97,22 +107,105 @@ export async function accodaUscita(
   return tot?.n ?? nuovi;
 }
 
+/**
+ * Conferma di iscrizione o di modifica per chi ha appena agito (change email-conferme-iscrizioni). Una modifica non
+ * si accoda se c'è già una conferma o una modifica in coda per la stessa iscrizione: l'email partirà con i dati nuovi.
+ */
+export async function accodaConfermaIscrizione(
+  db: D1Database,
+  iscrizioneId: number,
+  tipo: 'iscrizione' | 'modifica',
+): Promise<boolean> {
+  if (!iscrizioneId || !(await funzioneAccesa(db, FUNZIONE_CONFERME))) return false;
+  const gia = tipo === 'modifica' ? "a.tipo IN ('iscrizione', 'modifica')" : "a.tipo = 'iscrizione'";
+  const r = await db
+    .prepare(
+      `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo)
+       SELECT i.id, i.evento_id, ?2 FROM iscrizioni i
+       WHERE i.id = ?1 AND NOT EXISTS (SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = i.id AND ${gia} AND a.stato = 'in_coda')`,
+    )
+    .bind(iscrizioneId, tipo)
+    .run();
+  const n = r.meta.changes ?? 0;
+  if (n) daSpedire = true;
+  return n > 0;
+}
+
+/** Domani (AAAA-MM-GG) rispetto a oggi in ora italiana. */
+function domaniRoma(adesso: Date): string {
+  const oggi = adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  const d = new Date(`${oggi}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Promemoria della sera prima (spec iscrizioni-uscite "Promemoria la sera prima"): dal giro orario delle 17 a Roma,
+ * uno per ogni iscritto (non in coda, non disdetto) delle uscite pubblicate e in programma di domani che non l'ha
+ * ancora avuto. Restituisce quanti ne ha accodati.
+ */
+export async function accodaPromemoria(env: Env, adesso = new Date()): Promise<number> {
+  const domani = domaniRoma(adesso);
+  const oggi = adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  if (adesso < oraRomaInUtc(oggi, ORA_PROMEMORIA)) return 0;
+  if (!(await funzioneAccesa(env.DB, FUNZIONE_PROMEMORIA))) return 0;
+  const r = await env.DB.prepare(
+    `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo)
+     SELECT i.id, i.evento_id, 'promemoria' FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
+     WHERE e.data = ? AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL
+       AND NOT EXISTS (SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = i.id AND a.tipo = 'promemoria')`,
+  )
+    .bind(domani)
+    .run();
+  return r.meta.changes ?? 0;
+}
+
 interface RigaInvio {
   id: number;
   tipo: TipoAvviso;
   tentativi: number;
+  iscrizione_id: number;
   email: string | null;
   nome: string | null;
   socio: number;
   in_attesa: number;
+  posizione: number | null;
   disdetto: string | null;
   conferma_entro: string | null;
+  auto: number;
+  posti_auto: number | null;
+  note: string | null;
+  partenza: number;
+  evento_id: number;
   titolo: string;
+  tipo_uscita: string;
   data: string;
   ora: string | null;
   ritrovo: string | null;
+  difficolta: string | null;
+  km: number | null;
+  dislivello: number | null;
+  descrizione: string | null;
   stato_uscita: string;
   bozza: number;
+}
+
+/** File .ics della sola uscita, con lo stesso UID del calendario pubblico (non si duplica). */
+function allegatoCalendario(r: RigaInvio, sito: string): Allegato {
+  const ev = {
+    id: r.evento_id,
+    titolo: r.titolo,
+    tipo: r.tipo_uscita,
+    data: r.data,
+    ora: r.ora,
+    ritrovo: r.ritrovo,
+    difficolta: r.difficolta,
+    km: r.km,
+    dislivello: r.dislivello,
+    descrizione: r.descrizione,
+    stato: r.stato_uscita,
+  } as unknown as RigaEvento;
+  return { nome: `uscita-${r.data}.ics`, tipo: 'text/calendar', contenuto: ics([ev], `${sito}/eventi/${r.evento_id}`) };
 }
 
 /** Vale ancora la pena mandarlo? Uscita passata o in bozza, iscrizione disdetta, stato cambiato: no. */
@@ -121,6 +214,9 @@ function ancoraValido(r: RigaInvio, oggi: string): boolean {
   if (r.tipo === 'subentro') return !r.in_attesa;
   if (r.tipo === 'annullata' || r.tipo === 'rimandata') return r.stato_uscita === r.tipo;
   if (r.tipo === 'in_programma') return r.stato_uscita === '';
+  // conferme e promemoria: solo per uscite in programma; il promemoria non va a chi è ancora in coda
+  if (r.tipo === 'iscrizione' || r.tipo === 'modifica') return r.stato_uscita === '';
+  if (r.tipo === 'promemoria') return r.stato_uscita === '' && !r.in_attesa;
   return true;
 }
 
@@ -140,9 +236,11 @@ export async function inviaAvvisi(
   const margine = Math.min(opz.max ?? PER_INVIO, LIMITE_24H - (await inviatiUltime24h(env)));
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
-    `SELECT a.id, a.tipo, a.tentativi, COALESCE(u.email, i.email_ospite) AS email,
-            COALESCE(u.nome, i.nome_ospite) AS nome, i.utente_id IS NOT NULL AS socio, i.in_attesa, i.disdetto,
-            i.conferma_entro, e.titolo, e.data, e.ora, e.ritrovo, e.stato AS stato_uscita, e.bozza
+    `SELECT a.id, a.tipo, a.tentativi, i.id AS iscrizione_id, COALESCE(u.email, i.email_ospite) AS email,
+            COALESCE(u.nome, i.nome_ospite) AS nome, i.utente_id IS NOT NULL AS socio, i.in_attesa,
+            ${POSIZIONE_SQL} AS posizione, i.disdetto, i.conferma_entro, i.auto, i.posti_auto, i.note, i.partenza,
+            e.id AS evento_id, e.titolo, e.tipo AS tipo_uscita, e.data, e.ora, e.ritrovo, e.difficolta, e.km,
+            e.dislivello, e.descrizione, e.stato AS stato_uscita, e.bozza
      FROM avvisi_email a JOIN iscrizioni i ON i.id = a.iscrizione_id JOIN eventi e ON e.id = a.evento_id
      LEFT JOIN utenti u ON u.id = i.utente_id
      WHERE a.stato = 'in_coda' ORDER BY a.id LIMIT ?`,
@@ -150,6 +248,9 @@ export async function inviaAvvisi(
     .bind(margine)
     .all<RigaInvio>();
   const oggi = oggiRoma();
+  const conCalendario = results.some((r) => r.tipo === 'iscrizione' || r.tipo === 'subentro')
+    ? await funzioneAccesa(env.DB, FUNZIONE_CALENDARIO)
+    : false;
   let primo = true;
   for (const r of results) {
     if (!ancoraValido(r, oggi)) {
@@ -167,6 +268,8 @@ export async function inviaAvvisi(
     if ((preso.meta.changes ?? 0) !== 1) continue;
     if (!primo) await pausa(opz.pausaMs ?? PAUSA_MS);
     primo = false;
+    // il file per il calendario va a chi ha il posto: conferma d'iscrizione e subentro
+    const calendario = conCalendario && !r.in_attesa && (r.tipo === 'iscrizione' || r.tipo === 'subentro');
     const invio = await inviaEmail(env, {
       a: r.email ?? '',
       ...emailAvviso({
@@ -180,7 +283,20 @@ export async function inviaAvvisi(
         ora: r.ora,
         ritrovo: r.ritrovo,
         sito: DOMINIO_PRINCIPALE,
+        eventoId: r.evento_id,
+        posizione: r.posizione,
+        escursione: r.tipo_uscita === 'escursione',
+        partenza: !!r.partenza,
+        auto: !!r.auto,
+        postiAuto: r.posti_auto ?? 0,
+        note: r.note,
+        difficolta: r.difficolta,
+        km: r.km,
+        dislivello: r.dislivello,
+        linkCancella: r.socio ? null : await linkCancella(env, r.iscrizione_id, r.email ?? '', r.data),
+        conCalendario: calendario,
       }),
+      ...(calendario ? { allegati: [allegatoCalendario(r, DOMINIO_PRINCIPALE)] } : {}),
     });
     if (invio.ok) {
       esito.inviati++;

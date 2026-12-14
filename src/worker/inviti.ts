@@ -3,6 +3,7 @@
 // LIMITE_24H email in 24 ore e PER_GIRO per ogni esecuzione (limite di sottorichieste del piano gratuito dei
 // Workers). Invio con Gmail di Google Workspace (change email-con-gmail).
 
+import { confermeUltime24h } from './conferme';
 import { b64url } from './lib/firma';
 import { emailConfigurata, emailPrimoAccesso, inviaEmail } from './lib/email';
 import { casuale } from './lib/password';
@@ -90,7 +91,7 @@ export async function inviatiUltime24h(env: Env): Promise<number> {
   const r = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM inviti WHERE inviato IS NOT NULL AND inviato > datetime('now', '-1 day')",
   ).first<{ n: number }>();
-  return (r?.n ?? 0) + (await avvisiUltime24h(env.DB));
+  return (r?.n ?? 0) + (await avvisiUltime24h(env.DB)) + (await confermeUltime24h(env.DB));
 }
 
 export async function riepilogoInviti(env: Env): Promise<RiepilogoInviti> {

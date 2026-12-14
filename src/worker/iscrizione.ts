@@ -4,6 +4,7 @@
 import { Hono } from 'hono';
 import { direttivo, emailValida, errore, stessaOrigine, testo } from './comuni';
 import { frenoR2 } from './consumi';
+import { accodaConferma } from './conferme';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
 import { chiaveFirma, cookieVia, verifica } from './lib/firma';
@@ -268,6 +269,11 @@ iscrizione.post('/api/richiesta', async (c) => {
     )
     .run();
   if (google) c.header('set-cookie', cookieVia(COOKIE_ADESIONE));
+  // email di ricevuta con i dati del bonifico (change email-conferme-iscrizioni); parte dopo la risposta
+  await accodaConferma(c.env, String(d.email), {
+    tipo: 'adesione',
+    dati: { nome: String(d.nome), tessera: d.tessera as 'partecipante' | 'sostenitore', causale, ricevuta: !!chiaveRicevuta },
+  });
   // La copia nel foglio non blocca la conferma: se fallisce, la richiesta resta "da copiare".
   await copiaRichiesta(c.env, Number(ins.meta.last_row_id));
   return c.json(risposta);

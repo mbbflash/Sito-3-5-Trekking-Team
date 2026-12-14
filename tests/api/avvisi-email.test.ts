@@ -31,16 +31,13 @@ const intestazione = (testa: string, nome: string): string =>
     testo64(b),
   );
 function leggi(raw: string): Inviata {
-  const [testa = '', ...resto] = raw.split('\r\n\r\n');
-  const confine = /boundary="([^"]+)"/.exec(testa)?.[1] ?? '';
-  const parte = resto
-    .join('\r\n\r\n')
-    .split(`--${confine}`)
-    .find((x) => x.includes('Content-Type: text/plain'));
+  const [testa = ''] = raw.split('\r\n\r\n');
+  // la parte di testo, anche dentro un multipart/mixed con allegati (change email-conferme-iscrizioni)
+  const parte = /Content-Type: text\/plain[^\r]*\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/.exec(raw)?.[1];
   return {
     a: intestazione(testa, 'To'),
     oggetto: intestazione(testa, 'Subject'),
-    testo: testo64(parte?.split('\r\n\r\n')[1] ?? '').replace(/\r\n/g, '\n'),
+    testo: testo64(parte ?? '').replace(/\r\n/g, '\n'),
   };
 }
 
@@ -71,6 +68,9 @@ beforeEach(async () => {
   direttivo = await creaDirettivo();
   soci.length = 0;
   for (const n of [1, 2, 3]) soci.push(await creaSocio(direttivo, `socio${n}@esempio.it`));
+  // qui si guardano solo gli avvisi: le conferme di iscrizione e disdetta (change email-conferme-iscrizioni) hanno
+  // i loro test in email-conferme.test.ts e qui restano spente con il loro interruttore
+  await env.DB.prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('funzione:email_conferme', '0')").run();
 });
 afterEach(() => {
   delete segreti.GMAIL_UTENTE;

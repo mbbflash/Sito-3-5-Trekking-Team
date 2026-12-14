@@ -58,14 +58,15 @@ export async function lunghezzaCoda(db: D1Database, eventoId: number): Promise<n
  * Riempie i posti liberi di un'uscita con i primi della coda, in un solo statement: D1 esegue le scritture una alla
  * volta, quindi due annullamenti contemporanei non fanno subentrare più persone dei posti liberi.
  */
-export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<void> {
+/** Restituisce quante persone sono passate dalla coda agli iscritti. */
+export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<number> {
   const ev = await db
     .prepare('SELECT id, data, posti, lista_attesa, conferma_subentro FROM eventi_pubblicati WHERE id = ?')
     .bind(eventoId)
     .first<UscitaCoda>();
   // anche con la lista spenta dal direttivo chi era già in coda subentra quando c'è posto: spegnerla ferma solo
   // i nuovi ingressi (change iscrizioni-rifiniture)
-  if (!ev || ev.data < oggiRoma()) return;
+  if (!ev || ev.data < oggiRoma()) return 0;
   const entro = ev.conferma_subentro ? limiteConferma(ev.data) : null;
   // posti vuoti = nessun limite: entra tutta la coda (LIMIT -1 in SQLite)
   const { results } = await db
@@ -84,6 +85,7 @@ export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<
     db,
     results.map((r) => r.id),
   );
+  return results.length;
 }
 
 /** Cancella i subentri non confermati in tempo e passa il posto al successivo. Restituisce quanti ne ha tolti. */

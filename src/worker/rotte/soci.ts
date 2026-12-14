@@ -14,6 +14,9 @@ import { idDa, leggi, type App } from '../app';
 import { errore, json } from '../lib/risposte';
 import { configSoci } from '../soci-foglio';
 import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { accodaConfermaIscrizione } from '../avvisi';
+import { accodaConferma } from '../conferme';
+import { emailConfigurata } from '../lib/email';
 import { uscitaFatta } from '../uscite-fatte';
 import { compagniDi } from '../viaggi-auto';
 import { datiProfilo, salvaAvatar } from '../profilo';
@@ -55,10 +58,18 @@ export function rotteSoci(app: App): void {
     await scadiConferme(c.env.DB);
     await promuoviDaCoda(c.env.DB, ev.id);
     const gia = await c.env.DB.prepare(
-      'SELECT id, in_attesa, disdetto FROM iscrizioni WHERE evento_id = ? AND utente_id = ?',
+      'SELECT id, in_attesa, disdetto, auto, posti_auto, note, partenza FROM iscrizioni WHERE evento_id = ? AND utente_id = ?',
     )
       .bind(ev.id, io.id)
-      .first<{ id: number; in_attesa: number; disdetto: string | null }>();
+      .first<{
+        id: number;
+        in_attesa: number;
+        disdetto: string | null;
+        auto: number;
+        posti_auto: number | null;
+        note: string | null;
+        partenza: number;
+      }>();
     // chi era stato segnato come disdetto e si iscrive di nuovo torna iscritto come chi arriva adesso: posti,
     // lista d'attesa e posizione in coda come una nuova iscrizione (change iscrizioni-rifiniture)
     const diNuovo = !!gia?.disdetto;
@@ -91,24 +102,59 @@ export function rotteSoci(app: App): void {
       )
         .bind(attesa ? 1 : 0, gia.id)
         .run();
+    // email di conferma: nuova iscrizione, oppure modifica se è cambiato qualcosa (change email-conferme-iscrizioni)
+    const nuova = !gia || diNuovo;
+    const cambiata =
+      !!gia &&
+      (gia.auto !== auto || (gia.posti_auto ?? 0) !== posti || (gia.note ?? '') !== (b.note ?? '') ||
+        gia.partenza !== (b.partenza ? 1 : 0));
+    let email = false;
+    if (nuova || cambiata) {
+      const id =
+        gia?.id ??
+        (await c.env.DB.prepare('SELECT id FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
+          .bind(ev.id, io.id)
+          .first<number>('id'));
+      email =
+        !!id && (await accodaConfermaIscrizione(c.env.DB, id, nuova ? 'iscrizione' : 'modifica')) && emailConfigurata(c.env);
+    }
     if (attesa) {
       const p = await c.env.DB.prepare(`SELECT ${POSIZIONE_SQL} AS posizione FROM iscrizioni i WHERE i.id = ?`)
         .bind(gia?.id ?? 0)
         .first<{ posizione: number }>();
-      return json({ ok: true, in_attesa: true, posizione: p?.posizione ?? (await lunghezzaCoda(c.env.DB, ev.id)) });
+      return json({
+        ok: true,
+        in_attesa: true,
+        posizione: p?.posizione ?? (await lunghezzaCoda(c.env.DB, ev.id)),
+        ...(email ? { email } : {}),
+      });
     }
-    return json({ ok: true });
+    return json({ ok: true, ...(email ? { email } : {}) });
   });
 
   app.delete('/api/eventi/:id{[0-9]+}/iscrivi', async (c) => {
+    const io = c.var.io;
     const tolta = await c.env.DB.prepare(
-      'DELETE FROM iscrizioni WHERE evento_id = ? AND utente_id = ? RETURNING in_attesa',
+      'DELETE FROM iscrizioni WHERE evento_id = ? AND utente_id = ? RETURNING in_attesa, disdetto',
     )
-      .bind(idDa(c), c.var.io.id)
-      .first<{ in_attesa: number }>();
+      .bind(idDa(c), io.id)
+      .first<{ in_attesa: number; disdetto: string | null }>();
+    if (!tolta) return json({ ok: true });
     // un posto valido che si libera passa al primo della lista d'attesa (change lista-attesa)
-    if (tolta && !tolta.in_attesa) await promuoviDaCoda(c.env.DB, idDa(c));
-    return json({ ok: true });
+    const subentrati = tolta.in_attesa ? 0 : await promuoviDaCoda(c.env.DB, idDa(c));
+    // email di conferma della disdetta, solo per uscite future (change email-conferme-iscrizioni)
+    const ev = await c.env.DB.prepare('SELECT titolo, data FROM eventi_pubblicati WHERE id = ? AND data >= ?')
+      .bind(idDa(c), oggiRoma())
+      .first<{ titolo: string; data: string }>();
+    const email =
+      !!ev &&
+      !tolta.disdetto &&
+      (await accodaConferma(c.env, io.email, {
+        tipo: 'disdetta',
+        dati: { nome: io.nome, titolo: ev.titolo, data: ev.data, inAttesa: !!tolta.in_attesa, subentro: subentrati > 0 },
+      })) &&
+      emailConfigurata(c.env);
+    return json({ ok: true, ...(email ? { email } : {}) });
   });
 
   app.post('/api/eventi/:id{[0-9]+}/conferma', async (c) => {

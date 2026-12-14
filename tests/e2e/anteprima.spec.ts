@@ -461,3 +461,31 @@ test("copertina social di un'uscita dal pannello del direttivo (change copertine
   await page.screenshot({ path: 'test-results/copertine.png', fullPage: false });
   expect(errori).toEqual([]);
 });
+
+test("foglio iscritti di un'uscita: link e Riprova dopo un errore (change fogli-iscritti-uscite)", async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.goto(base + '#/area/direttivo/uscite');
+  await page
+    .locator('.card.evento', { hasText: 'Il Giro del Diavolo' })
+    .getByRole('button', { name: /^Iscritti/ })
+    .click();
+  const finestra = page.getByRole('dialog');
+  const link = finestra.getByRole('link', { name: /^Foglio iscritti/ });
+  await expect(link).toHaveAttribute('href', 'https://docs.google.com/spreadsheets/d/anteprima-2/edit');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(finestra.getByTestId('foglio-errore')).toContainText('Google Fogli: errore 503');
+  await page.screenshot({ path: 'test-results/foglio-iscritti.png' });
+  await finestra.getByRole('button', { name: 'Riprova' }).click();
+  await expect(finestra.getByTestId('foglio-errore')).toHaveCount(0);
+  await expect(finestra.getByText('Foglio iscritti aggiornato.')).toBeVisible();
+  expect(errori).toEqual([]);
+});

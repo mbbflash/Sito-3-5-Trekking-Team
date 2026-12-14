@@ -55,6 +55,7 @@ export function ElencoIscritti({
     try {
       await api(`/api/admin/eventi/${e.id}/foglio`, { method: 'POST' });
       setFoglioErrore(null);
+      setMsg({ testo: 'Foglio iscritti aggiornato.', ok: true });
       await cambiato();
     } catch (err) {
       setFoglioErrore(messaggioDi(err).replace(/^Foglio non aggiornato: /, ''));
@@ -112,6 +113,20 @@ export function ElencoIscritti({
         {dataIt(e.data)} · {attivi.length} iscritti
         {disdetti.length ? ` · ${disdetti.length} disdetti` : ''}
       </p>
+      {/* foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite) */}
+      {e.foglio_id && (
+        <p style={{ margin: '0 0 .6rem' }}>
+          <a
+            className="btn sec pic"
+            href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(e.foglio_id)}/edit`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icona nome="documento" /> Foglio iscritti
+            <span className="solo-lettori"> (si apre in una nuova scheda)</span>
+          </a>
+        </p>
+      )}
       <div className="riga" style={{ alignItems: 'center', marginBottom: '.6rem' }}>
         <label htmlFor="stato-uscita" style={{ margin: 0 }}>
           Stato dell&apos;uscita
@@ -122,17 +137,6 @@ export function ElencoIscritti({
           <option value="annullata">Annullata</option>
         </select>
         {stato && <span className="tag terra">{NOME_STATO_USCITA[stato]}: iscrizioni chiuse</span>}
-        {e.foglio_id && (
-          // foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite)
-          <a
-            className="btn sec pic"
-            href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(e.foglio_id)}/edit`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icona nome="documento" /> Foglio iscritti
-          </a>
-        )}
       </div>
       {foglioErrore && (
         <p className="msg attenzione" data-testid="foglio-errore">

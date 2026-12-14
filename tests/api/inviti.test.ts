@@ -392,7 +392,13 @@ describe('Primo accesso dal link', () => {
     for (let i = 0; i < 2; i++) {
       const r = await chiama('/api/primo-accesso/verifica', { method: 'POST', body: { token } });
       expect(r.status).toBe(200);
-      expect(await r.json()).toEqual({ ok: true, nome: 'Mario', email: 'nuovo@esempio.it', google: false });
+      expect(await r.json()).toEqual({
+        ok: true,
+        nome: 'Mario',
+        email: 'nuovo@esempio.it',
+        google: false,
+        password_minima: 10,
+      });
     }
   });
 

@@ -19,14 +19,43 @@ import {
   eBase,
   indirizzoValido,
 } from '../../shared/pagine-predefinite';
-import type { Consumi, ConsumiGithub, StatoCopie, VoceConsumo } from '../../shared/tipi';
+import type { Consumi, ConsumiGithub, SessioneAperta, StatoCopie, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import { inRegola } from '../../shared/tessera';
+import { passwordMinima } from '../../shared/accesso';
 import { avatarNormale } from '../../shared/quiz/avatar';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, RichiestaDati, Socio } from '../tipi';
 import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati';
 import { nomePaypal, type MioRinnovo, type RinnovoDirettivo } from '../../shared/ricevute';
+
+/** Sessioni di esempio per "Dispositivi collegati" (change sessioni-protette). */
+const SESSIONI: SessioneAperta[] = [
+  {
+    id: 3,
+    dispositivo: 'Chrome su Mac',
+    metodo: 'password',
+    creata: Date.now() - 2 * 864e5,
+    ultimo_uso: Date.now() - 60e3,
+    questa: true,
+  },
+  {
+    id: 2,
+    dispositivo: 'Safari su iPhone',
+    metodo: 'google',
+    creata: Date.now() - 9 * 864e5,
+    ultimo_uso: Date.now() - 5 * 3600e3,
+    questa: false,
+  },
+  {
+    id: 1,
+    dispositivo: 'Firefox su Windows',
+    metodo: 'password',
+    creata: Date.now() - 20 * 864e5,
+    ultimo_uso: Date.now() - 12 * 864e5,
+    questa: false,
+  },
+];
 
 // Anteprima del sito con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
 // Si include solo con `npm run build:anteprima`: intercetta le chiamate a /api/* e risponde da dati in memoria,
@@ -944,10 +973,11 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   // l'accesso con Google è una navigazione verso Google: nell'anteprima statica resta spento (change accesso-google)
   if (p === '/api/me')
     return ris({
-      utente: S.io,
+      utente: S.io ? { ...S.io, password_minima: passwordMinima(S.io.ruolo) } : null,
       google: false,
       // niente controllo anti-robot nell'anteprima statica (change moduli-anti-robot)
       turnstile: null,
+      sessione: S.io ? { metodo: 'password' } : null,
       accesso: S.io
         ? {
             password: S.io.ha_password !== 0,
@@ -958,6 +988,21 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         : null,
     });
 
+  // dispositivi collegati del Profilo (change sessioni-protette): tre sessioni di esempio
+  if (p === '/api/sessioni') return ris(SESSIONI);
+  if (p === '/api/sessioni/esci-altre') {
+    const prima = SESSIONI.length;
+    SESSIONI.splice(0, SESSIONI.length, ...SESSIONI.filter((x) => x.questa));
+    return ris({ ok: true, chiuse: prima - SESSIONI.length });
+  }
+  const esci = /^\/api\/sessioni\/(\d+)\/esci$/.exec(p);
+  if (esci) {
+    const i = SESSIONI.findIndex((x) => x.id === Number(esci[1]) && !x.questa);
+    if (i < 0) return err('Sessione non trovata.', 404);
+    SESSIONI.splice(i, 1);
+    return ris({ ok: true });
+  }
+
   // primo accesso dal link dell'email (change email-primo-accesso): nell'anteprima vale il link
   // #/primo-accesso?t=esempio, per Giulia Nuova
   if (p === '/api/primo-accesso/verifica' || p === '/api/primo-accesso') {
@@ -967,8 +1012,10 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         { ok: false, codice: 'non-valido', errore: 'Questo link non è valido (nell’anteprima prova con t=esempio).' },
         400,
       );
-    if (p === '/api/primo-accesso/verifica') return ris({ ok: true, nome: u.nome, email: u.email, google: false });
-    if (s(b.password).length < 10) return err('La password deve avere almeno 10 caratteri.');
+    if (p === '/api/primo-accesso/verifica')
+      return ris({ ok: true, nome: u.nome, email: u.email, google: false, password_minima: passwordMinima(u.ruolo) });
+    if (s(b.password).length < passwordMinima(u.ruolo))
+      return err(`La password deve avere almeno ${passwordMinima(u.ruolo)} caratteri.`);
     Object.assign(u, { cambio_password: 0, ha_password: 1, invito_stato: 'usato', invito_data: ora() });
     u.ultimo_accesso = ora();
     u.ultimo_metodo = 'password';

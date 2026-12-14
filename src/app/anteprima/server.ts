@@ -1161,6 +1161,51 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         },
       ],
     });
+  // storico delle presenze (change storico-presenze): anteprima e importazione simulate, dati inventati
+  if (p === '/api/admin/storico-presenze/anteprima')
+    return ris({
+      escursioni: [
+        {
+          data: giorno(-60),
+          giorni: 1,
+          titolo: 'Il Giro del Diavolo',
+          km: 11,
+          dislivello: 650,
+          evento: { id: 1, titolo: 'Il Giro del Diavolo' },
+          diverso: null,
+          partecipanti: 6,
+          abbinati: 5,
+        },
+        {
+          data: giorno(-40),
+          giorni: 2,
+          titolo: 'Traversata di prova',
+          km: 22,
+          dislivello: 950,
+          evento: null,
+          diverso: null,
+          partecipanti: 4,
+          abbinati: 3,
+        },
+      ],
+      presenze: 12,
+      abbinate: 8,
+      nuoviEventi: 1,
+      daScegliere: [
+        {
+          chiave: 'luca prova',
+          nome: 'Luca Prova',
+          righe: 2,
+          candidati: S.utenti
+            .filter((u) => u.nome === 'Luca')
+            .map((u) => ({ id: u.id, nome: `${u.nome} ${u.cognome}`, attivo: u.attivo, numero_tessera: null })),
+        },
+        { chiave: 'amico ospite', nome: 'Amico Ospite', righe: 1, candidati: [] },
+      ],
+      scartate: 0,
+    });
+  if (p === '/api/admin/storico-presenze/importa')
+    return ris({ salvate: 8, giaPresenti: 0, nuoviEventi: 1, saltati: 1 });
   if (p === '/api/admin/vecchia-app/importa')
     return ris({ tessere: 1, note: 0, solleciti: 0, registro: 1, saltate: 3 });
   if (p === '/api/admin/foglio-soci')

@@ -187,7 +187,7 @@ senza approvazioni: chi la apre (persona o assistente AI) fa da solo squash merg
 è verde, dopo aver aggiornato il branch se su `main` è cambiato del codice. Prima di iniziare: [PREREQUISITI.md](PREREQUISITI.md).
 
 1. Su un branch nuovo, `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec. La approva chi la scrive.
-2. `/openspec-apply-change` implementa seguendo i task; `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README.
+2. `/openspec-apply-change` implementa seguendo i task; `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README. Se la modifica tocca l'interfaccia, prima della PR si fa la revisione di design con Impeccable (`/impeccable critique` e `/impeccable audit` sulle schermate toccate), obbligatoria come OpenSpec.
 3. Si apre la PR: compaiono i controlli della CI (circa un minuto e mezzo: controlli, test API e test end-to-end in 3 parti girano in parallelo; quello che conta è **Esito CI**, verde se nessun controllo è rosso) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo lockfile, lint e spec, senza test e senza anteprima.
 4. A CI verde, merge in autonomia (`gh pr merge --squash --delete-branch`). Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo.
 5. `/openspec-archive-change` aggiorna le spec principali e archivia la change.

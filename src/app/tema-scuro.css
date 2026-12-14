@@ -80,6 +80,14 @@
   background: #3d1c1a;
   color: var(--rosso);
 }
+[data-tema='scuro'] .tag.stato-attiva {
+  background: #26301f;
+  color: var(--lichene);
+}
+/* avatar di chi è entrato: fondo bianco, iniziali nel bordeaux del marchio (il rosa del tema scuro non si legge) */
+[data-tema='scuro'] .avatar.entrato {
+  color: var(--marchio);
+}
 [data-tema='scuro'] .riq-attenzione {
   background: #33261a;
   border-color: #6b4b22;

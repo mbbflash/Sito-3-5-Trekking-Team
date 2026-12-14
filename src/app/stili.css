@@ -472,6 +472,9 @@ button.link-socio {
     border: 0;
     padding: 0.2rem 0;
   }
+  table.tabella-schede td:empty {
+    display: none;
+  }
   table.tabella-schede td[data-etichetta]::before {
     content: attr(data-etichetta) ': ';
     color: var(--grigio);

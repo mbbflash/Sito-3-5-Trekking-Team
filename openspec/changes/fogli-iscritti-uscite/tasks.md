@@ -30,5 +30,10 @@
 - [x] 5.2 Intestazione viola con testo bianco, righe a colori alterni, filtri, prima riga bloccata, larghezze delle colonne
 - [x] 5.3 Città dalla zona di partenza del Profilo, tesserato SI solo con tessera non scaduta; informativa aggiornata
 - [x] 5.4 Fogli nel formato precedente rinominati "(vecchio formato)" e rifatti
-- [ ] 5.5 Test, guida `docs/fogli-uscite.md`, README, revisione e PR
+- [x] 5.5 Test, guida `docs/fogli-uscite.md`, README, revisione e PR
 
+## 6. Crea o apri il foglio dal pannello (richiesta di Matteo del 14 dicembre)
+
+- [x] 6.1 `POST /api/admin/eventi/:id/foglio` rifiuta le bozze e restituisce l'id del foglio creato o aggiornato
+- [x] 6.2 Finestra degli iscritti: "Crea foglio iscritti" se manca, "Apri foglio iscritti" se c'è; server finto dell'anteprima
+- [x] 6.3 Test API ed e2e, guida, revisione Impeccable e PR

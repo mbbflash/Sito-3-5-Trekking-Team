@@ -97,7 +97,12 @@ export function Principale({ children, classe }: { children: ReactNode; classe?:
     document.body.classList.add(classe);
     return () => document.body.classList.remove(classe);
   }, [classe]);
-  return <main id="app">{children}</main>;
+  // tabIndex -1: il link "Vai al contenuto" e il cambio di pagina ci portano il focus (change anteprima-link-e-ricerca)
+  return (
+    <main id="app" tabIndex={-1}>
+      {children}
+    </main>
+  );
 }
 
 /**

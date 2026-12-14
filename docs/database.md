@@ -81,7 +81,8 @@ sospende i workflow pianificati dopo 60 giorni senza attività nella repo: in qu
 ### Collegare il Drive condiviso
 
 1. Nel Drive condiviso "Condiviso 3/5" crea una cartella `Backup` (una sola per tutte le copie del sito: dentro il sito
-   crea da solo le sottocartelle, per esempio `Copie database`). L'account di servizio del sito è già membro del Drive
+   crea da solo le sottocartelle, `Copie database` e `Foglio soci` con le copie di sicurezza del foglio soci prima di
+   ogni scrittura, [foglio-soci.md](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura)). L'account di servizio del sito è già membro del Drive
    condiviso come **Gestore contenuti** (lo stesso dei fogli degli iscritti, [fogli-uscite.md](fogli-uscite.md)).
 2. Apri la cartella e copia il suo ID dall'indirizzo, dopo `/folders/`.
 3. Cloudflare > Workers e Pages > `tre-quinti-trekking` > Impostazioni > Variabili e segreti > Aggiungi > Segreto:

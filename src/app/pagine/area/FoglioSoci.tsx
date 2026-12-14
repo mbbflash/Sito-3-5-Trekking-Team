@@ -4,6 +4,7 @@ import type { StatoFoglioSoci } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { CopiaFogli } from './CopiaFogli';
+import { StoricoPresenze } from './StoricoPresenze';
 import { testoSenzaQuota } from './SociDirettivo';
 
 // Scheda "Foglio soci" del direttivo (change sincronizzazione-soci): comanda il foglio Google; le modifiche nate
@@ -21,6 +22,7 @@ export function FoglioSoci() {
   return (
     <>
       <LibroSoci />
+      <StoricoPresenze />
       <CopiaFogli />
     </>
   );

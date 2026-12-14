@@ -21,11 +21,14 @@ circa 10 minuti. Finché non è fatta il sito funziona come prima e non crea nes
 - Chi si disiscrive **resta nel foglio con la riga barrata** e lo stato "Disiscritto (visto il ...)"; chi segnate
   come disdetto diventa barrato con stato "Disdetto".
 - Nel foglio non vanno mai contatto di emergenza, note del direttivo, conferme, passaggi in auto, numeri di tessera.
-- Oltre 7 giorni dopo l'uscita il foglio resta com'è e il sito non lo tocca più.
+- Oltre 7 giorni dopo l'uscita il giro orario non tocca più il foglio; si aggiorna solo se cambiate gli iscritti dal
+  pannello.
 - I fogli creati con il primo formato ("Iscritti - AAAA-MM-GG Titolo", 12 colonne) vengono rinominati con
   "(vecchio formato)" e non sono più aggiornati: al loro posto il sito crea il foglio nuovo con tutti gli iscritti.
-- Nel pannello, nella finestra degli iscritti di un'uscita, c'è il pulsante **Foglio iscritti**; se l'ultimo
-  aggiornamento non è riuscito compare il motivo con **Riprova**.
+- Nel pannello, nella finestra degli iscritti di un'uscita, c'è il pulsante **Apri foglio iscritti**. Se il foglio non
+  esiste ancora (uscita più vecchia di 7 giorni, o prima creazione non riuscita) c'è invece **Crea foglio iscritti**:
+  il sito lo crea subito e lo compila con tutti gli iscritti in ordine di arrivo, disiscritti compresi e barrati. Per
+  le bozze il pulsante non c'è. Se l'ultimo aggiornamento non è riuscito compare il motivo con **Riprova**.
 
 L'account di servizio Google è quello già usato per il foglio soci (`GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`). Non serve
 la delega a livello di dominio: basta che sia membro del Drive condiviso, così vede solo quel Drive.

@@ -10,6 +10,8 @@ import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
+import { titoloPagina } from '../../../shared/titoli';
+import { useTitolo } from '../../titolo';
 
 // Area soci (change migrazione-stack, fase 2), come pagArea del sito storico.
 // Ogni scheda ha il suo indirizzo (/area/uscite, ...) invece di una variabile in memoria.
@@ -46,6 +48,7 @@ const DIRETTIVO: [string, string][] = [
 ];
 
 export function Area() {
+  useTitolo(titoloPagina('Area soci'));
   const qc = useQueryClient();
   const me = useMe();
   const [esito] = useEsitoAccesso();

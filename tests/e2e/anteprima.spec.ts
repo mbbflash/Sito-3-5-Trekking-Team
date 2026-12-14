@@ -505,7 +505,9 @@ test("copertina social di un'uscita dal pannello del direttivo (change copertine
   expect(errori).toEqual([]);
 });
 
-test("foglio iscritti di un'uscita: link e Riprova dopo un errore (change fogli-iscritti-uscite)", async ({ page }) => {
+test("foglio iscritti di un'uscita: apri, Riprova dopo un errore e crea se manca (change fogli-iscritti-uscite)", async ({
+  page,
+}) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
   await page.goto(base + '#/area');
@@ -522,7 +524,7 @@ test("foglio iscritti di un'uscita: link e Riprova dopo un errore (change fogli-
     .getByRole('button', { name: /^Iscritti/ })
     .click();
   const finestra = page.getByRole('dialog');
-  const link = finestra.getByRole('link', { name: /^Foglio iscritti/ });
+  const link = finestra.getByRole('link', { name: /^Apri foglio iscritti/ });
   await expect(link).toHaveAttribute('href', 'https://docs.google.com/spreadsheets/d/anteprima-2/edit');
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(finestra.getByTestId('foglio-errore')).toContainText('Google Fogli: errore 503');
@@ -530,5 +532,53 @@ test("foglio iscritti di un'uscita: link e Riprova dopo un errore (change fogli-
   await finestra.getByRole('button', { name: 'Riprova' }).click();
   await expect(finestra.getByTestId('foglio-errore')).toHaveCount(0);
   await expect(finestra.getByText('Foglio iscritti aggiornato.')).toBeVisible();
+  await expect(finestra.getByRole('button', { name: /Crea foglio iscritti/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // uscita senza foglio: lo si crea dalla finestra e compare il link
+  await page
+    .locator('.card.evento', { hasText: 'Via Francigena' })
+    .getByRole('button', { name: /^Iscritti/ })
+    .click();
+  const seconda = page.getByRole('dialog');
+  await expect(seconda.getByRole('link', { name: /^Apri foglio iscritti/ })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/foglio-da-creare.png' });
+  await seconda.getByRole('button', { name: /Crea foglio iscritti/ }).click();
+  await expect(seconda.getByText('Foglio iscritti creato.')).toBeVisible();
+  await expect(seconda.getByRole('link', { name: /^Apri foglio iscritti/ })).toHaveAttribute(
+    'href',
+    'https://docs.google.com/spreadsheets/d/anteprima-3/edit',
+  );
+  await expect(seconda.getByRole('button', { name: /Crea foglio iscritti/ })).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('storico delle presenze: anteprima, nomi da abbinare e importazione (change storico-presenze)', async ({
+  page,
+}) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Foglio soci' }).click();
+  const box = page.getByTestId('storico-presenze');
+  await box
+    .getByLabel('Link del foglio')
+    .fill('https://docs.google.com/spreadsheets/d/esempio-di-prova-1234567890/edit');
+  await box.getByRole('button', { name: 'Anteprima' }).click();
+  const anteprima = page.getByTestId('anteprima-storico');
+  await expect(anteprima).toContainText('2 escursioni, 8 presenze abbinate');
+  await expect(anteprima).toContainText('nuovo in archivio');
+  await expect(anteprima).toContainText('(2 giorni)');
+  await anteprima.getByLabel('Socio per Luca Prova').selectOption({ label: 'Luca Prova' });
+  await anteprima.getByRole('button', { name: 'Importa le presenze' }).click();
+  await expect(box).toContainText('Salvate 8 presenze');
+  await expect(anteprima).toHaveCount(0);
   expect(errori).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { scadiConferme } from './lista-attesa';
@@ -27,6 +28,8 @@ import { rotteStrumenti } from './rotte/strumenti';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
+import { conMeta, metaPerIndirizzo } from './meta-pagine';
+import { mappaDelSito } from './sitemap';
 
 export { PartitaQuiz } from './quiz/partita';
 
@@ -141,6 +144,9 @@ app.on(['GET', 'HEAD'], ['/uscite', '/uscite/*'], (c) => {
   return c.redirect(u.pathname.replace(/^\/uscite/, '/eventi') + u.search, 301);
 });
 
+// Mappa del sito per i motori di ricerca, dal database (change anteprima-link-e-ricerca).
+app.get('/sitemap.xml', (c) => mappaDelSito(c.env, c.req.url));
+
 // Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, assets/...) e li servono gli assets,
 // oppure pagine del frontend React (/uscite, /area/...), che ricevono index.html (change migrazione-stack, fase 4).
 app.notFound((c) => {
@@ -153,14 +159,26 @@ app.notFound((c) => {
   return pagina ? paginaApp(c.env, c.req.url) : c.env.ASSETS.fetch(c.req.raw);
 });
 
-/** index.html del build con le intestazioni di sicurezza, per qualunque indirizzo del frontend. */
+/**
+ * index.html del build con le intestazioni di sicurezza, per qualunque indirizzo del frontend. Titolo, descrizione,
+ * anteprima dei link, dati strutturati e stato (404 per le pagine che non esistono) dipendono dall'indirizzo
+ * (change anteprima-link-e-ricerca); se il database non risponde parte la pagina semplice.
+ */
 async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
   // si chiede "/" e non "/index.html", che gli assets reindirizzerebbero a "/"
   const r = await env.ASSETS.fetch(new URL('/', indirizzo));
-  return new Response(r.body, {
-    status: r.status,
-    headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'x-frame-options': 'DENY' },
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'content-security-policy': CSP,
+    'x-frame-options': 'DENY',
+  };
+  if (!r.ok) return new Response(r.body, { status: r.status, headers });
+  const m = await metaPerIndirizzo(env, indirizzo).catch((e: unknown) => {
+    console.error('metadati della pagina', e);
+    return null;
   });
+  if (!m) return new Response(r.body, { status: r.status, headers });
+  return conMeta(new Response(r.body, { status: m.stato, headers }), m, indirizzo);
 }
 
 /** Deve coincidere con il secondo cron di triggers.crons in wrangler.jsonc. */
@@ -208,10 +226,15 @@ export default {
             console.error('Copie del database non sistemate', e);
             return null;
           }),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie]) =>
+          // copie di sicurezza del foglio soci: tutte per 60 giorni, poi una al mese fino a 24 mesi (change libro-soci-dal-sito)
+          pulisciBackupFoglioSoci(env).catch((e: unknown) => {
+            console.error('Copie del foglio soci non pulite', e instanceof Error ? e.message : 'errore sconosciuto');
+            return null;
+          }),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci]) =>
           console.log(
             'Pulizia dati scaduti',
-            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati, copie }),
+            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati, copie, backupSoci }),
           ),
         ),
       );

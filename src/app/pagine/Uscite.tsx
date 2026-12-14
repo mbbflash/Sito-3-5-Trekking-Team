@@ -9,6 +9,8 @@ import { CardEvento, FormOspite, linkIscrizione, puoAttendereOspite, puoIscriver
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
 import { useArchivio, useEventi, useMie } from '../query';
 import type { EventoPubblico, MiaIscrizione } from '../tipi';
+import { titoloPagina } from '../../shared/titoli';
+import { useTitolo } from '../titolo';
 
 type Vista = 'lista' | 'mese' | 'archivio';
 const VISTE: [Vista, string][] = [
@@ -22,6 +24,7 @@ export function Uscite() {
   const [parametri, setParametri] = useSearchParams();
   const v = parametri.get('vista');
   const vista: Vista = v === 'mese' || v === 'archivio' ? v : 'lista';
+  useTitolo(titoloPagina(vista === 'archivio' ? 'Archivio delle escursioni' : 'Eventi ed escursioni'));
   const eventi = useEventi();
   const qc = useQueryClient();
   const [ospite, setOspite] = useState<EventoPubblico | null>(null);

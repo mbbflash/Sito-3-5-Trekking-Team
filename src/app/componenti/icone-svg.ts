@@ -36,6 +36,8 @@ export const ICONE: Record<string, string> = {
   sentiero:
     '<path d="M7 21c0-4 10-5 10-9s-6-3-6-6 3-3 3-3"/><circle cx="17" cy="20" r="1"/><circle cx="7" cy="4" r="1"/>',
   cuore: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+  condividi:
+    '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>',
   stella: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
 };
 

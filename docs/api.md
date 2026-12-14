@@ -167,8 +167,9 @@ Le partite vivono in un Durable Object `PartitaQuiz`; giocatori, proiettore e re
 
 | Metodo | Percorso | Descrizione |
 |---|---|---|
-| GET | `/api/impostazioni` | `{ quizPulsante, quizIndirizzo }`: pulsante "Quiz" acceso dal direttivo (cache 60 s) |
+| GET | `/api/impostazioni` | `{ quizPulsante, quizIndirizzo, funzioni }`: pulsante "Quiz" e interruttori delle funzioni (`src/shared/funzioni.ts`) accesi dal direttivo (cache 60 s) |
 | PUT | `/api/admin/impostazioni/quiz` | Direttivo: `{ acceso }` accende o spegne il pulsante |
+| PUT | `/api/admin/impostazioni/funzioni` | Direttivo: `{ chiave, acceso }` accende o spegne una funzione del registro; chiave sconosciuta 400 |
 | GET | `/api/quiz/partita` | Partita aperta `{ id, titolo, accesso }`, 404 se nessuna |
 | POST | `/api/quiz/accesso` | `{ codice }` della serata (maiuscole indifferenti): cookie `tq_quiz` di 24 ore legato a partita e codice; 503 senza partita aperta, 429 dopo 30 errori per IP in 15 minuti |
 | POST | `/api/quiz/uscita` | Cancella il cookie `tq_quiz` |

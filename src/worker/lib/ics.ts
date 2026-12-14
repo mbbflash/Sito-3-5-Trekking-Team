@@ -2,7 +2,7 @@ import { intervalloEvento } from '../../shared/orari-evento';
 import type { RigaEvento } from '../../shared/tipi';
 
 /** Feed iCalendar delle uscite, o di una sola (spec calendario-ics). */
-export function ics(eventi: RigaEvento[], urlBase: string): string {
+export function ics(eventi: RigaEvento[], urlBase: string, nome = 'Tre Quinti Trekking'): string {
   const esc = (s: unknown) =>
     String(s || '')
       .replace(/\\/g, '\\\\')
@@ -13,7 +13,7 @@ export function ics(eventi: RigaEvento[], urlBase: string): string {
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Tre Quinti Trekking//Calendario//IT',
-    'X-WR-CALNAME:Tre Quinti Trekking',
+    `X-WR-CALNAME:${esc(nome)}`,
     'X-WR-TIMEZONE:Europe/Rome',
   ];
   for (const e of eventi) {

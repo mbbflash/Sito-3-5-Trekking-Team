@@ -23,10 +23,13 @@ export function Blocchi({
   blocchi,
   evento,
   sito,
+  segna,
 }: {
   blocchi: Blocco[];
   evento: Partial<EventoPubblico>;
   sito?: boolean;
+  /** blocchi da evidenziare come "Da completare" (anteprima della nuova uscita) */
+  segna?: (b: Blocco) => boolean;
 }) {
   const [luce, setLuce] = useState<number | null>(null);
   const foto: FotoLuce[] = [];
@@ -47,9 +50,21 @@ export function Blocchi({
     blocchi[i]?.tipo === 'separatore' && !visibili.slice(i + 1).some(Boolean) ? null : x,
   );
   if (!finali.some(Boolean)) return null;
+  const segnati = segna
+    ? finali.map((x, i) =>
+        x && blocchi[i] && segna(blocchi[i]) ? (
+          <div key={i} className="da-completare">
+            <span className="da-completare-etichetta">Da completare</span>
+            {x}
+          </div>
+        ) : (
+          x
+        ),
+      )
+    : finali;
   return (
     <>
-      {finali}
+      {segnati}
       {luce !== null && <Luce foto={foto} inizio={luce} chiudi={() => setLuce(null)} />}
     </>
   );

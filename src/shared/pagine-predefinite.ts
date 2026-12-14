@@ -41,6 +41,11 @@ export const INDIRIZZI_RISERVATI = [
   'admin',
   'pagine',
   'menu',
+  // vecchi indirizzi di Google Sites, rimandati alle pagine nuove (VECCHI_INDIRIZZI in src/worker/lib/dominio.ts)
+  'home-page',
+  'prossima-escursione',
+  'cena-fine-anno',
+  'archivio-escursioni',
 ];
 
 /** Indirizzo valido per una pagina nuova: 2-40 tra lettere minuscole, cifre e trattini, non riservato. */

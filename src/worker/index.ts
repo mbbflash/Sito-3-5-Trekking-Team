@@ -9,6 +9,7 @@ import { salvaAutoUscite } from './viaggi-auto';
 import { pulisciProfili } from './profilo';
 import { pulisciRichiesteDati } from './dati-personali';
 import { protezioneBeta } from './lib/beta';
+import { dominioPrincipale } from './lib/dominio';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
@@ -67,6 +68,10 @@ app.use('*', async (c, next) => {
     c.res = r;
   }
 });
+
+// www. e beta. rimandano al dominio principale, i vecchi indirizzi di Google Sites alle pagine nuove
+// (change dominio-principale): prima del quiz, dell'avviso e di ogni rotta.
+app.use('*', dominioPrincipale);
 
 // Sul dominio del quiz (change quiz-annuale) passano solo quiz e login del sito, senza basic auth.
 app.use('*', dominioQuiz);

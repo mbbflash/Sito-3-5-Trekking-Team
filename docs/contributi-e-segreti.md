@@ -132,7 +132,7 @@ devcontainer, commit, issue, PR o chat con l'AI.
 
 **Permessi minimi**
 - Token Cloudflare solo con i permessi Workers e D1 sull'account dell'associazione, più Workers Routes e DNS sulla sola
-  zona `trequintitrekking.it` (servono al dominio `beta`), con scadenza.
+  zona `trequintitrekking.it` (servono ai custom domain del sito: radice, `www`, `beta`, `quiz`), con scadenza.
 - Token della scheda Consumi (`CF_ANALYTICS_TOKEN`) solo con Account Analytics Read sull'account dell'associazione.
 - Token GitHub della scheda Consumi (`GH_BILLING_TOKEN`) fine-grained, con il solo permesso utente Plan: Read e nessuna repository privata.
 - Cloudflare non permette di limitare un token a un solo Worker: in teoria chi ha accesso in scrittura alla repo

@@ -19,14 +19,16 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 | Ambiente | Indirizzo | Dati | Come si aggiorna |
 |---|---|---|---|
-| Produzione (prova del direttivo) | https://beta.trequintitrekking.it | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
+| Produzione | https://trequintitrekking.it (`www.` e `beta.` rimandano qui) | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
 | Quiz della serata | https://quiz.trequintitrekking.it | stesso Worker del sito, partite in Durable Object, domande e risultati in D1 e nel foglio Google | insieme alla produzione; codice della serata deciso nell'area amministrativa |
 | Anteprima di `main` | https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev | finti | da sola a ogni merge su `main` che non tocca solo documenti |
 | Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima, quiz separato) | da sola a ogni push (non per le PR di soli documenti) come Worker Preview di Cloudflare, link in un commento della PR |
 | In locale | http://localhost:5173 | locali | `npm run dev` |
 
-Il sito pubblico attuale `trequintitrekking.it` resta su Google Sites finché il nuovo non lo sostituisce. Su ogni
-ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, `/uscite/12`, `/area`.
+Il vecchio sito su Google Sites resta consultabile su `old.trequintitrekking.it` (change `dominio-principale`, passi in
+[LEGGIMI.md](LEGGIMI.md#dominio-trequintitrekkingit)). I suoi vecchi indirizzi (`/home-page`, `/prossima-escursione`,
+`/archivio-escursioni`, `/cena-fine-anno`, `/associazione/storia`, `/associazione/comitato-direttivo`) rimandano alle
+pagine nuove; `/associazione`, `/convenzioni`, `/contatti` e `/faq` hanno lo stesso indirizzo. Su ogni ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, `/uscite/12`, `/area`.
 
 ## Stack
 
@@ -52,7 +54,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale con km, dislivello, numeri sulle auto, compagni di viaggio e traguardi, proposte, documenti, profilo con avatar da escursionista, preferenze per le auto, contatto di emergenza, scarico dei propri dati e richieste sui dati personali | [area-soci](openspec/specs/area-soci/spec.md) |
 | Direttivo | Richieste (adesioni e richieste sui dati personali dei soci, da segnare come gestite), soci (una riga per persona con più email e caselle Socio, Direttivo, Volontario, unione dei doppioni con il motivo e il pulsante "Non è un doppione", quota, tessera, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google, email di primo accesso al singolo socio o a tutti i soci in regola mai entrati, con Gmail di Google Workspace e al massimo 400 al giorno, email di prova a un indirizzo scelto con l'errore preciso di Google; cruscotto delle tessere attive, in scadenza e scadute con filtri, ordinamento e CSV, scheda del socio con contatti, curriculum, tessera cartacea, nota interna e solleciti di rinnovo anche di gruppo), uscite (rimandate o annullate), iscritti con conferma, nota del direttivo, disdetta, uscite fatte, avvisi, auto formate in automatico, comunicazioni e CSV, copertine social delle uscite (post e storia Instagram con foto scelta dal telefono e spazio per lo sticker link, testo pronto per Telegram), proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
 | Assicurazione AICS | Per i nuovi soci partecipanti approvati: "Compila AICS" copia i dati nel formato del portale AICS e il segnalibro compila il modulo Nuovo socio in una finestra nuova, senza mai premere Conferma; stato "da fare" o "fatto" nelle Richieste. Il sito non si collega mai ad AICS | [aics](openspec/changes/attivazione-assicurazione-aics/specs/aics/spec.md) (change in corso) |
-| Pagine uscite | Nuova uscita guidata in 4 passi (da una scheda tecnica, da un'uscita già fatta o da zero) con la pagina già compilata, anteprima telefono/computer, bozza visibile solo al direttivo; editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza della pagina separata dalla versione pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
+| Pagine uscite | Nuova uscita guidata in 4 passi (da una scheda tecnica, da un'uscita già fatta o da zero) con la pagina già compilata e i testi ancora da completare scritti lì stesso (e segnati in arancione nell'editor), anteprima telefono/computer, bozza visibile solo al direttivo; editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza della pagina separata dalla versione pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Pagine del sito | Scheda "Pagine del sito" del direttivo: editor visuale comune con le uscite (vista telefono e computer, annulla e ripeti, salvataggio automatico della bozza, anteprima, controlli prima di pubblicare), pagine nuove e ordine del menu; storico delle versioni con nota, differenze e ripristino, avviso se un altro sta modificando la stessa pagina | pagine-sito (change `pagine-modificabili` e `storico-pagine` in corso) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
@@ -73,7 +75,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 ```
 src/worker/index.ts   Entry point del Worker (Hono): middleware, API, index.html per gli indirizzi del frontend, pulizia giornaliera
 src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
-src/worker/lib/       Password, sessioni, risposte JSON, feed .ics
+src/worker/lib/       Password, sessioni, risposte JSON, feed .ics, rimandi al dominio principale (dominio.ts)
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
 src/worker/fogli-uscite.ts  Foglio Google degli iscritti di ogni uscita nel Drive condiviso
 src/worker/inviti.ts  Email di primo accesso: coda, limite giornaliero e link (invio con Gmail in lib/email.ts)
@@ -91,7 +93,8 @@ seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
 public/manifest.webmanifest  Manifest dell'app installabile
-wrangler.jsonc        Configurazione Cloudflare: produzione su beta.trequintitrekking.it e quiz.trequintitrekking.it, Durable Object PartitaQuiz, ambiente anteprima, D1, R2, cron
+public/robots.txt     Indicazioni per i motori di ricerca (fuori area soci, API e primo accesso)
+wrangler.jsonc        Configurazione Cloudflare: produzione su trequintitrekking.it (più www. e beta., che rimandano lì) e quiz.trequintitrekking.it, Durable Object PartitaQuiz, ambiente anteprima, D1, R2, cron
 vite.config.ts        Build con Vite, React, Tailwind e @cloudflare/vite-plugin
 tests/api/            Test delle API (Vitest nel runtime Workers)
 tests/e2e/            Test end-to-end (Playwright)
@@ -133,13 +136,13 @@ L'anteprima con dati di esempio si genera con `npm run build:anteprima` e si apr
 
 ## Pubblicazione
 
-Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
+Il sito vero è su `https://trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
 **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` (o chiedendolo esplicitamente a un assistente AI, vedi
 AGENTS.md). Il workflow esegue i controlli (li salta se il commit arriva da una PR con **Esito CI** verde), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
-[LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito mostra alla prima visita la pagina "Vetta in costruzione" con un
+[LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Se serve, il sito può mostrare alla prima visita la pagina "Vetta in costruzione" con un
 pulsante OK, senza parola segreta, accesa o spenta dalla scheda `Sito` del foglio soci (change
 `beta-avviso-costruzione`, passi in [LEGGIMI.md](LEGGIMI.md)). Il quiz su `quiz.trequintitrekking.it`
 non mostra l'avviso: chiede il codice della serata deciso nell'area amministrativa (guida in

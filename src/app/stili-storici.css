@@ -163,6 +163,10 @@ nav button:hover {
   width: 100%;
   height: 120px;
 }
+/* il profilo delle montagne prende il colore della pagina, così nel tema scuro non resta una fascia bianca */
+.hero svg.monti path {
+  fill: var(--sfondo);
+}
 main {
   max-width: 1000px;
   margin: auto;
@@ -2371,8 +2375,16 @@ button.link {
   .nu-passi .nome {
     display: none;
   }
+  /* da telefono il passo in corso prende lo spazio libero, così il suo nome resta su una riga */
+  .nu-passi li {
+    flex: none;
+  }
+  .nu-passi li.on {
+    flex: 1;
+  }
   .nu-passi li.on .nome {
     display: inline;
+    white-space: nowrap;
   }
   .nu-salvata {
     margin-left: 0;

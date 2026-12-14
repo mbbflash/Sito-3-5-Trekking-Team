@@ -198,3 +198,53 @@ test(
     await expect(page.getByRole('button', { name: 'Accedi' })).toBeVisible();
   },
 );
+
+test(
+  'da telefono ogni richiesta di iscrizione è una scheda leggibile (change rifiniture-grafiche)',
+  { tag: '@telefono' },
+  async ({ page, request }, info) => {
+    test.skip(info.project.name !== 'telefono', 'controlla solo lo schermo stretto');
+    const email = `scheda-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+    const r = await request.post('/api/richiesta', {
+      multipart: {
+        email,
+        tessera: 'partecipante',
+        maggiorenne: 'on',
+        nome: 'Anna',
+        cognome: 'Schedina',
+        luogo_nascita: 'Lucca',
+        data_nascita: '1991-03-02',
+        indirizzo: 'Via Inventata 5',
+        cap: '55100',
+        comune: 'Lucca',
+        provincia: 'LU',
+        codice_fiscale: 'RSSMRA85T10A562S',
+        telefono: '3330000001',
+        accetta_condizioni: 'on',
+        foto_riprese: 'si',
+        pubblicazione: 'no',
+        bonifico_confermato: 'on',
+      },
+    });
+    expect(r.ok()).toBe(true);
+
+    await page.goto('/area');
+    await page.getByLabel('Email').fill(PROVA.email);
+    await page.getByLabel('Password').fill(PROVA.password);
+    await page.getByRole('button', { name: 'Entra' }).click();
+    await page
+      .locator('.interruttore')
+      .getByRole('tab', { name: /Direttivo/ })
+      .click();
+    const riga = page.locator('tr', { hasText: email });
+    await expect(riga.locator('td[data-etichetta="Contatti"]')).toContainText(email);
+    // la riga sta nello schermo e il pulsante non va a capo lettera per lettera
+    const larghezza = page.viewportSize()?.width ?? 0;
+    const box = await riga.boundingBox();
+    const approva = await riga.getByRole('button', { name: 'Approva' }).boundingBox();
+    expect(box && approva).toBeTruthy();
+    if (!box || !approva) return;
+    expect(box.x + box.width).toBeLessThanOrEqual(larghezza);
+    expect(approva.width).toBeGreaterThan(approva.height);
+  },
+);

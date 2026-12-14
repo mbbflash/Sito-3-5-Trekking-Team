@@ -60,8 +60,8 @@ export function Hero({
         )}
       </div>
       <svg className="monti" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 120V70l120-50 90 40 130-55 110 60 90-35 140 55 120-45 200 80v0z" fill="#ffffff" opacity=".3" />
-        <path d="M0 120V95l150-40 120 35 160-50 140 50 130-25 300 55z" fill="#ffffff" />
+        <path d="M0 120V70l120-50 90 40 130-55 110 60 90-35 140 55 120-45 200 80v0z" opacity=".3" />
+        <path d="M0 120V95l150-40 120 35 160-50 140 50 130-25 300 55z" />
       </svg>
     </section>
   );

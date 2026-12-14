@@ -184,7 +184,7 @@ gli inviti. Senza il passo 1 Gmail sostituisce il mittente con l'indirizzo princ
 ## Database
 
 La tabella `inviti` è nello schema iniziale (`migrations/0000_schema_iniziale.sql`), `avvisi_email` in
-`0013_avvisi_email.sql` ed `email_conferme` in `0015_email_conferme.sql`. Il workflow **Pubblica in
+`0013_avvisi_email.sql` ed `email_conferme` in `0016_email_conferme.sql`. Il workflow **Pubblica in
 produzione** le applica da solo al database di produzione e il workflow delle anteprime a quello di anteprima dopo il
 merge su `main` (change `migrazioni-database`). Non serve nessun comando a mano.
 

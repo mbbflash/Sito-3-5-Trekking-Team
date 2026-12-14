@@ -1,6 +1,6 @@
 ## 1. Database
 
-- [x] 1.1 Tabella `email_conferme` in `schema.sql` e `migrations/0015_email_conferme.sql`
+- [x] 1.1 Tabella `email_conferme` in `schema.sql` e `migrations/0016_email_conferme.sql`
 
 ## 2. Worker
 

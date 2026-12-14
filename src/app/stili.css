@@ -1535,6 +1535,26 @@ a.tag:hover {
   align-items: center;
 }
 
+/* Card "Il tuo calendario" in I miei eventi (change calendario-personale) */
+.cal-personale h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cal-personale-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+.cal-personale-azioni .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.cal-personale button.link {
+  padding: 0.35rem 0.1rem;
+}
 /* domande a scelta dentro i moduli di pagamento (change rinnovo-con-ricevuta) */
 fieldset.domanda {
   border: 0;

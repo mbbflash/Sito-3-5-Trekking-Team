@@ -25,7 +25,7 @@ dell'ospite, inviti calendario veri (METHOD:REQUEST) che si aggiornano da soli.
    quello che serve al testo (nome, titolo, data; per l'adesione tessera e causale). Appena l'email parte,
    `destinatario` e `dati` diventano NULL; le righe si cancellano dopo 30 giorni nella pulizia giornaliera.
    Stesse regole degli avvisi contro i doppi invii (riga presa prima della chiamata, 3 tentativi).
-   Migrazione per i database esistenti: `migrations/0015_email_conferme.sql` con `CREATE TABLE IF NOT EXISTS`
+   Migrazione per i database esistenti: `migrations/0016_email_conferme.sql` con `CREATE TABLE IF NOT EXISTS`
    e indice su `(stato, id)`, applicata dal workflow.
 3. **Invio**: chi accoda alza lo stesso segnale degli avvisi; il middleware spedisce prima `email_conferme` e poi
    `avvisi_email` nello stesso budget di 15 email; il cron orario fa lo stesso con il margine del giro. Il conteggio

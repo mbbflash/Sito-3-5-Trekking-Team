@@ -17,11 +17,10 @@ che produce un file SQL coerente (tabelle, viste, indici e righe) eseguito lato 
   cancella le copie oltre le 8 più recenti e, se `BACKUP_CARTELLA` è impostato, controlla se l'ultima copia è
   già nella sottocartella `Copie database` del Drive (creata dal sito se manca); se manca la carica con un upload "resumable" (due chiamate), passando i byte così come
   sono, poi mette nel cestino le copie oltre le 8 più recenti. È idempotente: se la domenica fallisce, ci riprova la
-  notte dopo. Ambito OAuth `drive.file`, come i fogli delle uscite: l'account di servizio vede solo i file che crea.
+  notte dopo. Ambito OAuth `drive` (all'inizio `drive.file`, vedi in fondo).
 - **Una cartella "Backup" per tutte le copie del sito**: il segreto `BACKUP_CARTELLA` è l'id di una cartella che
   Matteo crea una volta; il sito crea le sottocartelle (`Copie database`, e la copia del Libro Soci della change che
-  scrive i nuovi soci nel foglio). `sottocartellaBackup()` trova o crea la sottocartella ed è riusabile. Con
-  `drive.file` l'account di servizio vede le cartelle che ha creato, quindi non serve un ambito più ampio.
+  scrive i nuovi soci nel foglio). `sottocartellaBackup()` trova o crea la sottocartella ed è riusabile.
 - **Cestino invece di cancellazione definitiva** su Drive: il ruolo "Gestore contenuti" dell'account di servizio può
   spostare nel cestino; il Drive condiviso svuota il cestino dopo 30 giorni.
 - **Esito su Drive in `impostazioni`** (chiave `copie_database_drive`): quando, file, errore. La scheda Consumi lo
@@ -37,3 +36,14 @@ che produce un file SQL coerente (tabelle, viste, indici e righe) eseguito lato 
 - Ripristino: è un'operazione a mano (scaricare, decomprimere, `wrangler d1 execute --file` su un database vuoto o
   su quello di produzione dopo averlo svuotato), descritta in `docs/database.md`. Non c'è un pulsante "ripristina"
   di proposito.
+
+## Permesso negato su Drive (14 dicembre)
+
+Alla prima prova vera dei fogli delle uscite Google ha risposto "permesso negato" con l'ambito `drive.file`: con quel
+ambito l'app vede solo i file creati da lei e non può usare come destinazione una cartella creata a mano dal direttivo,
+come la cartella Backup. Le copie del database e quelle del foglio soci passano quindi all'ambito `drive`
+(`AMBITO_DRIVE` in `copie-database.ts`, che sostituisce anche `drive.readonly`). Senza delega di dominio l'account di
+servizio vede comunque solo i Drive condivisi di cui è membro e i file condivisi con lui. Con l'ambito più ampio la
+pulizia vede anche i file messi a mano nelle sottocartelle: le copie del database si riconoscono dal nome completo
+(`tre-quinti-db-AAAA-MM-GG.sql.gz`), quelle del foglio soci dal segno in `appProperties`. Gli errori riportano il motivo
+dato da Google e, sul permesso negato, l'email dell'account di servizio.

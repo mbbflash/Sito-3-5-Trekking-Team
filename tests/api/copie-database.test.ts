@@ -182,6 +182,7 @@ describe('Copia settimanale del database', () => {
     expect(await chiaviR2()).toEqual([PREFISSO_COPIE + nome('2026-12-13')]);
     const stato = await statoCopie(env);
     expect(stato.drive.esito?.errore).toContain('permesso negato');
+    expect(stato.drive.esito?.errore).toContain('(account di servizio ');
   });
 
   it('le copie non si raggiungono dal sito', async () => {

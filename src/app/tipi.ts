@@ -116,6 +116,8 @@ export interface Richiesta {
   ricevuta?: string | null;
   foglio_stato?: string | null;
   foglio_errore?: string | null;
+  /** quando è stata segnata fatta su AICS (change attivazione-assicurazione-aics) */
+  aics?: string | null;
 }
 
 /** Credenziali da consegnare: password temporanea, oppure google: true per un socio approvato con Google. */

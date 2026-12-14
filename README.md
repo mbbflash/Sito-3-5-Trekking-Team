@@ -51,6 +51,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale, proposte, documenti, profilo | [area-soci](openspec/specs/area-soci/spec.md) |
 | Direttivo | Richieste, soci (una riga per persona con più email e caselle Socio, Direttivo, Volontario, unione dei doppioni con il motivo e il pulsante "Non è un doppione", quota, tessera, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google, email di primo accesso al singolo socio o a tutti i soci in regola mai entrati, con Resend e al massimo 90 al giorno; cruscotto delle tessere attive, in scadenza e scadute con filtri, ordinamento e CSV, scheda del socio con contatti, curriculum, tessera cartacea, nota interna e solleciti di rinnovo anche di gruppo), uscite (rimandate o annullate), iscritti con conferma, nota del direttivo, disdetta, uscite fatte, avvisi, auto formate in automatico, comunicazioni e CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
+| Assicurazione AICS | Per i nuovi soci partecipanti approvati: "Compila AICS" copia i dati nel formato del portale AICS e il segnalibro compila il modulo Nuovo socio in una finestra nuova, senza mai premere Conferma; stato "da fare" o "fatto" nelle Richieste. Il sito non si collega mai ad AICS | [aics](openspec/changes/attivazione-assicurazione-aics/specs/aics/spec.md) (change in corso) |
 | Pagine uscite | Nuova uscita guidata in 4 passi (da una scheda tecnica, da un'uscita già fatta o da zero) con la pagina già compilata, anteprima telefono/computer, bozza visibile solo al direttivo; editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza della pagina separata dalla versione pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Pagine del sito | Scheda "Pagine del sito" del direttivo: editor visuale comune con le uscite (vista telefono e computer, annulla e ripeti, salvataggio automatico della bozza, anteprima, controlli prima di pubblicare), pagine nuove e ordine del menu | pagine-sito (change `pagine-modificabili` in corso) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
@@ -97,6 +98,7 @@ docs/                 Documentazione tecnica
 DESIGN.md             Regole grafiche
 LEGGIMI.md            Guida alla pubblicazione e all'uso per il direttivo
 AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
+.claude/skills/       Skill per gli assistenti AI: OpenSpec e Impeccable (design, regole in AGENTS.md)
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
 PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
@@ -155,6 +157,9 @@ riservati e non si possono riusare senza permesso scritto:
 - nome, logo e marchio "Tre Quinti Trekking";
 - testi dell'associazione (presentazione, statuto, informativa privacy, descrizioni delle uscite e delle pagine).
 
+La skill di design in `.claude/skills/impeccable/` è di Paul Bakaus, con licenza Apache 2.0 (testo e provenienza nella
+sua cartella).
+
 *The MIT license covers the source code only. Photos and images, the "Tre Quinti Trekking" name, logo and marks,
 and the association's texts are not licensed and remain all rights reserved.*
 
@@ -169,6 +174,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/costi-github.md](docs/costi-github.md): minuti di GitHub Actions nella scheda Consumi (token Plan: Read, secret)
 - [docs/email.md](docs/email.md): email di primo accesso ai soci con Resend (account, dominio, secret, limiti)
 - [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della serata, dove sta il codice, prova in locale, passi dalla dashboard
+- [docs/aics.md](docs/aics.md): inserire un nuovo socio sul portale AICS con il segnalibro "Compila AICS"
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato
 - [LICENSE](LICENSE): MIT per il codice; foto, logo e testi esclusi (sezione [Licenza](#licenza))

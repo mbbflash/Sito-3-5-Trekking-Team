@@ -9,6 +9,7 @@ Nessuna modalità scura (sito di consultazione rapida, soprattutto di giorno e a
 - Le variabili qui sotto (`--primario`, `--fs-*`, `--sp-*`, `--r-*`) sono in `src/app/stili-storici.css`, il foglio di stile del sito.
 - Gli stessi colori, caratteri e raggi sono anche token di Tailwind 4 (`@theme` in `src/app/stili.css`: `bg-primario`, `text-grigio`, `font-titoli`, `rounded-s`...), da usare nei componenti nuovi.
 - I componenti React comuni sono in `src/app/componenti/` (layout con menu e piè di pagina, schede delle uscite e cartello, blocchi delle pagine, modulo di adesione, icone).
+- Gli assistenti AI rivedono e rifiniscono la grafica con la skill Impeccable (`.claude/skills/impeccable/`), che prende questo file come riferimento e non lo sostituisce: se un suo consiglio va contro queste regole, vince questo file.
 
 ## Colore
 | Nome | Valore | Ruolo |

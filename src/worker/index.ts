@@ -1,4 +1,5 @@
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
+import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-personale';
 import { rotteFunzioni } from './funzioni';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
@@ -134,12 +135,15 @@ rotteQuiz(app);
 app.route('/', iscrizione);
 
 rottePubbliche(app);
+rotteCalendarioPubblico(app);
 rottePaginePubbliche(app);
 rotteAccesso(app);
 rotteGoogle(app);
 // pagina /primo-accesso dal link dell'email (change email-primo-accesso): pubblica, prima del login obbligatorio
 rottePrimoAccesso(app);
 richiediLogin(app);
+// prima di rotteSoci, che chiude le API dei soci (oltre solo il direttivo)
+rotteCalendarioPersonale(app);
 // rinnovo della tessera con ricevuta (change rinnovo-con-ricevuta): prima del blocco del direttivo in rotteSoci
 rotteRinnoviSoci(app);
 rotteSoci(app);

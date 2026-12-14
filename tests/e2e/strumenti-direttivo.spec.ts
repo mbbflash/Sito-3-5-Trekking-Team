@@ -124,7 +124,8 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
     .toContain(titolo);
 
   // "/" porta nella ricerca dei soci
-  await page.locator('h2').first().click();
+  // clic sul titolo dell'area (ora h1, change rifiniture-grafiche-2) per togliere il focus dai campi
+  await page.locator('h1.area-saluto').click();
   await page.keyboard.press('/');
   await expect(page.getByPlaceholder('Cerca nome, tessera, email, telefono…')).toBeFocused();
 

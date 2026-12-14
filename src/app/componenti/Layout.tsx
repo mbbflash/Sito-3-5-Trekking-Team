@@ -7,6 +7,7 @@ import { MESI } from '../date';
 import { VERSIONE_SITO } from '../../shared/versione';
 import { useImpostazioni, useMenu } from '../query';
 import { MenuUtente } from './MenuUtente';
+import { useMe } from './Google';
 
 const VOCI: [string, string][] = [
   ['/uscite', 'Uscite'],
@@ -33,6 +34,9 @@ export function Layout() {
   const { pathname } = useLocation();
   const impostazioni = useImpostazioni().data;
   const menu = useMenu().data;
+  // chi è entrato ed è in regola con la quota non ha bisogno dell'invito a diventare socio
+  const quota = useMe().data?.utente?.quota_anno ?? 0;
+  const inRegola = quota >= new Date().getFullYear();
 
   useEffect(() => {
     setAperto(false);
@@ -120,9 +124,11 @@ export function Layout() {
                 Installa l&apos;app
               </a>
             )}
-            <Link to="/associazione#adesione" className="cta-nav">
-              Diventa socio
-            </Link>
+            {!inRegola && (
+              <Link to="/associazione#adesione" className="cta-nav">
+                Diventa socio
+              </Link>
+            )}
             {/* Area soci in fondo a destra, accanto al pulsante profilo (change menu-utente) */}
             <NavLink to="/area" className={({ isActive }) => (isActive ? 'attivo' : '')}>
               Area soci
@@ -134,7 +140,7 @@ export function Layout() {
 
       <Outlet />
 
-      <section className="banda-socio">
+      <section className="banda-socio" hidden={inRegola}>
         <img className="filigrana" src={img('marchio-bianco.png')} alt="" />
         <div className="dentro">
           <div>

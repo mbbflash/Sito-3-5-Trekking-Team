@@ -15,6 +15,8 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/` | Pagina del sito (SPA) |
 | GET | `/foto/<uuid>.(jpg\|png\|webp)` | Foto da R2, cache 1 anno |
 | GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni) |
+| GET | `/eventi/<id>.ics` | File iCalendar del solo evento pubblicato (404 per bozze e inesistenti) |
+| GET | `/calendario/<codice>.ics` | Calendario personale del socio: le sue uscite, dagli ultimi 60 giorni (404 se il codice non esiste, socio disattivato o funzione spenta) |
 | GET | `/sitemap.xml` | Mappa del sito per i motori di ricerca: home, eventi, pagine pubblicate e pagine degli eventi |
 | GET | `/api/eventi` | Uscite da oggi in poi, con numero di iscritti |
 | GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze (cache 10 min) |
@@ -56,6 +58,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/eventi/:id/conferma` | Conferma il posto ottenuto dalla lista d'attesa (uscite con conferma entro 24 ore) |
 | GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma; tipo, difficoltà, km, dislivello e `fatta` (1 se conta come uscita fatta, stessa regola del direttivo) per storico e traguardi |
 | GET | `/api/mie/compagni` | Compagni di viaggio: fino a tre `{ nome, volte }` (nome e iniziale del cognome, `null` per chi non vuole comparire o non è attivo), `diversi` (soci diversi) e `nascondi` (la scelta del socio); solo uscite fatte da entrambi |
+| GET/POST/DELETE | `/api/calendario-personale` | `{ url }` del calendario personale (`null` se non creato); POST lo crea o lo cambia (il vecchio smette di funzionare), DELETE lo disattiva |
 | POST | `/api/proposte` | Invia una proposta di uscita |
 | GET | `/api/documenti` | Documenti per categoria |
 | GET | `/api/avvisi` | Ultimi 30 avvisi |

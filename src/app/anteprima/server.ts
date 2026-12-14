@@ -176,6 +176,7 @@ const S = {
   /** guida per la prima uscita (change guida-prima-uscita) */
   guida: GUIDA_PARTENZA,
   funzioni: [] as { chiave: string; valore: string }[],
+  calendario: null as string | null,
   /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,
   rinnovi: [
@@ -1108,6 +1109,12 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     }
     const mia = S.iscrizioni.find((i) => i.evento_id === id && i.utente_id === io.id);
     return mia?.in_attesa ? ris({ ok: true, in_attesa: true, posizione: posizione(mia) }) : ris({ ok: true });
+  }
+  // calendario personale (change calendario-personale): nell'anteprima il link è finto
+  if (p === '/api/calendario-personale') {
+    if (m === 'POST') S.calendario = `${location.origin}/calendario/${'x'.repeat(43)}.ics`;
+    if (m === 'DELETE') S.calendario = null;
+    return ris({ url: S.calendario });
   }
   if (p === '/api/mie')
     return ris(

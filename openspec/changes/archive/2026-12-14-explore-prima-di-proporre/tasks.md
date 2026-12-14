@@ -8,4 +8,4 @@
 
 ## 2. Chiusura
 
-- [ ] 2.1 Archiviare la change con `/openspec-archive-change` dopo il merge
+- [x] 2.1 Archiviare la change con `/openspec-archive-change` dopo il merge

@@ -15,7 +15,7 @@ export const useCompagni = () =>
   useQuery({ queryKey: ['compagni'], queryFn: () => apiSocio<MieiCompagni>('/api/mie/compagni') });
 
 /** Icona del set del sito per ogni traguardo (DESIGN.md: niente emoji). */
-const ICONA_TRAGUARDO: Record<IdTraguardo, string> = {
+export const ICONA_TRAGUARDO: Record<IdTraguardo, string> = {
   prima: 'scarpone',
   dieci: 'sentiero',
   venticinque: 'stella',

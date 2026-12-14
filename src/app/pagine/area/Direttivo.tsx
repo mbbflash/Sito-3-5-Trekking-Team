@@ -44,7 +44,6 @@ import type {
   Credenziali,
   Documento,
   EventoPubblico,
-  Impostazioni,
   Proposta,
   Richiesta,
   RichiestaDati,
@@ -1212,50 +1211,6 @@ export function GestioneUscite() {
 
 // ---------- Bacheca e documenti ----------
 
-/** Pulsante "Quiz" nel menu e in home, acceso o spento dal direttivo (change quiz-annuale). */
-function InterruttoreQuiz() {
-  const qc = useQueryClient();
-  // /api/impostazioni ha una cache di 60 secondi nel browser: qui si legge sempre il valore vero (chiave a parte,
-  // senza cache), altrimenti l'interruttore tornava acceso subito dopo averlo spento: salvato, ma riletto vecchio
-  const q = useQuery({
-    queryKey: ['impostazioni', 'direttivo'],
-    queryFn: () => api<Impostazioni>('/api/impostazioni', { cache: 'no-store' }),
-  });
-  const cambia = async (acceso: boolean) => {
-    try {
-      const r = await api<{ quizPulsante: boolean }>('/api/admin/impostazioni/quiz', {
-        method: 'PUT',
-        body: { acceso },
-      });
-      const aggiorna = (v: Impostazioni | undefined) => (v ? { ...v, quizPulsante: r.quizPulsante } : v);
-      // il pannello e il menu del sito di chi ha appena cambiato l'interruttore mostrano subito il valore salvato
-      qc.setQueryData<Impostazioni>(['impostazioni', 'direttivo'], aggiorna);
-      qc.setQueryData<Impostazioni>(['impostazioni'], aggiorna);
-    } catch (e) {
-      avvisaErrore(e);
-    }
-  };
-  return (
-    <div className="card">
-      <h3>Quiz della serata</h3>
-      {!q.data ? (
-        <Stato q={q} />
-      ) : (
-        <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={q.data.quizPulsante}
-            onChange={(e) => void cambia(e.currentTarget.checked)}
-          />
-          Mostra il pulsante Quiz nel sito
-        </label>
-      )}
-      <p className="meta">Il pulsante porta a {q.data?.quizIndirizzo ?? 'quiz.trequintitrekking.it'}.</p>
-    </div>
-  );
-}
-
 export function Contenuti() {
   const qc = useQueryClient();
   const a = useQuery({ queryKey: ['avvisi'], queryFn: () => api<Avviso[]>('/api/avvisi') });
@@ -1285,7 +1240,6 @@ export function Contenuti() {
   };
   return (
     <div className="griglia">
-      <InterruttoreQuiz />
       <div className="card">
         <h3>Nuovo avviso</h3>
         <form onSubmit={invia('/api/admin/avvisi', 'avvisi')}>

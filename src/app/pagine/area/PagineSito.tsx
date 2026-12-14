@@ -6,6 +6,7 @@ import { rinfresca } from '../../query';
 import { immagine } from '../../componenti/Blocchi';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
+import { InterruttoreQuiz } from './InterruttoreQuiz';
 
 // Scheda "Pagine del sito" del pannello direttivo (change pagine-modificabili, spec pagine-sito): elenco delle
 // pagine con stato, chi e quando, pagina nuova, menu del sito.
@@ -127,6 +128,7 @@ export function PagineSito() {
 
   return (
     <div className="pagine-sito">
+      <InterruttoreQuiz />
       <div className="card pagine-elenco">
         <div className="pagine-testa">
           <h2>Pagine del sito</h2>

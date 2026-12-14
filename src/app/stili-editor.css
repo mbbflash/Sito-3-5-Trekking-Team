@@ -880,6 +880,10 @@ body.con-editor {
   gap: 1.2rem;
   align-items: start;
 }
+/* interruttore del pulsante Quiz in cima alla scheda, su tutta la larghezza (change quiz-in-pagine-sito) */
+.pagine-sito > .interruttore-quiz {
+  grid-column: 1 / -1;
+}
 .pagine-testa {
   display: flex;
   justify-content: space-between;

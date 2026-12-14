@@ -146,7 +146,8 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
 test('interruttore del pulsante Quiz: spento resta spento', async ({ page }) => {
   await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
   await page.request.put('/api/admin/impostazioni/quiz', { data: { acceso: true } });
-  await page.goto('/area/direttivo/contenuti');
+  // sta in cima alla scheda Pagine del sito (change quiz-in-pagine-sito)
+  await page.goto('/area/direttivo/pagine');
   const interruttore = page.getByRole('switch', { name: 'Mostra il pulsante Quiz nel sito' });
   await expect(interruttore).toBeChecked();
   await interruttore.click();

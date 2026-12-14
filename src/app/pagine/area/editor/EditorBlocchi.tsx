@@ -386,8 +386,15 @@ export function EditorBlocchi(p: PropsEditor) {
         <Link className="btn sec pic" to={p.indietro.a}>
           ‹ {p.indietro.testo}
         </Link>
-        <b className="ed-titolo">{p.titolo}</b>
+        {/* titolo e stato del salvataggio insieme: da telefono la barra resta su due righe */}
+        <span className="ed-intesta">
+          <b className="ed-titolo">{p.titolo}</b>
+          <span className={`ed-salvataggio ${salvataggio.stato}`} role="status">
+            {testoSalvataggio}
+          </span>
+        </span>
         <span className={`ed-stato tag ${badge[1]}`}>{badge[0]}</span>
+        <span className="ed-a-capo" aria-hidden="true" />
         <span className="ed-gruppo">
           <button
             type="button"
@@ -417,12 +424,9 @@ export function EditorBlocchi(p: PropsEditor) {
             </button>
           ))}
         </span>
-        <span className={`ed-salvataggio ${salvataggio.stato}`} role="status">
-          {testoSalvataggio}
-        </span>
         <span className="ed-destra">
           {p.storico && (
-            <button type="button" className="ed-tasto ed-testo" onClick={() => setApri('storico')}>
+            <button type="button" className="ed-tasto ed-testo ed-no-telefono" onClick={() => setApri('storico')}>
               Storico
             </button>
           )}
@@ -437,6 +441,12 @@ export function EditorBlocchi(p: PropsEditor) {
             </button>
             {apri === 'altro' && (
               <div className="ve-menu ed-menu" role="menu">
+                {/* da telefono lo Storico sta qui, per non mandare la barra su tre righe */}
+                {p.storico && (
+                  <button type="button" role="menuitem" className="ed-voce-telefono" onClick={() => setApri('storico')}>
+                    Storico delle versioni
+                  </button>
+                )}
                 {p.altro?.({ sostituisci, avvisa: setAvviso })}
                 {p.scarta && statoPagina === 'modifiche' && (
                   <button
@@ -554,7 +564,10 @@ export function EditorBlocchi(p: PropsEditor) {
       )}
 
       <div className="ed-corpo">
-        <aside className={'ed-lato ed-sinistra' + (foglio === 'aggiungi' ? ' aperto' : '')}>
+        <aside
+          className={'ed-lato ed-sinistra' + (foglio === 'aggiungi' ? ' aperto' : '')}
+          aria-label="Aggiungi un blocco"
+        >
           <button type="button" className="ed-chiudi-foglio" onClick={() => setFoglio(null)} aria-label="Chiudi">
             ✕
           </button>
@@ -636,7 +649,10 @@ export function EditorBlocchi(p: PropsEditor) {
           </div>
         </div>
 
-        <aside className={'ed-lato ed-destra-pannello' + (foglio === 'impostazioni' ? ' aperto' : '')}>
+        <aside
+          className={'ed-lato ed-destra-pannello' + (foglio === 'impostazioni' ? ' aperto' : '')}
+          aria-label="Impostazioni del blocco"
+        >
           <button type="button" className="ed-chiudi-foglio" onClick={() => setFoglio(null)} aria-label="Chiudi">
             ✕
           </button>
@@ -652,8 +668,8 @@ export function EditorBlocchi(p: PropsEditor) {
             <div className="ed-impostazioni">
               <h2>Impostazioni del blocco</h2>
               <p className="meta">
-                Clicca su un blocco della pagina per modificarlo. I testi si scrivono direttamente sulla pagina; qui
-                trovi foto, elenchi e opzioni.
+                Scegli un blocco della pagina per modificarlo. I testi si scrivono direttamente sulla pagina; qui trovi
+                foto, elenchi e opzioni.
               </p>
             </div>
           )}
@@ -701,6 +717,7 @@ export function EditorBlocchi(p: PropsEditor) {
           sito={p.sito}
           confrontaCon={pubblicati ?? blocchi}
           nomeConfronto={pubblicati ? 'quella online ora' : 'la bozza attuale'}
+          online={!!pubblicati}
           anteprima={p.anteprima}
           chiudi={() => setApri(null)}
           ripristina={async (v) => {
@@ -883,7 +900,7 @@ function Pubblicazione({
         cosa.length ? (
           <details className="ed-differenze">
             <summary>Cosa cambia: {cosa.join(', ')}.</summary>
-            <ElencoConfronto righe={righe} />
+            <ElencoConfronto righe={righe} nomi={['Online ora', 'Dopo la pubblicazione']} />
           </details>
         ) : (
           <p>Nessuna differenza dalla versione online.</p>

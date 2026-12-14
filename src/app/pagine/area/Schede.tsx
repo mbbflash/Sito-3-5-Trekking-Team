@@ -299,8 +299,10 @@ export function MieUscite() {
   const future = m.data.filter((x) => !x.in_attesa && x.data >= oggi && !x.stato).length;
   return (
     <>
+      <h2 className="solo-lettori">Le mie uscite</h2>
       <Storico iscrizioni={m.data} future={future} />
       <div className="card scorri">
+        <h3>Tutte le tue iscrizioni</h3>
         <table>
           <thead>
             <tr>
@@ -436,42 +438,49 @@ export function Profilo() {
     }
   };
   return (
-    <>
-      <div className="card" style={{ maxWidth: 440 }}>
-        <h3>I tuoi dati</h3>
-        <p>
-          <b>
-            {io.nome} {io.cognome}
-          </b>
-          <br />
-          <span className="meta">{io.email}</span>
-        </p>
-        <form onSubmit={salva}>
-          <label htmlFor="pf-tel">Telefono (visibile solo al direttivo)</label>
-          <input id="pf-tel" name="telefono" type="tel" defaultValue={io.telefono ?? ''} />
-          {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
-          {!inLinea && <SenzaRete cosa="salvare" />}
-          <button className="btn pic" style={{ marginTop: '.7rem' }} disabled={!inLinea}>
-            Salva
-          </button>
-        </form>
-        <p className="meta" style={{ marginTop: '1rem' }}>
-          Per cambiare nome o email scrivi al direttivo, oppure manda una richiesta da &quot;I tuoi dati personali&quot;
-          qui sotto.
-        </p>
+    // da computer due colonne: a sinistra chi sei e le uscite, a destra accesso e dati personali
+    <div className="profilo-griglia">
+      <h2 className="solo-lettori">Il tuo profilo</h2>
+      <div className="profilo-colonna">
+        <div className="card">
+          <h3>I tuoi dati</h3>
+          <p>
+            <b>
+              {io.nome} {io.cognome}
+            </b>
+            <br />
+            <span className="meta">{io.email}</span>
+          </p>
+          <form onSubmit={salva}>
+            <label htmlFor="pf-tel">Telefono (visibile solo al direttivo)</label>
+            <input id="pf-tel" name="telefono" type="tel" defaultValue={io.telefono ?? ''} />
+            {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+            {!inLinea && <SenzaRete cosa="salvare" />}
+            <button className="btn" style={{ marginTop: '.7rem' }} disabled={!inLinea}>
+              Salva
+            </button>
+          </form>
+          <p className="meta" style={{ marginTop: '1rem' }}>
+            Per cambiare nome o email scrivi al direttivo, oppure manda una richiesta dalla scheda &quot;I tuoi dati
+            personali&quot;.
+          </p>
+        </div>
+        <SceltaAvatar />
+        <PerLeUscite />
+        <ContattoEmergenza />
       </div>
-      <SceltaAvatar />
-      <PerLeUscite />
-      <ContattoEmergenza />
-      <MetodiAccesso />
-      <div className="card" style={{ maxWidth: 440 }}>
-        <CambioPassword
-          prima={me.data?.accesso?.password === false}
-          fatto={() => void qc.invalidateQueries({ queryKey: ['me'] })}
-        />
+      <div className="profilo-colonna">
+        <MetodiAccesso />
+        <div className="card">
+          <CambioPassword
+            livello={3}
+            prima={me.data?.accesso?.password === false}
+            fatto={() => void qc.invalidateQueries({ queryKey: ['me'] })}
+          />
+        </div>
+        <IMieiDati />
       </div>
-      <IMieiDati />
-    </>
+    </div>
   );
 }
 
@@ -498,7 +507,7 @@ function SceltaAvatar() {
     }
   };
   return (
-    <div className="card" style={{ maxWidth: 440 }}>
+    <div className="card">
       <h3>Avatar</h3>
       <div className="profilo-avatar">
         <AvatarSocio nome={io.nome} cognome={io.cognome} avatar={io.avatar} dimensione={88} />
@@ -581,7 +590,7 @@ function PerLeUscite() {
     }
   };
   return (
-    <div className="card" style={{ maxWidth: 440 }}>
+    <div className="card">
       <h3>Per le uscite</h3>
       {!q.data ? (
         <Stato q={q} />
@@ -617,7 +626,7 @@ function PerLeUscite() {
             il direttivo, per formare le auto.
           </p>
           {!inLinea && <SenzaRete cosa="salvare" />}
-          <button className="btn pic" disabled={!inLinea}>
+          <button className="btn" disabled={!inLinea}>
             Salva
           </button>
         </form>
@@ -668,7 +677,7 @@ function ContattoEmergenza() {
   };
   const c = q.data;
   return (
-    <div className="card" style={{ maxWidth: 440 }}>
+    <div className="card">
       <h3>Contatto di emergenza</h3>
       <p className="meta">
         Facoltativo. Una persona da avvisare se ti succede qualcosa durante un&apos;uscita: la vede solo il direttivo
@@ -686,11 +695,11 @@ function ContattoEmergenza() {
           {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
           {!inLinea && <SenzaRete cosa="salvare" />}
           <div className="profilo-avatar-azioni" style={{ marginTop: '.7rem' }}>
-            <button className="btn pic" disabled={!inLinea}>
+            <button className="btn" disabled={!inLinea}>
               Salva
             </button>
             {c.emergenza_telefono && (
-              <button type="button" className="btn sec pic" disabled={!inLinea} onClick={() => void salva('', '')}>
+              <button type="button" className="btn sec" disabled={!inLinea} onClick={() => void salva('', '')}>
                 Cancella contatto
               </button>
             )}
@@ -760,7 +769,7 @@ function IMieiDati() {
   };
   const aperte = q.data?.richieste ?? [];
   return (
-    <div className="card" style={{ maxWidth: 440 }}>
+    <div className="card">
       <h3>I tuoi dati personali</h3>
       <p className="meta">
         Scarica in un file quello che il sito conserva su di te: anagrafica, email e account collegati, preferenze,
@@ -809,7 +818,7 @@ function IMieiDati() {
         />
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
         {!inLinea && <SenzaRete cosa="inviare la richiesta" />}
-        <button className="btn pic" style={{ marginTop: '.7rem' }} disabled={!inLinea}>
+        <button className="btn" style={{ marginTop: '.7rem' }} disabled={!inLinea}>
           Invia richiesta
         </button>
       </form>
@@ -835,7 +844,7 @@ function MetodiAccesso() {
     }
   };
   return (
-    <div className="card" style={{ maxWidth: 440 }}>
+    <div className="card">
       <h3>Metodi di accesso</h3>
       <ul className="metodi-accesso">
         <li>

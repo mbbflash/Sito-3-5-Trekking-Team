@@ -233,7 +233,8 @@ a.btn {
   background: var(--primario);
   color: #fff;
   border: 0;
-  border-radius: var(--r-s);
+  /* pillola come .btn più sotto (DESIGN.md): questa regola è più specifica e vincerebbe */
+  border-radius: var(--r-pill);
   padding: 0.6rem 1rem;
   font: inherit;
   font-weight: 600;

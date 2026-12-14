@@ -333,7 +333,7 @@ export function BarraFormato({ v, az }: { v: Voce; az: AzioniInline }) {
   const comando = (cmd: string) => {
     const el = editabile(getSelection()?.anchorNode);
     if (!el) {
-      az.avvisa('Clicca prima dentro un testo.');
+      az.avvisa('Metti prima il cursore dentro un testo.');
       return;
     }
     if (cmd === 'hilite' || cmd === 'rosso') {

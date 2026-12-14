@@ -103,7 +103,8 @@ nav a.cta-nav {
   bottom: 12px;
   z-index: 50;
   max-width: calc(100% - 24px);
-  background: var(--color-testo);
+  /* colori fissi: nel tema scuro --color-testo è chiaro e il testo bianco sparirebbe */
+  background: #2a2a2a;
   color: #fff;
   font:
     500 13px/1.4 Barlow,
@@ -1043,6 +1044,53 @@ table.tabella-soci .col-azioni {
 .editor-avatar h3 {
   margin-top: 0;
 }
+/* profilo del socio: una colonna da telefono, due da computer (secondo audit Impeccable) */
+.profilo-griglia {
+  display: grid;
+  gap: 0 1rem;
+  max-width: 560px;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .profilo-griglia {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 1040px;
+  }
+}
+/* sezioni dell'editor avatar: una fila di schede sottolineate, diverse dalle scelte a pillola */
+.avatar-sezioni {
+  display: flex;
+  gap: 0.2rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--bordo);
+  margin-bottom: 1rem;
+  scrollbar-width: none;
+}
+.avatar-sezioni button {
+  flex: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--grigio);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 0.7rem 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.avatar-sezioni button[aria-selected='true'] {
+  color: var(--primario);
+  border-bottom-color: var(--primario);
+}
+/* Salva e Annulla sempre in vista in fondo alla finestra */
+.editor-avatar .azioni-modale {
+  position: sticky;
+  bottom: 0;
+  margin: 1rem -1.4rem -1.4rem;
+  padding: 0.8rem 1.4rem 1.2rem;
+  background: var(--superficie, #fff);
+  border-top: 1px solid var(--bordo);
+}
 .editor-avatar-anteprima {
   display: flex;
   align-items: center;
@@ -1212,4 +1260,8 @@ h1.area-saluto {
     font-size: var(--fs-s);
     content: counter(p);
   }
+}
+/* la finestra prende il focus solo finché il contenuto non è pronto: niente contorno */
+.modale:focus {
+  outline: none;
 }

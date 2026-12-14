@@ -100,7 +100,7 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
       messaggioIniziale={
         daModello
           ? 'Modello pronto: clicca su un testo per scriverci, su una foto per cambiarla.'
-          : 'Clicca su un blocco per modificarlo. Le modifiche si salvano da sole nella bozza.'
+          : 'Scegli un blocco per modificarlo. Le modifiche si salvano da sole nella bozza.'
       }
       salva={async (blocchi) => {
         const r = await api<{ modifiche: boolean }>(`/api/admin/eventi/${e.id}/pagina/bozza`, {

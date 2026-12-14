@@ -273,13 +273,15 @@ test('ogni pubblicazione resta nello storico e una versione vecchia si rimette n
   await expect(versioni.first()).toContainText('Orario cambiato');
   await expect(versioni.first()).toContainText('Prova Direttivo');
   await expect(storico).toContainText('Questa versione è uguale a quella online ora.');
+  // la versione online non si ripristina: il pulsante è spento e lo dice
+  await expect(storico.getByRole('button', { name: 'È la versione online' })).toBeDisabled();
 
   // la versione precedente: il testo è segnato come cambiato, con prima e dopo
   await versioni.nth(1).click();
   const cambio = storico.locator('.ed-cf-cambiato');
   await expect(cambio.locator('del')).toHaveText('in piazza alle 8.');
   await expect(cambio.locator('ins')).toHaveText('alla chiesa alle 9.');
-  await expect(cambio.locator('.ed-cf-riga').first()).toHaveText('Prima Ritrovo in piazza alle 8.');
+  await expect(cambio.locator('.ed-cf-riga').first()).toHaveText('In questa versione Ritrovo in piazza alle 8.');
   await storico.getByRole('button', { name: 'Pagina intera' }).click();
   await expect(storico.locator('.ed-storico-pagina')).toContainText('Ritrovo in piazza alle 8.');
 

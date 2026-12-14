@@ -276,7 +276,7 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   const storico = page.getByTestId('storico');
   await expect(storico).toContainText('5uscite fatte');
   await expect(storico).toContainText('57km a piedi');
-  await expect(storico).toContainText('3500metri di salita'); // in italiano il punto delle migliaia parte da 10.000;
+  await expect(storico).toContainText('3.500metri di salita'); // punto delle migliaia sempre, come "1.000 m" dei traguardi
   const auto = page.locator('.storico-auto');
   await expect(auto.locator('li', { hasText: 'Con la tua auto' })).toContainText('2 volte');
   await expect(auto.locator('li', { hasText: 'Posti offerti' })).toContainText('5');

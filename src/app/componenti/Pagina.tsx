@@ -1,5 +1,5 @@
 import { img, inquadratura } from '../img';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useHref } from 'react-router';
 
 /** Blocco in alto con titolo, testo, pulsanti e foto facoltativa (grafica di riserva se la foto manca). */
@@ -137,6 +137,14 @@ export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
   return <div className={`msg ${ok ? 'ok' : 'err'}`}>{testo}</div>;
 }
 
+/** Elementi che possono prendere il focus, per portarci dentro chi usa la tastiera. */
+const FOCALIZZABILI =
+  'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Finestra sopra la pagina. Prende il nome dal suo primo titolo (anche quando il contenuto arriva dopo, come l'editor
+ * dell'avatar caricato a richiesta), porta il focus al primo elemento e alla chiusura lo rimette dov'era.
+ */
 export function Modale({
   children,
   chiudi,
@@ -147,14 +155,37 @@ export function Modale({
   /** finestra più larga per le tabelle (elenco iscritti) */
   larga?: boolean;
 }) {
+  const rif = useRef<HTMLDivElement>(null);
+  const idTitolo = useId();
   useEffect(() => {
     const tasti = (e: KeyboardEvent) => e.key === 'Escape' && chiudi();
     document.addEventListener('keydown', tasti);
     return () => document.removeEventListener('keydown', tasti);
   }, [chiudi]);
+  useEffect(() => {
+    const finestra = rif.current;
+    const daRidare = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!finestra) return;
+    finestra.focus();
+    const collega = () => {
+      const titolo = finestra.querySelector('h1, h2, h3, h4');
+      if (!titolo) return false;
+      titolo.id ||= idTitolo;
+      finestra.setAttribute('aria-labelledby', titolo.id);
+      if (finestra.contains(document.activeElement) && document.activeElement !== finestra) return true;
+      finestra.querySelector<HTMLElement>(FOCALIZZABILI)?.focus();
+      return true;
+    };
+    const osserva = new MutationObserver(() => collega() && osserva.disconnect());
+    if (!collega()) osserva.observe(finestra, { childList: true, subtree: true });
+    return () => {
+      osserva.disconnect();
+      if (daRidare?.isConnected) daRidare.focus();
+    };
+  }, [idTitolo]);
   return (
     <div className="velo" onClick={(e) => e.target === e.currentTarget && chiudi()}>
-      <div className={larga ? 'modale larga' : 'modale'} role="dialog" aria-modal="true">
+      <div ref={rif} className={larga ? 'modale larga' : 'modale'} role="dialog" aria-modal="true" tabIndex={-1}>
         {children}
       </div>
     </div>

@@ -107,7 +107,7 @@ function Tela({ d }: { d: BozzaPagina }) {
       iniziali={d.blocchi}
       pubblicati={d.mai_pubblicata ? null : d.pubblicati}
       statoIniziale={stato}
-      messaggioIniziale="Clicca su un blocco per modificarlo. Le modifiche si salvano da sole: i visitatori le vedono solo quando premi Pubblica."
+      messaggioIniziale="Scegli un blocco per modificarlo. Le modifiche si salvano da sole: i visitatori le vedono solo quando premi Pubblica."
       salva={async (blocchi) => {
         const r = await api<{ versione: number; modifiche: boolean }>(`/api/admin/pagine-sito/${d.slug}/bozza`, {
           method: 'PUT',

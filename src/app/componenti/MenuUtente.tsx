@@ -75,7 +75,8 @@ export function MenuUtente() {
         {io?.avatar ? (
           <AvatarSocio nome={io.nome} cognome={io.cognome} avatar={io.avatar} dimensione={34} />
         ) : io ? (
-          iniziali(io.nome, io.cognome)
+          // le iniziali sono solo grafica: il nome per i lettori di schermo è nell'aria-label
+          <span aria-hidden="true">{iniziali(io.nome, io.cognome)}</span>
         ) : (
           <Icona nome="persona" />
         )}

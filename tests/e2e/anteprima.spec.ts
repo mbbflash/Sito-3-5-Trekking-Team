@@ -552,6 +552,55 @@ test("foglio iscritti di un'uscita: apri, Riprova dopo un errore e crea se manca
   expect(errori).toEqual([]);
 });
 
+test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (change anno-con-tre-quinti)', async ({
+  page,
+}) => {
+  // i dati finti dell'anteprima sono relativi a oggi: con l'orologio fermo al 20 dicembre le uscite fatte sono del 2026
+  await page.clock.setFixedTime(new Date('2026-12-20T10:00:00'));
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  const anno = page.getByTestId('tuo-anno');
+  await expect(anno.getByRole('heading', { name: /Il tuo anno con 3\/5\s*,\s*2026/ })).toBeVisible();
+  await expect(anno).toContainText('eventi fatti');
+  await expect(anno).toContainText('Con chi hai viaggiato di più');
+  await anno.getByRole('button', { name: "Crea l'immagine da condividere" }).click();
+  const finestra = page.getByRole('dialog');
+  await expect(finestra.getByRole('img', { name: /Il mio 2026 con 3\/5/ })).toBeVisible();
+  await expect(finestra.getByRole('link', { name: 'Scarica' })).toHaveAttribute(
+    'download',
+    'il-mio-2026-con-tre-quinti.png',
+  );
+  await finestra.getByRole('button', { name: 'Chiudi' }).click();
+
+  // il direttivo la spegne dalle funzioni del sito e la scheda sparisce
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Pagine del sito' }).click();
+  const interruttore = page.getByRole('switch', { name: 'Il tuo anno con 3/5' });
+  await expect(interruttore).toBeChecked();
+  await interruttore.click();
+  await expect(interruttore).not.toBeChecked();
+  await page.locator('.interruttore').getByRole('tab', { name: 'Area soci' }).click();
+  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  await expect(page.getByTestId('storico')).toBeVisible();
+  await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
+
+  // ricaricando, l'anteprima riparte dai dati iniziali: si rientra
+  await page.clock.setFixedTime(new Date('2027-03-20T10:00:00'));
+  await page.reload();
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  await expect(page.getByTestId('storico')).toBeVisible();
+  await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
+});
+
 test('storico delle presenze: anteprima, nomi da abbinare e importazione (change storico-presenze)', async ({
   page,
 }) => {

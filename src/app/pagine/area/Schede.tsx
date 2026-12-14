@@ -17,6 +17,7 @@ import { NOME_TIPO, TIPI_RICHIESTA } from '../../../shared/richieste-dati';
 import { CambioPassword, useIo } from './Area';
 import { CalendarioPersonale } from './CalendarioPersonale';
 import { Storico, useCompagni } from './Storico';
+import { TuoAnno } from './TuoAnno';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -336,6 +337,7 @@ export function MieUscite() {
   return (
     <>
       <h2 className="solo-lettori">I miei eventi</h2>
+      <TuoAnno iscrizioni={m.data} />
       <Storico iscrizioni={m.data} future={future} />
       <CalendarioPersonale />
       <div className="card scorri">

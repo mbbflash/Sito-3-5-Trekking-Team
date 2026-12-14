@@ -28,6 +28,13 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    // change anno-con-tre-quinti
+    chiave: 'anno_socio',
+    nome: 'Il tuo anno con 3/5',
+    descrizione: 'Riepilogo personale dell’anno con immagine da condividere, in "I miei eventi" a dicembre e gennaio.',
+    predefinita: true,
+  },
+  {
     chiave: 'calendario_personale',
     nome: 'Calendario personale dei soci',
     descrizione:

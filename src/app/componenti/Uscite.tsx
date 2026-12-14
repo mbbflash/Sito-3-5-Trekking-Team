@@ -8,6 +8,8 @@ import type { EventoPubblico } from '../tipi';
 import { Icona } from './Icona';
 import { LinkScheda, Messaggio, Modale } from './Pagina';
 
+/** Iscrizione del socio a un'uscita: scheda Uscite dell'area soci con il modulo già aperto (accesso prima, se serve). */
+export const linkIscrizione = (id: number): string => `/area/uscite?iscrivi=${id}`;
 export const pieno = (e: EventoPubblico) => !!e.posti && e.iscritti >= e.posti;
 /** L'uscita ha la lista d'attesa attiva (change lista-attesa). */
 export const conCoda = (e: EventoPubblico) => !!e.lista_attesa && e.lista_attesa !== 'no';
@@ -20,7 +22,7 @@ export const completo = (e: EventoPubblico): string =>
       : "completa, lista d'attesa aperta";
 
 /** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito storico). */
-export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNode }) {
+export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: ReactNode; ancora?: string }) {
   const d = giorno(e.data);
   const titolo = e.ha_pagina ? (
     <Link to={`/uscite/${e.id}`} style={{ color: 'inherit' }}>
@@ -30,7 +32,7 @@ export function CardEvento({ e, azioni }: { e: EventoPubblico; azioni?: ReactNod
     e.titolo
   );
   return (
-    <div className="card evento">
+    <div className="card evento" id={ancora}>
       <div className="data">
         <b>{d.getDate()}</b>
         <span>{MESI[d.getMonth()]}</span>

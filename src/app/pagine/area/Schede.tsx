@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi, SERVE_RETE } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
@@ -113,6 +113,26 @@ export function UsciteSoci() {
     await aggiorna();
   };
   const mappa = new Map((mie.data ?? []).map((x) => [x.id, x]));
+  // arrivo dal pulsante "Iscriviti" di una pagina pubblica (/area/uscite?iscrivi=ID): si apre subito il modulo
+  // di quell'uscita, oppure si porta in vista la sua scheda se non ci si può iscrivere (chiusa o piena)
+  const [parametri, setParametri] = useSearchParams();
+  const richiesta = Number(parametri.get('iscrivi')) || null;
+  useEffect(() => {
+    if (!richiesta || !eventi.data || !mie.data) return;
+    setParametri(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.delete('iscrivi');
+        return n;
+      },
+      { replace: true },
+    );
+    const e = eventi.data.find((x) => x.id === richiesta);
+    if (!e) return;
+    const i = mie.data.find((x) => x.id === e.id);
+    if (!chiuso(e) && (i || !uscitaPiena(e) || conCoda(e)) && inLinea) setAperta({ e, i });
+    else document.getElementById(`uscita-${e.id}`)?.scrollIntoView({ block: 'center' });
+  }, [richiesta, eventi.data, mie.data, setParametri, inLinea]);
   return (
     <>
       <div
@@ -145,6 +165,7 @@ export function UsciteSoci() {
             <CardEvento
               key={e.id}
               e={e}
+              ancora={`uscita-${e.id}`}
               azioni={
                 <div style={{ marginTop: '.8rem', paddingTop: '.8rem', borderTop: '1px dashed var(--bordo)' }}>
                   {i && inCoda && (

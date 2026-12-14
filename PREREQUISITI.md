@@ -53,7 +53,7 @@ Se non si può cambiare la versione di Node, almeno npm va portato alla 11: `npm
 
 Le regole complete sono in [AGENTS.md](AGENTS.md). In breve:
 - branch nuovo da `main` aggiornato, mai lavorare su `main`;
-- change OpenSpec prima del codice per ogni nuova feature (`/openspec-propose`), approvata da chi la scrive;
+- change OpenSpec prima del codice per ogni nuova feature, partendo sempre da `/openspec-explore` e poi `/openspec-propose`, approvata da chi la scrive;
 - zone sensibili (database, login, segreti, workflow, configurazione Cloudflare, dipendenze) solo se la change lo dice;
 - `README.md` aggiornato nella stessa PR se cambiano comportamento, architettura, comandi o pubblicazione;
 - `npm run check` verde prima della PR, poi merge in autonomia a CI verde (sotto);

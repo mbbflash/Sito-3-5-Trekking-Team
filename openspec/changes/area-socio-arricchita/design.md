@@ -1,0 +1,143 @@
+# Design
+
+## Context
+
+Motivazione e perimetro in `proposal.md`. Stato attuale che conta per le scelte:
+
+- Il Profilo (`Profilo` in `src/app/pagine/area/Schede.tsx`) salva solo il telefono con `POST /api/profilo`; con il
+  foglio soci collegato il cambio diventa una richiesta per il direttivo (`modifiche_foglio`), perché il telefono
+  sta anche nel foglio. I dati nuovi di questa change non stanno nel foglio.
+- `GET /api/mie` restituisce le iscrizioni senza km, dislivello, tipo e difficoltà; `MieUscite` conta come fatte
+  tutte le iscrizioni passate non in coda, comprese uscite annullate e disdette. Il direttivo invece usa
+  `uscitaFatta()` (`src/worker/rotte/strumenti.ts`) per le "uscite fatte" dell'elenco iscritti e per il curriculum.
+- L'avatar del quiz esiste già: modello, opzioni e codifica in `src/shared/quiz/avatar.ts` (`codificaAvatar`,
+  `decodificaAvatar`, codice di al massimo 200 caratteri), disegno in `src/quiz/Escursionista.tsx` (`Busto`,
+  `Escursionista` con pose), editor in `src/quiz/EditorAvatar.tsx` con i colori del quiz e le animazioni.
+- La copia offline dell'area soci (`src/app/pwa/area-offline.ts`, `dati-soci.ts`) salva in IndexedDB le risposte
+  chieste con `apiSocio` e le cancella al logout.
+- Le persone che spariscono dal foglio soci diventano `attivo = 0` alla sincronizzazione; l'unione di due righe
+  della stessa persona (`src/worker/persone.ts`) sceglie campo per campo cosa tenere.
+- La pulizia giornaliera è in `src/worker/registro.ts` (solleciti e registro) e in `src/worker/index.ts`.
+- La copia sui Fogli Google (`src/worker/copia-fogli.ts`) legge colonne scelte una per una, non `SELECT *`.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Storico e traguardi calcolati nel browser dalla risposta di `/api/mie`, così funzionano anche offline.
+- Un'unica regola di "uscita fatta" per socio e direttivo.
+- Dati nuovi del Profilo salvati solo in D1, mai nei Fogli Google, visibili solo al socio e al direttivo.
+- Quattro PR piccole, una per idea, ognuna con test, anteprima e documentazione.
+
+**Non-Goals:**
+- Notifiche email, tessera digitale, ricevute, elenco "chi viene" per i soci, foto (vedi proposal).
+- Cancellazione automatica di una persona su richiesta: resta un'operazione del direttivo.
+- Cambiare il quiz: il sito riusa modello e disegno, il quiz resta com'è.
+
+## Decisions
+
+### 1. Uscite fatte: il server dice quali, il browser fa i conti
+`GET /api/mie` aggiunge `e.tipo, e.difficolta, e.km, e.dislivello` e `fatta` calcolata in SQL con `uscitaFatta()`
+(spostata in un modulo comune del Worker, per esempio `src/worker/uscite-fatte.ts`, e usata anche da elenco
+iscritti e curriculum). I conti (totali, anni, traguardi) stanno in una funzione pura `src/shared/traguardi.ts`,
+coperta da test unitari, chiamata da `MieUscite`.
+- *Alternativa scartata*: un endpoint `/api/mie/statistiche` calcolato nel Worker. Servirebbe una seconda copia
+  offline e duplicherebbe la logica; la lista è già piccola (decine di righe per socio).
+- *Conseguenza accettata*: dato che la regola usa la conferma del direttivo, un socio non confermato in un'uscita
+  dove altri lo sono non la vede tra le fatte. Riguarda solo la sua presenza, cioè un suo dato, e il socio non
+  vede comunque la conferma in sé. Il numero coincide con quello del direttivo.
+- Km e metri di salita sommano solo le uscite fatte di tipo `escursione` con il valore indicato; le cene contano
+  come uscite ma non aggiungono km. Il paragone usa 8.849 m (Everest), mostrato solo da 1 volta in su.
+- Stagioni per mese della data dell'uscita (dicembre-febbraio inverno, e così via), anche in anni diversi.
+
+### 2. Avatar: stesso codice del quiz, editor nello stile del sito
+- Colonna `utenti.avatar TEXT` (NULL = iniziali). `POST /api/profilo/avatar` con `{ avatar: string | null }`: il
+  server salva `codificaAvatar(decodificaAvatar(valore))` oppure NULL, quindi solo valori ammessi e al massimo
+  200 caratteri.
+- `GET /api/me` restituisce `avatar` nell'utente (lo legge già la sessione in `src/worker/lib/sessione.ts`):
+  barra, testata e Profilo lo usano senza chiamate in più, ed è nella copia offline di `/api/me`.
+- Disegno: `Busto` ed `Escursionista` in posa ferma importati da `src/quiz/` (già compilati in `tsconfig.app.json`).
+  Editor: componente nuovo `src/app/componenti/EditorAvatar.tsx` con le opzioni di `src/shared/quiz/avatar.ts`,
+  pulsanti a pillola del sito, niente animazioni (DESIGN.md), caricato con `React.lazy` dentro una `Modale` per
+  non appesantire il pacchetto principale. Le iniziali sono un componente piccolo (cerchio bordeaux).
+- *Alternative scartate*: foto su R2 (upload, ridimensionamento, controllo dei contenuti, dato personale più
+  forte); Gravatar o servizi esterni (terze parti, CSP); riusare l'editor del quiz così com'è (colori e
+  movimento del quiz, fuori dallo stile del sito).
+- Il direttivo vede l'avatar solo accanto al nome nell'elenco iscritti (`u.avatar` nella query esistente).
+
+### 3. Preferenze per le auto
+- Colonne `utenti.auto_abituale INTEGER NOT NULL DEFAULT 0`, `utenti.posti_abituali INTEGER` (NULL = mai
+  indicato, il modulo propone 3 come oggi), `utenti.zona_partenza TEXT` (al massimo 60 caratteri, `testo()`).
+- `POST /api/profilo/preferenze`, salvataggio diretto anche con il foglio collegato.
+- `auto_abituale` e `posti_abituali` vanno anche in `GET /api/me`, perché il modulo di iscrizione
+  (`UsciteSoci`) ha già l'utente; `zona_partenza` solo in `GET /api/profilo` e nell'elenco iscritti del direttivo.
+- Nessun cambio a `formaEquipaggi`: la zona è un'informazione per chi forma le auto, non una regola automatica.
+
+### 4. Contatto di emergenza
+- Colonne `utenti.emergenza_nome TEXT` (80) e `utenti.emergenza_telefono TEXT` (30): rapporto uno a uno, una
+  tabella a parte non serve. `POST /api/profilo/emergenza`: entrambi vuoti = cancella; nome senza telefono =
+  errore; solo telefono ammesso.
+- Esposto solo da `GET /api/profilo` (al socio), `GET /api/admin/eventi/:id/iscritti` e dalla scheda del socio
+  del direttivo. Pulsante Chiama con `tel:` e `normalizzaTelefono`. Colonne nuove nel CSV degli iscritti.
+- Non entra in `copia-fogli.ts` (colonne esplicite) né in `soci-foglio.ts`; un test controlla che le righe
+  `Sito_*` non lo contengano.
+- Pulizia giornaliera: `UPDATE utenti SET emergenza_nome = NULL, emergenza_telefono = NULL WHERE attivo = 0 AND
+  (emergenza_nome IS NOT NULL OR emergenza_telefono IS NOT NULL)`.
+- Unione di due righe (`persone.ts`): per avatar, preferenze, zona e contatto di emergenza si tiene il valore
+  della riga principale e, se vuoto, quello dell'altra.
+
+### 5. I miei dati
+- `GET /api/profilo/dati`: JSON costruito nel Worker con query per `utente_id` (o per le email della persona, per
+  le richieste di adesione), `cache-control: no-store` e `content-disposition: attachment`. La ricevuta del
+  bonifico compare come "caricata sì/no", il file resta su R2. Esclusi: hash e sale, sessioni, tentativi di
+  login (registro di sicurezza), dati di gestione del direttivo (note, conferme, nota sugli iscritti, tessera
+  cartacea, solleciti, registro). Il browser lo chiede con `api()` (non `apiSocio`, quindi niente copia offline)
+  e lo salva con un link `download` su un URL `blob:`.
+- Tabella `richieste_dati (id, utente_id → utenti ON DELETE CASCADE, tipo CHECK IN ('cancellazione','correzione',
+  'copia','altro'), testo, stato 'aperta'|'gestita', creato, gestita, gestita_da → utenti ON DELETE SET NULL)`
+  con indice su `(stato, creato)`. `POST /api/profilo/richiesta-dati` rifiuta un secondo tipo uguale aperto.
+- Direttivo: `GET /api/admin/richieste-dati` (aperte, più le gestite degli ultimi 30 giorni),
+  `POST /api/admin/richieste-dati/:id/gestita` nella stessa `batch` della voce di registro ("richiesta sui dati
+  gestita", oggetto nome del socio e tipo, mai il testo). Sezione nella scheda Richieste tra adesioni e proposte.
+- Campanella: `Novita` aggiunge `dati: number`; `righeNovita` aggiunge "N nuove richieste sui dati personali".
+- Pulizia: richieste gestite da più di 24 mesi, come il registro.
+
+### 6. Migrazioni
+Una migrazione per PR, con il numero libero successivo al momento del lavoro (oggi l'ultimo è `0004`; altri lavori
+in corso possono prenderne uno), più `schema.sql` aggiornato; `tests/unit/migrazioni.test.ts` controlla che
+coincidano:
+- avatar: `ALTER TABLE utenti ADD COLUMN avatar TEXT;`
+- preferenze e contatto: `ALTER TABLE utenti ADD COLUMN auto_abituale INTEGER NOT NULL DEFAULT 0;`,
+  `... posti_abituali INTEGER;`, `... zona_partenza TEXT;`, `... emergenza_nome TEXT;`, `... emergenza_telefono TEXT;`
+- richieste: `CREATE TABLE IF NOT EXISTS richieste_dati (...)` e il suo indice.
+Il workflow le applica da solo ad anteprima (al merge) e produzione (alla pubblicazione).
+
+### 7. Anteprima
+Il server finto `src/app/anteprima/server.ts` risponde alle rotte nuove con dati finti (uscite passate con km e
+difficoltà varie per mostrare i traguardi, un avatar, una richiesta aperta).
+
+## Risks / Trade-offs
+
+- [Le pagine leggono colonne non ancora create, per esempio in un'anteprima di PR prima del merge] → le query che
+  le usano gestiscono l'assenza della colonna come "niente dato" dove possibile, come per `doppioni_scartati`; il
+  workflow applica comunque la migrazione al merge.
+- [Il numero di uscite fatte del socio cambia rispetto a oggi (annullate e disdette non contano più)] → è
+  allineato al direttivo; la nota nel README e nel registro dei cambiamenti lo dice.
+- [Conflitti con i lavori in corso su elenco iscritti e scheda del socio] → modifiche piccole e circoscritte, e
+  `main` unito nel branch prima di ogni merge.
+- [Contatto di emergenza scaricato nel CSV su un telefono del direttivo] → è lo scopo (serve dove non c'è
+  segnale); l'informativa lo dice; il CSV esiste già con telefoni ed email.
+- [Pacchetto più pesante per l'editor] → caricamento pigro; il busto è un SVG piccolo.
+- [Piano gratuito Cloudflare] → nessun file su R2, poche letture in più, nessun Worker o servizio nuovo: si resta
+  nei limiti gratuiti.
+
+## Migration Plan
+
+1. Ogni PR porta la sua migrazione; al merge il workflow la applica all'anteprima, alla pubblicazione alla
+   produzione.
+2. Ritorno indietro: le colonne nuove vuote non danno fastidio al codice precedente; la tabella `richieste_dati`
+   può restare. Non si cancellano colonne con una migrazione.
+
+## Open Questions
+
+Nessuna che cambi specifiche o task. Testi esatti delle etichette e dell'informativa si rifiniscono in PR, con le
+anteprime.

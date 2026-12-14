@@ -40,6 +40,6 @@ npm run dev                          # http://localhost:5173
 1. Cloudflare: nessun record DNS `quiz` già presente su trequintitrekking.it (il dominio lo crea la pubblicazione).
 2. Foglio Google del quiz: condividerlo come Editor con l'email dell'account di servizio (la stessa del foglio soci).
 3. Worker > Settings > Variables and Secrets: secret `QUIZ_FOGLIO_ID` con l'id del foglio (la parte dopo `/d/`).
-4. Pannello del direttivo, scheda Contenuti: accendere "Mostra il pulsante Quiz nel sito" quando serve.
+4. Pannello del direttivo, scheda Pagine del sito: accendere "Mostra il pulsante Quiz nel sito" quando serve.
 
 Senza `QUIZ_FOGLIO_ID` il quiz funziona lo stesso; solo i pulsanti del foglio restano spenti.

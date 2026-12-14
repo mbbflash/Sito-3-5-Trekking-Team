@@ -1,0 +1,60 @@
+// Funzioni non essenziali del sito che il direttivo accende o spegne con un interruttore (change funzioni-attivabili).
+// Per aggiungerne una basta una voce qui: compare da sola nella card "Funzioni del sito" del direttivo, in
+// /api/impostazioni (campo `funzioni`) e nel frontend con useFunzione(chiave). Il valore si salva nella tabella
+// `impostazioni` con chiave `funzione:<chiave>`; finché il direttivo non lo cambia vale `predefinita`.
+
+export interface Funzione {
+  /** minuscole, cifre e trattini bassi; non cambiarla dopo la pubblicazione, il valore salvato la usa */
+  chiave: string;
+  /** nome breve dell'interruttore, come lo legge il direttivo */
+  nome: string;
+  /** una frase su cosa cambia per chi usa il sito */
+  descrizione: string;
+  predefinita: boolean;
+}
+
+export const FUNZIONI = [
+  {
+    chiave: 'evento_strumenti',
+    nome: 'Calendario, Maps e Condividi nella pagina dell’evento',
+    descrizione: 'Pulsanti "Aggiungi al calendario", "Ritrovo su Maps" e "Condividi" sotto il titolo di ogni evento.',
+    predefinita: true,
+  },
+  // change email-conferme-iscrizioni
+  {
+    chiave: 'email_conferme',
+    nome: 'Email di conferma',
+    descrizione:
+      'Email a chi si iscrive, modifica o cancella l’iscrizione a un’uscita e a chi manda la richiesta di adesione.',
+    predefinita: true,
+  },
+  {
+    chiave: 'email_promemoria',
+    nome: 'Promemoria la sera prima',
+    descrizione: 'Email dalle 17 del giorno prima a chi è iscritto, con ora, ritrovo e link all’uscita.',
+    predefinita: true,
+  },
+  {
+    chiave: 'email_calendario',
+    nome: 'File per il calendario nelle email',
+    descrizione: 'L’email di conferma e quella del posto liberato portano l’uscita da aggiungere al calendario.',
+    predefinita: true,
+  },
+] as const satisfies readonly Funzione[];
+
+export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];
+
+export const PREFISSO_FUNZIONE = 'funzione:';
+
+export const eFunzione = (k: unknown): k is ChiaveFunzione => FUNZIONI.some((f) => f.chiave === k);
+
+/** Valori di tutte le funzioni dalle righe salvate (`chiave` con il prefisso, `valore` '1' o '0'). */
+export function valoriFunzioni(righe: { chiave: string; valore: string }[]): Record<ChiaveFunzione, boolean> {
+  const salvati = new Map(righe.map((r) => [r.chiave, r.valore]));
+  return Object.fromEntries(
+    FUNZIONI.map((f) => {
+      const v = salvati.get(PREFISSO_FUNZIONE + f.chiave);
+      return [f.chiave, v === undefined ? f.predefinita : v === '1'];
+    }),
+  ) as Record<ChiaveFunzione, boolean>;
+}

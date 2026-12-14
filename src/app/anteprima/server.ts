@@ -2,6 +2,16 @@ import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi
 import { controllaPagina } from '../../shared/controlli-pagina';
 import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
 import {
+  GUIDA,
+  GUIDA_PARTENZA,
+  TITOLO_GUIDA,
+  eGuida,
+  eStagioneGuida,
+  leggiGuida,
+  slugGuida,
+  versioneDellaGuida,
+} from '../../shared/guida';
+import {
   INDIRIZZI_RISERVATI,
   PAGINE_BASE,
   TITOLI_BASE,
@@ -163,6 +173,8 @@ const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
+  /** guida per la prima uscita (change guida-prima-uscita) */
+  guida: GUIDA_PARTENZA,
   funzioni: [] as { chiave: string; valore: string }[],
   /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,
@@ -621,8 +633,24 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   let x: RegExpMatchArray | null;
   const versioni = rispondiVersioni(p, m, b);
   if (versioni) return versioni;
+  const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  if (p === `/api/pagine/${GUIDA}`) {
+    if (!valoriFunzioni(S.funzioni).guida_prima_uscita) return err('Pagina non trovata.', 404);
+    const versione = versioneDellaGuida(S.guida, oggi());
+    return ris({ slug: GUIDA, titolo: TITOLO_GUIDA, versione, blocchi: visibileDi(slugGuida(versione)) ?? [] });
+  }
+  if (p === '/api/admin/guida') {
+    if (S.io?.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+    if (m === 'PUT') {
+      const g = leggiGuida(b, true);
+      if (typeof g === 'string') return err(g);
+      S.guida = g;
+    }
+    return ris({ impostazioni: S.guida, online: versioneDellaGuida(S.guida, oggi()), oggi: oggi() });
+  }
   if ((x = p.match(/^\/api\/pagine\/([a-z0-9-]+)$/))) {
     const slug = x[1] ?? '';
+    if (eStagioneGuida(slug)) return err('Pagina non trovata.', 404);
     const blocchi = visibileDi(slug);
     return blocchi ? ris({ slug, titolo: PAGINE.get(slug)?.titolo ?? slug, blocchi }) : err('Pagina non trovata.', 404);
   }
@@ -656,7 +684,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
           slug,
           titolo: r?.titolo ?? (base ? TITOLI_BASE[slug] : slug),
           di_base: base,
-          nel_menu: base || !!r?.nel_menu,
+          nel_menu: (base && !eGuida(slug)) || !!r?.nel_menu,
           ordine: r?.ordine ?? 0,
           stato: r?.bozza
             ? r.pubblicata || base
@@ -722,7 +750,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
       slug,
       titolo: r.titolo,
       di_base: eBase(slug),
-      nel_menu: eBase(slug) || r.nel_menu,
+      nel_menu: (eBase(slug) && !eGuida(slug)) || r.nel_menu,
       blocchi: r.bozza ?? visibileDi(slug) ?? [],
       pubblicati: visibileDi(slug),
       modifiche: !!r.bozza,

@@ -34,6 +34,13 @@ export const FUNZIONI = [
       'Nel modulo di adesione e nel rinnovo il pulsante "Paga con PayPal" (Amici e familiari). Serve il nome paypal.me nella scheda Richieste.',
     predefinita: false,
   },
+  {
+    chiave: 'guida_prima_uscita',
+    nome: 'Guida "La tua prima uscita"',
+    descrizione:
+      'Pagina /prima-uscita per chi arriva nuovo e link in fondo alle pagine. Spenta, la pagina non si vede; i testi restano salvati.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

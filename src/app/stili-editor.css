@@ -1079,6 +1079,141 @@
   }
 }
 
+/* ----- guida per la prima uscita: versioni per stagione (change guida-prima-uscita) ----- */
+.pagine-sito > .guida-versioni {
+  grid-column: 1 / -1;
+}
+.guida-accesa {
+  align-items: center;
+  margin: 0.8rem 0 0.4rem;
+  font-weight: 600;
+}
+.guida-accesa input {
+  margin-top: 0;
+}
+.guida-modo {
+  border: 0;
+  padding: 0;
+  margin: 1rem 0 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.4rem;
+}
+.guida-modo legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.4rem;
+}
+.guida-modo .check {
+  align-items: center;
+  margin: 0;
+}
+.guida-modo .check input {
+  margin-top: 0;
+}
+.guida-modo > .meta {
+  flex-basis: 100%;
+  margin: 0;
+}
+.guida-fissa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+.guida-fissa select {
+  width: auto;
+}
+.guida-righe {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+.guida-riga {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.3fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--bordo);
+}
+.guida-nome {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+.guida-nome .meta {
+  font-size: var(--fs-s);
+}
+.guida-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+.guida-periodo .check {
+  align-items: center;
+  margin: 0;
+}
+.guida-periodo .check input {
+  margin-top: 0;
+}
+.guida-date {
+  display: inline-flex;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+.guida-data {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 400;
+}
+.guida-data input {
+  width: 4.6rem;
+  padding-inline: 0.3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.guida-data input[aria-invalid='true'] {
+  border-color: var(--rosso);
+}
+.guida-stato {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.guida-stato .meta {
+  font-size: var(--fs-s);
+}
+.guida-salva {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+.guida-salva .meta {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .guida-riga {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.5rem;
+  }
+  .guida-periodo,
+  .guida-stato {
+    grid-column: 1 / -1;
+  }
+  .guida-riga > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 /* ----- storico delle versioni e confronto (change storico-pagine) ----- */
 .tag.rosso {
   background: #f9e1df;

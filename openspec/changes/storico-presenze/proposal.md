@@ -11,8 +11,12 @@ storico e rende utili anche il curriculum del direttivo e le statistiche.
   del foglio (condiviso con l'account di servizio del sito) e si preme Anteprima.
 - Il sito legge le schede che hanno le colonne Socio, Data e NomeEscursione (più Km e Dislivello se ci sono) e prepara
   un'anteprima, senza salvare nulla:
-  - ogni escursione viene abbinata all'evento del sito con la stessa data (quelli dell'archivio del vecchio sito
-    compresi); se non c'è, verrà creato un evento passato nell'archivio con nome, data, km e dislivello del foglio;
+  - le uscite di più giorni (giorni consecutivi con lo stesso titolo, per esempio "(Day 1)" e "(Day 2)") diventano
+    una sola escursione con la data del primo giorno e km e dislivello sommati (scelta del direttivo);
+  - ogni escursione viene abbinata all'evento del sito nella stessa data con almeno una parola del titolo in comune
+    (quelli dell'archivio del vecchio sito compresi); se non c'è, verrà creato un evento passato nell'archivio con nome,
+    data, km e dislivello del foglio. Se quel giorno c'è un evento con un titolo del tutto diverso l'anteprima lo
+    segnala;
   - ogni nome viene abbinato a un socio del sito con lo stesso nome e cognome (in qualunque ordine, senza badare a
     maiuscole, accenti e apostrofi), anche se oggi non è più attivo;
   - i nomi senza abbinamento o con più soci possibili compaiono in un elenco dove il direttivo sceglie il socio giusto

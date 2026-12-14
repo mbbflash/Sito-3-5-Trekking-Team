@@ -93,3 +93,19 @@ Se il foglio non ha formule, il sito scrive direttamente nel foglio soci come de
    aggiornati, disattivati, righe non lette con il numero di riga).
 
 Per scollegare: cancella `FOGLIO_SOCI_ID`. Il Profilo torna a salvare il telefono subito.
+
+## Storico delle presenze
+
+Nella stessa scheda, il riquadro **Importa lo storico delle presenze** (change `storico-presenze`) carica una volta
+sola le presenze passate da un foglio Google con una riga per presenza e le colonne **Socio** (nome e cognome),
+**Data**, **NomeEscursione** e, se ci sono, **Km** e **Dislivello** (per esempio una scheda per anno). Il foglio va
+condiviso con l'account di servizio del sito; il link si incolla nel riquadro, non serve nessun secret.
+
+- **Anteprima**: non salva nulla. Mostra le escursioni, l'evento del sito abbinato (stessa data e almeno una parola
+  del titolo in comune) o "nuovo in archivio", e quanti partecipanti sono abbinati a un socio.
+- Le uscite di più giorni con lo stesso titolo ("(Day 1)", "(Day 2)") diventano un evento solo, con la data del primo
+  giorno e km e dislivello sommati.
+- I nomi senza un socio con lo stesso nome e cognome, o con più soci possibili, si scelgono a mano (anche tra tutti i
+  soci, per soprannomi o nomi scritti diversi) oppure si saltano: chi è saltato non viene salvato.
+- **Importa** salva le presenze come iscrizioni confermate agli eventi passati: contano subito in "I miei eventi",
+  traguardi, curriculum e statistiche. Rifarlo non crea doppioni. Nel registro resta una voce con i soli numeri.

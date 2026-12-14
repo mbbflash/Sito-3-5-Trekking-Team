@@ -500,3 +500,34 @@ test("foglio iscritti di un'uscita: link e Riprova dopo un errore (change fogli-
   await expect(finestra.getByText('Foglio iscritti aggiornato.')).toBeVisible();
   expect(errori).toEqual([]);
 });
+
+test('storico delle presenze: anteprima, nomi da abbinare e importazione (change storico-presenze)', async ({
+  page,
+}) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Foglio soci' }).click();
+  const box = page.getByTestId('storico-presenze');
+  await box
+    .getByLabel('Link del foglio')
+    .fill('https://docs.google.com/spreadsheets/d/esempio-di-prova-1234567890/edit');
+  await box.getByRole('button', { name: 'Anteprima' }).click();
+  const anteprima = page.getByTestId('anteprima-storico');
+  await expect(anteprima).toContainText('2 escursioni, 8 presenze abbinate');
+  await expect(anteprima).toContainText('nuovo in archivio');
+  await expect(anteprima).toContainText('(2 giorni)');
+  await anteprima.getByLabel('Socio per Luca Prova').selectOption({ label: 'Luca Prova' });
+  await anteprima.getByRole('button', { name: 'Importa le presenze' }).click();
+  await expect(box).toContainText('Salvate 8 presenze');
+  await expect(anteprima).toHaveCount(0);
+  expect(errori).toEqual([]);
+});

@@ -4,6 +4,7 @@ Il foglio di calcolo del direttivo ha una scheda per anno ("DatiEscursioni2025",
 per presenza: Socio (nome e cognome, senza email), Data, NomeEscursione, Ore, Km, Dislivello. Per il 2025 e il 2026 sono
 34 escursioni e circa 480 presenze. L'archivio del vecchio sito (70 uscite dal 2023) contiene già 29 di quelle date;
 le altre 5 sono soprattutto secondi giorni di uscite di due giorni.
+Una delle 29 ha nell'archivio un titolo senza parole in comune con quello del foglio.
 
 ## Decisions
 
@@ -11,10 +12,15 @@ le altre 5 sono soprattutto secondi giorni di uscite di due giorni.
 - **Lettura**: Sheets API con l'account di servizio dei fogli (`tokenGoogle`), link incollato dal direttivo da cui si
   ricava l'id; si leggono tutte le schede la cui intestazione ha Socio, Data e NomeEscursione. Date come gg/mm/aaaa, data
   del foglio o aaaa-mm-gg (`dataFoglio`).
-- **Eventi**: abbinamento per data, prima tra gli eventi di tipo escursione e poi tra tutti; con più eventi nella stessa
-  data vince quello con il titolo più simile. Senza abbinamento si crea un evento passato pubblicato (`bozza = 0`,
-  `pagina_pubblicata = 0`, tipo escursione) con titolo, km e dislivello del foglio. Ogni giorno di un'uscita di più
-  giorni resta un evento a sé, come nel foglio: così i conti tornano con quelli che il direttivo già conosce.
+- **Uscite di più giorni** (scelta del direttivo): giorni consecutivi con lo stesso titolo senza il giorno ("(Day 2)",
+  "2° giorno") o con una parola significativa in comune diventano un'escursione sola: data del primo giorno, km e
+  dislivello sommati, ogni socio contato una volta.
+- **Eventi**: abbinamento con un evento passato in uno dei giorni dell'escursione che abbia almeno una parola
+  significativa del titolo in comune (si ignorano parole generiche come monte, giro, anello, sentiero); a parità prima
+  le escursioni. Nel foglio reale una data dell'archivio ha un titolo del tutto diverso: abbinare solo per data
+  avrebbe messo le presenze sull'uscita sbagliata. Senza abbinamento si crea un evento passato pubblicato
+  (`bozza = 0`, `pagina_pubblicata = 0`, tipo escursione) con titolo, km e dislivello del foglio, e l'anteprima mostra
+  il titolo dell'evento dello stesso giorno, se c'è, così il direttivo può correggere l'archivio.
 - **Soci**: confronto su nome e cognome normalizzati (minuscole, senza accenti, apostrofi e spazi doppi), nei due
   ordini; si cercano tutti gli utenti con `socio = 1`, attivi e non. Un nome con zero o più soci possibili va scelto a
   mano. Le scelte valgono per quell'import (inviate con "Importa"), non si salvano.

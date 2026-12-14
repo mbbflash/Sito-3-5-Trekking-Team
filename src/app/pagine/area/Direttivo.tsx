@@ -17,6 +17,7 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
 import { ElencoIscritti } from './IscrittiDirettivo';
+import { CellaAics, SegnalibroAics } from '../../aics/Aics';
 import {
   AvvisoSenzaScadenza,
   BadgeTessera,
@@ -291,6 +292,7 @@ export function Richieste() {
                       ) : (
                         <span className={'tag' + (x.stato === 'rifiutata' ? ' terra' : '')}>{x.stato}</span>
                       )}
+                      <CellaAics x={x} aggiorna={aggiorna} />
                     </td>
                   </tr>
                 ))
@@ -307,10 +309,12 @@ export function Richieste() {
             Le richieste arrivano dal modulo d&apos;iscrizione del sito e vengono copiate anche nel foglio Google delle
             iscrizioni. Approva dopo aver ricevuto la quota: crei l&apos;account del socio e ottieni la password
             temporanea da mandare nell&apos;email di benvenuto. I dati anagrafici restano sul sito 12 mesi dopo la
-            decisione.
+            decisione. Per i soci partecipanti approvati, &quot;Compila AICS&quot; prepara l&apos;inserimento sul
+            portale AICS (vedi il segnalibro qui sotto).
           </p>
         </div>
       )}
+      <SegnalibroAics />
       <h3 style={{ margin: '2rem 0 .8rem' }}>Proposte di uscita dei soci</h3>
       <Proposte />
       {cred && <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />}

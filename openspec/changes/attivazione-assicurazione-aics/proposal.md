@@ -21,12 +21,13 @@ credenziali AICS e lascia sempre a una persona il clic su Conferma.
 - Una pagina **Segnalibro AICS** nel pannello, con il segnalibro da trascinare nella barra dei preferiti e le istruzioni.
   Il segnalibro, premuto sulla pagina Nuovo socio del portale AICS, legge i dati dagli appunti, compila campi e tendine
   (aspettando le tendine che si ricaricano, come provincia e comune), evidenzia i campi che non è riuscito a compilare e
-  mostra un riepilogo. **Non preme mai Conferma** e svuota gli appunti dopo la lettura.
+  mostra un riepilogo. Siccome il modulo AICS ricarica tutta la pagina a ogni scelta importante, la compilazione avviene
+  in una finestra nuova seguita dal segnalibro. **Non preme mai Conferma** e svuota gli appunti dopo la lettura.
 - Valori fissi messi dal segnalibro: qualifica sociale "Socio", attività sociale "TURISMO - Escursionismo turistico -
   T0005", "Da stampare" spuntato, nessuna polizza facoltativa. "Iscritto alla newsletter" resta com'è nel modulo AICS.
 - Voci nuove nel **Registro** del direttivo: "dati copiati per AICS" e "segnato fatto su AICS", con il nome del socio e
   senza dati anagrafici.
-- Colonne nuove in `richieste` (`aics`, `aics_da`) con migrazione `0004`.
+- Colonne nuove in `richieste` (`aics`, `aics_da`) con migrazione `0006`.
 
 Resta fuori:
 - tessere **sostenitore** (non hanno l'assicurazione AICS e non vanno su AICS);
@@ -51,15 +52,15 @@ Resta fuori:
 
 ## Impact
 
-- Database: due colonne nuove in `richieste` (`schema.sql` + `migrations/0004_aics.sql`). Zona sensibile prevista da
+- Database: due colonne nuove in `richieste` (`schema.sql` + `migrations/0006_aics.sql`). Zona sensibile prevista da
   questa change.
 - Worker: `POST /api/admin/richieste/:id/aics` (azione `copiato` o `fatto`), riservata al direttivo con controllo di
   origine; tipo `AzioneRegistro` con `aics`.
 - Frontend: colonna AICS e pulsanti in `src/app/pagine/area/Direttivo.tsx`, pagina del segnalibro, modulo condiviso che
   ricava sesso, data e codice catastale dal codice fiscale (`src/shared/`); anteprima con dati finti in
   `src/app/anteprima/server.ts`.
-- Tabella codice catastale → provincia (solo se il modulo AICS la richiede per il luogo di nascita, vedi design): dati
-  pubblici ISTAT / Agenzia delle Entrate, caricata solo nel pannello del direttivo.
+- Tabella codice catastale → provincia (il luogo di nascita su AICS dipende dalla provincia): dati pubblici ISTAT,
+  caricata solo quando il direttivo preme "Compila AICS".
 - Nessuna dipendenza nuova, nessun workflow, nessun secret. Resta nel piano gratuito di Cloudflare: è tutto lavoro del
   browser del direttivo più una scrittura in D1 per clic.
 

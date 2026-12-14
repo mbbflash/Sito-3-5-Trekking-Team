@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       conferma:
-        description: 'Scrivi IMPORTA per caricare archivio e foto del vecchio sito su beta.trequintitrekking.it'
+        description: 'Scrivi IMPORTA per caricare archivio e foto del vecchio sito sul sito vero (trequintitrekking.it)'
         required: true
         type: string
 

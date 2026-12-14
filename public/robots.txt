@@ -1,0 +1,5 @@
+# Sito di Tre Quinti Trekking APS (change dominio-principale)
+User-agent: *
+Disallow: /area
+Disallow: /api/
+Disallow: /primo-accesso

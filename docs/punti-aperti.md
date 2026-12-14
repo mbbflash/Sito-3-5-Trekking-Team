@@ -24,8 +24,8 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
   zona (redirect, cache, WAF).
 
 ## Configurazione e deploy
-- La pubblicazione su `beta.trequintitrekking.it` è manuale (workflow **Pubblica in produzione**); ogni PR ha la sua anteprima con dati finti. I test coprono tutte le API (`tests/api/`) e le schermate principali (`tests/e2e/`).
-- Il dominio `trequintitrekking.it` punta ancora a Google Sites; la migrazione è descritta in LEGGIMI.md ma non fatta.
+- La pubblicazione su `trequintitrekking.it` è manuale (workflow **Pubblica in produzione**); ogni PR ha la sua anteprima con dati finti. I test coprono tutte le API (`tests/api/`) e le schermate principali (`tests/e2e/`).
+- Il sito nuovo è sul dominio `trequintitrekking.it` (change `dominio-principale`, passi in LEGGIMI.md); il vecchio Google Sites resta su `old.trequintitrekking.it`.
 
 ## Sicurezza
 - `SETUP_CODE` è facoltativo nel codice: se non viene impostato, chiunque arrivi per primo sul sito appena pubblicato può creare l'account del direttivo. Mitigato: il workflow di pubblicazione imposta il secret e il database di produzione ha già gli utenti.

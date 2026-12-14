@@ -113,7 +113,7 @@ describe('Pagine nuove', () => {
   const crea = (body: unknown) => chiama('/api/admin/pagine-sito', { method: 'POST', cookie: d, body });
 
   it('rifiuta gli indirizzi riservati e quelli non validi', async () => {
-    for (const slug of ['area', 'uscite', 'faq', 'privacy', 'api']) {
+    for (const slug of ['area', 'uscite', 'faq', 'privacy', 'api', 'home-page', 'archivio-escursioni']) {
       const r = await crea({ titolo: 'Prova', slug });
       expect((await r.json<{ errore: string }>()).errore).toBe('Questo indirizzo è già usato dal sito.');
     }

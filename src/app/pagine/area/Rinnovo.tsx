@@ -104,19 +104,27 @@ export function QuotaERinnovo() {
 
   const modulo = (
     <form onSubmit={(ev) => void invia(ev)} key={chiave}>
-      <fieldset className="scelta">
+      <fieldset className="domanda">
         <legend>Tessera</legend>
-        <div className="si-no">
+        <div className="scelte-tessera">
           {(['partecipante', 'sostenitore'] as const).map((x) => (
-            <label key={x}>
-              <input type="radio" name="tessera" value={x} checked={tessera === x} onChange={() => setTessera(x)} />{' '}
-              {x === 'partecipante' ? 'Partecipante' : 'Sostenitore'} – {IMPORTI[x]} €
+            <label key={x} className="scelta">
+              <input type="radio" name="tessera" value={x} checked={tessera === x} onChange={() => setTessera(x)} />
+              <span>
+                <b>
+                  {x === 'partecipante' ? 'Partecipante' : 'Sostenitore'} – {IMPORTI[x]} €
+                </b>
+                <br />
+                {x === 'partecipante'
+                  ? 'Per le escursioni, con l’assicurazione AICS.'
+                  : 'Per sostenerci, senza assicurazione.'}
+              </span>
             </label>
           ))}
         </div>
       </fieldset>
       {paypal && (
-        <fieldset className="scelta">
+        <fieldset className="domanda">
           <legend>Come paghi?</legend>
           <div className="si-no">
             <label>

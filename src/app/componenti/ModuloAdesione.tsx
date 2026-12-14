@@ -412,7 +412,7 @@ export function ModuloAdesione() {
           <div className="pagamento">
             <h3>Pagamento della quota</h3>
             {paypal && (
-              <fieldset className="scelta">
+              <fieldset className="domanda">
                 <legend>Come paghi?</legend>
                 <div className="si-no">
                   <label>

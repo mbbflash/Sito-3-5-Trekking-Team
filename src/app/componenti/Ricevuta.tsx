@@ -140,7 +140,7 @@ export function PagaConPaypal({ nome, tessera, causale }: { nome: string; tesser
   return (
     <>
       <p>
-        <a className="btn" href={linkPaypal(nome, tessera)} target="_blank" rel="noopener">
+        <a className="btn sec" href={linkPaypal(nome, tessera)} target="_blank" rel="noopener">
           Paga con PayPal
         </a>
       </p>

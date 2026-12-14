@@ -1363,10 +1363,6 @@ h1.area-saluto {
   outline: none;
 }
 /* invito a rinnovare la tessera in Bacheca (change rinnovo-con-ricevuta) */
-.card.invito-rinnovo {
-  background: var(--tenue);
-  border-color: transparent;
-}
 .card.invito-rinnovo h3 {
   margin-top: 0;
 }
@@ -1446,4 +1442,20 @@ a.tag:hover {
 .menu-cal-voci a:focus-visible {
   background: var(--tenue);
   color: var(--primario);
+}
+/* domande a scelta dentro i moduli di pagamento (change rinnovo-con-ricevuta) */
+fieldset.domanda {
+  border: 0;
+  padding: 0;
+  margin: var(--sp-3) 0 0;
+  min-width: 0;
+}
+fieldset.domanda legend {
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 0;
+  margin-bottom: var(--sp-2);
+}
+#rinnovo {
+  scroll-margin-top: 88px;
 }

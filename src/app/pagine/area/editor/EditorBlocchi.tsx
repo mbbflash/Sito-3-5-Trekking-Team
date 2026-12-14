@@ -25,7 +25,7 @@ import { ErroreApi } from '../../../api';
 import { Blocchi } from '../../../componenti/Blocchi';
 import { BloccoSito, usciteInCima } from '../../../componenti/BlocchiSito';
 import { Modale } from '../../../componenti/Pagina';
-import { caricaFoto } from '../editor-util';
+import { caricaFoto, daCompletare } from '../editor-util';
 import { nomeBlocco, nuovoDa, type VoceCatalogo } from './catalogo';
 import { BarraFormato, Contenuto, SceltaIcona, type AzioniInline } from './inline';
 import { PannelloAggiungi, PannelloImpostazioni } from './pannelli';
@@ -65,6 +65,8 @@ export type PropsEditor = {
   /** il primo salvataggio parte subito (pagina nuova creata dal modello) */
   daSalvare?: boolean;
   messaggioIniziale?: string;
+  /** posizione del blocco da scegliere all'apertura (link "testi da completare") */
+  sceltoIniziale?: number;
   salva: (bl: Blocco[]) => Promise<{ modifiche: boolean }>;
   /** nota facoltativa per lo storico delle versioni */
   pubblica: (nota: string) => Promise<void>;
@@ -86,7 +88,9 @@ export type PropsEditor = {
 export function EditorBlocchi(p: PropsEditor) {
   const storia = useStoria(p.iniziali);
   const { voci, applica } = storia;
-  const [scelto, setScelto] = useState<number | null>(null);
+  const [scelto, setScelto] = useState<number | null>(() =>
+    p.sceltoIniziale === undefined ? null : (voci[p.sceltoIniziale]?.id ?? null),
+  );
   const [vista, setVista] = useState<'computer' | 'telefono'>(() =>
     matchMedia('(max-width: 900px)').matches ? 'telefono' : 'computer',
   );
@@ -101,7 +105,7 @@ export function EditorBlocchi(p: PropsEditor) {
   const [icone, setIcone] = useState<{ id: number; x: number; y: number } | null>(null);
   const [riserva, setRiserva] = useState<Blocco[] | null>(null);
   const tela = useRef<HTMLDivElement>(null);
-  const daFocalizzare = useRef<number | null>(null);
+  const daFocalizzare = useRef<number | null>(scelto);
 
   // ----- salvataggio automatico -----
   // daSalvare: il contenuto iniziale (per esempio il modello) non è ancora sul server, si salva subito
@@ -805,6 +809,7 @@ function VoceBlocco({
       className={
         'ed-b' +
         (scelto ? ' scelto' : '') +
+        (daCompletare(v.b) ? ' da-completare' : '') +
         (isDragging ? ' ve-sposto' : '') +
         (sito && LARGHI.includes(v.b.tipo) ? ' ed-largo' : '')
       }
@@ -825,6 +830,7 @@ function VoceBlocco({
           </span>
         )}
         <span>{nome}</span>
+        {daCompletare(v.b) && <span className="ed-da-completare">Da completare</span>}
       </div>
       <div className="ed-strumenti" role="group" aria-label={`Blocco ${nome}`}>
         <button type="button" title="Impostazioni del blocco" className="ed-solo-telefono" onClick={impostazioni}>

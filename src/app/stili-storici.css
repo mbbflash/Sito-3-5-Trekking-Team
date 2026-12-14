@@ -2323,6 +2323,65 @@ button.link {
   margin: 0.3rem 0;
   padding-left: 1.2rem;
 }
+.nu-avviso a {
+  color: inherit;
+  font-weight: 600;
+}
+/* testi da completare scritti nel passo 4 (change testi-da-completare) */
+.nu-completa {
+  border: 2px dashed var(--accento);
+  border-radius: var(--r-m);
+  padding: 0.9rem 1rem 0.4rem;
+  margin-bottom: 1rem;
+}
+.nu-completa h4 {
+  margin: 0 0 0.3rem;
+  color: var(--accento);
+}
+.nu-completa > .meta {
+  margin: 0 0 0.8rem;
+}
+.nu-testo-pagina label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.nu-testo-pagina textarea {
+  width: 100%;
+  resize: vertical;
+}
+.nu-stato {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 0.05rem 0.6rem;
+  border-radius: var(--r-pill);
+  background: var(--accento-bg);
+  color: var(--accento);
+}
+.nu-testo-pagina.fatto .nu-stato {
+  background: var(--pietra);
+  color: var(--grigio);
+}
+/* blocco ancora da completare nell'anteprima */
+.da-completare {
+  position: relative;
+  outline: 2px dashed var(--accento);
+  outline-offset: 6px;
+  border-radius: var(--r-s);
+  margin: 1.8rem 0 1rem;
+}
+.da-completare-etichetta {
+  position: absolute;
+  top: -1.55rem;
+  left: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 0.05rem 0.6rem;
+  border-radius: var(--r-pill);
+  background: var(--accento-bg);
+  color: var(--accento);
+}
 .nu-anteprima {
   background: var(--pietra);
   border-radius: var(--r-m);

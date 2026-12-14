@@ -5,7 +5,7 @@ import { Hero, Principale, Segnaposto } from '../componenti/Pagina';
 import { linkIscrizione } from '../componenti/Uscite';
 import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
-import { usePagina } from '../query';
+import { useMie, usePagina } from '../query';
 import type { PaginaUscita } from '../tipi';
 
 /** Pagina di un'uscita, come pagUscita del sito storico. */
@@ -43,6 +43,9 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
   // chi è entrato (socio o direttivo) va dritto al modulo d'iscrizione dell'area soci, con auto e ritrovo;
   // chi non è entrato passa dall'accesso, oppure dal modulo per gli ospiti se l'uscita è aperta a tutti
   const entrato = !!useMe().data?.utente;
+  // chi è già iscritto (non in coda, non disdetto) vede "Modifica iscrizione" al posto di "Iscriviti"
+  const mia = useMie(entrato).data?.find((x) => x.id === e.id && !x.disdetto);
+  const etichetta = mia ? 'Modifica iscrizione' : 'Iscriviti';
   const ospite = !!e.aperto_non_soci && !entrato;
   const dove = ospite ? '/uscite' : linkIscrizione(e.id);
   const dati = (
@@ -63,7 +66,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
         {futura && (
           <div className="pulsanti">
             <Link className="btn" to={dove}>
-              Iscriviti
+              {etichetta}
             </Link>
           </div>
         )}
@@ -84,8 +87,13 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
               'Aperta a tutti, anche a chi non è socio.'
             ) : (
               <>
-                Riservata ai soci con tessera valida. Non sei ancora socio?{' '}
-                <Link to="/associazione">Associati qui</Link>.
+                Riservata ai soci con tessera valida.
+                {!entrato && (
+                  <>
+                    {' '}
+                    Non sei ancora socio? <Link to="/associazione">Associati qui</Link>.
+                  </>
+                )}
               </>
             )}
             {e.scadenza && (
@@ -94,7 +102,9 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
                 Iscrizioni entro <b>{dataIt(e.scadenza)}</b>.
               </>
             )}{' '}
-            In fondo alla pagina trovi il pulsante per iscriverti.
+            {mia
+              ? 'In fondo alla pagina trovi la tua iscrizione.'
+              : 'In fondo alla pagina trovi il pulsante per iscriverti.'}
           </div>
         )}
         {dati.length > 0 && !(blocchi ?? []).some((b) => b.tipo === 'dati') && (
@@ -110,16 +120,20 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
           {(blocchi ?? []).length ? contenuto : <p className="vuoto-msg">Pagina in preparazione.</p>}
           {futura && (
             <div className="card" style={{ marginTop: 'var(--sp-6)' }}>
-              <h2 style={{ marginTop: 0 }}>Iscriviti</h2>
+              <h2 style={{ marginTop: 0 }}>{mia ? 'La tua iscrizione' : 'Iscriviti'}</h2>
               <p>
-                {ospite
-                  ? 'Compila il modulo dalla pagina delle uscite.'
-                  : entrato
-                    ? "Premi il pulsante: puoi anche dire se porti l'auto."
-                    : "Entra nell'area soci e conferma l'iscrizione: puoi anche dire se porti l'auto."}
+                {mia
+                  ? mia.in_attesa
+                    ? `Sei in lista d'attesa, posizione ${mia.posizione ?? '—'}: se si libera un posto subentri in automatico.`
+                    : 'Sei iscritto: puoi cambiare auto, ritrovo e note fino alla chiusura delle iscrizioni.'
+                  : ospite
+                    ? 'Compila il modulo dalla pagina delle uscite.'
+                    : entrato
+                      ? "Premi il pulsante: puoi anche dire se porti l'auto."
+                      : "Entra nell'area soci e conferma l'iscrizione: puoi anche dire se porti l'auto."}
               </p>
               <Link className="btn" to={dove}>
-                {ospite ? 'Vai al modulo di iscrizione' : entrato ? 'Iscriviti' : 'Entra e iscriviti'}
+                {ospite ? 'Vai al modulo di iscrizione' : entrato ? etichetta : 'Entra e iscriviti'}
               </Link>
             </div>
           )}

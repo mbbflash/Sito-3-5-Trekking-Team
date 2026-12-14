@@ -34,9 +34,9 @@ export function Layout() {
   const { pathname } = useLocation();
   const impostazioni = useImpostazioni().data;
   const menu = useMenu().data;
-  // chi è entrato ed è in regola con la quota non ha bisogno dell'invito a diventare socio
-  const quota = useMe().data?.utente?.quota_anno ?? 0;
-  const inRegola = quota >= new Date().getFullYear();
+  // chi è entrato è già socio o del direttivo: niente invito a diventare socio (la quota da rinnovare la
+  // ricordano area soci e menu del profilo; change iscrizioni-rifiniture)
+  const inRegola = !!useMe().data?.utente;
 
   useEffect(() => {
     setAperto(false);

@@ -151,6 +151,21 @@ describe('Direttivo', () => {
     ]);
   });
 
+  // change iscrizioni-rifiniture: spegnere la lista ferma i nuovi ingressi, non chi era già in fila
+  it('con la lista spenta chi era già in coda subentra quando si libera un posto', async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 1, lista_attesa: 'soci' });
+    await iscrivi(0, id);
+    await iscrivi(1, id);
+    await chiama('/api/admin/eventi', {
+      method: 'POST',
+      cookie: direttivo,
+      body: { id, titolo: 'Pania', data: traGiorni(5), posti: 1, lista_attesa: 'no' },
+    });
+    expect(await (await iscrivi(2, id)).json()).toEqual({ errore: 'Posti esauriti.' });
+    await annulla(0, id);
+    expect(await stato(id)).toEqual([{ utente_id: socio(1).id, in_attesa: 0, sub: 1, conf: 0 }]);
+  });
+
   it("eliminare un'iscrizione valida fa subentrare il primo in coda", async () => {
     const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 1, lista_attesa: 'soci' });
     await iscrivi(0, id);

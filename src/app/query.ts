@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
-import type { EventoPubblico, Impostazioni, Numeri, PaginaSito, PaginaUscita, VoceArchivio } from './tipi';
+import { apiSocio } from './pwa/area-offline';
+import type {
+  EventoPubblico,
+  Impostazioni,
+  MiaIscrizione,
+  Numeri,
+  PaginaSito,
+  PaginaUscita,
+  VoceArchivio,
+} from './tipi';
 
 // Query delle API pubbliche, condivise tra le schermate (TanStack Query tiene la cache).
 
@@ -28,3 +37,7 @@ export const rinfresca = (...indirizzi: string[]) =>
 /** Pagine nuove nel menu, dopo le voci fisse. */
 export const useMenu = () =>
   useQuery({ queryKey: ['menu'], queryFn: () => api<{ slug: string; titolo: string }[]>('/api/menu') });
+
+/** Iscrizioni del socio collegato (area soci e, per chi è entrato, pagine pubbliche delle uscite). */
+export const useMie = (attiva = true) =>
+  useQuery({ queryKey: ['mie'], queryFn: () => apiSocio<MiaIscrizione[]>('/api/mie'), enabled: attiva });

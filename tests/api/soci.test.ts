@@ -80,6 +80,30 @@ describe('Iscrizione del socio', () => {
     expect(mie).toMatchObject([{ id, auto: 1 }]);
   });
 
+  // change iscrizioni-rifiniture: il socio vede la disdetta e, se si iscrive di nuovo, torna iscritto
+  it("chi è stato segnato come disdetto lo vede e iscrivendosi di nuovo torna iscritto, se c'è posto", async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 1 });
+    await chiama(`/api/eventi/${id}/iscrivi`, { method: 'POST', cookie: socio, body: {} });
+    const riga = await env.DB.prepare('SELECT id FROM iscrizioni WHERE utente_id = ?')
+      .bind(socioId)
+      .first<{ id: number }>();
+    await chiama(`/api/admin/iscrizioni/${riga?.id}/direttivo`, {
+      method: 'POST',
+      cookie: direttivo,
+      body: { disdetto: true },
+    });
+    expect(await (await chiama('/api/mie', { cookie: socio })).json()).toMatchObject([{ id, disdetto: 1 }]);
+    // nel frattempo il posto libero va a un altro: la nuova iscrizione trova l'uscita piena
+    const altro = await creaSocio(direttivo, 'altro@esempio.it');
+    await chiama(`/api/eventi/${id}/iscrivi`, { method: 'POST', cookie: altro.cookie, body: {} });
+    expect(
+      await (await chiama(`/api/eventi/${id}/iscrivi`, { method: 'POST', cookie: socio, body: {} })).json(),
+    ).toEqual({ errore: 'Posti esauriti.' });
+    await chiama(`/api/eventi/${id}/iscrivi`, { method: 'DELETE', cookie: altro.cookie });
+    expect((await chiama(`/api/eventi/${id}/iscrivi`, { method: 'POST', cookie: socio, body: {} })).status).toBe(200);
+    expect(await (await chiama('/api/mie', { cookie: socio })).json()).toMatchObject([{ id, disdetto: 0 }]);
+  });
+
   it("annulla l'iscrizione", async () => {
     const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5) });
     await chiama(`/api/eventi/${id}/iscrivi`, { method: 'POST', cookie: socio, body: {} });

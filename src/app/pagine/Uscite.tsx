@@ -7,8 +7,8 @@ import { img } from '../img';
 import { useMe } from '../componenti/Google';
 import { CardEvento, FormOspite, linkIscrizione, puoAttendereOspite, puoIscriversiOspite } from '../componenti/Uscite';
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
-import { useArchivio, useEventi } from '../query';
-import type { EventoPubblico } from '../tipi';
+import { useArchivio, useEventi, useMie } from '../query';
+import type { EventoPubblico, MiaIscrizione } from '../tipi';
 
 type Vista = 'lista' | 'mese' | 'archivio';
 const VISTE: [Vista, string][] = [
@@ -29,17 +29,15 @@ export function Uscite() {
 
   // chi è entrato si iscrive dall'area soci (auto, ritrovo, le mie uscite), mai come ospite
   const entrato = !!useMe().data?.utente;
+  // per chi è entrato: iscrizioni valide (non disdette) per dire "sei iscritto" al posto di "Iscriviti"
+  const mie = new Map((useMie(entrato).data ?? []).filter((x) => !x.disdetto).map((x) => [x.id, x]));
   const azioni = (e: EventoPubblico) =>
     chiuso(e) ? (
       <div style={{ marginTop: '.7rem' }} className="meta">
         Iscrizioni chiuse.
       </div>
     ) : entrato ? (
-      <div style={{ marginTop: '.7rem' }}>
-        <Link className="btn pic" to={linkIscrizione(e.id)}>
-          Iscriviti
-        </Link>
-      </div>
+      <PulsanteSocio e={e} mia={mie.get(e.id)} />
     ) : puoIscriversiOspite(e) || puoAttendereOspite(e) ? (
       <div style={{ marginTop: '.7rem' }}>
         <button className="btn pic" onClick={() => setOspite(e)}>
@@ -55,7 +53,7 @@ export function Uscite() {
   let corpo;
   if (eventi.isPending) corpo = <Segnaposto testo="Caricamento uscite…" />;
   else if (eventi.isError) corpo = <Messaggio testo={eventi.error.message} />;
-  else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} entrato={entrato} />;
+  else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} entrato={entrato} mie={mie} />;
   else if (vista === 'archivio') corpo = <Archivio />;
   else
     corpo = eventi.data.length ? (
@@ -112,6 +110,24 @@ export function Uscite() {
   );
 }
 
+/** Pulsante dell'elenco pubblico per chi è entrato: porta al modulo dell'area soci, dicendo se è già iscritto. */
+function PulsanteSocio({ e, mia }: { e: EventoPubblico; mia: MiaIscrizione | undefined }) {
+  return (
+    <div style={{ marginTop: '.7rem' }}>
+      {mia && (
+        <>
+          <span className="tag">
+            {mia.in_attesa ? `in lista d'attesa, posizione ${mia.posizione ?? '—'}` : '✓ sei iscritto'}
+          </span>{' '}
+        </>
+      )}
+      <Link className="btn pic" to={linkIscrizione(e.id)}>
+        {mia ? 'Modifica' : 'Iscriviti'}
+      </Link>
+    </div>
+  );
+}
+
 function Archivio() {
   const a = useArchivio();
   if (a.isPending) return <Segnaposto forma="testo" quante={6} />;
@@ -163,10 +179,12 @@ function Mese({
   eventi,
   iscrivi,
   entrato,
+  mie,
 }: {
   eventi: EventoPubblico[];
   iscrivi: (e: EventoPubblico) => void;
   entrato: boolean;
+  mie: Map<number, MiaIscrizione>;
 }) {
   const [mese, setMese] = useState(() => {
     const d = new Date();
@@ -229,9 +247,7 @@ function Mese({
             e={aperto}
             azioni={
               entrato && !chiuso(aperto) ? (
-                <Link className="btn pic" style={{ marginTop: '.6rem' }} to={linkIscrizione(aperto.id)}>
-                  Iscriviti
-                </Link>
+                <PulsanteSocio e={aperto} mia={mie.get(aperto.id)} />
               ) : puoIscriversiOspite(aperto) || puoAttendereOspite(aperto) ? (
                 <button
                   className="btn pic"

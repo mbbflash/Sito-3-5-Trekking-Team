@@ -51,15 +51,19 @@ export function rotteSoci(app: App): void {
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
     const b = await leggi(c, iscrizioneZ);
     const coda = ev.lista_attesa !== 'no';
-    if (coda) {
-      await scadiConferme(c.env.DB);
-      await promuoviDaCoda(c.env.DB, ev.id);
-    }
-    const gia = await c.env.DB.prepare('SELECT id, in_attesa FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
+    // prima chi è già in coda (anche se nel frattempo la lista è stata spenta), poi i nuovi
+    await scadiConferme(c.env.DB);
+    await promuoviDaCoda(c.env.DB, ev.id);
+    const gia = await c.env.DB.prepare(
+      'SELECT id, in_attesa, disdetto FROM iscrizioni WHERE evento_id = ? AND utente_id = ?',
+    )
       .bind(ev.id, io.id)
-      .first<{ id: number; in_attesa: number }>();
-    let attesa = gia?.in_attesa === 1;
-    if (!gia) {
+      .first<{ id: number; in_attesa: number; disdetto: string | null }>();
+    // chi era stato segnato come disdetto e si iscrive di nuovo torna iscritto come chi arriva adesso: posti,
+    // lista d'attesa e posizione in coda come una nuova iscrizione (change iscrizioni-rifiniture)
+    const diNuovo = !!gia?.disdetto;
+    let attesa = gia?.in_attesa === 1 && !diNuovo;
+    if (!gia || diNuovo) {
       const n = await c.env.DB.prepare(
         'SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0 AND disdetto IS NULL',
       )
@@ -80,6 +84,13 @@ export function rotteSoci(app: App): void {
     )
       .bind(ev.id, io.id, auto, posti, b.note, attesa ? 1 : 0, b.partenza ? 1 : 0)
       .run();
+    if (diNuovo && gia)
+      await c.env.DB.prepare(
+        `UPDATE iscrizioni SET disdetto = NULL, in_attesa = ?, creato = datetime('now'), subentrato = NULL,
+           conferma_entro = NULL, confermato = 0 WHERE id = ?`,
+      )
+        .bind(attesa ? 1 : 0, gia.id)
+        .run();
     if (attesa) {
       const p = await c.env.DB.prepare(`SELECT ${POSIZIONE_SQL} AS posizione FROM iscrizioni i WHERE i.id = ?`)
         .bind(gia?.id ?? 0)
@@ -115,6 +126,8 @@ export function rotteSoci(app: App): void {
     await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.data, e.ora, e.ritrovo, e.stato, i.auto, i.posti_auto, i.note, i.partenza,
+              -- il socio vede se il direttivo l'ha segnato come disdetto (change iscrizioni-rifiniture)
+              CASE WHEN i.disdetto IS NULL THEN 0 ELSE 1 END AS disdetto,
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro,
               -- storico e traguardi (change area-socio-arricchita): stessa regola delle uscite fatte del direttivo
               e.tipo, e.difficolta, e.km, e.dislivello, CASE WHEN ${uscitaFatta()} THEN 1 ELSE 0 END AS fatta

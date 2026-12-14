@@ -82,7 +82,7 @@ export function rottePubbliche(app: App): void {
     if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
     if (b.sito) return json({ ok: true });
     const coda = ev.lista_attesa === 'tutti';
-    if (coda) await promuoviDaCoda(c.env.DB, ev.id);
+    await promuoviDaCoda(c.env.DB, ev.id);
     const n = await c.env.DB.prepare(
       'SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0 AND disdetto IS NULL',
     )

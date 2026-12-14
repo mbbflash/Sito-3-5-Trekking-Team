@@ -70,7 +70,9 @@ export function stagioneDi(data: string): Stagione {
   return 'autunno';
 }
 
-const ancora = (n: number, unita = '') => `ancora ${n.toLocaleString('it-IT')}${unita}`;
+/** Numero con il punto delle migliaia anche sotto 10.000 ("3.500"), come scrivono i traguardi ("1.000 m"). */
+export const migliaia = (n: number) => n.toLocaleString('it-IT', { useGrouping: 'always' });
+const ancora = (n: number, unita = '') => `ancora ${migliaia(n)}${unita}`;
 
 const NOME_STAGIONE: Record<Stagione, string> = {
   inverno: "l'inverno",
@@ -128,7 +130,7 @@ export function calcolaStorico(iscrizioni: UscitaStorico[]): Storico {
       nome: '1.000 m in un giorno',
       regola: "Un'escursione con almeno 1.000 m di dislivello",
       raggiunto: maxSalita >= 1000,
-      manca: maxSalita >= 1000 || maxSalita <= 0 ? null : `la più alta: ${maxSalita.toLocaleString('it-IT')} m`,
+      manca: maxSalita >= 1000 || maxSalita <= 0 ? null : `la più alta: ${migliaia(maxSalita)} m`,
     },
     {
       id: 'ee',

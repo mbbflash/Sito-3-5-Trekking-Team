@@ -2,12 +2,12 @@
 // li fa calcolaStorico dalla risposta di /api/mie, quindi funzionano anche dalla copia offline.
 
 import { useQuery } from '@tanstack/react-query';
-import { calcolaStorico, type IdTraguardo, type UscitaStorico } from '../../../shared/traguardi';
+import { calcolaStorico, migliaia, type IdTraguardo, type UscitaStorico } from '../../../shared/traguardi';
 import { Icona } from '../../componenti/Icona';
 import { apiSocio } from '../../pwa/area-offline';
 import type { MieiCompagni } from '../../tipi';
 
-const num = (n: number) => n.toLocaleString('it-IT');
+const num = migliaia;
 const volte = (n: number) => `${n} ${n === 1 ? 'volta' : 'volte'}`;
 
 /** Compagni di viaggio e scelta di non comparire: stessa richiesta, salvata anche per l'offline. */
@@ -53,8 +53,7 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
         </ul>
         {s.everest >= 1 && (
           <p className="meta storico-everest">
-            Come salire {s.everest.toLocaleString('it-IT')} {s.everest === 1 ? 'volta' : 'volte'} sull&apos;Everest
-            partendo dal mare.
+            Come salire {num(s.everest)} {s.everest === 1 ? 'volta' : 'volte'} sull&apos;Everest partendo dal mare.
           </p>
         )}
         {future > 0 && (

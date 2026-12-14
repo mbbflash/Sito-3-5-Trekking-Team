@@ -33,7 +33,7 @@ const leggibile = (t: string) => {
 const CONTESTO = 50;
 
 /** Un testo cambiato: solo il pezzo diverso evidenziato, con un po' di testo intorno. */
-function Cambio({ prima, dopo }: { prima: string; dopo: string }) {
+function Cambio({ prima, dopo, nomi }: { prima: string; dopo: string; nomi: [string, string] }) {
   const a = piano(prima);
   const b = piano(dopo);
   let inizio = 0;
@@ -64,8 +64,8 @@ function Cambio({ prima, dopo }: { prima: string; dopo: string }) {
   };
   return (
     <span className="ed-cf-cambio">
-      {riga(a, 'del', 'Prima')}
-      {riga(b, 'ins', 'Dopo')}
+      {riga(a, 'del', nomi[0])}
+      {riga(b, 'ins', nomi[1])}
     </span>
   );
 }
@@ -77,8 +77,11 @@ const ETICHETTE: Record<Exclude<StatoRiga, 'uguale'>, [string, string]> = {
   spostato: ['Spostato', 'grigio'],
 };
 
-/** Differenze blocco per blocco tra due versioni; i blocchi uguali sono raggruppati. */
-export function ElencoConfronto({ righe }: { righe: RigaConfronto[] }) {
+/**
+ * Differenze blocco per blocco tra due versioni; i blocchi uguali sono raggruppati. `nomi` dice cosa sono le due
+ * righe di un testo cambiato (per esempio "In questa versione" e "Online ora"), così il verso si legge senza dubbi.
+ */
+export function ElencoConfronto({ righe, nomi }: { righe: RigaConfronto[]; nomi: [string, string] }) {
   const voci: ReactNode[] = [];
   let uguali = 0;
   const chiudiUguali = (k: number) => {
@@ -106,7 +109,7 @@ export function ElencoConfronto({ righe }: { righe: RigaConfronto[] }) {
         </span>
         {r.stato === 'cambiato' ? (
           r.cambi.length ? (
-            r.cambi.map((c, i) => <Cambio key={i} prima={c.prima} dopo={c.dopo} />)
+            r.cambi.map((c, i) => <Cambio key={i} prima={c.prima} dopo={c.dopo} nomi={nomi} />)
           ) : (
             <span className="meta">Cambiate foto, link o impostazioni del blocco.</span>
           )
@@ -126,6 +129,7 @@ export function PannelloStorico({
   sito,
   confrontaCon,
   nomeConfronto,
+  online,
   anteprima,
   chiudi,
   ripristina,
@@ -135,6 +139,8 @@ export function PannelloStorico({
   /** blocchi con cui confrontare la versione scelta (la versione online, o la bozza se la pagina non è online) */
   confrontaCon: Blocco[];
   nomeConfronto: string;
+  /** confrontaCon è la versione online: la versione uguale non si ripristina */
+  online: boolean;
   anteprima: (bl: Blocco[]) => ReactNode;
   chiudi: () => void;
   ripristina: (v: VoceStorico) => Promise<void>;
@@ -177,6 +183,9 @@ export function PannelloStorico({
 
   const righe = blocchi ? confronta(blocchi, confrontaCon) : [];
   const uguale = righe.every((r) => r.stato === 'uguale');
+  // ripristinare la versione già online non cambierebbe nulla
+  const giaOnline = online && !!blocchi && uguale;
+  const etichettaConfronto = online ? 'Online ora' : 'Nella bozza';
 
   return (
     <div className="ed-anteprima ed-storico" role="dialog" aria-modal="true" aria-label="Storico delle versioni">
@@ -192,17 +201,14 @@ export function PannelloStorico({
           {!elenco ? (
             <p className="meta">Carico le versioni…</p>
           ) : !elenco.length ? (
-            <p className="meta">
-              Nessuna versione ancora: ogni volta che premi Pubblica la pagina viene salvata qui, e potrai tornare
-              indietro.
-            </p>
+            <p className="meta">Ancora nessuna versione.</p>
           ) : (
             <ol aria-label="Versioni pubblicate">
               {elenco.map((v, i) => (
                 <li key={v.id}>
                   <button type="button" aria-pressed={scelta?.id === v.id} onClick={() => setScelta(v)}>
                     <b>{quandoRoma(v.creato)}</b>
-                    {i === 0 && <span className="tag verde">Ultima pubblicata</span>}
+                    {i === 0 && online && <span className="tag verde">Online ora</span>}
                     <span className="meta">{v.autore ?? 'Sito'}</span>
                     {v.nota && <span className="ed-versione-nota">{v.nota}</span>}
                   </button>
@@ -212,6 +218,16 @@ export function PannelloStorico({
           )}
         </div>
         <section className="ed-storico-dettaglio" aria-live="polite">
+          {elenco && !elenco.length && (
+            <div className="ed-storico-vuoto">
+              <b>Qui troverai le versioni pubblicate</b>
+              <p>Ogni volta che premi Pubblica la pagina viene salvata in questo elenco, con data, autore e nota.</p>
+              <p>
+                Se una modifica non ti convince potrai confrontarla con la pagina online e rimettere una versione
+                precedente nella bozza.
+              </p>
+            </div>
+          )}
           {scelta && (
             <>
               <div className="ed-storico-azioni">
@@ -225,8 +241,8 @@ export function PannelloStorico({
                 </span>
                 <button
                   type="button"
-                  className="btn pic"
-                  disabled={!blocchi || attendo}
+                  className={giaOnline ? 'btn sec pic' : 'btn pic'}
+                  disabled={!blocchi || attendo || giaOnline}
                   onClick={() => {
                     if (
                       !confirm('Rimettere questa versione nella bozza? Il sito non cambia finché non premi Pubblica.')
@@ -239,7 +255,7 @@ export function PannelloStorico({
                       .finally(() => setAttendo(false));
                   }}
                 >
-                  {attendo ? 'Ripristino…' : 'Ripristina questa versione'}
+                  {giaOnline ? 'È la versione online' : attendo ? 'Ripristino…' : 'Ripristina questa versione'}
                 </button>
               </div>
               {!blocchi ? (
@@ -249,9 +265,9 @@ export function PannelloStorico({
                   <p>
                     {uguale
                       ? `Questa versione è uguale a ${nomeConfronto}.`
-                      : `Cosa è cambiato da questa versione a ${nomeConfronto}:`}
+                      : `Differenze tra questa versione e ${nomeConfronto}. Se ripristini questa versione, ogni testo torna come nella riga "In questa versione".`}
                   </p>
-                  {!uguale && <ElencoConfronto righe={righe} />}
+                  {!uguale && <ElencoConfronto righe={righe} nomi={['In questa versione', etichettaConfronto]} />}
                 </>
               ) : (
                 <div className="ed-storico-pagina" inert>

@@ -262,8 +262,11 @@ export function CambioPassword({
   obbligatorio,
   prima,
   fatto,
+  livello = 2,
 }: {
   obbligatorio?: boolean;
+  /** livello del titolo: 3 dentro il profilo, dove sta tra le altre schede */
+  livello?: 2 | 3;
   /** socio solo Google: imposta la prima password senza conoscerne una precedente */
   prima?: boolean;
   fatto?: () => void;
@@ -290,9 +293,10 @@ export function CambioPassword({
       setMsg({ testo: messaggioDi(e) });
     }
   };
+  const Titolo = livello === 3 ? 'h3' : 'h2';
   return (
     <>
-      <h2>{obbligatorio ? 'Scegli la tua password' : prima ? 'Imposta una password' : 'Cambia password'}</h2>
+      <Titolo>{obbligatorio ? 'Scegli la tua password' : prima ? 'Imposta una password' : 'Cambia password'}</Titolo>
       {obbligatorio && <p className="meta">Stai usando una password temporanea. Scegline una tua per continuare.</p>}
       {prima && (
         <p className="meta">

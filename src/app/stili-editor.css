@@ -38,6 +38,16 @@ body.con-editor {
   background: var(--superficie, #fff);
   flex-wrap: wrap;
 }
+.ed-intesta {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.ed-a-capo,
+.ed-voce-telefono {
+  display: none !important;
+}
 .ed-titolo {
   font-family: var(--font-titoli);
   font-size: 1.25rem;
@@ -830,9 +840,19 @@ body.con-editor {
     max-width: 14ch;
   }
   .ed-salvataggio {
-    order: 10;
-    flex-basis: 100%;
     font-size: var(--fs-xs);
+  }
+  /* due righe: indietro, titolo e stato; poi Annulla/Ripeti e le azioni. Lo Storico passa nel menu Altro */
+  .ed-a-capo {
+    display: block !important;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .ed-no-telefono {
+    display: none !important;
+  }
+  .ed-voce-telefono {
+    display: block !important;
   }
   .ed-gruppo {
     margin-left: 0;
@@ -899,6 +919,10 @@ body.con-editor {
   width: 100%;
   height: 55%;
   object-fit: cover;
+}
+/* la foto riempie tutta la miniatura (a metà sembrava un'immagine non caricata) */
+.pagina-mini img {
+  height: 100%;
 }
 .pagina-nome {
   display: grid;
@@ -1080,6 +1104,20 @@ body.con-editor {
 .ed-storico-dettaglio {
   overflow-y: auto;
   padding: 1rem 1.2rem 2rem;
+}
+/* storico senza versioni: il messaggio sta al centro del pannello grande */
+.ed-storico-vuoto {
+  max-width: 46ch;
+  margin: 12vh auto 0;
+  text-align: center;
+  color: var(--grigio);
+}
+.ed-storico-vuoto b {
+  display: block;
+  font-family: var(--font-titoli);
+  font-size: 1.3rem;
+  color: var(--testo);
+  margin-bottom: 0.5rem;
 }
 .ed-storico-azioni {
   display: flex;

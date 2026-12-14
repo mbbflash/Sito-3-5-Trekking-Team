@@ -75,7 +75,14 @@ const NOMI: Record<string, string> = {
 
 const SCHEDE = ['Viso', 'Capelli', 'Cappello', 'Vestiti', 'Zaino', 'Sfondo'] as const;
 
-function Scelte<T extends string>(p: { titolo: string; valori: readonly T[]; valore: T; cambia: (v: T) => void }) {
+function Scelte<T extends string>(p: {
+  titolo: string;
+  valori: readonly T[];
+  valore: T;
+  cambia: (v: T) => void;
+  /** nomi diversi da quelli comuni, per l'accordo (la barba è "Corta") */
+  nomi?: Record<string, string>;
+}) {
   return (
     <fieldset className="avatar-scelte">
       <legend>{p.titolo}</legend>
@@ -88,7 +95,7 @@ function Scelte<T extends string>(p: { titolo: string; valori: readonly T[]; val
             aria-pressed={p.valore === v}
             onClick={() => p.cambia(v)}
           >
-            {NOMI[v] ?? v}
+            {p.nomi?.[v] ?? NOMI[v] ?? v}
           </button>
         ))}
       </div>
@@ -142,16 +149,9 @@ export default function EditorAvatar({
           A caso
         </button>
       </div>
-      <div className="schede" role="tablist" aria-label="Parti dell'avatar">
+      <div className="avatar-sezioni" role="tablist" aria-label="Parti dell'avatar">
         {SCHEDE.map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="tab"
-            aria-selected={scheda === s}
-            className={scheda === s ? 'attivo' : ''}
-            onClick={() => setScheda(s)}
-          >
+          <button key={s} type="button" role="tab" aria-selected={scheda === s} onClick={() => setScheda(s)}>
             {s}
           </button>
         ))}
@@ -167,7 +167,13 @@ export default function EditorAvatar({
               valore={a.espressione}
               cambia={(espressione) => metti({ espressione })}
             />
-            <Scelte titolo="Barba" valori={BARBE} valore={a.barba} cambia={(barba) => metti({ barba })} />
+            <Scelte
+              titolo="Barba"
+              valori={BARBE}
+              nomi={{ short: 'Corta' }}
+              valore={a.barba}
+              cambia={(barba) => metti({ barba })}
+            />
             <Scelte
               titolo="Occhiali"
               valori={OCCHIALI}

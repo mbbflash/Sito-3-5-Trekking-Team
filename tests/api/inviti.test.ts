@@ -1,14 +1,16 @@
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inviaCoda, LIMITE_24H, pulisciInviti } from '../../src/worker/inviti';
-import { RESEND_URL } from '../../src/worker/lib/email';
+import { GMAIL_URL, SCOPE_GMAIL, svuotaCacheToken } from '../../src/worker/lib/email';
 import { chiama } from './helpers';
 import { cookieDa, creaDirettivo, creaSocio, entra, svuota } from './utenti';
 
-// Scenari dalle spec autenticazione (primo accesso da link d'invito), gestione-direttivo (email di primo accesso)
-// e privacy (pulizia), change email-primo-accesso. Resend è simulato con un fetch finto.
+// Scenari dalle spec autenticazione (primo accesso da link d'invito), gestione-direttivo (email di primo accesso,
+// invio con Gmail) e privacy (pulizia), change email-primo-accesso ed email-con-gmail. Il token di Google e l'API
+// Gmail sono simulati con un fetch finto, che controlla la firma del JWT e decodifica il messaggio MIME.
 
 const segreti = env as unknown as Record<string, string | undefined>;
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
 interface EmailInviata {
   to: string[];
@@ -17,32 +19,114 @@ interface EmailInviata {
   subject: string;
   text: string;
   html: string;
-  chiave: string | null;
+  /** Account di servizio (iss) e utente impersonato (sub) del token usato. */
+  iss: string;
+  sub: string;
 }
 let inviate: EmailInviata[] = [];
-let rispostaResend: () => Response = () => Response.json({ id: 'email-finta' });
+let rispostaGmail: () => Response = () => Response.json({ id: 'email-finta' });
+let rispostaToken: (() => Response) | null = null;
+let richiesteToken = 0;
+
+const da64 = (s: string): Uint8Array =>
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const testo64 = (s: string): string => new TextDecoder().decode(da64(s.replace(/\s+/g, '')));
+const pem = (der: ArrayBuffer): string => {
+  let b = '';
+  for (const x of new Uint8Array(der)) b += String.fromCharCode(x);
+  return `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
+};
+
+/** Intestazione decodificata (RFC 2047 in base64, come la scrive il sito). */
+const intestazione = (testa: string, nome: string): string => {
+  const v = new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa)?.[1] ?? '';
+  return v.replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
+};
+
+/** Decodifica il messaggio MIME mandato a Gmail: intestazioni e parti testo e HTML. */
+function leggiMime(raw: string, iss: string, sub: string): EmailInviata {
+  const [testa = '', ...resto] = raw.split('\r\n\r\n');
+  const confine = /boundary="([^"]+)"/.exec(testa)?.[1] ?? '';
+  const parti = resto.join('\r\n\r\n').split(`--${confine}`);
+  const parte = (tipo: string): string => {
+    const p = parti.find((x) => x.includes(`Content-Type: ${tipo}`)) ?? '';
+    return testo64(p.split('\r\n\r\n')[1] ?? '').replace(/\r\n/g, '\n');
+  };
+  return {
+    to: [intestazione(testa, 'To')],
+    from: intestazione(testa, 'From'),
+    reply_to: intestazione(testa, 'Reply-To'),
+    subject: intestazione(testa, 'Subject'),
+    text: parte('text/plain'),
+    html: parte('text/html'),
+    iss,
+    sub,
+  };
+}
+
+let chiavePubblica: CryptoKey;
+let chiavePrivata = '';
+
+beforeAll(async () => {
+  const coppia = (await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true,
+    ['sign', 'verify'],
+  )) as CryptoKeyPair;
+  chiavePubblica = coppia.publicKey;
+  chiavePrivata = pem((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer);
+});
 
 beforeEach(async () => {
   await svuota();
+  svuotaCacheToken();
   inviate = [];
-  rispostaResend = () => Response.json({ id: 'email-finta' });
-  segreti.RESEND_API_KEY = 're_prova';
+  richiesteToken = 0;
+  rispostaGmail = () => Response.json({ id: 'email-finta' });
+  rispostaToken = null;
+  segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
+  segreti.GOOGLE_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
+  segreti.GOOGLE_SA_KEY = chiavePrivata;
+  // token rilasciati dal finto Google: access token -> (iss, sub)
+  const rilasciati = new Map<string, { iss: string; sub: string }>();
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       const u = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
-      if (u !== RESEND_URL) return new Response('non previsto', { status: 500 });
-      const corpo = JSON.parse(String(init?.body)) as Omit<EmailInviata, 'chiave'>;
-      const h = new Headers(init?.headers);
-      expect(h.get('authorization')).toBe('Bearer re_prova');
-      const r = rispostaResend();
-      if (r.ok) inviate.push({ ...corpo, chiave: h.get('idempotency-key') });
+      if (u === TOKEN_URL) {
+        richiesteToken++;
+        const jwt = new URLSearchParams(String(init?.body)).get('assertion') ?? '';
+        const [h = '', c = '', f = ''] = jwt.split('.');
+        const valida = await crypto.subtle.verify(
+          'RSASSA-PKCS1-v1_5',
+          chiavePubblica,
+          da64(f),
+          new TextEncoder().encode(`${h}.${c}`),
+        );
+        expect(valida).toBe(true);
+        const corpo = JSON.parse(testo64(c)) as { iss: string; sub: string; scope: string };
+        expect(corpo.scope).toBe(SCOPE_GMAIL);
+        if (rispostaToken) return rispostaToken();
+        const accesso = `accesso-${richiesteToken}`;
+        rilasciati.set(accesso, { iss: corpo.iss, sub: corpo.sub });
+        return Response.json({ access_token: accesso, expires_in: 3600 });
+      }
+      if (u !== GMAIL_URL) return new Response('non previsto', { status: 500 });
+      const chi = rilasciati.get(new Headers(init?.headers).get('authorization')?.replace('Bearer ', '') ?? '');
+      expect(chi).toBeTruthy();
+      const r = rispostaGmail();
+      const { raw } = JSON.parse(String(init?.body)) as { raw: string };
+      if (r.ok) inviate.push(leggiMime(testo64(raw), chi?.iss ?? '', chi?.sub ?? ''));
       return r;
     }),
   );
 });
 afterEach(() => {
-  delete segreti.RESEND_API_KEY;
+  delete segreti.GMAIL_UTENTE;
+  delete segreti.GMAIL_SA_EMAIL;
+  delete segreti.GMAIL_SA_KEY;
+  delete segreti.GOOGLE_SA_EMAIL;
+  delete segreti.GOOGLE_SA_KEY;
   delete segreti.EMAIL_MITTENTE;
   delete segreti.EMAIL_RISPONDI_A;
   vi.unstubAllGlobals();
@@ -79,7 +163,9 @@ describe('Email di primo accesso al singolo socio', () => {
     expect(e?.subject).toMatch(/area soci/);
     expect(e?.text).toContain('https://trequinti.test/primo-accesso?t=');
     expect(e?.text).toContain('Ciao Mario');
-    expect(e?.chiave).toMatch(/^invito-\d+-0$/);
+    expect(e?.html).toContain('Crea il tuo accesso');
+    // spedita a nome dell'utente Workspace, con l'account di servizio dei fogli
+    expect(e).toMatchObject({ iss: 'sito@progetto.iam.gserviceaccount.com', sub: 'noreply@trequintitrekking.it' });
     // nel database c'è solo l'impronta del token, non il token
     const riga = await env.DB.prepare('SELECT token_hash, stato, scade FROM inviti').first<Record<string, string>>();
     expect(riga?.stato).toBe('inviato');
@@ -97,8 +183,40 @@ describe('Email di primo accesso al singolo socio', () => {
     expect(inviate[0]).toMatchObject({ from: 'Prova <prova@esempio.it>', reply_to: 'risposte@esempio.it' });
   });
 
-  it('senza la chiave di Resend non parte nulla e il pannello lo sa', async () => {
-    delete segreti.RESEND_API_KEY;
+  it('accenti e nomi nel messaggio arrivano intatti', async () => {
+    segreti.EMAIL_MITTENTE = 'Tre Quinti è Trekking <noreply@trequintitrekking.it>';
+    const d = await creaDirettivo();
+    const id = await socioMaiEntrato(d);
+    await env.DB.prepare("UPDATE utenti SET nome = 'Niccolò' WHERE id = ?").bind(id).run();
+    await invita(d, id);
+    expect(inviate[0]?.from).toBe('Tre Quinti è Trekking <noreply@trequintitrekking.it>');
+    expect(inviate[0]?.text).toContain('Ciao Niccolò,');
+    expect(inviate[0]?.text).toContain('si può usare una volta sola');
+  });
+
+  it('account di servizio dedicato alle email: prevale su quello dei fogli', async () => {
+    segreti.GMAIL_SA_EMAIL = 'email@progetto.iam.gserviceaccount.com';
+    segreti.GMAIL_SA_KEY = chiavePrivata;
+    segreti.GMAIL_UTENTE = 'invii@trequintitrekking.it';
+    const d = await creaDirettivo();
+    await invita(d, await socioMaiEntrato(d));
+    expect(inviate[0]).toMatchObject({
+      iss: 'email@progetto.iam.gserviceaccount.com',
+      sub: 'invii@trequintitrekking.it',
+      from: 'Tre Quinti Trekking <invii@trequintitrekking.it>',
+    });
+  });
+
+  it('un solo token per più email', async () => {
+    const d = await creaDirettivo();
+    await invita(d, await socioMaiEntrato(d, 'a@esempio.it'));
+    await invita(d, await socioMaiEntrato(d, 'b@esempio.it'));
+    expect(inviate).toHaveLength(2);
+    expect(richiesteToken).toBe(1);
+  });
+
+  it('senza GMAIL_UTENTE non parte nulla e il pannello lo sa, anche con l account dei fogli', async () => {
+    delete segreti.GMAIL_UTENTE;
     const d = await creaDirettivo();
     const r = await invita(d, await socioMaiEntrato(d));
     expect(r.status).toBe(503);
@@ -149,17 +267,29 @@ describe('Email di primo accesso al singolo socio', () => {
     expect((await chiama('/api/admin/inviti/tutti', { method: 'POST', cookie: s.cookie })).status).toBe(403);
   });
 
-  it('Resend risponde con un errore: riprova fino a 3 volte, poi errore', async () => {
+  it('delega non attiva: Google rifiuta il token, riprova fino a 3 volte, poi errore', async () => {
     const d = await creaDirettivo();
     const id = await socioMaiEntrato(d);
-    rispostaResend = () => new Response('{}', { status: 422 });
+    rispostaToken = () => Response.json({ error: 'unauthorized_client' }, { status: 401 });
+    expect(await (await invita(d, id)).json()).toEqual({ ok: true, stato: 'in_coda' });
+    await inviaCoda(env, { pausaMs: 0 });
+    await inviaCoda(env, { pausaMs: 0 });
+    const riga = await env.DB.prepare('SELECT stato, tentativi, errore FROM inviti').first<Record<string, unknown>>();
+    expect(riga).toEqual({ stato: 'errore', tentativi: 3, errore: 'token-401' });
+    expect(inviate).toHaveLength(0);
+  });
+
+  it('Gmail risponde con un errore: riprova fino a 3 volte, poi errore', async () => {
+    const d = await creaDirettivo();
+    const id = await socioMaiEntrato(d);
+    rispostaGmail = () => new Response('{}', { status: 400 });
     expect(await (await invita(d, id)).json()).toEqual({ ok: true, stato: 'in_coda' });
     await inviaCoda(env, { pausaMs: 0 });
     await inviaCoda(env, { pausaMs: 0 });
     const riga = await env.DB.prepare('SELECT stato, tentativi, errore, token_hash FROM inviti').first<
       Record<string, unknown>
     >();
-    expect(riga).toEqual({ stato: 'errore', tentativi: 3, errore: 'http-422', token_hash: null });
+    expect(riga).toEqual({ stato: 'errore', tentativi: 3, errore: 'http-400', token_hash: null });
     expect(await (await chiama('/api/admin/inviti', { cookie: d })).json()).toMatchObject({ errori: 1, in_coda: 0 });
   });
 });

@@ -36,9 +36,13 @@ declare namespace Cloudflare {
     FOGLIO_VOLONTARI_SCHEDA?: string;
     /** ID del foglio Google del quiz (change quiz-annuale). Senza, i pulsanti del foglio spiegano cosa manca. */
     QUIZ_FOGLIO_ID?: string;
-    /** Chiave API di Resend per le email di primo accesso (change email-primo-accesso). Senza, non parte nessuna email. */
-    RESEND_API_KEY?: string;
-    /** Mittente delle email, per esempio "Tre Quinti Trekking <noreply@trequintitrekking.it>" (facoltativo). */
+    /** Utente Google Workspace da cui partono le email, per esempio noreply@trequintitrekking.it (change email-con-gmail). Senza, non parte nessuna email. */
+    GMAIL_UTENTE?: string;
+    /** Account di servizio dedicato alle email, con la delega a livello di dominio (facoltativo: se manca si usa GOOGLE_SA_EMAIL). */
+    GMAIL_SA_EMAIL?: string;
+    /** Chiave privata (PEM, PKCS#8) dell'account di servizio dedicato alle email (facoltativa). */
+    GMAIL_SA_KEY?: string;
+    /** Mittente delle email (facoltativo; predefinito "Tre Quinti Trekking <GMAIL_UTENTE>", deve essere l'utente o un suo alias). */
     EMAIL_MITTENTE?: string;
     /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
     EMAIL_RISPONDI_A?: string;
@@ -87,9 +91,13 @@ interface Env {
   FOGLIO_VOLONTARI_SCHEDA?: string;
   /** ID del foglio Google del quiz (change quiz-annuale). Senza, i pulsanti del foglio spiegano cosa manca. */
   QUIZ_FOGLIO_ID?: string;
-  /** Chiave API di Resend per le email di primo accesso (change email-primo-accesso). Senza, non parte nessuna email. */
-  RESEND_API_KEY?: string;
-  /** Mittente delle email, per esempio "Tre Quinti Trekking <noreply@trequintitrekking.it>" (facoltativo). */
+  /** Utente Google Workspace da cui partono le email, per esempio noreply@trequintitrekking.it (change email-con-gmail). Senza, non parte nessuna email. */
+  GMAIL_UTENTE?: string;
+  /** Account di servizio dedicato alle email, con la delega a livello di dominio (facoltativo: se manca si usa GOOGLE_SA_EMAIL). */
+  GMAIL_SA_EMAIL?: string;
+  /** Chiave privata (PEM, PKCS#8) dell'account di servizio dedicato alle email (facoltativa). */
+  GMAIL_SA_KEY?: string;
+  /** Mittente delle email (facoltativo; predefinito "Tre Quinti Trekking <GMAIL_UTENTE>", deve essere l'utente o un suo alias). */
   EMAIL_MITTENTE?: string;
   /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
   EMAIL_RISPONDI_A?: string;

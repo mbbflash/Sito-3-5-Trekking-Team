@@ -1,8 +1,12 @@
-# Email di primo accesso ai soci (Resend)
+# Email di primo accesso ai soci (Gmail di Google Workspace)
 
 Il sito manda una sola email: quella di **primo accesso all'area soci**, sempre su richiesta del direttivo
 (change `email-primo-accesso`). Il socio riceve un link valido 7 giorni e usabile una volta sola, apre la pagina
 `/primo-accesso` e sceglie "Continua con Google" oppure una password sua. Nell'email non c'è nessuna password.
+
+Le email partono da **Gmail del Google Workspace** dell'associazione (change `email-con-gmail`), con mittente
+`Tre Quinti Trekking <noreply@trequintitrekking.it>`; se il socio risponde, la risposta arriva a
+`trequintitrekking@gmail.com`.
 
 ## Dove sono i pulsanti
 
@@ -17,47 +21,120 @@ Area soci > Direttivo > **Soci**:
 
 Ogni riga mostra lo stato dell'ultimo invito (in coda, inviata il…, link usato, link scaduto, non partita).
 
+## Come funziona
+
+Il Worker usa un **account di servizio Google** con la **delega a livello di dominio**: firma una richiesta con la
+chiave dell'account di servizio, Google gli dà un token valido un'ora per spedire a nome dell'utente
+`noreply@trequintitrekking.it`, e il Worker chiama l'API Gmail (`users.messages.send`). Il permesso chiesto è solo
+`gmail.send`: il sito può spedire, non può leggere né cancellare la posta di nessuno.
+
 ## Limiti
 
-Il piano gratuito di Resend permette **100 email al giorno e 3.000 al mese**. Il sito ne manda al massimo **90 in
-24 ore** (margine per le prove) e **25 per volta**; le altre restano in coda e partono da sole con il cron orario,
-nelle ore e nei giorni seguenti. Un invio fallito si ritenta fino a 3 volte, poi compare come "non partita".
+Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita). Il sito ne manda al
+massimo **400 in 24 ore** e **25 per volta**, con una breve pausa tra una e l'altra; le altre restano in coda e
+partono da sole con il cron orario, nelle ore e nei giorni seguenti. Un invio fallito si ritenta fino a 3 volte,
+poi compare come "non partita". L'API Gmail è gratuita.
 
-Il servizio email di Cloudflare scrive a indirizzi qualsiasi solo con il piano Workers a pagamento, per questo si
-usa Resend.
+## Configurazione (una volta)
 
-## Configurazione (una volta, dalla dashboard)
+Servono un amministratore del Google Workspace di `trequintitrekking.it` e l'accesso al progetto Google Cloud
+dell'account di servizio dei fogli (lo stesso di [foglio-iscrizioni.md](foglio-iscrizioni.md)).
 
-1. Crea un account gratuito su <https://resend.com> con la casella dell'associazione.
-2. **Domains > Add domain**: `trequintitrekking.it`. Il dominio è già su Cloudflare: Resend può aggiungere da solo
-   i record DNS (configurazione automatica con Cloudflare), oppure si copiano a mano in Cloudflare > DNS. Sono record
-   DKIM, SPF e MX del sottodominio di invio `send`, che non toccano la posta attuale del dominio.
-   Aspetta che il dominio risulti **Verified**.
-3. **API Keys > Create API key** con permesso **Sending access**, limitata al dominio. Copiala subito.
-4. Salvala come secret del Worker di produzione (e, se vuoi provarla nelle anteprime, anche di anteprima):
+### 1. L'utente che spedisce (admin.google.com)
 
-   ```bash
-   npx wrangler secret put RESEND_API_KEY
-   npx wrangler secret put RESEND_API_KEY --env anteprima
-   ```
+**Utenti > Aggiungi nuovo utente**: `noreply@trequintitrekking.it`, nome "Tre Quinti Trekking". Password lunga e
+verifica in due passaggi attiva: nessuno deve entrarci a mano, serve solo come casella da cui partono le email (e
+dove arrivano gli eventuali "messaggio non recapitato").
 
-   Non va mai scritta nel codice, nei commit o in chat.
+Se preferisci non usare una licenza in più, `noreply@` può essere un **alias** di un utente esistente; in quel caso
+vedi [Alias invece di un utente](#alias-invece-di-un-utente) in fondo.
+
+### 2. API Gmail e account di servizio (console.cloud.google.com)
+
+1. Apri il progetto dell'account di servizio dei fogli. **API e servizi > Libreria**, cerca **Gmail API** e premi
+   **Abilita**.
+2. **IAM e amministrazione > Account di servizio > Crea account di servizio**, per esempio `sito-email`. Nessun ruolo
+   da assegnare. Un account dedicato è consigliato: la chiave dei fogli resta senza il potere di spedire posta. Si può
+   anche usare l'account dei fogli, saltando questo passo e il secret `GMAIL_SA_*` più sotto.
+3. Apri l'account appena creato: annota l'**ID univoco** (un numero lungo, nella scheda Dettagli). Poi **Chiavi >
+   Aggiungi chiave > Crea nuova chiave > JSON**. Il file scaricato contiene `client_email` e `private_key`.
+   Se la console dice che la creazione di chiavi è bloccata, è il criterio dell'organizzazione "Disable service
+   account key creation": va disattivato per questo progetto (IAM > Criteri dell'organizzazione).
+
+### 3. Delega a livello di dominio (admin.google.com)
+
+**Sicurezza > Accesso e controllo dei dati > Controlli API > Gestisci delega a livello di dominio > Aggiungi nuovo**:
+
+- **ID client**: l'ID univoco del passo 2.3;
+- **Ambiti OAuth**: `https://www.googleapis.com/auth/gmail.send` (solo questo).
+
+**Autorizza**. Di solito vale dopo pochi minuti, a volte serve fino a qualche ora.
+
+### 4. Recapito: SPF e DKIM del dominio
+
+Le email partono dai server di Google, quindi il dominio deve autorizzarli (Cloudflare > DNS di
+`trequintitrekking.it`):
+
+- **SPF**: un record TXT sulla radice con `v=spf1 include:_spf.google.com ~all` (se c'è già un SPF, si aggiunge
+  `include:_spf.google.com` a quello esistente, mai due record SPF);
+- **DKIM**: admin.google.com > **App > Google Workspace > Gmail > Autentica email > Genera nuovo record**, copia il
+  TXT `google._domainkey` in Cloudflare, poi torna nell'admin e premi **Avvia autenticazione**;
+- **DMARC** (consigliato): TXT `_dmarc` con `v=DMARC1; p=none; rua=mailto:trequintitrekking@gmail.com`.
+
+Se il Workspace è già usato per la posta del dominio, SPF e DKIM probabilmente ci sono già: basta controllare.
+
+### 5. Secret del Worker (Cloudflare)
+
+```bash
+npx wrangler secret put GMAIL_UTENTE      # noreply@trequintitrekking.it
+npx wrangler secret put GMAIL_SA_EMAIL    # client_email del file JSON
+npx wrangler secret put GMAIL_SA_KEY      # private_key del file JSON, da -----BEGIN a END PRIVATE KEY-----
+```
+
+Per provarlo anche nelle anteprime delle PR si ripetono con `--env anteprima`. In alternativa si inseriscono dalla
+dashboard di Cloudflare (Workers > il Worker del sito > Impostazioni > Variabili e segreti, tipo "Segreto").
+Il file JSON della chiave, dopo, va cancellato: la chiave non va mai scritta nel codice, nei commit o in chat.
 
 Facoltativi:
 
 | Secret | Predefinito | A cosa serve |
 |---|---|---|
-| `EMAIL_MITTENTE` | `Tre Quinti Trekking <noreply@trequintitrekking.it>` | mittente delle email (deve essere del dominio verificato) |
+| `EMAIL_MITTENTE` | `Tre Quinti Trekking <GMAIL_UTENTE>` | mittente, deve essere l'utente o un suo alias "Invia messaggi come" |
 | `EMAIL_RISPONDI_A` | `trequintitrekking@gmail.com` | casella che riceve le risposte dei soci |
 
-Senza `RESEND_API_KEY` il pannello lo dice e non parte nessuna email; il resto del sito funziona come prima.
+Senza `GMAIL_UTENTE` il pannello dice "Invio email non ancora configurato" e non parte nessuna email; il resto del
+sito funziona come prima. `GMAIL_SA_EMAIL` e `GMAIL_SA_KEY` mancanti fanno usare l'account dei fogli
+(`GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`).
+
+### 6. Prova
+
+Dopo la pubblicazione, aggiungi a mano un socio di prova con una tua email (Direttivo > Soci > Crea credenziali) e
+premi **Invia email primo accesso**. Se la riga mostra "non partita", il codice dell'errore dice dove guardare:
+
+| Codice | Causa probabile |
+|---|---|
+| `token-401` o `token-403` | delega del passo 3 mancante o non ancora attiva, ID client sbagliato, `GMAIL_UTENTE` inesistente |
+| `token-400` | chiave dell'account di servizio incollata male |
+| `http-403` | API Gmail non abilitata nel progetto (passo 2.1) |
+| `http-429` | troppe email per oggi dalla casella: la coda riparte da sola |
+
+### Alias invece di un utente
+
+Se `noreply@trequintitrekking.it` è un alias di un utente esistente, per esempio `segreteria@`:
+
+1. nel Gmail di `segreteria@`, **Impostazioni > Account > Invia messaggi come > Aggiungi un altro indirizzo email**,
+   `noreply@trequintitrekking.it` (senza "Considera come alias" se non vuoi le risposte in quella casella);
+2. `GMAIL_UTENTE` = `segreteria@trequintitrekking.it` e `EMAIL_MITTENTE` =
+   `Tre Quinti Trekking <noreply@trequintitrekking.it>`.
+
+Le email del sito contano nel limite giornaliero di quella casella, e nella sua cartella "Inviati" si vedranno tutti
+gli inviti. Senza il passo 1 Gmail sostituisce il mittente con l'indirizzo principale.
 
 ## Database
 
 La tabella `inviti` è nello schema iniziale (`migrations/0000_schema_iniziale.sql`), che il workflow **Pubblica in
 produzione** applica da solo al database di produzione e il workflow delle anteprime a quello di anteprima dopo il
-merge su `main` (change `migrazioni-database`). Non serve nessun comando a
-mano.
+merge su `main` (change `migrazioni-database`). Non serve nessun comando a mano.
 
 ## Sito in prova
 

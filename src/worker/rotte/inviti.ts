@@ -99,7 +99,7 @@ export function rotteInviti(app: App): void {
   app.get('/api/admin/inviti', async (c) => json(await riepilogoInviti(c.env)));
 
   app.post('/api/admin/soci/:id{[0-9]+}/invito', async (c) => {
-    if (!emailConfigurata(c.env)) return errore('Invio email non configurato: manca la chiave di Resend.', 503);
+    if (!emailConfigurata(c.env)) return errore("Invio email non configurato: manca l'account Gmail del sito.", 503);
     const id = idDa(c);
     const u = await c.env.DB.prepare('SELECT id FROM utenti WHERE id = ?').bind(id).first();
     if (!u) return errore('Socio non trovato.', 404);
@@ -127,7 +127,7 @@ export function rotteInviti(app: App): void {
   });
 
   app.post('/api/admin/inviti/tutti', async (c) => {
-    if (!emailConfigurata(c.env)) return errore('Invio email non configurato: manca la chiave di Resend.', 503);
+    if (!emailConfigurata(c.env)) return errore("Invio email non configurato: manca l'account Gmail del sito.", 503);
     const in_coda = await accodaTutti(c.env, origineLink(c.req.url), c.var.io.id);
     // la risposta non aspetta le email: partono in sottofondo e poi con il cron orario
     if (in_coda) c.executionCtx.waitUntil(inviaCoda(c.env));

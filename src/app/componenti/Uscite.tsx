@@ -5,7 +5,9 @@ import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import { NOME_STATO_USCITA } from '../../shared/uscite';
 import type { EventoPubblico } from '../tipi';
+import { useMie } from '../query';
 import { ATTENDI_TURNSTILE, AntiRobot, tokenPronto, useChiaveTurnstile } from './AntiRobot';
+import { useMe } from './Google';
 import { Icona } from './Icona';
 import { LinkScheda, Messaggio, Modale } from './Pagina';
 
@@ -92,6 +94,10 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
 
 /** Cartello della prossima uscita nel blocco in alto della home. */
 export function Cartello({ e }: { e: EventoPubblico }) {
+  // chi è entrato ed è già iscritto lo vede, con "Modifica iscrizione" come nell'elenco e nella pagina dell'evento
+  // (change iscritto-in-home); chi è entrato e non è iscritto va dritto al modulo dell'area soci
+  const entrato = !!useMe().data?.utente;
+  const mia = useMie(entrato).data?.find((x) => x.id === e.id && !x.disdetto);
   const righe: [string, ReactNode][] = [
     ...(e.stato
       ? ([['Stato', <b key="s">{NOME_STATO_USCITA[e.stato as 'rimandata'] ?? e.stato}</b>]] as [string, ReactNode][])
@@ -111,6 +117,11 @@ export function Cartello({ e }: { e: EventoPubblico }) {
       'Posti',
       e.posti - e.iscritti > 0 ? <span className="liberi">{e.posti - e.iscritti} liberi</span> : completo(e),
     ]);
+  if (mia)
+    righe.push([
+      'Tu',
+      <b key="tu">{mia.in_attesa ? `in lista d'attesa, posizione ${mia.posizione ?? '—'}` : 'sei iscritto'}</b>,
+    ]);
   return (
     <div className="cartello">
       <div className="bande" />
@@ -125,8 +136,8 @@ export function Cartello({ e }: { e: EventoPubblico }) {
             </div>
           ))}
         </dl>
-        <Link className="btn" to="/eventi">
-          {e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}
+        <Link className="btn" to={entrato ? linkIscrizione(e.id) : '/eventi'}>
+          {mia ? 'Modifica iscrizione' : entrato || e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}
         </Link>
       </div>
     </div>

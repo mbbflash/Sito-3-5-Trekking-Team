@@ -1289,18 +1289,6 @@ h1.area-saluto {
 .copertine-social .copertina-storia img {
   max-width: 260px;
 }
-.campo-file-nascosto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.btn:has(.campo-file-nascosto:focus-visible) {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
 @media (max-width: 700px) {
   .copertine-social {
     grid-template-columns: 1fr;

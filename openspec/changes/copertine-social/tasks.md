@@ -15,3 +15,8 @@
 - [x] 3.2 Test e2e: apertura dell'anteprima e download dal pannello del direttivo
 - [x] 3.3 Revisione Impeccable (critique + audit) a 390 e 1440 px, tema chiaro e scuro
 - [x] 3.4 `npm run check`, aggiornamento del README, PR e merge
+
+## 4. Testo per Telegram e pulsante foto
+
+- [x] 4.1 Testo per Telegram modificabile con "Copia testo" e test unitari
+- [x] 4.2 "Scegli foto" come pulsante vero (prima era un'etichetta senza stile)

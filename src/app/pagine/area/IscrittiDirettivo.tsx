@@ -93,7 +93,7 @@ export function ElencoIscritti({
   const coda = tutti.filter((x) => x.in_attesa);
   const oggi = oggiRoma();
   return (
-    <Modale chiudi={chiudi}>
+    <Modale chiudi={chiudi} larga>
       <h2>{e.titolo}</h2>
       <p className="meta">
         {dataIt(e.data)} · {attivi.length} iscritti

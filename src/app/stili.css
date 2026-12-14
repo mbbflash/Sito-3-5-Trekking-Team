@@ -1011,7 +1011,8 @@ table.tabella-soci .col-azioni {
   display: block;
 }
 .avatar-iniziali {
-  background: var(--primario);
+  /* bordeaux del marchio anche nel tema scuro, dove --primario diventa rosa e non regge il testo bianco */
+  background: var(--marchio, var(--primario));
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1101,4 +1102,12 @@ table.tabella-soci .col-azioni {
 .contatto-emergenza {
   display: block;
   font-size: var(--fs-s);
+}
+
+/* Finestre con tabelle larghe, come l'elenco iscritti del direttivo (change area-socio-arricchita) */
+.modale.larga {
+  max-width: 980px;
+}
+.contatto-emergenza a {
+  white-space: nowrap;
 }

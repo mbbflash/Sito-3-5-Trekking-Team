@@ -76,3 +76,14 @@ La rotta di approvazione, dopo `accodaNuovoSocio`, chiama `c.executionCtx.waitUn
 3. Pubblicazione solo quando Matteo scrive "pubblica". Per tornare indietro basta ripubblicare la versione precedente: nessuna modifica al database.
 
 Piano gratuito di Cloudflare: per ogni approvazione una decina di chiamate a Google in `waitUntil` (tempo di rete, poca CPU) e una pulizia notturna; nessun limite superato.
+
+## Permesso negato su Drive (14 dicembre)
+
+Alla prima prova vera dei fogli delle uscite Google ha risposto "permesso negato" con l'ambito `drive.file`: con quel
+ambito l'app vede solo i file creati da lei e non può usare come destinazione una cartella creata a mano dal direttivo,
+come la cartella Backup. Le copie del database e quelle del foglio soci passano quindi all'ambito `drive`
+(`AMBITO_DRIVE` in `copie-database.ts`, che sostituisce anche `drive.readonly`). Senza delega di dominio l'account di
+servizio vede comunque solo i Drive condivisi di cui è membro e i file condivisi con lui. Con l'ambito più ampio la
+pulizia vede anche i file messi a mano nelle sottocartelle: le copie del database si riconoscono dal nome completo
+(`tre-quinti-db-AAAA-MM-GG.sql.gz`), quelle del foglio soci dal segno in `appProperties`. Gli errori riportano il motivo
+dato da Google e, sul permesso negato, l'email dell'account di servizio.

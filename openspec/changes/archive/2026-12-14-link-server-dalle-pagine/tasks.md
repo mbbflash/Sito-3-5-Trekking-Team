@@ -9,4 +9,4 @@
       testo verso una pagina resta dentro l'app
 - [x] 2.2 Revisione Impeccable (critique + audit) della pagina Associazione a 390 e 1440 px, chiaro e scuro
 - [x] 2.3 README e docs: controllare se descrivono i link delle pagine (nessun aggiornamento atteso)
-- [ ] 2.4 `npm run check`, PR e merge
+- [x] 2.4 `npm run check`, PR e merge

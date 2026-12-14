@@ -62,7 +62,7 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'A chi affidiamo i dati',
     [
-      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita i fogli del direttivo (iscrizioni all'associazione e alle uscite, libro soci, statistiche e copia dei dati di gestione) e, se lo scegli, verifica la tua identità quando entri con Google. <b>Resend</b> recapita l'email con il link per il primo accesso all'area soci, quando il direttivo te la manda: riceve solo il tuo nome e la tua email, come responsabile del trattamento e con clausole contrattuali standard. Del link il sito conserva solo un'impronta non riutilizzabile, cancellata dopo 12 mesi. I dati non vengono venduti né usati per pubblicità.",
+      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita i fogli del direttivo (iscrizioni all'associazione e alle uscite, libro soci, statistiche e copia dei dati di gestione) e, se lo scegli, verifica la tua identità quando entri con Google. Con <b>Gmail</b> di Google Workspace l'associazione ti manda l'email con il link per il primo accesso all'area soci, quando il direttivo la richiede: a Google arrivano solo il tuo nome e la tua email, sempre come responsabile del trattamento. Del link il sito conserva solo un'impronta non riutilizzabile, cancellata dopo 12 mesi. I dati non vengono venduti né usati per pubblicità.",
     ],
   ],
   [

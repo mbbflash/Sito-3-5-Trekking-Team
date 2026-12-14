@@ -36,6 +36,13 @@ La storia SHALL lasciare nella parte bassa un riquadro libero da testi e grafica
 - **WHEN** si genera la storia di un'uscita
 - **THEN** in basso c'è un riquadro tratteggiato vuoto con sopra "Iscriviti dal link"
 
+### Requirement: Testo per Telegram
+L'anteprima SHALL proporre, modificabile e con il pulsante "Copia testo", il testo da pubblicare su Telegram breve, con titolo, data, percorso, ritrovo, scadenza e link alla pagina dell'uscita, senza orari né descrizione. Per le uscite solo soci SHALL invitare a fare la tessera entro 4 giorni prima dell'uscita. I dati mancanti MUST essere omessi.
+
+#### Scenario: Testo di un'uscita solo soci
+- **WHEN** si apre la copertina di "Camaiore Antiqua", sabato 19 dicembre, solo soci
+- **THEN** il testo inizia con "Camaiore Antiqua - Sabato 19 dicembre", contiene il link alla pagina dell'uscita e invita a fare la tessera entro martedì 15 dicembre
+
 ### Requirement: Download e condivisione
 Ogni copertina SHALL potersi scaricare come file PNG con nome `copertina-<titolo>-post.png` o `copertina-<titolo>-storia.png`. Dove il browser supporta la condivisione di file, SHALL comparire anche il pulsante "Condividi" che apre la condivisione di sistema.
 

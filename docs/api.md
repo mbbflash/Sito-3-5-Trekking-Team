@@ -75,7 +75,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/soci` | Elenco soci, con i metodi di accesso (`ha_password`, `google`, `google_email`), l'ultimo accesso (`ultimo_accesso` UTC, `ultimo_metodo` `password`/`google`) l'ultimo invito di primo accesso (`invito_stato` `in_coda`/`inviato`/`scaduto`/`usato`/`annullato`/`errore`, `invito_data` UTC) e, per gli strumenti del direttivo, `scadenza`, `numero_tessera`, `tessera_preparata`, `tessera_consegnata`, `nota`, `ritrovo_abituale`, `passaggio_abituale` e l'ultimo sollecito (`sollecito_data` UTC, `sollecito_canale`, `sollecito_autore`) |
 >>>>>>> Stashed changes
 | POST | `/api/admin/soci` | Aggiunge un socio a mano; restituisce anche il suo `id` |
-| POST | `/api/admin/soci/:id/invito` | Email di primo accesso a un socio attivo senza un accesso suo: annulla il link precedente, risponde `{ stato: 'inviato' \| 'in_coda' \| 'errore' }`; 409 se il socio ha già un accesso, 503 senza `RESEND_API_KEY` |
+| POST | `/api/admin/soci/:id/invito` | Email di primo accesso a un socio attivo senza un accesso suo: annulla il link precedente, risponde `{ stato: 'inviato' \| 'in_coda' \| 'errore' }`; 409 se il socio ha già un accesso, 503 se l'invio con Gmail non è configurato (`GMAIL_UTENTE`) |
 | GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
 | GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
 | POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |

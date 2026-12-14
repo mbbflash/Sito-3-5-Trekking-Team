@@ -454,7 +454,8 @@ test("copertina social di un'uscita dal pannello del direttivo (change copertine
   await finestra.locator('.copertina-storia').getByRole('link', { name: 'Scarica' }).click();
   expect((await scarica).suggestedFilename()).toMatch(/^copertina-[a-z0-9-]+-storia\.png$/);
   await finestra.getByLabel('Scegli la foto della copertina').setInputFiles('public/img/home.jpg');
-  await expect(finestra.getByText('Cambia foto')).toBeVisible();
+  await expect(finestra.getByRole('button', { name: 'Cambia foto' })).toBeVisible();
+  await expect(finestra.getByLabel('Testo per Telegram')).toHaveValue(/uscite\/\d+/);
   await expect(finestra.getByRole('link', { name: 'Scarica' }).first()).toBeVisible();
   await page.waitForTimeout(500);
   await finestra.locator('.copertina-storia img').screenshot({ path: 'test-results/storia.png' });

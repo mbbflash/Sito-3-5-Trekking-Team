@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modale } from './Pagina';
 import { disegna, nomeFile, type DatiCopertina, type Formato } from './copertine';
+import { testoTelegram } from './copertine-dati';
 
 interface Immagine {
   formato: Formato;
@@ -11,10 +12,28 @@ interface Immagine {
 const NOMI: Record<Formato, string> = { post: 'Post (1280 × 720)', storia: 'Storia Instagram (1080 × 1920)' };
 
 /** Anteprima delle copertine social di un'uscita, con foto scelta dal dispositivo (change copertine-social). */
-export function CopertineSocial({ e, chiudi }: { e: DatiCopertina; chiudi: () => void }) {
+export function CopertineSocial({
+  e,
+  chiudi,
+}: {
+  e: DatiCopertina & { id: number; descrizione?: string | null };
+  chiudi: () => void;
+}) {
+  const [testo, setTesto] = useState(() => testoTelegram(e, `${location.origin}/uscite/${e.id}`));
+  const [copiato, setCopiato] = useState(false);
+  const copia = async () => {
+    try {
+      await navigator.clipboard.writeText(testo);
+      setCopiato(true);
+      setTimeout(() => setCopiato(false), 2500);
+    } catch {
+      /* appunti non disponibili: il testo resta selezionabile a mano */
+    }
+  };
   const [foto, setFoto] = useState<ImageBitmap | null>(null);
   const [immagini, setImmagini] = useState<Immagine[]>([]);
   const [errore, setErrore] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -63,16 +82,17 @@ export function CopertineSocial({ e, chiudi }: { e: DatiCopertina; chiudi: () =>
         Scegli una foto dell'uscita: resta sul tuo dispositivo e non viene caricata sul sito. Nella storia, lo spazio in
         basso è per lo sticker link di Instagram.
       </p>
-      <label className="btn" style={{ display: 'inline-block', marginBottom: '1rem' }}>
+      <button className="btn" style={{ marginBottom: '1rem' }} onClick={() => campo.current?.click()}>
         {foto ? 'Cambia foto' : 'Scegli foto'}
-        <input
-          type="file"
-          accept="image/*"
-          className="campo-file-nascosto"
-          onChange={(ev) => void scegli(ev.target.files?.[0])}
-          aria-label="Scegli la foto della copertina"
-        />
-      </label>
+      </button>
+      <input
+        ref={campo}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(ev) => void scegli(ev.target.files?.[0])}
+        aria-label="Scegli la foto della copertina"
+      />
       {errore && <p role="alert">{errore}</p>}
       {!immagini.length ? (
         <p aria-live="polite">Preparo le copertine…</p>
@@ -96,6 +116,23 @@ export function CopertineSocial({ e, chiudi }: { e: DatiCopertina; chiudi: () =>
           ))}
         </div>
       )}
+      <label htmlFor="testo-telegram" style={{ display: 'block', fontWeight: 600, marginTop: '1.5rem' }}>
+        Testo per Telegram
+      </label>
+      <p style={{ marginTop: '.2rem' }}>Da pubblicare insieme alla copertina: puoi modificarlo prima di copiarlo.</p>
+      <textarea
+        id="testo-telegram"
+        value={testo}
+        onChange={(ev) => setTesto(ev.target.value)}
+        rows={12}
+        style={{ width: '100%' }}
+      />
+      <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center', marginTop: '.5rem' }}>
+        <button className="btn" onClick={() => void copia()}>
+          Copia testo
+        </button>
+        <span aria-live="polite">{copiato ? 'Copiato' : ''}</span>
+      </div>
       <div style={{ marginTop: '1rem', textAlign: 'right' }}>
         <button className="btn sec" onClick={chiudi}>
           Chiudi

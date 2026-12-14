@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import { Blocchi } from '../componenti/Blocchi';
 import { useMe } from '../componenti/Google';
 import { Hero, Principale, Segnaposto } from '../componenti/Pagina';
+import { StrumentiEvento } from '../componenti/StrumentiEvento';
 import { linkIscrizione } from '../componenti/Uscite';
 import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
@@ -84,6 +85,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
         <p>
           <Link to="/eventi">← Tutti gli eventi</Link>
         </p>
+        <StrumentiEvento e={e} />
         {!e.pagina_pubblicata && <div className="msg err">Bozza: questa pagina è visibile solo al direttivo.</div>}
         {e.stato && (
           <div className="msg attenzione">

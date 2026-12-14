@@ -105,6 +105,40 @@ describe('Pagina e calendario', () => {
     expect(testo).toMatch(/DTSTART;TZID=Europe\/Rome:\d{8}T083000/);
     expect(testo).toMatch(/DTEND;TZID=Europe\/Rome:\d{8}T163000/);
   });
+
+  // change pagina-evento-strumenti: file .ics di un solo evento, link alla pagina, annullate
+  it('serve il file .ics di un solo evento con il link alla sua pagina', async () => {
+    await env.DB.prepare(
+      "INSERT INTO eventi (id, titolo, data, ritrovo) VALUES (8, 'Monte Uno', ?1, 'Piazzale, Lucca'), (9, 'Monte Due', ?1, NULL)",
+    )
+      .bind(oggi())
+      .run();
+    const r = await chiama('/eventi/8.ics');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toContain('text/calendar');
+    expect(r.headers.get('content-disposition')).toContain('evento-8.ics');
+    const testo = await r.text();
+    expect(testo).toContain('UID:evento-8@trequinti');
+    expect(testo).not.toContain('evento-9@');
+    expect(testo).toContain('LOCATION:Piazzale\\, Lucca');
+    expect(testo).toMatch(/URL:https?:\/\/[^\r]+\/eventi\/8/);
+    expect(testo).toMatch(/DTSTART;VALUE=DATE:\d{8}/);
+  });
+
+  it('non serve il file .ics di un evento in bozza o inesistente', async () => {
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data, bozza) VALUES (10, 'Bozza', ?, 1)").bind(oggi()).run();
+    expect((await chiama('/eventi/10.ics')).status).toBe(404);
+    expect((await chiama('/eventi/999.ics')).status).toBe(404);
+  });
+
+  it("segna come annullata nel feed un'uscita annullata", async () => {
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data, stato) VALUES (11, 'Annullata', ?, 'annullata')")
+      .bind(oggi())
+      .run();
+    const testo = await (await chiama('/calendario.ics')).text();
+    const blocco = testo.slice(testo.indexOf('UID:evento-11@'));
+    expect(blocco.slice(0, blocco.indexOf('END:VEVENT'))).toContain('STATUS:CANCELLED');
+  });
 });
 
 describe('Sicurezza', () => {

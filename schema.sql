@@ -28,8 +28,10 @@ CREATE TABLE IF NOT EXISTS utenti (
   posti_abituali INTEGER,                    -- posti liberi di solito (0-8), NULL = mai indicato
   zona_partenza TEXT,                        -- "Parto da", zona o comune (60 caratteri)
   emergenza_nome TEXT,                       -- persona da avvisare durante un'uscita (80 caratteri)
-  emergenza_telefono TEXT                    -- suo telefono (30 caratteri); cancellati quando attivo = 0
+  emergenza_telefono TEXT,                   -- suo telefono (30 caratteri); cancellati quando attivo = 0
+  calendario_token TEXT                      -- codice del link al calendario personale (change calendario-personale)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_calendario ON utenti(calendario_token);
 
 -- Email in più di una persona, oltre alla principale utenti.email (change persone-email-ruoli). Sempre in minuscolo;
 -- un indirizzo appartiene a una sola persona, contando anche le principali (controllo nel codice).

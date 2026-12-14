@@ -15,6 +15,7 @@ import { useInLinea } from '../../pwa/rete';
 import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
 import { NOME_TIPO, TIPI_RICHIESTA } from '../../../shared/richieste-dati';
 import { CambioPassword, useIo } from './Area';
+import { CalendarioPersonale } from './CalendarioPersonale';
 import { Storico, useCompagni } from './Storico';
 import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
@@ -343,6 +344,7 @@ export function MieUscite() {
       <TuoAnno iscrizioni={m.data} />
       <DomandeGradimento />
       <Storico iscrizioni={m.data} future={future} />
+      <CalendarioPersonale />
       <div className="card scorri">
         <h3>Tutte le tue iscrizioni</h3>
         <table>

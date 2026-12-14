@@ -49,6 +49,13 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    chiave: 'calendario_personale',
+    nome: 'Calendario personale dei soci',
+    descrizione:
+      'In "I miei eventi" ogni socio può aggiungere al suo calendario solo le uscite a cui è iscritto. Spento, i link già creati smettono di funzionare.',
+    predefinita: true,
+  },
+  {
     // change gradimento-uscite
     chiave: 'gradimento',
     nome: 'Gradimento dopo le uscite',

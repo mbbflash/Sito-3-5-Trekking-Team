@@ -83,7 +83,7 @@ describe('titolo e anteprima dei link', () => {
 
   it("home: titolo del sito e dati dell'associazione", async () => {
     const { html } = await pagina(`${SITO}/`);
-    expect(titolo(html)).toBe('Tre Quinti Trekking | Escursioni e trekking a Lucca');
+    expect(titolo(html)).toBe('Tre Quinti Trekking | Escursioni e trekking in compagnia');
     expect(datiStrutturati(html)?.['@type']).toBe('SportsOrganization');
   });
 

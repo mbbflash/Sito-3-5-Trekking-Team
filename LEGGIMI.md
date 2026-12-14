@@ -109,7 +109,10 @@ pagina e foto, più tutte le altre immagini delle pagine in R2 come `/foto/vs-pa
 Per togliere tutto: `DELETE FROM eventi WHERE pagina LIKE '%/foto/vs-%'` dalla console D1 e i file `foto/vs-*` da R2.
 
 ## Backup
-`npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`
+Ogni domenica il workflow **Copia del database** fa da solo una copia completa del database in R2 e la pulizia
+notturna la porta anche nel Drive condiviso (segreto `BACKUP_CARTELLA`, sottocartella "Copie database"); si tengono le ultime 8. Passi,
+stato nella scheda Consumi e ripristino in [docs/database.md](docs/database.md#copie-settimanali-del-database).
+Copia a mano: `npx wrangler d1 export tre-quinti-db --remote --output=backup.sql`.
 
 Il Worker fa ogni notte la pulizia dei dati personali scaduti (`triggers.crons` in `wrangler.jsonc`, vedi
 [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md#dati-personali)).

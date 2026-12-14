@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Consumi as DatiConsumi, ConsumiGithub, VoceConsumo } from '../../../shared/tipi';
+import type { ReactNode } from 'react';
+import type { Consumi as DatiConsumi, ConsumiGithub, StatoCopie, VoceConsumo } from '../../../shared/tipi';
 import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 
 // Scheda Consumi del direttivo (change controllo-consumi): uso dell'account Cloudflare rispetto ai limiti
 // gratuiti. I numeri li calcola il Worker (GET /api/admin/consumi); la guida è in docs/costi-cloudflare.md.
-// Sotto, minuti e spesa di GitHub Actions del mese (change consumi-github-actions, docs/costi-github.md).
+// Sotto, minuti e spesa di GitHub Actions del mese (change consumi-github-actions, docs/costi-github.md) e le copie
+// settimanali del database su R2 e Drive (change copie-database, docs/database.md).
 
 const SOGLIA_AVVISO = 80;
 const PERIODI: Record<VoceConsumo['periodo'], string> = {
@@ -103,6 +105,92 @@ function SezioneCloudflare() {
   );
 }
 
+const quando = (iso: string) =>
+  new Date(iso).toLocaleString('it-IT', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Rome',
+  });
+
+function Riga({ titolo, children }: { titolo: string; children: ReactNode }) {
+  return (
+    <div
+      style={{
+        padding: '.7rem 0',
+        borderBottom: '1px solid var(--bordo)',
+        display: 'flex',
+        justifyContent: 'space-between',
+        gap: '.25rem 1rem',
+        flexWrap: 'wrap',
+      }}
+    >
+      <b>{titolo}</b>
+      <span>{children}</span>
+    </div>
+  );
+}
+
+function SezioneCopie() {
+  const q = useQuery({
+    queryKey: ['copie-database'],
+    queryFn: () => api<StatoCopie>('/api/admin/copie-database'),
+    staleTime: 5 * 60_000,
+  });
+  return (
+    <div className="card" style={{ maxWidth: 720, marginTop: '1rem' }}>
+      <h3>Copie del database</h3>
+      {q.isPending ? (
+        <p className="meta">Caricamento…</p>
+      ) : q.isError ? (
+        <Messaggio testo={q.error.message} />
+      ) : (
+        <>
+          <p className="meta">
+            Ogni domenica notte il sito si fa una copia completa del database. Si tengono le ultime 8 nell&apos;archivio
+            privato di Cloudflare e nel Drive condiviso, così si può tornare indietro di due mesi.
+          </p>
+          {q.data.avviso && (
+            <Messaggio
+              testo={
+                q.data.r2.length
+                  ? 'Nessuna copia nuova da più di 8 giorni: controlla su GitHub il workflow "Copia del database" (Actions).'
+                  : 'Non c\'è ancora nessuna copia: su GitHub lancia a mano il workflow "Copia del database" (Actions).'
+              }
+            />
+          )}
+          <Riga titolo="Ultima copia su Cloudflare">
+            {q.data.r2[0] ? (
+              <>
+                {quando(q.data.r2[0].data)} <span className="meta">({valore(q.data.r2[0].dimensione, 'byte')})</span>
+              </>
+            ) : (
+              <span className="meta">nessuna</span>
+            )}
+          </Riga>
+          <Riga titolo="Copie conservate">{numero.format(q.data.r2.length)} su 8</Riga>
+          <Riga titolo="Ultima copia sul Drive">
+            {!q.data.drive.configurato ? (
+              <span className="meta">non collegato (segreto BACKUP_CARTELLA)</span>
+            ) : !q.data.drive.esito ? (
+              <span className="meta">non ancora fatta, arriva la notte dopo la prima copia</span>
+            ) : q.data.drive.esito.errore ? (
+              <span className="tag terra">{q.data.drive.esito.errore}</span>
+            ) : (
+              <>{quando(q.data.drive.esito.quando)}</>
+            )}
+          </Riga>
+          <p className="meta" style={{ marginTop: '.8rem' }}>
+            Come si usa una copia per rimettere i dati: guida docs/database.md della repository.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 const dollari = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'USD' });
 
 function SezioneGithub() {
@@ -178,6 +266,7 @@ export function Consumi() {
   return (
     <>
       <SezioneCloudflare />
+      <SezioneCopie />
       <SezioneGithub />
     </>
   );

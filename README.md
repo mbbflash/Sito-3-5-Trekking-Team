@@ -59,7 +59,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
 | Privacy | Informativa del sito e informativa separata del quiz, statuto con link da piè di pagina e moduli, caratteri e foto serviti solo dal sito (nessuna richiesta a terzi), pulizia giornaliera dei dati scaduti | [privacy](openspec/specs/privacy/spec.md) |
-| Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
+| Piattaforma | Infrastruttura, intestazioni di sicurezza, CSRF, gestione errori, copia settimanale del database in R2 e nel Drive condiviso (workflow **Copia del database**, ultime 8 copie, stato nella scheda Consumi, [docs/database.md](docs/database.md#copie-settimanali-del-database)) | [piattaforma-sicurezza](openspec/specs/piattaforma-sicurezza/spec.md) |
 | Statistiche e prossima uscita | Statistiche delle presenze dal foglio "Tre Quinti Wrapped" (totali, grafico, classifica, uscite mancanti da aggiungere al foglio con anteprima) e assistente che propone il percorso della prossima uscita dalle schede tecniche con regole fisse, come nella vecchia app direttivo | [statistiche-uscite](openspec/specs/statistiche-uscite/spec.md), [assistente-uscite](openspec/specs/assistente-uscite/spec.md) |
 | Registro, campanella e tema | Scheda Registro con chi ha cambiato cosa e quando (24 mesi, senza il testo delle note); campanella del direttivo con notifiche di nuove iscrizioni, richieste e proposte ogni 3 minuti e alla riapertura; tema chiaro, scuro o automatico dal menu utente; "/" porta nella ricerca | [registro-direttivo](openspec/specs/registro-direttivo/spec.md), [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
 | Copia sui Fogli della vecchia app | Dopo ogni modifica del direttivo e ogni ora, copia completa di tessere, note, solleciti, conferme e registro nelle schede `Sito_*` del foglio della vecchia app direttivo (mai riletta); nella scheda Foglio soci ora dell'ultima copia, pulsante Copia ora e importazione dalla vecchia app di spunte, note, solleciti e Log (che entra nel Registro con le sue date) | [registro-direttivo](openspec/specs/registro-direttivo/spec.md) |
@@ -107,7 +107,7 @@ AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
 PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
-.github/              CI, anteprime, pubblicazione in produzione, registro dei cambiamenti, controllo del README, modelli di issue e PR
+.github/              CI, anteprime, pubblicazione in produzione, copia settimanale del database, registro dei cambiamenti, controllo del README, modelli di issue e PR
 ```
 
 ## Avvio in locale

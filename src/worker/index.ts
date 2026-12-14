@@ -5,6 +5,7 @@ import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
 import { sincronizzaSoci } from './soci-foglio';
 import { salvaAutoUscite } from './viaggi-auto';
+import { pulisciProfili } from './profilo';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
@@ -172,8 +173,10 @@ export default {
             console.error('Salvataggio auto non riuscito', e);
             return { uscite: 0, coppie: 0 };
           }),
-        ]).then(([n, inviti, q, reg, ver, auto]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto })),
+          // contatto di emergenza di chi non è più attivo (change area-socio-arricchita)
+          pulisciProfili(env.DB),
+        ]).then(([n, inviti, q, reg, ver, auto, profili]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili })),
         ),
       );
   },

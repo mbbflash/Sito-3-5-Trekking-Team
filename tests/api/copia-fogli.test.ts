@@ -117,6 +117,28 @@ describe('copia sui Fogli', () => {
     expect(JSON.stringify(scheda('Sito_Log'))).not.toContain('Chiamare');
   });
 
+  // spec privacy "Dati del profilo fuori dai Fogli Google" (change area-socio-arricchita)
+  it('le schede Sito_ non contengono contatto di emergenza, zona di partenza né avatar dei soci', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d);
+    await env.DB.prepare(
+      `UPDATE utenti SET numero_tessera = '42', emergenza_nome = 'Zia Emergenza', emergenza_telefono = '3330009999',
+       zona_partenza = 'Borgo Inventato', avatar = 'v3:f:2:curly:3:none:sun:cap:1:2:risata:piccolo:3:1:borraccia:vetta:corti:2:1'
+       WHERE id = ?`,
+    )
+      .bind(s.id)
+      .run();
+    await env.DB.prepare('INSERT INTO schede_soci (utente_id, tessera_preparata, nota) VALUES (?, 1, ?)')
+      .bind(s.id, 'Nota qualsiasi')
+      .run();
+    const { f, richieste } = foglioFinto({ ...VECCHIE });
+    await scriviCopia(env, f, '2026-12-13 10:00:00');
+    const tutto = JSON.stringify(richieste.map((r) => r.corpo));
+    expect(tutto).toContain('Nota qualsiasi');
+    for (const dato of ['Zia Emergenza', '3330009999', 'Borgo Inventato', 'v3:f:2:curly'])
+      expect(tutto).not.toContain(dato);
+  });
+
   it('se Google non risponde la nota resta e resta l’ora dell’ultima copia riuscita', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);

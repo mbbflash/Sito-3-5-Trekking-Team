@@ -65,6 +65,10 @@ export const primoAccessoZ = z.object({ token: testoZ(200), password: passwordZ 
 export const profiloZ = z.object({ telefono: testoZ(30) });
 /** true = non mostrare il mio nome tra i compagni di viaggio degli altri soci (change area-socio-arricchita) */
 export const compagniZ = z.object({ nascondi: siNoZ });
+/** Preferenze per le auto del Profilo: posti da 0 a 8, zona al massimo 60 caratteri. */
+export const preferenzeZ = z.object({ auto: siNoZ, posti: interoZ, zona: testoZ(60) });
+/** Contatto di emergenza: entrambi vuoti = cancella; il nome senza telefono si rifiuta nella rotta. */
+export const emergenzaZ = z.object({ nome: testoZ(80), telefono: testoZ(30) });
 /** Avatar del socio: codice del quiz (normalizzato dal server) oppure null per tornare alle iniziali. */
 export const avatarZ = z.object({
   avatar: z

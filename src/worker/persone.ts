@@ -85,6 +85,11 @@ interface RigaUnione {
   creato: string;
   nascondi_compagni: number;
   avatar: string | null;
+  auto_abituale: number;
+  posti_abituali: number | null;
+  zona_partenza: string | null;
+  emergenza_nome: string | null;
+  emergenza_telefono: string | null;
 }
 
 /** Quanto vale la password di una riga: 2 scelta dalla persona, 1 temporanea, 0 nessuna. */
@@ -97,7 +102,7 @@ const forzaPassword = (u: RigaUnione) => (u.ha_password ? (u.cambio_password ? 1
  */
 export async function unisci(db: D1Database, id: number, altro: number): Promise<boolean> {
   const sel =
-    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar FROM utenti WHERE id = ?';
+    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono FROM utenti WHERE id = ?';
   const p = await db.prepare(sel).bind(id).first<RigaUnione>();
   const a = await db.prepare(sel).bind(altro).first<RigaUnione>();
   if (!p || !a) return false;
@@ -114,6 +119,8 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
   const quotaAltro = (a.quota_anno ?? 0) > (p.quota_anno ?? 0);
   const pw = forzaPassword(a) > forzaPassword(p) ? a : p;
   const recente = (a.ultimo_accesso ?? '') > (p.ultimo_accesso ?? '') ? a : p;
+  const auto = p.auto_abituale || p.posti_abituali !== null ? p : a;
+  const emergenza = p.emergenza_telefono ? p : a;
   const istr = [
     // 1. email: la principale e le secondarie dell'altra riga diventano secondarie di questa
     db.prepare('INSERT OR IGNORE INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(a.email.toLowerCase(), id),
@@ -163,7 +170,8 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
       .prepare(
         `UPDATE utenti SET ruolo = ?, socio = ?, quota_anno = ?, tessera = ?, telefono = ?, attivo = ?,
            hash = ?, salt = ?, ha_password = ?, cambio_password = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?,
-           nascondi_compagni = ?, avatar = ?
+           nascondi_compagni = ?, avatar = ?, auto_abituale = ?, posti_abituali = ?, zona_partenza = ?,
+           emergenza_nome = ?, emergenza_telefono = ?
          WHERE id = ?`,
       )
       .bind(
@@ -184,6 +192,12 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
         p.nascondi_compagni || a.nascondi_compagni ? 1 : 0,
         // avatar della riga principale o, se non l'aveva scelto, dell'altra
         p.avatar ?? a.avatar,
+        // preferenze per le auto e contatto di emergenza: della riga principale o, se mai indicati, dell'altra
+        auto.auto_abituale,
+        auto.posti_abituali,
+        p.zona_partenza ?? a.zona_partenza,
+        emergenza.emergenza_nome,
+        emergenza.emergenza_telefono,
         id,
       ),
     // 7. la riga vuota sparisce (quello che resta di suo va via in cascata)

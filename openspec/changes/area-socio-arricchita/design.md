@@ -70,8 +70,12 @@ coperta da test unitari, chiamata da `MieUscite`.
 - Colonne `utenti.auto_abituale INTEGER NOT NULL DEFAULT 0`, `utenti.posti_abituali INTEGER` (NULL = mai
   indicato, il modulo propone 3 come oggi), `utenti.zona_partenza TEXT` (al massimo 60 caratteri, `testo()`).
 - `POST /api/profilo/preferenze`, salvataggio diretto anche con il foglio collegato.
-- `auto_abituale` e `posti_abituali` vanno anche in `GET /api/me`, perché il modulo di iscrizione
-  (`UsciteSoci`) ha già l'utente; `zona_partenza` solo in `GET /api/profilo` e nell'elenco iscritti del direttivo.
+- `auto_abituale` e `posti_abituali` vanno anche in `GET /api/me` (letti a parte con l'avatar, in
+  `src/worker/profilo.ts`), perché il modulo di iscrizione (`UsciteSoci`) ha già l'utente; `zona_partenza` solo in
+  `GET /api/profilo` e nell'elenco iscritti del direttivo.
+- Nel Profilo la sezione "Per le uscite" raccoglie auto, posti, zona e anche l'interruttore dei compagni di viaggio.
+- Nella scheda del socio il contatto di emergenza arriva con il curriculum (`/api/admin/soci/:id/curriculum`), così
+  l'elenco completo dei soci non lo trasporta.
 - Nessun cambio a `formaEquipaggi`: la zona è un'informazione per chi forma le auto, non una regola automatica.
 
 ### 4. Contatto di emergenza

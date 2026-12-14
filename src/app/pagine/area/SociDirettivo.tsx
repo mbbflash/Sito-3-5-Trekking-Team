@@ -275,6 +275,8 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
           km: number;
           disl: number;
         };
+        /** contatto di emergenza indicato dal socio nel Profilo (change area-socio-arricchita) */
+        emergenza?: { nome: string | null; telefono: string } | null;
       }>(`/api/admin/soci/${x.id}/curriculum`),
   });
   const [nota, setNota] = useState(x.nota ?? '');
@@ -362,6 +364,15 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
             Email
           </a>
         </div>
+        {curriculum.data?.emergenza && (
+          <p data-testid="emergenza-scheda">
+            Contatto di emergenza: {curriculum.data.emergenza.nome ? `${curriculum.data.emergenza.nome}, ` : ''}
+            {curriculum.data.emergenza.telefono}{' '}
+            <a className="btn sec pic" href={`tel:${curriculum.data.emergenza.telefono.replace(/[^\d+]/g, '')}`}>
+              Chiama
+            </a>
+          </p>
+        )}
         <details open={t.stato !== 'attiva'} className="pannello-sollecito">
           <summary>Sollecita rinnovo</summary>
           <p className="meta" data-testid="ultimo-sollecito">

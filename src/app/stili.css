@@ -1011,7 +1011,8 @@ table.tabella-soci .col-azioni {
   display: block;
 }
 .avatar-iniziali {
-  background: var(--primario);
+  /* bordeaux del marchio anche nel tema scuro, dove --primario diventa rosa e non regge il testo bianco */
+  background: var(--marchio, var(--primario));
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1088,4 +1089,25 @@ table.tabella-soci .col-azioni {
   display: flex;
   gap: 0.5rem;
   margin-top: 1.2rem;
+}
+.riga-interruttore {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.3rem 0 0.6rem;
+}
+.sotto-titolo {
+  margin: 1.4rem 0 0.3rem;
+}
+.contatto-emergenza {
+  display: block;
+  font-size: var(--fs-s);
+}
+
+/* Finestre con tabelle larghe, come l'elenco iscritti del direttivo (change area-socio-arricchita) */
+.modale.larga {
+  max-width: 980px;
+}
+.contatto-emergenza a {
+  white-space: nowrap;
 }

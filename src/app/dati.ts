@@ -17,10 +17,11 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     "Iscrizione all'associazione",
     [
-      'Con il modulo di adesione raccogliamo nome, cognome, email, telefono, luogo e data di nascita, indirizzo, CAP, comune e provincia di residenza, codice fiscale, tipo di tessera, dichiarazione di maggiore età, le tue scelte su foto e pubblicazione e, se la carichi, la ricevuta del bonifico.',
+      'Con il modulo di adesione raccogliamo nome, cognome, email, telefono, luogo e data di nascita, indirizzo, CAP, comune e provincia di residenza, codice fiscale, tipo di tessera, dichiarazione di maggiore età, le tue scelte su foto e pubblicazione e, se la carichi, la ricevuta del pagamento.',
       "Servono a gestire l'adesione e le quote, a tenere il libro soci, agli adempimenti del Registro unico nazionale del Terzo settore (RUNTS) e ad attivare l'assicurazione AICS dei soci partecipanti. La base giuridica è il rapporto associativo che chiedi di avviare (art. 6.1.b del GDPR) e gli obblighi di legge (art. 6.1.c). Senza questi dati non possiamo iscriverti.",
       'I dati sono salvati nel database del sito; la ricevuta in un archivio che vede solo il direttivo. Una copia finisce nel foglio Google delle iscrizioni, che il sito compila tramite un account di servizio Google e che possono aprire solo i componenti del direttivo.',
       "Sul sito restano al massimo <b>12 mesi</b> dopo l'approvazione o il rifiuto della richiesta: poi le richieste rifiutate vengono cancellate e di quelle approvate restano solo nome, cognome, email e tessera. Nel foglio del direttivo restano per tutta la durata dell'adesione e poi per il tempo previsto dalla legge per il libro soci.",
+      "Per rinnovare la tessera dall'area soci puoi caricare la ricevuta del pagamento (bonifico o PayPal): contiene il nome di chi paga, l'importo e i dati del conto. Serve al direttivo per registrare il rinnovo (art. 6.1.b), si conserva nello stesso archivio che vede solo il direttivo e viene cancellata <b>12 mesi</b> dopo che il direttivo ha registrato o scartato il rinnovo.",
       "Prima di scrivere nel libro soci il sito ne fa una copia di sicurezza nel Drive condiviso dell'associazione, che vedono solo i componenti del direttivo che lo gestiscono: le copie restano tutte per 60 giorni, poi una al mese, e al massimo <b>24 mesi</b>. Una richiesta di cancellazione vale anche per le copie, che scadono da sole.",
     ],
   ],

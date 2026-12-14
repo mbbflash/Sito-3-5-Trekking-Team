@@ -21,6 +21,8 @@ export interface Utente {
   posti_abituali?: number | null;
   /** scadenza della tessera dal Libro Soci (AAAA-MM-GG), solo in /api/me (change quota-in-regola) */
   scadenza?: string | null;
+  /** 1 = iscritto al Libro Soci, solo in /api/me (change rinnovo-con-ricevuta) */
+  socio?: number;
 }
 
 export interface RigaUtente extends Utente {

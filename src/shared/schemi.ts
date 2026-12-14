@@ -142,7 +142,7 @@ export const eventoZ = z.object({
     .optional()
     .transform((v) => testo(v, 5) || null),
   ritrovo: testoZ(200),
-  difficolta: testoZ(12),
+  difficolta: testoZ(20), // "Medio-Difficile" delle schede tecniche (change uscite-guidate)
   km: z
     .unknown()
     .optional()
@@ -176,6 +176,13 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (typeof v === 'string' && DATA_ISO.test(v) ? v : null)),
+  /** change uscite-guidate: 1 = bozza, 0 = pubblicata, assente = invariata (nuova uscita: pubblicata) */
+  bozza: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined || v === null ? undefined : v === true || v === 1 || v === '1' ? 1 : 0)),
+  /** blocchi della pagina, solo alla creazione dal percorso "Nuova uscita" */
+  pagina: z.unknown().optional(),
 });
 
 export const documentoZ = z.object({ titolo: testoZ(200), url: testoZ(500), categoria: testoZ(60) });

@@ -26,12 +26,11 @@ test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la p
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.goto('/area/direttivo/uscite');
-  await page.getByRole('button', { name: '+ Nuova uscita' }).click();
+  await expect(page.locator('.schede a').first()).toBeVisible();
+  // uscita senza pagina creata dall'API: la procedura guidata la creerebbe già con il modello compilato
   const titolo = `Pagina di prova ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-  await page.getByLabel('Titolo *').fill(titolo);
-  await page.getByLabel('Data *').fill('2030-07-20');
-  await page.getByRole('button', { name: 'Salva' }).click();
+  expect((await page.request.post('/api/admin/eventi', { data: { titolo, data: '2030-07-20' } })).ok()).toBe(true);
+  await page.goto('/area/direttivo/uscite');
   const card = page.locator('.card.evento', { hasText: titolo });
   await card.getByRole('link', { name: 'Crea pagina' }).click();
 

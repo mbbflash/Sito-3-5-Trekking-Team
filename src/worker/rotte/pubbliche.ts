@@ -24,7 +24,7 @@ export function rottePubbliche(app: App): void {
 
   app.all('/calendario.ics', async (c) => {
     const { results } = await c.env.DB.prepare(
-      "SELECT * FROM eventi WHERE data >= date('now','-60 day') ORDER BY data",
+      "SELECT * FROM eventi_pubblicati WHERE data >= date('now','-60 day') ORDER BY data",
     ).all<RigaEvento>();
     return new Response(ics(results, new URL(c.req.url).origin), {
       headers: { 'content-type': 'text/calendar; charset=utf-8' },
@@ -38,7 +38,7 @@ export function rottePubbliche(app: App): void {
               e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina, e.stato,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
-       FROM eventi e WHERE e.data >= date('now') ORDER BY e.data, e.ora`,
+       FROM eventi_pubblicati e WHERE e.data >= date('now') ORDER BY e.data, e.ora`,
     ).all();
     return json(results, 200, OFFLINE);
   });
@@ -47,8 +47,8 @@ export function rottePubbliche(app: App): void {
     const s = await c.env.DB.prepare(
       `SELECT
         (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
-        (SELECT COUNT(*) FROM eventi WHERE tipo = 'escursione' AND data < date('now') AND stato = '') AS uscite,
-        (SELECT COUNT(*) FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
+        (SELECT COUNT(*) FROM eventi_pubblicati WHERE tipo = 'escursione' AND data < date('now') AND stato = '') AS uscite,
+        (SELECT COUNT(*) FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
           WHERE e.data < date('now') AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL) AS presenze`,
     ).first();
     return json(s, 200, { 'cache-control': 'public, max-age=600', ...OFFLINE });
@@ -58,7 +58,7 @@ export function rottePubbliche(app: App): void {
     const { results } = await c.env.DB.prepare(
       `SELECT id, titolo, tipo, data, difficolta, km, dislivello, pagina_pubblicata AS ha_pagina, stato,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS partecipanti
-       FROM eventi e WHERE data < date('now') ORDER BY data DESC LIMIT 300`,
+       FROM eventi_pubblicati e WHERE data < date('now') ORDER BY data DESC LIMIT 300`,
     ).all();
     return json(results, 200, OFFLINE);
   });
@@ -66,7 +66,7 @@ export function rottePubbliche(app: App): void {
   // POST /api/richiesta è servita da src/worker/iscrizione.ts (modulo d'iscrizione).
 
   app.post('/api/eventi/:id{[0-9]+}/ospite', async (c) => {
-    const ev = await c.env.DB.prepare('SELECT * FROM eventi WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
+    const ev = await c.env.DB.prepare('SELECT * FROM eventi_pubblicati WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
     if (!ev || !ev.aperto_non_soci) return errore('Questa uscita è riservata ai soci.', 403);
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
@@ -100,17 +100,18 @@ export function rottePubbliche(app: App): void {
     const e = await c.env.DB.prepare(
       `SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
-       FROM eventi e WHERE e.id = ?`,
+       FROM eventi e WHERE e.id = ?`, // anche le uscite in bozza, ma solo per il direttivo (controllo sotto)
     )
       .bind(idDa(c))
       .first<RigaEvento & { iscritti: number; in_attesa: number }>();
     if (!e) return errore('Pagina non trovata.', 404);
-    if (!e.pagina_pubblicata) {
+    const nascosta = !e.pagina_pubblicata || !!e.bozza;
+    if (nascosta) {
       const chi = await utenteCorrente(c.req.raw, c.env);
       if (!chi || chi.ruolo !== 'direttivo') return errore('Pagina non trovata.', 404);
     }
     const { pagina, ...evento } = e;
-    return json({ evento, blocchi: leggiBlocchi(pagina) }, 200, e.pagina_pubblicata ? OFFLINE : {});
+    return json({ evento, blocchi: leggiBlocchi(pagina) }, 200, nascosta ? {} : OFFLINE);
   });
 }
 

@@ -7,7 +7,7 @@
 
 ## 2. Database e API
 
-- [x] 2.1 Colonne `aics` e `aics_da` in `schema.sql` e `migrations/0005_aics.sql`
+- [x] 2.1 Colonne `aics` e `aics_da` in `schema.sql` e `migrations/0006_aics.sql`
 - [x] 2.2 Test in `tests/api/` dagli scenari della spec (stato, copiato, fatto, annulla, sostenitore, non direttivo, origine)
 - [x] 2.3 Schema Zod e rotta `POST /api/admin/richieste/:id/aics` con voce di registro nella stessa batch; azione `aics` in `AzioneRegistro` e nella scheda Registro
 - [x] 2.4 Aggiornare `docs/database.md` e `docs/api.md`

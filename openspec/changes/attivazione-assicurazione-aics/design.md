@@ -100,8 +100,8 @@ In `richieste`:
 
 La pulizia dei 12 mesi non tocca queste colonne: lo stato resta anche quando i dati anagrafici spariscono.
 
-Migrazione per i database esistenti, `migrations/0005_aics.sql` (la `0004` è stata presa nel frattempo da
-`pagine-modificabili`), applicata dal workflow come le altre:
+Migrazione per i database esistenti, `migrations/0006_aics.sql` (la `0004` e la `0005` sono state prese nel frattempo da
+`pagine-modificabili` e `uscite-guidate`), applicata dal workflow come le altre:
 ```sql
 ALTER TABLE richieste ADD COLUMN aics TEXT;
 ALTER TABLE richieste ADD COLUMN aics_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL;
@@ -146,7 +146,7 @@ Nessun servizio nuovo: una scrittura D1 per clic e una pagina statica in più. R
 
 ## Migration Plan
 
-1. Merge con la migrazione `0005`: il workflow la applica all'anteprima.
+1. Merge con la migrazione `0006`: il workflow la applica all'anteprima.
 2. Prova sull'anteprima con dati finti e, sul portale AICS vero, solo compilazione senza Conferma.
 3. Pubblicazione quando Matteo scrive "pubblica"; la migrazione va in produzione con il workflow.
 4. Primo socio vero insieme a Matteo.

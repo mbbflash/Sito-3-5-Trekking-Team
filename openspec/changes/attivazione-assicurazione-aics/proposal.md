@@ -27,7 +27,7 @@ credenziali AICS e lascia sempre a una persona il clic su Conferma.
   T0005", "Da stampare" spuntato, nessuna polizza facoltativa. "Iscritto alla newsletter" resta com'è nel modulo AICS.
 - Voci nuove nel **Registro** del direttivo: "dati copiati per AICS" e "segnato fatto su AICS", con il nome del socio e
   senza dati anagrafici.
-- Colonne nuove in `richieste` (`aics`, `aics_da`) con migrazione `0005`.
+- Colonne nuove in `richieste` (`aics`, `aics_da`) con migrazione `0006`.
 
 Resta fuori:
 - tessere **sostenitore** (non hanno l'assicurazione AICS e non vanno su AICS);
@@ -52,7 +52,7 @@ Resta fuori:
 
 ## Impact
 
-- Database: due colonne nuove in `richieste` (`schema.sql` + `migrations/0005_aics.sql`). Zona sensibile prevista da
+- Database: due colonne nuove in `richieste` (`schema.sql` + `migrations/0006_aics.sql`). Zona sensibile prevista da
   questa change.
 - Worker: `POST /api/admin/richieste/:id/aics` (azione `copiato` o `fatto`), riservata al direttivo con controllo di
   origine; tipo `AzioneRegistro` con `aics`.

@@ -15,10 +15,14 @@ Le copertine SHALL essere generate nel browser come PNG (post 1280×720, storia 
 - **THEN** entrambe le copertine mostrano titolo, "Sabato 19 dicembre", grado, "6 km", "270 m D+" e "solo soci"
 
 ### Requirement: Foto della copertina
-La foto SHALL essere la prima foto della pagina dell'uscita; senza foto SHALL comparire una grafica di montagne.
+L'anteprima SHALL chiedere di scegliere una foto dal dispositivo (galleria o fotocamera) e SHALL rigenerare subito le due copertine con quella foto. La foto MUST restare nel browser, senza essere caricata sul sito. Finché non si sceglie una foto SHALL comparire una grafica di montagne.
 
-#### Scenario: Uscita senza foto e senza dislivello
-- **WHEN** la pagina dell'uscita non ha foto e il dislivello non è indicato
+#### Scenario: Scelta della foto
+- **WHEN** nell'anteprima si sceglie una foto dal telefono
+- **THEN** post e storia si rigenerano con quella foto, ritagliata al centro
+
+#### Scenario: Nessuna foto scelta e dislivello mancante
+- **WHEN** non si sceglie una foto e il dislivello dell'uscita non è indicato
 - **THEN** le copertine mostrano la grafica di montagne e nessuna etichetta del dislivello
 
 ### Requirement: Spazio per lo sticker link nella storia

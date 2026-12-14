@@ -1,6 +1,6 @@
 ## Context
 
-Le schede uscita del direttivo hanno già titolo, data, ora, ritrovo, grado, km, dislivello, solo soci e scadenza iscrizioni; la pagina dell'uscita (`eventi.pagina`) contiene i blocchi foto con URL `/foto/<uuid>`, sullo stesso dominio.
+Le schede uscita del direttivo hanno già titolo, data, ora, ritrovo, grado, km, dislivello, solo soci e scadenza iscrizioni.
 
 ## Goals / Non-Goals
 
@@ -9,10 +9,10 @@ Le schede uscita del direttivo hanno già titolo, data, ora, ritrovo, grado, km,
 
 ## Decisions
 
-- **Canvas 2D nel browser**: niente dipendenze nuove; le foto sono sullo stesso dominio, quindi il canvas non viene "sporcato" e `toBlob` funziona.
+- **Canvas 2D nel browser**: niente dipendenze nuove; la foto è un file locale, quindi `toBlob` funziona.
 - **Carattere**: si attende `document.fonts.load` per Barlow (già usato dal sito) prima di disegnare.
 - **Logo**: si usa il logo già presente in `public/img/`, disegnato in bianco.
-- **Foto**: ritaglio "cover" al centro dentro un rettangolo arrotondato; senza foto si disegna la grafica `montagne` già usata nei blocchi.
+- **Foto**: un campo file (`accept="image/*"`) nell'anteprima; il file si legge con `createImageBitmap`, resta nel browser e si ritaglia "cover" al centro; senza foto si disegna la grafica `montagne` già usata nei blocchi.
 - **Condivisione**: `navigator.share({ files })` se `navigator.canShare` lo permette, altrimenti solo download.
 - **Zona sticker**: riquadro tratteggiato tra y=1530 e y=1700 della storia, sotto la zona di 250 px coperta in basso da Instagram.
 

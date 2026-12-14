@@ -98,6 +98,7 @@ docs/                 Documentazione tecnica
 DESIGN.md             Regole grafiche
 LEGGIMI.md            Guida alla pubblicazione e all'uso per il direttivo
 AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
+.claude/skills/       Skill per gli assistenti AI: OpenSpec e Impeccable (design, regole in AGENTS.md)
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
 PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
@@ -155,6 +156,9 @@ riservati e non si possono riusare senza permesso scritto:
 - foto e immagini (cartelle `public/img/` e `import/vecchio-sito/`, foto caricate sul sito);
 - nome, logo e marchio "Tre Quinti Trekking";
 - testi dell'associazione (presentazione, statuto, informativa privacy, descrizioni delle uscite e delle pagine).
+
+La skill di design in `.claude/skills/impeccable/` è di Paul Bakaus, con licenza Apache 2.0 (testo e provenienza nella
+sua cartella).
 
 *The MIT license covers the source code only. Photos and images, the "Tre Quinti Trekking" name, logo and marks,
 and the association's texts are not licensed and remain all rights reserved.*

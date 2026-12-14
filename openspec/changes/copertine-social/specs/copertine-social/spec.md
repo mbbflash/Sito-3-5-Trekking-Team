@@ -37,7 +37,7 @@ La storia SHALL lasciare nella parte bassa un riquadro libero da testi e grafica
 - **THEN** in basso c'è un riquadro tratteggiato vuoto con sopra "Iscriviti dal link"
 
 ### Requirement: Testo per Telegram
-L'anteprima SHALL proporre, modificabile e con il pulsante "Copia testo", il testo da pubblicare su Telegram con titolo, data, descrizione, percorso, ritrovo, scadenza e link alla pagina dell'uscita. Per le uscite solo soci SHALL invitare a fare la tessera entro 4 giorni prima dell'uscita. I dati mancanti MUST essere omessi.
+L'anteprima SHALL proporre, modificabile e con il pulsante "Copia testo", il testo da pubblicare su Telegram breve, con titolo, data, percorso, ritrovo, scadenza e link alla pagina dell'uscita, senza orari né descrizione. Per le uscite solo soci SHALL invitare a fare la tessera entro 4 giorni prima dell'uscita. I dati mancanti MUST essere omessi.
 
 #### Scenario: Testo di un'uscita solo soci
 - **WHEN** si apre la copertina di "Camaiore Antiqua", sabato 19 dicembre, solo soci

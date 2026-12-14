@@ -22,4 +22,4 @@
 
 - [x] 4.1 README, `docs/api.md`, `docs/contributi-e-segreti.md` (secret e guida Resend)
 - [x] 4.2 `npm run check` e `npm run test:e2e`
-- [ ] 4.3 Dopo il merge: account Resend, dominio e secret `RESEND_API_KEY` (Matteo, guida in `docs/email.md`), pubblicazione (la tabella nasce da `schema.sql`), prova sulla beta, archiviazione
+- [x] 4.3 Configurazione dell'invio e prova sulla beta: passate alla change `email-con-gmail` (Gmail al posto di Resend, decisione di Matteo del 14 dicembre 2026)

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Email di primo accesso (change email-primo-accesso) sul sito vero in locale, senza la chiave di Resend:
+// Email di primo accesso (change email-primo-accesso) sul sito vero in locale, senza l'account Gmail configurato:
 // il pannello spiega che l'invio non è configurato e la pagina del link rifiuta un link inventato.
 const PROVA = {
   nome: 'Prova',
@@ -25,7 +25,7 @@ test('link inventato: messaggio chiaro e il token sparisce dall indirizzo', { ta
   expect(errori).toEqual([]);
 });
 
-test('senza Resend il pannello lo dice e non manda email', async ({ page }) => {
+test('senza Gmail configurato il pannello lo dice e non manda email', async ({ page }) => {
   const email = `invito-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.com`;
   await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
@@ -37,7 +37,7 @@ test('senza Resend il pannello lo dice e non manda email', async ({ page }) => {
   await expect(inviti.getByRole('button', { name: /Invia a tutti/ })).toBeDisabled();
 
   await page.getByLabel('Nome', { exact: true }).fill('Invito');
-  await page.getByLabel('Cognome', { exact: true }).fill('Senza Resend');
+  await page.getByLabel('Cognome', { exact: true }).fill('Senza Gmail');
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Crea credenziali' }).click();
   await expect(page.getByRole('button', { name: 'Invia email primo accesso' })).toBeVisible();

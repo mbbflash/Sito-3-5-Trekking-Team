@@ -62,7 +62,9 @@ export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<
     .prepare('SELECT id, data, posti, lista_attesa, conferma_subentro FROM eventi_pubblicati WHERE id = ?')
     .bind(eventoId)
     .first<UscitaCoda>();
-  if (!ev || ev.lista_attesa === 'no' || ev.data < oggiRoma()) return;
+  // anche con la lista spenta dal direttivo chi era già in coda subentra quando c'è posto: spegnerla ferma solo
+  // i nuovi ingressi (change iscrizioni-rifiniture)
+  if (!ev || ev.data < oggiRoma()) return;
   const entro = ev.conferma_subentro ? limiteConferma(ev.data) : null;
   // posti vuoti = nessun limite: entra tutta la coda (LIMIT -1 in SQLite)
   await db

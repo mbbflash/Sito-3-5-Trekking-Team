@@ -116,6 +116,8 @@ export interface MiaIscrizione {
   dislivello?: number | null;
   /** 1 = conta come uscita fatta, con la regola del direttivo */
   fatta?: number;
+  /** 1 = il direttivo l'ha segnata come disdetta (change iscrizioni-rifiniture) */
+  disdetto?: number;
 }
 
 export interface Avviso {

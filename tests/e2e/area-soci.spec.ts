@@ -277,9 +277,15 @@ test(
     await modulo.getByRole('button', { name: 'Conferma' }).click();
     await expect(page.locator(`#uscita-${id}`)).toContainText('sei iscritto');
 
-    // già entrato: dalla pagina pubblica il pulsante porta di nuovo al modulo, mai a quello per gli ospiti
+    // nell'elenco pubblico chi è iscritto lo vede, con "Modifica" al posto di "Iscriviti" (change iscrizioni-rifiniture)
+    await page.goto('/uscite');
+    const card = page.locator('.card.evento', { hasText: titolo });
+    await expect(card).toContainText('sei iscritto');
+    await expect(card.getByRole('link', { name: 'Modifica' })).toBeVisible();
+
+    // già entrato e iscritto: dalla pagina pubblica "Modifica iscrizione" riapre il modulo, mai quello per gli ospiti
     await page.goto(`/uscite/${id}`);
-    await page.locator('.hero').getByRole('link', { name: 'Iscriviti' }).click();
+    await page.locator('.hero').getByRole('link', { name: 'Modifica iscrizione' }).click();
     await expect(modulo.getByRole('heading', { name: titolo })).toBeVisible();
   },
 );

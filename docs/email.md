@@ -5,8 +5,9 @@ Il sito manda una sola email: quella di **primo accesso all'area soci**, sempre 
 `/primo-accesso` e sceglie "Continua con Google" oppure una password sua. Nell'email non c'è nessuna password.
 
 Le email partono da **Gmail del Google Workspace** dell'associazione (change `email-con-gmail`), con mittente
-`Tre Quinti Trekking <noreply@trequintitrekking.it>`; se il socio risponde, la risposta arriva a
-`trequintitrekking@gmail.com`.
+`3/5 Trekking Team <noreply@trequintitrekking.it>`. In fondo a ogni email c'è la nota "Questa è un'email automatica,
+non serve rispondere. Per qualsiasi domanda scrivi a trequintitrekking@gmail.com." (change `email-automatiche`);
+se il socio risponde lo stesso, la risposta arriva comunque a `trequintitrekking@gmail.com` (Reply-To).
 
 ## Dove sono i pulsanti
 
@@ -45,7 +46,7 @@ dell'account di servizio dei fogli (lo stesso di [foglio-iscrizioni.md](foglio-i
 
 ### 1. L'utente che spedisce (admin.google.com)
 
-**Utenti > Aggiungi nuovo utente**: `noreply@trequintitrekking.it`, nome "Tre Quinti Trekking". Password lunga e
+**Utenti > Aggiungi nuovo utente**: `noreply@trequintitrekking.it`, nome "3/5 Trekking Team". Password lunga e
 verifica in due passaggi attiva: nessuno deve entrarci a mano, serve solo come casella da cui partono le email (e
 dove arrivano gli eventuali "messaggio non recapitato").
 
@@ -102,7 +103,7 @@ Facoltativi:
 
 | Secret | Predefinito | A cosa serve |
 |---|---|---|
-| `EMAIL_MITTENTE` | `Tre Quinti Trekking <GMAIL_UTENTE>` | mittente, deve essere l'utente o un suo alias "Invia messaggi come" |
+| `EMAIL_MITTENTE` | `3/5 Trekking Team <GMAIL_UTENTE>` | mittente, deve essere l'utente o un suo alias "Invia messaggi come" |
 | `EMAIL_RISPONDI_A` | `trequintitrekking@gmail.com` | casella che riceve le risposte dei soci |
 
 Senza `GMAIL_UTENTE` il pannello dice "Invio email non ancora configurato" e non parte nessuna email; il resto del
@@ -131,7 +132,7 @@ Se `noreply@trequintitrekking.it` è un alias di un utente esistente, per esempi
 1. nel Gmail di `segreteria@`, **Impostazioni > Account > Invia messaggi come > Aggiungi un altro indirizzo email**,
    `noreply@trequintitrekking.it` (senza "Considera come alias" se non vuoi le risposte in quella casella);
 2. `GMAIL_UTENTE` = `segreteria@trequintitrekking.it` e `EMAIL_MITTENTE` =
-   `Tre Quinti Trekking <noreply@trequintitrekking.it>`.
+   `3/5 Trekking Team <noreply@trequintitrekking.it>`.
 
 Le email del sito contano nel limite giornaliero di quella casella, e nella sua cartella "Inviati" si vedranno tutti
 gli inviti. Senza il passo 1 Gmail sostituisce il mittente con l'indirizzo principale.

@@ -7,7 +7,8 @@ import { frenoR2 } from './consumi';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
 import { chiaveFirma, cookieVia, verifica } from './lib/firma';
-import { FINESTRA, leggiCookie } from './lib/sessione';
+import { FINESTRA_MASSIMA, contaInvio, leggiCookie } from './lib/sessione';
+import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from './lib/turnstile';
 import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
 
 export const PAGAMENTO = {
@@ -18,6 +19,9 @@ export const PAGAMENTO = {
 
 /** Mesi dopo i quali, a richiesta decisa, i dati anagrafici e la ricevuta vengono tolti dal sito. */
 export const MESI_CONSERVAZIONE = 12;
+
+/** Richieste di adesione accettate in un'ora dallo stesso indirizzo IP (change moduli-anti-robot). */
+export const INVII_ADESIONE_ORA = 10;
 
 const MAX_RICEVUTA = 5 * 1024 * 1024;
 const TIPI_RICEVUTA: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
@@ -182,9 +186,10 @@ export async function pulisciDatiScaduti(
       .bind(r.id)
       .run();
   }
-  // contatori del limite tentativi fermi da più della finestra di 15 minuti (change rinforzi-sicurezza)
+  // contatori del limite tentativi fermi da più della finestra più lunga, un'ora (change rinforzi-sicurezza e
+  // moduli-anti-robot): quelli del login durano 15 minuti, quelli dei moduli pubblici un'ora
   const tentativi = await env.DB.prepare('DELETE FROM tentativi_login WHERE dal < ?')
-    .bind(Date.now() - FINESTRA)
+    .bind(Date.now() - FINESTRA_MASSIMA)
     .run();
   return {
     tentativi: tentativi.meta.changes ?? 0,
@@ -213,6 +218,10 @@ iscrizione.post('/api/richiesta', async (c) => {
     return errore(c, 'Richiesta non leggibile.');
   }
   if (testo(b.sito)) return c.json({ ok: true }); // campo trappola anti-spam
+  // al massimo 10 richieste all'ora dallo stesso indirizzo (change moduli-anti-robot)
+  const ip = c.req.header('cf-connecting-ip');
+  if (!(await contaInvio(c.env, 'adesione|' + (ip ?? ''), INVII_ADESIONE_ORA)))
+    return errore(c, "Troppi invii da questa rete. Riprova tra un'ora.", 429);
 
   // richiesta avviata con "Continua con Google" (change accesso-google): l'email verificata da Google non si cambia
   const segreto = chiaveFirma(c.env);
@@ -224,6 +233,8 @@ iscrizione.post('/api/richiesta', async (c) => {
   const d = ctl.dati;
   if (file && (!TIPI_RICEVUTA[file.type] || file.size > MAX_RICEVUTA))
     return errore(c, 'La ricevuta deve essere un PDF, JPG o PNG fino a 5 MB.', 400, 'ricevuta');
+  // Turnstile dopo il controllo dei campi, così un errore di battitura non consuma il token (change moduli-anti-robot)
+  if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(c, ERRORE_TURNSTILE, 403);
 
   // freno su R2 (change controllo-consumi): oltre il 90% della quota gratuita la ricevuta non viene salvata e
   // con ricevuta_caricata: false il modulo chiede di mandarla per email

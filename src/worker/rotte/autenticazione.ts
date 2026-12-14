@@ -5,6 +5,7 @@ import { leggi, type App } from '../app';
 import { datiProfilo } from '../profilo';
 import { chiaveFirma, verifica } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
+import { chiaveTurnstile } from '../lib/turnstile';
 import { confrontoSicuro, hashPassword } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { utentePerEmail } from '../persone';
@@ -86,6 +87,7 @@ export function rotteAccesso(app: App): void {
       utente: io ? await conProfilo(c.env.DB, io) : null,
       google: googleConfigurato(c.env),
       accesso: io ? await metodiAccesso(c.env, io.id) : null,
+      turnstile: chiaveTurnstile(c.env),
     };
     return json(risposta);
   });

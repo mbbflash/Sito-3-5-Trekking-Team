@@ -42,11 +42,12 @@ export type { AppEnv } from './app';
 // rotte pubbliche, poi login obbligatorio, poi cambio password obbligatorio, poi soci, poi direttivo.
 
 // Il frontend non ha script inline; solo `vite dev` ne aggiunge uno per il ricaricamento a caldo.
-// Unica origine esterna: Cloudflare Web Analytics, che Cloudflare aggiunge da solo alle pagine e che manda i dati
-// anonimi di visita a /cdn-cgi/rum del sito o a cloudflareinsights.com (change statistiche-cloudflare).
-const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com${
+// Origini esterne: Cloudflare Web Analytics, che Cloudflare aggiunge da solo alle pagine e che manda i dati
+// anonimi di visita a /cdn-cgi/rum del sito o a cloudflareinsights.com (change statistiche-cloudflare), e il controllo
+// anti-robot Turnstile dei moduli pubblici, con script e riquadro da challenges.cloudflare.com (change moduli-anti-robot).
+const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com${
   import.meta.env.DEV ? " 'unsafe-inline'" : ''
-}; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:`;
+}; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:`;
 
 const app = nuovaApp();
 

@@ -48,6 +48,8 @@ export const ospiteZ = z.object({
   attesa: siNoZ,
   /** true = vado direttamente alla partenza (change strumenti-direttivo) */
   partenza: siNoZ,
+  /** token del controllo anti-robot di Cloudflare Turnstile (change moduli-anti-robot) */
+  'cf-turnstile-response': testoZ(2048),
 });
 
 export const setupZ = z.object({

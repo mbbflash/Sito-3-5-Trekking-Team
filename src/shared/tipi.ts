@@ -47,6 +47,8 @@ export interface RispostaMe {
   /** true se l'accesso con Google è configurato sul sito */
   google: boolean;
   accesso: MetodiAccesso | null;
+  /** chiave pubblica di Cloudflare Turnstile per i moduli pubblici, null se il controllo è spento (change moduli-anti-robot) */
+  turnstile: string | null;
 }
 
 export interface RigaEvento {

@@ -1362,3 +1362,8 @@ h1.area-saluto {
 #app:focus {
   outline: none;
 }
+/* controllo anti-robot di Turnstile (change moduli-anti-robot): spazio solo quando Cloudflare mostra il riquadro */
+.anti-robot:not(:empty) {
+  margin: 0.75rem 0;
+  min-height: 0;
+}

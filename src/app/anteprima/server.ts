@@ -858,6 +858,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris({
       utente: S.io,
       google: false,
+      // niente controllo anti-robot nell'anteprima statica (change moduli-anti-robot)
+      turnstile: null,
       accesso: S.io
         ? {
             password: S.io.ha_password !== 0,

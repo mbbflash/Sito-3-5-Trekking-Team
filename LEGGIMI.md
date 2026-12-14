@@ -4,8 +4,9 @@ Sito pubblico (calendario uscite, iscrizione alle uscite aperte, richiesta di ad
 Gira su Cloudflare Workers con database D1 (gratuito per questi volumi).
 
 ## Pubblicazione (dalla dashboard, senza terminale)
-Il sito vero è su **https://beta.trequintitrekking.it** (change `pubblicazione-beta`). Si pubblica solo dal workflow
-manuale **Pubblica in produzione** su GitHub: nessun merge pubblica da solo.
+Il sito vero è su **https://trequintitrekking.it** (change `dominio-principale`; prima era su
+`beta.trequintitrekking.it`, che ora rimanda lì come `www.`). Si pubblica solo dal workflow manuale
+**Pubblica in produzione** su GitHub: nessun merge pubblica da solo.
 
 Preparazione già fatta a dicembre 2026, da rifare solo se si ricrea tutto da zero: database D1 `tre-quinti-db`
 (id in `wrangler.jsonc`), bucket R2 `tre-quinti-foto`, token Cloudflare usato da GitHub con i permessi
@@ -37,7 +38,8 @@ pagina chiesta e il browser non rivede l'avviso per 30 giorni.
    mostrano.
 
 Tornare indietro: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deployments**, scegli la versione
-precedente e *Rollback*. Per spegnere la beta: Settings > Domains & Routes, togli `beta.trequintitrekking.it`.
+precedente e *Rollback*. Il rimando da `beta.` si toglie da Settings > Domains & Routes, togliendo
+`beta.trequintitrekking.it`.
 
 Chi usa il terminale può fare gli stessi passi con `npx wrangler` (`d1 create`, `r2 bucket create`, `secret put`) e
 `npm run deploy`, ma solo con il via di chi gestisce il sito.
@@ -61,9 +63,11 @@ il Worker ha i secret di Google. Tutto dalla dashboard, con l'account Google **d
    In *Branding* il dominio `trequintitrekking.it`; in *Pubblico* premi **Pubblica app** (si usano solo nome ed
    email, Google non chiede verifiche).
 2. *Client* > **Crea client** > Applicazione web. URI di reindirizzamento autorizzati:
-   `https://beta.trequintitrekking.it/api/auth/google/callback`,
+   `https://trequintitrekking.it/api/auth/google/callback`,
+   `https://beta.trequintitrekking.it/api/auth/google/callback` (si può togliere qualche settimana dopo il passaggio al
+   dominio principale), `https://quiz.trequintitrekking.it/api/auth/google/callback`,
    `https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev/api/auth/google/callback` e
-   `http://localhost:5173/api/auth/google/callback`. Con il dominio definitivo si aggiunge anche il suo indirizzo.
+   `http://localhost:5173/api/auth/google/callback`.
    Il client secret si vede solo alla creazione: scaricare il JSON e conservarlo nel gestore password dell'associazione.
 3. **Cloudflare** > Workers & Pages > `tre-quinti-trekking` (e poi `tre-quinti-trekking-anteprima`) > Settings >
    Variables and Secrets > *Add*, tipo **Secret**: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Facoltativo
@@ -111,11 +115,56 @@ Il Worker fa ogni notte la pulizia dei dati personali scaduti (`triggers.crons` 
 [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md#dati-personali)).
 
 ## Dominio trequintitrekking.it
-Il dominio oggi punta a Google Sites. Per spostarlo:
-1. Aggiungi trequintitrekking.it a Cloudflare (piano gratuito) e cambia i nameserver dal registrar dove l'hai comprato.
-2. Prima di cambiare, ricopia in Cloudflare i record DNS esistenti (soprattutto quelli MX se usi email sul dominio).
-3. Workers → tre-quinti-trekking → Settings → Domains & Routes → aggiungi trequintitrekking.it e www.trequintitrekking.it.
-4. In Google Sites rimuovi il dominio personalizzato dal sito vecchio.
+Change `dominio-principale`. Il sito nuovo risponde su `trequintitrekking.it`; `www.` e `beta.` rimandano lì con la
+stessa pagina; il vecchio Google Sites resta consultabile su `old.trequintitrekking.it`. La zona DNS è su Cloudflare
+e ospita anche la posta di Google Workspace: i record **MX**, **TXT** (SPF), `google._domainkey` (DKIM) e `_dmarc` non
+si toccano mai. Prima del passaggio la radice aveva un record A verso `62.149.128.151` (inoltro di Aruba verso www) e
+`www` un CNAME verso `ghs.googlehosted.com` (Google Sites), entrambi con TTL 300.
+
+**1. Preparazione (nessun effetto sul sito)**
+1. Cloudflare > `trequintitrekking.it` > **DNS > Records > Add record**: tipo `CNAME`, nome `old`, destinazione
+   `ghs.googlehosted.com`, **Proxy status spento** (nuvola grigia, "DNS only").
+2. Google Sites, il vecchio sito > ingranaggio **Impostazioni > Domini personalizzati > Avvia configurazione**:
+   `old.trequintitrekking.it`. Un sito accetta fino a cinque domini, quindi `www` continua a funzionare. Se Google
+   chiede di verificare il dominio, segui le istruzioni a schermo (record TXT nel DNS di Cloudflare). Prima di
+   andare avanti controlla che `https://old.trequintitrekking.it` apra il vecchio sito (di solito pochi minuti, a
+   volte qualche ora).
+3. Google Cloud > progetto del sito > **Google Auth Platform > Client** > il client web > **URI di reindirizzamento
+   autorizzati**: aggiungi `https://trequintitrekking.it/api/auth/google/callback` e salva, lasciando gli altri.
+4. Il merge della change `dominio-principale` in `main` (non pubblica nulla).
+
+**2. Il passaggio (pochi minuti, il sito è irraggiungibile per meno di un minuto)**
+1. Foglio soci, scheda `Sito`: B1 su `OFF` per togliere l'avviso "Vetta in costruzione" (scelta del 14 dicembre
+   2026), poi Area soci > Direttivo > Soci > **Sincronizza ora**.
+2. Cloudflare > DNS > Records: cancella **solo** il record `A` di `trequintitrekking.it` (62.149.128.151) e il
+   record `CNAME` di `www`. Cloudflare non collega un dominio al Worker se l'host ha già un record.
+3. Subito dopo: GitHub > Actions > **Pubblica in produzione** > Run workflow, `PUBBLICA` (o "pubblica" all'assistente
+   AI). Il workflow collega `trequintitrekking.it` e `www.trequintitrekking.it` al Worker e crea da solo i loro
+   record DNS e certificati. Se fallisse con "Hostname already has externally managed DNS records", uno dei due
+   record del punto 2 è rimasto: cancellalo e rilancia.
+4. Google Sites > Impostazioni > Domini personalizzati: togli `www.trequintitrekking.it` (resta `old.`).
+
+**3. Prove**
+- `https://trequintitrekking.it` apre il sito nuovo, senza avviso; `www.` e `beta.` rimandano alla stessa pagina sul
+  dominio principale; `/home-page` e `/archivio-escursioni` portano a home e archivio delle uscite.
+- Login con email e password e con **Continua con Google** sul dominio principale; il quiz su `quiz.` come prima.
+- `https://old.trequintitrekking.it` apre il vecchio sito.
+- Per qualche minuto alcuni vedono ancora il vecchio sito su `www`: è la cache DNS (5 minuti).
+
+**Da sapere**
+- Chi era entrato sulla beta rifà il login una volta: i cookie valgono per un solo indirizzo.
+- Chi aveva installato l'app dalla beta la toglie e la reinstalla da `trequintitrekking.it`; il service worker della
+  beta si cancella da solo alla prima apertura.
+- I rimandi restano nella cache del browser un giorno, non per sempre.
+
+**Tornare indietro**
+- Problema nel codice: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deployments** > versione precedente >
+  *Rollback*; i domini restano collegati.
+- Ritorno a Google Sites: Workers & Pages > `tre-quinti-trekking` > Settings > **Domains & Routes**, togli
+  `trequintitrekking.it` e `www.trequintitrekking.it`; poi ricrea in DNS il record `A` della radice verso
+  `62.149.128.151` e il `CNAME` `www` verso `ghs.googlehosted.com` (DNS only) e rimetti `www.trequintitrekking.it`
+  nei domini personalizzati del Google Sites. Togli anche le due voci da `routes` in `wrangler.jsonc`, altrimenti la
+  pubblicazione successiva prova a ricollegarli.
 
 ## Pagine del sito
 Area soci → Direttivo → **Pagine del sito**: Home, Associazione, Convenzioni, Domande frequenti, Contatti e le pagine

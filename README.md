@@ -19,14 +19,15 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 | Ambiente | Indirizzo | Dati | Come si aggiorna |
 |---|---|---|---|
-| Produzione (prova del direttivo) | https://beta.trequintitrekking.it | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
+| Produzione | https://trequintitrekking.it (`www.` e `beta.` rimandano qui) | veri | a mano: Actions > **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` |
 | Quiz della serata | https://quiz.trequintitrekking.it | stesso Worker del sito, partite in Durable Object, domande e risultati in D1 e nel foglio Google | insieme alla produzione; codice della serata deciso nell'area amministrativa |
 | Anteprima di `main` | https://tre-quinti-trekking-anteprima.matteo-19a.workers.dev | finti | da sola a ogni merge su `main` che non tocca solo documenti |
 | Anteprima di una PR | `https://pr-<numero>-tre-quinti-trekking-anteprima.matteo-19a.workers.dev` | finti (stesso database dell'anteprima, quiz separato) | da sola a ogni push (non per le PR di soli documenti) come Worker Preview di Cloudflare, link in un commento della PR |
 | In locale | http://localhost:5173 | locali | `npm run dev` |
 
-Il sito pubblico attuale `trequintitrekking.it` resta su Google Sites finché il nuovo non lo sostituisce. Su ogni
-ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, `/uscite/12`, `/area`.
+Il vecchio sito su Google Sites resta consultabile su `old.trequintitrekking.it` (change `dominio-principale`, passi in
+[LEGGIMI.md](LEGGIMI.md#dominio-trequintitrekkingit)). I suoi vecchi indirizzi (`/home-page`, `/prossima-escursione`,
+`/archivio-escursioni`, `/cena-fine-anno`) rimandano alle pagine nuove. Su ogni ambiente il sito (frontend React) è su `/`, con indirizzi veri come `/uscite`, `/uscite/12`, `/area`.
 
 ## Stack
 
@@ -73,7 +74,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 ```
 src/worker/index.ts   Entry point del Worker (Hono): middleware, API, index.html per gli indirizzi del frontend, pulizia giornaliera
 src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
-src/worker/lib/       Password, sessioni, risposte JSON, feed .ics
+src/worker/lib/       Password, sessioni, risposte JSON, feed .ics, rimandi al dominio principale (dominio.ts)
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
 src/worker/fogli-uscite.ts  Foglio Google degli iscritti di ogni uscita nel Drive condiviso
 src/worker/inviti.ts  Email di primo accesso: coda, limite giornaliero e link (invio con Gmail in lib/email.ts)
@@ -91,7 +92,8 @@ seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
 public/manifest.webmanifest  Manifest dell'app installabile
-wrangler.jsonc        Configurazione Cloudflare: produzione su beta.trequintitrekking.it e quiz.trequintitrekking.it, Durable Object PartitaQuiz, ambiente anteprima, D1, R2, cron
+public/robots.txt     Indicazioni per i motori di ricerca (fuori area soci, API e primo accesso)
+wrangler.jsonc        Configurazione Cloudflare: produzione su trequintitrekking.it (più www. e beta., che rimandano lì) e quiz.trequintitrekking.it, Durable Object PartitaQuiz, ambiente anteprima, D1, R2, cron
 vite.config.ts        Build con Vite, React, Tailwind e @cloudflare/vite-plugin
 tests/api/            Test delle API (Vitest nel runtime Workers)
 tests/e2e/            Test end-to-end (Playwright)
@@ -133,13 +135,13 @@ L'anteprima con dati di esempio si genera con `npm run build:anteprima` e si apr
 
 ## Pubblicazione
 
-Il sito vero è su `https://beta.trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
+Il sito vero è su `https://trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
 **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` (o chiedendolo esplicitamente a un assistente AI, vedi
 AGENTS.md). Il workflow esegue i controlli (li salta se il commit arriva da una PR con **Esito CI** verde), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
-[LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Durante la prova il sito mostra alla prima visita la pagina "Vetta in costruzione" con un
+[LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Se serve, il sito può mostrare alla prima visita la pagina "Vetta in costruzione" con un
 pulsante OK, senza parola segreta, accesa o spenta dalla scheda `Sito` del foglio soci (change
 `beta-avviso-costruzione`, passi in [LEGGIMI.md](LEGGIMI.md)). Il quiz su `quiz.trequintitrekking.it`
 non mostra l'avviso: chiede il codice della serata deciso nell'area amministrativa (guida in

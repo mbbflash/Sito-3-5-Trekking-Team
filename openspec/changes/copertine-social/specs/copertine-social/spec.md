@@ -8,7 +8,11 @@ Il pannello del direttivo SHALL mostrare in ogni scheda uscita un pulsante "Cope
 - **THEN** si apre un'anteprima con l'immagine per il post e quella per la storia
 
 ### Requirement: Contenuto delle copertine
-Le copertine SHALL essere generate nel browser come PNG (post 1280×720, storia 1080×1920) con colori e carattere del sito, e SHALL riportare logo, titolo, data, ora, ritrovo, grado, km, dislivello, "solo soci" se riservata e scadenza iscrizioni. Un dato mancante MUST essere omesso. La generazione MUST NOT caricare risorse da siti esterni.
+Le copertine SHALL essere generate nel browser come PNG (post 1280×720, storia 1080×1920) con colori e carattere del sito, e SHALL riportare logo, titolo, data, ora, ritrovo, grado, km, dislivello, "solo soci" se riservata e scadenza iscrizioni. Un dato mancante MUST essere omesso. Ogni testo MUST avere contrasto almeno 4,5:1 con ciò che ha sotto, foto compresa. La generazione MUST NOT caricare risorse da siti esterni.
+
+#### Scenario: Foto molto chiara
+- **WHEN** la foto scelta è quasi tutta cielo chiaro
+- **THEN** i testi sopra la foto restano leggibili, con contrasto almeno 4,5:1
 
 #### Scenario: Uscita con tutti i dati
 - **WHEN** l'uscita "Camaiore Antiqua" del 19 dicembre ha grado Medio-Facile, 6 km, 270 m D+ ed è solo per soci

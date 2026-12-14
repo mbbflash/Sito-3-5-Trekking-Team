@@ -1716,6 +1716,16 @@ h2 {
   color: #f3dde4;
   max-width: 34rem;
 }
+.banda-socio p.banda-guida {
+  margin-top: 0.7rem;
+  color: #fff;
+}
+.banda-socio .banda-guida a {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .banda-socio .btn {
   background: #fff;
   color: var(--primario);

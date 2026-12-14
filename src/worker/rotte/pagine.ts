@@ -8,10 +8,24 @@ import {
   eBase,
   indirizzoValido,
 } from '../../shared/pagine-predefinite';
-import { testo } from '../../shared/testo';
+import {
+  CHIAVE_GUIDA,
+  GUIDA,
+  TITOLO_GUIDA,
+  eGuida,
+  eStagioneGuida,
+  guidaDa,
+  leggiGuida,
+  slugGuida,
+  versioneDellaGuida,
+  type ImpostazioniGuida,
+  type VersioneGuida,
+} from '../../shared/guida';
+import { oggiRoma, testo } from '../../shared/testo';
 import { corpoGrezzo, type App, type Ctx } from '../app';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
+import { funzioneAccesa } from '../funzioni';
 import { cancellaVersioni, inModifica, salvaVersione } from '../versioni';
 
 // Pagine del sito a blocchi (change pagine-modificabili, spec pagine-sito e sito-pubblico).
@@ -54,9 +68,32 @@ export function pubblicataDi(slug: string, r: RigaPagina | null): Blocco[] | nul
   return blocchiDa(r?.pubblicata ?? null, slug) ?? (eBase(slug) ? blocchiPredefiniti(slug) : null);
 }
 
+/** Impostazioni della guida "La tua prima uscita" (change guida-prima-uscita). */
+export async function impostazioniGuida(db: D1Database): Promise<ImpostazioniGuida> {
+  const r = await db.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(CHIAVE_GUIDA).first<{
+    valore: string;
+  }>();
+  return guidaDa(r?.valore);
+}
+
+/** Versione della guida da mostrare oggi, con i suoi blocchi pubblicati; null se il direttivo l'ha spenta. */
+export async function guidaDiOggi(c: Ctx): Promise<{ versione: VersioneGuida; blocchi: Blocco[] } | null> {
+  if (!(await funzioneAccesa(c.env.DB, 'guida_prima_uscita'))) return null;
+  const g = await impostazioniGuida(c.env.DB);
+  const versione = versioneDellaGuida(g, oggiRoma());
+  const slug = slugGuida(versione);
+  return { versione, blocchi: pubblicataDi(slug, await leggiRiga(c, slug)) ?? [] };
+}
+
 export function rottePaginePubbliche(app: App): void {
   app.get(`/api/pagine/${SLUG}`, async (c) => {
     const slug = c.req.param('slug');
+    // guida per la prima uscita: un solo indirizzo pubblico, con la versione scelta dal direttivo
+    if (eStagioneGuida(slug)) return errore('Pagina non trovata.', 404);
+    if (slug === GUIDA) {
+      const g = await guidaDiOggi(c);
+      return g ? json({ slug, titolo: TITOLO_GUIDA, ...g }, 200, CACHE) : errore('Pagina non trovata.', 404);
+    }
     const r = await leggiRiga(c, slug);
     const blocchi = pubblicataDi(slug, r);
     if (!blocchi) return errore('Pagina non trovata.', 404);
@@ -72,6 +109,27 @@ export function rottePaginePubbliche(app: App): void {
 }
 
 export function rottePagineDirettivo(app: App): void {
+  // versioni della guida per la prima uscita (change guida-prima-uscita, spec guida-prima-uscita)
+  const statoGuida = (g: ImpostazioniGuida) => ({
+    impostazioni: g,
+    online: versioneDellaGuida(g, oggiRoma()),
+    oggi: oggiRoma(),
+  });
+  app.get('/api/admin/guida', async (c) => json(statoGuida(await impostazioniGuida(c.env.DB))));
+
+  app.put('/api/admin/guida', async (c) => {
+    const g = leggiGuida(await corpoGrezzo(c), true);
+    if (typeof g === 'string') return errore(g);
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
+         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
+      ).bind(CHIAVE_GUIDA, JSON.stringify(g)),
+      voceRegistro(c.env.DB, c.var.io.id, 'pagina', TITOLO_GUIDA, 'versioni della guida cambiate'),
+    ]);
+    return json(statoGuida(g));
+  });
+
   app.get('/api/admin/pagine-sito', async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT p.*, TRIM(m.nome || ' ' || m.cognome) AS modificata_da_nome, TRIM(u.nome || ' ' || u.cognome) AS pubblicata_da_nome
@@ -97,7 +155,7 @@ export function rottePagineDirettivo(app: App): void {
         slug,
         titolo: r?.titolo ?? (base ? TITOLI_BASE[slug] : slug),
         di_base: base,
-        nel_menu: base || !!r?.nel_menu,
+        nel_menu: (base && !eGuida(slug)) || !!r?.nel_menu,
         ordine: r?.ordine ?? 0,
         stato,
         versione: r?.versione ?? 0,
@@ -124,7 +182,7 @@ export function rottePagineDirettivo(app: App): void {
       slug,
       titolo: r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug),
       di_base: eBase(slug),
-      nel_menu: eBase(slug) || !!r?.nel_menu,
+      nel_menu: (eBase(slug) && !eGuida(slug)) || !!r?.nel_menu,
       blocchi: blocchiDa(r?.bozza ?? null, slug) ?? pubblicati ?? [],
       pubblicati,
       modifiche: r?.bozza != null,

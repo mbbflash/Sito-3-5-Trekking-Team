@@ -12,19 +12,11 @@ import { voceRegistro } from '../registro';
 import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
 import { leggiStatistiche } from '../statistiche';
 import { presenzeDi } from '../../shared/statistiche';
+import { uscitaFatta } from '../uscite-fatte';
 
 const ID = ':id{[0-9]+}';
 /** Voci del registro per pagina. */
 const PER_PAGINA = 100;
-
-/**
- * Condizione SQL di un'uscita fatta per l'iscrizione (alias `i`) dell'evento (alias `e`): passata, non rimandata né annullata,
- * senza coda né disdetta e, dove il direttivo ha confermato qualcuno, solo con la conferma
- * (spec gestione-direttivo, "Uscite fatte di ogni iscritto").
- */
-export const uscitaFatta = (i = 'i', e = 'e'): string =>
-  `${e}.data < date('now') AND ${e}.stato = '' AND ${i}.in_attesa = 0 AND ${i}.disdetto IS NULL
-   AND (${i}.confermato = 1 OR NOT EXISTS (SELECT 1 FROM iscrizioni k WHERE k.evento_id = ${e}.id AND k.confermato = 1))`;
 
 /** "Pania" del 12/01 nel registro. */
 const nomeUscita = (e: { titolo: string; data: string }) => `${e.titolo} ${e.data.slice(8, 10)}/${e.data.slice(5, 7)}`;

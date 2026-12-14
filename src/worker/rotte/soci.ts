@@ -5,6 +5,7 @@ import { idDa, leggi, type App } from '../app';
 import { errore, json } from '../lib/risposte';
 import { configSoci } from '../soci-foglio';
 import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { uscitaFatta } from '../uscite-fatte';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
@@ -102,7 +103,9 @@ export function rotteSoci(app: App): void {
     await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.data, e.ora, e.ritrovo, e.stato, i.auto, i.posti_auto, i.note, i.partenza,
-              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro
+              i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro,
+              -- storico e traguardi (change area-socio-arricchita): stessa regola delle uscite fatte del direttivo
+              e.tipo, e.difficolta, e.km, e.dislivello, CASE WHEN ${uscitaFatta()} THEN 1 ELSE 0 END AS fatta
        FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
        WHERE i.utente_id = ? ORDER BY e.data DESC`,
     )

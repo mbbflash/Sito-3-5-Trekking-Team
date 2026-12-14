@@ -21,7 +21,7 @@ import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 import { emailLibera, unisci, utentePerEmail } from '../persone';
-import { uscitaFatta } from './strumenti';
+import { uscitaFatta } from '../uscite-fatte';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.

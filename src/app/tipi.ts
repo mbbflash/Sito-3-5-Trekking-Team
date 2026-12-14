@@ -75,6 +75,13 @@ export interface MiaIscrizione {
   /** 1 = va direttamente alla partenza (change strumenti-direttivo) */
   partenza?: number;
   stato?: string;
+  /** storico e traguardi (change area-socio-arricchita) */
+  tipo?: string;
+  difficolta?: string | null;
+  km?: number | null;
+  dislivello?: number | null;
+  /** 1 = conta come uscita fatta, con la regola del direttivo */
+  fatta?: number;
 }
 
 export interface Avviso {

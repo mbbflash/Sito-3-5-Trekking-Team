@@ -44,7 +44,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note, `partenza` per andare direttamente alla partenza); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è attiva |
 | DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione o esce dalla lista d'attesa; un posto liberato passa al primo in coda |
 | POST | `/api/eventi/:id/conferma` | Conferma il posto ottenuto dalla lista d'attesa (uscite con conferma entro 24 ore) |
-| GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma |
+| GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma; tipo, difficoltà, km, dislivello e `fatta` (1 se conta come uscita fatta, stessa regola del direttivo) per storico e traguardi |
 | POST | `/api/proposte` | Invia una proposta di uscita |
 | GET | `/api/documenti` | Documenti per categoria |
 | GET | `/api/avvisi` | Ultimi 30 avvisi |

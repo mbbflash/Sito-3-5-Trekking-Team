@@ -184,7 +184,7 @@ export function Richieste() {
       ) : (
         <div className="card scorri">
           <h3>Richieste di iscrizione</h3>
-          <table>
+          <table className="tabella-schede">
             <thead>
               <tr>
                 <th>Data</th>
@@ -199,8 +199,8 @@ export function Richieste() {
               {lista.length ? (
                 lista.map((x) => (
                   <tr key={x.id}>
-                    <td>{x.creato.slice(0, 10)}</td>
-                    <td>
+                    <td data-etichetta="Data">{x.creato.slice(0, 10)}</td>
+                    <td data-etichetta="Nome">
                       {x.nome} {x.cognome}
                       {doppie.has(x.email) && (
                         <>
@@ -209,7 +209,7 @@ export function Richieste() {
                         </>
                       )}
                     </td>
-                    <td>
+                    <td data-etichetta="Contatti">
                       {x.email}
                       <br />
                       {x.telefono ?? ''}
@@ -220,7 +220,7 @@ export function Richieste() {
                         </>
                       )}
                     </td>
-                    <td>
+                    <td data-etichetta="Dettagli">
                       {x.codice_fiscale ? (
                         <details>
                           <summary>Dati</summary>
@@ -259,7 +259,7 @@ export function Richieste() {
                         </>
                       )}
                     </td>
-                    <td>
+                    <td data-etichetta="Foglio">
                       {x.foglio_stato === 'ok' ? (
                         <span className="tag">nel foglio ✓</span>
                       ) : x.codice_fiscale !== undefined && x.foglio_stato ? (
@@ -277,7 +277,7 @@ export function Richieste() {
                         </>
                       ) : null}
                     </td>
-                    <td>
+                    <td data-etichetta="Stato">
                       {x.tessera || 'partecipante'}
                       <br />
                       {x.stato === 'nuova' ? (

@@ -3,7 +3,8 @@
 Colori e caratteri presi dal **logo** (bordeaux #730B2D su bianco, lettering squadrato tipo DIN).
 Sensazione: **all'aperto, caldo, tra amici**. Un gruppo vero, non un'agenzia di viaggi.
 Le foto delle persone in cammino fanno il lavoro; la grafica resta sobria e non le copre.
-Nessuna modalità scura (sito di consultazione rapida, soprattutto di giorno e all'aperto).
+Il tema di base è chiaro (sito di consultazione rapida, soprattutto di giorno e all'aperto); c'è anche un tema scuro,
+scelto dal menu utente o dal dispositivo, descritto più sotto.
 
 ## Dove stanno nel codice
 - Le variabili qui sotto (`--primario`, `--fs-*`, `--sp-*`, `--r-*`) sono in `src/app/stili-storici.css`, il foglio di stile del sito.
@@ -40,8 +41,8 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - Sezioni: 64 px da telefono, 96 px da computer. Larghezza contenuto 1080 px, margini laterali 16 px (telefono) / 24 px.
 
 ## Forme e profondità
-- Raggi: `--r-s` 8 (campi, pulsanti), `--r-m` 14 (schede, finestre), `--r-pill` 999 (etichette, schede di navigazione).
-- Nessuna ombra sulle schede: solo bordo 1 px `--bordo`. Un'ombra leggera solo per le finestre in primo piano.
+- Raggi: `--r-s` 8 (campi), `--r-m` 14 (finestre, riquadri interni), 20 px per le schede, `--r-pill` 999 (pulsanti, etichette, schede di navigazione).
+- Schede senza bordo con un'ombra morbida e leggera (vedi "Aggiornamento moderno"); dentro una scheda i riquadri usano solo il bordo 1 px `--bordo`, senza ombra.
 
 ## Componenti
 - **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: opacità 50%.
@@ -80,6 +81,11 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - Pulsanti a pillola; schede senza bordo con ombra morbida (raggio 20 px); leggero sollevamento al passaggio del mouse (spento con "riduci movimento").
 - Uscite successive in una fila scorrevole.
 - Fascia bordeaux "Diventa socio" prima del piè di pagina (nascosta in Associazione e Area soci); piè di pagina scuro #2b1d22 con il marchio bianco.
+
+## Tema scuro (spec sito-pubblico, "Tema chiaro e scuro")
+- Si sceglie dal menu utente (Automatico, Chiaro, Scuro); con Automatico segue il dispositivo. Variabili in `src/app/tema-scuro.css`.
+- Fondo `--sfondo` #1b1416, superfici `--superficie` #271d20, testo #f1e7ea. Il bordeaux del marchio (#7d1535) resta su testate, pulsanti e fasce; dove il bordeaux fa da colore del testo diventa rosa chiaro (`--primario` #e889a6) per restare sopra 4,5:1.
+- Niente colori scritti a mano per superfici e fondi: si usano le variabili, così il tema scuro li cambia da solo (per esempio il profilo delle montagne prende `--sfondo`). Dove serve un fondo bianco fisso (logo, avatar), il testo sopra usa il bordeaux del marchio.
 
 ## Quiz della serata (change quiz-annuale)
 Il quiz su `quiz.trequintitrekking.it` è un mondo a parte, giocoso e in movimento, che resta riconoscibile come

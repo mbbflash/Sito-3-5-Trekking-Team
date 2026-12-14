@@ -22,6 +22,7 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, quandoRoma } from '../../date';
 import type { EventoPubblico, Iscritto } from '../../tipi';
+import type { RiepilogoAvvisi } from '../../../shared/tipi';
 import { BadgeTessera, copia } from './SociDirettivo';
 import { csvIscritti } from './iscritti-csv';
 
@@ -44,6 +45,11 @@ export function ElencoIscritti({
   const av = useQuery({
     queryKey: ['admin', 'avvisi', e.id],
     queryFn: () => api<AvvisoUscita[]>(`/api/admin/eventi/${e.id}/avvisi`),
+  });
+  // avvisi email agli iscritti di questa uscita (change avvisi-email-iscritti)
+  const email = useQuery({
+    queryKey: ['admin', 'avvisi-email', e.id],
+    queryFn: () => api<RiepilogoAvvisi>(`/api/admin/eventi/${e.id}/avvisi-email`),
   });
   const [stato, setStato] = useState<StatoUscita>((e.stato ?? '') as StatoUscita);
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
@@ -74,6 +80,7 @@ export function ElencoIscritti({
     Promise.all([
       qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }),
       qc.invalidateQueries({ queryKey: ['admin', 'avvisi', e.id] }),
+      qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] }),
       cambiato(),
     ]);
   const salva = async (id: number, body: Record<string, unknown>) => {
@@ -100,10 +107,21 @@ export function ElencoIscritti({
   };
   const cambiaStato = async (s: StatoUscita) => {
     const prima = stato;
+    // annullare o rimandare manda un'email a iscritti e lista d'attesa: si chiede prima (change avvisi-email-iscritti)
+    if (
+      s &&
+      e.data >= oggiRoma() &&
+      !e.bozza &&
+      !confirm(
+        `Segnare l'uscita come ${NOME_STATO_USCITA[s].toLowerCase()}? Iscritti e lista d'attesa riceveranno un'email.`,
+      )
+    )
+      return;
     setStato(s);
     try {
+      // quante email partono lo dice la riga "Avvisi email agli iscritti", che si aggiorna qui sotto
       await api(`/api/admin/eventi/${e.id}/stato`, { method: 'POST', body: { stato: s } });
-      await cambiato();
+      await Promise.all([cambiato(), qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] })]);
     } catch (err) {
       setStato(prima);
       setMsg({ testo: messaggioDi(err) });
@@ -158,6 +176,7 @@ export function ElencoIscritti({
         </select>
         {stato && <span className="tag terra">{NOME_STATO_USCITA[stato]}: iscrizioni chiuse</span>}
       </div>
+      <RigaAvvisiEmail r={email.data} />
       {foglioErrore && (
         <p className="msg attenzione" data-testid="foglio-errore">
           Foglio iscritti non aggiornato: {foglioErrore}.{' '}
@@ -707,5 +726,21 @@ function Coda({ coda, togli }: { coda: Iscritto[]; togli: (id: number) => void }
         </table>
       </div>
     </>
+  );
+}
+
+/** Avvisi email dell'uscita: inviati, in coda, con errore; niente se non ce ne sono (change avvisi-email-iscritti). */
+function RigaAvvisiEmail({ r }: { r: RiepilogoAvvisi | undefined }) {
+  if (!r || !(r.inviati || r.in_coda || r.errori)) return null;
+  const parti = [
+    r.inviati ? `${r.inviati} ${r.inviati === 1 ? 'inviato' : 'inviati'}` : '',
+    r.in_coda ? `${r.in_coda} in coda` : '',
+    r.errori ? `${r.errori} non ${r.errori === 1 ? 'riuscito' : 'riusciti'}` : '',
+  ].filter(Boolean);
+  return (
+    <p className="meta" data-testid="avvisi-email" style={{ margin: '0 0 .6rem' }}>
+      Avvisi email agli iscritti: {parti.join(', ')}.
+      {!r.configurato && r.in_coda ? " L'invio delle email non è attivo: partiranno quando sarà configurato." : ''}
+    </p>
   );
 }

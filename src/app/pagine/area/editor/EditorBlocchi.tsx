@@ -32,6 +32,7 @@ import { PannelloAggiungi, PannelloImpostazioni } from './pannelli';
 import { quandoRoma } from '../../../date';
 import { nuovoId, useStoria, type Voce } from './stato';
 import { ElencoConfronto, PannelloStorico, type FunzioniStorico } from './storico';
+import { useBloccaScorrimento } from '../../../componenti/bloccaScorrimento';
 
 // Editor comune delle pagine del sito e delle pagine delle uscite (change pagine-modificabili, spec pagine-sito e
 // pagine-uscite): la pagina com'è, con barra in alto (stato, Annulla/Ripeti, Telefono/Computer, salvataggio
@@ -247,10 +248,8 @@ export function EditorBlocchi(p: PropsEditor) {
     return () => removeEventListener('keydown', tasti);
   }, [annulla, ripeti]);
 
-  useEffect(() => {
-    document.body.classList.add('con-editor');
-    return () => document.body.classList.remove('con-editor');
-  }, []);
+  // l'editor copre tutto lo schermo: la pagina sotto resta ferma (change pagina-ferma-con-finestre)
+  useBloccaScorrimento();
 
   useEffect(() => {
     const id = daFocalizzare.current;

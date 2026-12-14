@@ -243,3 +243,155 @@ ${righe.map((r) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${
 </div></body></html>`;
   return { oggetto, testo, html };
 }
+
+// --- Avvisi agli iscritti delle uscite (change avvisi-email-iscritti) ---
+
+export type TipoAvviso = 'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio';
+
+export interface DatiAvviso {
+  tipo: TipoAvviso;
+  /** nome del socio, o nome e cognome dell'ospite */
+  nome: string;
+  socio: boolean;
+  inAttesa: boolean;
+  /** scadenza della conferma del subentro (UTC, formato SQLite), null se il posto è già confermato */
+  confermaEntro: string | null;
+  titolo: string;
+  data: string;
+  ora: string | null;
+  ritrovo: string | null;
+  /** origine del sito per i link, per esempio https://trequintitrekking.it */
+  sito: string;
+}
+
+const MESI_LUNGHI = [
+  'gennaio',
+  'febbraio',
+  'marzo',
+  'aprile',
+  'maggio',
+  'giugno',
+  'luglio',
+  'agosto',
+  'settembre',
+  'ottobre',
+  'novembre',
+  'dicembre',
+];
+const GIORNI_LUNGHI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+
+/** "domenica 20 dicembre" da "2026-12-20". */
+function giornoUscita(s: string): string {
+  const [a, m, g] = s.split('-').map(Number);
+  if (!a || !m || !g) return s;
+  return `${GIORNI_LUNGHI[new Date(Date.UTC(a, m - 1, g)).getUTCDay()]} ${g} ${MESI_LUNGHI[m - 1]}`;
+}
+
+/** "lunedì 21 dicembre alle 18:30" da un istante UTC nel formato di SQLite, in ora italiana. */
+function quandoRoma(utc: string): string {
+  const d = new Date(utc.replace(' ', 'T') + 'Z');
+  if (Number.isNaN(d.getTime())) return utc;
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('it-IT', {
+      timeZone: 'Europe/Rome',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  ) as Record<string, string>;
+  return `${p.weekday} ${p.day} ${p.month} alle ${p.hour}:${p.minute}`;
+}
+
+/** Testo dell'avviso: solo nome, uscita e dati utili, niente altro dell'iscrizione. */
+export function emailAvviso(d: DatiAvviso): Omit<Messaggio, 'a'> {
+  const quando = giornoUscita(d.data);
+  const uscita = `${d.titolo} di ${quando}`;
+  const dati = [
+    `Data: ${quando}`,
+    ...(d.ora ? [`Ora: ${d.ora}`] : []),
+    ...(d.ritrovo ? [`Ritrovo: ${d.ritrovo}`] : []),
+  ];
+  const codaAttesa = d.inAttesa ? ["Sei in lista d'attesa e se si libera un posto ti scriviamo."] : [];
+  let oggetto: string;
+  let righe: string[];
+  let pulsante: { testo: string; url: string } | null = null;
+  let conDati = true;
+  switch (d.tipo) {
+    case 'subentro':
+      oggetto = `Si è liberato un posto per ${d.titolo}`;
+      if (d.socio && d.confermaEntro) {
+        righe = [
+          `si è liberato un posto per ${uscita} e adesso è tuo.`,
+          `Per tenerlo confermalo entro ${quandoRoma(d.confermaEntro)} dalla pagina delle uscite dell'area soci, altrimenti passa a chi viene dopo in lista.`,
+        ];
+        pulsante = { testo: 'Conferma il posto', url: `${d.sito}/area/uscite` };
+      } else if (d.socio) {
+        righe = [
+          `si è liberato un posto per ${uscita} e adesso sei tra gli iscritti. Non devi fare altro.`,
+          "Se non puoi più venire togli l'iscrizione dall'area soci, così il posto va a qualcun altro.",
+        ];
+        pulsante = { testo: 'Vedi le tue uscite', url: `${d.sito}/area/mie` };
+      } else {
+        righe = [
+          `si è liberato un posto per ${uscita} e adesso sei tra gli iscritti. Non devi fare altro.`,
+          'Se non puoi più venire scrivici, così il posto va a qualcun altro.',
+        ];
+      }
+      break;
+    case 'annullata':
+      oggetto = `${d.titolo} di ${quando} è annullata`;
+      righe = [
+        `ti scriviamo perché l'uscita ${uscita} è stata annullata.`,
+        'Ci dispiace, ti aspettiamo alla prossima.',
+      ];
+      pulsante = { testo: 'Guarda i prossimi eventi', url: `${d.sito}/eventi` };
+      conDati = false;
+      break;
+    case 'rimandata':
+      oggetto = `${d.titolo} di ${quando} è rimandata`;
+      righe = [
+        `ti scriviamo perché l'uscita ${uscita} è stata rimandata.`,
+        'Quando ci sarà la nuova data la troverai nel calendario e ti scriveremo di nuovo.',
+      ];
+      pulsante = { testo: 'Apri il calendario', url: `${d.sito}/eventi` };
+      conDati = false;
+      break;
+    case 'in_programma':
+      oggetto = `${d.titolo} è di nuovo in programma`;
+      righe = [`buone notizie, l'uscita ${uscita} è di nuovo in programma.`, ...codaAttesa];
+      if (!d.inAttesa) righe.push('La tua iscrizione resta valida.');
+      break;
+    case 'cambio':
+      oggetto = `Novità per ${d.titolo}`;
+      righe = [`il direttivo ha aggiornato l'uscita ${d.titolo} a cui sei iscritto. Ecco come sono adesso i dati.`];
+      if (d.inAttesa) righe[0] = `il direttivo ha aggiornato l'uscita ${d.titolo}. Ecco come sono adesso i dati.`;
+      righe.push(...codaAttesa);
+      break;
+  }
+  const saluto = d.nome ? `Ciao ${d.nome.split(' ')[0]},` : 'Ciao,';
+  const testo = [
+    saluto,
+    '',
+    ...righe.flatMap((r) => [r, '']),
+    ...(conDati ? [...dati, ''] : []),
+    ...(pulsante ? [`${pulsante.testo}: ${pulsante.url}`, ''] : []),
+    'A presto sui sentieri!',
+    NOME_MITTENTE,
+  ].join('\n');
+  const p = (t: string, stile = 'font-size:16px;line-height:1.5;margin:0 0 16px') =>
+    `<p style="${stile}">${escHtml(t)}</p>`;
+  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
+${p(saluto)}
+${righe.map((r) => p(r)).join('\n')}
+${conDati ? `<p style="font-size:15px;line-height:1.7;margin:0 0 20px;padding:12px 16px;background:#f6f3ef;border-radius:6px">${dati.map(escHtml).join('<br>')}</p>` : ''}
+${pulsante ? `<p style="text-align:center;margin:0 0 24px"><a href="${escHtml(pulsante.url)}" style="display:inline-block;background:#730B2D;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:6px">${escHtml(pulsante.testo)}</a></p>` : ''}
+${p('A presto sui sentieri!', 'font-size:14px;color:#555;margin:0')}
+</div></body></html>`;
+  return { oggetto, testo, html };
+}

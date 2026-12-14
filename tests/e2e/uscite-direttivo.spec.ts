@@ -60,9 +60,21 @@ test('conferma, disdetta, auto e uscita annullata', async ({ page }) => {
   await expect(riga.getByRole('link', { name: 'Prepara email di disdetta' })).toHaveAttribute('href', /^mailto:/);
   await expect(page.getByRole('dialog').locator('p.meta').first()).toContainText('1 iscritti · 1 disdetti');
 
-  // uscita annullata: etichetta nella scheda
-  await page.getByRole('dialog').getByLabel("Stato dell'uscita").selectOption('annullata');
+  // uscita annullata: prima la conferma che avvisa delle email (change avvisi-email-iscritti); con "Annulla" non cambia
+  const stato = page.getByRole('dialog').getByLabel("Stato dell'uscita");
+  const domande: string[] = [];
+  page.removeAllListeners('dialog');
+  page.once('dialog', (d) => (domande.push(d.message()), void d.dismiss()));
+  await stato.selectOption('annullata');
+  await expect(stato).toHaveValue('');
+  expect(domande[0]).toContain("riceveranno un'email");
+  // con OK: etichetta nella scheda
+  page.on('dialog', (d) => void d.accept());
+  await stato.selectOption('annullata');
   await expect(page.getByRole('dialog')).toContainText('Annullata: iscrizioni chiuse');
+  // in locale l'invio non è configurato: gli avvisi restano in coda e la riga lo dice
+  await expect(page.getByRole('dialog').getByTestId('avvisi-email')).toContainText('in coda');
+  await expect(page.getByRole('dialog').getByTestId('avvisi-email')).toContainText("L'invio delle email non è attivo");
   await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).last().click();
   await expect(scheda.locator('.tag.stato-uscita')).toHaveText('Annullata');
   expect(errori).toEqual([]);

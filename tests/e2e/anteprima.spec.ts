@@ -352,6 +352,38 @@ test('avatar da escursionista: scelta, salvataggio e ritorno alle iniziali (chan
   await expect(page.getByRole('button', { name: 'Scegli avatar' })).toBeVisible();
 });
 
+test('con una finestra aperta la pagina sotto resta ferma (change pagina-ferma-con-finestre)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('button', { name: /^Account di / }).click();
+  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  const html = page.locator('html');
+  await expect(html).not.toHaveAttribute('data-pagina-ferma');
+
+  await page.getByRole('button', { name: 'Scegli avatar' }).click();
+  const finestra = page.getByRole('dialog');
+  await expect(finestra).toBeVisible();
+  await expect(html).toHaveAttribute('data-pagina-ferma', '');
+  await expect(html).toHaveCSS('overflow', 'hidden');
+  const prima = await page.evaluate(() => scrollY);
+  // rotella sul velo scuro, fuori dalla finestra: la pagina non si muove
+  await page.mouse.move(195, 4);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => scrollY)).toBe(prima);
+
+  await page.keyboard.press('Escape');
+  await expect(finestra).toBeHidden();
+  await expect(html).not.toHaveAttribute('data-pagina-ferma');
+  expect(await page.evaluate(() => scrollY)).toBe(prima);
+  // chiusa la finestra la pagina torna a scorrere
+  await page.mouse.wheel(0, prima > 0 ? -300 : 300);
+  await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(prima);
+});
+
 test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di emergenza (change area-socio-arricchita)', async ({
   page,
 }) => {

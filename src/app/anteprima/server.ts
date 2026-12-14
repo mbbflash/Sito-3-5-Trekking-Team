@@ -155,6 +155,8 @@ const PAGINA_ESEMPIO: Blocco[] = [
   { tipo: 'galleria', nome: "Foto dell'uscita", foto: [] },
 ];
 
+/** Avvisi email "spediti" per uscita nell'anteprima (change avvisi-email-iscritti). */
+const avvisiEmail = new Map<number, number>();
 const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
@@ -1414,9 +1416,16 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/stato$/))) {
     const e = trova(S.eventi, x[1]);
     if (!e) return err('Uscita non trovata.', 404);
+    const prima = e.stato;
     e.stato = b.stato === 'rimandata' || b.stato === 'annullata' ? b.stato : '';
-    return ris({ ok: true, stato: e.stato });
+    // avvisi email agli iscritti, spediti subito nell'anteprima (change avvisi-email-iscritti)
+    const avvisati =
+      e.stato && e.stato !== prima ? S.iscrizioni.filter((i) => i.evento_id === e.id && !i.disdetto).length : 0;
+    avvisiEmail.set(e.id, (avvisiEmail.get(e.id) ?? 0) + avvisati);
+    return ris({ ok: true, stato: e.stato, avvisati });
   }
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/avvisi-email$/)))
+    return ris({ configurato: true, inviati: avvisiEmail.get(Number(x[1])) ?? 0, in_coda: 0, errori: 0 });
   if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/direttivo$/))) {
     const i = trova(S.iscrizioni, x[1]);
     if (!i) return err('Iscrizione non trovata.', 404);

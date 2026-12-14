@@ -2,7 +2,7 @@
 // (change anteprima-link-e-ricerca).
 
 export const NOME_SITO = 'Tre Quinti Trekking';
-export const TITOLO_HOME = `${NOME_SITO} | Escursioni e trekking a Lucca`;
+export const TITOLO_HOME = `${NOME_SITO} | Escursioni e trekking in compagnia`;
 
 /** "Associazione | Tre Quinti Trekking"; senza nome, il titolo della home. */
 export const titoloPagina = (nome?: string | null): string => (nome ? `${nome} | ${NOME_SITO}` : TITOLO_HOME);

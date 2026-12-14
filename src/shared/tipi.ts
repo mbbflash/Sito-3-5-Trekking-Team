@@ -129,6 +129,14 @@ export interface RiepilogoInviti {
   da_invitare: number;
 }
 
+/** Avvisi email di un'uscita nella finestra degli iscritti (change avvisi-email-iscritti). */
+export interface RiepilogoAvvisi {
+  configurato: boolean;
+  inviati: number;
+  in_coda: number;
+  errori: number;
+}
+
 /** Risposta di POST /api/primo-accesso/verifica con un link valido. */
 export interface RispostaPrimoAccesso {
   ok: true;

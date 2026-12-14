@@ -69,7 +69,7 @@ test('cambiando pagina dal menu il focus va al contenuto e la scheda prende il n
   isMobile,
 }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Tre Quinti Trekking | Escursioni e trekking a Lucca');
+  await expect(page).toHaveTitle('Tre Quinti Trekking | Escursioni e trekking in compagnia');
   if (isMobile) await page.locator('#menuBtn').click();
   await page.locator('nav').getByRole('link', { name: 'FAQ' }).click();
   await expect(page).toHaveURL(/\/faq$/);

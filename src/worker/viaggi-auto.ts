@@ -73,8 +73,13 @@ export const nomeCompagno = (nome: string, cognome: string): string => {
 /**
  * Compagni di viaggio del socio: chi è stato nella sua stessa auto (come autista, passeggero o altro passeggero),
  * contato una volta per uscita e solo nelle uscite fatte da entrambi. Al massimo tre, più quanti soci diversi.
+ * Con `anno` solo le uscite di quell'anno (change anno-con-tre-quinti).
  */
-export async function compagniDi(db: D1Database, io: number): Promise<{ compagni: Compagno[]; diversi: number }> {
+export async function compagniDi(
+  db: D1Database,
+  io: number,
+  anno?: number,
+): Promise<{ compagni: Compagno[]; diversi: number }> {
   const { results } = await db
     .prepare(
       `WITH c AS (
@@ -91,9 +96,10 @@ export async function compagniDi(db: D1Database, io: number): Promise<{ compagni
        JOIN iscrizioni i ON i.evento_id = e.id AND i.utente_id = ?1
        JOIN iscrizioni i2 ON i2.evento_id = e.id AND i2.utente_id = c.altro
        WHERE c.altro <> ?1 AND ${uscitaFatta('i', 'e')} AND ${uscitaFatta('i2', 'e')}
+         AND (?2 IS NULL OR substr(e.data, 1, 4) = ?2)
        GROUP BY c.altro ORDER BY volte DESC, ultima DESC, c.altro`,
     )
-    .bind(io)
+    .bind(io, anno ? String(anno) : null)
     .all<{ volte: number; nome: string; cognome: string; nascondi_compagni: number; attivo: number }>();
   return {
     compagni: results.slice(0, 3).map((r) => ({

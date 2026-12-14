@@ -41,6 +41,13 @@ export const FUNZIONI = [
       'Pagina /prima-uscita per chi arriva nuovo e link in fondo alle pagine. Spenta, la pagina non si vede; i testi restano salvati.',
     predefinita: true,
   },
+  {
+    // change anno-con-tre-quinti
+    chiave: 'anno_socio',
+    nome: 'Il tuo anno con 3/5',
+    descrizione: 'Riepilogo personale dell’anno con immagine da condividere, in "I miei eventi" a dicembre e gennaio.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

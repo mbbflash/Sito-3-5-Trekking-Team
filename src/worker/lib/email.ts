@@ -2,7 +2,7 @@
 // Il Worker firma un JWT con la chiave dell'account di servizio (delega a livello di dominio, solo scope gmail.send),
 // impersona l'utente GMAIL_UTENTE e chiama users.messages.send con il messaggio MIME: nessuna libreria.
 
-import { ErroreTokenGoogle, tokenGoogle } from '../foglio';
+import { ErroreChiaveGoogle, ErroreTokenGoogle, tokenGoogle } from '../foglio';
 
 export const GMAIL_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 export const SCOPE_GMAIL = 'https://www.googleapis.com/auth/gmail.send';
@@ -75,7 +75,9 @@ export async function inviaEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
     // delega mancante, chiave sbagliata o utente inesistente: inutile provare le altre email di questo giro
     if (e instanceof ErroreTokenGoogle)
       return { ok: false, codice: `token-${e.stato}`, riprova: true, dettaglio: e.dettaglio };
-    return { ok: false, codice: 'rete', riprova: true };
+    // chiave nel secret non leggibile: il sito non arriva nemmeno a chiamare Google
+    if (e instanceof ErroreChiaveGoogle) return { ok: false, codice: 'chiave', riprova: true, dettaglio: e.motivo };
+    return { ok: false, codice: 'rete', riprova: true, dettaglio: e instanceof Error ? e.message.slice(0, 300) : '' };
   }
   const mittente = env.EMAIL_MITTENTE?.trim() || `${NOME_MITTENTE} <${cfg.utente}>`;
   const raw = messaggioMime({

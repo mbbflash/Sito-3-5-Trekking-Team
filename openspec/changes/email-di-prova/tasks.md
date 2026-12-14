@@ -15,3 +15,8 @@
 - [x] 3.1 Test API (riuscita, indirizzo scelto, delega mancante, non configurato, limite, socio non direttivo) e test e2e
 - [x] 3.2 `docs/email.md` (come provare l'invio), `docs/api.md`, README se serve
 - [x] 3.3 `npm run check` e `npm run test:e2e`
+
+## 4. Dopo la prima prova sulla beta
+
+- [x] 4.1 "Codice: rete" anche con una chiave non leggibile: nuovo passo `chiave` con il motivo; chiave accettata anche tra virgolette o come file JSON intero
+- [ ] 4.2 Prova di Matteo sulla beta, poi archiviazione insieme a `email-con-gmail`

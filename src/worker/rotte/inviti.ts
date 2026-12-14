@@ -42,6 +42,8 @@ export const MASSIMO_PROVE = 10;
 
 /** Suggerimento in italiano sulla causa probabile di un invio di prova non riuscito. */
 export function suggerimentoEmail(codice: string, dettaglio: string): string {
+  if (codice === 'chiave')
+    return "Il sito non riesce a leggere la chiave dell'account di servizio (GMAIL_SA_KEY, o GOOGLE_SA_KEY se non c'è): ricrea il secret su Cloudflare con il valore di private_key del file JSON, da -----BEGIN PRIVATE KEY----- a -----END PRIVATE KEY-----, oppure con l'intero file JSON.";
   if (codice.startsWith('token-')) {
     if (/unauthorized_client/.test(dettaglio))
       return "Google non concede il token: controlla nell'admin Workspace (Sicurezza > Controllo API > Delega a livello di dominio) che l'ID client dell'account di servizio sia autorizzato con lo scope https://www.googleapis.com/auth/gmail.send. Le modifiche possono richiedere qualche minuto.";
@@ -149,7 +151,11 @@ export function rotteInviti(app: App): void {
     await registraFallimento(c.env, chiave);
     const r = await inviaEmail(c.env, { a, ...emailDiProva(new Date()) });
     if (r.ok) return json({ ok: true } satisfies EsitoEmailProva);
-    const passo = r.codice.startsWith('token-') ? 'token' : r.codice === 'rete' ? 'rete' : 'gmail';
+    const passo = r.codice.startsWith('token-')
+      ? 'token'
+      : r.codice === 'chiave' || r.codice === 'rete'
+        ? r.codice
+        : 'gmail';
     const dettaglio = r.dettaglio ?? '';
     const esito: EsitoEmailProva = {
       ok: false,

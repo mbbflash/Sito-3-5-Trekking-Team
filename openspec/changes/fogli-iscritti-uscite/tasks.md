@@ -37,3 +37,7 @@
 - [x] 6.1 `POST /api/admin/eventi/:id/foglio` rifiuta le bozze e restituisce l'id del foglio creato o aggiornato
 - [x] 6.2 Finestra degli iscritti: "Crea foglio iscritti" se manca, "Apri foglio iscritti" se c'è; server finto dell'anteprima
 - [x] 6.3 Test API ed e2e, guida, revisione Impeccable e PR
+
+## 7. Permesso negato alla prima prova (14 dicembre)
+
+- [x] 7.1 Ambito `drive` al posto di `drive.file`; motivo di Google ed email dell'account di servizio nel messaggio

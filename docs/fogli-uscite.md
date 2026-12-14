@@ -69,6 +69,10 @@ condiviso con dati finti e `--env anteprima`.
 - **Non cancellate righe** del sito: al giro successivo il sito le riscriverebbe in fondo. Se una riga non serve,
   usate una vostra colonna (per esempio "Da ignorare").
 - Se cestinate un foglio di un'uscita ancora nella finestra, il sito ne crea uno nuovo.
+- **"Permesso negato"**: il messaggio nel pannello dice tra parentesi quadre il motivo dato da Google e, in fondo,
+  l'email dell'account di servizio che il sito usa. Controllate che proprio quell'email sia tra i membri del Drive
+  condiviso con ruolo Gestore contenuti, e che nel progetto Google Cloud dell'account di servizio sia attiva la
+  **Google Drive API** (oltre alla Google Sheets API). Poi premete Riprova.
 - **Ospiti**: il sito cancella i loro dati 12 mesi dopo l'uscita, ma nei fogli restano finché non li cancellate voi,
   come succedeva con i moduli Google. Ricordatevi di togliere i fogli vecchi quando non servono più.
 - Per spegnere tutto basta cancellare il segreto `FOGLI_USCITE_CARTELLA`: i fogli già creati restano.

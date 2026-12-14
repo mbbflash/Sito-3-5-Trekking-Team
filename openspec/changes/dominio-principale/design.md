@@ -37,8 +37,8 @@ Quindi nessuna di queste parti va cambiata: cambia solo da dove arrivano le rich
    aggiunto ai domini personalizzati del Google Sites (fino a cinque per sito); URI
    `https://trequintitrekking.it/api/auth/google/callback` aggiunto al client OAuth.
 2. Merge di questa change (non pubblica nulla).
-3. Il passaggio: avviso spento o lasciato acceso dal foglio soci, cancellazione dei record A della radice e CNAME di
-   www, subito dopo **Pubblica in produzione**. Il buco dura quanto il workflow (meno di un minuto per la
+3. Il passaggio: avviso spento o lasciato acceso dal foglio soci, cancellazione dei CNAME `*` e `ftp` (avanzi di Aruba
+   verso www), del CNAME di www e del record A della radice, subito dopo **Pubblica in produzione**. Il buco dura quanto il workflow (meno di un minuto per la
    pubblicazione) più la cache DNS (TTL 300 s, durante la quale alcuni vedono ancora il vecchio sito).
 4. Dopo: `www.trequintitrekking.it` tolto dai domini del Google Sites, prove.
 

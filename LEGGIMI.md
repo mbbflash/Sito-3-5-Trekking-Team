@@ -119,7 +119,8 @@ Change `dominio-principale`. Il sito nuovo risponde su `trequintitrekking.it`; `
 stessa pagina; il vecchio Google Sites resta consultabile su `old.trequintitrekking.it`. La zona DNS è su Cloudflare
 e ospita anche la posta di Google Workspace: i record **MX**, **TXT** (SPF), `google._domainkey` (DKIM) e `_dmarc` non
 si toccano mai. Prima del passaggio la radice aveva un record A verso `62.149.128.151` (inoltro di Aruba verso www) e
-`www` un CNAME verso `ghs.googlehosted.com` (Google Sites), entrambi con TTL 300.
+`www` un CNAME verso `ghs.googlehosted.com` (Google Sites), entrambi con TTL 300; `*` e `ftp` erano CNAME verso
+`www` rimasti da Aruba.
 
 **1. Preparazione (nessun effetto sul sito)**
 1. Cloudflare > `trequintitrekking.it` > **DNS > Records > Add record**: tipo `CNAME`, nome `old`, destinazione
@@ -136,8 +137,11 @@ si toccano mai. Prima del passaggio la radice aveva un record A verso `62.149.12
 **2. Il passaggio (pochi minuti, il sito è irraggiungibile per meno di un minuto)**
 1. Foglio soci, scheda `Sito`: B1 su `OFF` per togliere l'avviso "Vetta in costruzione" (scelta del 14 dicembre
    2026), poi Area soci > Direttivo > Soci > **Sincronizza ora**.
-2. Cloudflare > DNS > Records: cancella **solo** il record `A` di `trequintitrekking.it` (62.149.128.151) e il
-   record `CNAME` di `www`. Cloudflare non collega un dominio al Worker se l'host ha già un record.
+2. Cloudflare > DNS > Records: cancella **solo** questi quattro record, in quest'ordine: `CNAME` `*` e `CNAME` `ftp`
+   (avanzi di Aruba che puntano a www: senza www resterebbero appesi, e il `*` farebbe girare www su sé stesso),
+   poi `CNAME` `www` e il record `A` di `trequintitrekking.it` (62.149.128.151). Cloudflare non collega un dominio al
+   Worker se l'host ha già un record. Tutto il resto (MX, TXT, SRV, `google._domainkey`, `_dmarc`, i CNAME
+   `qlv7kuwrcz3m`, `old`, `admin`, `autoconfig`, `_domainconnect`) resta com'è.
 3. Subito dopo: GitHub > Actions > **Pubblica in produzione** > Run workflow, `PUBBLICA` (o "pubblica" all'assistente
    AI). Il workflow collega `trequintitrekking.it` e `www.trequintitrekking.it` al Worker e crea da solo i loro
    record DNS e certificati. Se fallisse con "Hostname already has externally managed DNS records", uno dei due
@@ -162,7 +166,8 @@ si toccano mai. Prima del passaggio la radice aveva un record A verso `62.149.12
   *Rollback*; i domini restano collegati.
 - Ritorno a Google Sites: Workers & Pages > `tre-quinti-trekking` > Settings > **Domains & Routes**, togli
   `trequintitrekking.it` e `www.trequintitrekking.it`; poi ricrea in DNS il record `A` della radice verso
-  `62.149.128.151` e il `CNAME` `www` verso `ghs.googlehosted.com` (DNS only) e rimetti `www.trequintitrekking.it`
+  `62.149.128.151`, il `CNAME` `www` verso `ghs.googlehosted.com` e i `CNAME` `*` e `ftp` verso
+  `www.trequintitrekking.it` (tutti DNS only) e rimetti `www.trequintitrekking.it`
   nei domini personalizzati del Google Sites. Togli anche le due voci da `routes` in `wrangler.jsonc`, altrimenti la
   pubblicazione successiva prova a ricollegarli.
 

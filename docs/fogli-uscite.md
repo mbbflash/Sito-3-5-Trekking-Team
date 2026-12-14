@@ -1,0 +1,64 @@
+# Un foglio Google degli iscritti per ogni uscita
+
+Guida per chi gestisce Google Workspace e Cloudflare (change `fogli-iscritti-uscite`). Si fa **una volta sola**, in
+circa 10 minuti. Finché non è fatta il sito funziona come prima e non crea nessun foglio.
+
+## Cosa fa il sito
+
+- Per ogni uscita pubblicata, da 7 giorni fa in poi, il sito crea nel Drive condiviso un foglio Google chiamato
+  "Iscritti - AAAA-MM-GG Titolo". Se l'uscita viene annullata o rimandata il nome lo dice.
+- Lo aggiorna **subito** dopo ogni iscrizione, modifica o disiscrizione, dopo ogni modifica del direttivo su uscite,
+  iscritti e soci, e comunque **ogni ora**.
+- Colonne del sito, da A a L: Iscritto il, Partecipante, Socio/Ospite, Telefono, Email, Ritrovo, Auto, Posti offerti,
+  Lista d'attesa, Note, Stato (sito), Chiave (sito).
+- **Dalla colonna M in poi il foglio è vostro**: il sito non legge e non scrive mai lì. Potete aggiungere colonne
+  (pagato, presente, auto...), ordinare e filtrare: il sito ritrova ogni riga dalla colonna "Chiave (sito)".
+- Chi si disiscrive **resta nel foglio con la riga barrata** e lo stato "Disiscritto (visto il ...)"; chi segnate
+  come disdetto diventa barrato con stato "Disdetto".
+- Nel foglio non vanno mai contatto di emergenza, note del direttivo, conferme, passaggi in auto, numeri di tessera.
+- Oltre 7 giorni dopo l'uscita il foglio resta com'è e il sito non lo tocca più.
+- Nel pannello, nella finestra degli iscritti di un'uscita, c'è il pulsante **Foglio iscritti**; se l'ultimo
+  aggiornamento non è riuscito compare il motivo con **Riprova**.
+
+L'account di servizio Google è quello già usato per il foglio soci (`GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`). Non serve
+la delega a livello di dominio: basta che sia membro del Drive condiviso, così vede solo quel Drive.
+
+## 1. Creare il Drive condiviso
+
+1. Con un account @trequintitrekking.it apri <https://drive.google.com/> → **Drive condivisi** → **Nuovo**,
+   nome per esempio `Iscrizioni escursioni`.
+2. **Gestisci membri**: aggiungi
+   - l'email dell'account di servizio (finisce con `.iam.gserviceaccount.com`) con ruolo **Gestore contenuti**;
+   - `trequintitrekking@gmail.com` con ruolo **Gestore**, e chi del direttivo deve vedere i fogli.
+3. Se Google non lascia aggiungere l'indirizzo Gmail: nella console di amministrazione
+   (<https://admin.google.com/>) → **App → Google Workspace → Drive e Documenti → Impostazioni di condivisione →
+   Drive condivisi**, attiva la possibilità di aggiungere membri esterni all'organizzazione.
+
+I Drive condivisi ci sono in tutte le edizioni a pagamento di Workspace. I file appartengono al Drive condiviso,
+non a una persona: restano anche se qualcuno lascia il direttivo.
+
+## 2. Impostare il segreto su Cloudflare
+
+Apri il Drive condiviso (o una cartella al suo interno): l'id è la parte dell'indirizzo dopo `/folders/`.
+
+```bash
+npx wrangler secret put FOGLI_USCITE_CARTELLA
+```
+
+Incolla l'id e premi Invio. **Anteprime delle PR**: non collegarle al Drive vero; per provare si usa un altro Drive
+condiviso con dati finti e `--env anteprima`.
+
+## 3. Provare
+
+1. Pubblica un'uscita di prova: entro qualche secondo (o al massimo un'ora) compare il suo foglio nel Drive condiviso.
+2. Iscriviti, cambia i posti in auto, poi disiscriviti: la riga compare, si aggiorna e diventa barrata.
+3. Cancella l'uscita di prova e il suo foglio.
+
+## Cose da sapere
+
+- **Non cancellate righe** del sito: al giro successivo il sito le riscriverebbe in fondo. Se una riga non serve,
+  usate una vostra colonna (per esempio "Da ignorare").
+- Se cestinate un foglio di un'uscita ancora nella finestra, il sito ne crea uno nuovo.
+- **Ospiti**: il sito cancella i loro dati 12 mesi dopo l'uscita, ma nei fogli restano finché non li cancellate voi,
+  come succedeva con i moduli Google. Ricordatevi di togliere i fogli vecchi quando non servono più.
+- Per spegnere tutto basta cancellare il segreto `FOGLI_USCITE_CARTELLA`: i fogli già creati restano.

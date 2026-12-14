@@ -11,6 +11,7 @@ import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
 import { leggiStatistiche } from '../statistiche';
+import { allineaUscita, configFogliUscite } from '../fogli-uscite';
 import { presenzeDi } from '../../shared/statistiche';
 import { uscitaFatta } from '../uscite-fatte';
 import { datiProfilo } from '../profilo';
@@ -367,6 +368,13 @@ export function rotteStrumenti(app: App): void {
   app.post('/api/admin/copia-fogli', async (c) => {
     if (!copiaConfigurata(c.env)) return errore('Manca il secret FOGLIO_DIRETTIVO_ID.', 400);
     return json({ configurato: true, ...(await copiaSuiFogli(c.env, { subito: true })) });
+  });
+
+  // riprova del foglio degli iscritti di un'uscita (change fogli-iscritti-uscite)
+  app.post(`/api/admin/eventi/${ID}/foglio`, async (c) => {
+    if (!configFogliUscite(c.env)) return errore('Manca il secret FOGLI_USCITE_CARTELLA.', 400);
+    const esito = await allineaUscita(c.env, idDa(c));
+    return esito.ok ? json({ ok: true }) : errore(`Foglio non aggiornato: ${esito.errore ?? 'errore'}`, 502);
   });
 
   app.post('/api/admin/vecchia-app/anteprima', async (c) => {

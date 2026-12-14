@@ -48,6 +48,19 @@ export function ElencoIscritti({
   const [stato, setStato] = useState<StatoUscita>((e.stato ?? '') as StatoUscita);
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const [auto, setAuto] = useState<Iscritto | null>(null);
+  const [foglioErrore, setFoglioErrore] = useState(e.foglio_errore ?? null);
+  const [riprovo, setRiprovo] = useState(false);
+  const riprovaFoglio = async () => {
+    setRiprovo(true);
+    try {
+      await api(`/api/admin/eventi/${e.id}/foglio`, { method: 'POST' });
+      setFoglioErrore(null);
+      await cambiato();
+    } catch (err) {
+      setFoglioErrore(messaggioDi(err).replace(/^Foglio non aggiornato: /, ''));
+    }
+    setRiprovo(false);
+  };
   const ricarica = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }),
@@ -109,7 +122,26 @@ export function ElencoIscritti({
           <option value="annullata">Annullata</option>
         </select>
         {stato && <span className="tag terra">{NOME_STATO_USCITA[stato]}: iscrizioni chiuse</span>}
+        {e.foglio_id && (
+          // foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite)
+          <a
+            className="btn sec pic"
+            href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(e.foglio_id)}/edit`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icona nome="documento" /> Foglio iscritti
+          </a>
+        )}
       </div>
+      {foglioErrore && (
+        <p className="msg attenzione" data-testid="foglio-errore">
+          Foglio iscritti non aggiornato: {foglioErrore}.{' '}
+          <button className="btn sec pic" disabled={riprovo} onClick={() => void riprovaFoglio()}>
+            {riprovo ? 'Riprovo…' : 'Riprova'}
+          </button>
+        </p>
+      )}
       {msg && <Messaggio testo={msg.testo} ok={msg.ok} />}
       {!!av.data?.length && (
         <div className="msg attenzione" data-testid="avvisi-uscita">

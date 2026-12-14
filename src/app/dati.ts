@@ -32,7 +32,7 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'Ospiti delle uscite aperte a tutti',
     [
-      "Per iscriverti come ospite a un'uscita aperta chiediamo nome, email, telefono ed eventuali note, per organizzare la partecipazione e contattarti se serve (art. 6.1.b). Questi dati vengono cancellati <b>12 mesi dopo l'uscita</b>.",
+      "Per iscriverti come ospite a un'uscita aperta chiediamo nome, email, telefono ed eventuali note, per organizzare la partecipazione e contattarti se serve (art. 6.1.b). Questi dati vengono cancellati dal sito <b>12 mesi dopo l'uscita</b>. Una copia va nel foglio Google degli iscritti dell'uscita, che tiene il direttivo, e lì resta finché il direttivo non la cancella.",
     ],
   ],
   [
@@ -43,7 +43,7 @@ export const INFORMATIVA: [string, string[]][] = [
       "Il contatto di emergenza è il nome e il telefono di un'altra persona: indicalo solo se quella persona è d'accordo e avvisala che l'hai lasciato. Lo vede il direttivo negli elenchi delle uscite a cui sei iscritto. Viene cancellato in automatico quando non sei più socio.",
       'Questi dati facoltativi restano solo nel database del sito: non vanno nel foglio soci né negli altri fogli Google.',
       'Dopo ogni uscita il sito salva chi ha viaggiato in auto con chi tra i soci (mai gli ospiti), per mostrarti in "Le mie uscite" con chi hai viaggiato più spesso (art. 6.1.f). Un altro socio vede il tuo nome con l\'iniziale del cognome solo se avete viaggiato insieme, e nessuno vede le auto delle singole uscite. Nel Profilo puoi scegliere di non comparire: al tuo posto gli altri vedranno "un\'altra persona". Questi dati restano solo nel database del sito, non vanno nei fogli Google e si cancellano con il tuo account.',
-      "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono.",
+      "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono. Per ogni uscita il sito compila anche un foglio Google con gli iscritti (nome, telefono, email, ritrovo, auto, posti offerti e note), in un Drive condiviso dell'associazione che possono aprire solo i componenti del direttivo; chi si disiscrive resta nel foglio con la riga barrata. Il contatto di emergenza non va mai nei fogli.",
       "Per gestire l'associazione il direttivo tiene anche, per ogni socio, la consegna della tessera cartacea, la scadenza della tessera, i solleciti di rinnovo, il ritrovo e il passaggio abituali, brevi note interne e, per ogni uscita, conferme, disdette e passaggi in auto (art. 6.1.b e 6.1.f). Le presenze alle escursioni servono anche per le statistiche interne dell'associazione. Ogni modifica del direttivo resta in un registro con chi l'ha fatta e quando, senza il testo delle note: solleciti e registro vengono cancellati dopo <b>24 mesi</b>. Anche le versioni pubblicate delle pagine del sito, con il nome di chi le ha pubblicate, restano <b>24 mesi</b> (le ultime 10 di ogni pagina sempre), così il direttivo può tornare a una versione precedente. Una copia di questi dati di gestione viene scritta nei fogli Google del direttivo, che possono aprire solo i suoi componenti, come riserva in caso di problemi al sito.",
     ],
   ],
@@ -62,7 +62,7 @@ export const INFORMATIVA: [string, string[]][] = [
   [
     'A chi affidiamo i dati',
     [
-      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita i fogli del direttivo (iscrizioni, libro soci, statistiche e copia dei dati di gestione) e, se lo scegli, verifica la tua identità quando entri con Google. <b>Resend</b> recapita l'email con il link per il primo accesso all'area soci, quando il direttivo te la manda: riceve solo il tuo nome e la tua email, come responsabile del trattamento e con clausole contrattuali standard. Del link il sito conserva solo un'impronta non riutilizzabile, cancellata dopo 12 mesi. I dati non vengono venduti né usati per pubblicità.",
+      "<b>Cloudflare</b> ospita il sito, il database, le foto e le ricevute come responsabile del trattamento, con clausole contrattuali standard per gli eventuali trasferimenti fuori dall'Unione europea. <b>Google</b> ospita i fogli del direttivo (iscrizioni all'associazione e alle uscite, libro soci, statistiche e copia dei dati di gestione) e, se lo scegli, verifica la tua identità quando entri con Google. <b>Resend</b> recapita l'email con il link per il primo accesso all'area soci, quando il direttivo te la manda: riceve solo il tuo nome e la tua email, come responsabile del trattamento e con clausole contrattuali standard. Del link il sito conserva solo un'impronta non riutilizzabile, cancellata dopo 12 mesi. I dati non vengono venduti né usati per pubblicità.",
     ],
   ],
   [

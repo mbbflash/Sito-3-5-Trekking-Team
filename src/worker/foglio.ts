@@ -121,7 +121,14 @@ const b64url = (b: ArrayBuffer | Uint8Array | string) => {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-export async function tokenGoogle(cfg: Pick<ConfigFoglio, 'email' | 'chiave'>, f: typeof fetch): Promise<string> {
+/** Token di accesso dell'account di servizio. `scope`: di norma solo i fogli; per i fogli delle uscite anche Drive
+ * limitato ai file creati dal sito (change fogli-iscritti-uscite). */
+export async function tokenGoogle(
+  cfg: Pick<ConfigFoglio, 'email' | 'chiave'>,
+  f: typeof fetch,
+  opz: { scope?: string | string[] } = {},
+): Promise<string> {
+  const scope = opz.scope ?? 'https://www.googleapis.com/auth/spreadsheets';
   const pem = cfg.chiave
     .replace(/\\n/g, '\n')
     .replace(/-----[^-]+-----/g, '')
@@ -137,7 +144,7 @@ export async function tokenGoogle(cfg: Pick<ConfigFoglio, 'email' | 'chiave'>, f
     b64url(
       JSON.stringify({
         iss: cfg.email,
-        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        scope: Array.isArray(scope) ? scope.join(' ') : scope,
         aud: 'https://oauth2.googleapis.com/token',
         iat: ora,
         exp: ora + 3600,

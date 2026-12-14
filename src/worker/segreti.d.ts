@@ -48,6 +48,8 @@ declare namespace Cloudflare {
     FOGLIO_SCHEDE_ID?: string;
     /** ID del foglio della vecchia app direttivo ("NON TOCCARE - DATABASE APP DI GESTIONE"), in modifica: copia nelle schede Sito_* (change strumenti-direttivo). */
     FOGLIO_DIRETTIVO_ID?: string;
+    /** ID del Drive condiviso (o di una sua cartella) in cui il sito crea un foglio degli iscritti per ogni uscita (change fogli-iscritti-uscite). */
+    FOGLI_USCITE_CARTELLA?: string;
   }
 }
 
@@ -99,4 +101,6 @@ interface Env {
   FOGLIO_SCHEDE_ID?: string;
   /** ID del foglio della vecchia app direttivo ("NON TOCCARE - DATABASE APP DI GESTIONE"), in modifica: copia nelle schede Sito_* (change strumenti-direttivo). */
   FOGLIO_DIRETTIVO_ID?: string;
+  /** ID del Drive condiviso (o di una sua cartella) in cui il sito crea un foglio degli iscritti per ogni uscita (change fogli-iscritti-uscite). */
+  FOGLI_USCITE_CARTELLA?: string;
 }

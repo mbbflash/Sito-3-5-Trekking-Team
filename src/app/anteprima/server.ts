@@ -466,6 +466,9 @@ const pub = (e: Ev) => {
     iscritti: nIsc(e.id),
     partecipanti: nIsc(e.id),
     in_attesa: coda(e.id).length,
+    // foglio Google degli iscritti (change fogli-iscritti-uscite): link finto per le uscite pubblicate
+    foglio_id: e.bozza ? null : `anteprima-${e.id}`,
+    foglio_errore: null,
   };
 };
 /** Coda come nel Worker (src/worker/lista-attesa.ts), semplificata: conferma entro 24 ore senza il limite serale. */
@@ -1180,6 +1183,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         .sort((a, c) => a.data.localeCompare(c.data))
         .map(pub),
     );
+  // riprova del foglio degli iscritti (change fogli-iscritti-uscite): nell'anteprima riesce sempre
+  if (p.match(/^\/api\/admin\/eventi\/\d+\/foglio$/) && m === 'POST') return ris({ ok: true });
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pubblica$/))) {
     const e = trova(S.eventi, x[1]);
     if (!e) return err('Uscita non trovata.', 404);

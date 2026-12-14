@@ -40,8 +40,10 @@ async function credenzialiNuove(): Promise<{ password: string; hash: string; sal
 const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
         e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
-        (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
- FROM eventi e`;
+        (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
+        -- foglio Google degli iscritti (change fogli-iscritti-uscite)
+        f.file_id AS foglio_id, f.errore AS foglio_errore
+ FROM eventi e LEFT JOIN fogli_uscite f ON f.evento_id = e.id`;
 
 export function rotteDirettivo(app: App): void {
   // ----- richieste di adesione -----

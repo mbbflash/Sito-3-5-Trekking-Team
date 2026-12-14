@@ -25,7 +25,7 @@ export const completo = (e: EventoPubblico): string =>
 export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: ReactNode; ancora?: string }) {
   const d = giorno(e.data);
   const titolo = e.ha_pagina ? (
-    <Link to={`/uscite/${e.id}`} style={{ color: 'inherit' }}>
+    <Link to={`/eventi/${e.id}`} style={{ color: 'inherit' }}>
       {e.titolo}
     </Link>
   ) : (
@@ -114,7 +114,7 @@ export function Cartello({ e }: { e: EventoPubblico }) {
     <div className="cartello">
       <div className="bande" />
       <div className="corpo">
-        <div className="meta">Prossima uscita</div>
+        <div className="meta">Prossimo evento</div>
         <div className="meta-c">{e.titolo}</div>
         <dl>
           {righe.map(([a, b]) => (
@@ -124,7 +124,7 @@ export function Cartello({ e }: { e: EventoPubblico }) {
             </div>
           ))}
         </dl>
-        <Link className="btn" to="/uscite">
+        <Link className="btn" to="/eventi">
           {e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}
         </Link>
       </div>
@@ -202,7 +202,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
           </h2>
           <p className="meta">{dataIt(e.data)}</p>
           {attesa && (
-            <p>L&apos;uscita è al completo. Ti mettiamo in coda: se qualcuno rinuncia, il primo della fila subentra.</p>
+            <p>L&apos;evento è al completo. Ti mettiamo in coda: se qualcuno rinuncia, il primo della fila subentra.</p>
           )}
           <form onSubmit={invia}>
             <label htmlFor="o-nome">Nome e cognome *</label>

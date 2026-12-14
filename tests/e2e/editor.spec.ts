@@ -115,7 +115,7 @@ test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la p
   await expect(page.locator('.ed-stato')).toHaveText('Pubblicata');
 
   // la pagina pubblica mostra il testo nuovo in grassetto e il titolo con l'icona scelta
-  await page.goto(`/uscite/${id}`);
+  await page.goto(`/eventi/${id}`);
   await expect(page.locator('strong, b', { hasText: 'Ritrovo alla piazza della chiesa' })).toBeVisible();
   await expect(page.locator('h2', { hasText: 'Difficoltà lungo il sentiero' }).locator('svg.ico')).toBeVisible();
 

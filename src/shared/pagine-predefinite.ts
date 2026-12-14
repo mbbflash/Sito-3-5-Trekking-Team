@@ -24,6 +24,7 @@ export const INDIRIZZI_RISERVATI = [
   'api',
   'area',
   'uscite',
+  'eventi',
   'foto',
   'img',
   'fonts',
@@ -60,7 +61,7 @@ const home: unknown[] = [
     fuoco: '72% 40%',
     pulsanti: [
       { testo: 'Diventa socio', url: '/associazione#adesione' },
-      { testo: 'Tutte le uscite', url: '/uscite' },
+      { testo: 'Tutti gli eventi', url: '/eventi' },
     ],
     grande: true,
     cartello: true,
@@ -90,7 +91,7 @@ const home: unknown[] = [
   },
   { tipo: 'automatico', cosa: 'numeri', titolo: '' },
   { tipo: 'fascia', foto: '/img/fascia-valle.jpg', fuoco: '45% 62%', testo: '' },
-  { tipo: 'automatico', cosa: 'successive', titolo: 'Le uscite successive' },
+  { tipo: 'automatico', cosa: 'successive', titolo: 'Gli eventi successivi' },
   { tipo: 'fascia', foto: '/img/fascia-crinale.jpg', fuoco: '40% 45%', testo: '' },
   { tipo: 'automatico', cosa: 'ultima', titolo: 'Ultima escursione' },
 ];
@@ -227,7 +228,7 @@ const faq: unknown[] = [
     domande: [
       {
         d: 'Quando vengono presentate le escursioni?',
-        r: "A fine mese pubblichiamo il programma del mese successivo. Le uscite sono di solito il sabato, la domenica o nei festivi. Nei primi giorni della settimana presentiamo l'escursione sul canale Telegram e sui social. Trovi sempre tutto nella pagina Uscite, che puoi anche aggiungere al tuo calendario.",
+        r: "A fine mese pubblichiamo il programma del mese successivo. Le uscite sono di solito il sabato, la domenica o nei festivi. Nei primi giorni della settimana presentiamo l'escursione sul canale Telegram e sui social. Trovi sempre tutto nella pagina Eventi, che puoi anche aggiungere al tuo calendario.",
       },
       {
         d: 'Le escursioni hanno un costo?',

@@ -26,7 +26,7 @@ type VocePagina = {
 };
 
 const FISSE: [string, string][] = [
-  ['calendario', 'Uscite'],
+  ['calendario', 'Eventi'],
   ['persone', 'Associazione'],
   ['stella', 'Convenzioni'],
   ['info', 'FAQ'],

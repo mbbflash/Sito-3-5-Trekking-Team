@@ -128,6 +128,13 @@ rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
 
+// Il calendario si chiama Eventi: i vecchi indirizzi /uscite e /uscite/<id> rimandano lì con la stessa query
+// (change uscite-diventano-eventi). Le schede dell'area soci restano su /area/uscite.
+app.on(['GET', 'HEAD'], ['/uscite', '/uscite/*'], (c) => {
+  const u = new URL(c.req.url);
+  return c.redirect(u.pathname.replace(/^\/uscite/, '/eventi') + u.search, 301);
+});
+
 // Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, assets/...) e li servono gli assets,
 // oppure pagine del frontend React (/uscite, /area/...), che ricevono index.html (change migrazione-stack, fase 4).
 app.notFound((c) => {

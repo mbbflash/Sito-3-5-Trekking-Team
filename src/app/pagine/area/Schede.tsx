@@ -334,7 +334,7 @@ export function MieUscite() {
   const future = m.data.filter((x) => !x.in_attesa && !x.disdetto && x.data >= oggi && !x.stato).length;
   return (
     <>
-      <h2 className="solo-lettori">Le mie uscite</h2>
+      <h2 className="solo-lettori">I miei eventi</h2>
       <Storico iscrizioni={m.data} future={future} />
       <div className="card scorri">
         <h3>Tutte le tue iscrizioni</h3>
@@ -427,7 +427,7 @@ export function Proponi() {
   return (
     <>
       <p>
-        <Link to="/area/uscite">← Torna alle uscite</Link>
+        <Link to="/area/uscite">← Torna agli eventi</Link>
       </p>
       <div className="card" style={{ maxWidth: 620 }}>
         <h3>Proponi un&apos;escursione o un&apos;attività</h3>
@@ -674,7 +674,7 @@ function PerLeUscite() {
       )}
       <h4 className="sotto-titolo">Compagni di viaggio</h4>
       <p className="meta">
-        In &quot;Le mie uscite&quot; ogni socio vede con chi ha viaggiato più spesso in auto, con nome e iniziale del
+        In &quot;I miei eventi&quot; ogni socio vede con chi ha viaggiato più spesso in auto, con nome e iniziale del
         cognome. Se preferisci, al tuo posto vedranno &quot;un&apos;altra persona&quot;.
       </p>
       <label className="riga-interruttore">

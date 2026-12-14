@@ -692,7 +692,7 @@ export function PannelloImpostazioni({
               etichetta="Link"
               valore={b.url}
               max={500}
-              segnaposto={sito ? 'https://… oppure /uscite' : 'https://…'}
+              segnaposto={sito ? 'https://… oppure /eventi' : 'https://…'}
               aiuto="Mappe, tracce e video si collegano con un pulsante: niente servizi di altri siti dentro la pagina."
               cambia={(url) => scrivi({ url })}
             />

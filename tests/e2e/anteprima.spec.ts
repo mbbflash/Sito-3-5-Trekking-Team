@@ -70,7 +70,7 @@ test("l'anteprima si apre senza backend, con avviso e dati di esempio", async ({
   await expect(page.locator('header img').first()).toHaveJSProperty('complete', true);
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))).toBe(0);
 
-  await page.goto(base + '#/uscite/2');
+  await page.goto(base + '#/eventi/2');
   await expect(page.getByRole('heading', { name: 'Necessario' })).toBeVisible();
   expect(errori).toEqual([]);
 });
@@ -101,7 +101,7 @@ test("con l'account dimostrativo si entra nel pannello e ricaricando i dati torn
   await expect(page.locator('.card.evento', { hasText: 'Uscita inventata in anteprima' })).toBeVisible();
 
   await page.reload();
-  await page.goto(base + '#/uscite');
+  await page.goto(base + '#/eventi');
   await expect(page.getByText('Il Giro del Diavolo').first()).toBeVisible();
   await expect(page.getByText('Uscita inventata in anteprima')).toHaveCount(0);
 });
@@ -281,10 +281,10 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.getByRole('link', { name: 'Le mie uscite' }).click();
+  await page.getByRole('link', { name: 'I miei eventi' }).click();
 
   const storico = page.getByTestId('storico');
-  await expect(storico).toContainText('5uscite fatte');
+  await expect(storico).toContainText('5eventi fatti');
   await expect(storico).toContainText('57km a piedi');
   await expect(storico).toContainText('3.500metri di salita'); // punto delle migliaia sempre, come "1.000 m" dei traguardi
   const auto = page.locator('.storico-auto');
@@ -382,7 +382,7 @@ test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di eme
   await expect(emergenza.getByRole('button', { name: 'Cancella contatto' })).toBeVisible();
 
   // il modulo di una nuova uscita parte dalle preferenze, e cambiarle per l'uscita non tocca il Profilo
-  await page.locator('.schede').getByRole('link', { name: 'Uscite', exact: true }).click();
+  await page.locator('.schede').getByRole('link', { name: 'Eventi', exact: true }).click();
   await page.getByRole('button', { name: 'Iscriviti' }).first().click();
   const auto = page.getByLabel(/Vengo con la mia auto/);
   await expect(auto).toBeChecked();
@@ -465,7 +465,7 @@ test("copertina social di un'uscita dal pannello del direttivo (change copertine
   expect((await scarica).suggestedFilename()).toMatch(/^copertina-[a-z0-9-]+-storia\.png$/);
   await finestra.getByLabel('Scegli la foto della copertina').setInputFiles('public/img/home.jpg');
   await expect(finestra.getByRole('button', { name: 'Cambia foto' })).toBeVisible();
-  await expect(finestra.getByLabel('Testo per Telegram')).toHaveValue(/uscite\/\d+/);
+  await expect(finestra.getByLabel('Testo per Telegram')).toHaveValue(/eventi\/\d+/);
   await expect(finestra.getByRole('link', { name: 'Scarica' }).first()).toBeVisible();
   await page.waitForTimeout(500);
   await finestra.locator('.copertina-storia img').screenshot({ path: 'test-results/storia.png' });

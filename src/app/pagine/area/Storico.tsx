@@ -40,7 +40,7 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
         <ul className="storico-numeri">
           <li>
             <b>{num(s.fatte)}</b>
-            <span>{s.fatte === 1 ? 'uscita fatta' : 'uscite fatte'}</span>
+            <span>{s.fatte === 1 ? 'evento fatto' : 'eventi fatti'}</span>
           </li>
           <li>
             <b>{num(s.km)}</b>
@@ -58,7 +58,7 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
         )}
         {future > 0 && (
           <p className="storico-future">
-            Sei iscritto a <b>{future}</b> {future === 1 ? 'uscita' : 'uscite'} in programma.
+            Sei iscritto a <b>{future}</b> {future === 1 ? 'evento' : 'eventi'} in programma.
           </p>
         )}
       </div>
@@ -67,7 +67,7 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
         <div className="storico-griglia">
           {s.perAnno.length > 0 && (
             <div className="card">
-              <h3>Uscite per anno</h3>
+              <h3>Eventi per anno</h3>
               <ul className="storico-anni">
                 {s.perAnno.map((x) => (
                   <li key={x.anno}>

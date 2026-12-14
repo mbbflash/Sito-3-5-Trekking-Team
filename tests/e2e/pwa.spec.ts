@@ -65,8 +65,10 @@ test('area soci e pannello direttivo non finiscono nella copia offline', async (
   }
   const salvati = await indirizziInCache(page);
   expect(salvati).toContain('/api/eventi');
+  // oltre alle uscite restano solo le pagine pubbliche del sito e il loro menu (change pagine-modificabili)
+  const pubbliche = ['/api/eventi', '/api/archivio', '/api/numeri', '/api/menu'];
   expect(
-    salvati.filter((u) => u.startsWith('/api/') && !['/api/eventi', '/api/archivio', '/api/numeri'].includes(u)),
+    salvati.filter((u) => u.startsWith('/api/') && !pubbliche.includes(u) && !/^\/api\/pagine\/[a-z0-9-]+$/.test(u)),
   ).toEqual([]);
   // la copia dell'area soci (IndexedDB) contiene solo i dati del socio, nulla del direttivo
   const copie = await page.evaluate(

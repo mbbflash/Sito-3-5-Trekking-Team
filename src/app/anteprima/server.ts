@@ -1,4 +1,13 @@
-import type { Blocco } from '../../shared/blocchi';
+import { pulisciPagina, type Blocco } from '../../shared/blocchi';
+import { controllaPagina } from '../../shared/controlli-pagina';
+import {
+  INDIRIZZI_RISERVATI,
+  PAGINE_BASE,
+  TITOLI_BASE,
+  blocchiPredefiniti,
+  eBase,
+  indirizzoValido,
+} from '../../shared/pagine-predefinite';
 import type { Consumi, ConsumiGithub, VoceConsumo } from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
@@ -419,8 +428,183 @@ const perEmail = (email: string) => {
 };
 const trova = <T extends { id: number }>(lista: T[], id: string | undefined) => lista.find((x) => String(x.id) === id);
 
+// Pagine del sito a blocchi (change pagine-modificabili): stesse regole di src/worker/rotte/pagine.ts, in memoria.
+type PaginaFinta = {
+  titolo: string;
+  bozza: Blocco[] | null;
+  pubblicata: Blocco[] | null;
+  nel_menu: boolean;
+  ordine: number;
+  versione: number;
+  modificata: string | null;
+  pubblicata_il: string | null;
+};
+const PAGINE = new Map<string, PaginaFinta>();
+const ALTRI = 'Qualcun altro ha modificato questa pagina. Ricarica per vedere la versione più recente.';
+const visibileDi = (slug: string): Blocco[] | null =>
+  PAGINE.get(slug)?.pubblicata ?? (eBase(slug) ? blocchiPredefiniti(slug) : null);
+const paginaDi = (slug: string): PaginaFinta | null => {
+  const r = PAGINE.get(slug);
+  if (r || !eBase(slug)) return r ?? null;
+  const nuova = {
+    titolo: TITOLI_BASE[slug],
+    bozza: null,
+    pubblicata: null,
+    nel_menu: true,
+    ordine: 0,
+    versione: 0,
+    modificata: null,
+    pubblicata_il: null,
+  };
+  PAGINE.set(slug, nuova);
+  return nuova;
+};
+
+function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
+  let x: RegExpMatchArray | null;
+  if ((x = p.match(/^\/api\/pagine\/([a-z0-9-]+)$/))) {
+    const slug = x[1] ?? '';
+    const blocchi = visibileDi(slug);
+    return blocchi ? ris({ slug, titolo: PAGINE.get(slug)?.titolo ?? slug, blocchi }) : err('Pagina non trovata.', 404);
+  }
+  if (p === '/api/menu')
+    return ris(
+      [...PAGINE.entries()]
+        .filter(([slug, r]) => !eBase(slug) && r.nel_menu && r.pubblicata)
+        .sort((a, c) => a[1].ordine - c[1].ordine)
+        .map(([slug, r]) => ({ slug, titolo: r.titolo })),
+    );
+  if (!p.startsWith('/api/admin/pagine-sito') && p !== '/api/admin/menu') return null;
+  if (S.io?.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+  if (p === '/api/admin/menu') {
+    (Array.isArray(b.ordine) ? (b.ordine as string[]) : []).forEach((slug, i) => {
+      const r = PAGINE.get(slug);
+      if (r && !eBase(slug)) r.ordine = i + 1;
+    });
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/pagine-sito' && m === 'GET') {
+    const nuove = [...PAGINE.keys()]
+      .filter((k) => !eBase(k))
+      .sort((a, c) => (PAGINE.get(a)?.ordine ?? 0) - (PAGINE.get(c)?.ordine ?? 0));
+    return ris(
+      [...PAGINE_BASE, ...nuove].map((slug) => {
+        const r = PAGINE.get(slug);
+        const base = eBase(slug);
+        const blocchi = r?.bozza ?? visibileDi(slug) ?? [];
+        const testa = blocchi.find((z) => z.tipo === 'intestazione');
+        return {
+          slug,
+          titolo: r?.titolo ?? (base ? TITOLI_BASE[slug] : slug),
+          di_base: base,
+          nel_menu: base || !!r?.nel_menu,
+          ordine: r?.ordine ?? 0,
+          stato: r?.bozza
+            ? r.pubblicata || base
+              ? 'modifiche'
+              : 'bozza'
+            : r?.pubblicata
+              ? 'pubblicata'
+              : base
+                ? 'originale'
+                : 'bozza',
+          versione: r?.versione ?? 0,
+          modificata: r?.modificata ?? null,
+          modificata_da: r?.modificata ? 'Demo Direttivo' : null,
+          pubblicata_il: r?.pubblicata_il ?? null,
+          pubblicata_da: r?.pubblicata_il ? 'Demo Direttivo' : null,
+          foto: testa?.tipo === 'intestazione' ? testa.foto : '',
+        };
+      }),
+    );
+  }
+  if (p === '/api/admin/pagine-sito' && m === 'POST') {
+    const slug = s(b.slug).toLowerCase();
+    if (!s(b.titolo)) return err('Scrivi il titolo della pagina.');
+    if (INDIRIZZI_RISERVATI.includes(slug)) return err('Questo indirizzo è già usato dal sito.');
+    if (!indirizzoValido(slug))
+      return err("L'indirizzo può avere solo lettere minuscole, numeri e trattini, da 2 a 40 caratteri.");
+    if (PAGINE.has(slug)) return err('Questo indirizzo è già usato da un’altra pagina.');
+    PAGINE.set(slug, {
+      titolo: s(b.titolo).slice(0, 80),
+      bozza: pulisciPagina(slug, [
+        { tipo: 'intestazione', titolo: s(b.titolo), testo: '', foto: '/img/fascia-crinale.jpg', fuoco: '40% 45%' },
+        { tipo: 'testo', testo: '' },
+      ]),
+      pubblicata: null,
+      nel_menu: b.nel_menu === true,
+      ordine: PAGINE.size + 1,
+      versione: 1,
+      modificata: ora(),
+      pubblicata_il: null,
+    });
+    return ris({ ok: true, slug });
+  }
+  if (!(x = p.match(/^\/api\/admin\/pagine-sito\/([a-z0-9-]+)(?:\/(bozza|pubblica|scarta|originale))?$/))) return null;
+  const slug = x[1] ?? '';
+  const azione = x[2];
+  const r = paginaDi(slug);
+  if (!r) return err('Pagina non trovata.', 404);
+  if (!azione && m === 'DELETE') {
+    if (eBase(slug)) return err('Questa pagina non si può eliminare.');
+    PAGINE.delete(slug);
+    return ris({ ok: true });
+  }
+  if (!azione && m === 'PATCH') {
+    if (eBase(slug)) return err('Titolo e menu delle pagine di base sono fissi.');
+    if (b.titolo !== undefined) r.titolo = s(b.titolo).slice(0, 80) || r.titolo;
+    if (b.nel_menu !== undefined) r.nel_menu = b.nel_menu === true;
+    return ris({ ok: true });
+  }
+  if (azione === 'bozza' && m === 'GET')
+    return ris({
+      slug,
+      titolo: r.titolo,
+      di_base: eBase(slug),
+      nel_menu: eBase(slug) || r.nel_menu,
+      blocchi: r.bozza ?? visibileDi(slug) ?? [],
+      pubblicati: visibileDi(slug),
+      modifiche: !!r.bozza,
+      mai_pubblicata: !eBase(slug) && !r.pubblicata,
+      versione: r.versione,
+      modificata: r.modificata,
+    });
+  if (azione === 'originale') {
+    r.bozza = r.pubblicata ? blocchiPredefiniti(slug as (typeof PAGINE_BASE)[number]) : null;
+    r.versione++;
+    return ris({ ok: true, versione: r.versione });
+  }
+  if (azione === 'scarta') {
+    r.bozza = null;
+    r.versione++;
+    return ris({ ok: true, versione: r.versione });
+  }
+  if (Number(b.versione) !== r.versione) return err(ALTRI, 409);
+  if (azione === 'bozza') {
+    const blocchi = pulisciPagina(slug, b.blocchi);
+    const visibile = visibileDi(slug);
+    r.bozza =
+      visibile && JSON.stringify(visibile) === JSON.stringify(blocchi) && (r.pubblicata || eBase(slug))
+        ? null
+        : blocchi;
+    r.versione++;
+    r.modificata = ora();
+    return ris({ ok: true, versione: r.versione, blocchi, modifiche: !!r.bozza });
+  }
+  const blocchi = r.bozza ?? visibileDi(slug) ?? [];
+  const { errori } = controllaPagina(blocchi);
+  if (errori[0]) return err(`Prima di pubblicare sistema: ${errori[0].testo}.`);
+  r.pubblicata = blocchi;
+  r.bozza = null;
+  r.versione++;
+  r.pubblicata_il = ora();
+  return ris({ ok: true, versione: r.versione });
+}
+
 async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null | undefined): Promise<Response> {
   let x: RegExpMatchArray | null;
+  const pagina = rispondiPagine(p, m, b);
+  if (pagina) return pagina;
   if (p === '/api/eventi')
     return ris(
       S.eventi

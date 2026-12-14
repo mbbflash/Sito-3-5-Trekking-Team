@@ -25,6 +25,13 @@ uno nuovo.
 | `invito` | fascia "Diventa socio" con testo e pulsante | |
 | `automatico` | `prossima` (cartello), `successive`, `ultima`, `numeri` | contenuto dal database, si sceglie solo cosa mostrare |
 
+In più `adesione`: il modulo di adesione con i riquadri a lato ("Cosa comprende la tessera", "Dubbi?"). Esiste solo
+nella pagina Associazione, sempre e una volta sola: se manca il server lo rimette, così "Diventa socio" porta sempre
+al modulo. L'intestazione sta sempre in cima (al massimo una).
+
+I testi dei blocchi accettano anche `[parole](indirizzo)` per collegare parole a una pagina del sito (`/convenzioni`),
+a un sito `https://`, a un'email o a un telefono: servono già nei testi di oggi ("area soci", "Scrivici").
+
 I blocchi automatici non hanno testo modificabile oltre al titolo: mostrano i dati veri come oggi in home.
 Ogni tipo ha in `blocchi.ts` limiti di lunghezza e valori ammessi, come quelli esistenti. Le pagine delle uscite
 continuano ad ammettere solo i tipi di oggi più `affiancati` e `punti`; gli altri sono solo per le pagine del sito.
@@ -57,10 +64,12 @@ il contenuto di partenza viene dal codice.
 ### API
 - Pubbliche: `GET /api/pagine/:slug` (blocchi pubblicati, o predefiniti per le pagine di base; 404 per bozze e
   pagine inesistenti) e `GET /api/menu` (pagine nuove nel menu), con `Cache-Control: public, max-age=60`.
-- Direttivo: `GET /api/admin/pagine`, `GET/PUT /api/admin/pagine/:slug/bozza` (il PUT porta la `versione` letta e
-  riceve 409 "Qualcun altro ha modificato questa pagina" se nel frattempo è cambiata), `POST /api/admin/pagine/:slug/pubblica`,
-  `POST /api/admin/pagine/:slug/scarta`, `POST /api/admin/pagine` (nuova), `DELETE /api/admin/pagine/:slug` (solo non di base),
-  `PUT /api/admin/menu`. Le stesse azioni di bozza, pubblica e scarta per le uscite su `/api/admin/eventi/:id/pagina/...`.
+- Direttivo: `GET /api/admin/pagine-sito`, `GET/PUT /api/admin/pagine-sito/:slug/bozza` (il PUT porta la `versione` letta e
+  riceve 409 "Qualcun altro ha modificato questa pagina" se nel frattempo è cambiata), `POST /api/admin/pagine-sito/:slug/pubblica`,
+  `POST /api/admin/pagine-sito/:slug/scarta`, `POST /api/admin/pagine-sito/:slug/originale` (pagine di base),
+  `POST /api/admin/pagine-sito` (nuova), `PATCH` e `DELETE /api/admin/pagine-sito/:slug` (solo non di base),
+  `PUT /api/admin/menu`. Il prefisso è `pagine-sito` perché `GET /api/admin/pagine` esiste già (uscite con una pagina,
+  per il riuso nell'editor). Le stesse azioni di bozza, pubblica e scarta per le uscite su `/api/admin/eventi/:id/pagina/...`.
 - Indirizzi delle pagine nuove: `^[a-z0-9]+(-[a-z0-9]+)*$`, da 2 a 40 caratteri, non tra i riservati (`api`, `area`,
   `uscite`, `foto`, `img`, `fonts`, `assets`, `privacy`, `statuto`, `quiz`, `primo-accesso`, `sw.js`, `manifest`,
   e i nomi delle pagine di base). Servite su `/<indirizzo>`; il router prova prima le pagine note.

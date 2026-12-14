@@ -5,10 +5,13 @@ import { MESSAGGI_ACCESSO, paginaDopoAccesso, PulsanteGoogle, useEsitoAccesso, u
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
+import { BolloQuota } from '../../componenti/BolloQuota';
 import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
+import { titoloPagina } from '../../../shared/titoli';
+import { useTitolo } from '../../titolo';
 
 // Area soci (change migrazione-stack, fase 2), come pagArea del sito storico.
 // Ogni scheda ha il suo indirizzo (/area/uscite, ...) invece di una variabile in memoria.
@@ -45,6 +48,7 @@ const DIRETTIVO: [string, string][] = [
 ];
 
 export function Area() {
+  useTitolo(titoloPagina('Area soci'));
   const qc = useQueryClient();
   const me = useMe();
   const [esito] = useEsitoAccesso();
@@ -101,7 +105,6 @@ export function Area() {
   const dir = io.ruolo === 'direttivo';
   const inDirettivo = pathname.startsWith('/area/direttivo');
   if (inDirettivo && !dir) return <Navigate to="/area" replace />;
-  const anno = new Date().getFullYear();
   const gruppo = inDirettivo ? DIRETTIVO : SOCI;
   // le schede nascoste (proponi, profilo) accendono la scheda a cui appartengono
   // anche nuova uscita, modifica dei dati ed editor della pagina appartengono a "Uscite e pagine"
@@ -121,11 +124,7 @@ export function Area() {
         </h1>
         <div className="area-azioni">
           {dir && inDirettivo && <Campanella />}
-          {(io.quota_anno ?? 0) >= anno ? (
-            <span className="tag">quota {anno} ✓</span>
-          ) : (
-            <span className="tag terra">quota {anno} da rinnovare</span>
-          )}
+          <BolloQuota io={io} />
         </div>
       </div>
       {dir && (

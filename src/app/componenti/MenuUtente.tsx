@@ -8,6 +8,7 @@ import { CHIAVE_NOVITA } from './Campanella';
 import { dimenticaNuovaUscita } from '../pagine/area/bozza-locale';
 import { AvatarSocio, iniziali } from './AvatarSocio';
 import { Icona } from './Icona';
+import { BolloQuota } from './BolloQuota';
 import { NOME_TEMA, scegliTema, temaScelto, temaSuccessivo } from '../tema';
 
 // Pulsante tondo stile immagine di profilo in fondo a destra della barra (change menu-utente):
@@ -61,7 +62,6 @@ export function MenuUtente() {
     };
   }, [aperto]);
 
-  const anno = new Date().getFullYear();
   return (
     <div className="utente" ref={box}>
       <button
@@ -90,11 +90,7 @@ export function MenuUtente() {
                   {io.nome} {io.cognome}
                 </b>
                 <span className="meta">{io.email}</span>
-                {(io.quota_anno ?? 0) >= anno ? (
-                  <span className="tag">quota {anno} ✓</span>
-                ) : (
-                  <span className="tag terra">quota {anno} da rinnovare</span>
-                )}
+                <BolloQuota io={io} />
               </div>
               <Link role="menuitem" to="/area/profilo">
                 Profilo

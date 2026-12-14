@@ -134,6 +134,15 @@ export function dataFoglio(v: string): string | null {
   return d.toISOString().slice(0, 10);
 }
 
+/** Anno di quota da una data del foglio (gg/mm/aa, gg/mm/aaaa, aaaa-mm-gg, numero data) o dal primo anno a quattro
+ * cifre del testo ("2026", "quota 2026"); null se non c'è (change quota-in-regola). */
+export function annoQuota(v: string): number | null {
+  const data = v ? dataFoglio(v) : null;
+  if (data) return Number(data.slice(0, 4));
+  const anno = /(20\d\d)/.exec(v);
+  return anno?.[1] ? Number(anno[1]) : null;
+}
+
 /** Righe valide del foglio e righe scartate con il motivo. Le righe vuote si ignorano. */
 export function leggiRighe(valori: string[][]): { soci: SocioFoglio[]; scartate: Riepilogo['scartate'] } {
   const col = colonne(valori[0] ?? []);
@@ -179,10 +188,7 @@ export function leggiRighe(valori: string[][]): { soci: SocioFoglio[]; scartate:
     const tes = prendi('tessera');
     if (tes !== undefined) s.tessera = /sosten/i.test(tes) ? 'sostenitore' : 'partecipante';
     const quota = prendi('quota');
-    if (quota !== undefined) {
-      const anno = /(20\d\d)/.exec(quota);
-      s.quota = anno?.[1] ? Number(anno[1]) : null;
-    }
+    if (quota !== undefined) s.quota = annoQuota(quota);
     const scad = prendi('scadenza');
     if (scad !== undefined) s.scadenza = scad ? dataFoglio(scad) : null;
     const num = prendi('numero');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daSollecitare, giorniTra, statoTessera } from '../../src/shared/tessera';
+import { daSollecitare, giorniTra, inRegola, statoTessera } from '../../src/shared/tessera';
 
 // Scenari dalla spec solleciti-rinnovo e sincronizzazione-soci (change strumenti-direttivo). Solo dati inventati.
 
@@ -66,5 +66,20 @@ describe('giorniTra', () => {
   it('conta i giorni di calendario anche con il cambio dell’ora', () => {
     expect(giorniTra('2026-03-28', '2026-03-30')).toBe(2);
     expect(giorniTra('2026-10-24 23:00:00', '2026-10-26')).toBe(2);
+  });
+});
+
+describe('inRegola (change quota-in-regola)', () => {
+  it("tessera di 12 mesi a cavallo d'anno con anno di quota vuoto: in regola", () => {
+    expect(inRegola({ scadenza: '2027-01-28', quota_anno: null }, '2026-12-14')).toBe(true);
+  });
+  it('in scadenza conta come in regola, scaduta no', () => {
+    expect(inRegola({ scadenza: '2026-12-24', quota_anno: 2025 }, '2026-12-14')).toBe(true);
+    expect(inRegola({ scadenza: '2026-12-13', quota_anno: 2026 }, '2026-12-14')).toBe(false);
+  });
+  it("senza scadenza vale il 31 dicembre dell'anno di quota, senza nulla non è in regola", () => {
+    expect(inRegola({ scadenza: null, quota_anno: 2026 }, '2026-12-31')).toBe(true);
+    expect(inRegola({ scadenza: null, quota_anno: 2026 }, '2027-01-01')).toBe(false);
+    expect(inRegola({ scadenza: null, quota_anno: null }, '2026-12-14')).toBe(false);
   });
 });

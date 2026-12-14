@@ -174,6 +174,22 @@ si toccano mai. Prima del passaggio la radice aveva un record A verso `62.149.12
   nei domini personalizzati del Google Sites. Togli anche le due voci da `routes` in `wrangler.jsonc`, altrimenti la
   pubblicazione successiva prova a ricollegarli.
 
+## Google e anteprime dei link
+Ogni pagina pubblica ha il suo titolo e la sua anteprima quando la si condivide su WhatsApp o Telegram: per un evento
+titolo, data, difficoltà e la foto dell'intestazione. La mappa del sito è su `https://trequintitrekking.it/sitemap.xml`
+e si aggiorna da sola con le pagine e gli eventi pubblicati.
+
+**Collegare Google Search Console** (una volta sola, gratis)
+1. Apri [search.google.com/search-console](https://search.google.com/search-console) con l'account Google
+   dell'associazione e scegli **Aggiungi proprietà** > **Dominio** > `trequintitrekking.it`.
+2. Google mostra un record `TXT`: in Cloudflare > DNS aggiungi un record `TXT` sulla radice (`@`) con quel valore,
+   poi torna su Search Console e premi **Verifica**.
+3. Menu **Sitemap**: scrivi `sitemap.xml` e premi **Invia**.
+
+Dopo qualche giorno Search Console mostra le pagine trovate, le ricerche da cui arrivano le persone ed eventuali
+problemi. Le vecchie pagine di Google Sites rimandano già a quelle nuove. Per vedere l'anteprima di un link dopo una
+modifica, WhatsApp e Telegram possono tenere quella vecchia per qualche ora.
+
 ## Pagine del sito
 Area soci → Direttivo → **Pagine del sito**: Home, Associazione, Convenzioni, Domande frequenti, Contatti e le pagine
 nuove, con lo stato (Pubblicata, Modifiche non pubblicate, Bozza), chi l'ha toccata per ultimo e quando.

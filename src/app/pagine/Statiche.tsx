@@ -2,6 +2,8 @@ import { Link } from 'react-router';
 import { NonTrovata, PaginaSito } from '../componenti/BlocchiSito';
 import { Principale } from '../componenti/Pagina';
 import { INFORMATIVA, INFORMATIVA_AGGIORNATA, REGOLAMENTO_URL, STATUTO_SINTESI, STATUTO_URL } from '../dati';
+import { titoloPagina } from '../../shared/titoli';
+import { useTitolo } from '../titolo';
 
 // Associazione, Convenzioni, FAQ e Contatti sono pagine a blocchi modificabili dal direttivo (change
 // pagine-modificabili); Privacy e Statuto restano testi fissi scritti nel codice.
@@ -16,6 +18,7 @@ export { NonTrovata };
 const Html = ({ html }: { html: string }) => <p dangerouslySetInnerHTML={{ __html: html }} />;
 
 export function Privacy() {
+  useTitolo(titoloPagina('Informativa privacy'));
   return (
     <Principale>
       <div className="testo-legale">
@@ -35,6 +38,7 @@ export function Privacy() {
 }
 
 export function Statuto() {
+  useTitolo(titoloPagina('Statuto'));
   return (
     <Principale>
       <div className="testo-legale">

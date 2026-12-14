@@ -194,11 +194,18 @@ describe('Iscrizione ospite', () => {
 });
 
 describe('Rotte sconosciute', () => {
-  // spec sito-pubblico, "Applicazione a pagina singola": la pagina "non trovata" la mostra il frontend
+  // spec sito-pubblico, "Applicazione a pagina singola": la pagina "non trovata" la mostra il frontend, con stato 404
+  // per gli indirizzi che non esistono ("Pagine che non esistono", change anteprima-link-e-ricerca)
   it('un indirizzo fuori da /api riceve il frontend, che mostra "Pagina non trovata"', async () => {
-    for (const p of ['/qualcosa', '/eventi/12', '/eventi', '/area/direttivo/soci', '/nuovo/uscite']) {
+    for (const [p, stato] of [
+      ['/qualcosa', 404],
+      ['/eventi/12', 404],
+      ['/eventi', 200],
+      ['/area/direttivo/soci', 200],
+      ['/nuovo/uscite', 404],
+    ] as const) {
       const r = await chiama(p);
-      expect(r.status, p).toBe(200);
+      expect(r.status, p).toBe(stato);
       expect(r.headers.get('content-security-policy'), p).toContain("default-src 'self'");
       expect(r.headers.get('x-frame-options'), p).toBe('DENY');
       expect(await r.text(), p).toContain('<div id="radice">');

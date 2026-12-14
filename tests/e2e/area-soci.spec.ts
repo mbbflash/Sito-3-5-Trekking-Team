@@ -191,7 +191,7 @@ test(
     await io.click();
     const menu = page.getByRole('menu');
     await expect(menu).toContainText(PROVA.email);
-    await expect(menu).toContainText(/quota \d{4}/);
+    await expect(menu).toContainText(/quota (✓|in scadenza|da rinnovare)/);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
 

@@ -3,3 +3,6 @@ User-agent: *
 Disallow: /area
 Disallow: /api/
 Disallow: /primo-accesso
+
+# Mappa del sito (change anteprima-link-e-ricerca)
+Sitemap: https://trequintitrekking.it/sitemap.xml

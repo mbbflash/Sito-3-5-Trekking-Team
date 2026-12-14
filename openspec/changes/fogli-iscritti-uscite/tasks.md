@@ -23,3 +23,12 @@
 - [ ] 4.1 `npm run check` e `npm run test:e2e` verdi, PR e merge
 - [ ] 4.2 Matteo crea il Drive condiviso, aggiunge account di servizio e Gmail, imposta il segreto (dopo "pubblica")
 - [ ] 4.3 Prova con un'uscita di prova: iscrizione, modifica, disiscrizione; poi archiviare la change
+
+## 5. Formato come i vecchi fogli delle risposte (richiesta di Matteo del 14 dicembre)
+
+- [x] 5.1 Nome "Iscrizioni AAAA.MM.GG - Titolo (Risposte)", colonne A–J del vecchio modulo e K–O del sito, direttivo da P
+- [x] 5.2 Intestazione viola con testo bianco, righe a colori alterni, filtri, prima riga bloccata, larghezze delle colonne
+- [x] 5.3 Città dalla zona di partenza del Profilo, tesserato SI solo con tessera non scaduta; informativa aggiornata
+- [x] 5.4 Fogli nel formato precedente rinominati "(vecchio formato)" e rifatti
+- [ ] 5.5 Test, guida `docs/fogli-uscite.md`, README, revisione e PR
+

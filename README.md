@@ -47,7 +47,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 
 | Area | Cosa fa | Spec |
 |---|---|---|
-| Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio degli eventi su `/eventi`, pagine Associazione, Convenzioni, FAQ, Contatti a blocchi (contenuto di partenza nel codice, modificabile dal direttivo) e pagine nuove | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
+| Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio degli eventi su `/eventi`, pagine Associazione, Convenzioni, FAQ, Contatti a blocchi (contenuto di partenza nel codice, modificabile dal direttivo) e pagine nuove. Ogni indirizzo ha titolo, anteprima dei link (WhatsApp, Telegram) e dati per Google scritti dal Worker, stato 404 per le pagine che non esistono e `/sitemap.xml` | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
 | Adesione | Modulo "Diventa socio" (anche precompilato con Google), approvazione dal direttivo con password temporanea o account Google già collegato, email di benvenuto precompilata o email di primo accesso inviata dal sito | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
 | Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio, primo accesso del socio da un link via email (Google o password, 7 giorni, una volta sola) | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
@@ -63,7 +63,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Statistiche e prossima uscita | Statistiche delle presenze dal foglio "Tre Quinti Wrapped" (totali, grafico, classifica, uscite mancanti da aggiungere al foglio con anteprima) e assistente che propone il percorso della prossima uscita dalle schede tecniche con regole fisse, come nella vecchia app direttivo | [statistiche-uscite](openspec/specs/statistiche-uscite/spec.md), [assistente-uscite](openspec/specs/assistente-uscite/spec.md) |
 | Registro, campanella e tema | Scheda Registro con chi ha cambiato cosa e quando (24 mesi, senza il testo delle note); campanella del direttivo con notifiche di nuove iscrizioni, richieste e proposte ogni 3 minuti e alla riapertura; tema chiaro, scuro o automatico dal menu utente; "/" porta nella ricerca | [registro-direttivo](openspec/specs/registro-direttivo/spec.md), [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
 | Copia sui Fogli della vecchia app | Dopo ogni modifica del direttivo e ogni ora, copia completa di tessere, note, solleciti, conferme e registro nelle schede `Sito_*` del foglio della vecchia app direttivo (mai riletta); nella scheda Foglio soci ora dell'ultima copia, pulsante Copia ora e importazione dalla vecchia app di spunte, note, solleciti e Log (che entra nel Registro con le sue date) | [registro-direttivo](openspec/specs/registro-direttivo/spec.md) |
-| Fogli iscritti delle uscite | Per ogni uscita pubblicata il sito crea un foglio Google con gli iscritti in un Drive condiviso del Workspace e lo aggiorna a ogni iscrizione, modifica o disiscrizione (riga barrata) e ogni ora; le colonne aggiunte dal direttivo non si toccano, il contatto di emergenza non ci va mai; link "Foglio iscritti" e Riprova nel pannello | fogli-iscritti-uscite (change `fogli-iscritti-uscite` in corso) |
+| Fogli iscritti delle uscite | Per ogni uscita pubblicata il sito crea un foglio Google con gli iscritti in un Drive condiviso del Workspace, nello stile dei vecchi fogli delle risposte dei moduli Google ("Iscrizioni AAAA.MM.GG - Titolo (Risposte)", stesse domande più le colonne del sito), e lo aggiorna a ogni iscrizione, modifica o disiscrizione (riga barrata) e ogni ora; le colonne aggiunte dal direttivo non si toccano, il contatto di emergenza non ci va mai; link "Foglio iscritti" e Riprova nel pannello | fogli-iscritti-uscite (change `fogli-iscritti-uscite` in corso) |
 | Foglio soci | Sincronizzazione oraria degli account con il foglio soci del direttivo su Google Drive, compresi numero e scadenza della tessera con avviso se mancano; all'approvazione di un socio nuovo il sito assegna il numero di tessera e scrive la riga nel Libro Soci, dopo una copia di sicurezza nel Drive condiviso | [sincronizzazione-soci](openspec/specs/sincronizzazione-soci/spec.md) |
 | Anteprima | Versione dimostrativa con dati finti, dallo stesso codice | [anteprima](openspec/specs/anteprima/spec.md) |
 | Archivio storico | Import ripetibile delle uscite e delle foto del vecchio sito (workflow manuale **Importa vecchio sito**, fatto il 10 dicembre 2026) | [import-dati](openspec/specs/import-dati/spec.md) |
@@ -78,6 +78,7 @@ src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
 src/worker/lib/       Password, sessioni, risposte JSON, feed .ics, rimandi al dominio principale (dominio.ts)
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
 src/worker/fogli-uscite.ts  Foglio Google degli iscritti di ogni uscita nel Drive condiviso
+src/worker/meta-pagine.ts, sitemap.ts  Titolo, anteprima dei link e dati strutturati di ogni pagina; mappa del sito
 src/worker/inviti.ts  Email di primo accesso: coda, limite giornaliero e link (invio con Gmail in lib/email.ts)
 src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine e contenuto di partenza delle pagine del sito, utilità di testo (usati da Worker e React)
 src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, privacy e statuto in dati.ts
@@ -93,7 +94,7 @@ seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
 public/manifest.webmanifest  Manifest dell'app installabile
-public/robots.txt     Indicazioni per i motori di ricerca (fuori area soci, API e primo accesso)
+public/robots.txt     Indicazioni per i motori di ricerca (fuori area soci, API e primo accesso; indirizzo della sitemap)
 wrangler.jsonc        Configurazione Cloudflare: produzione su trequintitrekking.it (più www. e beta., che rimandano lì) e quiz.trequintitrekking.it, Durable Object PartitaQuiz, ambiente anteprima, D1, R2, cron
 vite.config.ts        Build con Vite, React, Tailwind e @cloudflare/vite-plugin
 tests/api/            Test delle API (Vitest nel runtime Workers)

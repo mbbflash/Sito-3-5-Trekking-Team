@@ -7,11 +7,20 @@ import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
 import { useMie, usePagina } from '../query';
 import type { PaginaUscita } from '../tipi';
+import { titoloEvento, titoloPagina } from '../../shared/titoli';
+import { useTitolo } from '../titolo';
 
 /** Pagina di un'uscita, come pagUscita del sito storico. */
 export function Uscita() {
   const { id = '' } = useParams();
   const q = usePagina(id);
+  useTitolo(
+    q.data
+      ? titoloEvento(q.data.evento.titolo, q.data.evento.data)
+      : q.isError
+        ? titoloPagina('Pagina non trovata')
+        : null,
+  );
   if (q.isPending)
     return (
       <Principale>

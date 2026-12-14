@@ -15,4 +15,4 @@
 
 - [x] 3.1 `DESIGN.md`: tema scuro, raggi e ombre; sezione di progetto della skill Impeccable
 - [x] 3.2 `npm run check` e `npm run test:e2e` verdi
-- [ ] 3.3 Archiviare la change dopo il merge
+- [x] 3.3 Archiviare la change dopo il merge

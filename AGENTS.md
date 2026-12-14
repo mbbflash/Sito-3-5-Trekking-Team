@@ -14,7 +14,9 @@ Le PR servono per avere lo storico, non per chiedere permesso.
 1. **Branch**. Mai lavorare o fare push direttamente su `main`. Si parte sempre da un branch nuovo aggiornato a `main`.
 2. **Change OpenSpec** (se serve, vedi sotto), auto-approvata da chi la scrive.
 3. **Codice**, seguendo `tasks.md` della change e spuntando i task.
-4. **Controlli in locale**: `npm run check` deve passare. Se si tocca l'interfaccia anche `npm run test:e2e`.
+4. **Controlli in locale**: `npm run check` deve passare. Se si tocca l'interfaccia anche `npm run test:e2e` e la
+   **revisione di design con Impeccable** (`critique` + `audit` sulle schermate toccate), obbligatoria come OpenSpec:
+   vedi [Skill di design](#skill-di-design-impeccable-obbligatoria-per-linterfaccia).
 5. **Pull request** compilando il template: la sezione **"Cosa cambia"** finisce nel [registro](docs/contributi-e-segreti.md#registro-dei-cambiamenti), quindi va scritta in italiano chiaro, una o due frasi sul concetto.
 6. **Anteprima**: dopo qualche minuto nella PR compare un commento con il link all'anteprima su Cloudflare. Si controlla lì che tutto funzioni.
 7. **Merge** fatto da chi ha aperto la PR (persona o assistente AI) appena la CI è verde, senza aspettare
@@ -108,6 +110,8 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
   cancellare un test o una regola di lint per farli passare.
 - Compilare il template della PR, sezione "Cosa cambia" compresa.
 - Rileggere `README.md` prima della PR e aggiornarlo se la modifica cambia qualcosa che descrive.
+- Se la PR cambia file dell'interfaccia, fare `critique` e `audit` di Impeccable sulle schermate toccate prima della PR,
+  correggere i P0 e P1 e riportare l'esito nel template (sezione "Revisione di design").
 - Portare la PR fino al merge come in [Merge in autonomia](#merge-in-autonomia): controlli verdi, branch aggiornato a `main`, squash merge e branch cancellato.
 - Se qualcosa non è chiaro, chiedere invece di indovinare.
 
@@ -137,15 +141,26 @@ Change `repo-pubblica`.
   database `tre-quinti-db`, `wrangler secret put` sul Worker di produzione.
 - Cancellare file, change o spec che non c'entrano con la richiesta.
 
-## Skill di design (Impeccable)
+## Skill di design (Impeccable): obbligatoria per l'interfaccia
 
 Per rivedere o rifinire la grafica si usa una sola skill di design, [Impeccable](https://github.com/pbakaus/impeccable)
-(Apache 2.0), in `.claude/skills/impeccable/`. Change `skill-design-impeccable`.
+(Apache 2.0), in `.claude/skills/impeccable/`. Change `skill-design-impeccable` e `impeccable-obbligatorio`.
 
-- **Quando**: richieste sull'aspetto del sito ("controlla la grafica della home", "sistema la pagina da telefono",
-  "rendi più chiaro il modulo"). In Claude Code `/impeccable <comando> <cosa>`, per esempio
-  `/impeccable critique la home` o `/impeccable audit l'area soci`; gli altri assistenti leggono
-  `.claude/skills/impeccable/SKILL.md` e il file del comando in `reference/`.
+**Come OpenSpec, è un passo obbligatorio**: ogni PR che cambia file in `src/app/`, `src/quiz/`, `index.html`, `quiz.html`, `anteprima.html` o `public/img/` passa dalla revisione
+di design prima di essere aperta. Esenti solo le correzioni di refusi nei testi.
+
+1. Aprire le schermate toccate in locale (`npm run dev`) o nell'anteprima con dati finti (`npm run build:anteprima`).
+2. `/impeccable critique <schermate>` e `/impeccable audit <schermate>`, a 390 px (telefono) e 1440 px (computer), in
+   tema chiaro e scuro. Gli assistenti diversi da Claude Code leggono `.claude/skills/impeccable/SKILL.md`,
+   `reference/critique.md` e `reference/audit.md` e seguono gli stessi passi.
+3. Correggere nella stessa PR i problemi P0 e P1 legati alla modifica; quelli che escono dalla modifica si scrivono
+   nella PR come da fare. P2 e P3 sono facoltativi.
+4. Nel template della PR, sezione **"Revisione di design (Impeccable)"**: schermate guardate, voto dell'audit, cosa è
+   stato corretto.
+
+Altre regole:
+- **Anche su richiesta**: "controlla la grafica della home", "sistema la pagina da telefono" si fanno con
+  `/impeccable <comando> <cosa>` (per esempio `polish`, `layout`, `adapt`, `clarify`).
 - **`DESIGN.md` prevale sempre** sulla skill: si lavora solo come rifinitura dell'identità attuale, mai come redesign.
   `init`, `document` ed `extract` (che scrivono `PRODUCT.md` o riscrivono `DESIGN.md`) solo se la persona lo chiede.
 - `critique` e `audit` sono letture: danno un elenco di miglioramenti e non toccano il codice. Applicare un

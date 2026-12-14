@@ -17,6 +17,7 @@ la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e 
 | **CI** | I controlli automatici che GitHub fa su ogni PR. Verde = tutto ok, rosso = c'è un errore |
 | **Anteprima** | Una copia del sito con le tue modifiche, con dati finti, su un indirizzo tutto suo |
 | **Change OpenSpec** | Una breve scheda che descrive cosa vuoi cambiare, scritta prima del codice |
+| **Impeccable** | La guida di design dell'AI: prima della PR controlla che le schermate toccate siano belle, leggibili e accessibili, seguendo [DESIGN.md](DESIGN.md) |
 | **Merge** | Il momento in cui la tua PR entra in `main` |
 
 ## Il percorso in 6 passi
@@ -41,6 +42,10 @@ perché, cosa resta fuori) e te la mostra. Leggila: se va bene, dille di andare 
 
 L'AI scrive il codice e lancia `npm run check`. Se qualcosa non passa, deve correggerlo lei; non accettare mai
 che "salti" un test.
+
+Se la modifica cambia qualcosa che si vede (pagine, pulsanti, colori, testi dell'interfaccia), l'AI fa anche la
+**revisione di design con Impeccable** su quelle schermate, da telefono e da computer, e corregge i problemi gravi.
+È obbligatoria come la change OpenSpec: se l'AI non la propone, chiedigliela.
 
 ### 4. Apri la PR
 
@@ -83,6 +88,13 @@ spiegandomela in parole semplici prima di scrivere codice.
 ```
 La proposta va bene, procedi. Implementa seguendo tasks.md, poi lancia npm run check e correggi tutti gli errori
 senza disattivare test. Alla fine spiegami cosa hai cambiato.
+```
+
+**Revisione di design (se la modifica si vede)**
+```
+Fai la revisione di design con Impeccable come dice AGENTS.md: /impeccable critique e /impeccable audit sulle
+schermate che hai toccato, da telefono e da computer, in tema chiaro e scuro. Correggi i problemi P0 e P1 e
+spiegami in breve cosa hai trovato.
 ```
 
 **Aprire la PR**

@@ -149,6 +149,10 @@ Il sito SHALL offrire un pulsante per scegliere il tema Chiaro, Scuro o Automati
 - **WHEN** il dispositivo è impostato in modalità scura e il visitatore non ha scelto un tema
 - **THEN** il sito si apre con il tema scuro
 
+#### Scenario: Blocco in alto nel tema scuro
+- **WHEN** il sito è in tema scuro
+- **THEN** il profilo delle montagne in fondo al blocco in alto ha il colore della pagina, senza fasce bianche, e testi ed etichette restano sopra 4,5:1 di contrasto
+
 ### Requirement: Scorciatoie da tastiera
 Fuori da un campo di testo il tasto "/" SHALL portare il cursore nella casella di ricerca della pagina o scheda aperta, se ce n'è una, e il tasto Esc SHALL chiudere la finestra aperta.
 

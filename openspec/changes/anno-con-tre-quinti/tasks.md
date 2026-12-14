@@ -12,7 +12,7 @@
 - [x] 2.4 Test e2e della scheda
 - [x] 2.5 Revisione di design con Impeccable (critique e audit, 390 e 1440 px, chiaro e scuro)
 
-- [ ] 2.6 Interruttore sì/no del direttivo nel registro comune delle funzioni del sito, appena è in main (PR successiva)
+- [x] 2.6 Interruttore sì/no del direttivo nel registro comune delle funzioni del sito (`anno_socio`)
 
 ## 3. Chiusura
 

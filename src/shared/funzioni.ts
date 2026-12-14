@@ -20,6 +20,13 @@ export const FUNZIONI = [
     descrizione: 'Pulsanti "Aggiungi al calendario", "Ritrovo su Maps" e "Condividi" sotto il titolo di ogni evento.',
     predefinita: true,
   },
+  {
+    // change anno-con-tre-quinti
+    chiave: 'anno_socio',
+    nome: 'Il tuo anno con 3/5',
+    descrizione: 'Riepilogo personale dell’anno con immagine da condividere, in "I miei eventi" a dicembre e gennaio.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

@@ -575,6 +575,21 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   );
   await finestra.getByRole('button', { name: 'Chiudi' }).click();
 
+  // il direttivo la spegne dalle funzioni del sito e la scheda sparisce
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Pagine del sito' }).click();
+  const interruttore = page.getByRole('switch', { name: 'Il tuo anno con 3/5' });
+  await expect(interruttore).toBeChecked();
+  await interruttore.click();
+  await expect(interruttore).not.toBeChecked();
+  await page.locator('.interruttore').getByRole('tab', { name: 'Area soci' }).click();
+  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  await expect(page.getByTestId('storico')).toBeVisible();
+  await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
+
   // ricaricando, l'anteprima riparte dai dati iniziali: si rientra
   await page.clock.setFixedTime(new Date('2027-03-20T10:00:00'));
   await page.reload();

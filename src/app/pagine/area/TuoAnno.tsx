@@ -9,6 +9,7 @@ import { Icona } from '../../componenti/Icona';
 import { Modale } from '../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../date';
 import { apiSocio } from '../../pwa/area-offline';
+import { useFunzione } from '../../query';
 import type { MieiCompagni } from '../../tipi';
 import { useIo } from './Area';
 import { ICONA_TRAGUARDO } from './Storico';
@@ -16,7 +17,9 @@ import { ICONA_TRAGUARDO } from './Storico';
 const volte = (n: number) => `${n} ${n === 1 ? 'volta' : 'volte'}`;
 
 export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaAnno[]; oggi?: string }) {
-  const anno = annoDaMostrare(oggi);
+  // il direttivo può spegnerla dalla card "Funzioni del sito" (change funzioni-attivabili)
+  const accesa = useFunzione('anno_socio');
+  const anno = accesa ? annoDaMostrare(oggi) : null;
   const r = anno ? riepilogoAnno(iscrizioni, anno) : null;
   const compagni = useQuery({
     queryKey: ['compagni', anno],

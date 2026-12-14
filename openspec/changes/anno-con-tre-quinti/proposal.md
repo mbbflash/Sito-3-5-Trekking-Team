@@ -15,6 +15,8 @@ proposte, scelta dal direttivo).
 - Un pulsante prepara un'immagine verticale 1080 × 1920 da scaricare o condividere nelle storie, disegnata nel browser
   con lo stesso stile delle copertine social. Nell'immagine solo i numeri del socio e il suo nome, nessun compagno
   di viaggio e nessun confronto con altri soci.
+- Un interruttore "Il tuo anno con 3/5" nella card "Funzioni del sito" del direttivo (acceso di partenza) la
+  nasconde a tutti.
 - `GET /api/mie/compagni` accetta `?anno=AAAA` per contare solo le uscite di quell'anno.
 
 ## Capabilities

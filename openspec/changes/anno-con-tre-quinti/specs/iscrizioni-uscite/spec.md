@@ -3,11 +3,16 @@
 ### Requirement: Il tuo anno con 3/5
 In "I miei eventi" il sito SHALL mostrare, dal 1° dicembre al 31 gennaio (ora italiana), una scheda "Il tuo anno con
 3/5": a dicembre per l'anno in corso, a gennaio per l'anno precedente. La scheda SHALL comparire solo se il socio ha
-almeno un evento fatto in quell'anno, contato con la stessa regola delle uscite fatte.
+almeno un evento fatto in quell'anno, contato con la stessa regola delle uscite fatte, e solo se la funzione "Il tuo
+anno con 3/5" è accesa nelle funzioni del sito del direttivo (accesa di partenza).
 
 #### Scenario: Dicembre
 - **WHEN** a dicembre un socio con eventi fatti nell'anno apre "I miei eventi"
 - **THEN** vede la scheda dell'anno in corso con i suoi numeri
+
+#### Scenario: Funzione spenta
+- **WHEN** il direttivo spegne "Il tuo anno con 3/5" nelle funzioni del sito
+- **THEN** a dicembre la scheda non compare a nessun socio
 
 #### Scenario: Gennaio
 - **WHEN** a gennaio lo stesso socio apre "I miei eventi"

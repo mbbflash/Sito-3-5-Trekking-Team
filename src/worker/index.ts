@@ -14,6 +14,8 @@ import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { inviaCoda, pulisciInviti } from './inviti';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
+import { rotteStorico } from './rotte/storico';
+import { pulisciVersioni } from './versioni';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { rotteStatistiche } from './rotte/statistiche';
@@ -107,6 +109,7 @@ rotteSoci(app);
 rotteDirettivo(app);
 rottePagineDirettivo(app);
 rottePagineUscite(app);
+rotteStorico(app);
 rotteStrumenti(app);
 rotteStatistiche(app);
 rotteInviti(app);
@@ -162,13 +165,15 @@ export default {
           pulisciInviti(env),
           pulisciRisultatiQuiz(env),
           pulisciRegistro(env.DB),
+          // versioni delle pagine: 24 mesi, sempre le ultime 10 di ogni pagina (change storico-pagine)
+          pulisciVersioni(env.DB),
           // auto delle uscite passate salvate per i compagni di viaggio (change area-socio-arricchita)
           salvaAutoUscite(env.DB).catch((e: unknown) => {
             console.error('Salvataggio auto non riuscito', e);
             return { uscite: 0, coppie: 0 };
           }),
-        ]).then(([n, inviti, q, reg, auto]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, auto })),
+        ]).then(([n, inviti, q, reg, ver, auto]) =>
+          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto })),
         ),
       );
   },

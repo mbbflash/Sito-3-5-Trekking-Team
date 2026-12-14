@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
 import { api } from '../../api';
@@ -7,6 +7,7 @@ import { rinfresca } from '../../query';
 import { VistaPagina } from '../../componenti/BlocchiSito';
 import { img } from '../../img';
 import { EditorBlocchi, type StatoPagina } from './editor/EditorBlocchi';
+import type { FunzioniStorico, VoceStorico } from './editor/storico';
 
 // Editor di una pagina del sito (change pagine-modificabili, spec pagine-sito): bozza con versione, salvataggio
 // automatico, anteprima e pubblicazione. Si carica a parte, solo quando il direttivo lo apre.
@@ -20,6 +21,7 @@ type BozzaPagina = {
   modifiche: boolean;
   mai_pubblicata: boolean;
   versione: number;
+  in_modifica: { nome: string; minuti: number } | null;
 };
 const VOCI_MENU = ['Uscite', 'Associazione', 'Convenzioni', 'FAQ', 'Contatti'];
 const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
@@ -78,9 +80,27 @@ function Tela({ d }: { d: BozzaPagina }) {
     versione.current = n.versione;
     return n.blocchi;
   };
+  const storico = useMemo<FunzioniStorico>(
+    () => ({
+      elenco: () => api<VoceStorico[]>(`/api/admin/pagine-sito/${d.slug}/versioni`),
+      leggi: async (id) => (await api<{ blocchi: Blocco[] }>(`/api/admin/versioni/${id}`)).blocchi,
+      ripristina: async (id) => {
+        const r = await api<{ versione: number; blocchi: Blocco[] }>(`/api/admin/versioni/${id}/ripristina`, {
+          method: 'POST',
+          body: { versione: versione.current },
+        });
+        versione.current = r.versione;
+        void qc.invalidateQueries({ queryKey: ['admin', 'pagine-sito'] });
+        return r.blocchi;
+      },
+    }),
+    [d.slug, qc],
+  );
   return (
     <EditorBlocchi
       chiave={'pagina:' + d.slug}
+      storico={storico}
+      inModifica={d.in_modifica}
       titolo={d.titolo}
       indietro={{ a: '/area/direttivo/pagine', testo: 'Pagine' }}
       sito
@@ -97,10 +117,10 @@ function Tela({ d }: { d: BozzaPagina }) {
         void qc.invalidateQueries({ queryKey: ['admin', 'pagine-sito'] });
         return r;
       }}
-      pubblica={async () => {
+      pubblica={async (nota) => {
         const r = await api<{ versione: number }>(`/api/admin/pagine-sito/${d.slug}/pubblica`, {
           method: 'POST',
-          body: { versione: versione.current },
+          body: { versione: versione.current, nota },
         });
         versione.current = r.versione;
         await aggiorna();

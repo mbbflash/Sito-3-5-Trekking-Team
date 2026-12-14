@@ -9,7 +9,8 @@ export type Controlli = { errori: Problema[]; avvisi: Problema[]; riepilogo: str
 /** Segno lasciato nei modelli dove va scritto qualcosa ("Partenza e arrivo: …"). */
 const ESEMPIO = /(^|[\s:(])…/;
 
-const testiDi = (b: Blocco): string[] => {
+/** Testi scritti di un blocco, per i controlli e per il confronto tra versioni. */
+export const testiDi = (b: Blocco): string[] => {
   switch (b.tipo) {
     case 'titolo':
     case 'testo':

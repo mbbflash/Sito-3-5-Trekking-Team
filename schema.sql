@@ -77,6 +77,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   pagina TEXT,                               -- blocchi della pagina dell'uscita (JSON)
   pagina_pubblicata INTEGER NOT NULL DEFAULT 0,
   pagina_bozza TEXT,                         -- blocchi in modifica, NULL = uguale a pagina (change pagine-modificabili)
+  in_modifica_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- ultimo salvataggio della bozza (change storico-pagine)
+  in_modifica_dal TEXT,
   ora TEXT,                                  -- HH:MM ritrovo
   ritrovo TEXT,
   difficolta TEXT,                           -- T / E / EE
@@ -334,3 +336,17 @@ CREATE TABLE IF NOT EXISTS pagine (
   pubblicata_il TEXT,
   pubblicata_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL
 );
+
+-- Versioni pubblicate delle pagine del sito ('pagina', rif = slug) e delle uscite ('uscita', rif = id), con chi le
+-- ha pubblicate (change storico-pagine). Tenute 24 mesi, sempre le ultime 10 di ogni pagina.
+CREATE TABLE IF NOT EXISTS versioni_pagine (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tipo TEXT NOT NULL,                        -- 'pagina' | 'uscita'
+  rif TEXT NOT NULL,
+  titolo TEXT NOT NULL,
+  blocchi TEXT NOT NULL,                     -- blocchi JSON pubblicati
+  nota TEXT,                                 -- facoltativa, al massimo 200 caratteri
+  autore_id INTEGER REFERENCES utenti(id) ON DELETE SET NULL,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS versioni_rif ON versioni_pagine(tipo, rif, id);

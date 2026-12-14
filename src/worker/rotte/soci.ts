@@ -1,4 +1,4 @@
-import { iscrizioneZ, profiloZ, propostaZ } from '../../shared/schemi';
+import { compagniZ, iscrizioneZ, profiloZ, propostaZ } from '../../shared/schemi';
 import { oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
@@ -6,6 +6,7 @@ import { errore, json } from '../lib/risposte';
 import { configSoci } from '../soci-foglio';
 import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { uscitaFatta } from '../uscite-fatte';
+import { compagniDi } from '../viaggi-auto';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
@@ -112,6 +113,27 @@ export function rotteSoci(app: App): void {
       .bind(c.var.io.id)
       .all();
     return json(results);
+  });
+
+  // compagni di viaggio (change area-socio-arricchita, spec iscrizioni-uscite "Compagni di viaggio")
+  app.get('/api/mie/compagni', async (c) => {
+    const io = c.var.io;
+    const [lista, mia] = await Promise.all([
+      compagniDi(c.env.DB, io.id),
+      c.env.DB.prepare('SELECT nascondi_compagni FROM utenti WHERE id = ?')
+        .bind(io.id)
+        .first<{ nascondi_compagni: number }>(),
+    ]);
+    return json({ ...lista, nascondi: !!mia?.nascondi_compagni });
+  });
+
+  // la scelta è del socio e non passa dal foglio soci: vale subito anche con il foglio collegato
+  app.post('/api/profilo/compagni', async (c) => {
+    const b = await leggi(c, compagniZ);
+    await c.env.DB.prepare('UPDATE utenti SET nascondi_compagni = ? WHERE id = ?')
+      .bind(b.nascondi ? 1 : 0, c.var.io.id)
+      .run();
+    return json({ ok: true, nascondi: b.nascondi });
   });
 
   app.post('/api/proposte', async (c) => {

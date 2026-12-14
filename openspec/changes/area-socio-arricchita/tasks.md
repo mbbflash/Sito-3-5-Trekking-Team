@@ -66,14 +66,23 @@ Quattro PR, una per gruppo da 1 a 4, ognuna con `npm run check` e `npm run test:
 - [ ] 4.6 Informativa `/privacy`: diritti esercitabili dal Profilo; server finto dell'anteprima; `docs/api.md`,
   `docs/database.md` e README
 
-## 5. Compagni di viaggio (da definire)
+## 5. Auto salvate e compagni di viaggio (PR 2)
 
-Scelta di Matteo (14 dicembre): prima i numeri sulle auto (gruppo 1), poi "con chi vai più spesso in auto". Oggi le
-auto si ricalcolano e non si salvano, e il socio non vede né le auto né gli altri soci: prima di scrivere codice
-questa parte va aggiunta alla change (proposta, design e delta spec) e mostrata a Matteo.
+Scelte di Matteo (14 dicembre): salvare subito le auto di ogni uscita passata; compagni con nome e iniziale; chi
+sceglie di non comparire resta contato come "un'altra persona".
 
-- [ ] 5.1 Aggiornare la change con il salvataggio delle auto delle uscite passate e i compagni di viaggio più
-  frequenti (chi vede quali nomi), e farla approvare a Matteo
+- [x] 5.1 Tabella `viaggi_auto` e colonne `eventi.auto_salvate`, `utenti.nascondi_compagni` in `schema.sql` e
+  migrazione nuova; verificare il test delle migrazioni
+- [x] 5.2 Salvataggio notturno delle auto con `formaEquipaggi` (stesso ordine e filtri dell'elenco iscritti), solo
+  coppie di soci, una volta per uscita; test API (uscita di ieri, ospiti esclusi, uscita annullata, nessun
+  ricalcolo)
+- [x] 5.3 `GET /api/mie/compagni` (al massimo tre, nome e iniziale, "un'altra persona" per chi non compare o non è
+  attivo, numero di soci diversi, solo uscite fatte da entrambi) e `POST /api/profilo/compagni`; test API dagli
+  scenari
+- [x] 5.4 Riquadro "Compagni di viaggio" in "Le mie uscite" (copia offline) e scelta nel Profilo; server finto e
+  test e2e
+- [x] 5.5 Informativa `/privacy` (compagni di viaggio, scelta di non comparire), `docs/api.md`, `docs/database.md`
+  e README
 
 ## 6. Verifica finale
 

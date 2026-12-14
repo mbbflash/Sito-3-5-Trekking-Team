@@ -13,7 +13,7 @@ import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 import type { Avviso, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
 import { CambioPassword, useIo } from './Area';
-import { Storico } from './Storico';
+import { Storico, useCompagni } from './Storico';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -446,6 +446,7 @@ export function Profilo() {
           Per cambiare nome o email, o per chiedere la cancellazione dei tuoi dati, scrivi al direttivo.
         </p>
       </div>
+      <SceltaCompagni />
       <MetodiAccesso />
       <div className="card" style={{ maxWidth: 440 }}>
         <CambioPassword
@@ -454,6 +455,47 @@ export function Profilo() {
         />
       </div>
     </>
+  );
+}
+
+/**
+ * Scelta di non comparire tra i compagni di viaggio degli altri soci (change area-socio-arricchita): vale subito,
+ * anche con il foglio soci collegato, perché è una preferenza del sito e non un dato del foglio.
+ */
+function SceltaCompagni() {
+  const q = useCompagni();
+  const qc = useQueryClient();
+  const inLinea = useInLinea();
+  const [msg, setMsg] = useState('');
+  const cambia = async (nascondi: boolean) => {
+    setMsg('');
+    try {
+      await api('/api/profilo/compagni', { method: 'POST', body: { nascondi } });
+      await qc.invalidateQueries({ queryKey: ['compagni'] });
+    } catch (e) {
+      setMsg(messaggioDi(e));
+    }
+  };
+  return (
+    <div className="card" style={{ maxWidth: 440 }}>
+      <h3>Compagni di viaggio</h3>
+      <p className="meta">
+        In &quot;Le mie uscite&quot; ogni socio vede con chi ha viaggiato più spesso in auto, con nome e iniziale del
+        cognome. Se preferisci, al tuo posto vedranno &quot;un&apos;altra persona&quot;.
+      </p>
+      <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={!!q.data?.nascondi}
+          disabled={!q.data || !inLinea}
+          onChange={(e) => void cambia(e.currentTarget.checked)}
+        />
+        Non mostrare il mio nome tra i compagni di viaggio degli altri soci
+      </label>
+      {msg && <Messaggio testo={msg} ok={false} />}
+      {!inLinea && <SenzaRete cosa="cambiare la scelta" />}
+    </div>
   );
 }
 

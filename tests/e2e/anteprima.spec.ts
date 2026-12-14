@@ -290,4 +290,20 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await expect(traguardo('dieci')).not.toHaveClass(/preso/);
   await expect(traguardo('dieci')).toContainText('ancora 5');
   await expect(traguardo('auto')).toContainText('ancora 3');
+
+  // compagni di viaggio: chi ha scelto di non comparire resta contato senza nome
+  const compagni = page.getByTestId('compagni');
+  await expect(compagni.locator('li').first()).toContainText('Giulia R.');
+  await expect(compagni.locator('li').nth(1)).toContainText("Un'altra persona");
+  await expect(compagni).toContainText('4 soci diversi');
+
+  // nel Profilo la scelta di non comparire: l'interruttore segue la risposta del server
+  await page.getByRole('button', { name: /^Account di / }).click();
+  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  const scelta = page.getByRole('switch', {
+    name: 'Non mostrare il mio nome tra i compagni di viaggio degli altri soci',
+  });
+  await expect(scelta).not.toBeChecked();
+  await scelta.click();
+  await expect(scelta).toBeChecked();
 });

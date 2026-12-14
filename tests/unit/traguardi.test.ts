@@ -63,7 +63,7 @@ describe('storico', () => {
 describe('traguardi', () => {
   const sette = Array.from({ length: 7 }, (_, i) => fatta(`2025-0${i + 1}-01`));
 
-  it('evidenzia 10 uscite alla decima e dice quanto manca prima', () => {
+  it('evidenzia 10 eventi al decimo e dice quanto manca prima', () => {
     expect(traguardo(sette, 'dieci')).toMatchObject({ raggiunto: false, manca: 'ancora 3' });
     const dieci = [...sette, fatta('2025-08-01'), fatta('2025-09-01'), fatta('2025-10-01')];
     expect(traguardo(dieci, 'dieci')).toMatchObject({ raggiunto: true, manca: null });

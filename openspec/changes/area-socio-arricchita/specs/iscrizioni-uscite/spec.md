@@ -29,15 +29,15 @@ Un'uscita SHALL contare come fatta per il socio con la stessa regola delle "usci
 - **THEN** il socio in "Le mie uscite" vede 12 uscite fatte
 
 ### Requirement: Traguardi personali
-"Le mie uscite" SHALL mostrare otto traguardi calcolati dalle uscite fatte: "Prima uscita" (1 uscita), "10 uscite", "25 uscite", "100 km" in totale, "1.000 m in un giorno" (un'escursione con almeno 1.000 m di dislivello), "Prima EE" (un'escursione EE), "Quattro stagioni" e "5 volte con l'auto" (5 uscite fatte con la propria auto). I raggiunti SHALL essere evidenziati, gli altri in grigio con quanto manca. Il sistema MUST NOT mostrare classifiche né confronti tra soci.
+"Le mie uscite" SHALL mostrare otto traguardi calcolati dalle uscite fatte: "Primo evento" (1 evento), "10 eventi", "25 eventi", "100 km" in totale, "1.000 m in un giorno" (un'escursione con almeno 1.000 m di dislivello), "Prima EE" (un'escursione EE), "Quattro stagioni" e "5 volte con l'auto" (5 eventi fatti con la propria auto). I raggiunti SHALL essere evidenziati, gli altri in grigio con quanto manca. Il sistema MUST NOT mostrare classifiche né confronti tra soci.
 
 #### Scenario: Traguardo raggiunto
 - **WHEN** il socio ha fatto la sua decima uscita
-- **THEN** il traguardo "10 uscite" è evidenziato
+- **THEN** il traguardo "10 eventi" è evidenziato
 
 #### Scenario: Traguardo da raggiungere
 - **WHEN** il socio ha fatto 7 uscite
-- **THEN** "10 uscite" è in grigio con "ancora 3"
+- **THEN** "10 eventi" è in grigio con "ancora 3"
 
 ### Requirement: Numeri sulle auto
 "Le mie uscite" SHALL mostrare, sulle uscite fatte, quante volte il socio è venuto con la sua auto e quanti posti liberi ha offerto in tutto, e sulle escursioni fatte quante volte è venuto in auto con altri (senza la sua auto, dal ritrovo) e quante è andato direttamente alla partenza. Questi numeri MUST NOT contenere nomi di altri soci né la composizione delle auto decisa dal direttivo.

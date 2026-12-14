@@ -3,6 +3,7 @@ import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-
 import { rotteFunzioni } from './funzioni';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
+import { rotteRinnoviDirettivo, rotteRinnoviSoci } from './rinnovi';
 import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
@@ -142,8 +143,11 @@ rottePrimoAccesso(app);
 richiediLogin(app);
 // prima di rotteSoci, che chiude le API dei soci (oltre solo il direttivo)
 rotteCalendarioPersonale(app);
+// rinnovo della tessera con ricevuta (change rinnovo-con-ricevuta): prima del blocco del direttivo in rotteSoci
+rotteRinnoviSoci(app);
 rotteSoci(app);
 rotteDirettivo(app);
+rotteRinnoviDirettivo(app);
 rottePagineDirettivo(app);
 rottePagineUscite(app);
 rotteStorico(app);

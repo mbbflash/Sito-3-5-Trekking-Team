@@ -113,17 +113,21 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
 | POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa |
-| GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche }` |
+| GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche, in_modifica }` |
 | PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi }` senza toccare la versione pubblicata |
-| POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza; 400 se un controllo bloccante non passa |
+| POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza `{ nota }` e la salva nello storico; 400 se un controllo bloccante non passa |
+| GET | `/api/admin/eventi/:id/versioni` | Storico delle pubblicazioni della pagina dell'uscita, come per le pagine del sito |
+| GET | `/api/admin/versioni/:id` | Una versione con i blocchi, per anteprima e confronto |
+| POST | `/api/admin/versioni/:id/ripristina` | Copia i blocchi della versione nella bozza senza pubblicarli (`{ versione }` per le pagine del sito, 409 se nel frattempo un altro l'ha modificata); voce "versione ripristinata" nel registro |
 | POST | `/api/admin/eventi/:id/pagina/scarta` | Bozza di nuovo uguale alla versione pubblicata |
 | POST | `/api/admin/eventi/:id/pagina/nascondi` | Toglie la pagina dal sito senza perderla |
 | POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione in un colpo (rotta precedente, la bozza si azzera) |
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |
 | GET | `/api/admin/pagine-sito` | Pagine del sito con stato (`originale`, `pubblicata`, `modifiche`, `bozza`), chi e quando |
-| GET | `/api/admin/pagine-sito/:slug/bozza` | Bozza, versione pubblicata e `versione` per l'editor |
+| GET | `/api/admin/pagine-sito/:slug/bozza` | Bozza, versione pubblicata e `versione` per l'editor; `in_modifica` `{ nome, minuti }` se un altro l'ha salvata negli ultimi 5 minuti |
 | PUT | `/api/admin/pagine-sito/:slug/bozza` | Salva la bozza `{ blocchi, versione }`; 409 se nel frattempo un altro l'ha modificata |
-| POST | `/api/admin/pagine-sito/:slug/pubblica` | Pubblica la bozza `{ versione }`; 400 se un controllo bloccante non passa; voce nel registro |
+| POST | `/api/admin/pagine-sito/:slug/pubblica` | Pubblica la bozza `{ versione, nota }` e la salva nello storico (alla prima pubblicazione di una pagina di base anche il "Contenuto originale del sito"); 400 se un controllo bloccante non passa; voce nel registro |
+| GET | `/api/admin/pagine-sito/:slug/versioni` | Storico delle pubblicazioni, dalla più recente, senza i blocchi: `[{ id, titolo, nota, creato, autore }]` (change storico-pagine) |
 | POST | `/api/admin/pagine-sito/:slug/scarta` | Bozza di nuovo uguale alla versione pubblicata |
 | POST | `/api/admin/pagine-sito/:slug/originale` | Pagine di base: rimette nella bozza il contenuto di partenza |
 | POST | `/api/admin/pagine-sito` | Pagina nuova `{ titolo, slug, nel_menu }`; voce nel registro |

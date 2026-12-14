@@ -506,8 +506,67 @@ const paginaDi = (slug: string): PaginaFinta | null => {
   return nuova;
 };
 
+// Storico delle versioni (change storico-pagine): stesse regole di src/worker/rotte/storico.ts, in memoria.
+type VersioneFinta = {
+  id: number;
+  tipo: 'pagina' | 'uscita';
+  rif: string;
+  titolo: string;
+  blocchi: Blocco[];
+  nota: string | null;
+  creato: string;
+  autore: string | null;
+};
+let VERSIONI: VersioneFinta[] = [];
+const nomeIo = () => (S.io ? `${S.io.nome} ${S.io.cognome}`.trim() : null);
+const salvaVersione = (tipo: VersioneFinta['tipo'], rif: string, titolo: string, blocchi: Blocco[], nota: unknown) =>
+  VERSIONI.push({
+    id: VERSIONI.length + 1,
+    tipo,
+    rif,
+    titolo,
+    blocchi: structuredClone(blocchi),
+    nota: s(nota).slice(0, 200) || null,
+    creato: ora(),
+    autore: nomeIo(),
+  });
+const elencoVersioni = (tipo: VersioneFinta['tipo'], rif: string) =>
+  ris(
+    VERSIONI.filter((v) => v.tipo === tipo && v.rif === rif)
+      .reverse()
+      .map(({ id, titolo, nota, creato, autore }) => ({ id, titolo, nota, creato, autore })),
+  );
+
+function rispondiVersioni(p: string, m: string, b: Corpo): Response | null {
+  const x = p.match(/^\/api\/admin\/versioni\/(\d+)(\/ripristina)?$/);
+  if (!x) return null;
+  if (S.io?.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+  const v = VERSIONI.find((z) => String(z.id) === x[1]);
+  if (!v) return err('Versione non trovata.', 404);
+  if (!x[2]) return ris({ ...v, blocchi: structuredClone(v.blocchi) });
+  if (m !== 'POST') return err('Metodo non permesso.', 405);
+  const blocchi = structuredClone(v.blocchi);
+  if (v.tipo === 'pagina') {
+    const r = paginaDi(v.rif);
+    if (!r) return err('Pagina non trovata.', 404);
+    if (Number(b.versione) !== r.versione) return err(ALTRI, 409);
+    const visibile = visibileDi(v.rif);
+    r.bozza = visibile && JSON.stringify(visibile) === JSON.stringify(blocchi) ? null : blocchi;
+    r.versione++;
+    r.modificata = ora();
+    return ris({ ok: true, versione: r.versione, blocchi, modifiche: !!r.bozza });
+  }
+  const e = trova(S.eventi, v.rif);
+  if (!e) return err('Uscita non trovata.', 404);
+  const uguale = !!e.pagina && JSON.stringify(e.pagina) === JSON.stringify(blocchi);
+  e.pagina_bozza = uguale ? null : blocchi;
+  return ris({ ok: true, blocchi, modifiche: !uguale });
+}
+
 function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   let x: RegExpMatchArray | null;
+  const versioni = rispondiVersioni(p, m, b);
+  if (versioni) return versioni;
   if ((x = p.match(/^\/api\/pagine\/([a-z0-9-]+)$/))) {
     const slug = x[1] ?? '';
     const blocchi = visibileDi(slug);
@@ -586,7 +645,8 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
     });
     return ris({ ok: true, slug });
   }
-  if (!(x = p.match(/^\/api\/admin\/pagine-sito\/([a-z0-9-]+)(?:\/(bozza|pubblica|scarta|originale))?$/))) return null;
+  if (!(x = p.match(/^\/api\/admin\/pagine-sito\/([a-z0-9-]+)(?:\/(bozza|pubblica|scarta|originale|versioni))?$/)))
+    return null;
   const slug = x[1] ?? '';
   const azione = x[2];
   const r = paginaDi(slug);
@@ -594,6 +654,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   if (!azione && m === 'DELETE') {
     if (eBase(slug)) return err('Questa pagina non si può eliminare.');
     PAGINE.delete(slug);
+    VERSIONI = VERSIONI.filter((v) => v.tipo !== 'pagina' || v.rif !== slug);
     return ris({ ok: true });
   }
   if (!azione && m === 'PATCH') {
@@ -614,7 +675,9 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
       mai_pubblicata: !eBase(slug) && !r.pubblicata,
       versione: r.versione,
       modificata: r.modificata,
+      in_modifica: null,
     });
+  if (azione === 'versioni') return elencoVersioni('pagina', slug);
   if (azione === 'originale') {
     r.bozza = r.pubblicata ? blocchiPredefiniti(slug as (typeof PAGINE_BASE)[number]) : null;
     r.versione++;
@@ -640,6 +703,12 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   const blocchi = r.bozza ?? visibileDi(slug) ?? [];
   const { errori } = controllaPagina(blocchi);
   if (errori[0]) return err(`Prima di pubblicare sistema: ${errori[0].testo}.`);
+  if (eBase(slug) && !r.pubblicata) {
+    salvaVersione('pagina', slug, r.titolo, blocchiPredefiniti(slug), 'Contenuto originale del sito');
+    const originale = VERSIONI[VERSIONI.length - 1];
+    if (originale) originale.autore = null;
+  }
+  salvaVersione('pagina', slug, r.titolo, blocchi, b.nota);
   r.pubblicata = blocchi;
   r.bozza = null;
   r.versione++;
@@ -1051,7 +1120,12 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       pubblicata: !!e.pagina_pubblicata,
       pubblicati: e.pagina_pubblicata ? structuredClone(e.pagina ?? []) : null,
       modifiche: !!e.pagina_bozza,
+      in_modifica: null,
     });
+  }
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/versioni$/))) {
+    if (!trova(S.eventi, x[1])) return err('Uscita non trovata.', 404);
+    return elencoVersioni('uscita', x[1] ?? '');
   }
   // bozza separata dalla pagina pubblicata, come nel Worker (src/worker/rotte/pagine.ts, rottePagineUscite)
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina\/(bozza|pubblica|scarta|nascondi)$/))) {
@@ -1070,6 +1144,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       e.pagina = blocchi;
       e.pagina_bozza = null;
       e.pagina_pubblicata = 1;
+      salvaVersione('uscita', String(e.id), e.titolo, blocchi, b.nota);
     } else if (x[2] === 'scarta') {
       if (!e.pagina) return err('Questa pagina non è mai stata pubblicata: non c’è una versione a cui tornare.');
       e.pagina_bozza = null;
@@ -1167,6 +1242,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)$/))) {
     S.eventi = S.eventi.filter((e) => String(e.id) !== x?.[1]);
+    VERSIONI = VERSIONI.filter((v) => v.tipo !== 'uscita' || v.rif !== x?.[1]);
     return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/conferma$/))) {

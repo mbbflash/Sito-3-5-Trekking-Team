@@ -19,6 +19,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { type Blocco } from '../../../../shared/blocchi';
+import { confronta, riassunto } from '../../../../shared/confronto-blocchi';
 import { controllaPagina } from '../../../../shared/controlli-pagina';
 import { ErroreApi } from '../../../api';
 import { Blocchi } from '../../../componenti/Blocchi';
@@ -28,11 +29,14 @@ import { caricaFoto } from '../editor-util';
 import { nomeBlocco, nuovoDa, type VoceCatalogo } from './catalogo';
 import { BarraFormato, Contenuto, SceltaIcona, type AzioniInline } from './inline';
 import { PannelloAggiungi, PannelloImpostazioni } from './pannelli';
+import { quandoRoma } from '../../../date';
 import { nuovoId, useStoria, type Voce } from './stato';
+import { ElencoConfronto, PannelloStorico, type FunzioniStorico } from './storico';
 
 // Editor comune delle pagine del sito e delle pagine delle uscite (change pagine-modificabili, spec pagine-sito e
 // pagine-uscite): la pagina com'è, con barra in alto (stato, Annulla/Ripeti, Telefono/Computer, salvataggio
 // automatico, Anteprima, Pubblica), pannello Aggiungi a sinistra e Impostazioni del blocco a destra.
+// Storico delle versioni, nota alla pubblicazione e avviso di modifica in corso: change storico-pagine.
 
 /** Blocchi che si modificano direttamente sulla pagina, come nell'editor delle uscite di prima. */
 const SUL_POSTO = ['titolo', 'testo', 'riquadro', 'grafica', 'foto', 'galleria', 'pulsante', 'dati', 'separatore'];
@@ -62,7 +66,12 @@ export type PropsEditor = {
   daSalvare?: boolean;
   messaggioIniziale?: string;
   salva: (bl: Blocco[]) => Promise<{ modifiche: boolean }>;
-  pubblica: () => Promise<void>;
+  /** nota facoltativa per lo storico delle versioni */
+  pubblica: (nota: string) => Promise<void>;
+  /** versioni pubblicate della pagina, per il pannello Storico */
+  storico?: FunzioniStorico;
+  /** un altro membro del direttivo ha salvato la bozza da poco */
+  inModifica?: { nome: string; minuti: number } | null;
   scarta?: () => Promise<Blocco[]>;
   originale?: () => Promise<Blocco[]>;
   /** voci in più del menu "Altro" (riuso di un'altra pagina, modello...) */
@@ -87,7 +96,8 @@ export function EditorBlocchi(p: PropsEditor) {
   const [salvataggio, setSalvataggio] = useState<Salvataggio>({ stato: 'ok' });
   const [statoPagina, setStatoPagina] = useState<StatoPagina>(p.statoIniziale);
   const [pubblicati, setPubblicati] = useState(p.pubblicati);
-  const [apri, setApri] = useState<'anteprima' | 'pubblica' | 'altro' | null>(null);
+  const [apri, setApri] = useState<'anteprima' | 'pubblica' | 'altro' | 'storico' | null>(null);
+  const [altri, setAltri] = useState(p.inModifica ?? null);
   const [icone, setIcone] = useState<{ id: number; x: number; y: number } | null>(null);
   const [riserva, setRiserva] = useState<Blocco[] | null>(null);
   const tela = useRef<HTMLDivElement>(null);
@@ -411,6 +421,11 @@ export function EditorBlocchi(p: PropsEditor) {
           {testoSalvataggio}
         </span>
         <span className="ed-destra">
+          {p.storico && (
+            <button type="button" className="ed-tasto ed-testo" onClick={() => setApri('storico')}>
+              Storico
+            </button>
+          )}
           <span className="ed-altro-box">
             <button
               type="button"
@@ -486,6 +501,16 @@ export function EditorBlocchi(p: PropsEditor) {
         </span>
       </div>
 
+      {altri && (
+        <div className="ed-banda" role="status">
+          {altri.nome} sta modificando questa pagina (
+          {altri.minuti < 1 ? 'adesso' : altri.minuti === 1 ? '1 minuto fa' : `${altri.minuti} minuti fa`}). Puoi
+          continuare: se salvate insieme, chi salva per secondo riceve un avviso e ricarica la pagina.{' '}
+          <button type="button" className="btn sec pic" onClick={() => setAltri(null)}>
+            Ho capito
+          </button>
+        </div>
+      )}
       {salvataggio.stato === 'conflitto' && (
         <div className="ed-banda err" role="alert">
           {salvataggio.testo}{' '}
@@ -670,6 +695,32 @@ export function EditorBlocchi(p: PropsEditor) {
         </div>
       )}
 
+      {apri === 'storico' && p.storico && (
+        <PannelloStorico
+          storico={p.storico}
+          sito={p.sito}
+          confrontaCon={pubblicati ?? blocchi}
+          nomeConfronto={pubblicati ? 'quella online ora' : 'la bozza attuale'}
+          anteprima={p.anteprima}
+          chiudi={() => setApri(null)}
+          ripristina={async (v) => {
+            if (!(await salvaOra())) throw new Error('La bozza non è salvata: riprova quando torna la connessione.');
+            const bl = (await p.storico?.ripristina(v.id)) ?? [];
+            ultimiSalvati.current = JSON.stringify(bl);
+            storia.sostituisci(bl, false);
+            setScelto(null);
+            setStatoPagina((s) =>
+              s === 'bozza' ? 'bozza' : JSON.stringify(bl) === JSON.stringify(pubblicati) ? 'pubblicata' : 'modifiche',
+            );
+            setSalvataggio({ stato: 'ok', ora: oraDi() });
+            setApri(null);
+            setAvviso(
+              `Versione di ${quandoRoma(v.creato)} rimessa nella bozza: controllala e premi Pubblica per rimetterla sul sito.`,
+            );
+          }}
+        />
+      )}
+
       {apri === 'pubblica' && (
         <Pubblicazione
           blocchi={blocchi}
@@ -683,9 +734,9 @@ export function EditorBlocchi(p: PropsEditor) {
             setFoglio('impostazioni');
             tela.current?.querySelector(`[data-voce="${v.id}"]`)?.scrollIntoView({ block: 'center' });
           }}
-          pubblica={async () => {
+          pubblica={async (nota) => {
             if (!(await salvaOra())) throw new Error('La bozza non è salvata: riprova quando torna la connessione.');
-            await p.pubblica();
+            await p.pubblica(nota);
             setStatoPagina('pubblicata');
             setPubblicati(blocchi);
             setApri(null);
@@ -817,20 +868,26 @@ function Pubblicazione({
   pubblicati: Blocco[] | null;
   chiudi: () => void;
   vai: (indice: number) => void;
-  pubblica: () => Promise<void>;
+  pubblica: (nota: string) => Promise<void>;
 }) {
   const c = controllaPagina(blocchi, pubblicati ?? []);
+  const righe = pubblicati ? confronta(pubblicati, blocchi) : [];
+  const cosa = riassunto(righe);
   const [errore, setErrore] = useState('');
   const [attendo, setAttendo] = useState(false);
+  const [nota, setNota] = useState('');
   return (
     <Modale chiudi={chiudi}>
       <h2>Pubblica la pagina</h2>
       {pubblicati ? (
-        <p>
-          {c.riepilogo.length
-            ? 'Cosa cambia: ' + c.riepilogo.join(', ') + '.'
-            : 'Nessuna differenza dalla versione online.'}
-        </p>
+        cosa.length ? (
+          <details className="ed-differenze">
+            <summary>Cosa cambia: {cosa.join(', ')}.</summary>
+            <ElencoConfronto righe={righe} />
+          </details>
+        ) : (
+          <p>Nessuna differenza dalla versione online.</p>
+        )
       ) : (
         <p>È la prima pubblicazione: la pagina diventa visibile a tutti.</p>
       )}
@@ -864,6 +921,15 @@ function Pubblicazione({
           </ul>
         </div>
       )}
+      <label className="ed-pubblica-nota">
+        <span>Nota per lo storico (facoltativa)</span>
+        <input
+          value={nota}
+          maxLength={200}
+          placeholder="Per esempio: orari aggiornati"
+          onChange={(ev) => setNota(ev.target.value)}
+        />
+      </label>
       {errore && <div className="msg err">{errore}</div>}
       <div className="pulsanti">
         <button
@@ -873,7 +939,7 @@ function Pubblicazione({
           onClick={() => {
             setAttendo(true);
             setErrore('');
-            pubblica()
+            pubblica(nota.trim())
               .catch((e: unknown) => setErrore(messaggioDi(e)))
               .finally(() => setAttendo(false));
           }}

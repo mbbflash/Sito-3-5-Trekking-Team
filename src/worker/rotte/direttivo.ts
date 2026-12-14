@@ -1,3 +1,4 @@
+import { cancellaVersioni, inModifica } from '../versioni';
 import { pulisciBlocchi } from '../../shared/blocchi';
 import {
   azioneAicsZ,
@@ -493,6 +494,7 @@ export function rotteDirettivo(app: App): void {
     await c.env.DB.batch([
       c.env.DB.prepare('DELETE FROM iscrizioni WHERE evento_id = ?').bind(id),
       c.env.DB.prepare('DELETE FROM eventi WHERE id = ?').bind(id),
+      cancellaVersioni(c.env.DB, 'uscita', String(id)),
     ]);
     return json({ ok: true });
   });
@@ -554,9 +556,17 @@ export function rotteDirettivo(app: App): void {
   });
 
   app.get(`/api/admin/eventi/${ID}/bozza`, async (c) => {
-    const e = await c.env.DB.prepare('SELECT pagina, pagina_bozza, pagina_pubblicata FROM eventi WHERE id = ?')
+    const e = await c.env.DB.prepare(
+      'SELECT pagina, pagina_bozza, pagina_pubblicata, in_modifica_da, in_modifica_dal FROM eventi WHERE id = ?',
+    )
       .bind(idDa(c))
-      .first<{ pagina: string | null; pagina_bozza: string | null; pagina_pubblicata: number }>();
+      .first<{
+        pagina: string | null;
+        pagina_bozza: string | null;
+        pagina_pubblicata: number;
+        in_modifica_da: number | null;
+        in_modifica_dal: string | null;
+      }>();
     if (!e) return errore('Uscita non trovata.', 404);
     // la bozza separata dalla versione visibile (change pagine-modificabili): l'editor parte dalla bozza
     return json({
@@ -564,6 +574,8 @@ export function rotteDirettivo(app: App): void {
       pubblicata: !!e.pagina_pubblicata,
       pubblicati: e.pagina_pubblicata ? leggiBlocchi(e.pagina) : null,
       modifiche: e.pagina_bozza !== null,
+      // un altro membro del direttivo ha salvato da poco (change storico-pagine)
+      in_modifica: await inModifica(c.env.DB, e.in_modifica_da, e.in_modifica_dal, c.var.io.id),
     });
   });
 

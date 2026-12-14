@@ -119,6 +119,7 @@ describe('Pubblicazione', () => {
       pubblicata: true,
       pubblicati: [{ tipo: 'separatore' }],
       modifiche: false,
+      in_modifica: null,
     });
     const pagine = await (await chiama('/api/admin/pagine', { cookie: d })).json<{ id: number }[]>();
     expect(pagine.map((p) => p.id)).toEqual([id]);

@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
 import { api } from '../../api';
 import { dataIt } from '../../date';
 import type { EventoPubblico } from '../../tipi';
 import { VistaUscita } from '../Uscita';
-import { modello } from './editor-util';
+import { daCompletare, modello } from './editor-util';
 import { EditorBlocchi, type StatoPagina } from './editor/EditorBlocchi';
 import type { FunzioniStorico, VoceStorico } from './editor/storico';
 
@@ -65,8 +65,13 @@ export function Editor() {
 
 function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivio: PaginaArchivio[] }) {
   const qc = useQueryClient();
+  const [cerca] = useSearchParams();
   const daModello = !bozza.blocchi.length;
   const iniziali = daModello ? modello(e.tipo) : bozza.blocchi;
+  const blocco = cerca.get('blocco');
+  const sceltoIniziale =
+    blocco && /^\d+$/.test(blocco) && Number(blocco) < iniziali.length ? Number(blocco) : undefined;
+  const mancano = iniziali.filter(daCompletare).length;
   const stato: StatoPagina = !bozza.pubblicata ? 'bozza' : bozza.modifiche ? 'modifiche' : 'pubblicata';
   const aggiorna = () =>
     Promise.all([
@@ -97,10 +102,13 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
       pubblicati={bozza.pubblicata ? bozza.pubblicati : null}
       statoIniziale={stato}
       daSalvare={daModello}
+      sceltoIniziale={sceltoIniziale}
       messaggioIniziale={
-        daModello
-          ? 'Modello pronto: clicca su un testo per scriverci, su una foto per cambiarla.'
-          : 'Scegli un blocco per modificarlo. Le modifiche si salvano da sole nella bozza.'
+        mancano
+          ? `${daModello ? 'Modello pronto. ' : ''}${mancano === 1 ? '1 testo da completare, segnato' : `${mancano} testi da completare, segnati`} in arancione: clicca sul testo e scrivi al posto dei puntini «…».`
+          : daModello
+            ? 'Modello pronto: clicca su un testo per scriverci, su una foto per cambiarla.'
+            : 'Scegli un blocco per modificarlo. Le modifiche si salvano da sole nella bozza.'
       }
       salva={async (blocchi) => {
         const r = await api<{ modifiche: boolean }>(`/api/admin/eventi/${e.id}/pagina/bozza`, {

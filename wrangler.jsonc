@@ -5,10 +5,14 @@
   "main": "./src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
-  // produzione solo su beta.trequintitrekking.it (change pubblicazione-beta), senza indirizzo workers.dev.
+  // produzione su trequintitrekking.it (change dominio-principale), senza indirizzo workers.dev.
+  // www. e beta. arrivano allo stesso Worker, che li rimanda al dominio principale (src/worker/lib/dominio.ts).
+  // Un custom domain non si crea se l'host ha già un record DNS: vedi LEGGIMI.md, "Dominio trequintitrekking.it".
   // Pubblicazione dal workflow manuale "Pubblica in produzione" (.github/workflows/produzione.yml).
-  // quiz.trequintitrekking.it: quiz della serata, stesso Worker con un secondo dominio (change quiz-annuale)
+  // quiz.trequintitrekking.it: quiz della serata, stesso Worker con un altro dominio (change quiz-annuale)
   "routes": [
+    { "pattern": "trequintitrekking.it", "custom_domain": true },
+    { "pattern": "www.trequintitrekking.it", "custom_domain": true },
     { "pattern": "beta.trequintitrekking.it", "custom_domain": true },
     { "pattern": "quiz.trequintitrekking.it", "custom_domain": true },
   ],

@@ -1,4 +1,4 @@
-# Pubblicazione del sito vero su beta.trequintitrekking.it (change pubblicazione-beta).
+# Pubblicazione del sito vero su trequintitrekking.it (change pubblicazione-beta e dominio-principale).
 # Solo manuale: Actions > Pubblica in produzione > Run workflow, scrivendo PUBBLICA. Passi in LEGGIMI.md.
 # Un assistente AI può lanciarlo solo se una persona glielo chiede nella sessione (AGENTS.md, change versione-pubblicazione).
 # A ogni pubblicazione: versione nel piè di pagina e release GitHub, che avvisa chi segue la repo.
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       conferma:
-        description: 'Scrivi PUBBLICA per pubblicare il sito vero su beta.trequintitrekking.it'
+        description: 'Scrivi PUBBLICA per pubblicare il sito vero su trequintitrekking.it'
         required: true
         type: string
 

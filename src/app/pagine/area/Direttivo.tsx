@@ -1215,11 +1215,22 @@ export function GestioneUscite() {
 /** Pulsante "Quiz" nel menu e in home, acceso o spento dal direttivo (change quiz-annuale). */
 function InterruttoreQuiz() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['impostazioni'], queryFn: () => api<Impostazioni>('/api/impostazioni') });
+  // /api/impostazioni ha una cache di 60 secondi nel browser: qui si legge sempre il valore vero (chiave a parte,
+  // senza cache), altrimenti l'interruttore tornava acceso subito dopo averlo spento: salvato, ma riletto vecchio
+  const q = useQuery({
+    queryKey: ['impostazioni', 'direttivo'],
+    queryFn: () => api<Impostazioni>('/api/impostazioni', { cache: 'no-store' }),
+  });
   const cambia = async (acceso: boolean) => {
     try {
-      await api('/api/admin/impostazioni/quiz', { method: 'PUT', body: { acceso } });
-      await qc.invalidateQueries({ queryKey: ['impostazioni'] });
+      const r = await api<{ quizPulsante: boolean }>('/api/admin/impostazioni/quiz', {
+        method: 'PUT',
+        body: { acceso },
+      });
+      const aggiorna = (v: Impostazioni | undefined) => (v ? { ...v, quizPulsante: r.quizPulsante } : v);
+      // il pannello e il menu del sito di chi ha appena cambiato l'interruttore mostrano subito il valore salvato
+      qc.setQueryData<Impostazioni>(['impostazioni', 'direttivo'], aggiorna);
+      qc.setQueryData<Impostazioni>(['impostazioni'], aggiorna);
     } catch (e) {
       avvisaErrore(e);
     }

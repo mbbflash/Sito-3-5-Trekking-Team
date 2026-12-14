@@ -24,7 +24,10 @@ export const suDatiSalvati = (f: Ascoltatore): (() => void) => {
 /** Avvisa che i dati mostrati vengono da una copia salvata (data del salvataggio, se nota). */
 export const segnalaDatiSalvati = (salvato: string | null): void => ascoltatoriOffline.forEach((f) => f(salvato));
 
-export async function api<T>(url: string, opz: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(
+  url: string,
+  opz: { method?: string; body?: unknown; cache?: RequestCache } = {},
+): Promise<T> {
   let r: Response;
   try {
     r = await fetch(url, {
@@ -32,6 +35,7 @@ export async function api<T>(url: string, opz: { method?: string; body?: unknown
       headers: opz.body !== undefined ? { 'content-type': 'application/json' } : {},
       body: opz.body !== undefined ? JSON.stringify(opz.body) : null,
       credentials: 'same-origin',
+      ...(opz.cache ? { cache: opz.cache } : {}),
     });
   } catch {
     throw new ErroreApi(SERVE_RETE, 0, true);

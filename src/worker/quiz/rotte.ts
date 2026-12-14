@@ -11,6 +11,7 @@ import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../ap
 import { testo } from '../comuni';
 import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
+import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
 import { impostazioniPagamenti } from '../rinnovi';
 import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
@@ -165,15 +166,11 @@ export function rotteQuiz(app: App): void {
     const r = await c.env.DB.prepare("SELECT valore FROM impostazioni WHERE chiave = 'quiz_pulsante'").first<{
       valore: string;
     }>();
-    // pagamenti (change rinnovo-con-ricevuta): nome paypal.me solo con PayPal acceso, rinnovo dal sito sì/no
-    const pag = await impostazioniPagamenti(c.env.DB);
+    // change funzioni-attivabili: anche gli interruttori delle funzioni non essenziali; nome paypal.me solo con
+    // PayPal acceso (change rinnovo-con-ricevuta)
+    const [funzioni, pag] = await Promise.all([leggiFunzioni(c.env.DB), impostazioniPagamenti(c.env.DB)]);
     return json(
-      {
-        quizPulsante: r?.valore === '1',
-        quizIndirizzo: indirizzoQuiz(c.req.url),
-        paypal: pag.paypal,
-        rinnovoSito: pag.rinnovo,
-      },
+      { quizPulsante: r?.valore === '1', quizIndirizzo: indirizzoQuiz(c.req.url), funzioni, paypal: pag.paypal },
       200,
       { 'cache-control': 'public, max-age=60' },
     );

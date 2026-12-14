@@ -1,5 +1,6 @@
 import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi';
 import { controllaPagina } from '../../shared/controlli-pagina';
+import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
 import {
   INDIRIZZI_RISERVATI,
   PAGINE_BASE,
@@ -162,9 +163,8 @@ const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
-  /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal spento e senza nome, come sul sito vero */
-  rinnovoSito: true,
-  paypalAttivo: false,
+  funzioni: [] as { chiave: string; valore: string }[],
+  /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,
   rinnovi: [
     {
@@ -857,8 +857,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris({
       quizPulsante: S.quizPulsante,
       quizIndirizzo: '/quiz',
-      paypal: S.paypalAttivo ? S.paypalNome : null,
-      rinnovoSito: S.rinnovoSito,
+      funzioni: valoriFunzioni(S.funzioni),
+      paypal: valoriFunzioni(S.funzioni).paypal ? S.paypalNome : null,
     });
   if (p === '/api/numeri') {
     const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
@@ -932,7 +932,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         : null;
     };
     if (m === 'GET') return ris({ rinnovo: mio() });
-    if (!S.rinnovoSito) return err('Il rinnovo dal sito è sospeso: scrivi al direttivo.', 403);
+    if (!valoriFunzioni(S.funzioni).rinnovo) return err('Il rinnovo dal sito è sospeso: scrivi al direttivo.', 403);
     const f = corpo instanceof FormData ? corpo : null;
     const ric = f?.get('ricevuta');
     if (!(ric instanceof File) || !ric.size) return err('Carica la ricevuta del pagamento.');
@@ -946,7 +946,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       scadenza: io.scadenza ?? null,
       quota_anno: io.quota_anno,
       tessera: f?.get('tessera') === 'sostenitore' ? 'sostenitore' : 'partecipante',
-      pagamento: f?.get('pagamento') === 'paypal' && S.paypalAttivo && S.paypalNome ? 'paypal' : 'bonifico',
+      pagamento:
+        f?.get('pagamento') === 'paypal' && valoriFunzioni(S.funzioni).paypal && S.paypalNome ? 'paypal' : 'bonifico',
       stato: 'da_controllare',
       ricevuta: true,
       creato: ora(),
@@ -1134,13 +1135,19 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris({ ok: true });
   }
   if (p === '/api/admin/impostazioni/paypal') {
-    if (m === 'GET') return ris({ nome: S.paypalNome, attivo: S.paypalAttivo });
+    if (m === 'GET') return ris({ nome: S.paypalNome, attivo: valoriFunzioni(S.funzioni).paypal });
     const t = s(b.nome);
     const nome = t ? nomePaypal(t) : '';
     if (nome === null)
       return err('Il nome paypal.me può avere solo lettere e numeri, fino a 20 (oppure incolla il link).');
     S.paypalNome = nome || null;
     return ris({ nome: S.paypalNome });
+  }
+  if (p === '/api/admin/impostazioni/funzioni') {
+    if (!eFunzione(b.chiave)) return err('Funzione sconosciuta.');
+    const chiave = PREFISSO_FUNZIONE + b.chiave;
+    S.funzioni = [...S.funzioni.filter((f) => f.chiave !== chiave), { chiave, valore: b.acceso ? '1' : '0' }];
+    return ris({ funzioni: valoriFunzioni(S.funzioni) });
   }
   if (p === '/api/admin/impostazioni/quiz') {
     S.quizPulsante = Boolean(b.acceso);

@@ -52,16 +52,19 @@ Così un file sbagliato si corregge da solo e il direttivo non vede doppioni.
   direttivo.
 - `GET /api/admin/rinnovi/:id/ricevuta` (direttivo): come la ricevuta delle richieste, `private, no-store`,
   `content-disposition: inline` con `x-content-type-options: nosniff` già globale.
-- `GET /api/impostazioni` restituisce anche `paypal` (nome paypal.me oppure `null`) e `rinnovoSito` (sì/no);
-  `PUT /api/admin/impostazioni/pagamenti` `{ rinnovo, paypal, paypalNome }` per il direttivo. Chiavi `rinnovo_sito`
-  ('1'/'0', assente = acceso), `paypal_attivo` ('1'/'0', assente = spento) e `paypal_nome` nella tabella `impostazioni`.
-  `GET /api/admin/impostazioni/pagamenti` dà al direttivo i valori salvati, anche il nome con PayPal spento.
+- `GET /api/impostazioni` restituisce anche `paypal` (nome paypal.me oppure `null` se la funzione è spenta o il nome
+  manca); gli interruttori arrivano già nel campo `funzioni` del registro comune.
+- `GET/PUT /api/admin/impostazioni/paypal` `{ nome }` per il direttivo: chiave `paypal_nome` della tabella
+  `impostazioni`, letta anche con PayPal spento.
 
 ### Interruttori
 
 Regola di Matteo (15 dicembre): ogni funzione non essenziale si accende e spegne dal direttivo. Il rinnovo dal sito è
 utile ma non essenziale (si può sempre pagare e mandare la ricevuta come oggi), quindi ha il suo interruttore, acceso
-di default perché è il motivo della change. PayPal parte spento. La ricevuta nel modulo di adesione esisteva già e
+di default perché è il motivo della change. PayPal parte spento. Gli interruttori usano il registro comune della change
+`funzioni-attivabili` (`src/shared/funzioni.ts`, chiavi `rinnovo` e `paypal`, valori `funzione:<chiave>` in
+`impostazioni`, card "Funzioni del sito" in Pagine del sito); nella scheda Richieste resta solo il campo del nome
+paypal.me. La ricevuta nel modulo di adesione esisteva già e
 resta sempre disponibile (è facoltativa).
 
 ### File

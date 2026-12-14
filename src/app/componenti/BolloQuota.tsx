@@ -4,13 +4,13 @@ import { Link } from 'react-router';
 import type { Utente } from '../../shared/tipi';
 import { statoTessera } from '../../shared/tessera';
 import { oggiRoma } from '../date';
-import { useImpostazioni } from '../query';
+import { useFunzione } from '../query';
 
 const gma = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 export function BolloQuota({ io }: { io: Pick<Utente, 'scadenza' | 'quota_anno' | 'socio'> }) {
   // con il rinnovo dal sito acceso il bollino porta alla sezione "Quota e rinnovo" (change rinnovo-con-ricevuta)
-  const rinnovo = useImpostazioni().data?.rinnovoSito === true && !!io.socio;
+  const rinnovo = useFunzione('rinnovo') && !!io.socio;
   const t = statoTessera({ scadenza: io.scadenza ?? null, quota_anno: io.quota_anno }, oggiRoma());
   const titolo = !t.scadenza
     ? 'Nessuna tessera registrata nel Libro Soci'

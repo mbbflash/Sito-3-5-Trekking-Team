@@ -1,6 +1,7 @@
 // Forme delle risposte delle API usate dall'interfaccia (vedi docs/api.md).
 
 import type { Blocco } from '../shared/blocchi';
+import type { ChiaveFunzione } from '../shared/funzioni';
 import type { TipoRichiesta } from '../shared/richieste-dati';
 import type { StatoInvito } from '../shared/tipi';
 
@@ -50,10 +51,10 @@ export interface VoceArchivio {
 export interface Impostazioni {
   quizPulsante: boolean;
   quizIndirizzo: string;
+  /** interruttori delle funzioni non essenziali (change funzioni-attivabili); assenti nelle copie offline vecchie */
+  funzioni?: Partial<Record<ChiaveFunzione, boolean>>;
   /** nome paypal.me se il pagamento con PayPal è acceso, altrimenti null (change rinnovo-con-ricevuta) */
   paypal?: string | null;
-  /** rinnovo della tessera dal Profilo acceso (change rinnovo-con-ricevuta) */
-  rinnovoSito?: boolean;
 }
 
 export interface Numeri {

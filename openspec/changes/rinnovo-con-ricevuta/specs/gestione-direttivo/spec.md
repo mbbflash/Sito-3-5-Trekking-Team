@@ -24,17 +24,17 @@ arrivati dall'ultimo controllo.
 - **THEN** la notifica successiva conta il rinnovo arrivato
 
 ### Requirement: Interruttore del rinnovo dal sito
-La scheda Richieste SHALL avere l'interruttore "Rinnovo dal sito con ricevuta", acceso di default. Da spento il
+Tra le funzioni del sito SHALL esserci l'interruttore "Rinnovo della tessera dal sito con ricevuta", acceso di default. Da spento il
 Profilo e la Bacheca dei soci SHALL NOT mostrare la sezione di rinnovo e il server SHALL rifiutare nuovi rinnovi; i
 rinnovi già arrivati SHALL restare nella sezione "Rinnovi da controllare".
 
 #### Scenario: Rinnovo spento
-- **WHEN** il direttivo spegne "Rinnovo dal sito con ricevuta" e un socio con tessera scaduta apre il Profilo
+- **WHEN** il direttivo spegne "Rinnovo della tessera dal sito con ricevuta" e un socio con tessera scaduta apre il Profilo
 - **THEN** la sezione "Quota e rinnovo" non c'è e un invio diretto al server riceve un errore
 
 ### Requirement: Interruttore del pagamento con PayPal
-La scheda Richieste SHALL avere l'interruttore "Pagamento con PayPal" con il campo per il nome paypal.me
-dell'associazione, che accetta anche il link incollato. Il nome SHALL essere fatto di lettere e numeri, da 1 a 20
+Tra le funzioni del sito SHALL esserci l'interruttore "Pagamento con PayPal" e la scheda Richieste SHALL avere il
+campo per il nome paypal.me dell'associazione, che accetta anche il link incollato. Il nome SHALL essere fatto di lettere e numeri, da 1 a 20
 caratteri. Il pagamento con PayPal SHALL partire spento e SHALL comparire a soci e visitatori solo da acceso e con un
 nome valido.
 

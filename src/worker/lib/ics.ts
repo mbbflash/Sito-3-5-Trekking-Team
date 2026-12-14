@@ -1,6 +1,7 @@
+import { intervalloEvento } from '../../shared/orari-evento';
 import type { RigaEvento } from '../../shared/tipi';
 
-/** Feed iCalendar delle uscite (spec calendario-ics). */
+/** Feed iCalendar delle uscite, o di una sola (spec calendario-ics). */
 export function ics(eventi: RigaEvento[], urlBase: string): string {
   const esc = (s: unknown) =>
     String(s || '')
@@ -16,32 +17,32 @@ export function ics(eventi: RigaEvento[], urlBase: string): string {
     'X-WR-TIMEZONE:Europe/Rome',
   ];
   for (const e of eventi) {
-    const d = e.data.replace(/-/g, '');
+    const pagina = `${urlBase}/eventi/${e.id}`;
     righe.push(
       'BEGIN:VEVENT',
       `UID:evento-${e.id}@trequinti`,
       `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     );
-    if (e.ora) {
-      const [h = '00', m = '00'] = e.ora.split(':');
-      righe.push(`DTSTART;TZID=Europe/Rome:${d}T${h}${m}00`);
-      const fine = String(Math.min(23, +h + 8)).padStart(2, '0');
-      righe.push(`DTEND;TZID=Europe/Rome:${d}T${fine}${m}00`);
+    const t = intervalloEvento(e.data, e.ora);
+    if (t.tipo === 'ore') {
+      righe.push(`DTSTART;TZID=Europe/Rome:${t.inizio}`, `DTEND;TZID=Europe/Rome:${t.fine}`);
     } else {
-      righe.push(`DTSTART;VALUE=DATE:${d}`);
+      righe.push(`DTSTART;VALUE=DATE:${t.inizio}`);
     }
     righe.push(`SUMMARY:${esc(e.titolo)}`);
     if (e.ritrovo) righe.push(`LOCATION:${esc(e.ritrovo)}`);
+    // change pagina-evento-strumenti: il calendario mostra barrata l'uscita annullata
+    if (e.stato === 'annullata') righe.push('STATUS:CANCELLED');
     const desc = [
       e.difficolta && `Difficoltà: ${e.difficolta}`,
       e.km && `${e.km} km`,
       e.dislivello && `${e.dislivello} m D+`,
       e.descrizione,
-      urlBase,
+      pagina,
     ]
       .filter(Boolean)
       .join('\n');
-    righe.push(`DESCRIPTION:${esc(desc)}`, 'END:VEVENT');
+    righe.push(`DESCRIPTION:${esc(desc)}`, `URL:${pagina}`, 'END:VEVENT');
   }
   righe.push('END:VCALENDAR');
   return righe.join('\r\n');

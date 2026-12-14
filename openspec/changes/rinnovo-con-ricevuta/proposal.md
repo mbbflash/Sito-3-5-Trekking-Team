@@ -31,8 +31,8 @@ sito" (14 dicembre 2026) e note di Matteo sulla stessa proposta.
 - **File accettati**: PDF, JPG, PNG e WebP fino a 5 MB, sia in adesione sia in rinnovo. Il server controlla anche i
   primi byte del file, non solo il tipo dichiarato dal browser.
 - **Interruttori** (regola di Matteo del 15 dicembre: le funzioni non essenziali si accendono e spengono dal
-  direttivo): nella scheda Richieste, riquadro "Pagamenti e rinnovi" con "Rinnovo dal sito con ricevuta" (acceso di
-  default) e "Pagamento con PayPal" (spento di default). Con il rinnovo spento spariscono sezione del Profilo e
+  direttivo): nella card comune "Funzioni del sito" (scheda Pagine del sito) "Rinnovo della tessera dal sito con
+  ricevuta" (acceso di default) e "Pagamento con PayPal" (spento di default). Con il rinnovo spento spariscono sezione del Profilo e
   riquadro in Bacheca e il server rifiuta nuovi invii; i rinnovi già arrivati restano da controllare.
 - Nuova tabella `rinnovi` e colonna `richieste.pagamento` (migrazione `0014_rinnovi.sql`).
 

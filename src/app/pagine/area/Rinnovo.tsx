@@ -5,7 +5,7 @@ import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { CaricaRicevuta, Copia, erroreRicevuta, PagaConPaypal } from '../../componenti/Ricevuta';
 import { dataIt, oggiRoma } from '../../date';
-import { useImpostazioni } from '../../query';
+import { useFunzione, useImpostazioni } from '../../query';
 import { useInLinea } from '../../pwa/rete';
 import { causale, IMPORTI, type MioRinnovo } from '../../../shared/ricevute';
 import { IBAN } from '../../../shared/solleciti';
@@ -30,8 +30,7 @@ export const useMioRinnovo = () =>
 /** Il socio può rinnovare dal sito: funzione accesa e persona iscritta al Libro Soci. */
 export function useRinnovoPossibile(): boolean {
   const io = useIo();
-  const imp = useImpostazioni().data;
-  return !!io.socio && imp?.rinnovoSito !== false && !!imp;
+  return useFunzione('rinnovo') && !!io.socio;
 }
 
 function StatoRinnovo({ r }: { r: MioRinnovo }) {

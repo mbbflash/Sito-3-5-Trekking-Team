@@ -100,8 +100,8 @@ describe('rinnovo dal Profilo', () => {
     await imposta('funzione:rinnovo', '0');
     const r = await inviaRinnovo(cookie, { tessera: 'partecipante', ricevuta: PDF() });
     expect(r.status).toBe(403);
-    const imp = await (await chiama('/api/impostazioni')).json<{ rinnovoSito: boolean }>();
-    expect(imp.rinnovoSito).toBe(false);
+    const imp = await (await chiama('/api/impostazioni')).json<{ funzioni: { rinnovo: boolean } }>();
+    expect(imp.funzioni.rinnovo).toBe(false);
   });
 
   it('senza accesso: 401', async () => {

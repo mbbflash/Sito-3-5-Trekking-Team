@@ -8,6 +8,7 @@ import { leggiRicevuta, rispostaRicevuta, salvaRicevuta } from './lib/ricevute';
 import { errore, json } from './lib/risposte';
 import { voceRegistro } from './registro';
 import { idDa, type App } from './app';
+import { leggiFunzioni } from './funzioni';
 import {
   ERRORE_RICEVUTA,
   nomePaypal,
@@ -23,15 +24,13 @@ const PREFISSO = 'ricevute/rinnovi/';
 /** Giorni per cui i rinnovi già decisi restano nell'elenco del direttivo. */
 const GIORNI_DECISI = 60;
 
-/** Interruttori delle funzioni (chiavi "funzione:<nome>" della tabella impostazioni) e nome paypal.me. */
-export const CHIAVE_RINNOVO = 'funzione:rinnovo';
-export const CHIAVE_PAYPAL = 'funzione:paypal';
+/** Nome paypal.me nella tabella impostazioni; gli interruttori stanno nel registro delle funzioni. */
 export const CHIAVE_PAYPAL_NOME = 'paypal_nome';
 
 export interface ImpostazioniPagamenti {
-  /** rinnovo dal sito con ricevuta: acceso salvo diversa scelta del direttivo */
+  /** funzione "rinnovo" (accesa salvo diversa scelta del direttivo) */
   rinnovo: boolean;
-  /** interruttore di PayPal: spento salvo diversa scelta del direttivo */
+  /** funzione "paypal" (spenta salvo diversa scelta del direttivo) */
   paypalAttivo: boolean;
   /** nome paypal.me salvato, anche con PayPal spento */
   paypalNome: string | null;
@@ -39,20 +38,18 @@ export interface ImpostazioniPagamenti {
   paypal: string | null;
 }
 
-/** Legge interruttori e nome paypal.me; prima della prima scelta valgono i predefiniti. */
+/** Interruttori del rinnovo e di PayPal (change funzioni-attivabili) e nome paypal.me. */
 export async function impostazioniPagamenti(db: D1Database): Promise<ImpostazioniPagamenti> {
-  const { results } = await db
-    .prepare('SELECT chiave, valore FROM impostazioni WHERE chiave IN (?, ?, ?)')
-    .bind(CHIAVE_RINNOVO, CHIAVE_PAYPAL, CHIAVE_PAYPAL_NOME)
-    .all<{ chiave: string; valore: string }>();
-  const v = new Map(results.map((r) => [r.chiave, r.valore]));
-  const paypalNome = nomePaypal(v.get(CHIAVE_PAYPAL_NOME) ?? '');
-  const paypalAttivo = v.get(CHIAVE_PAYPAL) === '1';
+  const [funzioni, riga] = await Promise.all([
+    leggiFunzioni(db),
+    db.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(CHIAVE_PAYPAL_NOME).first<{ valore: string }>(),
+  ]);
+  const paypalNome = nomePaypal(riga?.valore ?? '');
   return {
-    rinnovo: v.get(CHIAVE_RINNOVO) !== '0',
-    paypalAttivo,
+    rinnovo: funzioni.rinnovo,
+    paypalAttivo: funzioni.paypal,
     paypalNome,
-    paypal: paypalAttivo ? paypalNome : null,
+    paypal: funzioni.paypal ? paypalNome : null,
   };
 }
 

@@ -371,3 +371,14 @@ CREATE TABLE IF NOT EXISTS versioni_pagine (
   creato TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS versioni_rif ON versioni_pagine(tipo, rif, id);
+
+-- Fogli Google degli iscritti, uno per uscita, creati dal sito in un Drive condiviso (change fogli-iscritti-uscite).
+CREATE TABLE IF NOT EXISTS fogli_uscite (
+  evento_id INTEGER PRIMARY KEY REFERENCES eventi(id) ON DELETE CASCADE,
+  file_id TEXT,                              -- id del foglio Google, NULL finché non è creato
+  nome TEXT,                                 -- nome dato al file: si rinomina se cambiano titolo, data o stato
+  occupato_fino TEXT,                        -- un solo aggiornamento alla volta per uscita (UTC)
+  da_rifare INTEGER NOT NULL DEFAULT 0,      -- un cambiamento è arrivato durante un aggiornamento
+  errore TEXT,                               -- ultimo errore, NULL se l'ultimo aggiornamento è riuscito
+  aggiornato TEXT                            -- ultimo aggiornamento riuscito (UTC)
+);

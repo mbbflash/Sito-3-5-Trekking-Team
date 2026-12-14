@@ -130,13 +130,15 @@ export class ErroreTokenGoogle extends Error {
 
 /**
  * Token OAuth dell'account di servizio (JWT firmato RS256 con Web Crypto). Di base per i fogli; `sub` impersona
- * un utente Workspace con la delega a livello di dominio (email con Gmail, change email-con-gmail).
+ * un utente Workspace con la delega a livello di dominio (email con Gmail, change email-con-gmail). `scope` può essere
+ * un elenco: per i fogli delle uscite anche Drive limitato ai file creati dal sito (change fogli-iscritti-uscite).
  */
 export async function tokenGoogle(
   cfg: Pick<ConfigFoglio, 'email' | 'chiave'>,
   f: typeof fetch,
-  opz: { scope?: string; sub?: string } = {},
+  opz: { scope?: string | string[]; sub?: string } = {},
 ): Promise<string> {
+  const scope = opz.scope ?? 'https://www.googleapis.com/auth/spreadsheets';
   const pem = cfg.chiave
     .replace(/\\n/g, '\n')
     .replace(/-----[^-]+-----/g, '')
@@ -153,7 +155,7 @@ export async function tokenGoogle(
       JSON.stringify({
         iss: cfg.email,
         ...(opz.sub ? { sub: opz.sub } : {}),
-        scope: opz.scope ?? 'https://www.googleapis.com/auth/spreadsheets',
+        scope: Array.isArray(scope) ? scope.join(' ') : scope,
         aud: 'https://oauth2.googleapis.com/token',
         iat: ora,
         exp: ora + 3600,

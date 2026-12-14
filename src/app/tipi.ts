@@ -29,6 +29,9 @@ export interface EventoPubblico {
   stato?: string;
   /** 1 = bozza, solo nelle risposte del pannello (change uscite-guidate) */
   bozza?: number;
+  /** foglio Google degli iscritti e ultimo errore, solo nel pannello (change fogli-iscritti-uscite) */
+  foglio_id?: string | null;
+  foglio_errore?: string | null;
 }
 
 export interface VoceArchivio {

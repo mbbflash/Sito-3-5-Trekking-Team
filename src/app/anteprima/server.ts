@@ -466,8 +466,13 @@ const pub = (e: Ev) => {
     iscritti: nIsc(e.id),
     partecipanti: nIsc(e.id),
     in_attesa: coda(e.id).length,
+    // foglio Google degli iscritti (change fogli-iscritti-uscite): link finto per le uscite pubblicate; l'uscita 2
+    // mostra un aggiornamento non riuscito finché non si preme Riprova
+    foglio_id: e.bozza ? null : `anteprima-${e.id}`,
+    foglio_errore: e.id === 2 && !foglioRiprovato.has(e.id) ? 'Google Fogli: errore 503' : null,
   };
 };
+const foglioRiprovato = new Set<number>();
 /** Coda come nel Worker (src/worker/lista-attesa.ts), semplificata: conferma entro 24 ore senza il limite serale. */
 const piena = (e: Ev | undefined) => !!e?.posti && nIsc(e.id) >= e.posti;
 const promuovi = (id: number) => {
@@ -1180,6 +1185,11 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
         .sort((a, c) => a.data.localeCompare(c.data))
         .map(pub),
     );
+  // riprova del foglio degli iscritti (change fogli-iscritti-uscite): nell'anteprima riesce sempre
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/foglio$/)) && m === 'POST') {
+    foglioRiprovato.add(Number(x[1]));
+    return ris({ ok: true });
+  }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pubblica$/))) {
     const e = trova(S.eventi, x[1]);
     if (!e) return err('Uscita non trovata.', 404);

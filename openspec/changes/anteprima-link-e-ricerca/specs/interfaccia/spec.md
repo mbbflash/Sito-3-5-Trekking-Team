@@ -2,7 +2,7 @@
 
 ### Requirement: Titolo della scheda per ogni pagina
 Ogni pagina SHALL dare alla scheda del browser il titolo "Nome della pagina | Tre Quinti Trekking" (la home
-"Tre Quinti Trekking | Escursioni e trekking a Lucca", uguale a quello mandato dal Worker), con il titolo dell'evento o della pagina appena arrivano i dati.
+"Tre Quinti Trekking | Escursioni e trekking in compagnia", uguale a quello mandato dal Worker), con il titolo dell'evento o della pagina appena arrivano i dati.
 
 #### Scenario: Apertura di un evento
 - **WHEN** un visitatore apre la pagina di un evento

@@ -16,14 +16,14 @@ const DURATA_RIMANDO = 'max-age=86400';
 /** Indirizzi del vecchio Google Sites che nel sito nuovo hanno un altro nome. Riservati nell'editor delle pagine. */
 export const VECCHI_INDIRIZZI: Record<string, string> = {
   'home-page': '/',
-  'prossima-escursione': '/uscite',
-  'cena-fine-anno': '/uscite',
-  'archivio-escursioni': '/uscite?vista=archivio',
+  'prossima-escursione': '/eventi',
+  'cena-fine-anno': '/eventi',
+  'archivio-escursioni': '/eventi?vista=archivio',
 };
 /** Pagine del vecchio sito con sottopagine (per esempio /associazione/storia): ogni sottopagina va qui. */
 const SOTTOPAGINE: Record<string, string> = {
   associazione: '/associazione',
-  'archivio-escursioni': '/uscite?vista=archivio',
+  'archivio-escursioni': '/eventi?vista=archivio',
 };
 
 // Service worker che prende il posto di quello della beta: si attiva subito, svuota le cache, si cancella

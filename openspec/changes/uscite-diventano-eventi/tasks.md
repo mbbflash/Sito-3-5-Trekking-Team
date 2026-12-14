@@ -2,7 +2,7 @@
 
 - [x] 1.1 Rotte `/eventi` e `/eventi/:id` nel frontend; `/uscite` e `/uscite/:id` portano a `/eventi` con `Navigate`
 - [x] 1.2 Rimando 301 da `/uscite` e `/uscite/...` a `/eventi` nel Worker, query compresa, con test API
-- [ ] 1.3 `eventi` tra gli indirizzi riservati delle pagine dell'editor; rimandi dei vecchi indirizzi di Google Sites verso `/eventi`
+- [x] 1.3 `eventi` tra gli indirizzi riservati delle pagine dell'editor; rimandi dei vecchi indirizzi di Google Sites verso `/eventi`
 - [x] 1.4 Link interni (schede, home, pagina dell'evento, copertine social, testi predefiniti) verso `/eventi`
 
 ## 2. Nomi
@@ -16,4 +16,4 @@
 
 - [x] 3.1 Test API ed e2e aggiornati ai nuovi indirizzi e nomi; `npm run check` verde
 - [x] 3.2 Revisione di design con Impeccable (critique e audit) di menu, calendario, home e area soci a 390 e 1440 px, chiaro e scuro
-- [ ] 3.3 README e docs allineati
+- [x] 3.3 README e docs allineati

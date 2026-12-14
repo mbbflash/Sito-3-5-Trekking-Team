@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, ErroreApi, SERVE_RETE } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
 import { LogoGoogle, PulsanteGoogle, useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
@@ -13,6 +13,7 @@ import { useEventi } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
+import { NOME_TIPO, TIPI_RICHIESTA } from '../../../shared/richieste-dati';
 import { CambioPassword, useIo } from './Area';
 import { Storico, useCompagni } from './Storico';
 
@@ -455,7 +456,8 @@ export function Profilo() {
           </button>
         </form>
         <p className="meta" style={{ marginTop: '1rem' }}>
-          Per cambiare nome o email, o per chiedere la cancellazione dei tuoi dati, scrivi al direttivo.
+          Per cambiare nome o email scrivi al direttivo, oppure manda una richiesta da &quot;I tuoi dati personali&quot;
+          qui sotto.
         </p>
       </div>
       <SceltaAvatar />
@@ -468,6 +470,7 @@ export function Profilo() {
           fatto={() => void qc.invalidateQueries({ queryKey: ['me'] })}
         />
       </div>
+      <IMieiDati />
     </>
   );
 }
@@ -694,6 +697,122 @@ function ContattoEmergenza() {
           </div>
         </form>
       )}
+    </div>
+  );
+}
+
+/** Giorno di Roma di una data UTC di SQLite, scritto per esteso ("lun 14 dic 2026"). */
+const giornoDi = (utc: string) =>
+  dataIt(new Date(utc.replace(' ', 'T') + 'Z').toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }));
+
+/**
+ * I tuoi dati personali (change area-socio-arricchita, spec privacy): scarico dei propri dati in JSON, mai salvato
+ * nella copia offline, e richieste al direttivo (cancellazione, correzione, copia completa, altro).
+ */
+function IMieiDati() {
+  const q = useProfilo();
+  const qc = useQueryClient();
+  const inLinea = useInLinea();
+  const [scarico, setScarico] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const [inCorso, setInCorso] = useState(false);
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const scarica = async () => {
+    setScarico(null);
+    setInCorso(true);
+    try {
+      // con fetch e non con apiSocio: il file non deve finire nella copia offline
+      const r = await fetch('/api/profilo/dati', { credentials: 'same-origin' });
+      if (!r.ok) {
+        const e = ((await r.json().catch(() => ({}))) ?? {}) as { errore?: string };
+        throw new ErroreApi(e.errore || 'Download non riuscito.', r.status);
+      }
+      const nome = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1];
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nome ?? `tre-quinti-miei-dati-${oggiRoma()}.json`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setScarico({ testo: 'File scaricato.', ok: true });
+    } catch (e) {
+      setScarico({ testo: e instanceof TypeError ? SERVE_RETE : messaggioDi(e) });
+    }
+    setInCorso(false);
+  };
+  const invia = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const modulo = ev.currentTarget;
+    const f = new FormData(modulo);
+    setMsg(null);
+    try {
+      await api('/api/profilo/richiesta-dati', {
+        method: 'POST',
+        body: { tipo: String(f.get('tipo') ?? ''), testo: String(f.get('testo') ?? '') },
+      });
+      modulo.reset();
+      await qc.invalidateQueries({ queryKey: ['profilo'] });
+      setMsg({ testo: 'Richiesta inviata: il direttivo ti risponderà.', ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    }
+  };
+  const aperte = q.data?.richieste ?? [];
+  return (
+    <div className="card" style={{ maxWidth: 440 }}>
+      <h3>I tuoi dati personali</h3>
+      <p className="meta">
+        Scarica in un file quello che il sito conserva su di te: anagrafica, email e account collegati, preferenze,
+        iscrizioni, proposte e richieste. Le note e le decisioni del direttivo non ci sono: puoi chiederle con una
+        richiesta qui sotto.
+      </p>
+      {scarico && <Messaggio testo={scarico.testo} ok={!!scarico.ok} />}
+      {!inLinea && <SenzaRete cosa="scaricare i dati" />}
+      <button type="button" className="btn sec pic" disabled={!inLinea || inCorso} onClick={() => void scarica()}>
+        {inCorso ? 'Preparo il file…' : 'Scarica i miei dati'}
+      </button>
+      <h4 className="sotto-titolo">Richieste al direttivo</h4>
+      <p className="meta">
+        Puoi chiedere di cancellare o correggere i tuoi dati, o una copia completa. Il direttivo ti risponde e conserva
+        solo quello che la legge chiede, per esempio il libro soci.
+      </p>
+      {aperte.length > 0 && (
+        <ul className="richieste-aperte" data-testid="richieste-aperte">
+          {aperte.map((r) => (
+            <li key={r.id}>
+              <b>{NOME_TIPO[r.tipo]}</b>
+              <span className="meta">Richiesta inviata il {giornoDi(r.creato)}, in attesa</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={(ev) => void invia(ev)}>
+        <label htmlFor="rd-tipo">Cosa chiedi</label>
+        <select id="rd-tipo" name="tipo" required defaultValue="">
+          <option value="" disabled>
+            Scegli…
+          </option>
+          {TIPI_RICHIESTA.map((t) => (
+            <option key={t} value={t}>
+              {NOME_TIPO[t]}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="rd-testo">Dettagli (facoltativo)</label>
+        <textarea
+          id="rd-testo"
+          name="testo"
+          rows={3}
+          maxLength={1000}
+          placeholder="Per esempio quale dato correggere"
+        />
+        {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+        {!inLinea && <SenzaRete cosa="inviare la richiesta" />}
+        <button className="btn pic" style={{ marginTop: '.7rem' }} disabled={!inLinea}>
+          Invia richiesta
+        </button>
+      </form>
     </div>
   );
 }

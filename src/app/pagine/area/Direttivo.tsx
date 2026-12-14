@@ -36,7 +36,8 @@ import {
   type Filtri,
   type Ordine,
 } from './SociDirettivo';
-import { dataIt } from '../../date';
+import { dataIt, quandoRoma } from '../../date';
+import { NOME_TIPO } from '../../../shared/richieste-dati';
 import type {
   Avviso,
   Credenziali,
@@ -45,6 +46,7 @@ import type {
   Impostazioni,
   Proposta,
   Richiesta,
+  RichiestaDati,
   Socio,
 } from '../../tipi';
 
@@ -315,9 +317,69 @@ export function Richieste() {
         </div>
       )}
       <SegnalibroAics />
+      <h3 style={{ margin: '2rem 0 .8rem' }}>Richieste sui dati personali</h3>
+      <RichiesteDati />
       <h3 style={{ margin: '2rem 0 .8rem' }}>Proposte di uscita dei soci</h3>
       <Proposte />
       {cred && <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />}
+    </>
+  );
+}
+
+/**
+ * Richieste dei soci sui propri dati personali (change area-socio-arricchita, spec gestione-direttivo): il direttivo
+ * le gestisce a mano (cancellazione, correzione, copia) e poi le segna come gestite; il registro dice chi.
+ */
+function RichiesteDati() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['admin', 'richieste-dati'],
+    queryFn: () => api<RichiestaDati[]>('/api/admin/richieste-dati'),
+  });
+  const gestita = async (x: RichiestaDati) => {
+    if (!confirm(`Segnare come gestita la richiesta di ${x.socio}? Prima fai quello che chiede.`)) return;
+    await api(`/api/admin/richieste-dati/${x.id}/gestita`, { method: 'POST' }).catch(avvisaErrore);
+    await qc.invalidateQueries({ queryKey: ['admin', 'richieste-dati'] });
+  };
+  if (!q.data) return <Stato q={q} />;
+  const aperte = q.data.filter((x) => x.stato === 'aperta');
+  const chiuse = q.data.filter((x) => x.stato === 'gestita');
+  return (
+    <>
+      {aperte.length ? (
+        aperte.map((x) => (
+          <div key={x.id} className="card" data-testid="richiesta-dati">
+            <h3>
+              {NOME_TIPO[x.tipo]}: {x.socio}
+            </h3>
+            <div className="meta">Inviata {quandoRoma(x.creato)}</div>
+            {x.testo && <p style={{ whiteSpace: 'pre-line' }}>{x.testo}</p>}
+            <button className="btn pic" style={{ marginTop: '.7rem' }} onClick={() => void gestita(x)}>
+              Segna come gestita
+            </button>
+          </div>
+        ))
+      ) : (
+        <div className="card vuoto-msg">Nessuna richiesta da gestire.</div>
+      )}
+      {chiuse.length > 0 && (
+        <p className="meta">
+          Gestite negli ultimi 30 giorni:{' '}
+          {chiuse
+            .map(
+              (x) =>
+                `${NOME_TIPO[x.tipo]} di ${x.socio}` +
+                (x.gestita ? `, ${quandoRoma(x.gestita)}` : '') +
+                (x.gestita_da ? ` da ${x.gestita_da}` : ''),
+            )
+            .join('; ')}
+          .
+        </p>
+      )}
+      <p className="meta">
+        Le richieste arrivano dal Profilo dei soci. Cancellare o correggere i dati resta un vostro compito: decidete voi
+        cosa va conservato per legge (per esempio il libro soci) e rispondete al socio.
+      </p>
     </>
   );
 }

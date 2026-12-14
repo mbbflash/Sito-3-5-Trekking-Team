@@ -1,4 +1,13 @@
-import { avatarZ, compagniZ, emergenzaZ, iscrizioneZ, preferenzeZ, profiloZ, propostaZ } from '../../shared/schemi';
+import {
+  avatarZ,
+  compagniZ,
+  emergenzaZ,
+  iscrizioneZ,
+  preferenzeZ,
+  profiloZ,
+  propostaZ,
+  richiestaDatiZ,
+} from '../../shared/schemi';
 import { oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
@@ -8,6 +17,7 @@ import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../
 import { uscitaFatta } from '../uscite-fatte';
 import { compagniDi } from '../viaggi-auto';
 import { datiProfilo, salvaAvatar } from '../profilo';
+import { datiPersonali, nuovaRichiesta, richiesteAperte } from '../dati-personali';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
@@ -118,7 +128,30 @@ export function rotteSoci(app: App): void {
 
   // dati facoltativi del Profilo (change area-socio-arricchita): solo i propri, salvati subito anche con il foglio
   // soci collegato perché il foglio non li contiene
-  app.get('/api/profilo', async (c) => json(await datiProfilo(c.env.DB, c.var.io.id)));
+  app.get('/api/profilo', async (c) => {
+    const [p, richieste] = await Promise.all([
+      datiProfilo(c.env.DB, c.var.io.id),
+      richiesteAperte(c.env.DB, c.var.io.id),
+    ]);
+    return json({ ...p, richieste });
+  });
+
+  // scarico dei propri dati (spec privacy): solo il socio collegato, mai in cache né nella copia offline
+  app.get('/api/profilo/dati', async (c) => {
+    const giorno = oggiRoma();
+    return json(await datiPersonali(c.env.DB, c.var.io.id), 200, {
+      'content-disposition': `attachment; filename="tre-quinti-miei-dati-${giorno}.json"`,
+    });
+  });
+
+  // richieste sui dati personali: le gestisce il direttivo a mano dalla scheda Richieste
+  app.post('/api/profilo/richiesta-dati', async (c) => {
+    const b = await leggi(c, richiestaDatiZ);
+    if (!b.tipo) return errore('Scegli il tipo di richiesta.');
+    if (!(await nuovaRichiesta(c.env.DB, c.var.io.id, b.tipo, b.testo)))
+      return errore('Hai già una richiesta di questo tipo in attesa.');
+    return json({ ok: true, richieste: await richiesteAperte(c.env.DB, c.var.io.id) });
+  });
 
   app.post('/api/profilo/preferenze', async (c) => {
     const b = await leggi(c, preferenzeZ);

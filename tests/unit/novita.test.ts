@@ -33,4 +33,13 @@ describe('notifiche della campanella', () => {
     ]);
     expect(notificaNovita(d)?.titolo).toBe('Tre Quinti: 4 novità');
   });
+
+  it('richieste sui dati personali: solo il conteggio, senza nomi né testo', () => {
+    expect(righeNovita({ ...base, dati: 1 })).toEqual(['1 nuova richiesta sui dati personali']);
+    expect(righeNovita({ ...base, dati: 3 })).toEqual(['3 nuove richieste sui dati personali']);
+    expect(notificaNovita({ ...base, dati: 1 })).toEqual({
+      titolo: 'Tre Quinti, direttivo',
+      corpo: '1 nuova richiesta sui dati personali',
+    });
+  });
 });

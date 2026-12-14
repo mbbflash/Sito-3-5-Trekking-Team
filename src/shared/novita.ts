@@ -13,6 +13,8 @@ export interface Novita {
   iscrizioni: IscrizioneNuova[];
   richieste: number;
   proposte: number;
+  /** nuove richieste sui dati personali, solo il numero (change area-socio-arricchita) */
+  dati?: number;
 }
 
 const plurale = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`;
@@ -26,6 +28,7 @@ export function righeNovita(d: Novita): string[] {
   );
   if (d.richieste) righe.push(plurale(d.richieste, 'nuova richiesta di adesione', 'nuove richieste di adesione'));
   if (d.proposte) righe.push(plurale(d.proposte, 'nuova proposta di uscita', 'nuove proposte di uscita'));
+  if (d.dati) righe.push(plurale(d.dati, 'nuova richiesta sui dati personali', 'nuove richieste sui dati personali'));
   return righe;
 }
 

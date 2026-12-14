@@ -6,6 +6,7 @@ import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
 import { sincronizzaSoci } from './soci-foglio';
 import { salvaAutoUscite } from './viaggi-auto';
 import { pulisciProfili } from './profilo';
+import { pulisciRichiesteDati } from './dati-personali';
 import { protezioneBeta } from './lib/beta';
 import { errore } from './lib/risposte';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
@@ -175,8 +176,13 @@ export default {
           }),
           // contatto di emergenza di chi non è più attivo (change area-socio-arricchita)
           pulisciProfili(env.DB),
-        ]).then(([n, inviti, q, reg, ver, auto, profili]) =>
-          console.log('Pulizia dati scaduti', JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili })),
+          // richieste sui dati personali gestite da più di 24 mesi (change area-socio-arricchita)
+          pulisciRichiesteDati(env.DB),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati]) =>
+          console.log(
+            'Pulizia dati scaduti',
+            JSON.stringify({ ...n, inviti, ...q, ...reg, ...ver, auto, ...profili, ...dati }),
+          ),
         ),
       );
   },

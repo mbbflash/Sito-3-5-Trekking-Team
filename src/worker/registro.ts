@@ -22,7 +22,9 @@ export type AzioneRegistro =
   /** pagina del sito creata, pubblicata o eliminata (change pagine-modificabili) */
   | 'pagina'
   /** dati copiati per AICS, socio segnato fatto su AICS o segno annullato (change attivazione-assicurazione-aics) */
-  | 'aics';
+  | 'aics'
+  /** richiesta sui dati personali segnata come gestita: nome del socio e tipo, mai il testo (change area-socio-arricchita) */
+  | 'richiesta_dati';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

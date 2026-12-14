@@ -387,3 +387,47 @@ test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di eme
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
   await expect(page.getByRole('switch', { name: 'Di solito vengo con la mia auto' })).toBeChecked();
 });
+
+test('I tuoi dati personali: scarico, richiesta al direttivo e richiesta gestita (change area-socio-arricchita)', async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('button', { name: /^Account di / }).click();
+  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+
+  // scarico dei propri dati in un file JSON
+  const dati = page.locator('.card', { has: page.getByRole('heading', { name: 'I tuoi dati personali' }) });
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    dati.getByRole('button', { name: 'Scarica i miei dati' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/^tre-quinti-miei-dati-\d{4}-\d{2}-\d{2}\.json$/);
+  await expect(dati).toContainText('File scaricato.');
+
+  // richiesta di cancellazione: compare tra quelle in attesa, la seconda uguale è rifiutata
+  await dati.getByLabel('Cosa chiedi').selectOption('cancellazione');
+  await dati.getByLabel('Dettagli (facoltativo)').fill('Prova di richiesta');
+  await dati.getByRole('button', { name: 'Invia richiesta' }).click();
+  await expect(dati.getByTestId('richieste-aperte')).toContainText('Cancellazione');
+  await expect(dati.getByTestId('richieste-aperte')).toContainText(/Richiesta inviata il \w+ \d+ \w+ \d{4}/);
+  await dati.getByLabel('Cosa chiedi').selectOption('cancellazione');
+  await dati.getByRole('button', { name: 'Invia richiesta' }).click();
+  await expect(dati).toContainText('Hai già una richiesta di questo tipo in attesa.');
+
+  // il direttivo la vede nella scheda Richieste e la segna come gestita
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Richieste', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Richieste sui dati personali' })).toBeVisible();
+  const richiesta = page.getByTestId('richiesta-dati').filter({ hasText: 'Cancellazione' });
+  await expect(richiesta).toContainText('Prova di richiesta');
+  page.once('dialog', (d) => void d.accept());
+  await richiesta.getByRole('button', { name: 'Segna come gestita' }).click();
+  await expect(richiesta).toHaveCount(0);
+  await expect(page.getByText(/Gestite negli ultimi 30 giorni: Cancellazione di Demo/)).toBeVisible();
+});

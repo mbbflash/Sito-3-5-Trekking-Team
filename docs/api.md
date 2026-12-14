@@ -41,7 +41,9 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/password` | Cambio password (chiude le altre sessioni). Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
 | DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password |
 | POST | `/api/profilo` | Aggiorna il telefono |
-| GET | `/api/profilo` | Dati facoltativi del Profilo, solo i propri: `avatar`, `auto_abituale`, `posti_abituali`, `zona_partenza`, `emergenza_nome`, `emergenza_telefono` |
+| GET | `/api/profilo` | Dati facoltativi del Profilo, solo i propri: `avatar`, `auto_abituale`, `posti_abituali`, `zona_partenza`, `emergenza_nome`, `emergenza_telefono` e `richieste` (richieste sui dati ancora da gestire: `id`, `tipo`, `creato`) |
+| GET | `/api/profilo/dati` | Scarico dei propri dati in JSON (`content-disposition: attachment`, `tre-quinti-miei-dati-AAAA-MM-GG.json`, `no-store`): anagrafica e tessera, altre email, account collegati, profilo, iscrizioni, proposte, richieste di adesione con le proprie email (ricevuta solo come sì/no), richieste di modifica e richieste sui dati. Mai impronta e sale della password, sessioni, dati di altri o dati di gestione del direttivo |
+| POST | `/api/profilo/richiesta-dati` | `{ tipo, testo }`: richiesta sui propri dati (`cancellazione`, `correzione`, `copia`, `altro`; testo facoltativo di 1000 caratteri). Una seconda richiesta dello stesso tipo ancora da gestire dà "Hai già una richiesta di questo tipo in attesa." |
 | POST | `/api/profilo/preferenze` | `{ auto, posti, zona }`: auto abituale con posti da 0 a 8, zona di partenza (60 caratteri); vale subito anche con il foglio soci collegato |
 | POST | `/api/profilo/emergenza` | `{ nome, telefono }`: contatto di emergenza (80 e 30 caratteri); entrambi vuoti lo cancella, il nome senza telefono dà errore |
 | POST | `/api/profilo/avatar` | `{ avatar }`: salva l'avatar da escursionista (codice del quiz ricostruito con i soli valori ammessi) oppure `null` per tornare alle iniziali; vale subito, anche con il foglio soci collegato |
@@ -97,7 +99,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/statistiche/aggiungi` | Scrive `{ evento_id, righe: [{ socio, ore, km, disl }] }` (max 80) in fondo alla scheda dell'anno, nel formato `Socio \| =UPPER(A) \| Data \| NomeEscursione \| Ore \| Km \| Dislivello`; senza la scheda dell'anno non scrive |
 | GET | `/api/admin/assistente` | Schede tecniche (`FOGLIO_SCHEDE_ID`, cache 15 minuti) e uscite note (sito e foglio statistiche) per la scheda Prossima uscita; il punteggio si calcola nel pannello (`src/shared/assistente.ts`) |
 | GET | `/api/admin/registro` | Registro delle modifiche del direttivo dalla più recente per data della modifica, 100 per pagina (`?pagina=2`): `{ voci: [{ creato, azione, oggetto, dettaglio, autore }], altre, pagina }`, mai il testo delle note |
-| GET | `/api/admin/novita` | Novità per la campanella dopo `?dal=AAAA-MM-GG HH:MM:SS` (al massimo 7 giorni): iscrizioni con titolo, nome breve e totale, numero di nuove richieste e proposte, e `adesso` da usare al controllo successivo |
+| GET | `/api/admin/novita` | Novità per la campanella dopo `?dal=AAAA-MM-GG HH:MM:SS` (al massimo 7 giorni): iscrizioni con titolo, nome breve e totale, numero di nuove richieste di adesione, proposte e richieste sui dati personali (`dati`), e `adesso` da usare al controllo successivo |
 | GET | `/api/admin/copia-fogli` | Stato della copia sul foglio della vecchia app (`FOGLIO_DIRETTIVO_ID`): `{ configurato, ultima, tentativo, errore, sospesa }`. La copia parte da sola dopo ogni modifica riuscita sotto `/api/admin/` (al massimo una al minuto) e ogni ora dal cron |
 | POST | `/api/admin/copia-fogli` | Copia ora: riscrive per intero le schede `Sito_Tessere`, `Sito_Note`, `Sito_Solleciti`, `Sito_Conferme_Escursioni`, `Sito_Log` e `Sito_Info`, creando quelle che mancano; non tocca le altre schede; 400 senza secret |
 | POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note`, `Solleciti` e `Log` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome (per il `Log`, chi ha fatto la modifica per email o nome): `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con tipo `tessera`, `nota`, `sollecito` o `registro` ed esito `importa`, `gia_presente`, `senza_socio`, `non_valida` o `troppo_vecchia` (Log oltre 24 mesi) |
@@ -143,6 +145,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/foglio-soci` | Stato del collegamento al foglio soci, ultima sincronizzazione, modifiche da approvare e `avvisi` (colonne mancanti, soci senza data di scadenza) ([foglio-soci.md](foglio-soci.md)) |
 | POST | `/api/admin/foglio-soci/sincronizza` | Sincronizza subito con il foglio soci e restituisce il riepilogo |
 | POST | `/api/admin/modifiche-foglio/:id/approva` · `/rifiuta` | Decide una modifica nata sul sito (telefono dal Profilo) |
+| GET | `/api/admin/richieste-dati` | Richieste sui dati personali da gestire, più le gestite negli ultimi 30 giorni (con chi le ha gestite) |
+| POST | `/api/admin/richieste-dati/:id/gestita` | Segna una richiesta come gestita, con la voce di registro "richiesta sui dati gestita" (nome del socio e tipo, mai il testo) |
 | GET | `/api/admin/proposte` | Proposte dei soci |
 | DELETE | `/api/admin/proposte/:id` | Archivia una proposta |
 | POST | `/api/admin/documenti` | Aggiunge un documento (link https) |

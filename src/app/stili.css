@@ -1111,3 +1111,16 @@ table.tabella-soci .col-azioni {
 .contatto-emergenza a {
   white-space: nowrap;
 }
+
+/* Richieste sui dati personali ancora da gestire, nel Profilo (change area-socio-arricchita) */
+.richieste-aperte {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+.richieste-aperte li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--bordo);
+}

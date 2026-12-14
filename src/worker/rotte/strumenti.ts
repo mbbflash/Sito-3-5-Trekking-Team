@@ -14,6 +14,7 @@ import { leggiStatistiche } from '../statistiche';
 import { presenzeDi } from '../../shared/statistiche';
 import { uscitaFatta } from '../uscite-fatte';
 import { datiProfilo } from '../profilo';
+import { NOME_TIPO, type TipoRichiesta } from '../../shared/richieste-dati';
 
 const ID = ':id{[0-9]+}';
 /** Voci del registro per pagina. */
@@ -305,12 +306,56 @@ export function rotteStrumenti(app: App): void {
         "SELECT COUNT(*) AS n FROM proposte WHERE creato > ? AND creato > datetime('now', '-7 days')",
       ).bind(dal),
     ]);
+    // a parte: prima della migrazione (anteprima di una PR) la tabella non c'è e le altre novità devono arrivare
+    const dati = await c.env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM richieste_dati WHERE creato > ? AND creato > datetime('now', '-7 days')",
+    )
+      .bind(dal)
+      .first<{ n: number }>()
+      .catch(() => null);
     return json({
       adesso: adesso?.t,
       iscrizioni: isc?.results ?? [],
       richieste: (ric?.results[0] as { n: number } | undefined)?.n ?? 0,
       proposte: (pro?.results[0] as { n: number } | undefined)?.n ?? 0,
+      dati: dati?.n ?? 0,
     });
+  });
+
+  // ----- richieste sui dati personali (change area-socio-arricchita, spec gestione-direttivo) -----
+
+  // da gestire, più quelle gestite negli ultimi 30 giorni per ricordare chi le ha chiuse
+  app.get('/api/admin/richieste-dati', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT r.id, r.tipo, r.testo, r.stato, r.creato, r.gestita, TRIM(u.nome || ' ' || u.cognome) AS socio,
+              TRIM(g.nome || ' ' || g.cognome) AS gestita_da
+       FROM richieste_dati r JOIN utenti u ON u.id = r.utente_id LEFT JOIN utenti g ON g.id = r.gestita_da
+       WHERE r.stato = 'aperta' OR r.gestita > datetime('now', '-30 days')
+       ORDER BY r.stato = 'gestita', r.creato`,
+    ).all();
+    return json(results);
+  });
+
+  // la richiesta e la voce del registro (nome del socio e tipo, mai il testo) nella stessa batch
+  app.post('/api/admin/richieste-dati/:id{[0-9]+}/gestita', async (c) => {
+    const db = c.env.DB;
+    const r = await db
+      .prepare(
+        `SELECT r.tipo, TRIM(u.nome || ' ' || u.cognome) AS socio
+         FROM richieste_dati r JOIN utenti u ON u.id = r.utente_id WHERE r.id = ? AND r.stato = 'aperta'`,
+      )
+      .bind(idDa(c))
+      .first<{ tipo: TipoRichiesta; socio: string }>();
+    if (!r) return errore('Richiesta non trovata o già gestita.', 404);
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE richieste_dati SET stato = 'gestita', gestita = datetime('now'), gestita_da = ? WHERE id = ? AND stato = 'aperta'",
+        )
+        .bind(c.var.io.id, idDa(c)),
+      voceRegistro(db, c.var.io.id, 'richiesta_dati', r.socio, NOME_TIPO[r.tipo]),
+    ]);
+    return json({ ok: true });
   });
 
   // ----- copia sui Fogli della vecchia app e importazione (gruppo 6) -----

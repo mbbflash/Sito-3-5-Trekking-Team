@@ -1,0 +1,129 @@
+// I miei dati e richieste sui dati personali (change area-socio-arricchita, spec privacy "Scarico dei propri dati",
+// "Dati esclusi dallo scarico" e "Richieste sui dati personali").
+// Lo scarico contiene solo quello che il socio ha fornito o generato sul sito: mai impronta e sale della password,
+// sessioni, tentativi di accesso, dati di altre persone o dati di gestione del direttivo (note, conferme, nota e
+// disdetta sugli iscritti, tessera cartacea, solleciti, ritrovo e passaggio abituali, registro).
+
+import type { TipoRichiesta } from '../shared/richieste-dati';
+import { MESI_REGISTRO } from './registro';
+
+export interface RichiestaAperta {
+  id: number;
+  tipo: TipoRichiesta;
+  creato: string;
+}
+
+/**
+ * Richieste del socio ancora da gestire, per il Profilo. Se la tabella non c'è ancora (anteprima di una PR prima
+ * della migrazione) si risponde con l'elenco vuoto, come per gli altri dati del Profilo.
+ */
+export async function richiesteAperte(db: D1Database, id: number): Promise<RichiestaAperta[]> {
+  try {
+    const { results } = await db
+      .prepare("SELECT id, tipo, creato FROM richieste_dati WHERE utente_id = ? AND stato = 'aperta' ORDER BY creato")
+      .bind(id)
+      .all<RichiestaAperta>();
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Registra una richiesta, se non ce n'è già una dello stesso tipo da gestire (controllo e inserimento nella stessa
+ * istruzione). Restituisce false per la richiesta doppia.
+ */
+export async function nuovaRichiesta(db: D1Database, id: number, tipo: TipoRichiesta, testo: string): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `INSERT INTO richieste_dati (utente_id, tipo, testo) SELECT ?1, ?2, ?3
+       WHERE NOT EXISTS (SELECT 1 FROM richieste_dati WHERE utente_id = ?1 AND tipo = ?2 AND stato = 'aperta')`,
+    )
+    .bind(id, tipo, testo || null)
+    .run();
+  return (r.meta.changes ?? 0) > 0;
+}
+
+type Riga = Record<string, unknown>;
+
+/** Tutti i dati del socio da scaricare, con colonne scelte una per una (mai SELECT *). */
+export async function datiPersonali(db: D1Database, id: number): Promise<Record<string, unknown>> {
+  const u = await db
+    .prepare(
+      `SELECT email, nome, cognome, telefono, socio, tessera, quota_anno, scadenza, numero_tessera, attivo, creato,
+              ha_password, ultimo_accesso, ultimo_metodo
+       FROM utenti WHERE id = ?`,
+    )
+    .bind(id)
+    .first<Riga>();
+  const profilo = await db
+    .prepare(
+      `SELECT avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono, nascondi_compagni
+       FROM utenti WHERE id = ?`,
+    )
+    .bind(id)
+    .first<Riga>()
+    .catch(() => null);
+  const tutte = (sql: string, ...valori: unknown[]) =>
+    db
+      .prepare(sql)
+      .bind(...valori)
+      .all<Riga>()
+      .then((r) => r.results)
+      .catch(() => [] as Riga[]);
+  const [email, esterni, iscrizioni, proposte, modifiche, richieste] = await Promise.all([
+    tutte('SELECT email, creato FROM email_utenti WHERE utente_id = ? ORDER BY email', id),
+    tutte('SELECT provider, email, creato FROM accessi_esterni WHERE utente_id = ? ORDER BY creato', id),
+    tutte(
+      `SELECT e.data, e.titolo, i.creato AS iscritto_il, i.in_attesa AS in_lista_attesa, i.auto AS con_auto, i.posti_auto,
+              i.partenza AS direttamente_alla_partenza, i.note
+       FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE i.utente_id = ? ORDER BY e.data DESC`,
+      id,
+    ),
+    tutte('SELECT creato, titolo, periodo, descrizione FROM proposte WHERE utente_id = ? ORDER BY creato', id),
+    tutte(
+      'SELECT creato, campo, valore, precedente, stato, deciso FROM modifiche_foglio WHERE utente_id = ? ORDER BY creato',
+      id,
+    ),
+    tutte('SELECT creato, tipo, testo, stato, gestita FROM richieste_dati WHERE utente_id = ? ORDER BY creato', id),
+  ]);
+  // richieste di adesione fatte con una delle email della persona; la ricevuta resta su R2, qui solo sì/no
+  const indirizzi = [String(u?.email ?? '').toLowerCase(), ...email.map((e) => String(e.email))].filter(Boolean);
+  const adesioni = indirizzi.length
+    ? await tutte(
+        `SELECT creato, nome, cognome, email, telefono, tessera, note, privacy, maggiorenne, luogo_nascita, data_nascita,
+                indirizzo, cap, comune, provincia, codice_fiscale, accetta_condizioni, foto_riprese, pubblicazione,
+                CASE WHEN ricevuta IS NULL THEN 0 ELSE 1 END AS ricevuta_caricata, google_email, stato, deciso
+         FROM richieste WHERE lower(email) IN (SELECT value FROM json_each(?)) ORDER BY creato`,
+        JSON.stringify(indirizzi),
+      )
+    : [];
+  return {
+    scaricato: new Date().toISOString(),
+    nota:
+      'Dati che il sito di Tre Quinti Trekking conserva su di te e che hai fornito o generato. Note e decisioni del ' +
+      'direttivo non sono comprese: puoi chiederle con una richiesta sui dati personali dal Profilo.',
+    anagrafica: u,
+    altre_email: email,
+    account_collegati: esterni,
+    profilo,
+    iscrizioni,
+    proposte,
+    richieste_di_adesione: adesioni,
+    richieste_di_modifica: modifiche,
+    richieste_sui_dati: richieste,
+  };
+}
+
+/** Pulizia giornaliera: richieste gestite da più di 24 mesi, come il registro (spec privacy). */
+export async function pulisciRichiesteDati(db: D1Database): Promise<{ richieste_dati: number }> {
+  try {
+    const r = await db
+      .prepare("DELETE FROM richieste_dati WHERE stato = 'gestita' AND gestita < datetime('now', ?)")
+      .bind(`-${MESI_REGISTRO} months`)
+      .run();
+    return { richieste_dati: r.meta.changes ?? 0 };
+  } catch {
+    return { richieste_dati: 0 };
+  }
+}

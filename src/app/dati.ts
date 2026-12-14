@@ -69,6 +69,7 @@ export const INFORMATIVA: [string, string[]][] = [
     'I tuoi diritti',
     [
       "Puoi chiedere in ogni momento di vedere i tuoi dati, correggerli, cancellarli, limitarne l'uso, opporti al trattamento, riceverli in un formato leggibile e revocare i consensi dati, senza effetti su quanto fatto prima. Basta scrivere a uno degli indirizzi qui sopra.",
+      "Se sei socio puoi farlo anche dal tuo <b>Profilo</b> nell'area soci: con <b>Scarica i miei dati</b> ricevi subito un file con i dati che il sito conserva su di te, e con una <b>richiesta al direttivo</b> puoi chiedere la cancellazione, la correzione o una copia completa, compresi i dati di gestione del direttivo. Il direttivo vede la richiesta con il tuo nome, ti risponde e conserva solo quello che la legge chiede (per esempio il libro soci). Le richieste gestite si cancellano dopo <b>24 mesi</b>.",
       'Se ritieni che i tuoi dati non siano trattati correttamente puoi presentare reclamo al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>).',
     ],
   ],

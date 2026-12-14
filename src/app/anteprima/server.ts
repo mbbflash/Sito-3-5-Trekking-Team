@@ -1607,6 +1607,21 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     for (const u of lista) Object.assign(u, { invito_stato: 'inviato', invito_data: ora() });
     return ris({ ok: true, in_coda: lista.length });
   }
+  // email di prova (change email-di-prova): un indirizzo con "errore" mostra il caso della delega mancante
+  if (p === '/api/admin/email-prova') {
+    const a = s(b.a);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) return err('Scrivi un indirizzo email valido.');
+    if (!a.includes('errore')) return ris({ ok: true });
+    return ris({
+      ok: false,
+      passo: 'token',
+      codice: 'token-401',
+      dettaglio:
+        'unauthorized_client: Client is unauthorized to retrieve access tokens using this method, or client not authorized for any of the scopes requested.',
+      suggerimento:
+        "Google non concede il token: controlla nell'admin Workspace (Sicurezza > Controllo API > Delega a livello di dominio) che l'ID client dell'account di servizio sia autorizzato con lo scope https://www.googleapis.com/auth/gmail.send. Le modifiche possono richiedere qualche minuto.",
+    });
+  }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/invito$/))) {
     const u = trova(S.utenti, x[1]);
     if (!u) return err('Socio non trovato.', 404);

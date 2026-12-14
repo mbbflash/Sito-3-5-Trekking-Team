@@ -1294,3 +1294,27 @@ h1.area-saluto {
     grid-template-columns: 1fr;
   }
 }
+
+/* Email di prova nel riquadro Email di primo accesso (change email-di-prova) */
+.email-prova {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bordo);
+}
+.email-prova .riga {
+  max-width: 36rem;
+}
+.email-prova .msg {
+  max-width: 48rem;
+  overflow-wrap: anywhere;
+}
+.email-prova .msg p {
+  margin: 0 0 0.4rem;
+}
+.email-prova .msg ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.email-prova .msg li + li {
+  margin-top: 0.3rem;
+}

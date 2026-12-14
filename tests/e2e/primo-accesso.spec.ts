@@ -35,6 +35,9 @@ test('senza Gmail configurato il pannello lo dice e non manda email', async ({ p
   const inviti = page.getByTestId('inviti-primo-accesso');
   await expect(inviti).toContainText('Invio email non ancora configurato');
   await expect(inviti.getByRole('button', { name: /Invia a tutti/ })).toBeDisabled();
+  // email di prova (change email-di-prova): campo con l'email di chi è entrato, pulsante spento senza Gmail
+  await expect(inviti.getByLabel('Email di prova a')).toHaveValue(PROVA.email);
+  await expect(inviti.getByRole('button', { name: 'Invia email di prova' })).toBeDisabled();
 
   await page.getByLabel('Nome', { exact: true }).fill('Invito');
   await page.getByLabel('Cognome', { exact: true }).fill('Senza Gmail');

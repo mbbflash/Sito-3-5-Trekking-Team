@@ -37,7 +37,17 @@ export interface Messaggio {
 }
 
 /** ok, oppure un codice tecnico da salvare (mai indirizzi o nomi); `riprova` ferma il giro e aspetta il successivo. */
-export type EsitoInvio = { ok: true } | { ok: false; codice: string; riprova: boolean };
+export type EsitoInvio = { ok: true } | { ok: false; codice: string; riprova: boolean; dettaglio?: string };
+
+/** Messaggio di errore della risposta JSON di Gmail, se c'è (change email-di-prova). */
+async function dettaglioGmail(r: Response): Promise<string> {
+  try {
+    const j = await r.json<{ error?: { message?: unknown } }>();
+    return typeof j.error?.message === 'string' ? j.error.message.slice(0, 300) : '';
+  } catch {
+    return '';
+  }
+}
 
 // token in memoria per l'isolate: vale un'ora, si rinnova 5 minuti prima
 let cacheToken: { chiave: string; token: string; scade: number } | null = null;
@@ -63,7 +73,9 @@ export async function inviaEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
     accesso = await token(cfg);
   } catch (e) {
     // delega mancante, chiave sbagliata o utente inesistente: inutile provare le altre email di questo giro
-    return { ok: false, codice: e instanceof ErroreTokenGoogle ? `token-${e.stato}` : 'rete', riprova: true };
+    if (e instanceof ErroreTokenGoogle)
+      return { ok: false, codice: `token-${e.stato}`, riprova: true, dettaglio: e.dettaglio };
+    return { ok: false, codice: 'rete', riprova: true };
   }
   const mittente = env.EMAIL_MITTENTE?.trim() || `${NOME_MITTENTE} <${cfg.utente}>`;
   const raw = messaggioMime({
@@ -87,7 +99,12 @@ export async function inviaEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
   if (r.ok) return { ok: true };
   // token revocato nel frattempo: al prossimo tentativo se ne chiede uno nuovo
   if (r.status === 401) cacheToken = null;
-  return { ok: false, codice: `http-${r.status}`, riprova: r.status === 401 || r.status === 429 || r.status >= 500 };
+  return {
+    ok: false,
+    codice: `http-${r.status}`,
+    riprova: r.status === 401 || r.status === 429 || r.status >= 500,
+    dettaglio: await dettaglioGmail(r),
+  };
 }
 
 // --- Messaggio MIME (RFC 5322 e 2047) ---
@@ -182,6 +199,24 @@ export function emailPrimoAccesso(nome: string, link: string, giorni: number): O
 <p style="font-size:14px;line-height:1.5;color:#555;margin:0 0 16px">Il link vale ${giorni} giorni e si può usare una volta sola. Se scade, chiedine uno nuovo al direttivo rispondendo a questa email.</p>
 <p style="font-size:13px;line-height:1.5;color:#777;margin:0 0 16px">Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${escHtml(link)}</span></p>
 <p style="font-size:13px;line-height:1.5;color:#777;margin:0">Se non sei socio di Tre Quinti Trekking o non ti aspettavi questa email, ignorala.</p>
+</div></body></html>`;
+  return { oggetto, testo, html };
+}
+
+/** Email di prova dal pannello del direttivo (change email-di-prova): nessun dato di chi la manda. */
+export function emailDiProva(quando: Date): Omit<Messaggio, 'a'> {
+  const ora = quando.toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'long', timeStyle: 'short' });
+  const oggetto = 'Email di prova dal sito Tre Quinti Trekking';
+  const righe = [
+    'Questa è una email di prova mandata dal pannello del direttivo del sito di Tre Quinti Trekking.',
+    `Se la stai leggendo, l'invio delle email funziona. Inviata il ${ora}.`,
+    'Non serve rispondere.',
+  ];
+  const testo = [...righe, '', 'Tre Quinti Trekking'].join('\n');
+  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
+${righe.map((r) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${escHtml(r)}</p>`).join('\n')}
+<p style="font-size:14px;color:#555;margin:0">Tre Quinti Trekking</p>
 </div></body></html>`;
   return { oggetto, testo, html };
 }

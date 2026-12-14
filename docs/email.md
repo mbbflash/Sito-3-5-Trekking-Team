@@ -18,6 +18,9 @@ Area soci > Direttivo > **Soci**:
   loro e senza un invito ancora valido. Prima di partire il pannello mostra quante email saranno e chiede conferma.
 - Dopo l'approvazione di una richiesta di adesione (o l'aggiunta a mano di un socio) c'è anche
   **Invia email primo accesso** accanto alla password temporanea.
+- **Invia email di prova**, in fondo al riquadro "Email di primo accesso": manda subito una email breve all'indirizzo
+  scritto nel campo (di base quello di chi è entrato), senza coda e fuori dal limite giornaliero. Al massimo 10 prove
+  ogni 15 minuti per persona (change `email-di-prova`).
 
 Ogni riga mostra lo stato dell'ultimo invito (in coda, inviata il…, link usato, link scaduto, non partita).
 
@@ -108,8 +111,10 @@ sito funziona come prima. `GMAIL_SA_EMAIL` e `GMAIL_SA_KEY` mancanti fanno usare
 
 ### 6. Prova
 
-Dopo la pubblicazione, aggiungi a mano un socio di prova con una tua email (Direttivo > Soci > Crea credenziali) e
-premi **Invia email primo accesso**. Se la riga mostra "non partita", il codice dell'errore dice dove guardare:
+Dopo la pubblicazione apri Direttivo > Soci, scrivi un indirizzo nel campo **Email di prova a** e premi **Invia email
+di prova**. Se l'email non parte, il pannello mostra il passo che ha fallito (token di Google o invio Gmail), il
+codice, il messaggio di Google (per esempio `unauthorized_client`) e un suggerimento. Gli inviti veri, se non
+partono, mostrano solo il codice:
 
 | Codice | Causa probabile |
 |---|---|

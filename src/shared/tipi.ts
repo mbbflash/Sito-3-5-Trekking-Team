@@ -106,6 +106,11 @@ export interface EsitoInvito {
   stato: 'inviato' | 'in_coda' | 'errore';
 }
 
+/** Esito di "Invia email di prova" (change email-di-prova): se non parte, cosa ha detto Google. */
+export type EsitoEmailProva =
+  | { ok: true }
+  | { ok: false; passo: 'token' | 'gmail' | 'rete'; codice: string; dettaglio: string; suggerimento: string };
+
 /** Riepilogo degli inviti per il pannello Soci. */
 export interface RiepilogoInviti {
   configurato: boolean;

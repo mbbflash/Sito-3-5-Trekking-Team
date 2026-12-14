@@ -33,22 +33,22 @@ Quattro PR, una per gruppo da 1 a 4, ognuna con `npm run check` e `npm run test:
 
 ## 3. Preferenze per le auto e contatto di emergenza (PR 3)
 
-- [ ] 3.1 Colonne `auto_abituale`, `posti_abituali`, `zona_partenza`, `emergenza_nome`, `emergenza_telefono` in
+- [x] 3.1 Colonne `auto_abituale`, `posti_abituali`, `zona_partenza`, `emergenza_nome`, `emergenza_telefono` in
   `schema.sql` e migrazione nuova; verificare il test delle migrazioni
-- [ ] 3.2 `GET /api/profilo`, `POST /api/profilo/preferenze`, `POST /api/profilo/emergenza`; `auto_abituale` e
+- [x] 3.2 `GET /api/profilo`, `POST /api/profilo/preferenze`, `POST /api/profilo/emergenza`; `auto_abituale` e
   `posti_abituali` in `GET /api/me`; test API (salvataggio con e senza foglio soci collegato, "Solo il nome",
   "Cancellazione dal socio", limiti di lunghezza, un socio non legge i dati di un altro)
-- [ ] 3.3 Profilo: sezioni "Per le uscite" e "Contatto di emergenza" con i testi su chi vede il dato e
+- [x] 3.3 Profilo: sezioni "Per le uscite" e "Contatto di emergenza" con i testi su chi vede il dato e
   sull'avvisare la persona; `GET /api/profilo` tra le copie offline (`apiSocio`); modulo di iscrizione
   precompilato; test e2e dagli scenari "Iscrizione precompilata", "Cambio per una sola uscita",
   "Iscrizione già fatta" e "Profilo senza rete"
-- [ ] 3.4 Direttivo: zona di partenza e contatto di emergenza (con Chiama) nell'elenco iscritti e nella scheda
+- [x] 3.4 Direttivo: zona di partenza e contatto di emergenza (con Chiama) nell'elenco iscritti e nella scheda
   del socio, colonne nuove nel CSV; test API dell'elenco iscritti e test unitario di `csvIscritti`
-- [ ] 3.5 Pulizia giornaliera del contatto di emergenza dei disattivati; unione di due righe che conserva
+- [x] 3.5 Pulizia giornaliera del contatto di emergenza dei disattivati; unione di due righe che conserva
   preferenze e contatto; test che le righe `Sito_*` di `copia-fogli.ts` non contengono contatto né zona
-- [ ] 3.6 Informativa `/privacy`: dati facoltativi del Profilo, chi li vede, contatto di emergenza di terzi,
+- [x] 3.6 Informativa `/privacy`: dati facoltativi del Profilo, chi li vede, contatto di emergenza di terzi,
   niente Fogli Google, cancellazione; data di aggiornamento; test e2e della privacy aggiornato
-- [ ] 3.7 Server finto dell'anteprima; `docs/api.md`, `docs/database.md`, `docs/foglio-soci.md` (dati che non
+- [x] 3.7 Server finto dell'anteprima; `docs/api.md`, `docs/database.md`, `docs/foglio-soci.md` (dati che non
   passano dal foglio) e README
 
 ## 4. I miei dati e richieste sui dati personali (PR 4)

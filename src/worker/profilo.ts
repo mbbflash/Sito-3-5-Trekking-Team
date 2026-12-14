@@ -1,0 +1,61 @@
+// Dati facoltativi del Profilo del socio (change area-socio-arricchita, spec area-soci): avatar da escursionista,
+// preferenze per le auto, zona di partenza e contatto di emergenza. Sono scelte del socio salvate solo sul sito:
+// valgono subito anche con il foglio soci collegato e non vanno mai nei fogli Google (spec privacy "Dati del
+// profilo fuori dai Fogli Google"). Li vedono solo il socio stesso e il direttivo.
+
+import { avatarNormale } from '../shared/quiz/avatar';
+
+export interface DatiProfilo {
+  avatar: string | null;
+  auto_abituale: number;
+  posti_abituali: number | null;
+  zona_partenza: string | null;
+  emergenza_nome: string | null;
+  emergenza_telefono: string | null;
+}
+
+const VUOTO: DatiProfilo = {
+  avatar: null,
+  auto_abituale: 0,
+  posti_abituali: null,
+  zona_partenza: null,
+  emergenza_nome: null,
+  emergenza_telefono: null,
+};
+
+/**
+ * Dati del Profilo del socio. Si leggono a parte, fuori dalla sessione: login e sessioni restano come sono e, se
+ * le colonne non ci sono ancora (anteprima di una PR prima della migrazione), si risponde con i valori vuoti.
+ */
+export async function datiProfilo(db: D1Database, id: number): Promise<DatiProfilo> {
+  try {
+    const r = await db
+      .prepare(
+        `SELECT avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono
+         FROM utenti WHERE id = ?`,
+      )
+      .bind(id)
+      .first<DatiProfilo>();
+    return r ?? { ...VUOTO };
+  } catch {
+    return { ...VUOTO };
+  }
+}
+
+/** Salva l'avatar normalizzato, o null per tornare alle iniziali; restituisce il valore salvato. */
+export async function salvaAvatar(db: D1Database, id: number, valore: string | null): Promise<string | null> {
+  const avatar = valore === null ? null : avatarNormale(valore);
+  await db.prepare('UPDATE utenti SET avatar = ? WHERE id = ?').bind(avatar, id).run();
+  return avatar;
+}
+
+/** Pulizia giornaliera: il contatto di emergenza di chi non è più attivo si cancella (spec privacy). */
+export async function pulisciProfili(db: D1Database): Promise<{ emergenze: number }> {
+  const r = await db
+    .prepare(
+      `UPDATE utenti SET emergenza_nome = NULL, emergenza_telefono = NULL
+       WHERE attivo = 0 AND (emergenza_nome IS NOT NULL OR emergenza_telefono IS NOT NULL)`,
+    )
+    .run();
+  return { emergenze: r.meta.changes ?? 0 };
+}

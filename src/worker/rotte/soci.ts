@@ -1,4 +1,4 @@
-import { avatarZ, compagniZ, iscrizioneZ, profiloZ, propostaZ } from '../../shared/schemi';
+import { avatarZ, compagniZ, emergenzaZ, iscrizioneZ, preferenzeZ, profiloZ, propostaZ } from '../../shared/schemi';
 import { oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
@@ -7,7 +7,7 @@ import { configSoci } from '../soci-foglio';
 import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { uscitaFatta } from '../uscite-fatte';
 import { compagniDi } from '../viaggi-auto';
-import { salvaAvatar } from '../avatar';
+import { datiProfilo, salvaAvatar } from '../profilo';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
@@ -114,6 +114,28 @@ export function rotteSoci(app: App): void {
       .bind(c.var.io.id)
       .all();
     return json(results);
+  });
+
+  // dati facoltativi del Profilo (change area-socio-arricchita): solo i propri, salvati subito anche con il foglio
+  // soci collegato perché il foglio non li contiene
+  app.get('/api/profilo', async (c) => json(await datiProfilo(c.env.DB, c.var.io.id)));
+
+  app.post('/api/profilo/preferenze', async (c) => {
+    const b = await leggi(c, preferenzeZ);
+    const posti = b.auto ? Math.max(0, Math.min(8, b.posti ?? 3)) : null;
+    await c.env.DB.prepare('UPDATE utenti SET auto_abituale = ?, posti_abituali = ?, zona_partenza = ? WHERE id = ?')
+      .bind(b.auto ? 1 : 0, posti, b.zona || null, c.var.io.id)
+      .run();
+    return json({ ok: true });
+  });
+
+  app.post('/api/profilo/emergenza', async (c) => {
+    const b = await leggi(c, emergenzaZ);
+    if (b.nome && !b.telefono) return errore('Scrivi anche il telefono del contatto di emergenza.');
+    await c.env.DB.prepare('UPDATE utenti SET emergenza_nome = ?, emergenza_telefono = ? WHERE id = ?')
+      .bind(b.nome || null, b.telefono || null, c.var.io.id)
+      .run();
+    return json({ ok: true });
   });
 
   // avatar da escursionista (change area-socio-arricchita): preferenza del sito, vale subito anche con il foglio soci

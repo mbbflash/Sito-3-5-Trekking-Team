@@ -16,6 +16,9 @@ export interface Utente {
   tessera: Tessera;
   /** codice dell'avatar da escursionista, null = iniziali; solo in /api/me (change area-socio-arricchita) */
   avatar?: string | null;
+  /** preferenze per le auto del Profilo, per precompilare il modulo di iscrizione (solo in /api/me) */
+  auto_abituale?: number;
+  posti_abituali?: number | null;
 }
 
 export interface RigaUtente extends Utente {

@@ -11,6 +11,9 @@ for (const s of SITI) {
     await expect(page.getByRole('heading', { name: "Iscrizione all'associazione" })).toBeVisible();
     await expect(page.locator('.testo-legale')).toContainText('codice fiscale');
     await expect(page.locator('.testo-legale')).toContainText('foglio Google');
+    // dati facoltativi del Profilo (change area-socio-arricchita)
+    await expect(page.locator('.testo-legale')).toContainText('contatto di emergenza');
+    await expect(page.locator('.testo-legale')).toContainText('quando non sei più socio');
     const piede = page.locator('footer');
     await expect(piede.getByRole('link', { name: 'Privacy' })).toBeVisible();
     await piede.getByRole('link', { name: 'Statuto' }).click();

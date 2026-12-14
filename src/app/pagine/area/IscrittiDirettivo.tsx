@@ -6,7 +6,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formaEquipaggi, testoPerGruppo } from '../../../shared/auto';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
-import { cellaCsv } from '../../../shared/csv';
 import { postaInCcn } from '../../../shared/solleciti';
 import { normalizzaTelefono } from '../../../shared/telefono';
 import { statoTessera } from '../../../shared/tessera';
@@ -24,47 +23,9 @@ import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, quandoRoma } from '../../date';
 import type { EventoPubblico, Iscritto } from '../../tipi';
 import { BadgeTessera, copia } from './SociDirettivo';
+import { csvIscritti } from './iscritti-csv';
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
-
-/** Stato (iscritto, in coda, disdetto...) come compare nel CSV. */
-export const statoIscritto = (x: Iscritto): string =>
-  x.disdetto
-    ? 'disdetto'
-    : x.in_attesa
-      ? `in attesa (${x.posizione ?? ''})`
-      : x.conferma_entro
-        ? 'da confermare'
-        : x.subentrato
-          ? 'subentrato'
-          : 'iscritto';
-
-/** CSV dell'elenco iscritti (separatore `;`, BOM aggiunto al download). */
-export function csvIscritti(tutti: Iscritto[]): string {
-  return (
-    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Partenza;Note;Uscite fatte;Confermato;Nota direttivo;Stato\n' +
-    tutti
-      .map((x) =>
-        [
-          x.nome,
-          x.email,
-          x.telefono,
-          x.ospite ? 'sì' : 'no',
-          x.auto ? 'sì' : 'no',
-          x.posti_auto,
-          x.partenza ? 'sì' : 'no',
-          (x.note ?? '').replace(/\n/g, ' '),
-          x.uscite_fatte ?? 0,
-          x.confermato ? 'sì' : 'no',
-          (x.nota_direttivo ?? '').replace(/\n/g, ' '),
-          statoIscritto(x),
-        ]
-          .map(cellaCsv)
-          .join(';'),
-      )
-      .join('\n')
-  );
-}
 
 export function ElencoIscritti({
   e,
@@ -235,6 +196,12 @@ export function ElencoIscritti({
                             <BadgeTessera t={t} />
                           </>
                         )}
+                        {x.zona_partenza && (
+                          <>
+                            <br />
+                            <span className="meta">Parte da {x.zona_partenza}</span>
+                          </>
+                        )}
                         {x.note && (
                           <>
                             <br />
@@ -256,6 +223,15 @@ export function ElencoIscritti({
                           <small style={{ display: 'block' }}>
                             <a href={`mailto:${encodeURIComponent(x.email)}`}>{x.email}</a>
                           </small>
+                        )}
+                        {x.emergenza_telefono && (
+                          // contatto di emergenza indicato dal socio nel Profilo (change area-socio-arricchita)
+                          <span className="contatto-emergenza" data-testid="emergenza">
+                            Emergenza: {x.emergenza_nome ? `${x.emergenza_nome}, ` : ''}
+                            <a href={`tel:${x.emergenza_telefono.replace(/[^\d+]/g, '')}`}>
+                              Chiama {x.emergenza_telefono}
+                            </a>
+                          </span>
                         )}
                       </td>
                       <td data-etichetta="Auto">

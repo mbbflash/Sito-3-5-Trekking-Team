@@ -12,6 +12,7 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
 | telefono | foglio | il socio può chiederne il cambio dal Profilo; vale solo dopo l'approvazione del direttivo |
 | presenza nel foglio | foglio | chi viene tolto non può più entrare (resta lo storico); rimesso nel foglio torna attivo |
 | password, ruolo Direttivo, email secondarie, iscrizioni | sito | mai nel foglio |
+| avatar, preferenze per le auto, zona di partenza, contatto di emergenza, scelta sui compagni di viaggio | socio, dal Profilo | solo sul sito, mai nel foglio né nelle schede `Sito_*`; valgono subito (change `area-socio-arricchita`) |
 | casella Socio | foglio | chi ha almeno una email nel foglio viene spuntato Socio |
 
 - Nuovo socio approvato sul sito (richiesta di adesione o aggiunta dal pannello): finisce in fondo al foglio alla

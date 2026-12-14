@@ -22,7 +22,13 @@ CREATE TABLE IF NOT EXISTS utenti (
   ritrovo_abituale TEXT,                     -- deciso dal direttivo, per le auto delle uscite
   passaggio_abituale INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- socio con cui viaggia di solito
   nascondi_compagni INTEGER NOT NULL DEFAULT 0, -- 1 = non nominato tra i compagni di viaggio degli altri (change area-socio-arricchita)
-  avatar TEXT -- codice dell'escursionista disegnato (formato del quiz), NULL = iniziali (change area-socio-arricchita)
+  avatar TEXT, -- codice dell'escursionista disegnato (formato del quiz), NULL = iniziali (change area-socio-arricchita)
+  -- preferenze per le auto e contatto di emergenza, scelti dal socio nel Profilo; mai nei fogli Google
+  auto_abituale INTEGER NOT NULL DEFAULT 0,  -- 1 = di solito viene con la sua auto
+  posti_abituali INTEGER,                    -- posti liberi di solito (0-8), NULL = mai indicato
+  zona_partenza TEXT,                        -- "Parto da", zona o comune (60 caratteri)
+  emergenza_nome TEXT,                       -- persona da avvisare durante un'uscita (80 caratteri)
+  emergenza_telefono TEXT                    -- suo telefono (30 caratteri); cancellati quando attivo = 0
 );
 
 -- Email in più di una persona, oltre alla principale utenti.email (change persone-email-ruoli). Sempre in minuscolo;

@@ -1086,3 +1086,16 @@ table.tabella-soci .col-azioni {
   gap: 0.5rem;
   margin-top: 1.2rem;
 }
+.riga-interruttore {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.3rem 0 0.6rem;
+}
+.sotto-titolo {
+  margin: 1.4rem 0 0.3rem;
+}
+.contatto-emergenza {
+  display: block;
+  font-size: var(--fs-s);
+}

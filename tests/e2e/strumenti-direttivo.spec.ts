@@ -140,3 +140,19 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
   expect(await page.evaluate(() => localStorage.getItem('tq-novita-dal'))).toBeNull();
   expect(errori).toEqual([]);
 });
+
+// l'interruttore del pulsante Quiz si spegne davvero e resta spento anche ricaricando, nonostante la cache di 60
+// secondi di /api/impostazioni (prima tornava acceso subito dopo il clic)
+test('interruttore del pulsante Quiz: spento resta spento', async ({ page }) => {
+  await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
+  await page.request.put('/api/admin/impostazioni/quiz', { data: { acceso: true } });
+  await page.goto('/area/direttivo/contenuti');
+  const interruttore = page.getByRole('switch', { name: 'Mostra il pulsante Quiz nel sito' });
+  await expect(interruttore).toBeChecked();
+  await interruttore.click();
+  await expect(interruttore).not.toBeChecked();
+  await page.reload();
+  await expect(interruttore).not.toBeChecked();
+  await interruttore.click();
+  await expect(interruttore).toBeChecked();
+});

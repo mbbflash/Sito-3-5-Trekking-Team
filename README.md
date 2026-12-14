@@ -50,10 +50,8 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 | Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio, primo accesso del socio da un link via email (Google o password, 7 giorni, una volta sola) | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
 | Area soci | Bacheca avvisi e link Telegram, uscite, storico personale, proposte, documenti, profilo | [area-soci](openspec/specs/area-soci/spec.md) |
-<<<<<<< Updated upstream
 | Direttivo | Richieste, soci (una riga per persona con più email e caselle Socio, Direttivo, Volontario, unione dei doppioni con il motivo e il pulsante "Non è un doppione", quota, tessera, reset password, metodo e ultimo accesso con conteggi e filtro, rimozione del collegamento Google, email di primo accesso al singolo socio o a tutti i soci in regola mai entrati, con Resend e al massimo 90 al giorno; cruscotto delle tessere attive, in scadenza e scadute con filtri, ordinamento e CSV, scheda del socio con contatti, curriculum, tessera cartacea, nota interna e solleciti di rinnovo anche di gruppo), uscite (rimandate o annullate), iscritti con conferma, nota del direttivo, disdetta, uscite fatte, avvisi, auto formate in automatico, comunicazioni e CSV, proposte, avvisi, documenti | [gestione-direttivo](openspec/specs/gestione-direttivo/spec.md) |
-=======
->>>>>>> Stashed changes
+| Assicurazione AICS | Per i nuovi soci partecipanti approvati: "Compila AICS" copia i dati nel formato del portale AICS e il segnalibro compila il modulo Nuovo socio in una finestra nuova, senza mai premere Conferma; stato "da fare" o "fatto" nelle Richieste. Il sito non si collega mai ad AICS | [aics](openspec/changes/attivazione-assicurazione-aics/specs/aics/spec.md) (change in corso) |
 | Pagine uscite | Editor grafico a blocchi, modello fisso, riuso di pagine precedenti, foto su R2, bozza/pubblicata | [pagine-uscite](openspec/specs/pagine-uscite/spec.md) |
 | Calendario | Feed `/calendario.ics` da sottoscrivere su Google Calendar o iPhone | [calendario-ics](openspec/specs/calendario-ics/spec.md) |
 | App installabile | Installazione su telefono e computer, calendario e pagine delle uscite consultabili offline, avviso di nuova versione, i propri dati dell'area soci offline, cancellati all'uscita | [pwa](openspec/specs/pwa/spec.md) |
@@ -170,6 +168,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/costi-github.md](docs/costi-github.md): minuti di GitHub Actions nella scheda Consumi (token Plan: Read, secret)
 - [docs/email.md](docs/email.md): email di primo accesso ai soci con Resend (account, dominio, secret, limiti)
 - [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della serata, dove sta il codice, prova in locale, passi dalla dashboard
+- [docs/aics.md](docs/aics.md): inserire un nuovo socio sul portale AICS con il segnalibro "Compila AICS"
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato
 - [LICENSE](LICENSE): MIT per il codice; foto, logo e testi esclusi (sezione [Licenza](#licenza))

@@ -1,9 +1,12 @@
 ## Context
 
 Il portale AICS Network (`aicsnetwork.net/AICSnw/`) è un'applicazione ASP.NET WebForms. Il modulo Nuovo socio
-(`Circoli_Soci_Dettaglio.aspx?oper=I&...`) ha campi di testo, tendine semplici e tendine con casella di ricerca; alcune
-tendine dipendono da altre (provincia di nascita e luogo di nascita, provincia e comune di residenza) e si ricaricano
-dopo la scelta. In fondo ci sono le polizze facoltative e i pulsanti Conferma, Conferma e torna alla lista, Annulla.
+(`Circoli_Soci_Dettaglio.aspx?oper=I&...`) ha campi di testo, tendine semplici e tendine con casella di ricerca
+(jQuery 3.5 e select2). La mappatura della pagina vuota (14 dicembre 2026) ha mostrato che **non ci sono aggiornamenti
+parziali**: la scelta di provincia di nascita, provincia di residenza, qualifica sociale, attività sociale e la modifica
+del codice fiscale ricaricano **tutta la pagina** (`__doPostBack`). Il luogo di nascita si carica solo dopo la
+provincia di nascita, il comune di residenza dopo la provincia di residenza. Non c'è `__EVENTVALIDATION` e nella pagina
+non c'è una CSP. In fondo ci sono le polizze facoltative e i pulsanti Conferma, Conferma e torna alla lista, Annulla.
 Il direttivo entra con codice circolo e password.
 
 Il sito ha già nella tabella `richieste` tutti i dati che servono (change `modulo-iscrizione-integrato`) e
@@ -61,30 +64,34 @@ Funzioni pure, testate con Vitest:
 Se la data della richiesta e quella del codice fiscale non coincidono, il pannello avvisa (requisito della spec).
 
 ### 4. Provincia di nascita
-Da decidere con la mappatura del modulo (task 1):
-- se la tendina del luogo di nascita contiene tutti i comuni con il codice catastale (come "Lucca - E715") e non
-  dipende dalla provincia, il segnalibro sceglie la voce che finisce con il codice e non serve altro;
-- se dipende dalla provincia, il sito aggiunge una tabella compatta codice catastale → sigla di provincia dai dati
-  pubblici ISTAT, caricata solo nel pannello del direttivo. Gli stati esteri (`Z...`) usano la voce estera della
-  tendina (per esempio "EE"). Un comune soppresso non in tabella resta da scegliere a mano, evidenziato.
+Il luogo di nascita dipende dalla provincia, quindi il sito ha una tabella compatta codice catastale → sigla di
+provincia (`src/app/aics/catastali.ts`, dati pubblici ISTAT al 2020, circa 32 KB), caricata solo quando il direttivo
+preme "Compila AICS". I nati all'estero (`Z...`) usano la provincia `EE` della tendina AICS. Un comune soppresso o non
+in tabella resta da scegliere a mano, evidenziato. Il luogo si sceglie cercando il codice catastale nel testo della
+voce ("Lucca - E715").
 
 ### 5. Il segnalibro
-- Scritto in TypeScript in `src/app/aics/segnalibro.ts` come funzione autonoma (nessun import), trasformata al build
-  in un link `javascript:` completo. Nessun `<script src>` e nessun `fetch`: tutto il codice sta nel link.
-- React blocca gli `href` `javascript:`, quindi la pagina del segnalibro imposta l'attributo dopo il montaggio, sul
-  solo link da trascinare. Accanto c'è "Copia il codice del segnalibro" per chi preferisce crearlo a mano.
-- Controlli prima di toccare la pagina: dominio `aicsnetwork.net`, pagina di dettaglio soci in inserimento (`oper=I`),
-  campo Cognome presente **e vuoto** (così non sovrascrive mai la scheda di un socio esistente). Altrimenti un
-  messaggio e nient'altro.
-- Compilazione campo per campo con una tabella di corrispondenza (id ASP.NET dei campi, preso dalla mappatura; se
-  l'id non c'è, ricerca per etichetta). Per le tendine: scelta della voce (per codice, per testo uguale senza
-  maiuscole, accenti e apostrofi), evento `change` (con jQuery se la pagina lo usa, per aggiornare la tendina con
-  ricerca), poi attesa fino a 10 secondi che la tendina dipendente si ricarichi.
-- I campi che non riesce a compilare vengono bordati di arancione; alla fine un riquadro dice cosa è stato compilato,
-  cosa manca e ricorda "Controlla se il codice fiscale è duplicato, poi premi Conferma".
-- Non tocca mai Conferma, Conferma e torna alla lista, Annulla, né le spunte delle polizze.
-- Il codice del segnalibro ha una versione mostrata nel riepilogo; se AICS cambia il modulo si aggiorna la tabella di
-  corrispondenza e il direttivo ritrascina il segnalibro.
+- Scritto in TypeScript in `src/app/aics/segnalibro.ts` come funzione autonoma (nessun import), il cui testo diventa
+  un link `javascript:` completo. Nessun `<script src>` e nessun `fetch`: tutto il codice sta nel link.
+- Poiché il modulo ricarica tutta la pagina, un segnalibro che lavorasse nella pagina stessa si fermerebbe al primo
+  ricaricamento. Il segnalibro quindi apre **la stessa pagina Nuovo socio in una finestra nuova** (stessa origine, stessa
+  sessione) e la compila da fuori, restando nella pagina di partenza: a ogni ricaricamento aspetta la pagina nuova e
+  riprende. Si comporta come una persona: imposta i campi nell'ordine del modulo e, per quelli che ricaricano, lancia
+  l'evento `change` che fa partire il ricaricamento del portale. Niente imitazioni del protocollo ASP.NET.
+- A ogni pagina ricaricata ripassa tutti i campi: quelli già giusti li lascia, quelli mancanti li imposta. Un campo che
+  ricarica la pagina si imposta una volta sola; se dopo il ricaricamento non è come voluto lo segnala.
+- Controlli prima di toccare qualcosa: dominio `aicsnetwork.net`, pagina `Circoli_Soci_Dettaglio.aspx` con `oper=I`,
+  campo Cognome presente **e vuoto**, sia nella pagina di partenza sia nella finestra nuova.
+- Campi trovati per id ASP.NET (prefisso `ctl00_ContentPlaceHolder2_Tab1_Tab_Soci_DetSoci_`). Tendine: per valore
+  (sesso, province, qualifica `SO`, attività `T0005`), per codice catastale (luogo di nascita) o per nome senza
+  maiuscole, accenti e apostrofi (comune di residenza). Le tendine senza ricaricamento aggiornano anche la grafica di
+  select2 con jQuery, se c'è.
+- I campi che non riesce a compilare vengono bordati di arancione; alla fine un riquadro nella finestra nuova dice
+  cosa manca e ricorda "Controlla se il codice fiscale è duplicato, poi Conferma".
+- Non tocca mai Conferma, Conferma e torna alla lista, Annulla, la newsletter né le polizze.
+- React blocca gli `href` `javascript:`, quindi la pagina del pannello imposta l'attributo dopo il montaggio, sul solo
+  link da trascinare; accanto c'è "copia il codice".
+- Il riquadro mostra la versione del segnalibro: se AICS cambia il modulo si aggiornano gli id e si alza la versione.
 
 ### 6. Database
 In `richieste`:
@@ -93,7 +100,8 @@ In `richieste`:
 
 La pulizia dei 12 mesi non tocca queste colonne: lo stato resta anche quando i dati anagrafici spariscono.
 
-Migrazione per i database esistenti, `migrations/0004_aics.sql`, applicata dal workflow come le altre:
+Migrazione per i database esistenti, `migrations/0005_aics.sql` (la `0004` è stata presa nel frattempo da
+`pagine-modificabili`), applicata dal workflow come le altre:
 ```sql
 ALTER TABLE richieste ADD COLUMN aics TEXT;
 ALTER TABLE richieste ADD COLUMN aics_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL;
@@ -114,9 +122,10 @@ Il JSON per gli appunti lo prepara il frontend con i dati che ha già: il server
 - Server finto `src/app/anteprima/server.ts`: la rotta nuova risponde `ok`; le richieste di esempio includono una
   partecipante approvata con dati inventati.
 - Test API dagli scenari della spec in `tests/api/`.
-- Test del segnalibro con Playwright su una copia **finta** del modulo AICS (`tests/fixtures/aics-nuovo-socio.html`),
-  ricostruita dalla mappatura con le stesse strutture (id, tendine, ricaricamento simulato) ma senza dati del circolo
-  né dei soci. Il test usa la funzione di compilazione senza il controllo del dominio.
+- Test del segnalibro con Playwright su una copia **finta** del modulo AICS (`tests/e2e/aics-finto.ts`), servita al
+  posto di `www.aicsnetwork.net` con `context.route` (nessuna richiesta esce): stessi id, stesse tendine dipendenti,
+  ricaricamento completo a ogni scelta, nessun dato del circolo né dei soci. Il test prende il link del segnalibro dalla
+  pagina del pannello, come lo trascina il direttivo, e controlla che Conferma non venga mai inviato.
 
 ### 9. Piano gratuito
 Nessun servizio nuovo: una scrittura D1 per clic e una pagina statica in più. Resta ampiamente nei limiti gratuiti.
@@ -125,8 +134,10 @@ Nessun servizio nuovo: una scrittura D1 per clic e una pagina statica in più. R
 
 - **AICS cambia il modulo** → il segnalibro compila meno campi e li evidenzia; si aggiorna la tabella di
   corrispondenza. Non può mai salvare dati sbagliati da solo perché non preme Conferma.
-- **CSP del portale AICS** che blocca i segnalibri (Chrome applica la CSP della pagina ai link `javascript:`) → da
-  verificare nella mappatura; se succede, ripiego su pulsanti "copia campo" nel pannello.
+- **CSP del portale AICS** che blocca i segnalibri (Chrome applica la CSP della pagina ai link `javascript:`) → nella
+  pagina salvata non c'è; un'intestazione HTTP non si vede da lì e va verificata alla prima prova vera.
+- **Finestre popup o lettura degli appunti bloccate** → il segnalibro lo dice; se gli appunti non si possono leggere
+  chiede di incollare i dati in una finestrella.
 - **Dati negli appunti** → restano solo il tempo tra i due clic; il segnalibro li svuota. Il pannello avvisa di non
   incollarli altrove.
 - **Segnato per errore** → "Annulla" riporta a "da fare", con voce di registro.
@@ -135,7 +146,7 @@ Nessun servizio nuovo: una scrittura D1 per clic e una pagina statica in più. R
 
 ## Migration Plan
 
-1. Merge con la migrazione `0004`: il workflow la applica all'anteprima.
+1. Merge con la migrazione `0005`: il workflow la applica all'anteprima.
 2. Prova sull'anteprima con dati finti e, sul portale AICS vero, solo compilazione senza Conferma.
 3. Pubblicazione quando Matteo scrive "pubblica"; la migrazione va in produzione con il workflow.
 4. Primo socio vero insieme a Matteo.
@@ -144,6 +155,4 @@ Ritorno indietro: le colonne nuove non sono lette da nient'altro; basta togliere
 
 ## Open Questions
 
-- Id e struttura dei campi del modulo Nuovo socio, dipendenza tra provincia e luogo di nascita, presenza di jQuery e
-  di una CSP: dalla mappatura (task 1), con la pagina vuota salvata dal browser o con il computer di Matteo, senza
-  premere Conferma.
+- Eventuale CSP inviata dal portale come intestazione HTTP: si vede alla prima prova vera di Matteo (task 6.3).

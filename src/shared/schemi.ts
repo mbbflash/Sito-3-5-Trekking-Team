@@ -118,6 +118,14 @@ export const unisciZ = z.object({ altro: interoZ });
 /** Gruppo di righe segnato come "non doppioni" (change doppioni-scartati). */
 export const scartaDoppioniZ = z.object({ ids: z.array(interoZ).max(20) });
 
+/** Azione sulla richiesta per il portale AICS (change attivazione-assicurazione-aics); valore sconosciuto = ''. */
+export const azioneAicsZ = z.object({
+  azione: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'copiato' || v === 'fatto' || v === 'annulla' ? v : '')),
+});
+
 export const eventoZ = z.object({
   id: z.unknown().optional(),
   titolo: testoZ(150),

@@ -329,6 +329,28 @@ const S = {
       stato: 'nuova',
       creato: ora(),
     },
+    {
+      // partecipante approvata, da inserire sul portale AICS (change attivazione-assicurazione-aics): dati inventati
+      id: 2,
+      nome: 'Laura',
+      cognome: 'Prova',
+      email: 'laura.prova@esempio.it',
+      telefono: '377 123 4567',
+      tessera: 'partecipante',
+      note: null,
+      stato: 'approvata',
+      creato: ora(),
+      luogo_nascita: 'Lucca',
+      data_nascita: '1990-01-01',
+      indirizzo: 'Via del Sentiero 1',
+      cap: '55100',
+      comune: 'Lucca',
+      provincia: 'LU',
+      codice_fiscale: 'PRVLRA90A41E715K',
+      foto_riprese: 1,
+      pubblicazione: 1,
+      aics: null,
+    },
   ] as Richiesta[],
   avvisi: [
     {
@@ -840,6 +862,13 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris({ quizPulsante: S.quizPulsante });
   }
   if (p === '/api/admin/richieste') return ris(S.richieste);
+  if ((x = p.match(/^\/api\/admin\/richieste\/(\d+)\/aics$/))) {
+    const r = trova(S.richieste, x[1]);
+    if (!r) return err('Richiesta non trovata.', 404);
+    if (b.azione === 'fatto') r.aics = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    if (b.azione === 'annulla') r.aics = null;
+    return ris({ ok: true, aics: r.aics ?? null });
+  }
   if (p.match(/^\/api\/admin\/richieste\/\d+\/foglio$/))
     return ris({ ok: false, errore: 'foglio non configurato (anteprima)' });
   if ((x = p.match(/^\/api\/admin\/richieste\/(\d+)\/(approva|rifiuta)$/))) {

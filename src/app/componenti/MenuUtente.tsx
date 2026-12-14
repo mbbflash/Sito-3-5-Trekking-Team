@@ -5,6 +5,7 @@ import { api } from '../api';
 import { dimenticaSocio } from '../pwa/area-offline';
 import { useMe } from './Google';
 import { CHIAVE_NOVITA } from './Campanella';
+import { dimenticaNuovaUscita } from '../pagine/area/bozza-locale';
 import { Icona } from './Icona';
 import { NOME_TEMA, scegliTema, temaScelto, temaSuccessivo } from '../tema';
 
@@ -23,6 +24,7 @@ export function useEsci() {
     } catch {
       // niente da cancellare
     }
+    dimenticaNuovaUscita();
     qc.clear();
     void navigate('/area');
   };

@@ -25,6 +25,8 @@ export interface EventoPubblico {
   in_attesa?: number;
   /** '' | 'rimandata' | 'annullata' (change strumenti-direttivo) */
   stato?: string;
+  /** 1 = bozza, solo nelle risposte del pannello (change uscite-guidate) */
+  bozza?: number;
 }
 
 export interface VoceArchivio {

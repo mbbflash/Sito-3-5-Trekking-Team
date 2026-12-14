@@ -67,6 +67,15 @@ const rotte: RouteObject[] = [
           },
           { path: 'direttivo/foglio-soci', element: <FoglioSoci /> },
           { path: 'direttivo/consumi', element: <Consumi /> },
+          // percorso "Nuova uscita" a passi, anche per modificare i dati (change uscite-guidate)
+          {
+            path: 'direttivo/uscite/nuova',
+            lazy: () => import('./pagine/area/NuovaUscita').then((m) => ({ Component: m.NuovaUscita })),
+          },
+          {
+            path: 'direttivo/uscite/:id/modifica',
+            lazy: () => import('./pagine/area/NuovaUscita').then((m) => ({ Component: m.NuovaUscita })),
+          },
           {
             // l'editor delle pagine si scarica a parte, solo quando il direttivo lo apre
             path: 'direttivo/uscite/:id/pagina',

@@ -31,7 +31,7 @@ export function rotteSoci(app: App): void {
 
   app.post('/api/eventi/:id{[0-9]+}/iscrivi', async (c) => {
     const io = c.var.io;
-    const ev = await c.env.DB.prepare('SELECT * FROM eventi WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
+    const ev = await c.env.DB.prepare('SELECT * FROM eventi_pubblicati WHERE id = ?').bind(idDa(c)).first<RigaEvento>();
     if (!ev) return errore('Uscita non trovata.', 404);
     if (ev.data < oggiRoma()) return errore('Uscita già passata.');
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
@@ -103,7 +103,7 @@ export function rotteSoci(app: App): void {
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.data, e.ora, e.ritrovo, e.stato, i.auto, i.posti_auto, i.note, i.partenza,
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro
-       FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
+       FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
        WHERE i.utente_id = ? ORDER BY e.data DESC`,
     )
       .bind(c.var.io.id)

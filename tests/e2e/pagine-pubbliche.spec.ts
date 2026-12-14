@@ -14,7 +14,7 @@ test(
   async ({ page }) => {
     const errori = senzaErrori(page);
     await page.goto('/');
-    await expect(page).toHaveTitle('Tre Quinti Trekking');
+    await expect(page).toHaveTitle('Tre Quinti Trekking | Escursioni e trekking a Lucca');
     await expect(page.getByRole('heading', { level: 1, name: /Camminiamo insieme dal 2018/ })).toBeVisible();
     await expect(page.locator('.cartello')).toContainText('Cena di fine anno');
     await expect(page.getByRole('heading', { name: 'Gli eventi successivi' })).toBeVisible();

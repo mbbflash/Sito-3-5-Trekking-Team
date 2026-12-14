@@ -47,7 +47,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 
 | Area | Cosa fa | Spec |
 |---|---|---|
-| Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio degli eventi su `/eventi`, pagine Associazione, Convenzioni, FAQ, Contatti a blocchi (contenuto di partenza nel codice, modificabile dal direttivo) e pagine nuove | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
+| Sito pubblico | Home con la prossima uscita a "cartello", numeri della comunità, calendario e archivio degli eventi su `/eventi`, pagine Associazione, Convenzioni, FAQ, Contatti a blocchi (contenuto di partenza nel codice, modificabile dal direttivo) e pagine nuove. Ogni indirizzo ha titolo, anteprima dei link (WhatsApp, Telegram) e dati per Google scritti dal Worker, stato 404 per le pagine che non esistono e `/sitemap.xml` | [sito-pubblico](openspec/specs/sito-pubblico/spec.md) |
 | Adesione | Modulo "Diventa socio" (anche precompilato con Google), approvazione dal direttivo con password temporanea o account Google già collegato, email di benvenuto precompilata o email di primo accesso inviata dal sito | [adesione-soci](openspec/specs/adesione-soci/spec.md) |
 | Accesso | Login con email e password o "Continua con Google" sullo stesso account, collegamento e scollegamento di Google dal Profilo, sessioni di 30 giorni, blocco dopo 8 tentativi, cambio password obbligatorio, primo avvio, primo accesso del socio da un link via email (Google o password, 7 giorni, una volta sola) | [autenticazione](openspec/specs/autenticazione/spec.md) |
 | Iscrizioni | Iscrizione dei soci con auto e posti offerti, iscrizione ospiti alle uscite aperte, scadenze e posti massimi | [iscrizioni-uscite](openspec/specs/iscrizioni-uscite/spec.md) |
@@ -78,6 +78,7 @@ src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
 src/worker/lib/       Password, sessioni, risposte JSON, feed .ics, rimandi al dominio principale (dominio.ts)
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
 src/worker/fogli-uscite.ts  Foglio Google degli iscritti di ogni uscita nel Drive condiviso
+src/worker/meta-pagine.ts, sitemap.ts  Titolo, anteprima dei link e dati strutturati di ogni pagina; mappa del sito
 src/worker/inviti.ts  Email di primo accesso: coda, limite giornaliero e link (invio con Gmail in lib/email.ts)
 src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine e contenuto di partenza delle pagine del sito, utilità di testo (usati da Worker e React)
 src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, privacy e statuto in dati.ts
@@ -93,7 +94,7 @@ seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build) e registrazione
 public/manifest.webmanifest  Manifest dell'app installabile
-public/robots.txt     Indicazioni per i motori di ricerca (fuori area soci, API e primo accesso)
+public/robots.txt     Indicazioni per i motori di ricerca (fuori area soci, API e primo accesso; indirizzo della sitemap)
 wrangler.jsonc        Configurazione Cloudflare: produzione su trequintitrekking.it (più www. e beta., che rimandano lì) e quiz.trequintitrekking.it, Durable Object PartitaQuiz, ambiente anteprima, D1, R2, cron
 vite.config.ts        Build con Vite, React, Tailwind e @cloudflare/vite-plugin
 tests/api/            Test delle API (Vitest nel runtime Workers)

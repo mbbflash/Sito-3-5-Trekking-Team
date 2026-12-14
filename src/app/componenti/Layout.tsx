@@ -1,5 +1,5 @@
 import { img } from '../img';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { suDatiSalvati } from '../api';
 import { aggiorna, suNuovaVersione } from '../pwa/registra';
@@ -22,6 +22,14 @@ interface EventoInstallazione extends Event {
   userChoice: Promise<unknown>;
 }
 
+/** Link "Vai al contenuto": porta focus e vista al contenuto principale, saltando il menu. */
+function vaiAlContenuto(e: MouseEvent<HTMLAnchorElement>) {
+  e.preventDefault();
+  const principale = document.getElementById('app');
+  principale?.focus({ preventScroll: true });
+  principale?.scrollIntoView();
+}
+
 const inApp = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
@@ -38,9 +46,18 @@ export function Layout() {
   // ricordano area soci e menu del profilo; change iscrizioni-rifiniture)
   const inRegola = !!useMe().data?.utente;
 
+  // dopo un cambio di pagina il focus va al contenuto, così tastiera e lettori di schermo ripartono da lì
+  // (change anteprima-link-e-ricerca); non alla prima apertura, né quando l'indirizzo punta a un riquadro (#adesione)
+  const paginaPrima = useRef(pathname);
   useEffect(() => {
     setAperto(false);
     window.scrollTo(0, 0);
+    if (paginaPrima.current === pathname) return;
+    paginaPrima.current = pathname;
+    // nell'anteprima con dati finti tutto l'indirizzo sta dopo "#/" (router a hash)
+    const h = window.location.hash;
+    if (h && !h.startsWith('#/')) return;
+    document.getElementById('app')?.focus({ preventScroll: true });
   }, [pathname]);
 
   // "/" porta nella casella di ricerca della pagina aperta, se c'è (change strumenti-direttivo); Esc chiude le
@@ -92,6 +109,10 @@ export function Layout() {
 
   return (
     <>
+      {/* il clic è gestito qui: "#app" nell'indirizzo romperebbe l'anteprima, che usa il router a hash */}
+      <a className="salta-contenuto" href="#app" onClick={vaiAlContenuto}>
+        Vai al contenuto
+      </a>
       <header className={pieno ? 'pieno' : ''}>
         <div className="barra">
           <Link className="logo" to="/" aria-label="Tre Quinti Trekking, pagina iniziale">

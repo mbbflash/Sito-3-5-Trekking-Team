@@ -5,6 +5,8 @@ import type { RispostaPrimoAccesso } from '../../shared/tipi';
 import { api, ErroreApi } from '../api';
 import { MESSAGGI_ACCESSO, PulsanteGoogle } from '../componenti/Google';
 import { Messaggio, Principale } from '../componenti/Pagina';
+import { titoloPagina } from '../../shared/titoli';
+import { useTitolo } from '../titolo';
 
 // Primo accesso dal link dell'email (change email-primo-accesso, spec autenticazione): il socio sceglie
 // Google o una password ed entra subito nell'area soci. Il token del link resta solo in memoria: appena letto
@@ -19,6 +21,7 @@ type Stato =
   | { fase: 'senza-link' };
 
 export function PrimoAccesso() {
+  useTitolo(titoloPagina('Primo accesso'));
   const [params, setParams] = useSearchParams();
   const esito = params.get('accesso');
   const avviso = esito ? MESSAGGI_ACCESSO[esito] : undefined;

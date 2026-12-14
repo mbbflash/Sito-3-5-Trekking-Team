@@ -15,6 +15,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/` | Pagina del sito (SPA) |
 | GET | `/foto/<uuid>.(jpg\|png\|webp)` | Foto da R2, cache 1 anno |
 | GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni) |
+| GET | `/sitemap.xml` | Mappa del sito per i motori di ricerca: home, eventi, pagine pubblicate e pagine degli eventi |
 | GET | `/api/eventi` | Uscite da oggi in poi, con numero di iscritti |
 | GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze (cache 10 min) |
 | GET | `/api/archivio` | Uscite passate (max 300) |

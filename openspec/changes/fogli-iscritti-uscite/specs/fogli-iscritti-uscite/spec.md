@@ -57,10 +57,22 @@ Quando un iscritto non c'è più tra gli iscritti della sua uscita, il sistema S
 
 #### Scenario: Uscita passata da più di 7 giorni
 - **WHEN** l'uscita è di più di 7 giorni fa
-- **THEN** il sistema non tocca più il suo foglio
+- **THEN** il giro orario non tocca più il suo foglio, che si aggiorna solo se il direttivo cambia gli iscritti o lo crea a mano
 
 ### Requirement: Foglio iscritti nel pannello del direttivo
-Il pannello del direttivo SHALL mostrare per ogni uscita con un foglio il link "Foglio iscritti" e, se l'ultimo aggiornamento non è riuscito, il motivo con un pulsante per riprovare. Il link e il pulsante MUST essere visibili solo al direttivo.
+La finestra degli iscritti di un'uscita nel pannello del direttivo SHALL mostrare il pulsante "Apri foglio iscritti" quando il foglio esiste e il pulsante "Crea foglio iscritti" quando non esiste ancora, per qualsiasi uscita pubblicata anche fuori dalla finestra dei 7 giorni; se l'ultimo aggiornamento non è riuscito, SHALL mostrare il motivo con un pulsante per riprovare. Pulsanti e motivo MUST essere visibili solo al direttivo.
+
+#### Scenario: Foglio già presente
+- **WHEN** l'uscita ha già il suo foglio
+- **THEN** la finestra degli iscritti mostra "Apri foglio iscritti", che apre il foglio in una nuova scheda
+
+#### Scenario: Creazione a mano con iscritti già presenti
+- **WHEN** il direttivo preme "Crea foglio iscritti" per un'uscita pubblicata senza foglio che ha già degli iscritti
+- **THEN** il sistema crea il foglio, lo compila con tutti gli iscritti in ordine di arrivo, disiscritti compresi e barrati, e al posto del pulsante compare "Apri foglio iscritti"
+
+#### Scenario: Bozza senza foglio
+- **WHEN** il direttivo chiede di creare il foglio di un'uscita ancora in bozza
+- **THEN** il sistema non lo crea e risponde che prima va pubblicata l'uscita
 
 #### Scenario: Aggiornamento non riuscito
 - **WHEN** l'ultimo aggiornamento del foglio di un'uscita è fallito

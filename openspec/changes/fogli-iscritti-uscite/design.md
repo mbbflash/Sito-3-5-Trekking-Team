@@ -137,3 +137,13 @@ Il direttivo vuole consultare i fogli come quelli che nascevano dai moduli Googl
 - Formato precedente: se la riga 1 ha "Chiave (sito)" in L, il file viene rinominato con " (vecchio formato)", si
   azzera `file_id` e si crea il foglio nuovo nello stesso giro. Nessuna migrazione del database.
 
+
+## Crea o apri il foglio dal pannello
+
+Il giro automatico copre solo le uscite pubblicate da 7 giorni fa in poi; per un'uscita più vecchia, o se la prima
+creazione non è andata, il direttivo ha nella finestra degli iscritti il pulsante "Crea foglio iscritti". Usa la stessa
+rotta di "Riprova" (`POST /api/admin/eventi/:id/foglio`) e lo stesso giro: senza `file_id` il giro crea il file e scrive
+tutte le righe che mancano, prese in ordine di `creato` (ordine di arrivo), con le disiscrizioni già barrate. La rotta
+rifiuta le bozze (400) e risponde con `foglio_id`, così la finestra mostra subito "Apri foglio iscritti" senza aspettare
+il ricaricamento dell'elenco. Se un altro aggiornamento della stessa uscita è in corso, `foglio_id` può essere ancora
+vuoto: la finestra lo dice e il direttivo riprova dopo qualche secondo. Nessuna tabella nuova.

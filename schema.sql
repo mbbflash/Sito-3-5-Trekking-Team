@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS utenti (
   scadenza TEXT,                             -- scadenza della tessera dal Libro Soci, AAAA-MM-GG (change strumenti-direttivo)
   numero_tessera TEXT,                       -- numero di tessera dal Libro Soci
   ritrovo_abituale TEXT,                     -- deciso dal direttivo, per le auto delle uscite
-  passaggio_abituale INTEGER REFERENCES utenti(id) ON DELETE SET NULL -- socio con cui viaggia di solito
+  passaggio_abituale INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- socio con cui viaggia di solito
+  nascondi_compagni INTEGER NOT NULL DEFAULT 0 -- 1 = non nominato tra i compagni di viaggio degli altri (change area-socio-arricchita)
 );
 
 -- Email in più di una persona, oltre alla principale utenti.email (change persone-email-ruoli). Sempre in minuscolo;
@@ -87,7 +88,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   lista_attesa TEXT NOT NULL DEFAULT 'no',     -- 'no' | 'tutti' | 'soci' (change lista-attesa)
   conferma_subentro INTEGER NOT NULL DEFAULT 0, -- 1 = chi subentra conferma entro 24 ore
   stato TEXT NOT NULL DEFAULT '',              -- '' | 'rimandata' | 'annullata' (change strumenti-direttivo)
-  bozza INTEGER NOT NULL DEFAULT 0             -- 1 = visibile solo al direttivo (change uscite-guidate)
+  bozza INTEGER NOT NULL DEFAULT 0,            -- 1 = visibile solo al direttivo (change uscite-guidate)
+  auto_salvate TEXT                            -- quando sono state salvate le auto in viaggi_auto (change area-socio-arricchita)
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.
@@ -294,6 +296,17 @@ CREATE TABLE IF NOT EXISTS registro_direttivo (
   creato TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS registro_creato ON registro_direttivo(creato);
+
+-- Auto delle uscite passate, salvate una volta dalla pulizia notturna (change area-socio-arricchita): solo coppie
+-- autista e passeggero tra soci, mai ospiti. Servono ai compagni di viaggio di "Le mie uscite".
+CREATE TABLE IF NOT EXISTS viaggi_auto (
+  evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
+  autista_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  passeggero_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  PRIMARY KEY (evento_id, passeggero_id)
+);
+CREATE INDEX IF NOT EXISTS viaggi_auto_autista ON viaggi_auto (autista_id);
+CREATE INDEX IF NOT EXISTS viaggi_auto_passeggero ON viaggi_auto (passeggero_id);
 
 -- Coppie di persone segnate dal direttivo come "non doppioni" (change doppioni-scartati).
 CREATE TABLE IF NOT EXISTS doppioni_scartati (

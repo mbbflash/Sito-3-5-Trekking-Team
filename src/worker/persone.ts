@@ -83,6 +83,7 @@ interface RigaUnione {
   ultimo_accesso: string | null;
   ultimo_metodo: string | null;
   creato: string;
+  nascondi_compagni: number;
 }
 
 /** Quanto vale la password di una riga: 2 scelta dalla persona, 1 temporanea, 0 nessuna. */
@@ -95,7 +96,7 @@ const forzaPassword = (u: RigaUnione) => (u.ha_password ? (u.cambio_password ? 1
  */
 export async function unisci(db: D1Database, id: number, altro: number): Promise<boolean> {
   const sel =
-    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato FROM utenti WHERE id = ?';
+    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni FROM utenti WHERE id = ?';
   const p = await db.prepare(sel).bind(id).first<RigaUnione>();
   const a = await db.prepare(sel).bind(altro).first<RigaUnione>();
   if (!p || !a) return false;
@@ -148,11 +149,20 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
         'INSERT OR IGNORE INTO quiz_organizzatori (utente_id) SELECT ? FROM quiz_organizzatori WHERE utente_id = ?',
       )
       .bind(id, altro),
+    // auto salvate delle uscite passate (change area-socio-arricchita): una persona non viaggia con se stessa
+    db
+      .prepare(
+        `DELETE FROM viaggi_auto WHERE (autista_id = ?1 AND passeggero_id = ?2) OR (autista_id = ?2 AND passeggero_id = ?1)`,
+      )
+      .bind(id, altro),
+    db.prepare('UPDATE OR IGNORE viaggi_auto SET passeggero_id = ? WHERE passeggero_id = ?').bind(id, altro),
+    db.prepare('UPDATE viaggi_auto SET autista_id = ? WHERE autista_id = ?').bind(id, altro),
     // 6. dati della persona
     db
       .prepare(
         `UPDATE utenti SET ruolo = ?, socio = ?, quota_anno = ?, tessera = ?, telefono = ?, attivo = ?,
-           hash = ?, salt = ?, ha_password = ?, cambio_password = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?
+           hash = ?, salt = ?, ha_password = ?, cambio_password = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?,
+           nascondi_compagni = ?
          WHERE id = ?`,
       )
       .bind(
@@ -169,6 +179,8 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
         recente.ultimo_accesso,
         recente.ultimo_metodo,
         a.creato < p.creato ? a.creato : p.creato,
+        // se una delle due righe aveva scelto di non comparire tra i compagni di viaggio, la scelta resta
+        p.nascondi_compagni || a.nascondi_compagni ? 1 : 0,
         id,
       ),
     // 7. la riga vuota sparisce (quello che resta di suo va via in cascata)

@@ -6,6 +6,7 @@ import { Layout } from './componenti/Layout';
 import { registraServiceWorker } from './pwa/registra';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
+import { PaginaNuova } from './componenti/BlocchiSito';
 import { Area } from './pagine/area/Area';
 import { Contenuti, GestioneUscite, Richieste, Soci } from './pagine/area/Direttivo';
 import { Consumi } from './pagine/area/Consumi';
@@ -83,6 +84,8 @@ const rotte: RouteObject[] = [
           },
         ],
       },
+      // pagine nuove create dal direttivo (change pagine-modificabili): le rotte fisse qui sopra vengono prima
+      { path: ':indirizzo', element: <PaginaNuova /> },
       { path: '*', element: <NonTrovata /> },
     ],
   },

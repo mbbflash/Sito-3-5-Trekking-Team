@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS eventi (
   scadenza TEXT,                             -- ultimo giorno per iscriversi
   pagina TEXT,                               -- blocchi della pagina dell'uscita (JSON)
   pagina_pubblicata INTEGER NOT NULL DEFAULT 0,
+  pagina_bozza TEXT,                         -- blocchi in modifica, NULL = uguale a pagina (change pagine-modificabili)
   ora TEXT,                                  -- HH:MM ritrovo
   ritrovo TEXT,
   difficolta TEXT,                           -- T / E / EE
@@ -300,4 +301,21 @@ CREATE TABLE IF NOT EXISTS doppioni_scartati (
   creato TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (a, b),
   CHECK (a < b)
+);
+
+-- Pagine del sito a blocchi modificabili dal direttivo (change pagine-modificabili). Le pagine di base senza riga
+-- mostrano il contenuto di partenza scritto nel codice (src/shared/pagine-predefinite.ts).
+CREATE TABLE IF NOT EXISTS pagine (
+  slug TEXT PRIMARY KEY,                     -- 'home', 'associazione', ... o indirizzo di una pagina nuova
+  titolo TEXT NOT NULL,
+  bozza TEXT,                                -- blocchi JSON in modifica, NULL = uguale alla pubblicata
+  pubblicata TEXT,                           -- blocchi JSON visibili, NULL = mai pubblicata
+  di_base INTEGER NOT NULL DEFAULT 0,        -- 1 = pagina del sito che non si può eliminare
+  nel_menu INTEGER NOT NULL DEFAULT 0,
+  ordine INTEGER NOT NULL DEFAULT 0,
+  versione INTEGER NOT NULL DEFAULT 0,       -- cresce a ogni salvataggio: serve per accorgersi di modifiche altrui
+  modificata TEXT,
+  modificata_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL,
+  pubblicata_il TEXT,
+  pubblicata_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL
 );

@@ -1,5 +1,6 @@
 // Forme delle risposte delle API usate dall'interfaccia (vedi docs/api.md).
 
+import type { Blocco } from '../shared/blocchi';
 import type { StatoInvito } from '../shared/tipi';
 
 export interface EventoPubblico {
@@ -55,7 +56,7 @@ export interface Numeri {
 
 export interface PaginaUscita {
   evento: EventoPubblico & { pagina_pubblicata: number };
-  blocchi: import('../shared/blocchi').Blocco[];
+  blocchi: Blocco[];
 }
 
 export interface MiaIscrizione {
@@ -208,4 +209,11 @@ export interface Iscritto {
   ritrovo_abituale?: string | null;
   passaggio_abituale?: number | null;
   uscite_fatte?: number;
+}
+
+/** Pagina del sito a blocchi (change pagine-modificabili). */
+export interface PaginaSito {
+  slug: string;
+  titolo: string;
+  blocchi: Blocco[];
 }

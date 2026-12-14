@@ -89,7 +89,7 @@ nel frattempo è cambiata. Creazione, pubblicazione ed eliminazione di una pagin
 del direttivo.
 
 #### Scenario: Socio semplice
-- **WHEN** un socio con ruolo `socio` chiama `PUT /api/admin/pagine/faq/bozza`
+- **WHEN** un socio con ruolo `socio` chiama `PUT /api/admin/pagine-sito/faq/bozza`
 - **THEN** la risposta è 403 "Riservato al direttivo."
 
 #### Scenario: Due persone sulla stessa pagina

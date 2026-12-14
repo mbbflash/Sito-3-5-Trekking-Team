@@ -431,3 +431,33 @@ test('I tuoi dati personali: scarico, richiesta al direttivo e richiesta gestita
   await expect(richiesta).toHaveCount(0);
   await expect(page.getByText(/Gestite negli ultimi 30 giorni: Cancellazione di Demo/)).toBeVisible();
 });
+
+test("copertina social di un'uscita dal pannello del direttivo (change copertine-social)", async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.goto(base + '#/area/direttivo/uscite');
+  await page.getByRole('button', { name: 'Copertina social' }).first().click();
+  const finestra = page.getByRole('dialog');
+  await expect(finestra.getByRole('heading', { name: 'Copertina social' })).toBeVisible();
+  const storia = finestra.locator('.copertina-storia img');
+  await expect(storia).toBeVisible();
+  expect(await storia.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1080, 1920]);
+  const scarica = page.waitForEvent('download');
+  await finestra.locator('.copertina-storia').getByRole('link', { name: 'Scarica' }).click();
+  expect((await scarica).suggestedFilename()).toMatch(/^copertina-[a-z0-9-]+-storia\.png$/);
+  await finestra.getByLabel('Scegli la foto della copertina').setInputFiles('public/img/home.jpg');
+  await expect(finestra.getByText('Cambia foto')).toBeVisible();
+  await expect(finestra.getByRole('link', { name: 'Scarica' }).first()).toBeVisible();
+  await page.waitForTimeout(500);
+  await finestra.locator('.copertina-storia img').screenshot({ path: 'test-results/storia.png' });
+  await page.screenshot({ path: 'test-results/copertine.png', fullPage: false });
+  expect(errori).toEqual([]);
+});

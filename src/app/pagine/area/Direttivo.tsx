@@ -16,6 +16,7 @@ import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
+import { CopertineSocial } from '../../componenti/CopertineSocial';
 import { ElencoIscritti } from './IscrittiDirettivo';
 import { CellaAics, SegnalibroAics } from '../../aics/Aics';
 import {
@@ -1134,6 +1135,7 @@ export function GestioneUscite() {
     queryFn: () => api<EventoPubblico[]>(passate ? '/api/admin/eventi?passate=1' : '/api/admin/eventi'),
   });
   const [iscritti, setIscritti] = useState<EventoPubblico | null>(null);
+  const [copertina, setCopertina] = useState<EventoPubblico | null>(null);
   const aggiorna = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ['admin', 'eventi'] }),
@@ -1190,6 +1192,9 @@ export function GestioneUscite() {
                   <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/modifica?passo=2`}>
                     Modifica dati
                   </Link>
+                  <button className="btn sec pic" onClick={() => setCopertina(e)}>
+                    Copertina social
+                  </button>
                   <button className="btn elimina pic" onClick={() => void elimina(e.id)}>
                     Elimina
                   </button>
@@ -1202,6 +1207,7 @@ export function GestioneUscite() {
         <div className="card vuoto-msg">Nessuna uscita futura.</div>
       )}
       {iscritti && <ElencoIscritti e={iscritti} chiudi={() => setIscritti(null)} cambiato={aggiorna} />}
+      {copertina && <CopertineSocial e={copertina} chiudi={() => setCopertina(null)} />}
     </>
   );
 }

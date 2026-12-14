@@ -1265,3 +1265,44 @@ h1.area-saluto {
 .modale:focus {
   outline: none;
 }
+
+/* Copertine social delle uscite (change copertine-social) */
+.copertine-social {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.copertine-social figure {
+  margin: 0;
+}
+.copertine-social figcaption {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.copertine-social img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.copertine-social .copertina-storia img {
+  max-width: 260px;
+}
+.campo-file-nascosto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.btn:has(.campo-file-nascosto:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .copertine-social {
+    grid-template-columns: 1fr;
+  }
+}

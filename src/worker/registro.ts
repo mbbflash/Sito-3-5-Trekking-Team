@@ -28,7 +28,13 @@ export type AzioneRegistro =
   /** rinnovo della tessera registrato o scartato: nome del socio ed esito (change rinnovo-con-ricevuta) */
   | 'rinnovo'
   /** foto non usata eliminata dal direttivo, con il nome del file (change manutenzione-codice) */
-  | 'foto';
+  | 'foto'
+  /** badge speciale creato, modificato o eliminato (change livelli-badge-sfide) */
+  | 'badge'
+  /** badge speciale o punti dati o tolti a un socio: nome del socio, mai il motivo (change livelli-badge-sfide) */
+  | 'riconoscimento'
+  /** obiettivi del gruppo dell'anno o del mese (change livelli-badge-sfide) */
+  | 'obiettivi';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

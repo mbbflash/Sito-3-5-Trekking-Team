@@ -35,6 +35,9 @@ export const NOME_AZIONE: Record<string, string> = {
   richiesta_dati: 'richiesta sui dati gestita',
   rinnovo: 'rinnovo della tessera',
   foto: 'foto eliminata',
+  badge: 'badge speciale',
+  riconoscimento: 'badge o punti a un socio',
+  obiettivi: 'obiettivi del gruppo',
 };
 
 /** Voce della vecchia app senza account abbinato: chi ha agito è in fondo al dettaglio, dopo " · di ". */

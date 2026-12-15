@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aggiungiPresenze, leggiSchedeTecniche, leggiStatistiche } from '../../src/worker/statistiche';
+import { leggiSchedeTecniche, leggiStatistiche } from '../../src/worker/statistiche';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
 
@@ -89,63 +89,47 @@ describe('lettura del foglio statistiche', () => {
     ]);
   });
 
-  it('senza secret la scheda spiega cosa manca, senza errori', async () => {
+  it('statistiche e assistente dal database anche senza il foglio', async () => {
     delete segreti.FOGLIO_STATISTICHE_ID;
     const d = await creaDirettivo();
+    const socio = await creaSocio(d);
+    const fatta = await nuovoEvento({ titolo: 'Monte Prova', data: traGiorni(-10), km: 12, dislivello: 800, ore: 5 });
+    const annullata = await nuovoEvento({ titolo: 'Pania', data: traGiorni(-5), stato: 'annullata' });
+    const altra = await nuovoEvento({ titolo: 'Procinto', data: traGiorni(-3) });
+    for (const e of [fatta, annullata, altra])
+      await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?)').bind(e, socio.id).run();
+    await env.DB.prepare('UPDATE iscrizioni SET assente = 1 WHERE evento_id = ?').bind(altra).run();
+    await env.DB.prepare("INSERT INTO iscrizioni (evento_id, nome_ospite) VALUES (?, 'Ospite Prova')")
+      .bind(fatta)
+      .run();
     const r = await chiama('/api/admin/statistiche', { cookie: d });
     expect(r.status).toBe(200);
-    const s = await r.json<{ configurato: boolean; messaggio: string }>();
-    expect(s.configurato).toBe(false);
-    expect(s.messaggio).toContain('FOGLIO_STATISTICHE_ID');
+    const s = await r.json<{
+      configurato: boolean;
+      righe: { socio: string; nome: string; km: number; ore: number }[];
+    }>();
+    expect(s.configurato).toBe(true);
+    expect(s.righe).toEqual([expect.objectContaining({ socio: 'Mario Socio', nome: 'Monte Prova', km: 12, ore: 5 })]);
     const a = await (await chiama('/api/admin/assistente', { cookie: d })).json<{ statistiche: boolean }>();
-    expect(a.statistiche).toBe(false);
+    expect(a.statistiche).toBe(true);
   });
 
   it('riservato al direttivo', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
-    for (const p of ['/api/admin/statistiche', '/api/admin/statistiche/mancanti', '/api/admin/assistente'])
+    for (const p of [
+      '/api/admin/statistiche',
+      '/api/admin/wrapped/differenze',
+      '/api/admin/wrapped/avviso',
+      '/api/admin/assistente',
+    ])
       expect((await chiama(p, { cookie: s.cookie })).status).toBe(403);
-  });
-});
-
-describe('aggiunta al foglio', () => {
-  it('scrive nella scheda dell anno nello stesso formato, dopo l ultima riga', async () => {
-    const { f, scritture } = wrappedFinto({
-      DatiEscursioni2026: [INTESTAZIONE, ['Mario Rossi', '=UPPER(A2)', '01/02/2026', 'Pania', 5, 11, 900]],
-    });
-    const r = await aggiungiPresenze(
-      env,
-      { data: '2026-03-15', nome: 'Monte Prova' },
-      [{ socio: 'Anna Prova', ore: 5, km: 12.5, disl: 800 }],
-      f,
-    );
-    expect(r).toEqual({ ok: true, scritte: 1 });
-    expect(scritture[0]?.range).toBe("'DatiEscursioni2026'!A3:G3");
-    expect(scritture[0]?.values).toEqual([['Anna Prova', '=UPPER(A3)', '15/03/2026', 'Monte Prova', 5, 12.5, 800]]);
-  });
-
-  it('senza la scheda dell anno lo dice e non scrive', async () => {
-    const { f, scritture } = wrappedFinto({ DatiEscursioni2026: [INTESTAZIONE] });
-    const r = await aggiungiPresenze(
-      env,
-      { data: '2027-01-10', nome: 'Pania' },
-      [{ socio: 'A', ore: 1, km: 1, disl: 1 }],
-      f,
-    );
-    expect(r).toEqual({ ok: false, errore: 'Nel foglio manca la scheda DatiEscursioni2027: creala e riprova.' });
-    expect(scritture).toEqual([]);
-  });
-
-  it('uscite rimandate o annullate non si aggiungono', async () => {
-    const d = await creaDirettivo();
-    const ev = await nuovoEvento({ titolo: 'Pania', data: traGiorni(-3), stato: 'rimandata' });
-    const r = await chiama('/api/admin/statistiche/aggiungi', {
+    const post = await chiama('/api/admin/wrapped/differenze', {
       method: 'POST',
-      cookie: d,
-      body: { evento_id: ev, righe: [{ socio: 'Anna Prova', ore: 5 }] },
+      cookie: s.cookie,
+      body: { scelte: [{ chiave: 'x', azione: 'ignora' }] },
     });
-    expect(r.status).toBe(400);
+    expect(post.status).toBe(403);
   });
 });
 

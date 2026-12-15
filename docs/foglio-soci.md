@@ -142,3 +142,23 @@ condiviso con l'account di servizio del sito; il link si incolla nel riquadro, n
   soci, per soprannomi o nomi scritti diversi) oppure si saltano: chi è saltato non viene salvato.
 - **Importa** salva le presenze come iscrizioni (presenti) agli eventi passati: contano subito in "I miei eventi",
   traguardi, curriculum e statistiche. Rifarlo non crea doppioni. Nel registro resta una voce con i soli numeri.
+
+### Foglio Wrapped scritto dal sito
+
+Dopo l'importazione dello storico, il sito può tenere aggiornato il foglio "Tre Quinti Wrapped" da solo (change
+`wrapped-dal-sito`). L'ordine giusto è:
+
+1. importare lo storico dal foglio Wrapped (riquadro qui sopra);
+2. accendere **Foglio Wrapped collegato al sito** in Pagine del sito > Funzioni del sito (spenta di base);
+3. da allora, a ogni **Presenze a posto** i soci presenti finiscono nella scheda `DatiEscursioniAAAA` dell'anno (creata
+   se manca), con ore, km e dislivello dell'uscita. Gli ospiti non ci vanno. Il sito aggiunge solo righe, non ne
+   cancella né riscrive; chi ha già una riga con la stessa data non viene riscritto.
+
+Il foglio va condiviso **in modifica** con l'account di servizio (secret `FOGLIO_STATISTICHE_ID`). Se Google non
+risponde, il giro orario riprova da solo (un'uscita alla volta, per 60 giorni). Statistiche, curriculum e Prossima
+uscita leggono solo dal database: il foglio resta per il Wrapped di fine anno.
+
+Ogni notte, e quando si apre la scheda Statistiche, il sito confronta il foglio con le presenze del sito. Se qualcuno
+l'ha cambiato a mano compare l'avviso **Foglio Wrapped modificato a mano** (anche nella scheda Uscite) con le
+differenze: per ognuna si sceglie se portarla sul sito, scriverla nel foglio, segnare assente, aggiornare l'evento o
+ignorarla per sempre. Senza una scelta non cambia nulla.

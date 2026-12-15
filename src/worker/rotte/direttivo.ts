@@ -50,7 +50,7 @@ function scriviSubito(c: Ctx): void {
 }
 
 /** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
-export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
+export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.ore, e.descrizione, e.posti,
         e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
@@ -455,6 +455,7 @@ export function rotteDirettivo(app: App): void {
       b.difficolta,
       b.km,
       b.dislivello,
+      b.ore,
       b.descrizione,
       b.posti,
       b.aperto_non_soci,
@@ -476,7 +477,7 @@ export function rotteDirettivo(app: App): void {
         .bind(id)
         .first<{ data: string; ora: string | null; ritrovo: string | null }>();
       await c.env.DB.prepare(
-        'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=?, bozza=COALESCE(?, bozza) WHERE id=?',
+        'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, ore=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=?, bozza=COALESCE(?, bozza) WHERE id=?',
       )
         .bind(...v, b.bozza ?? null, id)
         .run();
@@ -492,7 +493,7 @@ export function rotteDirettivo(app: App): void {
     // la pagina preparata nel percorso "Nuova uscita" nasce pubblicata: la nasconde la bozza dell'uscita
     const blocchi = Array.isArray(b.pagina) ? pulisciBlocchi(b.pagina) : [];
     const nuova = await c.env.DB.prepare(
-      'INSERT INTO eventi (titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, descrizione, posti, aperto_non_soci, prezzo, scadenza, lista_attesa, conferma_subentro, bozza, pagina, pagina_pubblicata) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+      'INSERT INTO eventi (titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, ore, descrizione, posti, aperto_non_soci, prezzo, scadenza, lista_attesa, conferma_subentro, bozza, pagina, pagina_pubblicata) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
     )
       .bind(...v, b.bozza ?? 0, blocchi.length ? JSON.stringify(blocchi) : null, blocchi.length ? 1 : 0)
       .first<{ id: number }>();

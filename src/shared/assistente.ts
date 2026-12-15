@@ -62,6 +62,13 @@ export function ore(s: string): number | null {
   if (!m[2]) return h;
   return m[2].length === 2 ? h + Number(m[2]) / 60 : h + Number(m[2]) / 10;
 }
+/** Ore salvate nella forma che il campo Durata rilegge uguale: 4,5 diventa "4,30 h" (ore e minuti). */
+export function durataDa(ore: number): string {
+  let h = Math.floor(ore);
+  let min = Math.round((ore - h) * 60);
+  if (min === 60) [h, min] = [h + 1, 0];
+  return min ? `${h},${String(min).padStart(2, '0')} h` : `${h} h`;
+}
 export function livelloDifficolta(s: string): number | null {
   const t = (s.toLowerCase().split('(')[0] ?? '').trim();
   if (/medio\s*[-/]\s*difficile/.test(t)) return 4;

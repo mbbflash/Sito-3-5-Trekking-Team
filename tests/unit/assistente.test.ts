@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annuncio, classifica, dataPrevista, ore, percorsi, type Filtri } from '../../src/shared/assistente';
+import { annuncio, classifica, dataPrevista, durataDa, ore, percorsi, type Filtri } from '../../src/shared/assistente';
 
 // Spec assistente-uscite (change strumenti-direttivo, gruppo 4). Dati inventati.
 const filtri = (data: string, extra: Partial<Filtri> = {}): Filtri => ({
@@ -22,6 +22,9 @@ describe('assistente', () => {
   it('durata con minuti e stesso percorso in più anni una volta sola', () => {
     expect(ore('5h30')).toBe(5.5);
     expect(ore('4,5 h')).toBe(4.5);
+    // ore salvate e rilette dal campo Durata senza cambiare (change wrapped-dal-sito)
+    for (const n of [4, 4.25, 4.5, 6.75]) expect(ore(durataDa(n))).toBeCloseTo(n, 5);
+    expect(durataDa(4.5)).toBe('4,30 h');
     const p = percorsi(schede);
     expect(p).toHaveLength(3);
     expect(p.find((x) => x.nome === 'Monte Alto')?.anni).toEqual([2024, 2025]);

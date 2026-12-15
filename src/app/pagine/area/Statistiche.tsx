@@ -16,9 +16,11 @@ import {
 } from '../../../shared/assistente';
 import { riepilogo, type FoglioStatistiche, type UscitaStatistica } from '../../../shared/statistiche';
 import { oggiRoma } from '../../../shared/testo';
+import type { DifferenzaWrapped, DifferenzeWrapped } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
-import { Messaggio, Modale } from '../../componenti/Pagina';
+import { Messaggio } from '../../componenti/Pagina';
 import { dataIt } from '../../date';
+import type { Socio } from '../../tipi';
 import { copia } from './SociDirettivo';
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
@@ -95,16 +97,6 @@ function GradimentoUscite() {
 
 // ---------- Statistiche ----------
 
-interface Mancante {
-  id: number;
-  titolo: string;
-  data: string;
-  km: number;
-  dislivello: number;
-  scheda: boolean;
-  persone: string[];
-}
-
 type Ordine = 'uscite' | 'nome' | 'km' | 'disl' | 'ore';
 
 /** Scheda Statistiche: statistiche del foglio e, sotto, livelli, badge e sfide (change livelli-badge-sfide). */
@@ -118,7 +110,6 @@ export function SchedaStatistiche() {
 }
 
 export function Statistiche() {
-  const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['admin', 'statistiche'],
     queryFn: () => api<FoglioStatistiche>('/api/admin/statistiche'),
@@ -126,33 +117,18 @@ export function Statistiche() {
   const [anno, setAnno] = useState(0);
   const [cerca, setCerca] = useState('');
   const [ordine, setOrdine] = useState<Ordine>('uscite');
-  const aggiorna = async () => {
-    await qc.fetchQuery({
-      queryKey: ['admin', 'statistiche'],
-      queryFn: () => api<FoglioStatistiche>('/api/admin/statistiche?aggiorna=1'),
-    });
-    await qc.invalidateQueries({ queryKey: ['admin', 'statistiche', 'mancanti'] });
-  };
   const righe = q.data?.righe;
   const r = useMemo(() => riepilogo(righe ?? [], anno, cerca), [righe, anno, cerca]);
   if (!q.data) return q.isError ? <Messaggio testo={q.error.message} /> : <p className="meta">Caricamento…</p>;
-  if (!q.data.configurato || q.data.messaggio)
-    return (
-      <>
-        <div className="card">
-          <h3>Statistiche</h3>
-          <Messaggio testo={q.data.messaggio ?? 'Foglio statistiche non configurato.'} />
-        </div>
-        <GradimentoUscite />
-      </>
-    );
   const persone = [...r.persone].sort((a, b) =>
     ordine === 'nome' ? a.nome.localeCompare(b.nome, 'it') : b[ordine] - a[ordine] || a.nome.localeCompare(b.nome),
   );
   return (
     <>
+      <DifferenzeWrapped />
       <div className="card">
         <h3>Statistiche delle uscite</h3>
+        <p className="meta">Presenze dei soci segnate sul sito, storico importato compreso. Gli ospiti non contano.</p>
         <div className="riga" style={{ alignItems: 'center', marginBottom: '.6rem' }}>
           <select aria-label="Anno" value={anno} onChange={(e) => setAnno(Number(e.target.value))}>
             <option value={0}>Tutti gli anni</option>
@@ -169,9 +145,6 @@ export function Statistiche() {
             value={cerca}
             onChange={(e) => setCerca(e.target.value)}
           />
-          <button type="button" className="btn sec pic" onClick={() => void aggiorna()}>
-            Aggiorna dal foglio
-          </button>
         </div>
         <div className="cruscotto" data-testid="totali-statistiche">
           <Totale n={r.uscite.length} testo="uscite" />
@@ -249,7 +222,6 @@ export function Statistiche() {
           </tbody>
         </table>
       </div>
-      <UsciteMancanti />
       <GradimentoUscite />
     </>
   );
@@ -313,131 +285,207 @@ function Grafico({ uscite }: { uscite: UscitaStatistica[] }) {
   );
 }
 
-function UsciteMancanti() {
-  const q = useQuery({
-    queryKey: ['admin', 'statistiche', 'mancanti'],
-    queryFn: () =>
-      api<{ configurato: boolean; uscite: Mancante[]; nomi?: string[] }>('/api/admin/statistiche/mancanti'),
-  });
-  const [aperta, setAperta] = useState<Mancante | null>(null);
-  if (!q.data?.uscite.length) return null;
-  return (
-    <div className="card" data-testid="uscite-mancanti">
-      <h3>Uscite non ancora nel foglio ({q.data.uscite.length})</h3>
-      <ul>
-        {q.data.uscite.map((u) => (
-          <li key={u.id}>
-            {dataIt(u.data)} {u.titolo} · {u.persone.length} presenti{' '}
-            <button type="button" className="btn sec pic" onClick={() => setAperta(u)}>
-              Aggiungi al foglio
-            </button>
-          </li>
-        ))}
-      </ul>
-      {aperta && <AggiungiAlFoglio u={aperta} nomi={q.data.nomi ?? []} chiudi={() => setAperta(null)} />}
-    </div>
-  );
+// ---------- Foglio Wrapped modificato a mano (change wrapped-dal-sito, spec statistiche-uscite) ----------
+
+type Azione = 'porta_sul_sito' | 'scrivi_nel_foglio' | 'segna_assente' | 'aggiorna_evento' | 'ignora';
+
+const AZIONI: Record<DifferenzaWrapped['tipo'], [Azione, string][]> = {
+  solo_foglio: [
+    ['porta_sul_sito', 'Porta sul sito'],
+    ['ignora', 'Ignora sempre'],
+  ],
+  solo_sito: [
+    ['scrivi_nel_foglio', 'Scrivi nel foglio'],
+    ['segna_assente', 'Segna assente sul sito'],
+    ['ignora', 'Ignora sempre'],
+  ],
+  numeri: [
+    ['aggiorna_evento', 'Aggiorna l’evento'],
+    ['ignora', 'Ignora sempre'],
+  ],
+};
+
+const UNITA = { ore: 'ore', km: 'km', dislivello: 'm di dislivello' } as const;
+
+/** Frase di una differenza, come la legge il direttivo. */
+function descrivi(d: DifferenzaWrapped): string {
+  if (d.tipo === 'solo_foglio')
+    return `${d.nome ?? ''}: nel foglio c’era, sul sito no${d.evento_id ? '' : ' (uscita che sul sito manca: verrà creata)'}`;
+  if (d.tipo === 'solo_sito') return `${d.nome ?? ''}: presente sul sito, nel foglio manca`;
+  const u = d.campo ? UNITA[d.campo] : '';
+  return `${num(d.foglio ?? 0)} ${u} nel foglio, ${d.sito === null || d.sito === undefined ? 'mancanti' : `${num(d.sito)} ${u}`} sul sito`;
 }
 
-/** Anteprima delle righe da scrivere: si tolgono o aggiungono persone e si correggono ore, km e dislivello. */
-function AggiungiAlFoglio({ u, nomi, chiudi }: { u: Mancante; nomi: string[]; chiudi: () => void }) {
+/**
+ * Avviso in cima alle Statistiche quando il foglio Wrapped non coincide con il sito: per ogni differenza si sceglie
+ * cosa fare, poi "Applica" con conferma. Senza scelta non cambia nulla.
+ */
+function DifferenzeWrapped() {
   const qc = useQueryClient();
   const chiedi = useConferma();
-  const [persone, setPersone] = useState(u.persone.map((nome) => ({ nome, si: true })));
-  const [nuovo, setNuovo] = useState('');
-  const [ore, setOre] = useState('');
-  const [km, setKm] = useState(String(u.km || ''));
-  const [disl, setDisl] = useState(String(u.dislivello || ''));
+  const q = useQuery({
+    queryKey: ['admin', 'wrapped', 'differenze'],
+    queryFn: () => api<DifferenzeWrapped>('/api/admin/wrapped/differenze'),
+  });
+  const [scelte, setScelte] = useState<Record<string, { azione: Azione | ''; socio: string }>>({});
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
-  const scelte = persone.filter((p) => p.si);
-  const scrivi = async () => {
+  const [occupato, setOccupato] = useState(false);
+  const servonoSoci = !!q.data?.differenze.some((d) => d.tipo === 'solo_foglio' && (d.candidati?.length ?? 0) !== 1);
+  const soci = useQuery({
+    queryKey: ['admin', 'soci'],
+    queryFn: () => api<Socio[]>('/api/admin/soci'),
+    enabled: servonoSoci,
+  }).data;
+  if (!q.data || (!q.data.attivo && !q.data.messaggio)) return null;
+  const ricontrolla = async () => {
+    setMsg(null);
+    await qc.fetchQuery({
+      queryKey: ['admin', 'wrapped', 'differenze'],
+      queryFn: () => api<DifferenzeWrapped>('/api/admin/wrapped/differenze?aggiorna=1'),
+    });
+  };
+  if (q.data.messaggio)
+    return (
+      <div className="card">
+        <h3>Foglio Wrapped</h3>
+        <Messaggio testo={q.data.messaggio} />
+      </div>
+    );
+  const diff = q.data.differenze;
+  if (!diff.length)
+    return (
+      <div className="card" data-testid="differenze-wrapped">
+        <p className="meta">
+          Il foglio Wrapped coincide con il sito.{' '}
+          <button type="button" className="btn sec pic" onClick={() => void ricontrolla()}>
+            Ricontrolla adesso
+          </button>
+        </p>
+        {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+      </div>
+    );
+  const scelta = (d: DifferenzaWrapped) => scelte[d.chiave] ?? { azione: '', socio: '' };
+  const cambia = (d: DifferenzaWrapped, x: Partial<{ azione: Azione | ''; socio: string }>) =>
+    setScelte((m) => ({ ...m, [d.chiave]: { ...scelta(d), ...x } }));
+  const pronte = diff.filter((d) => {
+    const s = scelta(d);
+    if (!s.azione) return false;
+    return !(s.azione === 'porta_sul_sito' && (d.candidati?.length ?? 0) !== 1 && !s.socio);
+  });
+  const applica = async () => {
     const ok = await chiedi({
-      titolo: `Scrivere ${scelte.length} righe nella scheda DatiEscursioni${u.data.slice(0, 4)}?`,
+      titolo: `Applicare ${pronte.length} ${pronte.length === 1 ? 'scelta' : 'scelte'}?`,
       testo:
-        'Le righe vengono aggiunte al foglio Google delle statistiche; per toglierle bisogna farlo a mano nel foglio.',
-      conferma: 'Scrivi nel foglio',
+        'Le presenze portate sul sito contano subito per i soci; le righe scritte nel foglio si tolgono solo a mano. “Ignora sempre” toglie la differenza da questo elenco.',
+      conferma: 'Applica',
     });
     if (!ok) return;
+    setOccupato(true);
+    setMsg(null);
     try {
-      const r = await api<{ scritte: number }>('/api/admin/statistiche/aggiungi', {
-        method: 'POST',
-        body: { evento_id: u.id, righe: scelte.map((p) => ({ socio: p.nome, ore, km, disl })) },
+      const r = await api<DifferenzeWrapped & { applicate: number; ignorate: number; saltate: number }>(
+        '/api/admin/wrapped/differenze',
+        {
+          method: 'POST',
+          body: {
+            scelte: pronte.map((d) => ({
+              chiave: d.chiave,
+              azione: scelta(d).azione,
+              socio: scelta(d).socio ? Number(scelta(d).socio) : undefined,
+            })),
+          },
+        },
+      );
+      qc.setQueryData(['admin', 'wrapped', 'differenze'], { attivo: r.attivo, differenze: r.differenze });
+      setScelte({});
+      setMsg({
+        testo:
+          `${r.applicate} ${r.applicate === 1 ? 'applicata' : 'applicate'}, ${r.ignorate} ${r.ignorate === 1 ? 'ignorata' : 'ignorate'}.` +
+          (r.saltate ? ` ${r.saltate} da rifare: premi di nuovo Applica.` : ''),
+        ok: true,
       });
-      setMsg({ testo: `${r.scritte} righe scritte nel foglio.`, ok: true });
-      await qc.invalidateQueries({ queryKey: ['admin', 'statistiche'] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['admin', 'statistiche'] }),
+        qc.invalidateQueries({ queryKey: ['admin', 'wrapped', 'avviso'] }),
+      ]);
     } catch (e) {
       setMsg({ testo: messaggioDi(e) });
     }
+    setOccupato(false);
   };
+  // differenze raggruppate per uscita, in ordine di data
+  const gruppi = new Map<string, DifferenzaWrapped[]>();
+  for (const d of diff) gruppi.set(`${d.data}|${d.titolo}`, [...(gruppi.get(`${d.data}|${d.titolo}`) ?? []), d]);
   return (
-    <Modale chiudi={chiudi}>
-      <h2>Aggiungi al foglio</h2>
-      <p className="meta">
-        {dataIt(u.data)} · {u.titolo}
-      </p>
-      {!u.scheda && (
-        <div className="msg attenzione">
-          Nel foglio manca la scheda DatiEscursioni{u.data.slice(0, 4)}: creala prima di scrivere.
-        </div>
-      )}
-      <div className="riga">
-        <div>
-          <label htmlFor="sa-ore">Ore</label>
-          <input id="sa-ore" value={ore} onChange={(e) => setOre(e.target.value)} inputMode="decimal" />
-        </div>
-        <div>
-          <label htmlFor="sa-km">Km</label>
-          <input id="sa-km" value={km} onChange={(e) => setKm(e.target.value)} inputMode="decimal" />
-        </div>
-        <div>
-          <label htmlFor="sa-disl">Dislivello</label>
-          <input id="sa-disl" value={disl} onChange={(e) => setDisl(e.target.value)} inputMode="numeric" />
-        </div>
+    <div className="card differenze-wrapped" data-testid="differenze-wrapped">
+      <h3>Foglio Wrapped modificato a mano</h3>
+      <div className="msg attenzione">
+        {diff.length === 1 ? 'C’è 1 differenza' : `Ci sono ${diff.length} differenze`} tra il foglio Wrapped e le
+        presenze del sito. Per ognuna scegli cosa fare, poi premi Applica: senza una scelta non cambia nulla.
       </div>
-      <fieldset className="scelta">
-        <legend>Presenti ({scelte.length})</legend>
-        {persone.map((p, i) => (
-          <label key={`${p.nome}-${i}`} className="check">
-            <input
-              type="checkbox"
-              checked={p.si}
-              onChange={(e) => setPersone((x) => x.map((y, j) => (j === i ? { ...y, si: e.target.checked } : y)))}
-            />{' '}
-            {p.nome}
-          </label>
-        ))}
-      </fieldset>
-      <div className="riga" style={{ alignItems: 'end' }}>
-        <div>
-          <label htmlFor="sa-nuovo">Presente senza iscrizione</label>
-          <input id="sa-nuovo" list="sa-nomi" value={nuovo} onChange={(e) => setNuovo(e.target.value)} />
-          <datalist id="sa-nomi">
-            {nomi.slice(0, 500).map((n) => (
-              <option key={n} value={n} />
+      {[...gruppi].map(([k, ds]) => (
+        <section key={k} aria-label={`${dataIt(ds[0]?.data ?? '')} ${ds[0]?.titolo ?? ''}`}>
+          <h4>
+            {dataIt(ds[0]?.data ?? '')} · {ds[0]?.titolo}
+          </h4>
+          <ul>
+            {ds.map((d) => (
+              <li key={d.chiave}>
+                <span>{descrivi(d)}</span>
+                <span className="scelte-differenza">
+                  <select
+                    aria-label={`Cosa fare: ${descrivi(d)}`}
+                    value={scelta(d).azione}
+                    onChange={(e) => cambia(d, { azione: e.target.value as Azione | '' })}
+                  >
+                    <option value="">Scegli…</option>
+                    {AZIONI[d.tipo].map(([a, t]) => (
+                      <option key={a} value={a}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  {d.tipo === 'solo_foglio' &&
+                    scelta(d).azione === 'porta_sul_sito' &&
+                    (d.candidati?.length ?? 0) !== 1 && (
+                      <select
+                        aria-label={`Socio per ${d.nome ?? ''}`}
+                        value={scelta(d).socio}
+                        onChange={(e) => cambia(d, { socio: e.target.value })}
+                      >
+                        <option value="">Quale socio?</option>
+                        {(d.candidati ?? []).map((c) => (
+                          <option key={c.id} value={String(c.id)}>
+                            {c.nome}
+                          </option>
+                        ))}
+                        {(soci ?? [])
+                          .filter((x) => x.socio !== 0 && !d.candidati?.some((c) => c.id === x.id))
+                          .sort((x, y) => x.cognome.localeCompare(y.cognome) || x.nome.localeCompare(y.nome))
+                          .map((x) => (
+                            <option key={x.id} value={String(x.id)}>
+                              {x.cognome} {x.nome}
+                              {x.attivo ? '' : ' · non attivo'}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                </span>
+              </li>
             ))}
-          </datalist>
-        </div>
-        <button
-          type="button"
-          className="btn sec pic"
-          onClick={() => {
-            if (nuovo.trim()) setPersone((x) => [...x, { nome: nuovo.trim(), si: true }]);
-            setNuovo('');
-          }}
-        >
-          Aggiungi
+          </ul>
+        </section>
+      ))}
+      <p className="azioni-differenze">
+        <button type="button" className="btn" disabled={!pronte.length || occupato} onClick={() => void applica()}>
+          Applica {pronte.length ? `(${pronte.length})` : ''}
         </button>
-      </div>
-      {msg && <Messaggio testo={msg.testo} ok={msg.ok} />}
-      <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-        <button className="btn" disabled={!scelte.length || !u.scheda} onClick={() => void scrivi()}>
-          Scrivi nel foglio
+        <button type="button" className="btn sec pic" disabled={occupato} onClick={() => void ricontrolla()}>
+          Ricontrolla il foglio
         </button>
-        <button className="btn sec" onClick={chiudi}>
-          Chiudi
-        </button>
-      </div>
-    </Modale>
+      </p>
+      {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+    </div>
   );
 }
 
@@ -489,9 +537,8 @@ export function ProssimaUscita() {
         <h3>Prossima uscita</h3>
         <p className="meta">
           Incrocia le schede tecniche con le uscite del sito
-          {q.data.statistiche ? ' e le presenze del foglio statistiche' : ' (foglio statistiche non configurato)'} e
-          propone i percorsi più adatti alla data scelta. Regole fisse: stagione e quota, tempo dall&apos;ultima volta,
-          partecipazione, varietà e uscite da recuperare.
+          {' e le presenze segnate sul sito'} e propone i percorsi più adatti alla data scelta. Regole fisse: stagione e
+          quota, tempo dall&apos;ultima volta, partecipazione, varietà e uscite da recuperare.
         </p>
         <div className="riga filtri-soci">
           <div>

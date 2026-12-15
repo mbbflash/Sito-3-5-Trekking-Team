@@ -581,6 +581,57 @@ tr.assente .nome-iscritto img {
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+/* ore di cammino chieste da "Presenze a posto" per il foglio Wrapped (change wrapped-dal-sito) */
+.registro-presenze .azioni {
+  align-items: end;
+}
+.registro-presenze .ore-cammino {
+  display: grid;
+  gap: 2px;
+}
+.registro-presenze .ore-cammino input {
+  width: 7rem;
+}
+.registro-presenze .ore-cammino .meta {
+  margin: 0;
+  font-size: 0.8rem;
+}
+/* differenze tra foglio Wrapped e sito nella scheda Statistiche */
+.differenze-wrapped ul {
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+}
+.differenze-wrapped li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--bordo);
+}
+.differenze-wrapped li select {
+  width: 14rem;
+  max-width: 100%;
+}
+.differenze-wrapped .scelte-differenza {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.differenze-wrapped .azioni-differenze {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+}
+.differenze-wrapped h4 {
+  margin: var(--sp-3) 0 0;
+  font-size: 1rem;
+}
 label.spunta input {
   width: auto;
   margin: 0;

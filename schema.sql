@@ -104,7 +104,9 @@ CREATE TABLE IF NOT EXISTS eventi (
   auto_salvate TEXT,                           -- quando sono state salvate le auto in viaggi_auto (change area-socio-arricchita)
   presenze_controllate TEXT,                   -- quando il direttivo ha premuto "Presenze a posto" (change registro-presenze)
   presenze_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- chi l'ha premuto
-  promemoria_presenze TEXT                     -- quando è partito il promemoria delle presenze al direttivo
+  promemoria_presenze TEXT,                    -- quando è partito il promemoria delle presenze al direttivo
+  ore REAL,                                    -- ore di cammino, per il foglio Wrapped (change wrapped-dal-sito)
+  wrapped_scritto TEXT                         -- ultima scrittura riuscita delle presenze nel foglio Wrapped
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.
@@ -281,6 +283,14 @@ CREATE TABLE IF NOT EXISTS quiz_organizzatori (
 );
 
 -- Impostazioni del sito decise dal direttivo (change quiz-annuale): oggi solo 'quiz_pulsante' = '1' o '0'.
+-- Differenze tra foglio Wrapped e sito che il direttivo ha scelto di ignorare (change wrapped-dal-sito).
+-- La chiave contiene la data e il nome senza maiuscole e accenti; si cancella dopo 24 mesi.
+CREATE TABLE IF NOT EXISTS wrapped_ignorate (
+  chiave TEXT PRIMARY KEY,
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  autore_id INTEGER REFERENCES utenti(id) ON DELETE SET NULL
+);
+
 CREATE TABLE IF NOT EXISTS impostazioni (
   chiave TEXT PRIMARY KEY,
   valore TEXT NOT NULL,

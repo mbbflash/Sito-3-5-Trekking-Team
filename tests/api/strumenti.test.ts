@@ -146,7 +146,7 @@ describe('curriculum', () => {
   it('conta le uscite passate valide; esclude annullate, coda, disdette e assenti', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
-    const fatta = await nuovoEvento({ titolo: 'Pania', data: traGiorni(-30) });
+    const fatta = await nuovoEvento({ titolo: 'Pania', data: traGiorni(-30), km: 12, dislivello: 900, ore: 5 });
     const annullata = await nuovoEvento({ titolo: 'Annullata', data: traGiorni(-20), stato: 'annullata' });
     const coda = await nuovoEvento({ titolo: 'Coda', data: traGiorni(-15) });
     const disdetta = await nuovoEvento({ titolo: 'Disdetta', data: traGiorni(-10) });
@@ -165,7 +165,9 @@ describe('curriculum', () => {
     await ins(assente, s.id, 'assente=1');
     await ins(futura, s.id);
     const r = await chiama(`/api/admin/soci/${s.id}/curriculum`, { cookie: d });
-    const { uscite } = await r.json<{ uscite: { titolo: string }[] }>();
+    const { uscite, totali } = await r.json<{ uscite: { titolo: string }[]; totali: Record<string, number> }>();
     expect(uscite.map((u) => u.titolo)).toEqual(['Pania']);
+    // totali dal database, senza il foglio Wrapped (change wrapped-dal-sito)
+    expect(totali).toEqual({ ore: 5, km: 12, disl: 900 });
   });
 });

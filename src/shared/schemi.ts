@@ -176,6 +176,14 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (v ? parseInt(String(v), 10) : null)),
+  // ore di cammino per il foglio Wrapped (change wrapped-dal-sito): da 0,5 a 48, altrimenti nessuna
+  ore: z
+    .unknown()
+    .optional()
+    .transform((v) => {
+      const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.'));
+      return Number.isFinite(n) && n > 0 && n <= 48 ? Math.round(n * 100) / 100 : null;
+    }),
   descrizione: testoZ(3000),
   posti: z
     .unknown()
@@ -279,24 +287,28 @@ export const iscrittoDirettivoZ = z.object({
 export const presenzeUscitaZ = z.object({
   tutti_presenti: forse((v) => v === true),
   a_posto: forse((v) => v === true),
-});
-
-/** Righe da aggiungere al foglio statistiche per un'uscita (al massimo 80, nomi fino a 120 caratteri). */
-export const aggiungiStatisticheZ = z.object({
-  evento_id: interoZ,
-  righe: z
+  // ore di cammino chieste da "Presenze a posto" quando l'uscita non le ha (change wrapped-dal-sito)
+  ore: z
     .unknown()
     .optional()
-    .transform((v) =>
-      (Array.isArray(v) ? v : []).slice(0, 80).map((r: unknown) => {
-        const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
-        const n = (x: unknown) => {
-          const v = Number(String(x ?? '').replace(',', '.'));
-          return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0;
-        };
-        return { socio: testo(o.socio, 120), ore: n(o.ore), km: n(o.km), disl: n(o.disl) };
+    .transform((v) => {
+      const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.'));
+      return Number.isFinite(n) && n > 0 && n <= 48 ? Math.round(n * 100) / 100 : null;
+    }),
+});
+
+/** Scelte del direttivo sulle differenze del foglio Wrapped (change wrapped-dal-sito). */
+export const differenzeWrappedZ = z.object({
+  scelte: z
+    .array(
+      z.object({
+        chiave: z.string().max(300),
+        azione: z.enum(['porta_sul_sito', 'scrivi_nel_foglio', 'segna_assente', 'aggiorna_evento', 'ignora']),
+        socio: z.number().int().positive().nullish(),
       }),
-    ),
+    )
+    .max(500)
+    .catch([]),
 });
 
 /** Importazione dello storico delle presenze (change storico-presenze): link del foglio e scelte del direttivo per i

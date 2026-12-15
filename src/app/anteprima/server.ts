@@ -22,12 +22,13 @@ import {
 import type {
   Consumi,
   ConsumiGithub,
+  DifferenzaWrapped,
   SessioneAperta,
   StatoComunicazioni,
   StatoCopie,
   VoceConsumo,
 } from '../../shared/tipi';
-import { presenzeDi, type Presenza } from '../../shared/statistiche';
+import type { Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import { inRegola } from '../../shared/tessera';
 import { passwordMinima } from '../../shared/accesso';
@@ -215,7 +216,8 @@ const S = {
   quizPulsante: true,
   /** guida per la prima uscita (change guida-prima-uscita) */
   guida: GUIDA_PARTENZA,
-  funzioni: [] as { chiave: string; valore: string }[],
+  // nell'anteprima il foglio Wrapped è collegato, per vedere avvisi e differenze (change wrapped-dal-sito)
+  funzioni: [{ chiave: 'funzione:wrapped', valore: '1' }] as { chiave: string; valore: string }[],
   calendario: null as string | null,
   /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,
@@ -556,6 +558,46 @@ const PRESENZE: Presenza[] = [];
     }),
   );
 });
+// differenze finte del foglio Wrapped (change wrapped-dal-sito): una per tipo, nomi inventati
+const DIFF_WRAPPED: DifferenzaWrapped[] = [
+  {
+    chiave: 'foglio|a',
+    tipo: 'solo_foglio',
+    data: giorno(-30),
+    titolo: 'Pizzo Prova',
+    evento_id: 9003,
+    nome: 'Sara Vetta',
+    candidati: [{ id: 4, nome: 'Sara Vetta' }],
+  },
+  {
+    chiave: 'foglio|b',
+    tipo: 'solo_foglio',
+    data: giorno(-30),
+    titolo: 'Pizzo Prova',
+    evento_id: 9003,
+    nome: 'Ospite Amico',
+    candidati: [],
+  },
+  {
+    chiave: 'sito|a',
+    tipo: 'solo_sito',
+    data: giorno(-30),
+    titolo: 'Pizzo Prova',
+    evento_id: 9003,
+    nome: 'Luca Sentiero',
+    utente_id: 5,
+  },
+  {
+    chiave: 'numeri|a',
+    tipo: 'numeri',
+    data: giorno(-60),
+    titolo: 'Lago Nascosto',
+    evento_id: 9004,
+    campo: 'km',
+    foglio: 10.5,
+    sito: 10,
+  },
+];
 const SCHEDE = PERCORSI.map(([nome, difficolta, km, disl, durata, quota, ritrovo]) => ({
   Anno: String(new Date().getFullYear() - 1),
   Escursione: nome ?? '',
@@ -1873,14 +1915,21 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       if (e.data > oggiS()) return err("Le presenze si segnano dal giorno dell'uscita.");
       if (b.tutti_presenti === true) for (const i of validi()) i.assente = 0;
       if (b.a_posto === true) presenzeControllate.set(e.id, { controllate: ora(), da: 'Mario Rossi' });
+      const ore = Number(String(b.ore ?? '').replace(',', '.'));
+      if (b.a_posto === true && ore > 0 && ore <= 48) e.ore = ore;
     }
     const c = presenzeControllate.get(e.id);
+    const wrapped = e.tipo === 'escursione' && !e.stato && !!valoriFunzioni(S.funzioni).wrapped;
+    const presenti = validi().filter((i) => !i.assente).length;
     return ris({
       attivo: e.data <= oggiS(),
       controllate: c?.controllate ?? null,
       da: c?.da ?? null,
       validi: validi().length,
-      presenti: validi().filter((i) => !i.assente).length,
+      presenti,
+      wrapped,
+      ore: e.ore ?? null,
+      foglio: m === 'POST' && b.a_posto === true && wrapped ? { scritte: presenti } : null,
     });
   }
   if (p === '/api/admin/presenze-da-segnare') {
@@ -2056,19 +2105,17 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       .filter((i) => i.utente_id === id && !i.in_attesa)
       .map((i) => S.eventi.find((e) => e.id === i.evento_id))
       .filter((e): e is Ev => !!e && e.data < oggiIso)
-      .map((e) => ({ id: e.id, titolo: e.titolo, data: e.data }));
+      .map((e) => ({ id: e.id, titolo: e.titolo, data: e.data, km: e.km, dislivello: e.dislivello, ore: e.ore }));
     const u = trova(S.utenti, x[1]);
-    const presenze = u ? presenzeDi(PRESENZE, `${u.nome} ${u.cognome}`) : [];
     return ris({
       uscite,
-      emergenza: u?.emergenza_telefono ? { nome: u.emergenza_nome ?? null, telefono: u.emergenza_telefono } : null,
-      foglio: {
-        configurato: true,
-        presenze,
-        ore: presenze.reduce((t, p) => t + p.ore, 0),
-        km: presenze.reduce((t, p) => t + p.km, 0),
-        disl: presenze.reduce((t, p) => t + p.disl, 0),
+      // totali dal database (change wrapped-dal-sito)
+      totali: {
+        ore: uscite.reduce((t, e) => t + (e.ore ?? 0), 0),
+        km: uscite.reduce((t, e) => t + (e.km ?? 0), 0),
+        disl: uscite.reduce((t, e) => t + (e.dislivello ?? 0), 0),
       },
+      emergenza: u?.emergenza_telefono ? { nome: u.emergenza_nome ?? null, telefono: u.emergenza_telefono } : null,
     });
   }
   if (p === '/api/admin/registro')
@@ -2161,42 +2208,27 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
   }
   if (p === '/api/admin/statistiche')
     return ris({ configurato: true, righe: PRESENZE, anni: [...new Set(PRESENZE.map((r) => r.anno))] });
-  if (p === '/api/admin/statistiche/mancanti') {
-    const date = new Set(PRESENZE.map((r) => r.data));
-    const uscite = S.eventi
-      .filter((e) => e.tipo === 'escursione' && !e.stato && e.data < oggiS() && !date.has(e.data))
-      .map((e) => ({
-        id: e.id,
-        titolo: e.titolo,
-        data: e.data,
-        km: e.km ?? 0,
-        dislivello: e.dislivello ?? 0,
-        scheda: true,
-        persone: S.iscrizioni
-          .filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto)
-          .map((i) => {
-            const u = S.utenti.find((u) => u.id === i.utente_id);
-            return u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? '');
-          }),
-      }));
-    return ris({ configurato: true, uscite, nomi: ESCURSIONISTI });
+  // foglio Wrapped (change wrapped-dal-sito): differenze finte, applicate o ignorate tolgono la riga
+  if (p === '/api/admin/wrapped/differenze') {
+    if (!valoriFunzioni(S.funzioni).wrapped) return ris({ attivo: false, differenze: [] });
+    if (m === 'POST') {
+      const scelte = Array.isArray(b.scelte) ? (b.scelte as Corpo[]) : [];
+      if (!scelte.length) return err('Nessuna scelta.');
+      let applicate = 0;
+      let ignorate = 0;
+      for (const c of scelte) {
+        const i = DIFF_WRAPPED.findIndex((d) => d.chiave === c.chiave);
+        if (i < 0) continue;
+        DIFF_WRAPPED.splice(i, 1);
+        if (c.azione === 'ignora') ignorate++;
+        else applicate++;
+      }
+      return ris({ applicate, ignorate, saltate: 0, attivo: true, differenze: DIFF_WRAPPED });
+    }
+    return ris({ attivo: true, differenze: DIFF_WRAPPED });
   }
-  if (p === '/api/admin/statistiche/aggiungi') {
-    const e = trova(S.eventi, String(b.evento_id));
-    if (!e) return err('Uscita non trovata.', 404);
-    const righe = Array.isArray(b.righe) ? (b.righe as Corpo[]) : [];
-    for (const r of righe)
-      PRESENZE.push({
-        anno: Number(e.data.slice(0, 4)),
-        socio: s(r.socio),
-        data: e.data,
-        nome: e.titolo,
-        ore: Number(r.ore) || 0,
-        km: Number(r.km) || 0,
-        disl: Number(r.disl) || 0,
-      });
-    return ris({ ok: true, scritte: righe.length });
-  }
+  if (p === '/api/admin/wrapped/avviso')
+    return ris({ differenze: valoriFunzioni(S.funzioni).wrapped ? DIFF_WRAPPED.length : 0 });
   if (p === '/api/admin/assistente')
     return ris({
       schede: { configurato: true, titolo: 'Schede tecniche (esempio)', righe: SCHEDE },

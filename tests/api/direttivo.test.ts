@@ -133,15 +133,17 @@ describe('Gestione uscite', () => {
       aperto_non_soci: 1,
       prezzo: '5',
       scadenza: 'domani',
+      ore: '5,5',
     };
     expect((await chiama('/api/admin/eventi', { method: 'POST', cookie: d, body: base })).status).toBe(200);
     const e = await env.DB.prepare(
-      'SELECT id, tipo, km, dislivello, posti, aperto_non_soci, prezzo, scadenza FROM eventi',
+      'SELECT id, tipo, km, dislivello, ore, posti, aperto_non_soci, prezzo, scadenza FROM eventi',
     ).first<{ id: number }>();
     expect(e).toMatchObject({
       tipo: 'escursione',
       km: 12.5,
       dislivello: 900,
+      ore: 5.5,
       posti: 20,
       aperto_non_soci: 1,
       prezzo: 5,

@@ -5,7 +5,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   classifica,
   dataPrevista,
+  durataDa,
   NOMI_DIFFICOLTA,
+  ore as oreDa,
   percorsi,
   RITROVI,
   type Percorso,
@@ -118,6 +120,8 @@ function daEvento(e: EventoPubblico): Lavoro {
     difficolta: testoDi(e.difficolta),
     km: testoDi(e.km),
     dislivello: testoDi(e.dislivello),
+    // la durata salvata è in ore di cammino (change wrapped-dal-sito)
+    durata: e.ore ? durataDa(e.ore) : '',
     descrizione: testoDi(e.descrizione),
     posti: testoDi(e.posti),
     aperto_non_soci: !!e.aperto_non_soci,
@@ -248,6 +252,8 @@ export function NuovaUscita() {
           difficolta: l.tipo === 'escursione' ? l.difficolta : '',
           km: l.tipo === 'escursione' ? l.km : '',
           dislivello: l.tipo === 'escursione' ? l.dislivello : '',
+          // ore di cammino per il foglio Wrapped (change wrapped-dal-sito)
+          ore: l.tipo === 'escursione' && l.durata ? (oreDa(l.durata) ?? '') : '',
           descrizione: l.descrizione,
           posti: l.posti,
           aperto_non_soci: l.aperto_non_soci,
@@ -822,7 +828,11 @@ function Passo2({
               onChange={(x) => cambia({ dislivello: x.target.value })}
             />
           </Campo>
-          <Campo id="nu-durata" etichetta="Durata" aiuto="Per esempio 4,30 h">
+          <Campo
+            id="nu-durata"
+            etichetta="Durata"
+            aiuto="Ore di cammino, per esempio 4,30 h. Vanno anche nel foglio Wrapped."
+          >
             <input
               id="nu-durata"
               value={l.durata}

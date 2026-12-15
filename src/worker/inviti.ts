@@ -14,7 +14,11 @@ import { avvisiUltime24h } from './avvisi';
 
 /** Workspace consente 2.000 email al giorno per utente (500 in prova): margine per gli invii a mano dalla stessa casella. */
 export const LIMITE_24H = 400;
-export const PER_GIRO = 25;
+export const PER_GIRO = 30;
+/** Sottorichieste esterne (fetch) per esecuzione nel piano gratuito dei Workers. */
+export const SOTTORICHIESTE = 50;
+/** Riserva per il token di Gmail e un piccolo margine. */
+const RISERVA = 3;
 export const GIORNI_VALIDITA = 7;
 export const MAX_TENTATIVI = 3;
 /** Pausa tra due email: l'API Gmail accetta circa 2 invii al secondo per utente. */
@@ -117,11 +121,13 @@ const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
  */
 export async function inviaCoda(
   env: Env,
-  opz: { pausaMs?: number } = {},
+  opz: { pausaMs?: number; max?: number } = {},
 ): Promise<{ inviati: number; errori: number }> {
   const esito = { inviati: 0, errori: 0 };
   if (!emailConfigurata(env)) return esito;
-  const margine = Math.min(PER_GIRO, LIMITE_24H - (await inviatiUltime24h(env)));
+  const max = opz.max ?? PER_GIRO;
+  if (max <= 0) return esito;
+  const margine = Math.min(max, LIMITE_24H - (await inviatiUltime24h(env)));
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
     `SELECT i.id, i.utente_id, i.origine, i.tentativi, u.email, u.nome FROM inviti i JOIN utenti u ON u.id = i.utente_id
@@ -170,6 +176,24 @@ export async function inviaCoda(
   }
   if (esito.inviati || esito.errori) console.log('Inviti di primo accesso', JSON.stringify(esito));
   return esito;
+}
+
+/**
+ * Email che il giro orario può ancora spedire: al massimo PER_GIRO e comunque dentro le SOTTORICHIESTE
+ * dell'esecuzione, dopo quelle già usate dai fogli Google (soci, uscite, vecchia app) nello stesso giro.
+ */
+export function emailNelGiro(usate: number): number {
+  return Math.max(0, Math.min(PER_GIRO, SOTTORICHIESTE - RISERVA - usate));
+}
+
+/** `fetch` che conta le chiamate, per sapere quante sottorichieste ha usato una parte del giro. */
+export function contaChiamate(f: typeof fetch = fetch): { f: typeof fetch; usate: () => number } {
+  let n = 0;
+  const contato = ((...a: Parameters<typeof fetch>) => {
+    n++;
+    return f(...a);
+  }) as typeof fetch;
+  return { f: contato, usate: () => n };
 }
 
 export type EsitoToken =

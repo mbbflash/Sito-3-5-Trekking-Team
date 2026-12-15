@@ -19,5 +19,5 @@
 ## 4. Verifica
 
 - [x] 4.1 `npm run check`, build e test end-to-end in locale (anche con `--shard`)
-- [ ] 4.2 CI della PR verde, tempi riportati nella PR
-- [ ] 4.3 Prossima pubblicazione: controlli saltati con la PR verde, tempo riportato
+- [x] 4.2 CI della PR verde, tempi riportati nella PR (fatto: PR unita e pubblicazioni del 14-15 dic 2026)
+- [x] 4.3 Prossima pubblicazione: controlli saltati con la PR verde, tempo riportato (fatto: PR unita e pubblicazioni del 14-15 dic 2026)

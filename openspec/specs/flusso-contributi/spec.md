@@ -18,15 +18,22 @@ Ogni modifica a `main` SHALL arrivare da una pull request unita con squash merge
 - **THEN** la PR non va unita finché il problema non è corretto
 
 ### Requirement: Merge fatto dall'autore
-Chi apre una PR, persona o assistente AI, SHALL farne il merge senza attendere nessuno appena la CI è verde, dopo aver aggiornato il branch da `main` e riverificato se `main` è cambiato, e SHALL cancellare il branch dopo il merge. AGENTS.md, CLAUDE.md, CONTRIBUTING.md e PREREQUISITI.md SHALL riportare la procedura con i comandi `gh`.
+Chi apre una PR, persona o assistente AI, SHALL farne il merge senza attendere nessuno appena la CI è verde, dopo
+aver aggiornato il branch da `main` e riverificato se `main` ha cambiato codice (file diversi da `*.md`, `docs/` e
+`openspec/`), e SHALL cancellare il branch dopo il merge. AGENTS.md, CLAUDE.md, CONTRIBUTING.md e PREREQUISITI.md
+SHALL riportare la procedura con i comandi `gh`.
 
 #### Scenario: Assistente AI con CI verde
 - **WHEN** un assistente AI ha aperto una PR e tutti i controlli sono verdi
 - **THEN** fa squash merge e cancella il branch, salvo che la persona gli abbia chiesto di aspettare
 
 #### Scenario: Main cambiato mentre la PR era aperta
-- **WHEN** i controlli sono verdi ma `main` ha ricevuto altri commit
+- **WHEN** i controlli sono verdi ma `main` ha ricevuto commit che cambiano codice
 - **THEN** l'autore unisce `main` nel branch, rilancia `npm run check`, fa push e fa il merge solo quando la nuova CI è verde
+
+#### Scenario: Main cambiato solo nei documenti
+- **WHEN** i controlli sono verdi e `main` ha ricevuto solo commit di file `*.md`, `docs/` o `openspec/`
+- **THEN** l'autore fa il merge senza aggiornare il branch, e lo aggiorna solo se GitHub segnala un conflitto
 
 ### Requirement: Proposta OpenSpec auto-approvata
 Ogni nuova feature o modifica di comportamento SHALL avere una change OpenSpec prima del codice, creata con
@@ -127,36 +134,10 @@ scadono.
 - **WHEN** girano i test end-to-end
 - **THEN** il test dell'iscrizione alla cena viene eseguito, senza essere saltato
 
-### Requirement: CI leggera sui minuti di Actions
-La CI SHALL eseguire i controlli statici (tipi, lint, spec, build) su ogni PR e su ogni push di `main`, e i test API
-e end-to-end in un solo job dopo i controlli, solo sulle PR che cambiano codice (non solo `*.md`, `docs/` o
-`openspec/`). Quando il codice cambia nessun test SHALL essere saltato. Un push nuovo su una PR SHALL annullare la run
-precedente della stessa PR.
-
-#### Scenario: PR di codice tutta verde
-- **WHEN** una PR che cambia codice passa i controlli statici, i test API e i test end-to-end
-- **THEN** il job "Esito CI" è verde e l'autore può fare il merge
-
-#### Scenario: Controlli statici rossi
-- **WHEN** i controlli statici di una PR falliscono
-- **THEN** i test non partono e "Esito CI" è rosso
-
-#### Scenario: Test API rossi
-- **WHEN** un test API fallisce
-- **THEN** i test end-to-end girano comunque e "Esito CI" è rosso
-
-#### Scenario: PR di soli documenti
-- **WHEN** una PR cambia solo file `*.md`, `docs/` o `openspec/`
-- **THEN** girano solo i controlli statici, i test risultano saltati e "Esito CI" è verde se i controlli lo sono
-
-#### Scenario: Merge su main
-- **WHEN** una PR viene unita su `main`
-- **THEN** sul nuovo commit di `main` girano solo i controlli statici e "Esito CI"
-
 ### Requirement: Esito CI come controllo unico
 Un job finale "Esito CI" SHALL comparire su ogni run della CI, SHALL essere rosso se un job è rosso o annullato e verde
-altrimenti (i test saltati su una PR di soli documenti contano come ok), e SHALL essere l'unico controllo da richiedere
-nella protezione di `main`.
+altrimenti (i job saltati su una PR di soli documenti o sul push di `main` contano come ok), e SHALL essere l'unico
+controllo da richiedere nella protezione di `main`.
 
 #### Scenario: Esito sempre presente
 - **WHEN** su una PR i test vengono saltati perché cambiano solo documenti
@@ -212,3 +193,78 @@ README.md, AGENTS.md e CONTRIBUTING.md SHALL descrivere explore come primo passo
 #### Scenario: Richiesta già chiara
 - **WHEN** la persona descrive una modifica piccola e già precisa
 - **THEN** l'explore può essere breve ma non si salta, e la change si crea solo dopo
+
+### Requirement: CI veloce in parallelo
+Su ogni PR la CI SHALL eseguire in parallelo, dopo un controllo dei file cambiati, i controlli statici, i test API e i
+test end-to-end divisi in più parti. Sulle PR di soli documenti (`*.md`, `docs/`, `openspec/`) SHALL eseguire solo
+lockfile, lint e spec. Quando il codice cambia nessun test SHALL essere saltato. Sul push di `main` SHALL NOT rifare
+controlli o test, e un push nuovo su una PR SHALL annullare la run precedente della stessa PR.
+
+#### Scenario: PR di codice tutta verde
+- **WHEN** una PR che cambia codice passa controlli statici, test API e tutte le parti dei test end-to-end
+- **THEN** "Esito CI" è verde e l'autore può fare il merge
+
+#### Scenario: Una parte rossa
+- **WHEN** fallisce un controllo statico, un test API o una parte dei test end-to-end
+- **THEN** gli altri job finiscono comunque e "Esito CI" è rosso
+
+#### Scenario: PR di soli documenti
+- **WHEN** una PR cambia solo file `*.md`, `docs/` o `openspec/`
+- **THEN** girano solo lockfile, lint e spec, i test risultano saltati e "Esito CI" è verde se quei controlli lo sono
+
+#### Scenario: Merge su main
+- **WHEN** una PR viene unita su `main`
+- **THEN** sul nuovo commit di `main` compare "Esito CI" verde senza rifare controlli e test
+
+### Requirement: Migrazioni del database
+Ogni cambio di schema SHALL essere scritto sia in `schema.sql` sia in un file nuovo di `migrations/`, numerato
+`NNNN_nome.sql` in sequenza, senza SQL da lanciare a mano. Una migrazione già su `main` SHALL NOT essere modificata.
+La CI SHALL verificare che le migrazioni applicate in ordine diano lo stesso schema di `schema.sql`.
+
+#### Scenario: Schema cambiato senza migrazione
+- **WHEN** una PR aggiunge una colonna in `schema.sql` senza un file in `migrations/`
+- **THEN** il test delle migrazioni fallisce e la CI è rossa
+
+#### Scenario: Database nuovo
+- **WHEN** si applicano le migrazioni a un database D1 vuoto
+- **THEN** si ottiene lo schema completo descritto da `schema.sql`
+
+### Requirement: Migrazioni dell'anteprima
+Il workflow Anteprima SHALL applicare le migrazioni non ancora applicate al database di anteprima a ogni push su
+`main`, e SHALL NOT applicarle dalle PR, perché il database di anteprima è condiviso.
+
+#### Scenario: Merge di una migrazione
+- **WHEN** una PR con una migrazione nuova viene unita a `main`
+- **THEN** il workflow Anteprima la applica una volta al database di anteprima, senza intervento a mano
+
+#### Scenario: PR con una migrazione
+- **WHEN** una PR aggiunge una migrazione
+- **THEN** l'anteprima della PR non la applica e il database di anteprima resta com'era fino al merge
+
+### Requirement: Repo pubblica
+AGENTS.md e CONTRIBUTING.md SHALL avvisare che la repo è pubblica: PR, issue, commenti, messaggi di commit e log
+delle Actions sono visibili a chiunque, e lì MUST NOT comparire dati dei soci (nomi, email, telefoni, righe dei
+fogli), segreti o dettagli interni del direttivo.
+
+#### Scenario: Una PR cita un socio
+- **WHEN** un contributor o un assistente AI scrive una PR o un commento su un problema legato a un socio
+- **THEN** descrive il caso in modo generico, senza nome, email, telefono o numero di riga del foglio
+
+### Requirement: Segnalazioni di sicurezza
+La repo SHALL contenere un `SECURITY.md` che spieghi come segnalare una vulnerabilità in privato dalla scheda
+Security, senza aprire una issue pubblica. `docs/contributi-e-segreti.md` SHALL elencare le impostazioni di
+sicurezza di GitHub da attivare (secret scanning con push protection, avvisi Dependabot, segnalazione privata delle
+vulnerabilità, protezione di `main`).
+
+#### Scenario: Qualcuno trova una falla
+- **WHEN** una persona esterna scopre un problema di sicurezza nel sito
+- **THEN** trova in `SECURITY.md` come segnalarlo in privato dalla scheda Security della repo
+
+### Requirement: Licenza del codice
+Il codice SHALL essere distribuito con licenza MIT (file `LICENSE`). Foto, logo, marchio e testi dell'associazione
+SHALL restare con tutti i diritti riservati, e la sezione "Licenza" di `README.md` SHALL dirlo in modo esplicito.
+`LICENSE` SHALL contenere solo il testo MIT standard, così GitHub la riconosce e la mostra come "MIT license".
+
+#### Scenario: Qualcuno riusa il codice
+- **WHEN** una persona copia il codice del sito per un altro progetto
+- **THEN** può farlo mantenendo l'avviso di copyright MIT, ma non può usare foto, logo o testi dell'associazione

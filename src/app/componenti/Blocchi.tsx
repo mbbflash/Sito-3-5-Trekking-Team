@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Traccia } from './Traccia';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { Blocco } from '../../shared/blocchi';
 import { formatta, formattaRiga, urlFoto } from '../../shared/formatta';
 import type { EventoPubblico } from '../tipi';
 import { useBloccaScorrimento } from './bloccaScorrimento';
 import { Grafica, Icona, esisteIcona } from './Icona';
+
+// Il blocco Traccia GPX (profilo altimetrico) si scarica solo nelle pagine che lo hanno (change primo-caricamento-170).
+const Traccia = lazy(() => import('./Traccia').then((m) => ({ default: m.Traccia })));
 
 type FotoLuce = { url: string; didascalia?: string };
 const classi = (b: { allinea?: string; dim?: string }) =>
@@ -155,7 +157,11 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
     case 'separatore':
       return <hr key={i} className="sep" />;
     case 'traccia':
-      return b.file ? <Traccia key={i} b={b} /> : null;
+      return b.file ? (
+        <Suspense key={i} fallback={null}>
+          <Traccia b={b} />
+        </Suspense>
+      ) : null;
     case 'punti':
       return b.punti.length ? (
         <div key={i} className="punti">

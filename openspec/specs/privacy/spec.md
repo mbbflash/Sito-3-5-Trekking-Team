@@ -107,3 +107,72 @@ L'informativa privacy SHALL indicare Resend tra i fornitori, come servizio che r
 #### Scenario: Invito vecchio
 - **WHEN** un invito è stato creato 13 mesi fa
 - **THEN** alla pulizia giornaliera la sua riga viene cancellata
+
+### Requirement: Ultimo accesso nell'informativa
+L'informativa privacy SHALL dire che il sito registra data e metodo (password o Google) dell'ultimo accesso all'area soci, visibili solo al direttivo per aiutare chi ha problemi a entrare.
+
+#### Scenario: Socio legge la sezione sull'area soci
+- **WHEN** un visitatore legge la sezione "Area soci e proposte" dell'informativa
+- **THEN** trova che il sito registra data e metodo dell'ultimo accesso e che li vede solo il direttivo
+
+### Requirement: Avvisi email delle iscrizioni
+L'informativa SHALL dire che chi si iscrive a un'uscita riceve email di servizio se subentra dalla lista d'attesa o
+se l'uscita viene annullata, rimandata o cambiata. La coda degli avvisi SHALL contenere solo riferimenti
+all'iscrizione, mai indirizzi o testi, e le sue righe SHALL essere cancellate dopo 30 giorni.
+
+#### Scenario: Pulizia
+- **WHEN** la pulizia giornaliera trova avvisi creati più di 30 giorni prima
+- **THEN** li cancella
+
+### Requirement: Conservazione delle ricevute di rinnovo
+Una volta al giorno il Worker SHALL cancellare, con il loro file in R2, i rinnovi registrati o scartati da più di 12
+mesi e quelli mai decisi inviati da più di 12 mesi. "Scarica i miei dati" SHALL elencare i rinnovi del socio con data,
+tessera, modo di pagamento, stato e se c'è una ricevuta, senza il file. L'informativa SHALL dire che la ricevuta di
+iscrizione o di rinnovo si conserva in un archivio che vede solo il direttivo e per quanto tempo.
+
+#### Scenario: Rinnovo registrato 13 mesi fa
+- **WHEN** un rinnovo è stato registrato 13 mesi fa
+- **THEN** alla pulizia giornaliera la riga e la ricevuta in R2 vengono cancellate
+
+#### Scenario: Dati scaricati dal socio
+- **WHEN** un socio con un rinnovo da controllare scarica i suoi dati
+- **THEN** il file contiene il rinnovo con `ricevuta_caricata: true` e nessun indirizzo del file
+
+### Requirement: Email di conferma e promemoria
+Per le email di disdetta e di ricevuta dell'adesione il sito SHALL conservare indirizzo e testo solo finché l'email
+non è partita, e SHALL cancellare la riga dopo 30 giorni. L'informativa SHALL dire che il sito manda email di
+conferma, di disdetta e il promemoria della sera prima.
+
+#### Scenario: Email partita
+- **WHEN** l'email di disdetta è stata spedita
+- **THEN** nel database non restano né l'indirizzo né il testo
+
+### Requirement: Gradimento anonimo
+L'informativa SHALL dire che il voto e la nota facoltativa dopo un'uscita arrivano al direttivo senza nome, che il
+sito tiene il collegamento con il socio solo per evitare il doppio voto e lo cancella 30 giorni dopo l'uscita, e che
+con pochi voti una nota può far intuire chi l'ha scritta. La pulizia notturna SHALL cancellare il collegamento tra
+voto e socio per le uscite di più di 30 giorni prima.
+
+#### Scenario: Collegamento cancellato
+- **WHEN** la pulizia notturna gira 31 giorni dopo un'uscita votata
+- **THEN** il voto e la nota restano senza alcun collegamento al socio
+
+#### Scenario: Lettura dell'informativa
+- **WHEN** un visitatore apre `/privacy`
+- **THEN** trova come funziona il gradimento anonimo dopo le uscite
+
+### Requirement: Registro degli errori nell'informativa
+L'informativa SHALL dire che il sito registra gli errori tecnici delle pagine (messaggio e indirizzo della pagina, senza dati personali) per correggerli, che li legge solo chi gestisce il sito e che li cancella dopo 90 giorni.
+
+#### Scenario: Lettura dell'informativa
+- **WHEN** un visitatore apre `/privacy`
+- **THEN** trova il registro degli errori tecnici con la durata di 90 giorni
+
+### Requirement: Comunicazioni del direttivo inviate dal sito
+Delle comunicazioni ai partecipanti inviate dal sito il database SHALL conservare solo uscita, oggetto, testo, chi le
+ha inviate e i riferimenti alle iscrizioni, mai gli indirizzi, e SHALL cancellarle dopo 30 giorni. L'informativa
+SHALL dirlo insieme agli avvisi email delle iscrizioni.
+
+#### Scenario: Pulizia
+- **WHEN** la pulizia giornaliera trova una comunicazione inviata 31 giorni fa
+- **THEN** la comunicazione e le sue righe nella coda degli avvisi vengono cancellate

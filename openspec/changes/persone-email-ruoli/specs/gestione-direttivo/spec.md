@@ -14,6 +14,14 @@ L'elenco soci del direttivo SHALL indicare per ogni persona i metodi di accesso 
 - **WHEN** un socio segnala che il suo account Google è compromesso e il direttivo rimuove il collegamento
 - **THEN** le sessioni del socio vengono chiuse e, se serve, compare una password temporanea da consegnargli
 
+#### Scenario: Password temporanea mai usata
+- **WHEN** un socio ha ricevuto la password temporanea, non l'ha mai cambiata e non ha collegato Google
+- **THEN** l'elenco lo mostra come "Mai entrato" e non come "Solo password"
+
+#### Scenario: Google e password
+- **WHEN** un socio ha collegato Google e ha anche una password scelta da lui
+- **THEN** l'elenco lo mostra come "Google + password" con l'email Google
+
 ## ADDED Requirements
 
 ### Requirement: Ruoli combinabili

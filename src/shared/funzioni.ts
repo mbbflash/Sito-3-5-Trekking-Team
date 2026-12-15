@@ -55,6 +55,13 @@ export const FUNZIONI = [
       'In "I miei eventi" ogni socio può aggiungere al suo calendario solo le uscite a cui è iscritto. Spento, i link già creati smettono di funzionare.',
     predefinita: true,
   },
+  {
+    chiave: 'traccia_gpx',
+    nome: 'Traccia GPX con profilo altimetrico',
+    descrizione:
+      'Blocco "Traccia GPX" nelle pagine degli eventi: profilo altimetrico, numeri del percorso e file da scaricare. Spento, il blocco non si vede e non si può aggiungere.',
+    predefinita: true,
+  },
   // change email-conferme-iscrizioni
   {
     chiave: 'email_conferme',

@@ -630,6 +630,20 @@ export function rotteDirettivo(app: App): void {
     return json({ ok: true, url: '/foto/' + nome });
   });
 
+  // traccia GPX del blocco "Traccia GPX" (change traccia-gpx): i numeri e il profilo li calcola l'editor, qui solo il file
+  app.post('/api/admin/tracce', async (c) => {
+    if (!c.env.FOTO) return errore('Archivio file non configurato: crea il bucket R2 (vedi LEGGIMI).', 500);
+    const dati = await c.req.arrayBuffer();
+    if (dati.byteLength > 5 * 1024 * 1024) return errore('Traccia troppo grande (max 5 MB).');
+    const inizio = new TextDecoder().decode(dati.slice(0, 4096));
+    if (!/<gpx[\s>]/.test(inizio)) return errore('Il file non è un GPX valido.');
+    if (await frenoR2(c.env, c.req.url))
+      return errore('Caricamento sospeso: quota gratuita di Cloudflare quasi esaurita.', 503);
+    const nome = crypto.randomUUID() + '.gpx';
+    await c.env.FOTO.put('tracce/' + nome, dati, { httpMetadata: { contentType: 'application/gpx+xml' } });
+    return json({ ok: true, url: '/tracce/' + nome });
+  });
+
   // ----- consumi dell'account Cloudflare (change controllo-consumi) -----
   app.get('/api/admin/consumi', async (c) => json(await leggiConsumi(c.env, c.req.url)));
   // ----- copie settimanali del database su R2 e Drive (change copie-database) -----

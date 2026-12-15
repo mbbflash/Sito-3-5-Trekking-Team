@@ -1253,6 +1253,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     );
     return ris({ ok: true, email: r.email, nome: r.nome, password: pw(), id: S.nid });
   }
+  // traccia GPX (change traccia-gpx): nell'anteprima il file non si salva, il link resta finto
+  if (p === '/api/admin/tracce') return ris({ ok: true, url: '/tracce/anteprima.gpx' });
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());

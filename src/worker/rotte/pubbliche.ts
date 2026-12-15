@@ -1,3 +1,4 @@
+import { messaggioApertura, nonAncoraAperte } from '../../shared/apertura';
 import { ospiteZ } from '../../shared/schemi';
 import { emailValida, oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
@@ -67,6 +68,7 @@ export function rottePubbliche(app: App): void {
     const { results } = await c.env.DB.prepare(
       `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
               e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina, e.stato,
+              e.iscrizioni_dal,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi_pubblicati e WHERE e.data >= ? ORDER BY e.data, e.ora`,
@@ -110,6 +112,8 @@ export function rottePubbliche(app: App): void {
     if (ev.data < oggiRoma()) return errore('Uscita già passata.');
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
+    // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
+    if (ev.iscrizioni_dal && nonAncoraAperte(ev)) return errore(messaggioApertura(ev.iscrizioni_dal));
     const b = await leggi(c, ospiteZ);
     if (b.sito) return json({ ok: true });
     // al massimo 20 iscrizioni all'ora dallo stesso indirizzo, poi controllo anti-robot (change moduli-anti-robot)
@@ -234,7 +238,9 @@ export function rottePubbliche(app: App): void {
       const chi = await utenteCorrente(c.req.raw, c.env);
       if (!chi || chi.ruolo !== 'direttivo') return errore('Pagina non trovata.', 404);
     }
-    const { pagina, ...evento } = e;
+    // il contatto del giorno va solo agli iscritti, da /api/mie (change giorno-uscita-zaino)
+    const { pagina, ...evento } = e as typeof e & { contatto_giorno?: string | null };
+    delete evento.contatto_giorno;
     return json({ evento, blocchi: leggiBlocchi(pagina) }, 200, nascosta ? {} : OFFLINE);
   });
 }

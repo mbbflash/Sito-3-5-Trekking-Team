@@ -28,6 +28,8 @@ import { NotaDiario } from './Diario';
 import { PortaAmico } from './PortaAmico';
 import { EmailSocio } from './EmailSocio';
 import { GiornoUscita } from './GiornoUscita';
+import { Apertura } from '../../componenti/Apertura';
+import { nonAncoraAperte } from '../../../shared/apertura';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -166,7 +168,8 @@ export function UsciteSoci() {
     const e = eventi.data.find((x) => x.id === richiesta);
     if (!e) return;
     const i = mie.data.find((x) => x.id === e.id);
-    if (!chiuso(e) && ((i && !i.disdetto) || !uscitaPiena(e) || conCoda(e)) && inLinea) setAperta({ e, i });
+    const prima = nonAncoraAperte(e) && (!i || !!i.disdetto);
+    if (!chiuso(e) && !prima && ((i && !i.disdetto) || !uscitaPiena(e) || conCoda(e)) && inLinea) setAperta({ e, i });
     else document.getElementById(`uscita-${e.id}`)?.scrollIntoView({ block: 'center' });
   }, [richiesta, eventi.data, mie.data, setParametri, inLinea]);
   return (
@@ -250,6 +253,9 @@ export function UsciteSoci() {
                   )}
                   {chiuso(e) ? (
                     <span className="meta">Iscrizioni chiuse.</span>
+                  ) : !valida && nonAncoraAperte(e) ? (
+                    // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
+                    <Apertura e={e} entrato />
                   ) : pieno && !valida && !conCoda(e) ? (
                     <span className="meta">Posti esauriti.</span>
                   ) : (
@@ -263,7 +269,9 @@ export function UsciteSoci() {
                             : 'Iscriviti'}
                     </button>
                   )}
-                  {!inLinea && !chiuso(e) && <SenzaRete cosa="iscriversi o modificare l'iscrizione" />}
+                  {!inLinea && !chiuso(e) && (valida || !nonAncoraAperte(e)) && (
+                    <SenzaRete cosa="iscriversi o modificare l'iscrizione" />
+                  )}
                   {valida && (
                     <>
                       {' '}

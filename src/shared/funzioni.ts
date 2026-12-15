@@ -196,6 +196,14 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    // change avvisami-iscrizioni
+    chiave: 'avvisami',
+    nome: 'Avvisami all’apertura delle iscrizioni',
+    descrizione:
+      'Sugli eventi con "Iscrizioni aperte dal" i soci possono chiedere un’email che parte l’ora prima dell’apertura. Spento, il pulsante sparisce e non partono email; l’ora di apertura vale lo stesso.',
+    predefinita: true,
+  },
+  {
     // change tema-stagionale
     chiave: 'stagioni',
     nome: 'Decorazioni di stagione',

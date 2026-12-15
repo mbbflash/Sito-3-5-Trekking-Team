@@ -592,6 +592,53 @@ export function emailAdesione(
   };
 }
 
+// --- Avviso all'apertura delle iscrizioni (change avvisami-iscrizioni) ---
+
+export interface DatiAvvisami {
+  nome: string;
+  titolo: string;
+  data: string;
+  ora: string | null;
+  ritrovo: string | null;
+  /** apertura delle iscrizioni, istante UTC nel formato di SQLite */
+  apertura: string;
+  /** true se al momento dell'invio l'apertura è già passata */
+  aperte: boolean;
+  /** link per iscriversi dall'area soci */
+  link: string;
+  sito: string;
+}
+
+export function emailAvvisami(d: DatiAvvisami): Omit<Messaggio, 'a'> {
+  const ora = new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(d.apertura.replace(' ', 'T') + 'Z'));
+  const quando = quandoRoma(d.apertura);
+  return {
+    oggetto: d.aperte ? `Iscrizioni aperte: ${d.titolo}` : `Alle ${ora} si aprono le iscrizioni: ${d.titolo}`,
+    ...impagina({
+      saluto: salutoA(d.nome),
+      etichetta: d.aperte ? { testo: 'Iscrizioni aperte', tono: 'ok' } : { testo: `Aprono alle ${ora}`, tono: 'info' },
+      paragrafi: [
+        d.aperte
+          ? `come avevi chiesto, ti avvisiamo che le iscrizioni a ${d.titolo} sono aperte.`
+          : `come avevi chiesto, ti avvisiamo che le iscrizioni a ${d.titolo} si aprono ${quando}. Da quell'ora puoi iscriverti dal pulsante qui sotto.`,
+      ],
+      dati: [
+        ['Quando', giornoUscita(d.data)],
+        ...(d.ora ? ([['Ora', d.ora]] as [string, string][]) : []),
+        ...(d.ritrovo ? ([['Ritrovo', d.ritrovo]] as [string, string][]) : []),
+      ],
+      dopo: ['I posti sono limitati: se finiscono puoi metterti in lista d’attesa, quando è attiva.'],
+      pulsanti: [{ testo: 'Iscriviti', url: d.link }],
+      evidenzia: [d.titolo],
+    }),
+  };
+}
+
 // Riepilogo "Nuovi eventi" del lunedì (change area-soci-nuove-funzioni, spec iscrizioni-uscite "Riepilogo
 // settimanale Nuovi eventi"): solo per chi l'ha chiesto nel Profilo, con il modo per spegnerlo.
 export interface EventoNovita {

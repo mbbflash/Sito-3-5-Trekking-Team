@@ -37,6 +37,7 @@ import type {
 import type { Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import { ZAINO_PREDEFINITO, listeDa, type ListeZaino } from '../../shared/zaino';
+import { messaggioApertura, nonAncoraAperte, romaInUtc } from '../../shared/apertura';
 import { inRegola } from '../../shared/tessera';
 import { passwordMinima } from '../../shared/accesso';
 import { avatarNormale } from '../../shared/quiz/avatar';
@@ -215,6 +216,8 @@ const PAGINA_ESEMPIO: Blocco[] = [
 const comunicazioniInviate = new Map<number, StatoComunicazioni['inviate']>();
 /** Avvisi email "spediti" per uscita nell'anteprima (change avvisi-email-iscritti). */
 const avvisiEmail = new Map<number, number>();
+// uscite per cui la persona demo ha chiesto "Avvisami" (change avvisami-iscrizioni)
+const avvisami = new Set<number>();
 // registro presenze: chi ha premuto "Presenze a posto" e quando (change registro-presenze)
 const presenzeControllate = new Map<number, { controllate: string; da: string }>();
 const S = {
@@ -412,6 +415,8 @@ const S = {
       dislivello: 120,
       descrizione: 'Tappa in piano adatta a chi inizia.',
       posti: 25,
+      // iscrizioni che aprono tra due giorni alle 20, con "Avvisami" (change avvisami-iscrizioni)
+      iscrizioni_dal: romaInUtc(`${giorno(2)}T20:00`),
     }),
     evento({
       id: 4,
@@ -1130,6 +1135,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/ospite$/))) {
     const e = S.eventi.find((e) => e.id === Number(x?.[1]));
     if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
+    if (e?.iscrizioni_dal && nonAncoraAperte(e)) return err(messaggioApertura(e.iscrizioni_dal));
     const attesa = piena(e) && e?.lista_attesa === 'tutti' && !!b.attesa;
     if (piena(e) && !attesa) return err('Posti esauriti.');
     S.iscrizioni.push({
@@ -1467,6 +1473,8 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       return ris(gia ? { ok: true, email: true } : { ok: true });
     }
     if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
+    if (e?.iscrizioni_dal && (!gia || gia.disdetto) && nonAncoraAperte(e))
+      return err(messaggioApertura(e.iscrizioni_dal));
     const dati = {
       auto: b.auto ? 1 : 0,
       posti_auto: b.auto ? Number(b.posti_auto) || 0 : 0,
@@ -1528,6 +1536,19 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     );
   if (p === '/api/documenti') return ris(S.documenti);
   if (p === '/api/avvisi') return ris(S.avvisi);
+  // "Avvisami" all'apertura delle iscrizioni (change avvisami-iscrizioni)
+  if (p === '/api/mie/avvisami') return ris(valoriFunzioni(S.funzioni).avvisami ? [...avvisami] : []);
+  if ((x = p.match(/^\/api\/eventi\/(\d+)\/avvisami$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    if (m === 'DELETE') avvisami.delete(e.id);
+    else {
+      if (!valoriFunzioni(S.funzioni).avvisami) return err('L’avviso all’apertura delle iscrizioni non è attivo.', 403);
+      if (!nonAncoraAperte(e)) return err('Le iscrizioni sono già aperte: puoi iscriverti.');
+      avvisami.add(e.id);
+    }
+    return ris({ ok: true });
+  }
   // ----- idee votabili, preferenze email, diario, Porta un amico (change area-soci-nuove-funzioni) -----
   const fz = valoriFunzioni(S.funzioni);
   const votiDi = (id: number) => [...S.votiIdee].filter((k) => k.startsWith(`${id}:`)).length;
@@ -1995,6 +2016,8 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       lista_attesa: b.lista_attesa === 'tutti' || b.lista_attesa === 'soci' ? b.lista_attesa : 'no',
       conferma_subentro: b.conferma_subentro ? 1 : 0,
     });
+    // apertura delle iscrizioni: cambia solo se la richiesta la porta (change avvisami-iscrizioni)
+    const apre = b.iscrizioni_dal === undefined ? undefined : romaInUtc(b.iscrizioni_dal);
     // contatto del giorno: cambia solo se la richiesta lo porta (change giorno-uscita-zaino)
     const contatto = b.contatto_giorno === undefined ? undefined : s(b.contatto_giorno).slice(0, 120) || null;
     const bozza = b.bozza === undefined || b.bozza === null ? undefined : b.bozza ? 1 : 0;
@@ -2007,6 +2030,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
         pagina_pubblicata: vecchio.pagina_pubblicata,
         bozza: bozza ?? vecchio.bozza ?? 0,
         contatto_giorno: contatto === undefined ? vecchio.contatto_giorno : contatto,
+        iscrizioni_dal: apre === undefined ? vecchio.iscrizioni_dal : apre,
       });
     } else {
       const pagina = Array.isArray(b.pagina) ? (b.pagina as Blocco[]) : [];
@@ -2016,6 +2040,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
         pagina,
         pagina_pubblicata: pagina.length ? 1 : 0,
         contatto_giorno: contatto ?? null,
+        iscrizioni_dal: apre ?? null,
       });
     }
     promuovi(e.id);

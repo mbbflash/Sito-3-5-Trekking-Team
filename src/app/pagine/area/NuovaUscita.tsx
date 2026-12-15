@@ -1,3 +1,4 @@
+import { quandoApre, romaInUtc, utcInRoma } from '../../../shared/apertura';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -58,6 +59,8 @@ export interface Lavoro {
   scadenza: string;
   /** nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino) */
   contatto_giorno: string;
+  /** apertura delle iscrizioni in ora italiana, "AAAA-MM-GGTHH:MM" (change avvisami-iscrizioni) */
+  iscrizioni_dal: string;
   pagina: Blocco[] | null;
   /** passo a cui si era arrivati, per riprendere da lì */
   passo?: number;
@@ -87,6 +90,7 @@ const VUOTO: Lavoro = {
   prezzo: '',
   scadenza: '',
   contatto_giorno: '',
+  iscrizioni_dal: '',
   pagina: null,
 };
 
@@ -133,6 +137,7 @@ function daEvento(e: EventoPubblico): Lavoro {
     prezzo: testoDi(e.prezzo),
     scadenza: testoDi(e.scadenza),
     contatto_giorno: testoDi(e.contatto_giorno),
+    iscrizioni_dal: utcInRoma(e.iscrizioni_dal),
   };
 }
 
@@ -266,6 +271,7 @@ export function NuovaUscita() {
           prezzo: l.tipo === 'evento' ? l.prezzo : '',
           scadenza: l.scadenza,
           contatto_giorno: l.contatto_giorno,
+          iscrizioni_dal: l.iscrizioni_dal,
           bozza,
           pagina: modifica ? undefined : (l.pagina ?? undefined),
         },
@@ -441,6 +447,12 @@ export function erroriDel(passo: number, l: Lavoro, nuova: boolean): [string, st
   if (passo === 3) {
     if (l.scadenza && l.data && l.scadenza > l.data)
       e.push(['scadenza', "Le iscrizioni devono chiudersi entro il giorno dell'uscita."]);
+    // l'apertura deve venire prima della chiusura (change avvisami-iscrizioni)
+    const apre = l.iscrizioni_dal.slice(0, 10);
+    if (apre && l.data && apre > l.data)
+      e.push(['iscrizioni_dal', "Le iscrizioni devono aprirsi prima del giorno dell'uscita."]);
+    else if (apre && l.scadenza && apre > l.scadenza)
+      e.push(['iscrizioni_dal', 'Le iscrizioni devono aprirsi prima della scadenza.']);
   }
   return e;
 }
@@ -541,6 +553,8 @@ function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>)
         scelta: String(e.id),
         data: '',
         scadenza: '',
+        iscrizioni_dal: '',
+        contatto_giorno: '',
         durata: dati?.tipo === 'dati' ? dati.durata : '',
         quota_max: dati?.tipo === 'dati' ? dati.quota_max : '',
         quota_min: dati?.tipo === 'dati' ? dati.quota_min : '',
@@ -909,6 +923,20 @@ function Passo3({
         >
           <input id="nu-scad" type="date" value={l.scadenza} onChange={(x) => cambia({ scadenza: x.target.value })} />
         </Campo>
+        <Campo
+          id="nu-apre"
+          etichetta="Iscrizioni aperte dal"
+          errore={erroreDi(errori, 'iscrizioni_dal')}
+          aiuto="Facoltativo: giorno e ora da cui ci si può iscrivere. I soci possono chiedere un'email l'ora prima. Vuoto = aperte subito."
+        >
+          <input
+            id="nu-apre"
+            type="datetime-local"
+            value={l.iscrizioni_dal}
+            aria-invalid={!!erroreDi(errori, 'iscrizioni_dal')}
+            onChange={(x) => cambia({ iscrizioni_dal: x.target.value })}
+          />
+        </Campo>
         {l.tipo === 'evento' && (
           <Campo id="nu-prezzo" etichetta="Prezzo (€)" aiuto="Vuoto se è gratis.">
             <input
@@ -1018,6 +1046,9 @@ function Passo4({
     ['persone', 'Iscrizioni', `${posti}, ${chi}${coda}`, 3],
     ['orologio', 'Entro', l.scadenza ? dataIt(l.scadenza) : 'fino al giorno prima', 3],
   ];
+  // apertura delle iscrizioni (change avvisami-iscrizioni)
+  const apre = romaInUtc(l.iscrizioni_dal);
+  if (apre) righe.push(['orologio', 'Aprono', quandoApre(apre), 3]);
   if (!escursione && l.prezzo) righe.push(['info', 'Prezzo', `${l.prezzo} €`, 3]);
   const evento: Partial<EventoPubblico> = {
     titolo: l.titolo,

@@ -93,6 +93,8 @@ export interface RigaEvento {
   stato: string;
   /** 1 = bozza visibile solo al direttivo (change uscite-guidate) */
   bozza: number;
+  /** apertura delle iscrizioni, istante UTC; null = aperte (change avvisami-iscrizioni) */
+  iscrizioni_dal?: string | null;
 }
 
 export interface RigaRichiesta {

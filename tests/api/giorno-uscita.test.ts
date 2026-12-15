@@ -84,3 +84,18 @@ describe('Liste dello zaino', () => {
     expect((await chiama('/api/zaino')).status).toBe(401);
   });
 });
+
+describe('Contatto del giorno fuori dalle pagine pubbliche', () => {
+  it('la pagina pubblica dell’evento non lo contiene', async () => {
+    const id = await nuovoEvento({
+      titolo: 'Prana con pagina',
+      data: traGiorni(3),
+      pagina: '[]',
+      pagina_pubblicata: 1,
+      contatto_giorno: 'Anna 347 000 0000',
+    });
+    const r = await chiama(`/api/eventi/${id}/pagina`);
+    expect(r.status).toBe(200);
+    expect(await r.text()).not.toContain('347 000 0000');
+  });
+});

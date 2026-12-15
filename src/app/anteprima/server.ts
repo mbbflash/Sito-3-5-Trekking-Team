@@ -995,6 +995,9 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
         : null,
     });
 
+  // segnalazioni degli errori del browser (change errori-e-riepilogo): nell'anteprima non si registra nulla
+  if (p === '/api/errori') return new Response(null, { status: 204 });
+
   // dispositivi collegati del Profilo (change sessioni-protette): tre sessioni di esempio
   if (p === '/api/sessioni') return ris(SESSIONI);
   if (p === '/api/sessioni/esci-altre') {

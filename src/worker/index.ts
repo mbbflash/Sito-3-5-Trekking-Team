@@ -22,6 +22,7 @@ import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { PER_GIRO, inviaCoda, pulisciInviti } from './inviti';
 import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
+import { anonimizzaGradimenti } from './gradimento';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
 import { rotteStorico } from './rotte/storico';
@@ -271,7 +272,9 @@ export default {
           pulisciAvvisi(env),
           // conferme di disdetta e di adesione create da più di 30 giorni (change email-conferme-iscrizioni)
           pulisciConferme(env),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, conferme]) =>
+          // voti di gradimento senza più il socio 30 giorni dopo l'uscita (change gradimento-uscite)
+          anonimizzaGradimenti(env.DB),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, conferme, gradimenti]) =>
           console.log(
             'Pulizia dati scaduti',
             JSON.stringify({
@@ -287,6 +290,7 @@ export default {
               backupSoci,
               avvisi,
               conferme,
+              ...gradimenti,
             }),
           ),
         ),

@@ -27,6 +27,8 @@ export type AzioneRegistro =
   | 'richiesta_dati'
   /** rinnovo della tessera registrato o scartato: nome del socio ed esito (change rinnovo-con-ricevuta) */
   | 'rinnovo'
+  /** foto non usata eliminata dal direttivo, con il nome del file (change manutenzione-codice) */
+  | 'foto'
   /** iscritto segnato presente o assente nel registro presenze (change registro-presenze) */
   | 'presenza'
   /** "Tutti presenti" o "Presenze a posto" su un'uscita (change registro-presenze) */

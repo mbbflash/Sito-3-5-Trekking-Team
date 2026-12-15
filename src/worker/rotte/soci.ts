@@ -1,6 +1,7 @@
 import {
   avatarZ,
   compagniZ,
+  gradimentoZ,
   emergenzaZ,
   iscrizioneZ,
   preferenzeZ,
@@ -19,6 +20,8 @@ import { accodaConferma } from '../conferme';
 import { emailConfigurata } from '../lib/email';
 import { uscitaFatta } from '../uscite-fatte';
 import { compagniDi } from '../viaggi-auto';
+import { domandeAperte, vota } from '../gradimento';
+import { funzioneAccesa } from '../funzioni';
 import { datiProfilo, salvaAvatar } from '../profilo';
 import { datiPersonali, nuovaRichiesta, richiesteAperte } from '../dati-personali';
 
@@ -267,6 +270,20 @@ export function rotteSoci(app: App): void {
       .bind(b.nascondi ? 1 : 0, c.var.io.id)
       .run();
     return json({ ok: true, nascondi: b.nascondi });
+  });
+
+  // gradimento dopo le uscite (change gradimento-uscite, spec iscrizioni-uscite "Gradimento dopo l'uscita")
+  app.get('/api/mie/gradimento', async (c) => {
+    if (!(await funzioneAccesa(c.env.DB, 'gradimento'))) return json([]);
+    return json(await domandeAperte(c.env.DB, c.var.io.id));
+  });
+
+  app.post('/api/eventi/:id{[0-9]+}/gradimento', async (c) => {
+    if (!(await funzioneAccesa(c.env.DB, 'gradimento')))
+      return errore('Il gradimento dopo le uscite non è attivo.', 403);
+    const b = await leggi(c, gradimentoZ);
+    const problema = await vota(c.env.DB, c.var.io.id, idDa(c), b.voto ?? 0, b.nota);
+    return problema ? errore(problema) : json({ ok: true });
   });
 
   app.post('/api/proposte', async (c) => {

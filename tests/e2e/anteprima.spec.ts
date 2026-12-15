@@ -284,7 +284,7 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await page.getByRole('link', { name: 'I miei eventi' }).click();
 
   const storico = page.getByTestId('storico');
-  await expect(storico).toContainText('5eventi fatti');
+  await expect(storico).toContainText('6eventi fatti'); // con l'evento di 3 giorni fa (change gradimento-uscite)
   await expect(storico).toContainText('57km a piedi');
   await expect(storico).toContainText('3.500metri di salita'); // punto delle migliaia sempre, come "1.000 m" dei traguardi
   const auto = page.locator('.storico-auto');
@@ -298,7 +298,7 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await expect(traguardo('mille')).toHaveClass(/preso/);
   await expect(traguardo('ee')).toHaveClass(/preso/);
   await expect(traguardo('dieci')).not.toHaveClass(/preso/);
-  await expect(traguardo('dieci')).toContainText('ancora 5');
+  await expect(traguardo('dieci')).toContainText('ancora 4');
   await expect(traguardo('auto')).toContainText('ancora 3');
 
   // compagni di viaggio: chi ha scelto di non comparire resta contato senza nome
@@ -601,6 +601,37 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
 });
 
+test("com'è andata: voto dopo l'uscita e gradimento anonimo per il direttivo (change gradimento-uscite)", async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  const domanda = page.getByTestId('gradimento');
+  await expect(domanda.getByRole('heading', { name: "Com'è andata?" })).toBeVisible();
+  await expect(domanda).toContainText('Pulizia del sentiero 3');
+  await domanda.getByRole('button', { name: 'Invia' }).click();
+  await expect(domanda).toContainText('Scegli un voto da 1 a 5.');
+  await domanda.getByRole('radio', { name: /4\s*Molto bene/ }).check();
+  await domanda.getByLabel('Vuoi aggiungere qualcosa? (facoltativo)').fill('Bella mattinata');
+  await domanda.getByRole('button', { name: 'Invia' }).click();
+  await expect(domanda).toContainText('senza il tuo nome');
+  await domanda.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page.getByTestId('gradimento')).toHaveCount(0);
+
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Statistiche' }).click();
+  const riquadro = page.getByTestId('gradimento-uscite');
+  const riga = riquadro.locator('tr', { hasText: 'Pulizia del sentiero 3' });
+  await expect(riga).toContainText('4 su 5');
+  await riga.getByText('1 nota').click();
+  await expect(riga).toContainText('Bella mattinata');
+});
+
 test('storico delle presenze: anteprima, nomi da abbinare e importazione (change storico-presenze)', async ({
   page,
 }) => {
@@ -629,5 +660,41 @@ test('storico delle presenze: anteprima, nomi da abbinare e importazione (change
   await anteprima.getByRole('button', { name: 'Importa le presenze' }).click();
   await expect(box).toContainText('Salvate 8 presenze');
   await expect(anteprima).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('foto non usate: elenco, eliminazione con conferma e interruttore (change manutenzione-codice)', async ({
+  page,
+}) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Pagine del sito' }).click();
+  const box = page.getByTestId('foto-non-usate');
+  await box.getByRole('button', { name: 'Cerca le foto non usate' }).click();
+  await expect(box).toContainText('3 foto non usate');
+  await expect(box.locator('.foto-griglia img')).toHaveCount(3);
+  await box
+    .getByRole('button', { name: /^Elimina la foto caricata/ })
+    .first()
+    .click();
+  await expect(box).toContainText('Foto eliminata.');
+  await expect(box.locator('.foto-griglia img')).toHaveCount(2);
+  await box.getByRole('button', { name: 'Elimina tutte le foto mostrate' }).click();
+  await expect(box).toContainText('Nessuna foto da eliminare');
+
+  // spenta dalle funzioni del sito, il riquadro sparisce
+  const interruttore = page.getByRole('switch', { name: 'Foto non usate' });
+  await interruttore.click();
+  await expect(interruttore).not.toBeChecked();
+  await expect(box).toHaveCount(0);
   expect(errori).toEqual([]);
 });

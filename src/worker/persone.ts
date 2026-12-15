@@ -166,6 +166,8 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
       .bind(id, altro),
     db.prepare('UPDATE OR IGNORE viaggi_auto SET passeggero_id = ? WHERE passeggero_id = ?').bind(id, altro),
     db.prepare('UPDATE viaggi_auto SET autista_id = ? WHERE autista_id = ?').bind(id, altro),
+    // voti di gradimento (change gradimento-uscite): un doppione resta anonimo quando la riga viene cancellata
+    db.prepare('UPDATE OR IGNORE gradimenti SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     // 6. dati della persona
     db
       .prepare(

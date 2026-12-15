@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useConferma } from '../../../componenti/Conferma';
 import type { Blocco } from '../../../../shared/blocchi';
 import { confronta, type RigaConfronto, type StatoRiga } from '../../../../shared/confronto-blocchi';
 import { testiDi } from '../../../../shared/controlli-pagina';
@@ -146,6 +147,7 @@ export function PannelloStorico({
   ripristina: (v: VoceStorico) => Promise<void>;
 }) {
   const [elenco, setElenco] = useState<VoceStorico[] | null>(null);
+  const chiedi = useConferma();
   const [scelta, setScelta] = useState<VoceStorico | null>(null);
   const [blocchi, setBlocchi] = useState<Blocco[] | null>(null);
   const [vista, setVista] = useState<'confronto' | 'anteprima'>('confronto');
@@ -243,11 +245,13 @@ export function PannelloStorico({
                   type="button"
                   className={giaOnline ? 'btn sec pic' : 'btn pic'}
                   disabled={!blocchi || attendo || giaOnline}
-                  onClick={() => {
-                    if (
-                      !confirm('Rimettere questa versione nella bozza? Il sito non cambia finché non premi Pubblica.')
-                    )
-                      return;
+                  onClick={async () => {
+                    const ok = await chiedi({
+                      titolo: 'Rimettere questa versione nella bozza?',
+                      testo: 'La bozza attuale viene sostituita. Il sito non cambia finché non premi Pubblica.',
+                      conferma: 'Rimetti nella bozza',
+                    });
+                    if (!ok) return;
                     setAttendo(true);
                     setErrore('');
                     ripristina(scelta)

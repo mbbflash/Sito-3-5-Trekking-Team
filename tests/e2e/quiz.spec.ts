@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { accettaConferme, finestraConferma } from './conferma';
 
 // Quiz della serata (change quiz-annuale, spec quiz-serata): una partita completa con un giocatore e la regia,
 // tutto sul dispositivo di ciascuno. Solo dati finti.
@@ -25,6 +26,7 @@ test('partita completa: codice, avatar, domanda, rivelazione con distribuzione, 
   // regia: login nell'area amministrativa e partita pronta
   const regia = await browser.newPage();
   regia.on('dialog', (d) => void d.accept());
+  await accettaConferme(regia);
   await regia.goto('/quiz/admin');
   await regia.getByLabel('Email').fill(PROVA.email);
   await regia.getByLabel('Password').fill(PROVA.password);
@@ -91,6 +93,8 @@ test('partita completa: codice, avatar, domanda, rivelazione con distribuzione, 
   await expect(tel.getByRole('button', { name: /Bianco e rosso.*giusta.*1/ })).toBeVisible();
 
   await regia.getByRole('button', { name: 'Podio' }).click();
+  // la conferma la accetta il gestore installato con accettaConferme
+  await expect(finestraConferma(regia)).toBeHidden();
   await expect(tel.getByRole('heading', { name: 'Siamo in vetta!' })).toBeVisible();
   expect(await axe(tel)).toEqual([]);
 

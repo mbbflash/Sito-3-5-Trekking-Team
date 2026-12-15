@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api';
@@ -97,6 +98,7 @@ function ChiQuando({ p }: { p: VocePagina }) {
 
 export function PagineSito() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({
     queryKey: ['admin', 'pagine-sito'],
     queryFn: () => api<VocePagina[]>('/api/admin/pagine-sito'),
@@ -177,10 +179,18 @@ export function PagineSito() {
                   <button
                     type="button"
                     className="btn sec pic"
-                    onClick={() => {
-                      if (confirm(`Eliminare la pagina "${p.titolo}"? Non si può annullare.`))
-                        azione.mutate(() => api(`/api/admin/pagine-sito/${p.slug}`, { method: 'DELETE' }));
-                    }}
+                    onClick={() =>
+                      void chiedi({
+                        titolo: `Eliminare la pagina "${p.titolo}"?`,
+                        testo: 'La pagina sparisce dal sito e dal menu con tutto il suo storico. Non si può annullare.',
+                        conferma: 'Elimina la pagina',
+                        pericolo: true,
+                        spunta: true,
+                      }).then(
+                        (ok) =>
+                          ok && azione.mutate(() => api(`/api/admin/pagine-sito/${p.slug}`, { method: 'DELETE' })),
+                      )
+                    }
                   >
                     Elimina
                   </button>

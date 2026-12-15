@@ -120,3 +120,11 @@
 [data-tema='scuro'] img {
   filter: brightness(0.92);
 }
+
+/* pulsante di cancellazione della finestra di conferma: rosso pieno anche nel tema scuro
+   (change conferme-azioni-irreversibili) */
+[data-tema='scuro'] button.btn.conferma-pericolo {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}

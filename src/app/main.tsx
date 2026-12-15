@@ -10,6 +10,7 @@ import {
   useParams,
   type RouteObject,
 } from 'react-router';
+import { ConfermaProvider } from './componenti/Conferma';
 import { Layout } from './componenti/Layout';
 import { registraServiceWorker } from './pwa/registra';
 import { Home } from './pagine/Home';
@@ -138,7 +139,9 @@ function monta() {
     createRoot(radice).render(
       <StrictMode>
         <QueryClientProvider client={client}>
-          <RouterProvider router={router} />
+          <ConfermaProvider>
+            <RouterProvider router={router} />
+          </ConfermaProvider>
         </QueryClientProvider>
       </StrictMode>,
     );

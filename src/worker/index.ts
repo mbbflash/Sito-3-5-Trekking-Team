@@ -33,6 +33,7 @@ import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
+import { inviaPromemoriaPresenze, rottePresenze } from './presenze';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
@@ -167,6 +168,7 @@ rottePagineDirettivo(app);
 rottePagineUscite(app);
 rotteStorico(app);
 rotteStrumenti(app);
+rottePresenze(app);
 rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
@@ -249,10 +251,16 @@ async function giroOrario(env: Env): Promise<void> {
   const altre = direttivo.status === 'fulfilled' ? direttivo.value : LETTURE_RIEPILOGO;
   const max = emailNelGiro(conta.usate() + altre);
   const r = await inviaCoda(env, { max });
+  // promemoria delle presenze al direttivo, la mattina dopo le uscite (change registro-presenze)
+  const resto = max - r.inviati - r.errori;
+  const p = await inviaPromemoriaPresenze(env, { max: resto }).catch((e: unknown) => {
+    console.error('Promemoria presenze non inviato', e);
+    return { inviati: 0, errori: 0 };
+  });
   // promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni), poi conferme e avvisi agli iscritti
   // rimasti in coda (change avvisi-email-iscritti)
   await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
-  await inviaEmailInCoda(env, { max: max - r.inviati - r.errori });
+  await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori });
 }
 
 export default {

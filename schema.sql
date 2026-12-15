@@ -101,7 +101,10 @@ CREATE TABLE IF NOT EXISTS eventi (
   conferma_subentro INTEGER NOT NULL DEFAULT 0, -- 1 = chi subentra conferma entro 24 ore
   stato TEXT NOT NULL DEFAULT '',              -- '' | 'rimandata' | 'annullata' (change strumenti-direttivo)
   bozza INTEGER NOT NULL DEFAULT 0,            -- 1 = visibile solo al direttivo (change uscite-guidate)
-  auto_salvate TEXT                            -- quando sono state salvate le auto in viaggi_auto (change area-socio-arricchita)
+  auto_salvate TEXT,                           -- quando sono state salvate le auto in viaggi_auto (change area-socio-arricchita)
+  presenze_controllate TEXT,                   -- quando il direttivo ha premuto "Presenze a posto" (change registro-presenze)
+  presenze_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- chi l'ha premuto
+  promemoria_presenze TEXT                     -- quando è partito il promemoria delle presenze al direttivo
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.
@@ -121,11 +124,12 @@ CREATE TABLE IF NOT EXISTS iscrizioni (
   in_attesa INTEGER NOT NULL DEFAULT 0,      -- 1 = in lista d'attesa (change lista-attesa)
   subentrato TEXT,                           -- quando è passato dalla coda agli iscritti (UTC)
   conferma_entro TEXT,                       -- scadenza della conferma del subentro (UTC), NULL = confermato
-  confermato INTEGER NOT NULL DEFAULT 0,     -- presenza confermata dal direttivo (change strumenti-direttivo)
+  confermato INTEGER NOT NULL DEFAULT 0,     -- non più usata: sostituita da assente (change registro-presenze)
   nota_direttivo TEXT,                       -- mai mostrata al socio
   disdetto TEXT,                             -- quando il direttivo l'ha segnato come disdetto (UTC)
   partenza INTEGER NOT NULL DEFAULT 0,       -- 1 = va direttamente alla partenza
   passaggio_id INTEGER REFERENCES iscrizioni(id) ON DELETE SET NULL, -- auto scelta solo per questa uscita
+  assente INTEGER NOT NULL DEFAULT 0,        -- 1 = il direttivo l'ha segnato assente (change registro-presenze)
   UNIQUE(evento_id, utente_id)
 );
 CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, creato);

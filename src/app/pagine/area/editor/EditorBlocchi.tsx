@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useConferma } from '../../../componenti/Conferma';
 import { createPortal } from 'react-dom';
 import { Link, useBlocker } from 'react-router';
 import {
@@ -88,6 +89,7 @@ export type PropsEditor = {
 
 export function EditorBlocchi(p: PropsEditor) {
   const storia = useStoria(p.iniziali);
+  const chiedi = useConferma();
   const { voci, applica } = storia;
   const [scelto, setScelto] = useState<number | null>(() =>
     p.sceltoIniziale === undefined ? null : (voci[p.sceltoIniziale]?.id ?? null),
@@ -224,11 +226,19 @@ export function EditorBlocchi(p: PropsEditor) {
   );
   useEffect(() => {
     if (blocco.state !== 'blocked') return;
-    void salvaOra().then((ok) => {
-      if (ok || confirm('Ci sono modifiche non salvate. Uscire lo stesso?')) blocco.proceed();
-      else blocco.reset();
-    });
-  }, [blocco, salvaOra]);
+    void salvaOra()
+      .then(
+        (ok) =>
+          ok ||
+          chiedi({
+            titolo: 'Uscire senza salvare?',
+            testo: 'Le ultime modifiche non sono state salvate e andranno perse.',
+            conferma: 'Esci lo stesso',
+            pericolo: true,
+          }),
+      )
+      .then((esci) => (esci ? blocco.proceed() : blocco.reset()));
+  }, [blocco, salvaOra, chiedi]);
 
   // ----- scorciatoie Annulla / Ripeti -----
   const { annulla, ripeti } = storia;
@@ -455,9 +465,16 @@ export function EditorBlocchi(p: PropsEditor) {
                   <button
                     type="button"
                     role="menuitem"
-                    onClick={() => {
+                    onClick={async () => {
                       setApri(null);
-                      if (!confirm('Scartare le modifiche e tornare alla versione pubblicata?')) return;
+                      const ok = await chiedi({
+                        titolo: 'Scartare le modifiche?',
+                        testo:
+                          'La bozza torna uguale alla versione pubblicata e le modifiche fatte da allora si perdono.',
+                        conferma: 'Scarta le modifiche',
+                        pericolo: true,
+                      });
+                      if (!ok) return;
                       void salvaOra()
                         .then(() => p.scarta?.())
                         .then((bl) => {
@@ -478,9 +495,15 @@ export function EditorBlocchi(p: PropsEditor) {
                   <button
                     type="button"
                     role="menuitem"
-                    onClick={() => {
+                    onClick={async () => {
                       setApri(null);
-                      if (!confirm('Rimettere nella bozza il contenuto originale della pagina?')) return;
+                      const ok = await chiedi({
+                        titolo: 'Rimettere il contenuto originale?',
+                        testo:
+                          'La bozza viene sostituita con il contenuto originale della pagina. Il sito cambia solo quando pubblichi.',
+                        conferma: 'Rimetti l’originale',
+                      });
+                      if (!ok) return;
                       void salvaOra()
                         .then(() => p.originale?.())
                         .then((bl) => {

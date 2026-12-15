@@ -18,6 +18,7 @@ import {
   type StatoUscita,
 } from '../../../shared/uscite';
 import { api, ErroreApi } from '../../api';
+import { se, useConferma } from '../../componenti/Conferma';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, quandoRoma } from '../../date';
@@ -38,6 +39,7 @@ export function ElencoIscritti({
   cambiato: () => Promise<unknown>;
 }) {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({
     queryKey: ['admin', 'iscritti', e.id],
     queryFn: () => api<Iscritto[]>(`/api/admin/eventi/${e.id}/iscritti`),
@@ -92,8 +94,20 @@ export function ElencoIscritti({
     }
     await ricarica();
   };
-  const togli = async (id: number) => {
-    if (!confirm('Togliere questa iscrizione?')) return;
+  const togli = async (x: Iscritto) => {
+    const inCoda = !!x.in_attesa;
+    if (
+      !(await chiedi({
+        titolo: inCoda ? "Togliere dalla lista d'attesa?" : 'Togliere questa iscrizione?',
+        testo: inCoda
+          ? `${x.nome} esce dalla lista d'attesa. Non si può annullare: per rimetterlo dovrà iscriversi di nuovo.`
+          : `L'iscrizione di ${x.nome} viene cancellata${coda.length ? " e il posto passa al primo in lista d'attesa" : ''}. Non si può annullare.`,
+        conferma: inCoda ? 'Togli dalla lista' : "Togli l'iscrizione",
+        pericolo: true,
+      }))
+    )
+      return;
+    const id = x.id;
     await api(`/api/admin/iscrizioni/${id}`, { method: 'DELETE' }).catch((err: unknown) =>
       setMsg({ testo: messaggioDi(err) }),
     );
@@ -108,13 +122,19 @@ export function ElencoIscritti({
   const cambiaStato = async (s: StatoUscita) => {
     const prima = stato;
     // annullare o rimandare manda un'email a iscritti e lista d'attesa: si chiede prima (change avvisi-email-iscritti)
+    const persone = attivi.length + coda.length;
     if (
       s &&
       e.data >= oggiRoma() &&
       !e.bozza &&
-      !confirm(
-        `Segnare l'uscita come ${NOME_STATO_USCITA[s].toLowerCase()}? Iscritti e lista d'attesa riceveranno un'email.`,
-      )
+      !(await chiedi({
+        titolo: `Segnare l'uscita come ${NOME_STATO_USCITA[s].toLowerCase()}?`,
+        testo: persone
+          ? `${persone === 1 ? 'La persona iscritta o in lista riceverà' : `Le ${persone} persone iscritte o in lista d'attesa riceveranno`} subito un'email. Una volta partita non si può ritirare.`
+          : "Iscritti e lista d'attesa riceveranno un'email.",
+        conferma: `Segna come ${NOME_STATO_USCITA[s].toLowerCase()}`,
+        spunta: persone > 0,
+      }))
     )
       return;
     setStato(s);
@@ -363,15 +383,18 @@ export function ElencoIscritti({
                         ) : (
                           <button
                             className="btn sec pic"
-                            onClick={() => {
-                              if (confirm(`Segnare ${x.nome} come disdetto? Il suo posto passa al primo in coda.`))
-                                void salva(x.id, { disdetto: true });
-                            }}
+                            onClick={() =>
+                              void chiedi({
+                                titolo: `Segnare ${x.nome} come disdetto?`,
+                                testo: "Il suo posto passa subito al primo in lista d'attesa, che riceve un'email.",
+                                conferma: 'Segna disdetto',
+                              }).then(se(() => salva(x.id, { disdetto: true })))
+                            }
                           >
                             Disdetto
                           </button>
                         )}{' '}
-                        <button className="btn sec pic" aria-label="Togli iscrizione" onClick={() => void togli(x.id)}>
+                        <button className="btn sec pic" aria-label="Togli iscrizione" onClick={() => void togli(x)}>
                           ✕
                         </button>
                       </td>
@@ -383,7 +406,7 @@ export function ElencoIscritti({
           </div>
           <Auto e={e} attivi={attivi} apri={setAuto} />
           <Comunicazioni e={e} attivi={attivi} />
-          {coda.length > 0 && <Coda coda={coda} togli={(id) => void togli(id)} />}
+          {coda.length > 0 && <Coda coda={coda} togli={(x) => void togli(x)} />}
         </>
       )}
       <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
@@ -679,7 +702,7 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
   );
 }
 
-function Coda({ coda, togli }: { coda: Iscritto[]; togli: (id: number) => void }) {
+function Coda({ coda, togli }: { coda: Iscritto[]; togli: (x: Iscritto) => void }) {
   return (
     <>
       <h3 style={{ marginTop: '1.2rem' }}>Lista d&apos;attesa ({coda.length})</h3>
@@ -716,7 +739,7 @@ function Coda({ coda, togli }: { coda: Iscritto[]; togli: (id: number) => void }
                 <td>{x.telefono ?? ''}</td>
                 <td>{x.creato ? quandoRoma(x.creato) : ''}</td>
                 <td>
-                  <button className="btn sec pic" aria-label="Togli dalla lista d'attesa" onClick={() => togli(x.id)}>
+                  <button className="btn sec pic" aria-label="Togli dalla lista d'attesa" onClick={() => togli(x)}>
                     ✕
                   </button>
                 </td>

@@ -1,6 +1,7 @@
 // Stato AICS delle richieste e segnalibro per il portale AICS (change attivazione-assicurazione-aics, spec aics).
 // Il sito non parla mai con AICS: prepara i dati per gli appunti e registra cosa ha fatto il direttivo.
 import { useEffect, useRef, useState } from 'react';
+import { useConferma } from '../componenti/Conferma';
 import { datiAics, testoAppuntiAics } from '../../shared/aics';
 import { api, ErroreApi } from '../api';
 import { giorno } from '../date';
@@ -16,14 +17,20 @@ const messaggio = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore 
 export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promise<unknown> }) {
   const [nota, setNota] = useState('');
   const [occupato, setOccupato] = useState(false);
+  const chiedi = useConferma();
   if (!vaSuAics(x)) return null;
 
   const segna = async (azione: 'fatto' | 'annulla') => {
-    const domanda =
+    const ok = await chiedi(
       azione === 'fatto'
-        ? `Hai premuto Conferma su AICS per ${x.nome} ${x.cognome}? Il socio verrà segnato come inserito.`
-        : `Togliere il segno "fatto su AICS" a ${x.nome} ${x.cognome}?`;
-    if (!confirm(domanda)) return;
+        ? {
+            titolo: `Segnare ${x.nome} ${x.cognome} come inserito su AICS?`,
+            testo: 'Fallo solo dopo aver premuto Conferma sul portale AICS.',
+            conferma: 'Segna come inserito',
+          }
+        : { titolo: `Togliere il segno "fatto su AICS" a ${x.nome} ${x.cognome}?`, conferma: 'Togli il segno' },
+    );
+    if (!ok) return;
     setOccupato(true);
     try {
       await api(`/api/admin/richieste/${x.id}/aics`, { method: 'POST', body: { azione } });
@@ -45,7 +52,15 @@ export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promi
         return;
       }
       const data = esito.avvisi.find((a) => a.startsWith('La data'));
-      if (data && !confirm(`${data}\n\nCopio lo stesso i dati con la data della richiesta?`)) return;
+      if (
+        data &&
+        !(await chiedi({
+          titolo: 'Copiare lo stesso i dati con la data della richiesta?',
+          testo: data,
+          conferma: 'Copia i dati',
+        }))
+      )
+        return;
       await navigator.clipboard.writeText(testoAppuntiAics(esito.dati));
       await api(`/api/admin/richieste/${x.id}/aics`, { method: 'POST', body: { azione: 'copiato' } });
       const altri = esito.avvisi.filter((a) => a !== data);

@@ -48,6 +48,11 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: opacità 50%.
 - **Pulsante secondario**: bianco con bordo bordeaux. **Discreto**: solo testo bordeaux sottolineato.
 - **Elimina**: discreto in rosso (`.btn.elimina`), in fondo alla riga dei pulsanti, sempre con conferma; mai pulsante rosso pieno accanto alle altre azioni.
+- **Finestra di conferma** (`useConferma()` di `componenti/Conferma.tsx`): per ogni azione che non si può annullare,
+  mai `confirm()` del browser. Titolo a domanda, una frase su cosa succede, "Annulla" secondario a sinistra con il
+  focus, a destra il pulsante con il verbo dell'azione ("Elimina l'uscita", "Invia 12 email"); rosso pieno solo qui e
+  solo per le cancellazioni. Per invii a gruppi, eliminazione di uscite con iscritti o di pagine e unioni di persone,
+  la spunta "Ho controllato e so che non si può annullare" accende il pulsante.
 - **Schede di navigazione dell'area**: una sola riga; da telefono scorre di lato con la scheda attiva in vista.
 - **Link**: `--primario2`, sottolineati nel testo.
 - **Campi**: bordo `--bordo`, raggio 8, altezza ≥44 px, etichetta sopra; errore sotto il campo in `--rosso`.

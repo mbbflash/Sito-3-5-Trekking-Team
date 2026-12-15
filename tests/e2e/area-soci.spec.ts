@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { accettaConferme } from './conferma';
 
 // Area soci del frontend React su /area (change migrazione-stack). Solo dati finti.
 const PROVA = {
@@ -104,6 +105,7 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
     domande.push(d.message());
     void d.accept();
   });
+  await accettaConferme(page, domande);
   const email = `richiesta-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const r = await request.post('/api/richiesta', {
     multipart: {

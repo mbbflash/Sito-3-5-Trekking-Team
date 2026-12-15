@@ -3,6 +3,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import {
   annuncio,
   classifica,
@@ -330,6 +331,7 @@ function UsciteMancanti() {
 /** Anteprima delle righe da scrivere: si tolgono o aggiungono persone e si correggono ore, km e dislivello. */
 function AggiungiAlFoglio({ u, nomi, chiudi }: { u: Mancante; nomi: string[]; chiudi: () => void }) {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const [persone, setPersone] = useState(u.persone.map((nome) => ({ nome, si: true })));
   const [nuovo, setNuovo] = useState('');
   const [ore, setOre] = useState('');
@@ -338,7 +340,13 @@ function AggiungiAlFoglio({ u, nomi, chiudi }: { u: Mancante; nomi: string[]; ch
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const scelte = persone.filter((p) => p.si);
   const scrivi = async () => {
-    if (!confirm(`Scrivere ${scelte.length} righe nella scheda DatiEscursioni${u.data.slice(0, 4)}?`)) return;
+    const ok = await chiedi({
+      titolo: `Scrivere ${scelte.length} righe nella scheda DatiEscursioni${u.data.slice(0, 4)}?`,
+      testo:
+        'Le righe vengono aggiunte al foglio Google delle statistiche; per toglierle bisogna farlo a mano nel foglio.',
+      conferma: 'Scrivi nel foglio',
+    });
+    if (!ok) return;
     try {
       const r = await api<{ scritte: number }>('/api/admin/statistiche/aggiungi', {
         method: 'POST',

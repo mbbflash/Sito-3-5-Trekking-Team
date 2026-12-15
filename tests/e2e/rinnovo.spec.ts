@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { accettaConferme } from './conferma';
 
 // Rinnovo della tessera con la ricevuta (change rinnovo-con-ricevuta, spec area-soci e gestione-direttivo).
 // Solo dati finti: l'account di prova del direttivo è anche socio e non ha una scadenza nel Libro Soci.
@@ -52,6 +53,7 @@ test('il socio rinnova dalla Bacheca caricando la ricevuta e il direttivo la reg
   await expect(rinnovo).toContainText('Sostenitore 10 €');
   await expect(rinnovo.getByRole('link', { name: 'Apri la ricevuta' })).toHaveAttribute('href', /\/ricevuta$/);
   page.once('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await rinnovo.getByRole('button', { name: 'Registrato' }).click();
   await expect(rinnovo).toHaveCount(0);
 

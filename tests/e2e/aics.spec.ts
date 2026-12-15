@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { LINK_SEGNALIBRO } from '../../src/app/aics/segnalibro';
 import { portaleFinto, URL_AICS } from './aics-finto';
+import { accettaConferme } from './conferma';
 
 // Spec aics (change attivazione-assicurazione-aics): pulsanti nel pannello Richieste e segnalibro sul portale AICS.
 // Il portale è una copia finta servita dal test (aics-finto.ts): nessuna richiesta esce verso AICS. Solo dati inventati;
@@ -70,6 +71,7 @@ test('dal pannello al modulo AICS compilato, senza Conferma', async ({ page, con
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   // appunti finti anche sul sito: il testo copiato da "Compila AICS" finisce in __appunti
   await page.addInitScript(() => {
     const w = window as unknown as { __appunti?: string };

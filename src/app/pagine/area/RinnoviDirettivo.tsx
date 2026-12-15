@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
@@ -13,13 +14,25 @@ const NOME_STATO = { da_controllare: 'da controllare', registrato: 'registrato',
 
 export function RinnoviDaControllare() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({ queryKey: ['admin', 'rinnovi'], queryFn: () => api<RinnovoDirettivo[]>('/api/admin/rinnovi') });
   const decidi = async (x: RinnovoDirettivo, stato: 'registrato' | 'scartato') => {
-    const domanda =
+    const ok = await chiedi(
       stato === 'registrato'
-        ? `Hai controllato il pagamento di ${x.nome} ${x.cognome} e aggiornato la scadenza nel Libro Soci?\n\nIl socio vedrà il rinnovo come registrato; la nuova scadenza arriva sul sito con la prossima sincronizzazione.`
-        : `Scartare il rinnovo di ${x.nome} ${x.cognome}? Il socio vedrà che la ricevuta non è stata accettata e potrà inviarne una nuova.`;
-    if (!confirm(domanda)) return;
+        ? {
+            titolo: `Registrare il rinnovo di ${x.nome} ${x.cognome}?`,
+            testo:
+              'Fallo dopo aver controllato il pagamento e aggiornato la scadenza nel Libro Soci. Il socio vedrà il rinnovo come registrato; la nuova scadenza arriva sul sito con la prossima sincronizzazione.',
+            conferma: 'Registra il rinnovo',
+          }
+        : {
+            titolo: `Scartare il rinnovo di ${x.nome} ${x.cognome}?`,
+            testo: 'Il socio vedrà che la ricevuta non è stata accettata e potrà inviarne una nuova.',
+            conferma: 'Scarta',
+            pericolo: true,
+          },
+    );
+    if (!ok) return;
     try {
       await api(`/api/admin/rinnovi/${x.id}`, { method: 'POST', body: { stato } });
     } catch (e) {

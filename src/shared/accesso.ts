@@ -61,3 +61,9 @@ export function etichettaInvito(stato: string | null | undefined, data: string |
       return null;
   }
 }
+
+/** Lunghezza minima della password: più lunga per chi è nel direttivo, che vede i dati di tutti i soci (change sessioni-protette). */
+export const PASSWORD_MINIMA = { socio: 10, direttivo: 14 } as const;
+
+export const passwordMinima = (ruolo: string | null | undefined): number =>
+  ruolo === 'direttivo' ? PASSWORD_MINIMA.direttivo : PASSWORD_MINIMA.socio;

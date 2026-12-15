@@ -82,6 +82,11 @@ test('profilo e proposta raggiungibili dal loro indirizzo', async ({ page }) => 
   await expect(page.locator('.schede a')).toHaveCount(3);
   await page.goto('/area/profilo');
   await expect(page.getByRole('heading', { name: 'Cambia password' })).toBeVisible();
+  // dispositivi collegati (change sessioni-protette): almeno questo, segnato, e il minimo del direttivo
+  const dispositivi = page.getByTestId('dispositivi');
+  await expect(dispositivi.getByRole('heading', { name: 'Dispositivi collegati' })).toBeVisible();
+  await expect(dispositivi).toContainText('Questo dispositivo');
+  await expect(page.getByLabel(/Nuova password \(min\. 14 caratteri\)/)).toBeVisible();
   await page.goto('/area/proponi');
   await page.getByLabel('Dove / che cosa *').fill('Anello di prova');
   await page.getByLabel('Descrizione *').fill('Percorso inventato per il test.');

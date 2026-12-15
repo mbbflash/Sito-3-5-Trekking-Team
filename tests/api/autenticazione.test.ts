@@ -119,6 +119,7 @@ describe('Login e sessione', () => {
       google: false,
       accesso: null,
       turnstile: null,
+      sessione: null,
     });
     const me = await (await chiama('/api/me', { cookie: c })).json<{ utente: { email: string; ruolo: string } }>();
     expect(me.utente.email).toBe('presidente@esempio.it');
@@ -144,6 +145,7 @@ describe('Login e sessione', () => {
       google: false,
       accesso: null,
       turnstile: null,
+      sessione: null,
     });
   });
 

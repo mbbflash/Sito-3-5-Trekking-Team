@@ -1,4 +1,5 @@
 import type { Utente } from '../../shared/tipi';
+import { etichettaDispositivo } from './dispositivo';
 import { nuovoToken } from './password';
 
 export const COOKIE = 'tq_sessione';
@@ -23,17 +24,86 @@ export async function hashToken(token: string): Promise<string> {
 
 export const cookieCancellato = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
-/** Utente della sessione valida, oppure null (cookie assente, sessione scaduta, utente disattivato). */
-export async function utenteCorrente(req: Request, env: Env): Promise<Utente | null> {
+/** Inattività dopo la quale una sessione scade: 30 giorni per i soci, 7 per il direttivo (change sessioni-protette). */
+export const INATTIVITA = { socio: 30 * 864e5, direttivo: 7 * 864e5 } as const;
+/** Per il direttivo una sessione vale al massimo 30 giorni dall'accesso, anche se usata ogni giorno. */
+export const DURATA_MASSIMA_DIRETTIVO = 30 * 864e5;
+/** L'ultimo uso si scrive al massimo una volta all'ora per sessione. */
+export const RINNOVO_OGNI = 60 * 60 * 1000;
+
+export interface DatiSessione {
+  creata: number | null;
+  ultimo_uso: number | null;
+  scadenza: number;
+}
+
+/**
+ * true se la sessione vale adesso per un utente con quel ruolo. Le sessioni aperte prima della change hanno
+ * creata e ultimo_uso vuoti: valgono come "adesso", così nessuno viene buttato fuori al rilascio.
+ */
+export function sessioneValida(ruolo: string, s: DatiSessione, ora = Date.now()): boolean {
+  if (s.scadenza <= ora) return false;
+  if (ruolo !== 'direttivo') return true;
+  return ora - (s.ultimo_uso ?? ora) < INATTIVITA.direttivo && ora - (s.creata ?? ora) < DURATA_MASSIMA_DIRETTIVO;
+}
+
+/** Nuova scadenza di una sessione appena usata. */
+export function scadenzaRinnovata(ruolo: string, creata: number, ora = Date.now()): number {
+  return ruolo === 'direttivo'
+    ? Math.min(ora + INATTIVITA.direttivo, creata + DURATA_MASSIMA_DIRETTIVO)
+    : ora + INATTIVITA.socio;
+}
+
+export interface Sessione {
+  utente: Utente;
+  /** rowid della sessione, per l'elenco dei dispositivi */
+  id: number;
+  metodo: string | null;
+}
+
+/**
+ * Sessione valida con il suo utente, oppure null (cookie assente, sessione scaduta o inattiva, utente disattivato).
+ * Usandola si rinnova: ultimo uso e scadenza si aggiornano al massimo una volta all'ora (change sessioni-protette).
+ */
+export async function sessioneCorrente(req: Request, env: Env): Promise<Sessione | null> {
   const token = leggiCookie(req, COOKIE);
   if (!token) return null;
-  return env.DB.prepare(
-    `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.cambio_password, u.quota_anno, u.tessera
+  const hash = await hashToken(token);
+  const ora = Date.now();
+  const r = await env.DB.prepare(
+    `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.cambio_password, u.quota_anno, u.tessera,
+            s.rowid AS s_id, s.creata AS s_creata, s.ultimo_uso AS s_ultimo, s.scadenza AS s_scadenza, s.metodo AS s_metodo
      FROM sessioni s JOIN utenti u ON u.id = s.utente_id
      WHERE s.token = ? AND s.scadenza > ? AND u.attivo = 1`,
   )
-    .bind(await hashToken(token), Date.now())
-    .first<Utente>();
+    .bind(hash, ora)
+    .first<
+      Utente & {
+        s_id: number;
+        s_creata: number | null;
+        s_ultimo: number | null;
+        s_scadenza: number;
+        s_metodo: string | null;
+      }
+    >();
+  if (!r) return null;
+  const { s_id, s_creata, s_ultimo, s_scadenza, s_metodo, ...utente } = r;
+  if (!sessioneValida(utente.ruolo, { creata: s_creata, ultimo_uso: s_ultimo, scadenza: s_scadenza }, ora)) {
+    await env.DB.prepare('DELETE FROM sessioni WHERE rowid = ?').bind(s_id).run();
+    return null;
+  }
+  if (s_ultimo === null || ora - s_ultimo >= RINNOVO_OGNI) {
+    const creata = s_creata ?? ora;
+    await env.DB.prepare('UPDATE sessioni SET ultimo_uso = ?, scadenza = ?, creata = ? WHERE rowid = ?')
+      .bind(ora, scadenzaRinnovata(utente.ruolo, creata, ora), creata, s_id)
+      .run();
+  }
+  return { utente, id: s_id, metodo: s_metodo };
+}
+
+/** Utente della sessione valida, oppure null. */
+export async function utenteCorrente(req: Request, env: Env): Promise<Utente | null> {
+  return (await sessioneCorrente(req, env))?.utente ?? null;
 }
 
 // Limite tentativi: 8 tentativi falliti ogni 15 minuti per IP+email.
@@ -105,14 +175,23 @@ export async function creaSessione(
   utenteId: number,
   metodo: MetodoLogin,
   extra: D1PreparedStatement[] = [],
+  /** User-Agent del browser: se ne salva solo l'etichetta, per "Dispositivi collegati" (change sessioni-protette) */
+  userAgent?: string | null,
 ): Promise<string> {
   const token = nuovoToken();
+  const ora = Date.now();
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM sessioni WHERE scadenza < ?').bind(Date.now()),
-    env.DB.prepare('INSERT INTO sessioni (token, utente_id, scadenza) VALUES (?,?,?)').bind(
+    env.DB.prepare('DELETE FROM sessioni WHERE scadenza < ?').bind(ora),
+    env.DB.prepare(
+      'INSERT INTO sessioni (token, utente_id, scadenza, creata, ultimo_uso, dispositivo, metodo) VALUES (?,?,?,?,?,?,?)',
+    ).bind(
       await hashToken(token),
       utenteId,
-      Date.now() + SESSIONE_GIORNI * 864e5,
+      ora + SESSIONE_GIORNI * 864e5,
+      ora,
+      ora,
+      etichettaDispositivo(userAgent),
+      metodo,
     ),
     ...extra,
   ]);

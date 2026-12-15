@@ -114,6 +114,10 @@
   background: #33261a;
   border-color: #6b4b22;
 }
+/* il bordo rosa chiaro dei riquadri informativi abbaglia sul fondo scuro (change sessioni-protette) */
+[data-tema='scuro'] .riq-info {
+  border-color: var(--bordo);
+}
 [data-tema='scuro'] footer {
   background: #120d0f;
 }

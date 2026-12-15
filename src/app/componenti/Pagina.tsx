@@ -147,6 +147,10 @@ export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
 const FOCALIZZABILI =
   'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
+// Finestre aperte, dalla più vecchia alla più recente: Esc chiude solo quella in cima (change
+// conferme-azioni-irreversibili), per esempio la conferma sopra la finestra degli iscritti.
+const pila: object[] = [];
+
 /**
  * Finestra sopra la pagina. Prende il nome dal suo primo titolo (anche quando il contenuto arriva dopo, come l'editor
  * dell'avatar caricato a richiesta), porta il focus al primo elemento e alla chiusura lo rimette dov'era. Finché è
@@ -156,18 +160,36 @@ export function Modale({
   children,
   chiudi,
   larga = false,
+  fuoco,
+  classi,
+  descrizione,
 }: {
   children: ReactNode;
   chiudi: () => void;
   /** finestra più larga per le tabelle (elenco iscritti) */
   larga?: boolean;
+  /** selettore dell'elemento che prende il focus all'apertura, al posto del primo focalizzabile */
+  fuoco?: string;
+  /** classi al posto di velo e modale, per le app con un altro foglio di stile (quiz) */
+  classi?: { velo: string; finestra: string };
+  /** id del testo che descrive la finestra, letto dai lettori di schermo dopo il titolo */
+  descrizione?: string;
 }) {
   const rif = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
   // la pagina sotto resta ferma finché la finestra è aperta (change pagina-ferma-con-finestre)
   useBloccaScorrimento();
+  const io = useRef({});
   useEffect(() => {
-    const tasti = (e: KeyboardEvent) => e.key === 'Escape' && chiudi();
+    const segno = io.current;
+    pila.push(segno);
+    return () => {
+      const i = pila.lastIndexOf(segno);
+      if (i >= 0) pila.splice(i, 1);
+    };
+  }, []);
+  useEffect(() => {
+    const tasti = (e: KeyboardEvent) => e.key === 'Escape' && pila[pila.length - 1] === io.current && chiudi();
     document.addEventListener('keydown', tasti);
     return () => document.removeEventListener('keydown', tasti);
   }, [chiudi]);
@@ -182,7 +204,10 @@ export function Modale({
       titolo.id ||= idTitolo;
       finestra.setAttribute('aria-labelledby', titolo.id);
       if (finestra.contains(document.activeElement) && document.activeElement !== finestra) return true;
-      finestra.querySelector<HTMLElement>(FOCALIZZABILI)?.focus();
+      (
+        (fuoco && finestra.querySelector<HTMLElement>(fuoco)) ||
+        finestra.querySelector<HTMLElement>(FOCALIZZABILI)
+      )?.focus();
       return true;
     };
     const osserva = new MutationObserver(() => collega() && osserva.disconnect());
@@ -191,10 +216,18 @@ export function Modale({
       osserva.disconnect();
       if (daRidare?.isConnected) daRidare.focus();
     };
+    // il focus iniziale (fuoco) si decide una volta all'apertura
   }, [idTitolo]);
   return (
-    <div className="velo" onClick={(e) => e.target === e.currentTarget && chiudi()}>
-      <div ref={rif} className={larga ? 'modale larga' : 'modale'} role="dialog" aria-modal="true" tabIndex={-1}>
+    <div className={classi?.velo ?? 'velo'} onClick={(e) => e.target === e.currentTarget && chiudi()}>
+      <div
+        ref={rif}
+        className={classi?.finestra ?? (larga ? 'modale larga' : 'modale')}
+        role="dialog"
+        aria-modal="true"
+        aria-describedby={descrizione}
+        tabIndex={-1}
+      >
         {children}
       </div>
     </div>

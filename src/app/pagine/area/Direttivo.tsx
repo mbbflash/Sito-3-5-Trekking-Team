@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { se, useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
@@ -85,6 +86,7 @@ async function inviaInvito(id: number): Promise<string> {
 
 /** Password temporanea mostrata una sola volta, con email di benvenuto già scritta. */
 function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }) {
+  const chiedi = useConferma();
   const [copiato, setCopiato] = useState(false);
   const [invito, setInvito] = useState('');
   const oggetto = 'Benvenuto in Tre Quinti Trekking - accesso area soci';
@@ -117,7 +119,16 @@ function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }
       {invito && <Messaggio testo={invito} ok={invito.startsWith('Email di primo accesso inviata')} />}
       <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
         {!!d.id && !d.google && (
-          <button className="btn" onClick={() => void inviaInvito(d.id ?? 0).then(setInvito)}>
+          <button
+            className="btn"
+            onClick={() =>
+              void chiedi({
+                titolo: `Inviare l'email di primo accesso a ${d.nome}?`,
+                testo: "Parte subito un'email con il link per entrare; una volta partita non si può ritirare.",
+                conferma: "Invia l'email",
+              }).then(async (ok) => ok && setInvito(await inviaInvito(d.id ?? 0)))
+            }
+          >
             <Icona nome="posta" /> Invia email primo accesso
           </button>
         )}
@@ -150,6 +161,7 @@ function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }
 
 export function Richieste() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const r = useQuery({ queryKey: ['admin', 'richieste'], queryFn: () => api<Richiesta[]>('/api/admin/richieste') });
   const [cred, setCred] = useState<Credenziali | null>(null);
   const [copia, setCopia] = useState<number | null>(null);
@@ -157,9 +169,12 @@ export function Richieste() {
   const approva = async (id: number) => {
     // approvazione = quota incassata: il sito scrive il socio nel Libro Soci con la data di oggi (change libro-soci-dal-sito)
     if (
-      !confirm(
-        'Hai già ricevuto il pagamento della quota?\n\nApprovando crei le credenziali e il sito scrive il socio nel Libro Soci con il numero di tessera successivo e la data di oggi.',
-      )
+      !(await chiedi({
+        titolo: 'Hai già ricevuto il pagamento della quota?',
+        testo:
+          'Approvando crei le credenziali e il sito scrive il socio nel Libro Soci con il numero di tessera successivo e la data di oggi.',
+        conferma: 'Sì, approva',
+      }))
     )
       return;
     try {
@@ -170,7 +185,13 @@ export function Richieste() {
     }
   };
   const rifiuta = async (id: number) => {
-    if (!confirm('Rifiutare la richiesta?')) return;
+    const ok = await chiedi({
+      titolo: 'Rifiutare la richiesta di adesione?',
+      testo: 'La richiesta esce da quelle da gestire.',
+      conferma: 'Rifiuta',
+      pericolo: true,
+    });
+    if (!ok) return;
     await api(`/api/admin/richieste/${id}/rifiuta`, { method: 'POST' }).catch(avvisaErrore);
     await aggiorna();
   };
@@ -352,12 +373,18 @@ export function Richieste() {
  */
 function RichiesteDati() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({
     queryKey: ['admin', 'richieste-dati'],
     queryFn: () => api<RichiestaDati[]>('/api/admin/richieste-dati'),
   });
   const gestita = async (x: RichiestaDati) => {
-    if (!confirm(`Segnare come gestita la richiesta di ${x.socio}? Prima fai quello che chiede.`)) return;
+    const ok = await chiedi({
+      titolo: `Segnare come gestita la richiesta di ${x.socio}?`,
+      testo: 'Fallo dopo aver fatto quello che chiede: la richiesta esce dall’elenco.',
+      conferma: 'Segna come gestita',
+    });
+    if (!ok) return;
     await api(`/api/admin/richieste-dati/${x.id}/gestita`, { method: 'POST' }).catch(avvisaErrore);
     await qc.invalidateQueries({ queryKey: ['admin', 'richieste-dati'] });
   };
@@ -406,9 +433,16 @@ function RichiesteDati() {
 
 function Proposte() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const p = useQuery({ queryKey: ['admin', 'proposte'], queryFn: () => api<Proposta[]>('/api/admin/proposte') });
   const archivia = async (id: number) => {
-    if (!confirm('Archiviare la proposta?')) return;
+    const ok = await chiedi({
+      titolo: 'Archiviare la proposta?',
+      testo: 'La proposta viene tolta dall’elenco e non si può recuperare.',
+      conferma: 'Archivia',
+      pericolo: true,
+    });
+    if (!ok) return;
     await api(`/api/admin/proposte/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
     await qc.invalidateQueries({ queryKey: ['admin', 'proposte'] });
   };
@@ -521,6 +555,7 @@ function EmailDiProva({ configurato }: { configurato: boolean }) {
 /** Riepilogo delle email di primo accesso e invio a tutti i soci in regola mai entrati (change email-primo-accesso). */
 function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({ queryKey: ['admin', 'inviti'], queryFn: () => api<RiepilogoInviti>('/api/admin/inviti') });
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const r = q.data;
@@ -531,7 +566,13 @@ function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
       if (!c.quanti)
         return setMsg({ testo: 'Nessun socio in regola da invitare: hanno già un accesso o un invito valido.' });
       const quando = c.oggi < c.quanti ? ` Ne partono ${c.oggi} oggi, le altre nei prossimi giorni.` : '';
-      if (!confirm(`Partiranno ${c.quanti} email di primo accesso.${quando} Confermi?`)) return;
+      const ok = await chiedi({
+        titolo: `Inviare ${c.quanti} email di primo accesso?`,
+        testo: `Ogni socio in regola senza accesso riceve il link per entrare.${quando} Una volta partite non si possono ritirare.`,
+        conferma: `Invia ${c.quanti} email`,
+        spunta: true,
+      });
+      if (!ok) return;
       const e = await api<{ in_coda: number }>('/api/admin/inviti/tutti', { method: 'POST' });
       setMsg({ testo: `${e.in_coda} email messe in coda: partono in pochi minuti.`, ok: true });
       await qc.invalidateQueries({ queryKey: ['admin', 'inviti'] });
@@ -567,6 +608,7 @@ function InvitiPrimoAccesso({ aggiorna }: { aggiorna: () => Promise<void> }) {
  */
 function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (a: number, b: number) => void }) {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({
     queryKey: ['admin', 'doppioni-scartati'],
     queryFn: () => api<{ a: number; b: number }[]>('/api/admin/doppioni-scartati'),
@@ -584,6 +626,13 @@ function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (a: numb
     }
   };
   const rimetti = async () => {
+    const ok = await chiedi({
+      titolo: 'Mostrare di nuovo tutte le coppie scartate?',
+      testo:
+        'Tutte le scelte "Non è un doppione" si perdono e le coppie tornano tra i possibili doppioni da controllare.',
+      conferma: 'Mostrale di nuovo',
+    });
+    if (!ok) return;
     try {
       await api('/api/admin/doppioni-scartati', { method: 'DELETE' });
       await aggiorna();
@@ -634,6 +683,7 @@ function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (a: numb
 
 export function Soci() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const s = useQuery({ queryKey: ['admin', 'soci'], queryFn: () => api<Socio[]>('/api/admin/soci') });
   const [cred, setCred] = useState<Credenziali | null>(null);
   const [msg, setMsg] = useState('');
@@ -673,7 +723,12 @@ export function Soci() {
     }
   };
   const reset = async (id: number) => {
-    if (!confirm('Generare una nuova password temporanea? Quella attuale smetterà di funzionare.')) return;
+    const ok = await chiedi({
+      titolo: 'Generare una nuova password temporanea?',
+      testo: 'Quella attuale smette subito di funzionare.',
+      conferma: 'Genera password',
+    });
+    if (!ok) return;
     try {
       setCred(await api<Credenziali>(`/api/admin/soci/${id}/reset`, { method: 'POST' }));
     } catch (e) {
@@ -681,7 +736,13 @@ export function Soci() {
     }
   };
   const rimuoviGoogle = async (id: number) => {
-    if (!confirm('Rimuovere il collegamento Google? Le sessioni aperte del socio verranno chiuse.')) return;
+    const ok = await chiedi({
+      titolo: 'Rimuovere il collegamento Google?',
+      testo: 'Le sessioni aperte del socio vengono chiuse; potrà ricollegare Google dal suo Profilo.',
+      conferma: 'Rimuovi',
+      pericolo: true,
+    });
+    if (!ok) return;
     try {
       const r = await api<Credenziali & { ok: true }>(`/api/admin/soci/${id}/collegamenti/google`, {
         method: 'DELETE',
@@ -693,11 +754,20 @@ export function Soci() {
     }
   };
   const invita = async (x: Socio) => {
-    if (
-      x.invito_stato &&
-      !confirm(`Reinviare l'email di primo accesso a ${x.nome}? Il link precedente smetterà di valere.`)
-    )
-      return;
+    const ok = await chiedi(
+      x.invito_stato
+        ? {
+            titolo: `Reinviare l'email di primo accesso a ${x.nome}?`,
+            testo: "Il link precedente smette di valere. Una volta partita l'email non si può ritirare.",
+            conferma: "Reinvia l'email",
+          }
+        : {
+            titolo: `Inviare l'email di primo accesso a ${x.nome}?`,
+            testo: "Parte subito un'email con il link per entrare; una volta partita non si può ritirare.",
+            conferma: "Invia l'email",
+          },
+    );
+    if (!ok) return;
     alert(await inviaInvito(x.id));
     await qc.invalidateQueries({ queryKey: ['admin', 'inviti'] });
     await aggiorna();
@@ -1066,6 +1136,7 @@ function CasellaRuolo({
 
 /** Email di una persona: aggiungere, togliere, rendere principale (change persone-email-ruoli). */
 function EmailPersona({ p, aggiorna, chiudi }: { p: Socio; aggiorna: () => Promise<void>; chiudi: () => void }) {
+  const chiedi = useConferma();
   const [msg, setMsg] = useState('');
   const fai = async (percorso: string, method: 'POST' | 'DELETE', email: string) => {
     try {
@@ -1108,7 +1179,12 @@ function EmailPersona({ p, aggiorna, chiudi }: { p: Socio; aggiorna: () => Promi
             <button
               className="btn sec pic"
               onClick={() =>
-                confirm(`Togliere ${e}? Con questa email non si potrà più entrare.`) && void fai('', 'DELETE', e)
+                void chiedi({
+                  titolo: `Togliere ${e}?`,
+                  testo: 'Con questa email non si potrà più entrare.',
+                  conferma: "Togli l'email",
+                  pericolo: true,
+                }).then(se(() => fai('', 'DELETE', e)))
               }
             >
               Togli
@@ -1153,6 +1229,7 @@ function UnisciPersone({
   const [tieni, setTieni] = useState<number>(a);
   const [cerca, setCerca] = useState('');
   const [msg, setMsg] = useState('');
+  const chiedi = useConferma();
   const prima = lista.find((x) => x.id === a);
   const seconda = lista.find((x) => x.id === altra);
   if (!prima) return null;
@@ -1169,6 +1246,14 @@ function UnisciPersone({
     : [];
   const conferma = async () => {
     if (!resta || !sparisce) return;
+    const ok = await chiedi({
+      titolo: 'Unire le due righe?',
+      testo: `La riga di ${sparisce.email} viene cancellata e tutto passa su ${resta.nome} ${resta.cognome}. Non si può annullare con un pulsante.`,
+      conferma: 'Unisci',
+      pericolo: true,
+      spunta: true,
+    });
+    if (!ok) return;
     try {
       await api(`/api/admin/soci/${resta.id}/unisci`, { method: 'POST', body: { altro: sparisce.id } });
       await aggiorna();
@@ -1239,6 +1324,7 @@ function UnisciPersone({
 
 export function GestioneUscite() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const fatto = (useLocation().state as { fatto?: string } | null)?.fatto;
   const [passate, setPassate] = useState(false);
   // elenco del pannello: comprende le uscite in bozza (change uscite-guidate)
@@ -1277,9 +1363,19 @@ export function GestioneUscite() {
       qc.invalidateQueries({ queryKey: ['admin', 'eventi'] }),
       qc.invalidateQueries({ queryKey: ['eventi'] }),
     ]);
-  const elimina = async (id: number) => {
-    if (!confirm("Eliminare l'uscita e tutte le iscrizioni?")) return;
-    await api(`/api/admin/eventi/${id}`, { method: 'DELETE' }).catch(avvisaErrore);
+  const elimina = async (e: EventoPubblico) => {
+    const n = e.iscritti + (e.in_attesa ?? 0);
+    const ok = await chiedi({
+      titolo: `Eliminare "${e.titolo}"?`,
+      testo: n
+        ? `Si cancellano anche ${n === 1 ? "l'iscrizione" : `le ${n} iscrizioni`} e la pagina dell'uscita. Non si può annullare.`
+        : "Si cancella anche la pagina dell'uscita. Non si può annullare.",
+      conferma: "Elimina l'uscita",
+      pericolo: true,
+      spunta: n > 0,
+    });
+    if (!ok) return;
+    await api(`/api/admin/eventi/${e.id}`, { method: 'DELETE' }).catch(avvisaErrore);
     await aggiorna();
   };
   const pubblica = async (id: number) => {
@@ -1359,7 +1455,7 @@ export function GestioneUscite() {
                   <button className="btn sec pic" onClick={() => setCopertina(e)}>
                     Copertina social
                   </button>
-                  <button className="btn elimina pic" onClick={() => void elimina(e.id)}>
+                  <button className="btn elimina pic" onClick={() => void elimina(e)}>
                     Elimina
                   </button>
                 </div>
@@ -1388,6 +1484,7 @@ export function GestioneUscite() {
 
 export function Contenuti() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const a = useQuery({ queryKey: ['avvisi'], queryFn: () => api<Avviso[]>('/api/avvisi') });
   const d = useQuery({ queryKey: ['documenti'], queryFn: () => api<Documento[]>('/api/documenti') });
   const invia = (url: string, chiave: string) => async (ev: FormEvent<HTMLFormElement>) => {
@@ -1401,8 +1498,14 @@ export function Contenuti() {
       avvisaErrore(e);
     }
   };
-  const elimina = async (url: string, chiave: string) => {
-    if (!confirm('Eliminare?')) return;
+  const elimina = async (url: string, chiave: string, titolo: string) => {
+    const ok = await chiedi({
+      titolo: `Eliminare "${titolo}"?`,
+      testo: 'Sparisce dal sito e non si può recuperare.',
+      conferma: 'Elimina',
+      pericolo: true,
+    });
+    if (!ok) return;
     await api(url, { method: 'DELETE' }).catch(avvisaErrore);
     await qc.invalidateQueries({ queryKey: [chiave] });
   };
@@ -1436,7 +1539,7 @@ export function Contenuti() {
               <button
                 className="btn sec pic"
                 aria-label="Elimina avviso"
-                onClick={() => void elimina(`/api/admin/avvisi/${x.id}`, 'avvisi')}
+                onClick={() => void elimina(`/api/admin/avvisi/${x.id}`, 'avvisi', x.titolo)}
               >
                 ✕
               </button>
@@ -1481,7 +1584,7 @@ export function Contenuti() {
               <button
                 className="btn sec pic"
                 aria-label="Elimina documento"
-                onClick={() => void elimina(`/api/admin/documenti/${x.id}`, 'documenti')}
+                onClick={() => void elimina(`/api/admin/documenti/${x.id}`, 'documenti', x.titolo)}
               >
                 ✕
               </button>

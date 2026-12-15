@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
+import { se, useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
 import type { SessioneAperta } from '../../../shared/tipi';
@@ -32,6 +33,7 @@ export function DispositiviCollegati() {
   const inLinea = useInLinea();
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const [occupato, setOccupato] = useState(false);
+  const chiedi = useConferma();
   const elenco = useQuery({ queryKey: ['sessioni'], queryFn: () => api<SessioneAperta[]>('/api/sessioni') });
   const esegui = async (percorso: string, fatto: string) => {
     setOccupato(true);
@@ -99,10 +101,13 @@ export function DispositiviCollegati() {
           type="button"
           className="btn sec"
           disabled={!inLinea || occupato}
-          onClick={() => {
-            if (confirm('Far uscire tutti gli altri dispositivi? Questo resta collegato.'))
-              void esegui('/api/sessioni/esci-altre', 'Tutti gli altri dispositivi sono usciti.');
-          }}
+          onClick={() =>
+            void chiedi({
+              titolo: 'Far uscire tutti gli altri dispositivi?',
+              testo: `Su ${altre} dispositivi bisognerà rientrare. Questo resta collegato.`,
+              conferma: 'Fai uscire',
+            }).then(se(() => esegui('/api/sessioni/esci-altre', 'Tutti gli altri dispositivi sono usciti.')))
+          }
         >
           Esci da tutti gli altri dispositivi
         </button>

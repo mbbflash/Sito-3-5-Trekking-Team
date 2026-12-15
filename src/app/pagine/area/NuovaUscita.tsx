@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
@@ -147,6 +148,7 @@ export function NuovaUscita() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [cerca, setCerca] = useSearchParams();
+  const chiedi = useConferma();
   const [lavoro, setLavoro] = useState<Lavoro>(VUOTO);
   const [pronto, setPronto] = useState(!!modifica);
   const [daRiprendere, setDaRiprendere] = useState<Lavoro | null>(() => (modifica ? null : leggiSalvato()));
@@ -210,9 +212,29 @@ export function NuovaUscita() {
   };
 
   const salva = async (bozza: boolean, poiEditor = false) => {
+    const l = lavoro;
+    // data, ora o ritrovo cambiati su un'uscita pubblicata: parte un'email a iscritti e lista d'attesa, quindi si
+    // chiede prima (change conferme-azioni-irreversibili)
+    const persone = esistente ? esistente.iscritti + (esistente.in_attesa ?? 0) : 0;
+    const cambiati =
+      !!esistente &&
+      (l.data !== esistente.data || l.ora !== testoDi(esistente.ora) || l.ritrovo !== testoDi(esistente.ritrovo));
+    if (
+      cambiati &&
+      persone > 0 &&
+      !bozza &&
+      !esistente?.bozza &&
+      l.data >= oggiRoma() &&
+      !(await chiedi({
+        titolo: 'Salvare e avvisare gli iscritti?',
+        testo: `Hai cambiato data, ora o ritrovo: ${persone === 1 ? 'la persona iscritta riceverà' : `le ${persone} persone iscritte o in lista d'attesa riceveranno`} subito un'email con i dati nuovi. Una volta partita non si può ritirare.`,
+        conferma: 'Salva e avvisa',
+        spunta: true,
+      }))
+    )
+      return;
     setSalvo(true);
     setMsg('');
-    const l = lavoro;
     try {
       const r = await api<{ ok: boolean; id: number; avvisati?: number }>('/api/admin/eventi', {
         method: 'POST',

@@ -2080,6 +2080,69 @@ fieldset.domanda legend {
   scroll-margin-top: 88px;
 }
 
+/* Finestra di conferma delle azioni irreversibili (change conferme-azioni-irreversibili): sopra ogni altra finestra,
+   anche l'editor a tutto schermo; "Annulla" a sinistra con il focus, l'azione a destra. */
+.velo:has(> .modale > .conferma) {
+  z-index: 100;
+  background: rgb(0 0 0 / 0.55);
+}
+.conferma h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.conferma-testo {
+  color: var(--grigio);
+  margin-bottom: 0.8rem;
+}
+.conferma-testo p {
+  margin: 0 0 0.5rem;
+}
+.conferma-spunta {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.9rem 0 0.2rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--r-s);
+  background: var(--tenue);
+  font-weight: 600;
+  cursor: pointer;
+}
+.conferma-spunta input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  flex: none;
+  accent-color: var(--primario);
+}
+.conferma-pulsanti {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+@media (max-width: 480px) {
+  .conferma-pulsanti > * {
+    flex: 1 1 auto;
+  }
+}
+/* cancellazioni: rosso pieno solo nella conferma (DESIGN.md), stesso rosso nei due temi per il contrasto del bianco */
+button.btn.conferma-pericolo {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}
+button.btn.conferma-pericolo:hover:not(:disabled) {
+  background: #8f1e18;
+}
+/* bordo e ombra: la conferma si stacca anche sopra un'altra finestra nel tema scuro */
+.velo:has(> .modale > .conferma) > .modale {
+  border: 1px solid var(--bordo);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.35);
+}
+
 /* controllo anti-robot di Turnstile (change moduli-anti-robot): spazio solo quando Cloudflare mostra il riquadro */
 .anti-robot:not(:empty) {
   margin: 0.75rem 0;

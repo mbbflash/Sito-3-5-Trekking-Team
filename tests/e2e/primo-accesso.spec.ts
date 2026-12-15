@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { conferma } from './conferma';
 
 // Email di primo accesso (change email-primo-accesso) sul sito vero in locale, senza l'account Gmail configurato:
 // il pannello spiega che l'invio non è configurato e la pagina del link rifiuta un link inventato.
@@ -45,6 +46,7 @@ test('senza Gmail configurato il pannello lo dice e non manda email', async ({ p
   await page.getByRole('button', { name: 'Crea credenziali' }).click();
   await expect(page.getByRole('button', { name: 'Invia email primo accesso' })).toBeVisible();
   await page.getByRole('button', { name: 'Invia email primo accesso' }).click();
+  expect(await conferma(page)).toContain("Inviare l'email di primo accesso");
   await expect(page.locator('.msg.err')).toContainText('non configurato');
   await page.getByRole('button', { name: 'Chiudi' }).click();
 
@@ -52,6 +54,7 @@ test('senza Gmail configurato il pannello lo dice e non manda email', async ({ p
   await expect(riga).toContainText('Mai entrato');
   const messaggio = page.waitForEvent('dialog');
   await riga.getByRole('button', { name: 'Invia email' }).click();
+  await conferma(page);
   const d = await messaggio;
   expect(d.message()).toContain('non configurato');
   await d.accept();

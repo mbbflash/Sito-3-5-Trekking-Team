@@ -113,6 +113,21 @@ export const FUNZIONI = [
       'Riquadro in "Pagine del sito" con le foto caricate che nessuna pagina usa più, da eliminare a mano per liberare spazio.',
     predefinita: true,
   },
+  {
+    // change errori-e-riepilogo
+    chiave: 'errori_sito',
+    nome: 'Registro e avviso degli errori',
+    descrizione:
+      'Il sito annota gli errori (senza dati dei soci) e manda un’email al direttivo quando ne compare uno nuovo. Spento, non si registra nulla.',
+    predefinita: true,
+  },
+  {
+    chiave: 'riepilogo_settimanale',
+    nome: 'Riepilogo settimanale per email',
+    descrizione:
+      'Il lunedì mattina un’email al direttivo con errori, email non partite, fogli, copie del database e consumi della settimana.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

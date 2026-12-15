@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { se, useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { Icona } from '../../componenti/Icona';
@@ -18,6 +19,7 @@ export function CalendarioPersonale() {
 
 function Card() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({ queryKey: CHIAVE, queryFn: () => api<Risposta>('/api/calendario-personale') });
   const [lavoro, setLavoro] = useState(false);
   const [copiato, setCopiato] = useState(false);
@@ -93,10 +95,13 @@ function Card() {
               type="button"
               className="link"
               disabled={lavoro}
-              onClick={() => {
-                if (confirm('Cambiare il link? Quello vecchio smette di funzionare e va aggiunto di nuovo il nuovo.'))
-                  void chiama('POST');
-              }}
+              onClick={() =>
+                void chiedi({
+                  titolo: 'Cambiare il link del calendario?',
+                  testo: 'Quello vecchio smette subito di funzionare e nel calendario va aggiunto il nuovo.',
+                  conferma: 'Cambia link',
+                }).then(se(() => chiama('POST')))
+              }
             >
               Cambia link
             </button>{' '}
@@ -105,10 +110,14 @@ function Card() {
               type="button"
               className="link"
               disabled={lavoro}
-              onClick={() => {
-                if (confirm('Disattivare il calendario personale? Il link smette di funzionare.'))
-                  void chiama('DELETE');
-              }}
+              onClick={() =>
+                void chiedi({
+                  titolo: 'Disattivare il calendario personale?',
+                  testo: 'Il link smette subito di funzionare; potrai crearne uno nuovo quando vuoi.',
+                  conferma: 'Disattiva',
+                  pericolo: true,
+                }).then(se(() => chiama('DELETE')))
+              }
             >
               Disattiva
             </button>

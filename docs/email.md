@@ -68,6 +68,24 @@ Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione e ad
 cui appoggiarsi: vanno nella tabella `email_conferme`, che tiene indirizzo e testo solo finché l'email non parte e si
 svuota dopo 30 giorni.
 
+## Avviso degli errori e riepilogo settimanale
+
+Due email tecniche per il direttivo, ognuna con il suo interruttore in Area soci > Direttivo > Funzioni del sito
+(change `errori-e-riepilogo`):
+
+- **Errori nuovi sul sito**: il sito annota gli errori delle pagine e del Worker nella tabella `errori_sito` (solo
+  messaggio tecnico e percorso, con email e numeri lunghi sostituiti da segnaposto; 90 giorni). Al giro orario, se
+  nell'ultima ora è comparso un errore mai visto nella settimana, parte un avviso con al massimo 10 errori; poi niente
+  altri avvisi per 6 ore. Interruttore "Registro e avviso degli errori": spento, non si registra nulla.
+- **Riepilogo settimanale del sito**: il lunedì alle 8 (ora italiana) errori della settimana, avvisi, conferme e inviti non
+  partiti, richieste non copiate nel foglio, sincronizzazioni con errore, richieste di adesione in attesa, ultima
+  copia del database, consumi sopra la metà del gratuito e change OpenSpec aperte. Mai nomi o contatti dei soci.
+  Interruttore "Riepilogo settimanale per email".
+
+Vanno agli indirizzi del secret facoltativo `EMAIL_RIEPILOGO` (separati da virgola, al massimo 5); senza, alla
+casella di `EMAIL_RISPONDI_A`, cioè `trequintitrekking@gmail.com` se non è impostato. Rientrano nel limite delle 400
+email in 24 ore.
+
 ## Come funziona
 
 Il Worker usa un **account di servizio Google** con la **delega a livello di dominio**: firma una richiesta con la
@@ -78,9 +96,11 @@ chiave dell'account di servizio, Google gli dà un token valido un'ora per spedi
 ## Limiti
 
 Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita). Il sito ne manda al
-massimo **400 in 24 ore**, inviti, avvisi e conferme insieme, e **25 per volta** (15 per avvisi e conferme che partono subito dopo
+massimo **400 in 24 ore**, inviti, avvisi e conferme insieme, e **30 per volta** (15 per avvisi e conferme che partono subito dopo
 un'azione del direttivo o di un socio), con una breve pausa tra una e l'altra; le altre restano in coda e
-partono da sole con il cron orario, nelle ore e nei giorni seguenti. Un invio fallito si ritenta fino a 3 volte,
+partono da sole con il cron orario, nelle ore e nei giorni seguenti. Il cron orario aggiorna prima i fogli Google
+(soci, uscite, vecchia app) e poi manda le email con le sottorichieste rimaste delle 50 del piano gratuito: se i
+fogli ne hanno usate molte, in quel giro partono meno email. Un invio fallito si ritenta fino a 3 volte,
 poi compare come "non partita". L'API Gmail è gratuita.
 
 ## Configurazione (una volta)
@@ -149,6 +169,7 @@ Facoltativi:
 |---|---|---|
 | `EMAIL_MITTENTE` | `3/5 Trekking Team <GMAIL_UTENTE>` | mittente, deve essere l'utente o un suo alias "Invia messaggi come" |
 | `EMAIL_RISPONDI_A` | `trequintitrekking@gmail.com` | casella che riceve le risposte dei soci |
+| `EMAIL_RIEPILOGO` | la casella di `EMAIL_RISPONDI_A` | chi riceve l'avviso degli errori e il riepilogo settimanale, indirizzi separati da virgola |
 
 Senza `GMAIL_UTENTE` il pannello dice "Invio email non ancora configurato" e non parte nessuna email; il resto del
 sito funziona come prima. `GMAIL_SA_EMAIL` e `GMAIL_SA_KEY` mancanti fanno usare l'account dei fogli

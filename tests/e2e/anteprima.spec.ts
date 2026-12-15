@@ -5,6 +5,7 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { accettaConferme } from './conferma';
 
 // Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
 // Il build si fa in una cartella temporanea e si serve da una sottocartella, come su un hosting di file statici.
@@ -79,6 +80,7 @@ test("con l'account dimostrativo si entra nel pannello e ricaricando i dati torn
   page,
 }) => {
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await page.goto(base + '#/area');
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
@@ -137,6 +139,7 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
 
 test('una persona, più email e ruoli: caselle, email in più e unione dei doppioni', async ({ page }) => {
   page.on('dialog', (d) => void d.accept());
+  const conferme = await accettaConferme(page);
   await page.goto(base + '#/area');
   await page.getByLabel('Email').fill('demo.personale@esempio.it');
   await page.getByLabel('Password').fill('sentieri');
@@ -203,10 +206,13 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
   await page.getByRole('button', { name: 'Mostrale di nuovo' }).click();
   await expect(gruppo('Campione Marta')).toContainText('Esempio Giulia');
   await expect(page.getByTestId('doppioni-scartati')).toHaveCount(0);
+  // prima di rimetterle il sito avvisa che le scelte si perdono (change conferme-azioni-irreversibili)
+  expect(conferme.at(-1)).toContain('"Non è un doppione" si perdono');
 });
 
 test('email di primo accesso: stato nel pannello, invio a tutti e pagina del link', async ({ page }) => {
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await page.goto(base + '#/area');
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
@@ -473,6 +479,7 @@ test('I tuoi dati personali: scarico, richiesta al direttivo e richiesta gestita
   const richiesta = page.getByTestId('richiesta-dati').filter({ hasText: 'Cancellazione' });
   await expect(richiesta).toContainText('Prova di richiesta');
   page.once('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await richiesta.getByRole('button', { name: 'Segna come gestita' }).click();
   await expect(richiesta).toHaveCount(0);
   await expect(page.getByText(/Gestite negli ultimi 30 giorni: Cancellazione di Demo/)).toBeVisible();
@@ -642,6 +649,7 @@ test('storico delle presenze: anteprima, nomi da abbinare e importazione (change
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await page.goto(base + '#/area');
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
@@ -673,6 +681,7 @@ test('foto non usate: elenco, eliminazione con conferma e interruttore (change m
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await page.goto(base + '#/area');
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');

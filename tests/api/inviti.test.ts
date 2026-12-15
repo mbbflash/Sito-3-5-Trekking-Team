@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inviaCoda, LIMITE_24H, pulisciInviti } from '../../src/worker/inviti';
+import { contaChiamate, emailNelGiro, inviaCoda, LIMITE_24H, PER_GIRO, pulisciInviti } from '../../src/worker/inviti';
 import { GMAIL_URL, SCOPE_GMAIL, svuotaCacheToken } from '../../src/worker/lib/email';
 import { chiama } from './helpers';
 import { cookieDa, creaDirettivo, creaSocio, entra, svuota, traGiorni } from './utenti';
@@ -365,6 +365,35 @@ describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
     await env.DB.prepare("UPDATE inviti SET inviato = datetime('now', '-25 hours') WHERE stato = 'annullato'").run();
     await inviaCoda(env, { pausaMs: 0 });
     expect(inviate).toHaveLength(1);
+  });
+
+  it('giro orario: le email restano dentro le 50 sottorichieste, dopo quelle dei fogli', async () => {
+    expect(PER_GIRO).toBe(30);
+    expect(emailNelGiro(0)).toBe(30);
+    expect(emailNelGiro(17)).toBe(30);
+    expect(emailNelGiro(27)).toBe(20);
+    expect(emailNelGiro(60)).toBe(0);
+    const conta = contaChiamate(() => Promise.resolve(new Response('ok')));
+    await conta.f('https://esempio.it/a');
+    await conta.f('https://esempio.it/b');
+    expect(conta.usate()).toBe(2);
+  });
+
+  it('giro orario: con un margine ridotto parte solo una parte della coda', async () => {
+    const d = await creaDirettivo();
+    const a = await socioMaiEntrato(d, 'a@esempio.it');
+    const b = await socioMaiEntrato(d, 'b@esempio.it');
+    await env.DB.batch(
+      [a, b].map((id) =>
+        env.DB.prepare("INSERT INTO inviti (utente_id, stato, origine) VALUES (?, 'in_coda', 'https://x')").bind(id),
+      ),
+    );
+    expect(await inviaCoda(env, { pausaMs: 0, max: 0 })).toEqual({ inviati: 0, errori: 0 });
+    expect(inviate).toHaveLength(0);
+    expect(await inviaCoda(env, { pausaMs: 0, max: 1 })).toEqual({ inviati: 1, errori: 0 });
+    expect(inviate).toHaveLength(1);
+    await inviaCoda(env, { pausaMs: 0 });
+    expect(inviate).toHaveLength(2);
   });
 
   it('socio entrato nel frattempo: l invito in coda si annulla', async () => {

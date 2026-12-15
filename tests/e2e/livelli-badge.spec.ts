@@ -63,8 +63,7 @@ test('il direttivo crea un badge speciale, lo assegna e il socio lo vede nella s
   await finestra.getByRole('button', { name: 'Chiudi' }).click();
   await expect(finestra).toHaveCount(0);
   const collezione = page.getByTestId('gioco-badge');
-  await expect(collezione.getByText(nome)).toBeVisible();
-  await expect(collezione.getByText('Ha aperto il sentiero', { exact: false })).toBeVisible();
+  await expect(collezione.locator('li', { hasText: nome })).toContainText('Ha aperto il sentiero');
   await expect(page.getByTestId('gioco-punti-direttivo')).toContainText('+15');
 
   // ricaricando la finestra non torna

@@ -4,6 +4,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
+import { useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { Scudo } from '../../componenti/Scudo';
 import { dataIt, oggiRoma } from '../../date';
@@ -86,6 +87,7 @@ function ModuloBadge({ b, fatto }: { b?: BadgeSpeciale; fatto: () => void }) {
 export function GiocoDirettivo() {
   const acceso = useFunzione('gioco');
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const [anno, setAnno] = useState(() => Number(oggiRoma().slice(0, 4)));
   const q = useDatiGioco(anno);
   const [nuovo, setNuovo] = useState(false);
@@ -104,10 +106,16 @@ export function GiocoDirettivo() {
       qc.invalidateQueries({ queryKey: ['gruppo'] }),
     ]);
   const elimina = async (b: BadgeSpeciale) => {
-    const avviso = b.assegnati
-      ? `Eliminare “${b.nome}”? Ce l'hanno ${b.assegnati} ${b.assegnati === 1 ? 'socio' : 'soci'}: verrà tolto anche a loro.`
-      : `Eliminare “${b.nome}”?`;
-    if (!confirm(avviso)) return;
+    const ok = await chiedi({
+      titolo: `Eliminare il badge “${b.nome}”?`,
+      testo: b.assegnati
+        ? `Ce l'hanno ${b.assegnati} ${b.assegnati === 1 ? 'socio' : 'soci'}: sparirà anche dalla loro area. Non si può annullare.`
+        : 'Non si può annullare.',
+      conferma: 'Elimina',
+      pericolo: true,
+      spunta: b.assegnati > 0,
+    });
+    if (!ok) return;
     try {
       await api(`/api/admin/badge-speciali/${b.id}`, { method: 'DELETE' });
       setMsg({ testo: 'Badge eliminato.', ok: true });
@@ -240,6 +248,7 @@ export function RiconoscimentiSocio({ id, nome }: { id: number; nome: string }) 
     queryFn: () => api<Riconoscimento[]>(`/api/admin/soci/${id}/riconoscimenti`),
   });
   const badge = useDatiGioco(Number(oggiRoma().slice(0, 4))).data?.badge ?? [];
+  const chiedi = useConferma();
   const [cosa, setCosa] = useState<'badge' | 'punti'>('badge');
   const [scelto, setScelto] = useState('');
   const [punti, setPunti] = useState('');
@@ -263,7 +272,13 @@ export function RiconoscimentiSocio({ id, nome }: { id: number; nome: string }) 
   };
   const togli = async (r: Riconoscimento) => {
     const cosa = r.badge_id ? `il badge “${r.nome}”` : `${r.punti} punti`;
-    if (!confirm(`Togliere ${cosa} a ${nome}? Sparirà dalla sua area.`)) return;
+    const ok = await chiedi({
+      titolo: `Togliere ${cosa} a ${nome}?`,
+      testo: 'Sparirà dalla sua area.',
+      conferma: 'Togli',
+      pericolo: true,
+    });
+    if (!ok) return;
     try {
       await api(`/api/admin/riconoscimenti/${r.id}`, { method: 'DELETE' });
       setMsg({ testo: 'Tolto.', ok: true });

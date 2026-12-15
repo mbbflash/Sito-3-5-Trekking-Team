@@ -6,6 +6,7 @@ import { useFunzione } from '../../query';
 import { RiconoscimentiSocio } from './GiocoDirettivo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import { cellaCsv } from '../../../shared/csv';
 import {
   dataIt,
@@ -234,6 +235,7 @@ export async function copia(t: string): Promise<boolean> {
 
 /** Email di gruppo in CCN ai soci mostrati; dopo l'apertura della posta chiede conferma prima di registrare. */
 export function SollecitoGruppo({ soci, fatto }: { soci: Socio[]; fatto: () => Promise<unknown> }) {
+  const chiedi = useConferma();
   const [msg, setMsg] = useState('');
   const conEmail = soci.filter((x) => x.email.includes('@'));
   if (!conEmail.length) return null;
@@ -252,8 +254,13 @@ export function SollecitoGruppo({ soci, fatto }: { soci: Socio[]; fatto: () => P
       );
     }
     window.location.href = p.href;
-    window.setTimeout(() => {
-      if (!confirm(`Hai inviato l'email? Segno ${conEmail.length} soci come sollecitati via email.`)) return;
+    window.setTimeout(async () => {
+      const ok = await chiedi({
+        titolo: "Hai inviato l'email?",
+        testo: `Se sì, segno ${conEmail.length} soci come sollecitati via email.`,
+        conferma: 'Sì, segna i solleciti',
+      });
+      if (!ok) return;
       void api('/api/admin/solleciti/gruppo', { method: 'POST', body: { ids: conEmail.map((x) => x.id) } })
         .then(() => setMsg(`Registrati ${conEmail.length} solleciti.`))
         .then(fatto)

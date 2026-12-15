@@ -90,7 +90,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
 | GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
 | POST | `/api/admin/email-prova` | Manda subito una email di prova all'indirizzo `a` (max 10 ogni 15 minuti per persona); risponde `{ ok: true }` oppure `{ ok: false, passo, codice, dettaglio, suggerimento }` con l'errore di Google |
-| POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |
+| POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 400 email in 24 ore (con avvisi e conferme), 30 per volta, poi con il cron orario |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |
 | POST | `/api/admin/soci/:id/email` | `{ email }`: aggiunge un'email secondaria, se nessuna persona la usa già |
 | DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |

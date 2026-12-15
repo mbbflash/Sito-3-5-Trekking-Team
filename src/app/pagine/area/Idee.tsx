@@ -8,12 +8,11 @@ import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt } from '../../date';
-import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 import type { Idea, IdeeSoci, MiaProposta, StatoProposta } from '../../tipi';
 
 export const useIdee = (attiva = true) =>
-  useQuery({ queryKey: ['idee'], queryFn: () => apiSocio<IdeeSoci>('/api/idee'), enabled: attiva });
+  useQuery({ queryKey: ['idee'], queryFn: () => api<IdeeSoci>('/api/idee'), enabled: attiva });
 
 const voti = (n: number) => (n === 1 ? '1 voto' : `${n} voti`);
 

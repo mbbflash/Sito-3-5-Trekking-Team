@@ -59,7 +59,7 @@ disiscrizione senza login, premi.
 9. **Interruttori** in `src/shared/funzioni.ts`: `idee_soci`, `email_novita`, `diario`, `porta_amico`, tutti accesi
    di partenza. Spento: la sezione non si vede e le rotte che scrivono rispondono 403; i dati restano salvati.
 10. **Direttivo.** La card Proposte mostra stato e voti, ordina le pubblicate per voti, e ha i comandi "Mostra ai
-    soci", "Togli dai soci", "Diventata un evento" e "Chiudi". Ogni cambio di stato va nel registro (titolo della
+    soci", "Togli dai soci", "Diventata un evento" e "Metti da parte" (stato chiusa). Ogni cambio di stato va nel registro (titolo della
     proposta, mai l'autore). Archiviare resta con la conferma esistente e cancella anche i voti.
 
 ## Migrazione (database esistente)

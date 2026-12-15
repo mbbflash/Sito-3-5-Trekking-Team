@@ -438,12 +438,12 @@ function RichiesteDati() {
 const COMANDI_PROPOSTA: Record<StatoProposta, { stato: StatoProposta; testo: string }[]> = {
   nuova: [
     { stato: 'pubblicata', testo: 'Mostra ai soci' },
-    { stato: 'chiusa', testo: 'Chiudi' },
+    { stato: 'chiusa', testo: 'Metti da parte' },
   ],
   pubblicata: [
     { stato: 'realizzata', testo: 'Diventata un evento' },
     { stato: 'nuova', testo: 'Togli dai soci' },
-    { stato: 'chiusa', testo: 'Chiudi' },
+    { stato: 'chiusa', testo: 'Metti da parte' },
   ],
   chiusa: [{ stato: 'nuova', testo: 'Riapri' }],
   realizzata: [{ stato: 'pubblicata', testo: 'Rimetti ai voti' }],

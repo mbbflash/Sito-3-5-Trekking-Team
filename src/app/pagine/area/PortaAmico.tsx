@@ -5,13 +5,13 @@ import './area-soci-nuove.css';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Icona } from '../../componenti/Icona';
-import { apiSocio } from '../../pwa/area-offline';
+import { api } from '../../api';
 import { useFunzione } from '../../query';
 import type { MieiAmici } from '../../tipi';
 import { PARAMETRO_AMICO } from '../../../shared/amici';
 
 export const useAmici = (attiva = true) =>
-  useQuery({ queryKey: ['amici'], queryFn: () => apiSocio<MieiAmici>('/api/mie/amici'), enabled: attiva });
+  useQuery({ queryKey: ['amici'], queryFn: () => api<MieiAmici>('/api/mie/amici'), enabled: attiva });
 
 export function PortaAmico() {
   const acceso = useFunzione('porta_amico');

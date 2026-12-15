@@ -1423,3 +1423,40 @@
   border-radius: var(--r-s, 8px);
   background: var(--pietra);
 }
+/* liste dello zaino per stagione in "Pagine del sito" (change giorno-uscita-zaino) */
+.pagine-sito > .lista-zaino {
+  grid-column: 1 / -1;
+}
+.lista-zaino h2 {
+  margin-top: 0;
+}
+.lista-zaino-stagioni {
+  display: grid;
+  gap: var(--sp-4);
+  margin: var(--sp-4) 0;
+}
+@media (min-width: 900px) {
+  .lista-zaino-stagioni {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.lista-zaino-stagione {
+  display: grid;
+  gap: var(--sp-2);
+}
+.lista-zaino-stagione textarea {
+  width: 100%;
+  resize: vertical;
+}
+.lista-zaino > .meta {
+  max-width: 38rem;
+}
+.lista-zaino-stagione > span {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.lista-zaino-stagione label {
+  display: inline;
+  margin: 0;
+}

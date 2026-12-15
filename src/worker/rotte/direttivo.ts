@@ -52,6 +52,7 @@ function scriviSubito(c: Ctx): void {
 /** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
 export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.ore, e.descrizione, e.posti,
         e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
+        e.contatto_giorno,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
         -- foglio Google degli iscritti (change fogli-iscritti-uscite)
@@ -481,6 +482,9 @@ export function rotteDirettivo(app: App): void {
       )
         .bind(...v, b.bozza ?? null, id)
         .run();
+      // contatto del giorno solo se la richiesta lo porta (change giorno-uscita-zaino)
+      if (b.contatto_giorno !== undefined)
+        await c.env.DB.prepare('UPDATE eventi SET contatto_giorno = ? WHERE id = ?').bind(b.contatto_giorno, id).run();
       // più posti (o nessun limite) fanno subentrare chi è in coda
       await promuoviDaCoda(c.env.DB, id);
       // data, ora o ritrovo cambiati: email agli iscritti e alla lista d'attesa (change avvisi-email-iscritti)
@@ -497,6 +501,10 @@ export function rotteDirettivo(app: App): void {
     )
       .bind(...v, b.bozza ?? 0, blocchi.length ? JSON.stringify(blocchi) : null, blocchi.length ? 1 : 0)
       .first<{ id: number }>();
+    if (nuova && b.contatto_giorno)
+      await c.env.DB.prepare('UPDATE eventi SET contatto_giorno = ? WHERE id = ?')
+        .bind(b.contatto_giorno, nuova.id)
+        .run();
     return json({ ok: true, id: nuova?.id });
   });
 

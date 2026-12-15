@@ -24,6 +24,7 @@ import { domandeAperte, vota } from '../gradimento';
 import { funzioneAccesa } from '../funzioni';
 import { datiProfilo, salvaAvatar } from '../profilo';
 import { datiPersonali, nuovaRichiesta, richiesteAperte } from '../dati-personali';
+import { listeZaino } from './pagine';
 
 // Spec area-soci e iscrizioni-uscite (soci collegati).
 
@@ -189,7 +190,9 @@ export function rotteSoci(app: App): void {
               CASE WHEN i.disdetto IS NULL THEN 0 ELSE 1 END AS disdetto,
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro,
               -- storico e traguardi (change area-socio-arricchita): stessa regola delle uscite fatte del direttivo
-              e.tipo, e.difficolta, e.km, e.dislivello, CASE WHEN ${uscitaFatta()} THEN 1 ELSE 0 END AS fatta
+              e.tipo, e.difficolta, e.km, e.dislivello, CASE WHEN ${uscitaFatta()} THEN 1 ELSE 0 END AS fatta,
+              -- contatto per il giorno dell'uscita, solo per le proprie iscrizioni (change giorno-uscita-zaino)
+              e.contatto_giorno
        FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
        WHERE i.utente_id = ? ORDER BY e.data DESC`,
     )
@@ -298,6 +301,13 @@ export function rotteSoci(app: App): void {
   app.get('/api/documenti', async (c) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM documenti ORDER BY categoria, creato DESC').all();
     return json(results);
+  });
+
+  // lista dello zaino per la scheda del giorno dell'uscita (change giorno-uscita-zaino): vuota a funzione spenta
+  app.get('/api/zaino', async (c) => {
+    if (!(await funzioneAccesa(c.env.DB, 'zaino')))
+      return json({ attivo: false, liste: { inverno: [], primavera: [], estate: [], autunno: [] } });
+    return json({ attivo: true, liste: (await listeZaino(c.env.DB)).liste });
   });
 
   app.get('/api/avvisi', async (c) => {

@@ -133,7 +133,7 @@ export function emailPromemoriaPresenze(
   sito: string,
 ): { oggetto: string; testo: string; html: string } {
   const una = uscite.length === 1 ? uscite[0] : undefined;
-  const oggetto = una ? `Chi c'era a ${una.titolo}?` : `Chi c'era alle ultime ${uscite.length} uscite?`;
+  const oggetto = una ? `Chi c'era? ${una.titolo}` : `Chi c'era? Presenze da segnare per ${uscite.length} uscite`;
   const primo = nome.trim().split(/\s+/)[0] ?? '';
   const iscritti = (n: number) => `${n} ${n === 1 ? 'iscritto' : 'iscritti'}`;
   const corpo = impagina({
@@ -144,7 +144,12 @@ export function emailPromemoriaPresenze(
         ? `le presenze di ${una.titolo} non sono ancora state segnate.`
         : 'le presenze di queste uscite non sono ancora state segnate.',
     ],
-    dati: uscite.map((u) => [u.titolo, `${giornoUscita(u.data)}, ${iscritti(u.iscritti)}`]),
+    dati: una
+      ? [
+          ['Quando', giornoUscita(una.data)],
+          ['Iscritti', String(una.iscritti)],
+        ]
+      : uscite.map((u) => [u.titolo, `${giornoUscita(u.data)}, ${iscritti(u.iscritti)}`]),
     dopo: [
       'Nel registro tutti gli iscritti risultano presenti: spegni "Presente" solo per chi non è venuto, poi premi "Presenze a posto". Se un altro membro del direttivo l\'ha già fatto, non serve altro.',
     ],

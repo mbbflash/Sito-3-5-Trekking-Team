@@ -16,7 +16,7 @@ e togliere solo chi mancava, con un promemoria al direttivo il giorno dopo.
 - Le uscite fatte (`uscitaFatta()`: storico, curriculum, "Le mie uscite", "Il tuo anno", traguardi, gradimento)
   contano tutti gli iscritti validi tranne gli assenti. Prima contavano solo i confermati se ce n'era almeno uno.
 - **Promemoria al direttivo**: la mattina dopo l'uscita (dalle 9, ora italiana) ogni membro attivo del direttivo
-  riceve un'email "Chi c'era a <uscita>?" con il numero di iscritti e il link che apre direttamente il registro
+  riceve un'email "Chi c'era?" con il numero di iscritti e il link che apre direttamente il registro
   presenze. Nella scheda Uscite del direttivo una card "Presenze da segnare" elenca le uscite degli ultimi 14 giorni
   non ancora a posto. Interruttore `promemoria_presenze` nelle Funzioni del sito, acceso di default (change
   `funzioni-attivabili`).

@@ -265,8 +265,8 @@ describe('presenze da segnare e promemoria', () => {
     expect(await promemoria(alle(10))).toMatchObject({ uscite: 1, inviati: 2, errori: 0 });
     expect(inviate.map((m) => m.a).sort()).toEqual(['presidente@esempio.it', 'segretaria@esempio.it']);
     const m = inviate[0];
-    expect(m?.oggetto).toBe("Chi c'era a Anello delle Panie?");
-    expect(m?.testo).toContain('2 iscritti');
+    expect(m?.oggetto).toBe("Chi c'era? Anello delle Panie");
+    expect(m?.testo).toContain('Iscritti: 2');
     expect(m?.testo).toContain(`/area/direttivo/uscite?presenze=${ev}`);
     for (const nome of ['Mario', 'Socio', 'Gino', 'Ospitato', 'gino.ospitato']) expect(m?.testo).not.toContain(nome);
 
@@ -286,6 +286,6 @@ describe('presenze da segnare e promemoria', () => {
     expect(await promemoria(alle(10))).toMatchObject({ inviati: 0 });
     await funzione(true);
     expect(await promemoria(alle(10))).toMatchObject({ uscite: 1, inviati: 1 });
-    expect(inviate.map((m) => m.oggetto)).toEqual(["Chi c'era a Spenta?"]);
+    expect(inviate.map((m) => m.oggetto)).toEqual(["Chi c'era? Spenta"]);
   });
 });

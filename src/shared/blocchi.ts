@@ -1,4 +1,5 @@
 import { fotoDelSito, testo, urlSicuro } from './testo';
+import { fileTraccia, pulisciProfilo } from './traccia';
 
 // Modello a blocchi delle pagine delle uscite (spec pagine-uscite) e delle pagine del sito (spec pagine-sito,
 // change pagine-modificabili). Un solo tipo Blocco: le pagine del sito ammettono in più i blocchi di TIPI_SITO.
@@ -16,6 +17,7 @@ export const TIPI_BLOCCO = [
   'grafica',
   'affiancati',
   'punti',
+  'traccia',
 ] as const;
 /** Blocchi ammessi solo nelle pagine del sito. */
 export const TIPI_SITO_SOLO = [
@@ -29,7 +31,7 @@ export const TIPI_SITO_SOLO = [
   'automatico',
   'adesione',
 ] as const;
-export const TIPI_SITO = [...TIPI_BLOCCO.filter((t) => t !== 'dati'), ...TIPI_SITO_SOLO] as const;
+export const TIPI_SITO = [...TIPI_BLOCCO.filter((t) => t !== 'dati' && t !== 'traccia'), ...TIPI_SITO_SOLO] as const;
 
 export const ICONE_OK = [
   '',
@@ -91,6 +93,18 @@ export type Blocco = (
   | { tipo: 'affiancati'; titolo: string; testo: string; foto: string; didascalia: string; lato: '' | 'destra' }
   | { tipo: 'punti'; punti: Punto[] }
   | {
+      // traccia GPX caricata dal direttivo, con i numeri e il profilo calcolati al caricamento (change traccia-gpx)
+      tipo: 'traccia';
+      file: string;
+      nome_file: string;
+      km: number | null;
+      salita: number | null;
+      discesa: number | null;
+      quota_max: number | null;
+      quota_min: number | null;
+      profilo: [number, number][];
+    }
+  | {
       tipo: 'intestazione';
       titolo: string;
       testo: string;
@@ -139,6 +153,8 @@ const lista = (v: unknown, max: number): Grezzo[] =>
     .filter((x): x is Grezzo => !!x && typeof x === 'object' && !Array.isArray(x))
     .slice(0, max);
 const si = (v: unknown): boolean => v === true;
+const numero = (v: unknown, min: number, max: number): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? Math.round(v * 100) / 100 : null;
 const link = (v: unknown, sito: boolean): string => ((sito ? linkSicuro(v) : urlSicuro(v)) ? (v as string) : '');
 const links = (v: unknown, max: number, sito: boolean): Link[] =>
   lista(v, max).map((l) => ({ testo: testo(l.testo, 40), url: link(l.url, sito) }));
@@ -182,6 +198,18 @@ function pulisciUno(b: Grezzo, sito: boolean): Blocco {
       };
     case 'pulsante':
       return { tipo: 'pulsante', testo: testo(b.testo, 60) || 'Apri', url: link(b.url, sito) };
+    case 'traccia':
+      return {
+        tipo: 'traccia',
+        file: fileTraccia(b.file) ? b.file : '',
+        nome_file: testo(b.nome_file, 80),
+        km: numero(b.km, 0, 2000),
+        salita: numero(b.salita, 0, 50000),
+        discesa: numero(b.discesa, 0, 50000),
+        quota_max: numero(b.quota_max, -500, 9000),
+        quota_min: numero(b.quota_min, -500, 9000),
+        profilo: pulisciProfilo(b.profilo),
+      };
     case 'dati':
       return {
         tipo: 'dati',

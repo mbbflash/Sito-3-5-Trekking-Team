@@ -1553,3 +1553,61 @@ fieldset.domanda legend {
   margin: 0.75rem 0;
   min-height: 0;
 }
+
+/* Blocco "Traccia GPX": numeri, profilo altimetrico, file (change traccia-gpx) */
+.traccia {
+  margin: var(--sp-5) 0;
+}
+.traccia h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.traccia-profilo {
+  margin: var(--sp-3) 0;
+  max-width: 860px;
+}
+.traccia-profilo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.traccia-griglia line {
+  stroke: var(--bordo);
+  stroke-width: 1;
+}
+.traccia-griglia text,
+.traccia-km {
+  fill: var(--grigio);
+  font-size: 12px;
+  font-family: var(--font-testo);
+}
+.traccia-base {
+  stroke: var(--grigio);
+  stroke-width: 1;
+}
+.traccia-area {
+  fill: var(--tenue);
+}
+.traccia-linea {
+  fill: none;
+  stroke: var(--primario);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.traccia-sel line {
+  stroke: var(--testo);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.traccia-sel circle {
+  fill: var(--primario);
+  stroke: var(--superficie, var(--sfondo));
+  stroke-width: 2;
+}
+.traccia-profilo figcaption {
+  margin-top: var(--sp-1, 4px);
+}

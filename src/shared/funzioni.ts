@@ -55,6 +55,49 @@ export const FUNZIONI = [
       'In "I miei eventi" ogni socio può aggiungere al suo calendario solo le uscite a cui è iscritto. Spento, i link già creati smettono di funzionare.',
     predefinita: true,
   },
+  {
+    chiave: 'traccia_gpx',
+    nome: 'Traccia GPX con profilo altimetrico',
+    descrizione:
+      'Blocco "Traccia GPX" nelle pagine degli eventi: profilo altimetrico, numeri del percorso e file da scaricare. Spento, il blocco non si vede e non si può aggiungere.',
+    predefinita: true,
+  },
+  // change email-conferme-iscrizioni
+  {
+    chiave: 'email_conferme',
+    nome: 'Email di conferma',
+    descrizione:
+      'Email a chi si iscrive, modifica o cancella l’iscrizione a un’uscita e a chi manda la richiesta di adesione.',
+    predefinita: true,
+  },
+  {
+    chiave: 'email_promemoria',
+    nome: 'Promemoria la sera prima',
+    descrizione: 'Email dalle 17 del giorno prima a chi è iscritto, con ora, ritrovo e link all’uscita.',
+    predefinita: true,
+  },
+  {
+    chiave: 'email_calendario',
+    nome: 'File per il calendario nelle email',
+    descrizione: 'L’email di conferma e quella del posto liberato portano l’uscita da aggiungere al calendario.',
+    predefinita: true,
+  },
+  {
+    // change gradimento-uscite
+    chiave: 'gradimento',
+    nome: 'Gradimento dopo le uscite',
+    descrizione:
+      'Nei 14 giorni dopo un’uscita chi c’era trova "Com’è andata?" con un voto da 1 a 5; il direttivo vede media e note senza nomi.',
+    predefinita: true,
+  },
+  {
+    // change manutenzione-codice
+    chiave: 'foto_non_usate',
+    nome: 'Foto non usate',
+    descrizione:
+      'Riquadro in "Pagine del sito" con le foto caricate che nessuna pagina usa più, da eliminare a mano per liberare spazio.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

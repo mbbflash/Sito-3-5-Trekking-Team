@@ -67,6 +67,32 @@ export async function registraFallimento(env: Env, chiave: string): Promise<void
   }
 }
 
+/** Finestra più lunga dei contatori in `tentativi_login`: la pulizia giornaliera cancella le righe più vecchie. */
+export const FINESTRA_MASSIMA = 60 * 60 * 1000;
+
+/**
+ * Conta un invio di un modulo pubblico per la chiave (per esempio "ospite|<ip>") e dice se resta nel limite
+ * (change moduli-anti-robot). Un solo comando: il contatore riparte da 1 quando la finestra è passata.
+ */
+export async function contaInvio(
+  env: Env,
+  chiave: string,
+  massimo: number,
+  finestra = FINESTRA_MASSIMA,
+): Promise<boolean> {
+  const ora = Date.now();
+  const r = await env.DB.prepare(
+    `INSERT INTO tentativi_login (chiave, conteggio, dal) VALUES (?1, 1, ?2)
+     ON CONFLICT(chiave) DO UPDATE SET
+       conteggio = CASE WHEN ?2 - dal >= ?3 THEN 1 ELSE conteggio + 1 END,
+       dal = CASE WHEN ?2 - dal >= ?3 THEN ?2 ELSE dal END
+     RETURNING conteggio`,
+  )
+    .bind(chiave, ora, finestra)
+    .first<{ conteggio: number }>();
+  return (r?.conteggio ?? 1) <= massimo;
+}
+
 export type MetodoLogin = 'password' | 'google';
 
 /**

@@ -27,6 +27,8 @@ import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } f
 import { emailLibera, unisci, utentePerEmail } from '../persone';
 import { uscitaFatta } from '../uscite-fatte';
 import { voceRegistro } from '../registro';
+import { eliminaFoto, fotoNonUsate } from '../foto';
+import { funzioneAccesa } from '../funzioni';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -628,6 +630,39 @@ export function rotteDirettivo(app: App): void {
     const nome = crypto.randomUUID() + '.' + est;
     await c.env.FOTO.put('foto/' + nome, dati, { httpMetadata: { contentType: tipo } });
     return json({ ok: true, url: '/foto/' + nome });
+  });
+
+  // traccia GPX del blocco "Traccia GPX" (change traccia-gpx): i numeri e il profilo li calcola l'editor, qui solo il file
+  app.post('/api/admin/tracce', async (c) => {
+    if (!c.env.FOTO) return errore('Archivio file non configurato: crea il bucket R2 (vedi LEGGIMI).', 500);
+    const dati = await c.req.arrayBuffer();
+    if (dati.byteLength > 5 * 1024 * 1024) return errore('Traccia troppo grande (max 5 MB).');
+    const inizio = new TextDecoder().decode(dati.slice(0, 4096));
+    if (!/<gpx[\s>]/.test(inizio)) return errore('Il file non è un GPX valido.');
+    if (await frenoR2(c.env, c.req.url))
+      return errore('Caricamento sospeso: quota gratuita di Cloudflare quasi esaurita.', 503);
+    const nome = crypto.randomUUID() + '.gpx';
+    await c.env.FOTO.put('tracce/' + nome, dati, { httpMetadata: { contentType: 'application/gpx+xml' } });
+    return json({ ok: true, url: '/tracce/' + nome });
+  });
+
+  // ----- foto non usate (change manutenzione-codice): elenco ed eliminazione manuale -----
+  app.get('/api/admin/foto-non-usate', async (c) => {
+    if (!c.env.FOTO) return json({ configurato: false, foto: [], totale: 0, spazio: 0 });
+    if (!(await funzioneAccesa(c.env.DB, 'foto_non_usate')))
+      return errore('La funzione "Foto non usate" è spenta.', 403);
+    return json({ configurato: true, ...(await fotoNonUsate(c.env.FOTO, c.env.DB)) });
+  });
+
+  app.delete('/api/admin/foto/:nome', async (c) => {
+    if (!c.env.FOTO) return errore('Archivio foto non configurato.', 500);
+    if (!(await funzioneAccesa(c.env.DB, 'foto_non_usate')))
+      return errore('La funzione "Foto non usate" è spenta.', 403);
+    const nome = c.req.param('nome');
+    const problema = await eliminaFoto(c.env.FOTO, c.env.DB, nome, c.req.url);
+    if (problema) return errore(problema);
+    await c.env.DB.batch([voceRegistro(c.env.DB, c.var.io.id, 'foto', nome, 'foto non usata eliminata')]);
+    return json({ ok: true });
   });
 
   // ----- consumi dell'account Cloudflare (change controllo-consumi) -----

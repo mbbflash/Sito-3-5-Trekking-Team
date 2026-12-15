@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { REGOLAMENTO_URL } from '../dati';
 import { dataIt } from '../date';
+import { ATTENDI_TURNSTILE, AntiRobot, tokenPronto } from './AntiRobot';
 import { PulsanteGoogle, useEsitoAccesso, useMe } from './Google';
 import { LinkScheda, Messaggio } from './Pagina';
 import { CaricaRicevuta, Copia, erroreRicevuta, PagaConPaypal } from './Ricevuta';
@@ -43,6 +44,8 @@ interface Esito {
   iban: string;
   emailRicevute: string;
   ricevuta_caricata: boolean;
+  /** è partita (o sta partendo) l'email con questi dati (change email-conferme-iscrizioni) */
+  email?: boolean;
 }
 
 /** Controlli del passaggio, gli stessi del server (che resta l'ultima parola). */
@@ -109,6 +112,9 @@ export function ModuloAdesione() {
   const [fatto, setFatto] = useState<{ d: Esito; v: Record<string, string> } | null>(null);
   // adesione con Google (change accesso-google): nome, cognome ed email presi dall'account Google
   const me = useMe();
+  // controllo anti-robot all'ultimo passaggio (change moduli-anti-robot); giro cambia dopo un invio non riuscito
+  const chiaveTurnstile = me.data?.turnstile ?? null;
+  const [giro, setGiro] = useState(0);
   const [esito] = useEsitoAccesso();
   const [google, setGoogle] = useState<DatiGoogle | null>(null);
   // pagamento con PayPal solo se il direttivo l'ha acceso (change rinnovo-con-ricevuta)
@@ -161,6 +167,7 @@ export function ModuloAdesione() {
       const e = controlla(f, n);
       if (e) return evidenzia(e);
     }
+    if (!tokenPronto(chiaveTurnstile, f)) return setMsg(ATTENDI_TURNSTILE);
     setInvio(true);
     try {
       const dati = new FormData(f);
@@ -172,6 +179,8 @@ export function ModuloAdesione() {
         // risposta senza JSON
       }
       if (!r.ok) {
+        // il token è già stato usato (o rifiutato): se ne chiede uno nuovo per il prossimo invio
+        setGiro((g) => g + 1);
         if (d.campo) evidenzia([d.campo, d.errore || 'Controlla i dati.']);
         else setMsg(d.errore || 'Invio non riuscito, riprova.');
         return;
@@ -469,6 +478,7 @@ export function ModuloAdesione() {
             {conPaypal ? 'Confermo di aver pagato con PayPal' : 'Confermo di aver fatto il bonifico'} (o che lo faccio
             ora): senza pagamento la richiesta non viene accolta. *
           </label>
+          {passo === 3 && <AntiRobot chiave={chiaveTurnstile} giro={giro} />}
         </fieldset>
         <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         <div role="alert">{msg && <div className="msg err">{msg}</div>}</div>
@@ -522,6 +532,9 @@ function Conferma({
       <p>
         Grazie {v.nome}! Il direttivo controlla il pagamento e ti manda via email le credenziali dell&apos;area soci.
       </p>
+      {d.email && (
+        <p className="meta">Ti abbiamo mandato un&apos;email con questi dati. Se non la trovi, guarda nello spam.</p>
+      )}
       <div className="pagamento">
         <h3>Se non hai ancora pagato</h3>
         {paypal ? (

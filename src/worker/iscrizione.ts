@@ -4,10 +4,13 @@
 import { Hono } from 'hono';
 import { direttivo, emailValida, errore, stessaOrigine, testo } from './comuni';
 import { frenoR2 } from './consumi';
+import { accodaConferma } from './conferme';
+import { emailConfigurata } from './lib/email';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
 import { chiaveFirma, cookieVia, verifica } from './lib/firma';
-import { FINESTRA, leggiCookie } from './lib/sessione';
+import { FINESTRA_MASSIMA, contaInvio, leggiCookie } from './lib/sessione';
+import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from './lib/turnstile';
 import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
 import { leggiRicevuta, rispostaRicevuta, salvaRicevuta } from './lib/ricevute';
 import { impostazioniPagamenti, modoPagamento, pulisciRinnovi } from './rinnovi';
@@ -21,6 +24,9 @@ export const PAGAMENTO = {
 
 /** Mesi dopo i quali, a richiesta decisa, i dati anagrafici e la ricevuta vengono tolti dal sito. */
 export const MESI_CONSERVAZIONE = 12;
+
+/** Richieste di adesione accettate in un'ora dallo stesso indirizzo IP (change moduli-anti-robot). */
+export const INVII_ADESIONE_ORA = 10;
 
 /** Codice fiscale: formato (con omocodie) e carattere di controllo. */
 export function codiceFiscaleValido(cf: string): boolean {
@@ -182,9 +188,10 @@ export async function pulisciDatiScaduti(
       .bind(r.id)
       .run();
   }
-  // contatori del limite tentativi fermi da più della finestra di 15 minuti (change rinforzi-sicurezza)
+  // contatori del limite tentativi fermi da più della finestra più lunga, un'ora (change rinforzi-sicurezza e
+  // moduli-anti-robot): quelli del login durano 15 minuti, quelli dei moduli pubblici un'ora
   const tentativi = await env.DB.prepare('DELETE FROM tentativi_login WHERE dal < ?')
-    .bind(Date.now() - FINESTRA)
+    .bind(Date.now() - FINESTRA_MASSIMA)
     .run();
   // ricevute di rinnovo decise da più di MESI_CONSERVAZIONE mesi (change rinnovo-con-ricevuta)
   const { rinnovi } = await pulisciRinnovi(env);
@@ -216,6 +223,10 @@ iscrizione.post('/api/richiesta', async (c) => {
     return errore(c, 'Richiesta non leggibile.');
   }
   if (testo(b.sito)) return c.json({ ok: true }); // campo trappola anti-spam
+  // al massimo 10 richieste all'ora dallo stesso indirizzo (change moduli-anti-robot)
+  const ip = c.req.header('cf-connecting-ip');
+  if (!(await contaInvio(c.env, 'adesione|' + (ip ?? ''), INVII_ADESIONE_ORA)))
+    return errore(c, "Troppi invii da questa rete. Riprova tra un'ora.", 429);
 
   // richiesta avviata con "Continua con Google" (change accesso-google): l'email verificata da Google non si cambia
   const segreto = chiaveFirma(c.env);
@@ -228,6 +239,8 @@ iscrizione.post('/api/richiesta', async (c) => {
   // tipo, dimensione e primi byte del file (change rinnovo-con-ricevuta, spec piattaforma-sicurezza)
   const contenuto = file ? await leggiRicevuta(file) : null;
   if (file && !contenuto) return errore(c, ERRORE_RICEVUTA, 400, 'ricevuta');
+  // Turnstile dopo il controllo dei campi, così un errore di battitura non consuma il token (change moduli-anti-robot)
+  if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(c, ERRORE_TURNSTILE, 403);
 
   // freno su R2 (change controllo-consumi): oltre il 90% della quota gratuita la ricevuta non viene salvata e
   // con ricevuta_caricata: false il modulo chiede di mandarla per email
@@ -275,9 +288,20 @@ iscrizione.post('/api/richiesta', async (c) => {
       .bind(pagamento, ins.meta.last_row_id)
       .run();
   if (google) c.header('set-cookie', cookieVia(COOKIE_ADESIONE));
+  // email di ricevuta con i dati del bonifico (change email-conferme-iscrizioni); parte dopo la risposta
+  const email =
+    (await accodaConferma(c.env, String(d.email), {
+      tipo: 'adesione',
+      dati: {
+        nome: String(d.nome),
+        tessera: d.tessera as 'partecipante' | 'sostenitore',
+        causale,
+        ricevuta: !!chiaveRicevuta,
+      },
+    })) && emailConfigurata(c.env);
   // La copia nel foglio non blocca la conferma: se fallisce, la richiesta resta "da copiare".
   await copiaRichiesta(c.env, Number(ins.meta.last_row_id));
-  return c.json(risposta);
+  return c.json({ ...risposta, ...(email ? { email } : {}) });
 });
 
 // Nuovo tentativo di copia nel foglio, dal pannello del direttivo.

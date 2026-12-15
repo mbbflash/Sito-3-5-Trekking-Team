@@ -23,6 +23,75 @@ import { copia } from './SociDirettivo';
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString('it-IT');
 
+// ---------- Gradimento delle uscite (change gradimento-uscite, spec statistiche-uscite) ----------
+
+interface GradimentoUscita {
+  id: number;
+  titolo: string;
+  data: string;
+  media: number;
+  voti: number;
+  note: string[];
+}
+
+/** Media, voti e note senza nomi delle uscite degli ultimi 12 mesi. */
+function GradimentoUscite() {
+  const q = useQuery({
+    queryKey: ['admin', 'gradimento'],
+    queryFn: () => api<GradimentoUscita[]>('/api/admin/gradimento'),
+  });
+  if (!q.data) return q.isError ? <Messaggio testo={q.error.message} /> : null;
+  return (
+    <div className="card scorri" data-testid="gradimento-uscite">
+      <h3>Gradimento delle uscite</h3>
+      <p className="meta">
+        Voti da 1 a 5 dati da chi c&apos;era nei 14 giorni dopo l&apos;uscita, ultimi 12 mesi. Sono anonimi, ma con
+        pochi voti una nota può far capire chi l&apos;ha scritta.
+      </p>
+      {!q.data.length ? (
+        <p className="vuoto-msg">Ancora nessun voto.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Uscita</th>
+              <th>Media</th>
+              <th>Voti</th>
+            </tr>
+          </thead>
+          <tbody>
+            {q.data.map((g) => (
+              <tr key={g.id}>
+                <td>{dataIt(g.data)}</td>
+                <td>
+                  {g.titolo}
+                  {g.note.length > 0 && (
+                    <details>
+                      <summary>
+                        {g.note.length} {g.note.length === 1 ? 'nota' : 'note'}
+                      </summary>
+                      <ul className="gradimento-note">
+                        {g.note.map((n, i) => (
+                          <li key={i}>{n}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </td>
+                <td>
+                  <b>{num(g.media)}</b> su 5
+                </td>
+                <td>{g.voti}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 // ---------- Statistiche ----------
 
 interface Mancante {
@@ -58,10 +127,13 @@ export function Statistiche() {
   if (!q.data) return q.isError ? <Messaggio testo={q.error.message} /> : <p className="meta">Caricamento…</p>;
   if (!q.data.configurato || q.data.messaggio)
     return (
-      <div className="card">
-        <h3>Statistiche</h3>
-        <Messaggio testo={q.data.messaggio ?? 'Foglio statistiche non configurato.'} />
-      </div>
+      <>
+        <div className="card">
+          <h3>Statistiche</h3>
+          <Messaggio testo={q.data.messaggio ?? 'Foglio statistiche non configurato.'} />
+        </div>
+        <GradimentoUscite />
+      </>
     );
   const persone = [...r.persone].sort((a, b) =>
     ordine === 'nome' ? a.nome.localeCompare(b.nome, 'it') : b[ordine] - a[ordine] || a.nome.localeCompare(b.nome),
@@ -167,6 +239,7 @@ export function Statistiche() {
         </table>
       </div>
       <UsciteMancanti />
+      <GradimentoUscite />
     </>
   );
 }

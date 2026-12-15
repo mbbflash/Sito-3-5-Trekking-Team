@@ -10,6 +10,7 @@ import { Messaggio, Modale } from '../../componenti/Pagina';
 import { eGuida } from '../../../shared/guida';
 import { GuidaVersioni } from './GuidaVersioni';
 import { FunzioniSito } from './FunzioniSito';
+import { FotoNonUsate } from './FotoNonUsate';
 import { InterruttoreQuiz } from './InterruttoreQuiz';
 
 // Scheda "Pagine del sito" del pannello direttivo (change pagine-modificabili, spec pagine-sito): elenco delle
@@ -265,6 +266,7 @@ export function PagineSito() {
         </div>
       </aside>
       <GuidaVersioni statoDi={statoDi} />
+      <FotoNonUsate />
       {nuova && <NuovaPagina chiudi={() => setNuova(false)} fatto={aggiorna} />}
     </div>
   );

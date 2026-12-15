@@ -20,6 +20,7 @@ import { CalendarioPersonale } from './CalendarioPersonale';
 import { Storico, useCompagni } from './Storico';
 import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
+import { DomandeGradimento } from './Gradimento';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -43,6 +44,7 @@ export function Bacheca() {
   return (
     <>
       <InvitoRinnovo />
+      <DomandeGradimento />
       <a
         className="card canale"
         href={TELEGRAM_CHAT}
@@ -108,6 +110,8 @@ export function UsciteSoci() {
   const inLinea = useInLinea();
   const aggiorna = () =>
     Promise.all([qc.invalidateQueries({ queryKey: ['eventi'] }), qc.invalidateQueries({ queryKey: ['mie'] })]);
+  // conferma dopo un'azione, dentro la scheda di quell'uscita (change email-conferme-iscrizioni)
+  const [avviso, setAvviso] = useState<{ id: number; testo: string } | null>(null);
   const annulla = async (id: number, coda = false) => {
     const ok = await chiedi(
       coda
@@ -126,8 +130,9 @@ export function UsciteSoci() {
           },
     );
     if (!ok) return;
-    await api(`/api/eventi/${id}/iscrivi`, { method: 'DELETE' });
+    const r = await api<{ email?: boolean }>(`/api/eventi/${id}/iscrivi`, { method: 'DELETE' });
     await aggiorna();
+    setAvviso(r.email ? { id, testo: "Iscrizione annullata. Ti abbiamo mandato un'email di conferma." } : null);
   };
   const confermaPosto = async (id: number) => {
     await api(`/api/eventi/${id}/conferma`, { method: 'POST' }).catch((e: unknown) => alert(messaggioDi(e)));
@@ -216,6 +221,11 @@ export function UsciteSoci() {
                       <br />
                     </>
                   )}
+                  {avviso?.id === e.id && (
+                    <div role="status">
+                      <Messaggio testo={avviso.testo} ok />
+                    </div>
+                  )}
                   {i?.conferma_entro && (
                     <div className="msg ok">
                       Si è liberato un posto per te: confermalo entro {quandoRoma(i.conferma_entro)}, altrimenti passa
@@ -257,7 +267,18 @@ export function UsciteSoci() {
       ) : (
         <div className="card vuoto-msg">Nessuna uscita in programma.</div>
       )}
-      {aperta && <FormIscrizione {...aperta} chiudi={() => setAperta(null)} fatto={aggiorna} />}
+      {aperta && (
+        <FormIscrizione
+          {...aperta}
+          chiudi={() => setAperta(null)}
+          fatto={async (email) => {
+            await aggiorna();
+            setAvviso(
+              email ? { id: aperta.e.id, testo: "Iscrizione salvata. Ti abbiamo mandato un'email di conferma." } : null,
+            );
+          }}
+        />
+      )}
     </>
   );
 }
@@ -271,7 +292,7 @@ function FormIscrizione({
   e: EventoPubblico;
   i: MiaIscrizione | undefined;
   chiudi: () => void;
-  fatto: () => Promise<unknown>;
+  fatto: (email: boolean) => Promise<unknown>;
 }) {
   // un'uscita nuova parte dalle preferenze del Profilo, una già fatta dalla sua iscrizione (change area-socio-arricchita)
   const io = useIo();
@@ -285,11 +306,11 @@ function FormIscrizione({
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
     try {
-      await api(`/api/eventi/${e.id}/iscrivi`, {
+      const r = await api<{ email?: boolean }>(`/api/eventi/${e.id}/iscrivi`, {
         method: 'POST',
         body: { attesa, auto, partenza, posti_auto: f.get('posti_auto') ?? '0', note: f.get('note') ?? '' },
       });
-      await fatto();
+      await fatto(!!r.email);
       chiudi();
     } catch (err) {
       setMsg(messaggioDi(err));
@@ -358,6 +379,7 @@ export function MieUscite() {
     <>
       <h2 className="solo-lettori">I miei eventi</h2>
       <TuoAnno iscrizioni={m.data} />
+      <DomandeGradimento />
       <Storico iscrizioni={m.data} future={future} />
       <CalendarioPersonale />
       <div className="card scorri">

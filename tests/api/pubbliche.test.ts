@@ -69,15 +69,17 @@ describe('Pagina e calendario', () => {
     expect(await r.text()).toContain('Tre Quinti Trekking');
   });
 
-  // change statistiche-cloudflare: unica origine esterna lo script di Cloudflare Web Analytics e l'invio dei dati
-  it('la CSP permette solo Cloudflare Web Analytics come origine esterna per script e dati', async () => {
+  // change statistiche-cloudflare e moduli-anti-robot: origini esterne solo Cloudflare Web Analytics e Turnstile
+  it('la CSP permette solo Cloudflare Web Analytics e Turnstile come origini esterne', async () => {
     const csp = (await chiama('/eventi')).headers.get('content-security-policy') ?? '';
     const direttiva = (nome: string) => new RegExp(`${nome} ([^;]*)`).exec(csp)?.[1]?.split(' ') ?? [];
     // nei test il Worker gira come in `vite dev`, che aggiunge 'unsafe-inline' agli script: si guardano le origini
     expect(direttiva('script-src').filter((x) => x !== "'unsafe-inline'")).toEqual([
       "'self'",
       'https://static.cloudflareinsights.com',
+      'https://challenges.cloudflare.com',
     ]);
+    expect(direttiva('frame-src')).toEqual(["'self'", 'https://challenges.cloudflare.com']);
     expect(direttiva('connect-src')).toEqual(["'self'", 'https://cloudflareinsights.com']);
     expect(direttiva('style-src')).not.toContainEqual(expect.stringContaining('https:'));
     expect(direttiva('font-src')).toEqual(["'self'"]);

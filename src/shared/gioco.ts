@@ -190,17 +190,18 @@ export function puntiUscite(fatte: UscitaStorico[]): number {
 /** Livello, stelle e prossimo traguardo dai punti. */
 export function livelloDi(punti: number): Livello {
   let i = 0;
-  while (i + 1 < LIVELLI.length && punti >= LIVELLI[i + 1]!.soglia) i++;
-  const l = LIVELLI[i]!;
-  const vetta = LIVELLI[LIVELLI.length - 1]!.soglia;
+  while (i + 1 < LIVELLI.length && punti >= (LIVELLI[i + 1]?.soglia ?? Infinity)) i++;
+  const l = LIVELLI[i] ?? LIVELLI[0];
+  const vetta = 1000;
   const stelle = punti >= vetta ? Math.floor((punti - vetta) / PUNTI_STELLA) : 0;
   let da: number;
   let a: number;
   let nome: string;
   if (i + 1 < LIVELLI.length) {
     da = l.soglia;
-    a = LIVELLI[i + 1]!.soglia;
-    nome = LIVELLI[i + 1]!.nome;
+    const dopo = LIVELLI[i + 1] ?? l;
+    a = dopo.soglia;
+    nome = dopo.nome;
   } else {
     da = vetta + stelle * PUNTI_STELLA;
     a = da + PUNTI_STELLA;
@@ -257,11 +258,9 @@ interface Famiglia {
 function aGradi(f: Famiglia): Badge {
   const grado = f.soglie.filter((s) => f.valore >= s).length;
   const prossima = f.soglie[grado];
-  const precedente = grado ? f.soglie[grado - 1]! : 0;
+  const precedente = grado ? (f.soglie[grado - 1] ?? 0) : 0;
   const manca =
-    prossima === undefined
-      ? null
-      : (f.manca ?? `ancora ${migliaia(Math.ceil(prossima - f.valore))}${f.unita ?? ''}`);
+    prossima === undefined ? null : (f.manca ?? `ancora ${migliaia(Math.ceil(prossima - f.valore))}${f.unita ?? ''}`);
   return {
     chiave: `${f.id}:${grado}`,
     tipo: 'badge',
@@ -271,7 +270,7 @@ function aGradi(f: Famiglia): Badge {
     icona: f.icona,
     grado,
     gradi: f.soglie.length,
-    preso: grado ? f.data(f.soglie[grado - 1]!) : null,
+    preso: grado ? f.data(f.soglie[grado - 1] ?? 0) : null,
     manca,
     avanzamento: prossima === undefined ? 1 : Math.max(0, (f.valore - precedente) / (prossima - precedente)),
   };
@@ -299,11 +298,12 @@ export function badgeUscite(fatte: UscitaGioco[], compagniDiversi: number | null
   const anni = [...new Set(fatte.map((x) => Number(x.data.slice(0, 4))))].sort((a, b) => a - b);
   let fila = 0;
   let piuFila = 0;
-  let dataFila: Record<number, string> = {};
+  const dataFila: Record<number, string> = {};
   for (let i = 0; i < anni.length; i++) {
-    fila = i && anni[i] === anni[i - 1]! + 1 ? fila + 1 : 1;
+    fila = i && anni[i] === (anni[i - 1] ?? 0) + 1 ? fila + 1 : 1;
     if (fila > piuFila) piuFila = fila;
-    if (!dataFila[fila]) dataFila = { ...dataFila, [fila]: fatte.find((x) => x.data.startsWith(String(anni[i])))!.data };
+    const prima = fatte.find((x) => x.data.startsWith(String(anni[i])))?.data;
+    if (!dataFila[fila] && prima) dataFila[fila] = prima;
   }
 
   const famiglie: Famiglia[] = [
@@ -342,7 +342,7 @@ export function badgeUscite(fatte: UscitaGioco[], compagniDiversi: number | null
       famiglia: 'Chilometri',
       icona: 'bussola',
       soglie: [100, 500, 1000],
-      nome: (g) => `${migliaia([100, 500, 1000][Math.max(0, g - 1)]!)} km`,
+      nome: (g) => `${migliaia([100, 500, 1000][Math.max(0, g - 1)] ?? 100)} km`,
       regola: '100, 500 e 1.000 km a piedi',
       valore: Math.round(km),
       unita: ' km',
@@ -497,8 +497,10 @@ export function badgeUscite(fatte: UscitaGioco[], compagniDiversi: number | null
   );
   let fila3: string | null = null;
   const sett = [...new Map(fatte.map((x) => [settimana(x.data), x.data])).entries()];
-  for (let i = 2; i < sett.length && !fila3; i++)
-    if (sett[i]![0] === sett[i - 1]![0] + 1 && sett[i - 1]![0] === sett[i - 2]![0] + 1) fila3 = sett[i]![1];
+  for (let i = 2; i < sett.length && !fila3; i++) {
+    const [a, b, c] = [sett[i - 2], sett[i - 1], sett[i]];
+    if (a && b && c && c[0] === b[0] + 1 && b[0] === a[0] + 1) fila3 = c[1];
+  }
   sorpresa('tre-settimane', 'Tre settimane di fila', 'Uscite in tre settimane una dopo l’altra', 'scarpone', fila3);
   sorpresa(
     'mattiniero',
@@ -573,6 +575,15 @@ export function sfideAnno(fatte: UscitaGioco[], anno: number): Sfida[] {
   ];
 }
 
+/** Quanto manca a una sfida, detto come i badge: "ancora 1 uscita", "ancora 1.950 m", "manca l'autunno". */
+function mancaSfida(s: Sfida): string {
+  const resto = Math.max(0, s.soglia - s.valore);
+  if (s.id === 'stagioni') return s.testo;
+  if (s.id === 'salita') return `ancora ${migliaia(resto)} m`;
+  if (s.id === 'mesi' || s.id === 'passaporto') return `ancora ${plurale(resto, 'mese', 'mesi')}`;
+  return `ancora ${plurale(resto, 'uscita', 'uscite')}`;
+}
+
 const sfidaABadge = (s: Sfida, anno: number): Badge => ({
   chiave: `sfida:${s.id}:${anno}`,
   tipo: 'sfida',
@@ -583,7 +594,7 @@ const sfidaABadge = (s: Sfida, anno: number): Badge => ({
   grado: s.preso ? 1 : 0,
   gradi: 1,
   preso: s.preso,
-  manca: s.preso ? null : s.testo,
+  manca: s.preso ? null : mancaSfida(s),
   avanzamento: Math.min(1, s.valore / s.soglia),
   anno,
 });
@@ -607,8 +618,7 @@ export function calcolaGioco(d: DatiGioco): Gioco {
 
   // sfide completate negli anni passati: restano nella collezione con il loro anno
   const anniPassati = [...new Set(fatte.map((x) => Number(x.data.slice(0, 4))))].filter((a) => a < anno).sort();
-  for (const a of anniPassati)
-    for (const s of sfideAnno(fatte, a)) if (s.preso) badge.push(sfidaABadge(s, a));
+  for (const a of anniPassati) for (const s of sfideAnno(fatte, a)) if (s.preso) badge.push(sfidaABadge(s, a));
 
   // badge del mese: mese chiuso, obiettivo raggiunto dal gruppo, socio presente in quel mese
   for (const m of d.gruppo?.mesi ?? []) {
@@ -625,7 +635,7 @@ export function calcolaGioco(d: DatiGioco): Gioco {
       icona: 'persone',
       grado: 1,
       gradi: 1,
-      preso: mie[mie.length - 1]!.data,
+      preso: mie[mie.length - 1]?.data ?? null,
       manca: null,
       avanzamento: 1,
       anno: Number(m.mese.slice(0, 4)),
@@ -663,7 +673,11 @@ export function calcolaGioco(d: DatiGioco): Gioco {
   const contributo = fatte.filter((x) => x.data.startsWith(String(anno))).reduce((t, x) => t + salitaDi(x), 0);
   const corrente = d.gruppo?.mesi.find((m) => m.mese === meseOggi && m.obiettivo);
   const meseInCorso = corrente?.obiettivo
-    ? { nome: MESI_ANNO[Number(meseOggi.slice(5, 7)) - 1] ?? '', presenze: corrente.presenze, obiettivo: corrente.obiettivo }
+    ? {
+        nome: MESI_ANNO[Number(meseOggi.slice(5, 7)) - 1] ?? '',
+        presenze: corrente.presenze,
+        obiettivo: corrente.obiettivo,
+      }
     : null;
   const livello = livelloDi(punti);
 
@@ -675,7 +689,7 @@ export function calcolaGioco(d: DatiGioco): Gioco {
   const c = candidati[0];
   const prossimo =
     c && c.avanzamento >= 0.5
-      ? `${c.manca} per “${c.nome}”`
+      ? `${c.manca} per ${c.tipo === 'sfida' ? 'la sfida' : 'il badge'} “${c.nome}”`
       : livello.prossimo
         ? `${plurale(livello.prossimo.escursioni, 'escursione', 'escursioni')} per ${
             livello.indice + 1 < LIVELLI.length ? `arrivare al livello ${livello.prossimo.nome}` : livello.prossimo.nome

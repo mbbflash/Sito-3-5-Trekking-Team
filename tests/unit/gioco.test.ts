@@ -107,9 +107,7 @@ describe('badge', () => {
   });
 
   it('dice quali stagioni mancano', () => {
-    expect(badge([fatta('2025-04-10'), fatta('2025-07-10')], 'stagioni')?.manca).toBe(
-      "mancano l'inverno e l'autunno",
-    );
+    expect(badge([fatta('2025-04-10'), fatta('2025-07-10')], 'stagioni')?.manca).toBe("mancano l'inverno e l'autunno");
   });
 
   it('il badge a sorpresa non compare finché non è preso', () => {
@@ -193,5 +191,12 @@ describe('nota nella pagina dell’evento', () => {
   it('con 24 uscite fatte annuncia le 25 (scenario della spec)', () => {
     expect(notaEvento(serie(24))).toBe('Con questa arrivi a 25 uscite e prendi un badge.');
     expect(notaEvento(serie(5))).toBeNull();
+  });
+});
+
+describe('prossimo obiettivo', () => {
+  it('dice quanto manca alla sfida più vicina', () => {
+    const g = calcolaGioco({ iscrizioni: serie(5, '2026-05-01'), oggi: '2026-06-15' });
+    expect(g.prossimo).toBe('ancora 1 uscita per la sfida “Presente”');
   });
 });

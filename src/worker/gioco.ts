@@ -94,10 +94,7 @@ export function rotteGiocoSoci(app: App): void {
 }
 
 const nomeSocio = (db: D1Database, id: number) =>
-  db
-    .prepare('SELECT nome, cognome FROM utenti WHERE id = ?')
-    .bind(id)
-    .first<{ nome: string; cognome: string }>();
+  db.prepare('SELECT nome, cognome FROM utenti WHERE id = ?').bind(id).first<{ nome: string; cognome: string }>();
 
 /** Rotte del direttivo, dopo il controllo del ruolo. */
 export function rotteGiocoDirettivo(app: App): void {
@@ -118,7 +115,10 @@ export function rotteGiocoDirettivo(app: App): void {
       badge: badge.results,
       anno,
       obiettivo: v.get(chiaveAnno(anno)) ?? null,
-      mesi: Array.from({ length: 12 }, (_, i) => v.get(chiaveMese(`${anno}-${String(i + 1).padStart(2, '0')}`)) ?? null),
+      mesi: Array.from(
+        { length: 12 },
+        (_, i) => v.get(chiaveMese(`${anno}-${String(i + 1).padStart(2, '0')}`)) ?? null,
+      ),
     });
   });
 

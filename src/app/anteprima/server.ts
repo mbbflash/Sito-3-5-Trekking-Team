@@ -620,6 +620,65 @@ type VersioneFinta = {
   creato: string;
   autore: string | null;
 };
+// livelli, badge e sfide (change livelli-badge-sfide): badge speciali, riconoscimenti e obiettivi di esempio
+const GIOCO = {
+  nid: 10,
+  badge: [
+    { id: 1, nome: 'Apripista', descrizione: 'Per chi apre il sentiero davanti al gruppo', icona: 'segnavia' },
+  ] as {
+    id: number;
+    nome: string;
+    descrizione: string;
+    icona: string;
+  }[],
+  ric: [
+    {
+      id: 2,
+      utente_id: 1,
+      badge_id: 1,
+      punti: null,
+      motivo: 'Ha aperto il sentiero sulla Pania con la neve',
+      creato: `${giorno(-20)} 10:00:00`,
+      da: 'Demo D.',
+    },
+    {
+      id: 3,
+      utente_id: 1,
+      badge_id: null,
+      punti: 20,
+      motivo: 'Foto per il calendario 2027',
+      creato: `${giorno(-40)} 10:00:00`,
+      da: 'Demo D.',
+    },
+  ] as {
+    id: number;
+    utente_id: number;
+    badge_id: number | null;
+    punti: number | null;
+    motivo: string;
+    creato: string;
+    da: string | null;
+  }[],
+  obiettivi: new Map<string, number>([[`gioco:obiettivo:${anno}`, 177000]]),
+};
+const riconoscimentiDi = (id: number) =>
+  GIOCO.ric
+    .filter((r) => r.utente_id === id)
+    .map((r) => {
+      const b = GIOCO.badge.find((x) => x.id === r.badge_id);
+      return {
+        id: r.id,
+        badge_id: r.badge_id,
+        nome: b?.nome ?? null,
+        descrizione: b?.descrizione ?? null,
+        icona: b?.icona ?? null,
+        punti: r.punti,
+        motivo: r.motivo,
+        creato: r.creato,
+        da: r.da,
+      };
+    })
+    .reverse();
 let VERSIONI: VersioneFinta[] = [];
 const nomeIo = () => (S.io ? `${S.io.nome} ${S.io.cognome}`.trim() : null);
 const salvaVersione = (tipo: VersioneFinta['tipo'], rif: string, titolo: string, blocchi: Blocco[], nota: unknown) =>
@@ -955,6 +1014,37 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       funzioni: valoriFunzioni(S.funzioni),
       paypal: valoriFunzioni(S.funzioni).paypal ? S.paypalNome : null,
     });
+  // totali del gruppo (change livelli-badge-sfide): solo somme, come il server vero
+  if (p === '/api/gruppo') {
+    const a = new Date().getFullYear();
+    const mesi = new Map<string, { presenze: number; salita: number }>();
+    for (const i of S.iscrizioni) {
+      const e = S.eventi.find((e) => e.id === i.evento_id);
+      if (!e || e.stato || e.data >= oggiS() || i.in_attesa || i.disdetto || e.data < `${a - 1}-01-01`) continue;
+      const k = e.data.slice(0, 7);
+      const v = mesi.get(k) ?? { presenze: 0, salita: 0 };
+      v.presenze++;
+      if (e.tipo === 'escursione') v.salita += Number(e.dislivello) || 0;
+      mesi.set(k, v);
+    }
+    const elenco = [];
+    for (const y of [a - 1, a])
+      for (let mm = 1; mm <= 12; mm++) {
+        const k = `${y}-${String(mm).padStart(2, '0')}`;
+        const ob = GIOCO.obiettivi.get(`gioco:mese:${k}`) ?? null;
+        const v = mesi.get(k);
+        if (v || ob) elenco.push({ mese: k, presenze: v?.presenze ?? 0, obiettivo: ob });
+      }
+    const dellAnno = [...mesi].filter(([k]) => k.startsWith(String(a)));
+    // nell'anteprima il gruppo ha già camminato parecchio: ai pochi dati di esempio si aggiunge una base fissa
+    return ris({
+      anno: a,
+      obiettivo: GIOCO.obiettivi.get(`gioco:obiettivo:${a}`) ?? null,
+      salita: 98000 + dellAnno.reduce((t, [, v]) => t + v.salita, 0),
+      presenze: 190 + dellAnno.reduce((t, [, v]) => t + v.presenze, 0),
+      mesi: elenco,
+    });
+  }
   if (p === '/api/numeri') {
     const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
     return ris({
@@ -1181,6 +1271,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       diversi: 4,
       nascondi: S.nascondiCompagni,
     });
+  if (p === '/api/mie/riconoscimenti') return ris(riconoscimentiDi(io.id));
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/conferma$/))) {
     const i = S.iscrizioni.find((i) => i.evento_id === Number(x?.[1]) && i.utente_id === io.id);
     if (!i?.conferma_entro) return err('Non hai un posto da confermare per questa uscita.');
@@ -1755,6 +1846,79 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       u.sollecito_autore = 'Demo Direttivo';
     }
     return ris({ ok: true, registrati: ids.length });
+  }
+  // livelli, badge e sfide del direttivo (change livelli-badge-sfide)
+  if (p === '/api/admin/gioco') {
+    const a = new Date().getFullYear();
+    return ris({
+      badge: GIOCO.badge.map((b) => ({ ...b, assegnati: GIOCO.ric.filter((r) => r.badge_id === b.id).length })),
+      anno: a,
+      obiettivo: GIOCO.obiettivi.get(`gioco:obiettivo:${a}`) ?? null,
+      mesi: Array.from(
+        { length: 12 },
+        (_, i) => GIOCO.obiettivi.get(`gioco:mese:${a}-${String(i + 1).padStart(2, '0')}`) ?? null,
+      ),
+    });
+  }
+  if (p === '/api/admin/badge-speciali' && m === 'POST') {
+    if (!s(b.nome).trim()) return err('Scrivi il nome del badge.');
+    GIOCO.badge.push({
+      id: ++GIOCO.nid,
+      nome: s(b.nome).slice(0, 40),
+      descrizione: s(b.descrizione),
+      icona: s(b.icona),
+    });
+    return ris({ ok: true, id: GIOCO.nid });
+  }
+  if ((x = p.match(/^\/api\/admin\/badge-speciali\/(\d+)$/))) {
+    const id = Number(x[1]);
+    if (m === 'DELETE') {
+      const tolti = GIOCO.ric.filter((r) => r.badge_id === id).length;
+      GIOCO.badge = GIOCO.badge.filter((b) => b.id !== id);
+      GIOCO.ric = GIOCO.ric.filter((r) => r.badge_id !== id);
+      return ris({ ok: true, tolti });
+    }
+    const v = GIOCO.badge.find((b) => b.id === id);
+    if (!v) return err('Badge non trovato.', 404);
+    Object.assign(v, { nome: s(b.nome).slice(0, 40), descrizione: s(b.descrizione), icona: s(b.icona) });
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/riconoscimenti$/))) {
+    const id = Number(x[1]);
+    if (m === 'POST') {
+      if (!s(b.motivo).trim()) return err('Scrivi il motivo: il socio lo vedrà nella sua area.');
+      const badge = n(b.badge);
+      const punti = n(b.punti);
+      if (badge !== null && GIOCO.ric.some((r) => r.utente_id === id && r.badge_id === badge))
+        return err('Il socio ha già questo badge.');
+      if (badge === null && (punti === null || punti < 1 || punti > 500)) return err('I punti vanno da 1 a 500.');
+      GIOCO.ric.push({
+        id: ++GIOCO.nid,
+        utente_id: id,
+        badge_id: badge,
+        punti: badge === null ? punti : null,
+        motivo: s(b.motivo).slice(0, 200),
+        creato: ora(),
+        da: S.io ? `${S.io.nome} ${S.io.cognome.charAt(0)}.` : null,
+      });
+    }
+    return ris(m === 'POST' ? { ok: true, riconoscimenti: riconoscimentiDi(id) } : riconoscimentiDi(id));
+  }
+  if ((x = p.match(/^\/api\/admin\/riconoscimenti\/(\d+)$/))) {
+    GIOCO.ric = GIOCO.ric.filter((r) => r.id !== Number(x?.[1]));
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/gioco/obiettivi') {
+    const a = Number(b.anno);
+    const metti = (k: string, v: unknown) => {
+      const num = Number(v);
+      if (num > 0) GIOCO.obiettivi.set(k, num);
+      else GIOCO.obiettivi.delete(k);
+    };
+    metti(`gioco:obiettivo:${a}`, b.obiettivo);
+    const mesi = Array.isArray(b.mesi) ? (b.mesi as unknown[]) : [];
+    for (let i = 0; i < 12; i++) metti(`gioco:mese:${a}-${String(i + 1).padStart(2, '0')}`, mesi[i]);
+    return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/curriculum$/))) {
     const id = Number(x[1]);

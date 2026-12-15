@@ -1,6 +1,7 @@
 // Schede Statistiche e Prossima uscita del direttivo (change strumenti-direttivo, gruppo 4), come nella vecchia app
 // direttivo. I fogli li legge il Worker; qui si calcolano riepiloghi e punteggi con le funzioni di src/shared.
 
+import { GiocoDirettivo } from './GiocoDirettivo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
@@ -104,6 +105,16 @@ interface Mancante {
 }
 
 type Ordine = 'uscite' | 'nome' | 'km' | 'disl' | 'ore';
+
+/** Scheda Statistiche: statistiche del foglio e, sotto, livelli, badge e sfide (change livelli-badge-sfide). */
+export function SchedaStatistiche() {
+  return (
+    <>
+      <Statistiche />
+      <GiocoDirettivo />
+    </>
+  );
+}
 
 export function Statistiche() {
   const qc = useQueryClient();

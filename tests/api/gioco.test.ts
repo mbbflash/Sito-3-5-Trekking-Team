@@ -26,11 +26,15 @@ const assegna = (body: Record<string, unknown>, id = socio.id) =>
 const miei = async (cookie = socio.cookie) =>
   (await chiama('/api/mie/riconoscimenti', { cookie })).json<Riconoscimento[]>();
 const registro = async () =>
-  (await env.DB.prepare("SELECT azione, oggetto, dettaglio FROM registro_direttivo WHERE azione IN ('badge','riconoscimento','obiettivi') ORDER BY id").all<{
-    azione: string;
-    oggetto: string;
-    dettaglio: string | null;
-  }>()).results;
+  (
+    await env.DB.prepare(
+      "SELECT azione, oggetto, dettaglio FROM registro_direttivo WHERE azione IN ('badge','riconoscimento','obiettivi') ORDER BY id",
+    ).all<{
+      azione: string;
+      oggetto: string;
+      dettaglio: string | null;
+    }>()
+  ).results;
 
 beforeEach(async () => {
   await svuota();
@@ -96,7 +100,9 @@ describe('Badge speciali e punti', () => {
     const b = await creaBadge();
     await assegna({ badge: b, motivo: 'a' });
     await assegna({ badge: b, motivo: 'b' }, altro.id);
-    const g = await (await chiama('/api/admin/gioco', { cookie: direttivo })).json<{ badge: { assegnati: number }[] }>();
+    const g = await (
+      await chiama('/api/admin/gioco', { cookie: direttivo })
+    ).json<{ badge: { assegnati: number }[] }>();
     expect(g.badge[0]?.assegnati).toBe(2);
     const r = await chiama(`/api/admin/badge-speciali/${b}`, { method: 'DELETE', cookie: direttivo });
     expect(await r.json()).toMatchObject({ ok: true, tolti: 2 });

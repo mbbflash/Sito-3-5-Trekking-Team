@@ -24,6 +24,7 @@ import { Blocchi, immagine } from './Blocchi';
 import { Icona, esisteIcona } from './Icona';
 import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
 import { CardEvento, Cartello } from './Uscite';
+import { GruppoPubblico } from './BarraGruppo';
 
 // Pagine del sito a blocchi (change pagine-modificabili, spec pagine-sito e sito-pubblico): stessa grafica delle
 // pagine che prima erano scritte nel codice. I blocchi delle uscite passano da <Blocchi>, gli altri sono qui.
@@ -440,7 +441,14 @@ export function BloccoSito({ b, salta }: { b: Blocco; salta: number }): ReactNod
     case 'invito':
       return <Invito b={b} />;
     case 'automatico':
-      if (b.cosa === 'numeri') return <Numeri />;
+      // con i numeri anche la barra dell'obiettivo di gruppo, se accesa (change livelli-badge-sfide)
+      if (b.cosa === 'numeri')
+        return (
+          <>
+            <Numeri />
+            <GruppoPubblico />
+          </>
+        );
       if (b.cosa === 'prossima') return <Prossima titolo={b.titolo} />;
       if (b.cosa === 'successive') return <Successive titolo={b.titolo} salta={salta} />;
       return <Ultima titolo={b.titolo} />;

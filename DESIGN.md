@@ -77,6 +77,19 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - Ogni scheda uscita ha il segnavia verticale sul bordo sinistro: significa "questa è un'uscita".
 - Niente altro di decorativo: niente animazioni d'ingresso, niente sfumature, niente righe di dati separate da "·".
 
+## Livelli, badge e sfide (change livelli-badge-sfide)
+- **Badge a scudo**: un solo disegno (`src/app/componenti/Scudo.tsx`) con l'icona del set a tratto al centro. I gradi si
+  leggono dalle **bande del segnavia** in testa allo scudo: una banda, due bande, scudo pieno bordeaux col segnavia.
+  Da prendere: contorno tratteggiato grigio, icona grigia, sotto quanto manca. Speciali del direttivo: stellina in testa.
+- **Sfide dell'anno in ocra** (`--accento`) con l'anno scritto sullo scudo: l'ocra è riservata alle sfide e alle loro
+  barre, così non si confondono con i badge per sempre (bordeaux).
+- Livelli come **profilo di montagna** a gradini (Fondovalle → Vetta) con il punto "sei qui": è l'unico altro uso del
+  profilo oltre al blocco in alto della home.
+- Passaporto: 12 caselle, timbro bordeaux ruotato di poco nei mesi con un'uscita, mese abbreviato nelle vuote.
+- Obiettivo di gruppo: banda bordeaux piena con barra bianca, solo totali, mai classifiche fra soci.
+- **Unica animazione d'ingresso ammessa**: lo scudo della finestra "Badge nuovo" (breve, solo con
+  `prefers-reduced-motion: no-preference`).
+
 ## Aggiornamento "moderno" (dic 2026)
 - Intestazione trasparente sopra il blocco in alto, piena (bordeaux con sfocatura) quando si scorre; pulsante "Diventa socio" bianco nel menu.
 - Titolo in alto 42–83 px, interlinea 0.98, spaziatura stretta; marchio delle montagne in filigrana al 7%.

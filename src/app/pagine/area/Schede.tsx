@@ -21,6 +21,7 @@ import { Storico, useCompagni } from './Storico';
 import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
 import { DomandeGradimento } from './Gradimento';
+import { GiocoBacheca, GiocoMieiEventi, useGioco } from './Gioco';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -45,6 +46,7 @@ export function Bacheca() {
     <>
       <InvitoRinnovo />
       <DomandeGradimento />
+      <GiocoBacheca />
       <a
         className="card canale"
         href={TELEGRAM_CHAT}
@@ -353,6 +355,8 @@ function FormIscrizione({
 
 export function MieUscite() {
   const m = useMie();
+  // livelli, badge e sfide (change livelli-badge-sfide): con la funzione spenta tornano i Traguardi di prima
+  const gioco = useGioco();
   if (!m.data) return <Stato q={m} />;
   const oggi = oggiRoma();
   // chi è rimasto in coda non è iscritto (change lista-attesa); le uscite fatte le decide il server, con la regola
@@ -363,7 +367,8 @@ export function MieUscite() {
       <h2 className="solo-lettori">I miei eventi</h2>
       <TuoAnno iscrizioni={m.data} />
       <DomandeGradimento />
-      <Storico iscrizioni={m.data} future={future} />
+      <Storico iscrizioni={m.data} future={future} traguardi={!gioco} />
+      {gioco && <GiocoMieiEventi g={gioco} />}
       <CalendarioPersonale />
       <div className="card scorri">
         <h3>Tutte le tue iscrizioni</h3>

@@ -36,6 +36,10 @@ Il risultato è già "di base tutti presenti", ma l'interfaccia chiede di spunta
    SI per i presenti delle uscite controllate; si scrivono le righe di quelle uscite e, come prima, quelle con nota,
    disdetta, partenza o passaggio.
 
+10. **Import dello storico** (change `storico-presenze`): le presenze importate valgono come registro controllato.
+    Negli eventi toccati non ancora controllati, chi era iscritto sul sito ma non è nel foglio diventa assente (come con
+    la vecchia regola dei confermati), e l'evento risulta "Presenze a posto" con chi ha importato, senza promemoria.
+
 ## Risks / Trade-offs
 
 - Chi usava "Confermato" prima dell'uscita per altro perde quella spunta: resta la nota del direttivo.

@@ -57,6 +57,9 @@ jobs:
     name: Tipi, lint, spec e build
     needs: cambiamenti
     runs-on: ubuntu-latest
+    outputs:
+      peso: ${{ steps.peso.outputs.peso }}
+      stato: ${{ steps.peso.outputs.stato }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,9 +82,72 @@ jobs:
         run: npm run typecheck
       - if: needs.cambiamenti.outputs.codice == 'si'
         run: npm run build
-      - name: Peso del primo caricamento del frontend React (sotto 200 KB gzip)
+      # Soglie in scripts/peso-bundle.mjs (change peso-sorvegliato): sopra 180 KB avviso, sopra 200 KB errore.
+      - name: Peso del primo caricamento del frontend React (avviso sopra 180 KB, limite 200 KB gzip)
+        id: peso
         if: needs.cambiamenti.outputs.codice == 'si'
         run: npm run bundle:check
+
+  # Commento nella PR quando il primo caricamento supera la soglia di attenzione (change peso-sorvegliato), con il peso
+  # di main per confronto; se la PR torna sotto, il commento si aggiorna. Non blocca: blocca solo il limite, nel job
+  # "Tipi, lint, spec e build". Le PR da fork non possono commentare con il GITHUB_TOKEN.
+  peso:
+    name: Peso del sito
+    needs: [cambiamenti, controlli]
+    if: >-
+      always() && needs.cambiamenti.outputs.codice == 'si' && needs.controlli.outputs.peso != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        if: needs.controlli.outputs.stato != 'ok'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v4
+        if: needs.controlli.outputs.stato != 'ok'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Peso di main, per confronto
+        id: main
+        if: needs.controlli.outputs.stato != 'ok'
+        run: npm ci && npm run build && npm run bundle:check || true
+      - name: Commento nella PR
+        uses: actions/github-script@v7
+        env:
+          PESO: ${{ needs.controlli.outputs.peso }}
+          STATO: ${{ needs.controlli.outputs.stato }}
+          PESO_MAIN: ${{ steps.main.outputs.peso }}
+        with:
+          script: |
+            const segno = '<!-- peso-del-sito -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const commenti = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const vecchio = commenti.find((c) => c.body && c.body.includes(segno));
+            const { PESO, STATO, PESO_MAIN } = process.env;
+            let body;
+            if (STATO === 'ok') {
+              if (!vecchio) return;
+              body = `${segno}\n### Peso del sito\n\nIl primo caricamento è tornato a **${PESO} KB** gzip, sotto la soglia di 180 KB.`;
+            } else {
+              body = [
+                segno,
+                '### Peso del sito',
+                '',
+                `Il primo caricamento pesa **${PESO} KB** gzip${PESO_MAIN ? ` (main: ${PESO_MAIN} KB)` : ''}: ` +
+                  (STATO === 'oltre-limite'
+                    ? 'supera il limite di 200 KB e la PR non può essere unita.'
+                    : 'supera la soglia di attenzione di 180 KB (il limite che blocca è 200 KB).'),
+                '',
+                'Regola della repo (AGENTS.md, "Peso del sito"): sopra 180 KB si apre una change di alleggerimento, in questa PR o subito dopo, spostando in un caricamento a parte quello che non serve alla prima pagina.',
+              ].join('\n');
+            }
+            if (vecchio) await github.rest.issues.updateComment({ owner, repo, comment_id: vecchio.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
   test-api:
     name: Test API

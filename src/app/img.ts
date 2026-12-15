@@ -1,5 +1,14 @@
+import { urlFoto } from '../shared/formatta';
+
+/** Foto di public/img che hanno anche una copia WebP più leggera (change foto-leggere). Il JPEG resta per l'anteprima
+ * dei link (og:image) e per le pagine salvate che lo nominano; il sito mostra la copia WebP. */
+export const FOTO_WEBP = new Set(['home.jpg', 'associazione.jpg', 'ultima.jpg']);
+
+/** Nome del file da mostrare: la copia WebP se c'è, altrimenti il file com'è. */
+export const versioneLeggera = (nome: string): string => (FOTO_WEBP.has(nome) ? nome.replace(/\.jpg$/, '.webp') : nome);
+
 /** Indirizzo di un'immagine di public/img: in produzione /img/..., nell'anteprima statica relativo alla pagina. */
-export const img = (nome: string): string => import.meta.env.BASE_URL + 'img/' + nome;
+export const img = (nome: string): string => import.meta.env.BASE_URL + 'img/' + versioneLeggera(nome);
 
 /** Punto da tenere al centro quando una foto viene ritagliata (change inquadratura-foto); senza voce resta il centro. */
 export const INQUADRATURA: Record<string, string> = {
@@ -12,4 +21,10 @@ export const INQUADRATURA: Record<string, string> = {
 };
 
 /** Posizione CSS per l'indirizzo o il nome di una foto. */
-export const inquadratura = (foto: string): string | undefined => INQUADRATURA[foto.split('/').pop() ?? ''];
+export const inquadratura = (foto: string): string | undefined =>
+  INQUADRATURA[(foto.split('/').pop() ?? '').replace(/\.webp$/, '.jpg')];
+
+/** Indirizzo di una foto delle pagine: /foto/ dall'archivio, /img/ dai file del sito (anche nell'anteprima statica),
+ * con la copia WebP quando c'è (change foto-leggere). */
+export const immagine = (u: unknown): string =>
+  typeof u === 'string' && /^\/img\//.test(u) ? img(u.slice(5)) : urlFoto(u);

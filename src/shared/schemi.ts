@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { romaInUtc } from './apertura';
 import { DATA_ISO, testo } from './testo';
 
 // Schemi Zod degli input delle API (in Zod 4 un campo senza .optional() è obbligatorio anche se accetta undefined). Sono volutamente tolleranti come il Worker storico:
@@ -221,6 +222,11 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (v === undefined ? undefined : testo(v, 120) || null)),
+  /** apertura delle iscrizioni in ora italiana (change avvisami-iscrizioni): assente = invariata, vuota = aperte */
+  iscrizioni_dal: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : romaInUtc(v))),
 });
 
 export const documentoZ = z.object({ titolo: testoZ(200), url: testoZ(500), categoria: testoZ(60) });

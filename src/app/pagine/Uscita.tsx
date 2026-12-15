@@ -11,6 +11,8 @@ import { notaEvento } from '../../shared/nota-evento';
 import type { PaginaUscita } from '../tipi';
 import { titoloEvento, titoloPagina } from '../../shared/titoli';
 import { useTitolo } from '../titolo';
+import { Apertura } from '../componenti/Apertura';
+import { nonAncoraAperte } from '../../shared/apertura';
 
 /** Pagina di un'uscita, come pagUscita del sito storico. */
 export function Uscita() {
@@ -61,6 +63,8 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
   const gioco = useFunzione('gioco');
   const nota = gioco && futura && mia && !mia.in_attesa && mie ? notaEvento(mie) : null;
   const etichetta = mia ? 'Modifica iscrizione' : 'Iscriviti';
+  // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
+  const prima = futura && !mia && nonAncoraAperte(e);
   const ospite = !!e.aperto_non_soci && !entrato;
   const dove = ospite ? '/eventi' : linkIscrizione(e.id);
   const dati = (
@@ -78,7 +82,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
         titolo={e.titolo}
         testo={dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '') + (e.ritrovo ? ' · ritrovo: ' + e.ritrovo : '')}
       >
-        {futura && (
+        {futura && !prima && (
           <div className="pulsanti">
             <Link className="btn" to={dove}>
               {etichetta}
@@ -125,7 +129,9 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
             )}{' '}
             {mia
               ? 'In fondo alla pagina trovi la tua iscrizione.'
-              : 'In fondo alla pagina trovi il pulsante per iscriverti.'}
+              : prima
+                ? 'Le iscrizioni non sono ancora aperte: in fondo alla pagina trovi quando.'
+                : 'In fondo alla pagina trovi il pulsante per iscriverti.'}
           </div>
         )}
         {dati.length > 0 && !(blocchi ?? []).some((b) => b.tipo === 'dati') && (
@@ -139,7 +145,13 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
         )}
         <div className="blocchi">
           {(blocchi ?? []).length ? contenuto : <p className="vuoto-msg">Pagina in preparazione.</p>}
-          {futura && (
+          {prima && (
+            <div className="card" style={{ marginTop: 'var(--sp-6)' }}>
+              <h2 style={{ marginTop: 0 }}>Iscrizioni</h2>
+              <Apertura e={e} entrato={entrato} />
+            </div>
+          )}
+          {futura && !prima && (
             <div className="card" style={{ marginTop: 'var(--sp-6)' }}>
               <h2 style={{ marginTop: 0 }}>{mia ? 'La tua iscrizione' : 'Iscriviti'}</h2>
               <p>

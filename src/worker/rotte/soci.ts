@@ -22,6 +22,8 @@ import { uscitaFatta } from '../uscite-fatte';
 import { compagniDi } from '../viaggi-auto';
 import { domandeAperte, vota } from '../gradimento';
 import { funzioneAccesa } from '../funzioni';
+import { chiediAvviso, mieRichieste, togliAvviso } from '../avvisami';
+import { messaggioApertura, nonAncoraAperte } from '../../shared/apertura';
 import { datiProfilo, salvaAvatar } from '../profilo';
 import { datiPersonali, nuovaRichiesta, richiesteAperte } from '../dati-personali';
 import { listeZaino } from './pagine';
@@ -74,6 +76,9 @@ export function rotteSoci(app: App): void {
         note: string | null;
         partenza: number;
       }>();
+    // prima dell'apertura nessuna iscrizione nuova; chi è già iscritto può modificare (change avvisami-iscrizioni)
+    if ((!gia || gia.disdetto) && ev.iscrizioni_dal && nonAncoraAperte(ev))
+      return errore(messaggioApertura(ev.iscrizioni_dal));
     // chi era stato segnato come disdetto e si iscrive di nuovo torna iscritto come chi arriva adesso: posti,
     // lista d'attesa e posizione in coda come una nuova iscrizione (change iscrizioni-rifiniture)
     const diNuovo = !!gia?.disdetto;
@@ -308,6 +313,17 @@ export function rotteSoci(app: App): void {
     if (!(await funzioneAccesa(c.env.DB, 'zaino')))
       return json({ attivo: false, liste: { inverno: [], primavera: [], estate: [], autunno: [] } });
     return json({ attivo: true, liste: (await listeZaino(c.env.DB)).liste });
+  });
+
+  // "Avvisami" all'apertura delle iscrizioni (change avvisami-iscrizioni)
+  app.get('/api/mie/avvisami', async (c) => json(await mieRichieste(c.env.DB, c.var.io.id)));
+  app.post('/api/eventi/:id{[0-9]+}/avvisami', async (c) => {
+    const r = await chiediAvviso(c.env.DB, c.var.io.id, idDa(c));
+    return r.ok ? json({ ok: true }) : errore(r.errore, r.stato);
+  });
+  app.delete('/api/eventi/:id{[0-9]+}/avvisami', async (c) => {
+    await togliAvviso(c.env.DB, c.var.io.id, idDa(c));
+    return json({ ok: true });
   });
 
   app.get('/api/avvisi', async (c) => {

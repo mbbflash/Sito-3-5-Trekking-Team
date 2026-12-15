@@ -4,6 +4,7 @@ import { linkifica } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import { NOME_STATO_USCITA } from '../../shared/uscite';
+import { nonAncoraAperte, quandoApre } from '../../shared/apertura';
 import type { EventoPubblico } from '../tipi';
 import { useMie } from '../query';
 import { ATTENDI_TURNSTILE, AntiRobot, tokenPronto, useChiaveTurnstile } from './AntiRobot';
@@ -117,6 +118,9 @@ export function Cartello({ e }: { e: EventoPubblico }) {
       'Posti',
       e.posti - e.iscritti > 0 ? <span className="liberi">{e.posti - e.iscritti} liberi</span> : completo(e),
     ]);
+  // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
+  const prima = !mia && nonAncoraAperte(e);
+  if (prima && e.iscrizioni_dal) righe.push(['Iscrizioni', 'dal ' + quandoApre(e.iscrizioni_dal)]);
   if (mia)
     righe.push([
       'Tu',
@@ -136,9 +140,15 @@ export function Cartello({ e }: { e: EventoPubblico }) {
             </div>
           ))}
         </dl>
-        <Link className="btn" to={entrato ? linkIscrizione(e.id) : '/eventi'}>
-          {mia ? 'Modifica iscrizione' : entrato || e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}
-        </Link>
+        {prima ? (
+          <Link className="btn" to={e.ha_pagina ? `/eventi/${e.id}` : entrato ? '/area/uscite' : '/eventi'}>
+            {entrato ? 'Vedi e fatti avvisare' : 'Vedi l’evento'}
+          </Link>
+        ) : (
+          <Link className="btn" to={entrato ? linkIscrizione(e.id) : '/eventi'}>
+            {mia ? 'Modifica iscrizione' : entrato || e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}
+          </Link>
+        )}
       </div>
     </div>
   );

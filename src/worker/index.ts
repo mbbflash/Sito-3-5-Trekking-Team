@@ -23,6 +23,7 @@ import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { contaChiamate, emailNelGiro, inviaCoda, pulisciInviti } from './inviti';
 import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
+import { inviaAvvisami, pulisciAvvisami } from './avvisami';
 import { pulisciComunicazioni } from './comunicazioni';
 import { anonimizzaGradimenti } from './gradimento';
 import { avvisaErroriNuovi, pulisciErrori, registraErrore, riepilogoSettimanale, rotteErrori } from './errori';
@@ -268,10 +269,15 @@ async function giroOrario(env: Env): Promise<void> {
     console.error('Promemoria presenze non inviato', e);
     return { inviati: 0, errori: 0 };
   });
+  // avviso all'apertura delle iscrizioni, nell'ora prima (change avvisami-iscrizioni)
+  const a = await inviaAvvisami(env, { max: resto - p.inviati - p.errori }).catch((e: unknown) => {
+    console.error('Avvisi di apertura non inviati', e);
+    return { inviati: 0, errori: 0 };
+  });
   // promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni), poi conferme e avvisi agli iscritti
   // rimasti in coda (change avvisi-email-iscritti)
   await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
-  await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori });
+  await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori - a.inviati - a.errori });
 }
 
 export default {
@@ -314,6 +320,8 @@ export default {
           }),
           // avvisi email agli iscritti creati da più di 30 giorni (change avvisi-email-iscritti)
           pulisciAvvisi(env),
+          // richieste di avviso delle uscite passate (change avvisami-iscrizioni)
+          pulisciAvvisami(env),
           // conferme di disdetta e di adesione create da più di 30 giorni (change email-conferme-iscrizioni)
           pulisciConferme(env),
           // voti di gradimento senza più il socio 30 giorni dopo l'uscita (change gradimento-uscite)
@@ -341,6 +349,7 @@ export default {
             copie,
             backupSoci,
             avvisi,
+            avvisami,
             conferme,
             gradimenti,
             errori,
@@ -360,6 +369,7 @@ export default {
                 copie,
                 backupSoci,
                 avvisi,
+                avvisami,
                 conferme,
                 ...gradimenti,
                 errori,

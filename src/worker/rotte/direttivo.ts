@@ -31,6 +31,7 @@ import { uscitaFatta } from '../uscite-fatte';
 import { voceRegistro } from '../registro';
 import { eliminaFoto, fotoNonUsate } from '../foto';
 import { funzioneAccesa } from '../funzioni';
+import { aperturaCambiata } from '../avvisami';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -53,6 +54,7 @@ function scriviSubito(c: Ctx): void {
 export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.ore, e.descrizione, e.posti,
         e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
         e.contatto_giorno,
+        e.iscrizioni_dal,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
         -- foglio Google degli iscritti (change fogli-iscritti-uscite)
@@ -474,9 +476,9 @@ export function rotteDirettivo(app: App): void {
           .first<{ n: number }>();
         if (n?.n) return errore("L'uscita ha già degli iscritti: non può tornare bozza.");
       }
-      const prima = await c.env.DB.prepare('SELECT data, ora, ritrovo FROM eventi WHERE id = ?')
+      const prima = await c.env.DB.prepare('SELECT data, ora, ritrovo, iscrizioni_dal FROM eventi WHERE id = ?')
         .bind(id)
-        .first<{ data: string; ora: string | null; ritrovo: string | null }>();
+        .first<{ data: string; ora: string | null; ritrovo: string | null; iscrizioni_dal: string | null }>();
       await c.env.DB.prepare(
         'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, ore=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=?, bozza=COALESCE(?, bozza) WHERE id=?',
       )
@@ -485,6 +487,13 @@ export function rotteDirettivo(app: App): void {
       // contatto del giorno solo se la richiesta lo porta (change giorno-uscita-zaino)
       if (b.contatto_giorno !== undefined)
         await c.env.DB.prepare('UPDATE eventi SET contatto_giorno = ? WHERE id = ?').bind(b.contatto_giorno, id).run();
+      // apertura delle iscrizioni solo se la richiesta la porta; spostata più avanti, chi aveva chiesto l'avviso lo
+      // riceve di nuovo (change avvisami-iscrizioni)
+      if (b.iscrizioni_dal !== undefined) {
+        await c.env.DB.prepare('UPDATE eventi SET iscrizioni_dal = ? WHERE id = ?').bind(b.iscrizioni_dal, id).run();
+        if (b.iscrizioni_dal !== (prima?.iscrizioni_dal ?? null))
+          await aperturaCambiata(c.env.DB, id, b.iscrizioni_dal);
+      }
       // più posti (o nessun limite) fanno subentrare chi è in coda
       await promuoviDaCoda(c.env.DB, id);
       // data, ora o ritrovo cambiati: email agli iscritti e alla lista d'attesa (change avvisi-email-iscritti)
@@ -504,6 +513,10 @@ export function rotteDirettivo(app: App): void {
     if (nuova && b.contatto_giorno)
       await c.env.DB.prepare('UPDATE eventi SET contatto_giorno = ? WHERE id = ?')
         .bind(b.contatto_giorno, nuova.id)
+        .run();
+    if (nuova && b.iscrizioni_dal)
+      await c.env.DB.prepare('UPDATE eventi SET iscrizioni_dal = ? WHERE id = ?')
+        .bind(b.iscrizioni_dal, nuova.id)
         .run();
     return json({ ok: true, id: nuova?.id });
   });

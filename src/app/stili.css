@@ -2479,3 +2479,38 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 .giorno-zaino .check input {
   margin-top: 0;
 }
+/* iscrizioni che aprono più avanti e "Avvisami" (change avvisami-iscrizioni) */
+.apertura {
+  margin-top: var(--sp-3);
+}
+.apertura p {
+  margin: 0;
+}
+.apertura-quando {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.apertura-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2) !important;
+}
+.apertura-nota {
+  margin-top: var(--sp-2) !important;
+}
+.btn.discreto,
+[data-tema='scuro'] button.btn.discreto {
+  background: transparent;
+  color: var(--primario2);
+  border: 0;
+  padding-inline: var(--sp-2);
+  text-decoration: underline;
+  min-height: 44px;
+}
+.btn.discreto:hover:not(:disabled) {
+  background: transparent;
+  text-decoration-thickness: 2px;
+}

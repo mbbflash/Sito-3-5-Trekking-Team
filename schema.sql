@@ -107,7 +107,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   promemoria_presenze TEXT,                    -- quando è partito il promemoria delle presenze al direttivo
   ore REAL,                                    -- ore di cammino, per il foglio Wrapped (change wrapped-dal-sito)
   wrapped_scritto TEXT,                        -- ultima scrittura riuscita delle presenze nel foglio Wrapped
-  contatto_giorno TEXT                         -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
+  contatto_giorno TEXT,                        -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
+  iscrizioni_dal TEXT                          -- apertura delle iscrizioni, istante UTC; NULL = aperte (change avvisami-iscrizioni)
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.
@@ -515,3 +516,17 @@ CREATE TABLE IF NOT EXISTS riconoscimenti (
 );
 CREATE INDEX IF NOT EXISTS riconoscimenti_utente ON riconoscimenti (utente_id);
 CREATE UNIQUE INDEX IF NOT EXISTS riconoscimenti_badge ON riconoscimenti (utente_id, badge_id) WHERE badge_id IS NOT NULL;
+
+-- Richieste "Avvisami" all'apertura delle iscrizioni (change avvisami-iscrizioni): una email per socio e uscita,
+-- righe cancellate dalla pulizia giornaliera dopo l'uscita.
+CREATE TABLE IF NOT EXISTS avvisami (
+  evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'errore'
+  tentativi INTEGER NOT NULL DEFAULT 0,
+  errore TEXT,                                -- codice tecnico dell'ultimo errore, mai indirizzi o nomi
+  inviato TEXT,
+  PRIMARY KEY (evento_id, utente_id)
+);
+CREATE INDEX IF NOT EXISTS avvisami_stato ON avvisami (stato);

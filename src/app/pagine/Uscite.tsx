@@ -7,6 +7,8 @@ import { img } from '../img';
 import { useMe } from '../componenti/Google';
 import { CardEvento, FormOspite, linkIscrizione, puoAttendereOspite, puoIscriversiOspite } from '../componenti/Uscite';
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
+import { Apertura } from '../componenti/Apertura';
+import { nonAncoraAperte } from '../../shared/apertura';
 import { useArchivio, useEventi, useMie } from '../query';
 import type { EventoPubblico, MiaIscrizione } from '../tipi';
 import { titoloPagina } from '../../shared/titoli';
@@ -39,6 +41,9 @@ export function Uscite() {
       <div style={{ marginTop: '.7rem' }} className="meta">
         Iscrizioni chiuse.
       </div>
+    ) : nonAncoraAperte(e) && !mie.get(e.id) ? (
+      // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
+      <Apertura e={e} entrato={entrato} />
     ) : entrato ? (
       <PulsanteSocio e={e} mia={mie.get(e.id)} />
     ) : puoIscriversiOspite(e) || puoAttendereOspite(e) ? (
@@ -249,7 +254,9 @@ function Mese({
           <CardEvento
             e={aperto}
             azioni={
-              entrato && !chiuso(aperto) ? (
+              !chiuso(aperto) && nonAncoraAperte(aperto) && !mie.get(aperto.id) ? (
+                <Apertura e={aperto} entrato={entrato} />
+              ) : entrato && !chiuso(aperto) ? (
                 <PulsanteSocio e={aperto} mia={mie.get(aperto.id)} />
               ) : puoIscriversiOspite(aperto) || puoAttendereOspite(aperto) ? (
                 <button

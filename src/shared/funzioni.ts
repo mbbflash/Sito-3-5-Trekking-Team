@@ -166,6 +166,14 @@ export const FUNZIONI = [
       'Nella scheda del giorno di un’escursione la lista di cose da portare della stagione, da spuntare. Le liste si scrivono qui sotto in "Lista dello zaino".',
     predefinita: true,
   },
+  {
+    // change avvisami-iscrizioni
+    chiave: 'avvisami',
+    nome: 'Avvisami all’apertura delle iscrizioni',
+    descrizione:
+      'Sugli eventi con "Iscrizioni aperte dal" i soci possono chiedere un’email che parte l’ora prima dell’apertura. Spento, il pulsante sparisce e non partono email; l’ora di apertura vale lo stesso.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

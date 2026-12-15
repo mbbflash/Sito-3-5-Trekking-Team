@@ -7,6 +7,7 @@ import { oggiRoma } from '../../shared/testo';
 import { leggi, type App } from '../app';
 import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
+import { riepilogoGradimento } from '../gradimento';
 import { aggiungiPresenze, leggiSchedeTecniche, leggiStatistiche } from '../statistiche';
 
 interface EventoDb {
@@ -27,6 +28,9 @@ const EVENTI = `SELECT e.id, e.titolo, e.data, e.tipo, e.stato, e.km, e.dislivel
   FROM eventi_pubblicati e`;
 
 export function rotteStatistiche(app: App): void {
+  // gradimento delle uscite, senza nomi (change gradimento-uscite, spec statistiche-uscite)
+  app.get('/api/admin/gradimento', async (c) => json(await riepilogoGradimento(c.env.DB)));
+
   app.get('/api/admin/statistiche', async (c) => json(await leggiStatistiche(c.env, !!c.req.query('aggiorna'))));
 
   app.get('/api/admin/statistiche/mancanti', async (c) => {

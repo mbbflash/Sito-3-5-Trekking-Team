@@ -137,7 +137,12 @@ CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, c
 CREATE TABLE IF NOT EXISTS sessioni (
   token TEXT PRIMARY KEY,
   utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
-  scadenza INTEGER NOT NULL
+  scadenza INTEGER NOT NULL,
+  -- change sessioni-protette: rinnovo per inattività e "Dispositivi collegati" del Profilo (ms, come scadenza)
+  creata INTEGER,
+  ultimo_uso INTEGER,
+  dispositivo TEXT,                           -- etichetta come "Chrome su Android", mai lo User-Agent intero
+  metodo TEXT                                 -- 'password' | 'google'
 );
 
 CREATE TABLE IF NOT EXISTS documenti (

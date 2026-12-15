@@ -11,6 +11,7 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
 import { titoloPagina } from '../../../shared/titoli';
+import { PASSWORD_MINIMA } from '../../../shared/accesso';
 import { useTitolo } from '../../titolo';
 
 // Area soci (change migrazione-stack, fase 2), come pagArea del sito storico.
@@ -153,10 +154,74 @@ export function Area() {
         ))}
       </div>
       {avviso && <Messaggio testo={avviso.testo} ok={!!avviso.ok} />}
+      {/* nel Profilo c'è già la card "Metodi di accesso" con "Collega Google" */}
+      {dir && pathname !== '/area/profilo' && (
+        <AvvisoGoogle
+          google={me.data.google}
+          collegato={me.data.accesso?.google != null}
+          metodo={me.data.sessione?.metodo ?? null}
+        />
+      )}
       <div id="corpo">
         <Outlet context={io} />
       </div>
     </Principale>
+  );
+}
+
+const AVVISO_GOOGLE_CHIUSO = 'tq_avviso_google_chiuso';
+
+/**
+ * Consiglio a chi è nel direttivo ed è entrato con la password: usare Google, così vale la verifica in due passaggi
+ * del suo account (change sessioni-protette). La password resta valida; "Non ora" lo nasconde fino alla chiusura del
+ * browser.
+ */
+function AvvisoGoogle({
+  google,
+  collegato,
+  metodo,
+}: {
+  google: boolean;
+  collegato: boolean;
+  metodo: 'password' | 'google' | null;
+}) {
+  const [chiuso, setChiuso] = useState(() => {
+    try {
+      return sessionStorage.getItem(AVVISO_GOOGLE_CHIUSO) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (!google || metodo !== 'password' || chiuso) return null;
+  const nascondi = () => {
+    try {
+      sessionStorage.setItem(AVVISO_GOOGLE_CHIUSO, '1');
+    } catch {
+      // archivio del browser non disponibile: si nasconde solo fino al prossimo caricamento
+    }
+    setChiuso(true);
+  };
+  return (
+    <div className="riq riq-info avviso-google" data-testid="avviso-google">
+      <Icona nome="info" />
+      <div>
+        <p>
+          {collegato
+            ? 'Hai già collegato Google: la prossima volta entra con "Continua con Google". Per chi è nel direttivo è più sicuro, perché vale la verifica in due passaggi del tuo account.'
+            : 'Chi è nel direttivo vede i dati di tutti i soci: ti consigliamo di entrare con Google, così vale la verifica in due passaggi del tuo account. La password resta valida.'}
+        </p>
+        <div className="avviso-google-azioni">
+          {!collegato && (
+            <Link className="btn pic" to="/area/profilo">
+              Collega Google dal Profilo
+            </Link>
+          )}
+          <button type="button" className="btn sec pic" onClick={nascondi}>
+            {collegato ? 'Ho capito' : 'Non ora'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -248,8 +313,8 @@ function PrimoAvvio({ fatto }: { fatto: () => void }) {
         </div>
         <label htmlFor="s-email">Email</label>
         <input id="s-email" name="email" type="email" required />
-        <label htmlFor="s-pw">Password (min. 10 caratteri)</label>
-        <input id="s-pw" name="password" type="password" minLength={10} required />
+        <label htmlFor="s-pw">Password (min. {PASSWORD_MINIMA.direttivo} caratteri)</label>
+        <input id="s-pw" name="password" type="password" minLength={PASSWORD_MINIMA.direttivo} required />
         <label htmlFor="s-codice">Codice di configurazione</label>
         <input id="s-codice" name="codice" placeholder="quello impostato come SETUP_CODE" />
         {msg && <Messaggio testo={msg} />}
@@ -276,6 +341,10 @@ export function CambioPassword({
 }) {
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const inLinea = useInLinea();
+  // 14 caratteri per il direttivo, 10 per i soci (change sessioni-protette)
+  const me = useMe();
+  const minima = me.data?.utente?.password_minima ?? PASSWORD_MINIMA.socio;
+  const direttivo = me.data?.utente?.ruolo === 'direttivo';
   const salva = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const form = ev.currentTarget;
@@ -300,7 +369,13 @@ export function CambioPassword({
   return (
     <>
       <Titolo>{obbligatorio ? 'Scegli la tua password' : prima ? 'Imposta una password' : 'Cambia password'}</Titolo>
-      {obbligatorio && <p className="meta">Stai usando una password temporanea. Scegline una tua per continuare.</p>}
+      {obbligatorio && (
+        <p className="meta">
+          {direttivo
+            ? `Per chi è nel direttivo la password deve avere almeno ${minima} caratteri. Scegline una nuova per continuare.`
+            : 'Stai usando una password temporanea. Scegline una tua per continuare.'}
+        </p>
+      )}
       {prima && (
         <p className="meta">
           Oggi entri solo con Google. Puoi aggiungere una password entro 10 minuti da un accesso con Google; se è
@@ -314,8 +389,8 @@ export function CambioPassword({
             <input id="p-vecchia" name="vecchia" type="password" required autoComplete="current-password" />
           </>
         )}
-        <label htmlFor="p-nuova">Nuova password (min. 10 caratteri)</label>
-        <input id="p-nuova" name="nuova" type="password" minLength={10} required autoComplete="new-password" />
+        <label htmlFor="p-nuova">Nuova password (min. {minima} caratteri)</label>
+        <input id="p-nuova" name="nuova" type="password" minLength={minima} required autoComplete="new-password" />
         <label htmlFor="p-ripeti">Ripeti nuova password</label>
         <input id="p-ripeti" name="ripeti" type="password" required autoComplete="new-password" />
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}

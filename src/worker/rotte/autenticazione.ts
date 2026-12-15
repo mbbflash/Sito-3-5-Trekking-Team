@@ -1,10 +1,11 @@
 import { cambioPasswordZ, loginZ, setupZ } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
-import type { RigaUtente, RispostaMe, Utente } from '../../shared/tipi';
-import { leggi, type App } from '../app';
+import type { RigaUtente, RispostaMe, SessioneAperta, Utente } from '../../shared/tipi';
+import { idDa, leggi, type App, type Ctx } from '../app';
 import { datiProfilo } from '../profilo';
 import { chiaveFirma, verifica } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
+import { chiaveTurnstile } from '../lib/turnstile';
 import { confrontoSicuro, hashPassword } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { utentePerEmail } from '../persone';
@@ -18,8 +19,11 @@ import {
   leggiCookie,
   puoProvare,
   registraFallimento,
+  sessioneCorrente,
+  sessioneValida,
   utenteCorrente,
 } from '../lib/sessione';
+import { PASSWORD_MINIMA, passwordMinima } from '../../shared/accesso';
 
 // Spec autenticazione: primo avvio, login, logout, utente corrente.
 
@@ -32,8 +36,9 @@ export function rotteAccesso(app: App): void {
     // SETUP_CODE è un secret facoltativo: non compare nei tipi generati se manca in .dev.vars
     const codice = (c.env as Env & { SETUP_CODE?: string }).SETUP_CODE;
     if (codice && b.codice !== codice) return errore('Codice di configurazione errato.', 403);
-    if (!emailValida(b.email) || !b.nome || !b.cognome || b.password.length < 10)
-      return errore('Servono nome, cognome, email e una password di almeno 10 caratteri.');
+    // il primo account è del direttivo: password di almeno 14 caratteri (change sessioni-protette)
+    if (!emailValida(b.email) || !b.nome || !b.cognome || b.password.length < PASSWORD_MINIMA.direttivo)
+      return errore(`Servono nome, cognome, email e una password di almeno ${PASSWORD_MINIMA.direttivo} caratteri.`);
     const { hash, salt } = await hashPassword(b.password);
     await c.env.DB.prepare(
       "INSERT INTO utenti (email, nome, cognome, hash, salt, ruolo, cambio_password) VALUES (?,?,?,?,?,'direttivo',0)",
@@ -64,9 +69,12 @@ export function rotteAccesso(app: App): void {
       await registraFallimento(c.env, chiave);
       return errore('Email o password non corretti.', 401);
     }
-    const token = await creaSessione(c.env, u.id, 'password', [
-      c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave = ?').bind(chiave),
-    ]);
+    const extra = [c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave = ?').bind(chiave)];
+    // chi è nel direttivo con una password più corta del minimo entra, ma deve sceglierne subito una nuova
+    // (change sessioni-protette)
+    if (b.password.length < passwordMinima(u.ruolo))
+      extra.push(c.env.DB.prepare('UPDATE utenti SET cambio_password = 1 WHERE id = ?').bind(u.id));
+    const token = await creaSessione(c.env, u.id, 'password', extra, c.req.header('user-agent'));
     return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });
   });
 
@@ -80,14 +88,21 @@ export function rotteAccesso(app: App): void {
   });
 
   app.all('/api/me', async (c) => {
-    const io = await utenteCorrente(c.req.raw, c.env);
+    const sessione = await sessioneCorrente(c.req.raw, c.env);
+    const io = sessione?.utente ?? null;
     const risposta: RispostaMe = {
       // avatar e preferenze per le auto: solo per il socio stesso, letti a parte, fuori dalla sessione
       utente: io ? await conProfilo(c.env.DB, io) : null,
       google: googleConfigurato(c.env),
       accesso: io ? await metodiAccesso(c.env, io.id) : null,
+      turnstile: chiaveTurnstile(c.env),
+      sessione: sessione
+        ? { metodo: sessione.metodo === 'google' || sessione.metodo === 'password' ? sessione.metodo : null }
+        : null,
     };
-    return json(risposta);
+    // il cookie si rimanda a ogni apertura dell'app: la scadenza del browser segue quella del server
+    const token = leggiCookie(c.req.raw, COOKIE);
+    return json(risposta, 200, sessione && token ? { 'set-cookie': cookieSessione(token) } : {});
   });
 }
 
@@ -109,6 +124,7 @@ async function conProfilo(db: D1Database, io: Utente): Promise<Utente> {
     posti_abituali: p.posti_abituali,
     scadenza: t?.scadenza ?? null,
     socio: t?.socio ?? 0,
+    password_minima: passwordMinima(io.ruolo),
   };
 }
 
@@ -138,7 +154,8 @@ export function richiediLogin(app: App): void {
       if (recente?.uid !== io.id)
         return errore('Per impostare la prima password entra di nuovo con Google e riprova entro 10 minuti.', 403);
     }
-    if (b.nuova.length < 10) return errore('La nuova password deve avere almeno 10 caratteri.');
+    const minima = passwordMinima(io.ruolo);
+    if (b.nuova.length < minima) return errore(`La nuova password deve avere almeno ${minima} caratteri.`);
     const { hash, salt } = await hashPassword(b.nuova);
     const token = await hashToken(leggiCookie(c.req.raw, COOKIE) ?? '');
     await c.env.DB.batch([
@@ -156,5 +173,60 @@ export function richiediLogin(app: App): void {
   app.use('/api/*', async (c, next) => {
     if (c.var.io.cambio_password) return errore('Prima di continuare cambia la password temporanea.', 403);
     await next();
+  });
+
+  rotteSessioni(app);
+}
+
+/**
+ * Dispositivi collegati del Profilo (change sessioni-protette): elenco delle sessioni valide dell'utente, uscita da
+ * una sessione o da tutte le altre. L'id è il rowid: token e impronte non escono mai dal database.
+ */
+function rotteSessioni(app: App): void {
+  const corrente = async (c: Ctx) => hashToken(leggiCookie(c.req.raw, COOKIE) ?? '');
+
+  app.get('/api/sessioni', async (c) => {
+    const io = c.var.io;
+    const ora = Date.now();
+    const { results } = await c.env.DB.prepare(
+      `SELECT rowid AS id, dispositivo, metodo, creata, ultimo_uso, scadenza, token = ? AS questa
+       FROM sessioni WHERE utente_id = ? AND scadenza > ? ORDER BY questa DESC, COALESCE(ultimo_uso, 0) DESC`,
+    )
+      .bind(await corrente(c), io.id, ora)
+      .all<{
+        id: number;
+        dispositivo: string | null;
+        metodo: string | null;
+        creata: number | null;
+        ultimo_uso: number | null;
+        scadenza: number;
+        questa: number;
+      }>();
+    const sessioni: SessioneAperta[] = results
+      .filter((r) => sessioneValida(io.ruolo, r, ora))
+      .map((r) => ({
+        id: r.id,
+        dispositivo: r.dispositivo ?? 'Dispositivo non registrato',
+        metodo: r.metodo === 'google' || r.metodo === 'password' ? r.metodo : null,
+        creata: r.creata,
+        ultimo_uso: r.ultimo_uso,
+        questa: !!r.questa,
+      }));
+    return json(sessioni);
+  });
+
+  app.post('/api/sessioni/esci-altre', async (c) => {
+    const r = await c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ? AND token != ?')
+      .bind(c.var.io.id, await corrente(c))
+      .run();
+    return json({ ok: true, chiuse: r.meta.changes ?? 0 });
+  });
+
+  app.post('/api/sessioni/:id{[0-9]+}/esci', async (c) => {
+    const r = await c.env.DB.prepare('DELETE FROM sessioni WHERE rowid = ? AND utente_id = ? AND token != ?')
+      .bind(idDa(c), c.var.io.id, await corrente(c))
+      .run();
+    if (!r.meta.changes) return errore('Sessione non trovata.', 404);
+    return json({ ok: true });
   });
 }

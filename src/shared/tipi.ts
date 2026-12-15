@@ -23,6 +23,19 @@ export interface Utente {
   scadenza?: string | null;
   /** 1 = iscritto al Libro Soci, solo in /api/me (change rinnovo-con-ricevuta) */
   socio?: number;
+  /** lunghezza minima della password per il ruolo, solo in /api/me (change sessioni-protette) */
+  password_minima?: number;
+}
+
+/** Una sessione aperta dell'utente, per "Dispositivi collegati" del Profilo (change sessioni-protette). */
+export interface SessioneAperta {
+  id: number;
+  dispositivo: string;
+  metodo: 'password' | 'google' | null;
+  creata: number | null;
+  ultimo_uso: number | null;
+  /** true per la sessione del dispositivo in uso */
+  questa: boolean;
 }
 
 export interface RigaUtente extends Utente {
@@ -49,6 +62,10 @@ export interface RispostaMe {
   /** true se l'accesso con Google è configurato sul sito */
   google: boolean;
   accesso: MetodiAccesso | null;
+  /** chiave pubblica di Cloudflare Turnstile per i moduli pubblici, null se il controllo è spento (change moduli-anti-robot) */
+  turnstile: string | null;
+  /** come è entrato l'utente in questa sessione, null per le sessioni nate prima della change sessioni-protette */
+  sessione: { metodo: 'password' | 'google' | null } | null;
 }
 
 export interface RigaEvento {
@@ -146,6 +163,8 @@ export interface RispostaPrimoAccesso {
   email: string;
   /** vero se si può scegliere "Continua con Google" */
   google: boolean;
+  /** lunghezza minima della password per il ruolo dell'invitato (change sessioni-protette) */
+  password_minima: number;
 }
 
 /** Esito dell'approvazione di una richiesta avviata con Google: nessuna password temporanea. */

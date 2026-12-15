@@ -56,6 +56,10 @@ declare namespace Cloudflare {
     FOGLI_USCITE_CARTELLA?: string;
     /** ID della cartella "Backup" del Drive condiviso: il sito ci crea le sottocartelle delle sue copie, per esempio "Copie database" (change copie-database). */
     BACKUP_CARTELLA?: string;
+    /** Chiave del sito del widget Cloudflare Turnstile (change moduli-anti-robot). Con TURNSTILE_SECRET_KEY accende il controllo anti-robot dei moduli pubblici. */
+    TURNSTILE_SITE_KEY?: string;
+    /** Chiave segreta di Turnstile, per la verifica dei token con siteverify. */
+    TURNSTILE_SECRET_KEY?: string;
   }
 }
 
@@ -115,4 +119,8 @@ interface Env {
   FOGLI_USCITE_CARTELLA?: string;
   /** ID della cartella "Backup" del Drive condiviso: il sito ci crea le sottocartelle delle sue copie, per esempio "Copie database" (change copie-database). */
   BACKUP_CARTELLA?: string;
+  /** Chiave del sito del widget Cloudflare Turnstile (change moduli-anti-robot). Con TURNSTILE_SECRET_KEY accende il controllo anti-robot dei moduli pubblici. */
+  TURNSTILE_SITE_KEY?: string;
+  /** Chiave segreta di Turnstile, per la verifica dei token con siteverify. */
+  TURNSTILE_SECRET_KEY?: string;
 }

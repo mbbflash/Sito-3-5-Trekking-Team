@@ -26,7 +26,9 @@ export type AzioneRegistro =
   /** richiesta sui dati personali segnata come gestita: nome del socio e tipo, mai il testo (change area-socio-arricchita) */
   | 'richiesta_dati'
   /** rinnovo della tessera registrato o scartato: nome del socio ed esito (change rinnovo-con-ricevuta) */
-  | 'rinnovo';
+  | 'rinnovo'
+  /** foto non usata eliminata dal direttivo, con il nome del file (change manutenzione-codice) */
+  | 'foto';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

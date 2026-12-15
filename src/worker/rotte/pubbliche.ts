@@ -2,9 +2,11 @@ import { ospiteZ } from '../../shared/schemi';
 import { emailValida, oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
+import { serviFoto } from '../foto';
 import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
-import { utenteCorrente } from '../lib/sessione';
+import { contaInvio, utenteCorrente } from '../lib/sessione';
+import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from '../lib/turnstile';
 import { lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaConfermaIscrizione } from '../avvisi';
 import { accodaConferma, leggiLinkCancella } from '../conferme';
@@ -13,17 +15,14 @@ import { corpoGrezzo } from '../app';
 
 // Spec sito-pubblico, adesione-soci (richiesta), iscrizioni-uscite (ospite), pagine-uscite (lettura), calendario-ics.
 
+/** Iscrizioni di ospiti accettate in un'ora dallo stesso indirizzo IP (change moduli-anti-robot). */
+export const INVII_OSPITE_ORA = 20;
+
 export function rottePubbliche(app: App): void {
   app.get('/foto/:nome{[a-z0-9-]+\\.(jpg|png|webp)}', async (c) => {
     if (!c.env.FOTO) return new Response('Archivio foto non configurato', { status: 404 });
-    const o = await c.env.FOTO.get('foto/' + c.req.param('nome'));
-    if (!o) return new Response('Foto non trovata', { status: 404 });
-    return new Response(o.body, {
-      headers: {
-        'content-type': o.httpMetadata?.contentType || 'image/jpeg',
-        'cache-control': 'public, max-age=31536000, immutable',
-      },
-    });
+    // dalla cache di Cloudflare quando c'è (change manutenzione-codice)
+    return serviFoto(c.env.FOTO, c.req.param('nome'), c.req.raw, (p) => c.executionCtx.waitUntil(p));
   });
 
   // file delle tracce GPX delle uscite (change traccia-gpx): sempre da scaricare, mai da aprire nel browser
@@ -110,8 +109,13 @@ export function rottePubbliche(app: App): void {
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
     const b = await leggi(c, ospiteZ);
-    if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
     if (b.sito) return json({ ok: true });
+    // al massimo 20 iscrizioni all'ora dallo stesso indirizzo, poi controllo anti-robot (change moduli-anti-robot)
+    const ip = c.req.header('cf-connecting-ip');
+    if (!(await contaInvio(c.env, 'ospite|' + (ip ?? ''), INVII_OSPITE_ORA)))
+      return errore("Troppi invii da questa rete. Riprova tra un'ora.", 429);
+    if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
+    if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(ERRORE_TURNSTILE, 403);
     const coda = ev.lista_attesa === 'tutti';
     await promuoviDaCoda(c.env.DB, ev.id);
     const n = await c.env.DB.prepare(

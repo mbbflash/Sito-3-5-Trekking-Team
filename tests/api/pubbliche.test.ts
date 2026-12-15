@@ -54,6 +54,12 @@ describe('GET /api/archivio', () => {
     const dati = await (await chiama('/api/archivio')).json<{ titolo: string }[]>();
     expect(dati.map((e) => e.titolo)).toEqual(['Recente', 'Vecchia']);
   });
+
+  it('si può tenere in cache per 5 minuti (change foto-leggere)', async () => {
+    const r = await chiama('/api/archivio');
+    expect(r.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(r.headers.get('x-offline')).toBe('si');
+  });
 });
 
 describe('Pagina e calendario', () => {

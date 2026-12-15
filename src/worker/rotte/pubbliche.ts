@@ -97,7 +97,8 @@ export function rottePubbliche(app: App): void {
     )
       .bind(oggiRoma())
       .all();
-    return json(results, 200, OFFLINE);
+    // eventi passati: cambiano di rado, il browser li tiene 5 minuti (change foto-leggere)
+    return json(results, 200, { 'cache-control': 'public, max-age=300', ...OFFLINE });
   });
 
   // POST /api/richiesta è servita da src/worker/iscrizione.ts (modulo d'iscrizione).

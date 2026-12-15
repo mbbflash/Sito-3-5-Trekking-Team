@@ -2,6 +2,12 @@ import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi
 import { controllaPagina } from '../../shared/controlli-pagina';
 import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
 import {
+  calendario as calendarioStagioni,
+  controllaCalendario,
+  ricorrenzaDelGiorno,
+  type CalendarioSalvato,
+} from '../../shared/stagioni';
+import {
   GUIDA,
   GUIDA_PARTENZA,
   TITOLO_GUIDA,
@@ -225,6 +231,8 @@ const S = {
   // nell'anteprima il foglio Wrapped è collegato, per vedere avvisi e differenze (change wrapped-dal-sito)
   funzioni: [{ chiave: 'funzione:wrapped', valore: '1' }] as { chiave: string; valore: string }[],
   calendario: null as string | null,
+  /** calendario delle decorazioni di stagione (change tema-stagionale) */
+  stagioni: {} as CalendarioSalvato,
   /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,
   rinnovi: [
@@ -538,7 +546,51 @@ const S = {
       creato: ora(),
     },
   ] as Documento[],
-  proposte: [] as Proposta[],
+  // idee dei soci (change area-soci-nuove-funzioni): proposte inventate, alcune già mostrate ai soci e votate
+  proposte: [
+    {
+      id: 901,
+      utente_id: 2,
+      titolo: 'Anello delle Apuane al tramonto',
+      periodo: 'giugno, un venerdì sera',
+      descrizione: 'Partenza nel pomeriggio, cena al sacco in vetta e rientro con le frontali. Circa 9 km e 700 m.',
+      autore: 'Giulia Esempio',
+      email: 'giulia.r@esempio.it',
+      telefono: '333 0000000',
+      creato: `${giorno(-20)} 10:00:00`,
+      stato: 'pubblicata',
+      deciso: `${giorno(-18)} 09:00:00`,
+    },
+    {
+      id: 902,
+      utente_id: 4,
+      titolo: 'Via Francigena: tappa Lucca - Altopascio',
+      periodo: 'primavera',
+      descrizione: 'Tappa pianeggiante, adatta a chi inizia. Rientro in treno.',
+      autore: 'Marta Campione',
+      email: 'marta.c@esempio.it',
+      telefono: null,
+      creato: `${giorno(-35)} 18:30:00`,
+      stato: 'pubblicata',
+      deciso: `${giorno(-30)} 09:00:00`,
+    },
+    {
+      id: 903,
+      utente_id: 1,
+      titolo: 'Ciaspolata al Lago Santo',
+      periodo: 'gennaio',
+      descrizione: 'Con le ciaspole a noleggio al rifugio. Percorso facile, adatto anche ai principianti.',
+      autore: 'Demo Socio',
+      email: 'demo@trequinti.it',
+      telefono: null,
+      creato: `${giorno(-60)} 12:00:00`,
+      stato: 'realizzata',
+      deciso: `${giorno(-10)} 12:00:00`,
+    },
+  ] as (Proposta & { utente_id: number })[],
+  votiIdee: new Set<string>(['901:4', '901:7', '901:9', '902:2']),
+  diario: new Map<string, string>(),
+  emailSocio: new Map<number, { promemoria: number; novita: number }>(),
   // richieste sui dati personali (change area-socio-arricchita): una aperta di un socio inventato
   richiesteDati: [
     {
@@ -1137,6 +1189,9 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       quizIndirizzo: '/quiz',
       funzioni: valoriFunzioni(S.funzioni),
       paypal: valoriFunzioni(S.funzioni).paypal ? S.paypalNome : null,
+      stagione: valoriFunzioni(S.funzioni).stagioni
+        ? (ricorrenzaDelGiorno(oggiS(), calendarioStagioni(S.stagioni))?.decorazione ?? null)
+        : null,
     });
   // totali del gruppo (change livelli-badge-sfide): solo somme, come il server vero
   if (p === '/api/gruppo') {
@@ -1311,6 +1366,8 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       zona_partenza: io.zona_partenza ?? null,
       emergenza_nome: io.emergenza_nome ?? null,
       emergenza_telefono: io.emergenza_telefono ?? null,
+      email_promemoria: S.emailSocio.get(io.id)?.promemoria ?? 1,
+      email_novita: S.emailSocio.get(io.id)?.novita ?? 0,
       richieste: S.richiesteDati
         .filter((r) => r.utente_id === io.id && r.stato === 'aperta')
         .map((r) => ({ id: r.id, tipo: r.tipo, creato: r.creato })),
@@ -1470,6 +1527,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
                   contatto_giorno: e.contatto_giorno ?? null,
                   // stessa regola del Worker, semplificata: passata, non annullata, né in coda né disdetta
                   fatta: e.data < giorno(0) && !e.stato && !i.in_attesa && !i.disdetto ? 1 : 0,
+                  diario: S.diario.get(`${io.id}:${e.id}`) ?? null,
                 },
               ]
             : [];
@@ -1491,6 +1549,69 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     }
     return ris({ ok: true });
   }
+  // ----- idee votabili, preferenze email, diario, Porta un amico (change area-soci-nuove-funzioni) -----
+  const fz = valoriFunzioni(S.funzioni);
+  const votiDi = (id: number) => [...S.votiIdee].filter((k) => k.startsWith(`${id}:`)).length;
+  if (p === '/api/idee') {
+    const idee = fz.idee_soci
+      ? S.proposte
+          .filter((x) => x.stato === 'pubblicata' || x.stato === 'realizzata')
+          .map((x) => ({
+            id: x.id,
+            titolo: x.titolo,
+            periodo: x.periodo,
+            descrizione: x.descrizione,
+            stato: x.stato,
+            creato: x.creato,
+            deciso: x.deciso ?? null,
+            voti: votiDi(x.id),
+            votata: S.votiIdee.has(`${x.id}:${io.id}`) ? 1 : 0,
+            mia: x.utente_id === io.id ? 1 : 0,
+          }))
+          .sort((a, c) => (a.stato === c.stato ? c.voti - a.voti : a.stato === 'pubblicata' ? -1 : 1))
+      : [];
+    const mie = S.proposte
+      .filter((x) => x.utente_id === io.id)
+      .map((x) => ({
+        id: x.id,
+        titolo: x.titolo,
+        stato: x.stato ?? 'nuova',
+        creato: x.creato,
+        deciso: x.deciso ?? null,
+        voti: votiDi(x.id),
+      }));
+    return ris({ acceso: fz.idee_soci, idee, mie });
+  }
+  if ((x = p.match(/^\/api\/idee\/(\d+)\/voto$/))) {
+    if (!fz.idee_soci) return err('Le idee dei soci non sono attive.', 403);
+    const idea = S.proposte.find((q) => q.id === Number(x?.[1]));
+    if (!idea || idea.stato !== 'pubblicata') return err('Questa idea non si può votare.', 404);
+    if (idea.utente_id === io.id) return err('Non puoi votare una tua idea.');
+    if (b.voto) S.votiIdee.add(`${idea.id}:${io.id}`);
+    else S.votiIdee.delete(`${idea.id}:${io.id}`);
+    return ris({ ok: true, votata: !!b.voto, voti: votiDi(idea.id) });
+  }
+  if (p === '/api/profilo/email') {
+    S.emailSocio.set(io.id, { promemoria: b.promemoria ? 1 : 0, novita: b.novita ? 1 : 0 });
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/mie\/(\d+)\/diario$/))) {
+    if (!fz.diario) return err('Il diario non è attivo.', 403);
+    const ev = S.eventi.find((e) => e.id === Number(x?.[1]));
+    const iscr = S.iscrizioni.find((i) => i.evento_id === ev?.id && i.utente_id === io.id && !i.in_attesa);
+    if (!ev || !iscr) return err('Puoi scrivere nel diario solo delle uscite a cui eri iscritto.', 404);
+    if (ev.data > giorno(0)) return err('Il diario si scrive dal giorno dell’uscita.');
+    const t = s(b.testo).trim().slice(0, 500);
+    if (t) S.diario.set(`${io.id}:${ev.id}`, t);
+    else S.diario.delete(`${io.id}:${ev.id}`);
+    return ris({ ok: true, testo: t || null });
+  }
+  if (p === '/api/mie/amici')
+    return ris(
+      fz.porta_amico
+        ? { acceso: true, codice: 'K7M2QX9P', venuti: 2, soci: [giorno(-40)] }
+        : { acceso: false, codice: null, venuti: 0, soci: [] },
+    );
   // lista dello zaino (change giorno-uscita-zaino)
   if (p === '/api/zaino')
     return ris(
@@ -1500,6 +1621,8 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     );
   if (p === '/api/proposte') {
     S.proposte.unshift({
+      utente_id: io.id,
+      stato: 'nuova',
       id: ++S.nid,
       titolo: s(b.titolo),
       periodo: s(b.periodo),
@@ -1539,6 +1662,15 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     const chiave = PREFISSO_FUNZIONE + b.chiave;
     S.funzioni = [...S.funzioni.filter((f) => f.chiave !== chiave), { chiave, valore: b.acceso ? '1' : '0' }];
     return ris({ funzioni: valoriFunzioni(S.funzioni) });
+  }
+  if (p === '/api/admin/impostazioni/stagioni') {
+    if (m !== 'GET') {
+      const c = controllaCalendario(b.calendario);
+      if ('errore' in c) return err(c.errore);
+      S.stagioni = c.calendario;
+    }
+    const cal = calendarioStagioni(S.stagioni);
+    return ris({ calendario: cal, oggi: oggiS(), attiva: ricorrenzaDelGiorno(oggiS(), cal)?.chiave ?? null });
   }
   if (p === '/api/admin/impostazioni/quiz') {
     S.quizPulsante = Boolean(b.acceso);
@@ -2486,9 +2618,17 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     });
     return ris({ ok: true });
   }
+  if ((x = p.match(/^\/api\/admin\/proposte\/(\d+)\/stato$/))) {
+    const pr = S.proposte.find((q) => String(q.id) === x?.[1]);
+    const stato = (['nuova', 'pubblicata', 'chiusa', 'realizzata'] as const).find((t) => t === b.stato);
+    if (!pr || !stato) return err('Stato non valido.');
+    pr.stato = stato;
+    pr.deciso = ora();
+    return ris({ ok: true, stato });
+  }
   if ((x = p.match(/^\/api\/admin\/proposte(?:\/(\d+))?$/))) {
     if (m === 'DELETE') S.proposte = S.proposte.filter((q) => String(q.id) !== x?.[1]);
-    return ris(S.proposte);
+    return ris(S.proposte.map((q) => ({ ...q, voti: votiDi(q.id) })));
   }
   if ((x = p.match(/^\/api\/admin\/avvisi(?:\/(\d+))?$/))) {
     if (m === 'DELETE') S.avvisi = S.avvisi.filter((q) => String(q.id) !== x?.[1]);

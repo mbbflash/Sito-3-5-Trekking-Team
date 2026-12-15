@@ -38,7 +38,9 @@ export type AzioneRegistro =
   /** badge speciale o punti dati o tolti a un socio: nome del socio, mai il motivo (change livelli-badge-sfide) */
   | 'riconoscimento'
   /** obiettivi del gruppo dell'anno o del mese (change livelli-badge-sfide) */
-  | 'obiettivi';
+  | 'obiettivi'
+  /** proposta mostrata ai soci, tolta, chiusa o diventata un evento: titolo, mai l'autore (change area-soci-nuove-funzioni) */
+  | 'proposta';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

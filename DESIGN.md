@@ -94,6 +94,11 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - Obiettivo di gruppo: banda bordeaux piena con barra bianca, solo totali, mai classifiche fra soci.
 - **Unica animazione d'ingresso ammessa**: lo scudo della finestra "Badge nuovo" (breve, solo con
   `prefers-reduced-motion: no-preference`).
+- **Decorazioni di stagione** (change `tema-stagionale`): l'unica decorazione ammessa oltre a questo. Vivono solo
+  nella testata bordeaux, attorno al profilo delle montagne (sul crinale o nella fascia di cielo sopra, a destra del
+  titolo), mai sopra testi, foto o pulsanti; piccole, nei colori del sito (giallo sole #F2B632, rosa #F6A9C0,
+  bianco, verde #8FC4A0, foglie ocra e ruggine), niente emoji. Muovono solo posizione e trasparenza, si fermano dopo
+  30 secondi e sono ferme con "riduci movimento" o "Animazioni: no"; il disegno fermo deve essere completo.
 
 ## Aggiornamento "moderno" (dic 2026)
 - Intestazione trasparente sopra il blocco in alto, piena (bordeaux con sfocatura) quando si scorre; pulsante "Diventa socio" bianco nel menu.

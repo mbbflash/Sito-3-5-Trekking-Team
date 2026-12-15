@@ -24,6 +24,7 @@ import {
   scriviDomande,
 } from './foglio';
 import { INTESTAZIONE_RUOLO } from './partita';
+import { decorazioneDiOggi } from '../stagioni';
 
 // Quiz della serata (change quiz-annuale, spec quiz-serata). Sul dominio quiz.trequintitrekking.it il Worker serve
 // solo il quiz; sugli altri indirizzi le pagine sono sotto /quiz. Le API sono sempre /api/quiz/...
@@ -168,9 +169,21 @@ export function rotteQuiz(app: App): void {
     }>();
     // change funzioni-attivabili: anche gli interruttori delle funzioni non essenziali; nome paypal.me solo con
     // PayPal acceso (change rinnovo-con-ricevuta)
-    const [funzioni, pag] = await Promise.all([leggiFunzioni(c.env.DB), impostazioniPagamenti(c.env.DB)]);
+    const [funzioni, pag, decorazione] = await Promise.all([
+      leggiFunzioni(c.env.DB),
+      impostazioniPagamenti(c.env.DB),
+      decorazioneDiOggi(c.env.DB),
+    ]);
+    // decorazione di stagione del giorno (change tema-stagionale): solo la chiave, il calendario resta sul server
+    const stagione = funzioni.stagioni ? decorazione : null;
     return json(
-      { quizPulsante: r?.valore === '1', quizIndirizzo: indirizzoQuiz(c.req.url), funzioni, paypal: pag.paypal },
+      {
+        quizPulsante: r?.valore === '1',
+        quizIndirizzo: indirizzoQuiz(c.req.url),
+        funzioni,
+        paypal: pag.paypal,
+        stagione,
+      },
       200,
       { 'cache-control': 'public, max-age=60' },
     );

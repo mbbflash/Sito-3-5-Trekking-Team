@@ -51,6 +51,8 @@ export const ospiteZ = z.object({
   partenza: siNoZ,
   /** token del controllo anti-robot di Cloudflare Turnstile (change moduli-anti-robot) */
   'cf-turnstile-response': testoZ(2048),
+  /** codice del link "Porta un amico", se l'ospite è arrivato da lì (change area-soci-nuove-funzioni) */
+  amico: testoZ(12),
 });
 
 export const setupZ = z.object({
@@ -101,6 +103,21 @@ export const iscrizioneZ = z.object({
 });
 
 export const propostaZ = z.object({ titolo: testoZ(150), periodo: testoZ(100), descrizione: testoZ(3000) });
+
+// change area-soci-nuove-funzioni
+/** Voto a un'idea dei soci: true = do il voto, false = lo tolgo. */
+export const votoIdeaZ = z.object({ voto: siNoZ });
+/** Stato di una proposta deciso dal direttivo; un valore diverso diventa ''. */
+export const statoPropostaZ = z.object({
+  stato: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'nuova' || v === 'pubblicata' || v === 'chiusa' || v === 'realizzata' ? v : '')),
+});
+/** Email non essenziali scelte dal socio nel Profilo. */
+export const emailSocioZ = z.object({ promemoria: siNoZ, novita: siNoZ });
+/** Nota del diario di un'uscita, al massimo 500 caratteri; vuota = cancella. */
+export const diarioZ = z.object({ testo: testoZ(500) });
 
 export const nuovoSocioZ = z.object({ email: emailZ, nome: testoZ(80), cognome: testoZ(80), telefono: testoZ(30) });
 

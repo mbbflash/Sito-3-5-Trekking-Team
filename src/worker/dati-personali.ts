@@ -72,41 +72,75 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
       .all<Riga>()
       .then((r) => r.results)
       .catch(() => [] as Riga[]);
-  const [email, esterni, iscrizioni, proposte, modifiche, richieste, gradimenti, riconoscimenti, avvisami] =
-    await Promise.all([
-      tutte('SELECT email, creato FROM email_utenti WHERE utente_id = ? ORDER BY email', id),
-      tutte('SELECT provider, email, creato FROM accessi_esterni WHERE utente_id = ? ORDER BY creato', id),
-      tutte(
-        `SELECT e.data, e.titolo, i.creato AS iscritto_il, i.in_attesa AS in_lista_attesa, i.auto AS con_auto, i.posti_auto,
+  const [
+    email,
+    esterni,
+    iscrizioni,
+    proposte,
+    modifiche,
+    richieste,
+    gradimenti,
+    riconoscimenti,
+    diario,
+    voti,
+    avvisami,
+  ] = await Promise.all([
+    tutte('SELECT email, creato FROM email_utenti WHERE utente_id = ? ORDER BY email', id),
+    tutte('SELECT provider, email, creato FROM accessi_esterni WHERE utente_id = ? ORDER BY creato', id),
+    tutte(
+      `SELECT e.data, e.titolo, i.creato AS iscritto_il, i.in_attesa AS in_lista_attesa, i.auto AS con_auto, i.posti_auto,
               i.partenza AS direttamente_alla_partenza, i.note
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id WHERE i.utente_id = ? ORDER BY e.data DESC`,
-        id,
-      ),
-      tutte('SELECT creato, titolo, periodo, descrizione FROM proposte WHERE utente_id = ? ORDER BY creato', id),
-      tutte(
-        'SELECT creato, campo, valore, precedente, stato, deciso FROM modifiche_foglio WHERE utente_id = ? ORDER BY creato',
-        id,
-      ),
-      tutte('SELECT creato, tipo, testo, stato, gestita FROM richieste_dati WHERE utente_id = ? ORDER BY creato', id),
-      // voti ancora collegati: dopo 30 giorni dall'uscita diventano anonimi (change gradimento-uscite)
-      tutte(
-        `SELECT e.data, e.titolo, g.voto, g.nota FROM gradimenti g JOIN eventi e ON e.id = g.evento_id
+      id,
+    ),
+    tutte('SELECT creato, titolo, periodo, descrizione, stato FROM proposte WHERE utente_id = ? ORDER BY creato', id),
+    tutte(
+      'SELECT creato, campo, valore, precedente, stato, deciso FROM modifiche_foglio WHERE utente_id = ? ORDER BY creato',
+      id,
+    ),
+    tutte('SELECT creato, tipo, testo, stato, gestita FROM richieste_dati WHERE utente_id = ? ORDER BY creato', id),
+    // voti ancora collegati: dopo 30 giorni dall'uscita diventano anonimi (change gradimento-uscite)
+    tutte(
+      `SELECT e.data, e.titolo, g.voto, g.nota FROM gradimenti g JOIN eventi e ON e.id = g.evento_id
        WHERE g.utente_id = ? ORDER BY e.data DESC`,
-        id,
-      ),
-      // badge speciali e punti dati dal direttivo, con il motivo che il socio vede già (change livelli-badge-sfide)
-      tutte(
-        `SELECT r.creato, b.nome AS badge, r.punti, r.motivo FROM riconoscimenti r
+      id,
+    ),
+    // badge speciali e punti dati dal direttivo, con il motivo che il socio vede già (change livelli-badge-sfide)
+    tutte(
+      `SELECT r.creato, b.nome AS badge, r.punti, r.motivo FROM riconoscimenti r
        LEFT JOIN badge_speciali b ON b.id = r.badge_id WHERE r.utente_id = ? ORDER BY r.creato`,
-        id,
-      ),
-      // richieste "Avvisami" all'apertura delle iscrizioni (change avvisami-iscrizioni)
-      tutte(
-        `SELECT e.data, e.titolo, a.creato AS chiesto_il, a.inviato AS email_inviata_il FROM avvisami a
+      id,
+    ),
+    // diario privato e voti alle idee dei soci (change area-soci-nuove-funzioni)
+    tutte(
+      `SELECT e.data, e.titolo, d.testo, d.aggiornato FROM diario d JOIN eventi e ON e.id = d.evento_id
+       WHERE d.utente_id = ? ORDER BY e.data DESC`,
+      id,
+    ),
+    tutte(
+      `SELECT p.titolo AS idea, v.creato AS votata_il FROM voti_idee v JOIN proposte p ON p.id = v.proposta_id
+       WHERE v.utente_id = ? ORDER BY v.creato`,
+      id,
+    ),
+    // richieste "Avvisami" all'apertura delle iscrizioni (change avvisami-iscrizioni)
+    tutte(
+      `SELECT e.data, e.titolo, a.creato AS chiesto_il, a.inviato AS email_inviata_il FROM avvisami a
        JOIN eventi e ON e.id = a.evento_id WHERE a.utente_id = ? ORDER BY e.data`,
-        id,
-      ),
-    ]);
+      id,
+    ),
+  ]);
+  // preferenze email e amici portati: solo numeri, mai chi sono (change area-soci-nuove-funzioni)
+  const scelte = await db
+    .prepare(
+      `SELECT email_promemoria AS promemoria_sera_prima, email_novita AS riepilogo_nuovi_eventi,
+              codice_amico AS codice_porta_un_amico,
+              (SELECT COUNT(DISTINCT lower(email_ospite)) FROM iscrizioni WHERE amico_di = ?1) AS amici_iscritti,
+              (SELECT COUNT(*) FROM richieste WHERE amico_di = ?1 AND stato = 'approvata') AS amici_diventati_soci
+       FROM utenti WHERE id = ?1`,
+    )
+    .bind(id)
+    .first<Riga>()
+    .catch(() => null);
   // richieste di adesione fatte con una delle email della persona; la ricevuta resta su R2, qui solo sì/no
   const indirizzi = [String(u?.email ?? '').toLowerCase(), ...email.map((e) => String(e.email))].filter(Boolean);
   const adesioni = indirizzi.length
@@ -137,6 +171,9 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
     richieste_sui_dati: richieste,
     voti_di_gradimento: gradimenti,
     badge_e_punti_dal_direttivo: riconoscimenti,
+    diario,
+    voti_alle_idee: voti,
+    email_e_amici: scelte,
     avvisi_apertura_iscrizioni: avvisami,
   };
 }

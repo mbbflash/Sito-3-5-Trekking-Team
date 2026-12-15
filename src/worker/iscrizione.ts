@@ -15,6 +15,7 @@ import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
 import { leggiRicevuta, rispostaRicevuta, salvaRicevuta } from './lib/ricevute';
 import { impostazioniPagamenti, modoPagamento, pulisciRinnovi } from './rinnovi';
 import { ERRORE_RICEVUTA } from '../shared/ricevute';
+import { collegaRichiesta } from './amici';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -288,6 +289,8 @@ iscrizione.post('/api/richiesta', async (c) => {
       .bind(pagamento, ins.meta.last_row_id)
       .run();
   if (google) c.header('set-cookie', cookieVia(COOKIE_ADESIONE));
+  // domanda arrivata dal link "Porta un amico", o da un ospite portato da un socio (change area-soci-nuove-funzioni)
+  await collegaRichiesta(c.env.DB, Number(ins.meta.last_row_id), String(d.email), b.amico);
   // email di ricevuta con i dati del bonifico (change email-conferme-iscrizioni); parte dopo la risposta
   const email =
     (await accodaConferma(c.env, String(d.email), {

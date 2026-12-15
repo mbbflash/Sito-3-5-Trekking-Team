@@ -21,6 +21,7 @@ import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
 import './stili.css';
 import { avviaTema } from './tema';
+import { ricordaAmico } from './amico';
 
 /** /uscite e /uscite/:id portano a /eventi con la stessa vista (app installata e anteprima con dati finti). */
 function VersoEventi() {
@@ -138,6 +139,8 @@ const rotte: RouteObject[] = [
 const ANTEPRIMA = import.meta.env.MODE === 'anteprima';
 
 avviaTema();
+// codice del link "Porta un amico" nell'indirizzo, ricordato per i moduli ospite e adesione (change area-soci-nuove-funzioni)
+ricordaAmico();
 
 function monta() {
   const router = ANTEPRIMA ? createHashRouter(rotte) : createBrowserRouter(rotte);

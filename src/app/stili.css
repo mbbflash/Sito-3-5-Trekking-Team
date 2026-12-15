@@ -2514,3 +2514,23 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
   background: transparent;
   text-decoration-thickness: 2px;
 }
+
+/* Aspetto per ognuno (change tema-stagionale): testo più grande e niente animazioni, scelti dal menu utente */
+html[data-testo='grande'] {
+  font-size: 112.5%;
+}
+[data-animazioni='no'] *,
+[data-animazioni='no'] *::before,
+[data-animazioni='no'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+/* le decorazioni di stagione stanno sotto il testo della testata; nell'editor delle pagine non servono */
+.hero .stagione {
+  z-index: 0;
+}
+.ed-pagina .stagione {
+  display: none;
+}

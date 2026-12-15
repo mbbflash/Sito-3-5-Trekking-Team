@@ -1,3 +1,4 @@
+import './area-soci-nuove.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { se, useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -53,7 +54,9 @@ import type {
   Richiesta,
   RichiestaDati,
   Socio,
+  StatoProposta,
 } from '../../tipi';
+import { useFunzione } from '../../query';
 
 // Pannello del direttivo (change migrazione-stack, fase 2, task 3.5), come sRichieste, sSoci, sGestUscite e
 // sGestContenuti del sito storico. Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
@@ -431,14 +434,40 @@ function RichiesteDati() {
   );
 }
 
+/** Comandi per lo stato di una proposta (change area-soci-nuove-funzioni): cosa si può fare da ogni stato. */
+const COMANDI_PROPOSTA: Record<StatoProposta, { stato: StatoProposta; testo: string }[]> = {
+  nuova: [
+    { stato: 'pubblicata', testo: 'Mostra ai soci' },
+    { stato: 'chiusa', testo: 'Metti da parte' },
+  ],
+  pubblicata: [
+    { stato: 'realizzata', testo: 'Diventata un evento' },
+    { stato: 'nuova', testo: 'Togli dai soci' },
+    { stato: 'chiusa', testo: 'Metti da parte' },
+  ],
+  chiusa: [{ stato: 'nuova', testo: 'Riapri' }],
+  realizzata: [{ stato: 'pubblicata', testo: 'Rimetti ai voti' }],
+};
+const ETICHETTA_PROPOSTA: Record<StatoProposta, string> = {
+  nuova: 'da leggere',
+  pubblicata: 'visibile ai soci',
+  chiusa: 'chiusa',
+  realizzata: 'diventata un evento',
+};
+
 function Proposte() {
   const qc = useQueryClient();
   const chiedi = useConferma();
+  const idee = useFunzione('idee_soci');
   const p = useQuery({ queryKey: ['admin', 'proposte'], queryFn: () => api<Proposta[]>('/api/admin/proposte') });
+  const cambia = async (id: number, stato: StatoProposta) => {
+    await api(`/api/admin/proposte/${id}/stato`, { method: 'POST', body: { stato } }).catch(avvisaErrore);
+    await qc.invalidateQueries({ queryKey: ['admin', 'proposte'] });
+  };
   const archivia = async (id: number) => {
     const ok = await chiedi({
       titolo: 'Archiviare la proposta?',
-      testo: 'La proposta viene tolta dall’elenco e non si può recuperare.',
+      testo: 'La proposta viene tolta dall’elenco, con i suoi voti, e non si può recuperare.',
       conferma: 'Archivia',
       pericolo: true,
     });
@@ -450,22 +479,51 @@ function Proposte() {
   if (!p.data.length) return <div className="card vuoto-msg">Nessuna proposta.</div>;
   return (
     <>
-      {p.data.map((x) => (
-        <div key={x.id} className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem' }}>
-            <h3>{x.titolo}</h3>
-            <button className="btn sec pic" onClick={() => void archivia(x.id)}>
-              Archivia
-            </button>
+      {idee && (
+        <p className="meta">
+          &quot;Mostra ai soci&quot; mette la proposta tra le idee da votare nell&apos;area soci, senza il nome di chi
+          l&apos;ha scritta. I soci vedono solo il totale dei voti, e nemmeno voi vedete chi ha votato.
+        </p>
+      )}
+      {p.data.map((x) => {
+        const stato = x.stato ?? 'nuova';
+        return (
+          <div key={x.id} className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem' }}>
+              <h3>{x.titolo}</h3>
+              <button className="btn sec pic" onClick={() => void archivia(x.id)}>
+                Archivia
+              </button>
+            </div>
+            <div className="meta">
+              {x.autore} · {x.email}
+              {x.telefono ? ' · ' + x.telefono : ''} · {x.creato.slice(0, 10)}
+              {x.periodo ? ' · periodo: ' + x.periodo : ''}
+            </div>
+            <p style={{ whiteSpace: 'pre-line' }}>{x.descrizione}</p>
+            {idee && (
+              <div className="azioni-proposta">
+                <span className={'tag' + (stato === 'realizzata' ? ' stato-attiva' : '')}>
+                  {ETICHETTA_PROPOSTA[stato]}
+                  {stato === 'pubblicata' || (x.voti ?? 0) > 0
+                    ? ` · ${x.voti ?? 0} ${(x.voti ?? 0) === 1 ? 'voto' : 'voti'}`
+                    : ''}
+                </span>
+                {COMANDI_PROPOSTA[stato].map((c) => (
+                  <button
+                    key={c.stato}
+                    type="button"
+                    className={'btn pic' + (c.stato === 'pubblicata' && stato === 'nuova' ? '' : ' sec')}
+                    onClick={() => void cambia(x.id, c.stato)}
+                  >
+                    {c.testo}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="meta">
-            {x.autore} · {x.email}
-            {x.telefono ? ' · ' + x.telefono : ''} · {x.creato.slice(0, 10)}
-            {x.periodo ? ' · periodo: ' + x.periodo : ''}
-          </div>
-          <p style={{ whiteSpace: 'pre-line', marginBottom: 0 }}>{x.descrizione}</p>
-        </div>
-      ))}
+        );
+      })}
     </>
   );
 }

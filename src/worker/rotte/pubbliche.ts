@@ -13,6 +13,7 @@ import { accodaConfermaIscrizione } from '../avvisi';
 import { accodaConferma, leggiLinkCancella } from '../conferme';
 import { emailConfigurata } from '../lib/email';
 import { corpoGrezzo } from '../app';
+import { socioDelCodice } from '../amici';
 
 // Spec sito-pubblico, adesione-soci (richiesta), iscrizioni-uscite (ospite), pagine-uscite (lettura), calendario-ics.
 
@@ -134,10 +135,12 @@ export function rottePubbliche(app: App): void {
       .bind(ev.id, b.email)
       .first();
     if (doppia) return errore('Risulti già iscritto a questa uscita.');
+    // ospite arrivato dal link "Porta un amico" di un socio (change area-soci-nuove-funzioni)
+    const amico = await socioDelCodice(c.env.DB, b.amico, b.email);
     const ins = await c.env.DB.prepare(
-      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza) VALUES (?,?,?,?,?,?,?)',
+      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza, amico_di) VALUES (?,?,?,?,?,?,?,?)',
     )
-      .bind(ev.id, b.nome, b.email, b.telefono, b.note, piena ? 1 : 0, b.partenza ? 1 : 0)
+      .bind(ev.id, b.nome, b.email, b.telefono, b.note, piena ? 1 : 0, b.partenza ? 1 : 0, amico)
       .run();
     // email di conferma con il link per cancellare l'iscrizione (change email-conferme-iscrizioni)
     const email =

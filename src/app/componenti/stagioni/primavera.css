@@ -1,0 +1,24 @@
+.stagione-primavera .fiore {
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  animation: spunta 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) var(--r) both;
+}
+.stagione-primavera .rosa .petalo {
+  fill: #e98aa8;
+}
+.stagione-primavera .lilla .petalo {
+  fill: #b79ad6;
+}
+.stagione-primavera .giallo .petalo {
+  fill: #f2b632;
+}
+.stagione-primavera .cuore {
+  fill: #fff4d6;
+}
+@keyframes spunta {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}

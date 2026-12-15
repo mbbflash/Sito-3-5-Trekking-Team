@@ -1,0 +1,15 @@
+.stagione-montagna .bandiera {
+  width: 30px;
+  height: 40px;
+  margin-left: -3px;
+}
+.stagione-montagna .asta {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.stagione-montagna .rosso {
+  fill: #d8323c;
+}
+.stagione-montagna .bianco {
+  fill: #fff;
+}

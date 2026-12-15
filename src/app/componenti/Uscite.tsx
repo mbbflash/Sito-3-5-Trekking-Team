@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { linkifica } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
+import { amicoSalvato } from '../amico';
 import { MESI, dataIt, giorno } from '../date';
 import { NOME_STATO_USCITA } from '../../shared/uscite';
 import { nonAncoraAperte, quandoApre } from '../../shared/apertura';
@@ -189,6 +190,8 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
     f.privacy = !!f.privacy;
     f.attesa = attesa;
     f.partenza = partenza;
+    // arrivato dal link "Porta un amico" di un socio (change area-soci-nuove-funzioni)
+    f.amico = amicoSalvato();
     try {
       const r = await api<{ in_attesa?: boolean; posizione?: number; email?: boolean }>(`/api/eventi/${e.id}/ospite`, {
         method: 'POST',

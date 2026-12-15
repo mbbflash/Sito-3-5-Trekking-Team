@@ -1,0 +1,38 @@
+.stagione-autunno .foglia {
+  width: 16px;
+  height: 16px;
+  stroke: rgba(0, 0, 0, 0.18);
+  stroke-width: 0.8;
+  animation: foglia 11s ease-in-out var(--r) infinite;
+}
+.stagione-autunno .ocra {
+  fill: #d99a3c;
+}
+.stagione-autunno .ruggine {
+  fill: #c0582f;
+}
+.stagione-autunno .oro {
+  fill: #f2b632;
+}
+@keyframes foglia {
+  0% {
+    transform: translate(0, -70px) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(14px, -10px) rotate(40deg);
+  }
+  70% {
+    transform: translate(-10px, 40px) rotate(-20deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(6px, 90px) rotate(30deg);
+    opacity: 0;
+  }
+}

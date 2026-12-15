@@ -10,6 +10,17 @@ import { AvatarSocio, iniziali } from './AvatarSocio';
 import { Icona } from './Icona';
 import { BolloQuota } from './BolloQuota';
 import { NOME_TEMA, scegliTema, temaScelto, temaSuccessivo } from '../tema';
+import { SCELTE, cambiaScelta, useScelta, type Scelta } from '../aspetto';
+
+/** Scelta sì/no dell'aspetto del sito (change tema-stagionale): resta sul dispositivo. */
+function VoceAspetto({ chiave, nome }: { chiave: Scelta; nome: string }) {
+  const acceso = useScelta(chiave);
+  return (
+    <button role="menuitemcheckbox" aria-checked={acceso} type="button" onClick={() => cambiaScelta(chiave, !acceso)}>
+      {nome}: {acceso ? 'sì' : 'no'}
+    </button>
+  );
+}
 
 // Pulsante tondo stile immagine di profilo in fondo a destra della barra (change menu-utente):
 // avatar o iniziali del socio se ha fatto l'accesso (change area-socio-arricchita), sagoma di una persona altrimenti.
@@ -120,6 +131,9 @@ export function MenuUtente() {
           >
             Tema: {NOME_TEMA[tema]}
           </button>
+          {SCELTE.map((x) => (
+            <VoceAspetto key={x.chiave} chiave={x.chiave} nome={x.nome} />
+          ))}
         </div>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { accettaConferme } from './conferma';
 
 // Card "Il tuo calendario" in I miei eventi (change calendario-personale). Solo dati finti.
 const PROVA = {
@@ -27,6 +28,7 @@ test(
     const errori: string[] = [];
     page.on('pageerror', (e) => errori.push(e.message));
     page.on('dialog', (d) => void d.accept());
+    await accettaConferme(page);
     await entra(page);
     await page.request.delete('/api/calendario-personale');
     await page.goto('/area/mie');

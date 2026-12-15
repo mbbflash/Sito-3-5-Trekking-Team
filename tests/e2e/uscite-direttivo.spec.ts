@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { accettaConferme, annullaConferma, conferma, finestraConferma } from './conferma';
 
 // Uscite e partecipanti per il direttivo (change strumenti-direttivo, gruppo 3): conferma, disdetta, auto, stato.
 // Solo dati finti, creati per ogni prova con nomi unici.
@@ -13,6 +14,7 @@ test('conferma, disdetta, auto e uscita annullata', async ({ page }) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await page.request.post('/api/setup', { data: PROVA });
   await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
@@ -62,15 +64,14 @@ test('conferma, disdetta, auto e uscita annullata', async ({ page }) => {
 
   // uscita annullata: prima la conferma che avvisa delle email (change avvisi-email-iscritti); con "Annulla" non cambia
   const stato = page.getByRole('dialog').getByLabel("Stato dell'uscita");
-  const domande: string[] = [];
-  page.removeAllListeners('dialog');
-  page.once('dialog', (d) => (domande.push(d.message()), void d.dismiss()));
+  await page.removeLocatorHandler(finestraConferma(page));
   await stato.selectOption('annullata');
+  expect(await annullaConferma(page)).toContain("un'email");
   await expect(stato).toHaveValue('');
-  expect(domande[0]).toContain("riceveranno un'email");
-  // con OK: etichetta nella scheda
-  page.on('dialog', (d) => void d.accept());
+  // con la spunta e "Segna come annullata": etichetta nella scheda
   await stato.selectOption('annullata');
+  await expect(finestraConferma(page).getByRole('button', { name: 'Segna come annullata' })).toBeDisabled();
+  await conferma(page);
   await expect(page.getByRole('dialog')).toContainText('Annullata: iscrizioni chiuse');
   // in locale l'invio non è configurato: gli avvisi restano in coda e la riga lo dice
   await expect(page.getByRole('dialog').getByTestId('avvisi-email')).toContainText('in coda');

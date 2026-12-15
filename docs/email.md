@@ -68,6 +68,24 @@ Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione e ad
 cui appoggiarsi: vanno nella tabella `email_conferme`, che tiene indirizzo e testo solo finché l'email non parte e si
 svuota dopo 30 giorni.
 
+## Avviso degli errori e riepilogo settimanale
+
+Due email tecniche per il direttivo, ognuna con il suo interruttore in Area soci > Direttivo > Funzioni del sito
+(change `errori-e-riepilogo`):
+
+- **Errori nuovi sul sito**: il sito annota gli errori delle pagine e del Worker nella tabella `errori_sito` (solo
+  messaggio tecnico e percorso, con email e numeri lunghi sostituiti da segnaposto; 90 giorni). Al giro orario, se
+  nell'ultima ora è comparso un errore mai visto nella settimana, parte un avviso con al massimo 10 errori; poi niente
+  altri avvisi per 6 ore. Interruttore "Registro e avviso degli errori": spento, non si registra nulla.
+- **Riepilogo settimanale del sito**: il lunedì alle 8 (ora italiana) errori della settimana, avvisi, conferme e inviti non
+  partiti, richieste non copiate nel foglio, sincronizzazioni con errore, richieste di adesione in attesa, ultima
+  copia del database, consumi sopra la metà del gratuito e change OpenSpec aperte. Mai nomi o contatti dei soci.
+  Interruttore "Riepilogo settimanale per email".
+
+Vanno agli indirizzi del secret facoltativo `EMAIL_RIEPILOGO` (separati da virgola, al massimo 5); senza, alla
+casella di `EMAIL_RISPONDI_A`, cioè `trequintitrekking@gmail.com` se non è impostato. Rientrano nel limite delle 400
+email in 24 ore.
+
 ## Promemoria delle presenze al direttivo
 
 La mattina dopo un'uscita, dalle 9 (ora italiana), il giro orario manda a ogni membro attivo del direttivo una sola
@@ -158,6 +176,7 @@ Facoltativi:
 |---|---|---|
 | `EMAIL_MITTENTE` | `3/5 Trekking Team <GMAIL_UTENTE>` | mittente, deve essere l'utente o un suo alias "Invia messaggi come" |
 | `EMAIL_RISPONDI_A` | `trequintitrekking@gmail.com` | casella che riceve le risposte dei soci |
+| `EMAIL_RIEPILOGO` | la casella di `EMAIL_RISPONDI_A` | chi riceve l'avviso degli errori e il riepilogo settimanale, indirizzi separati da virgola |
 
 Senza `GMAIL_UTENTE` il pannello dice "Invio email non ancora configurato" e non parte nessuna email; il resto del
 sito funziona come prima. `GMAIL_SA_EMAIL` e `GMAIL_SA_KEY` mancanti fanno usare l'account dei fogli

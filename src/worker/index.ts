@@ -23,6 +23,7 @@ import { PER_GIRO, inviaCoda, pulisciInviti } from './inviti';
 import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
 import { anonimizzaGradimenti } from './gradimento';
+import { avvisaErroriNuovi, pulisciErrori, registraErrore, riepilogoSettimanale, rotteErrori } from './errori';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
 import { rotteStorico } from './rotte/storico';
@@ -58,8 +59,14 @@ const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'sel
 
 const app = nuovaApp();
 
-app.onError((e) => {
+// Gli errori del server finiscono anche nel registro degli errori, senza far aspettare la risposta (change errori-e-riepilogo).
+app.onError((e, c) => {
   console.error(e);
+  try {
+    c.executionCtx.waitUntil(registraErrore(c.env, 'server', e instanceof Error ? e.message : e, c.req.path));
+  } catch {
+    // senza contesto di esecuzione (test) l'errore resta solo nel log
+  }
   return errore('Errore del server.', 500);
 });
 
@@ -140,6 +147,8 @@ rotteQuiz(app);
 app.route('/', iscrizione);
 
 rottePubbliche(app);
+// segnalazioni degli errori dal browser, prima del login (change errori-e-riepilogo)
+rotteErrori(app);
 rotteCalendarioPubblico(app);
 rottePaginePubbliche(app);
 rotteAccesso(app);
@@ -237,6 +246,16 @@ export default {
             await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori });
           }),
           copiaSuiFogli(env, { subito: true }),
+          // avviso degli errori nuovi e, il lunedì alle 8, riepilogo settimanale (change errori-e-riepilogo)
+          avvisaErroriNuovi(env)
+            .then(() => riepilogoSettimanale(env))
+            .catch((e: unknown) => {
+              console.error(
+                'Avviso errori o riepilogo non inviato',
+                e instanceof Error ? e.message : 'errore sconosciuto',
+              );
+              return 0;
+            }),
         ]),
       );
     else
@@ -275,25 +294,29 @@ export default {
           pulisciConferme(env),
           // voti di gradimento senza più il socio 30 giorni dopo l'uscita (change gradimento-uscite)
           anonimizzaGradimenti(env.DB),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, conferme, gradimenti]) =>
-          console.log(
-            'Pulizia dati scaduti',
-            JSON.stringify({
-              ...n,
-              inviti,
-              ...q,
-              ...reg,
-              ...ver,
-              auto,
-              ...profili,
-              ...dati,
-              copie,
-              backupSoci,
-              avvisi,
-              conferme,
-              ...gradimenti,
-            }),
-          ),
+          // registro degli errori del sito: 90 giorni (change errori-e-riepilogo)
+          pulisciErrori(env.DB),
+        ]).then(
+          ([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, conferme, gradimenti, errori]) =>
+            console.log(
+              'Pulizia dati scaduti',
+              JSON.stringify({
+                ...n,
+                inviti,
+                ...q,
+                ...reg,
+                ...ver,
+                auto,
+                ...profili,
+                ...dati,
+                copie,
+                backupSoci,
+                avvisi,
+                conferme,
+                ...gradimenti,
+                errori,
+              }),
+            ),
         ),
       );
   },

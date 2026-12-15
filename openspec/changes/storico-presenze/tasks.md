@@ -3,6 +3,7 @@
 - [x] 1.1 `src/worker/storico-presenze.ts`: lettura delle schede, abbinamento eventi e soci, anteprima, con test unitari su dati inventati
 - [x] 1.2 Rotte del direttivo anteprima e importa, con test API (abbinati, da scegliere, scelta "salta", evento nuovo, import ripetuto senza doppioni, solo direttivo)
 - [x] 1.3 Voce nel registro del direttivo con i soli numeri
+- [x] 1.4 Km e dislivello del foglio negli eventi abbinati che non li hanno (l'archivio del vecchio sito ne è senza), con test
 
 ## 2. Pannello
 

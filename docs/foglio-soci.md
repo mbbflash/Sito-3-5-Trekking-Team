@@ -136,6 +136,8 @@ condiviso con l'account di servizio del sito; il link si incolla nel riquadro, n
   del titolo in comune) o "nuovo in archivio", e quanti partecipanti sono abbinati a un socio.
 - Le uscite di più giorni con lo stesso titolo ("(Day 1)", "(Day 2)") diventano un evento solo, con la data del primo
   giorno e km e dislivello sommati.
+- Gli eventi abbinati che non hanno km o dislivello (come quelli dell'archivio del vecchio sito) li prendono dal
+  foglio; quelli già scritti sul sito non cambiano.
 - I nomi senza un socio con lo stesso nome e cognome, o con più soci possibili, si scelgono a mano (anche tra tutti i
   soci, per soprannomi o nomi scritti diversi) oppure si saltano: chi è saltato non viene salvato.
 - **Importa** salva le presenze come iscrizioni (presenti) agli eventi passati: contano subito in "I miei eventi",

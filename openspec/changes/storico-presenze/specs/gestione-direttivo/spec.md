@@ -19,11 +19,15 @@ Le uscite di più giorni del foglio (giorni consecutivi con lo stesso titolo) SH
 - **THEN** l'import crea un solo evento "Alta Via" del 19 luglio 2025 con 22 km, e chi c'era in entrambi i giorni ha una presenza
 
 ### Requirement: Abbinamento delle escursioni agli eventi
-Ogni escursione SHALL essere abbinata all'evento passato in uno dei suoi giorni con almeno una parola significativa del titolo in comune, archivio del vecchio sito compreso. Se non c'è, l'import SHALL creare un evento passato con nome, data, km e dislivello del foglio, e l'anteprima SHALL segnalare un evento dello stesso giorno con titolo diverso.
+Ogni escursione SHALL essere abbinata all'evento passato in uno dei suoi giorni con almeno una parola significativa del titolo in comune, archivio del vecchio sito compreso. Se non c'è, l'import SHALL creare un evento passato con nome, data, km e dislivello del foglio, e l'anteprima SHALL segnalare un evento dello stesso giorno con titolo diverso. Se l'evento abbinato non ha km o dislivello, l'import SHALL completarli con i valori del foglio, senza cambiare quelli già scritti.
 
 #### Scenario: Evento già in archivio
 - **WHEN** il foglio ha "Monte Prova" il 16 marzo 2025 e l'archivio ha "Giro del Monte Prova" in quella data
 - **THEN** le presenze vanno su quell'evento e non se ne crea uno nuovo
+
+#### Scenario: Evento d'archivio senza km
+- **WHEN** l'evento abbinato non ha km né dislivello e il foglio dice 9 km e 480 m
+- **THEN** dopo l'import l'evento ha 9 km e 480 m, e un evento che aveva già 7 km resta a 7 km
 
 #### Scenario: Stesso giorno, titolo diverso
 - **WHEN** il foglio ha "Prado e Cusna" in un giorno in cui l'archivio ha "Monte Altro e Monte Lontano"

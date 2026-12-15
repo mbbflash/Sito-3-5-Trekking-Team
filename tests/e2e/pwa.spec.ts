@@ -76,7 +76,8 @@ test('area soci e pannello direttivo non finiscono nella copia offline', async (
   const salvati = await indirizziInCache(page);
   expect(salvati).toContain('/api/eventi');
   // oltre alle uscite restano solo le pagine pubbliche del sito e il loro menu (change pagine-modificabili)
-  const pubbliche = ['/api/eventi', '/api/archivio', '/api/numeri', '/api/menu'];
+  // e i totali del gruppo, solo numeri come /api/numeri (change livelli-badge-sfide)
+  const pubbliche = ['/api/eventi', '/api/archivio', '/api/numeri', '/api/menu', '/api/gruppo'];
   expect(
     salvati.filter((u) => u.startsWith('/api/') && !pubbliche.includes(u) && !/^\/api\/pagine\/[a-z0-9-]+$/.test(u)),
   ).toEqual([]);
@@ -91,8 +92,17 @@ test('area soci e pannello direttivo non finiscono nella copia offline', async (
         };
       }),
   );
-  // compagni di viaggio e dati del Profilo del socio (change area-socio-arricchita, spec pwa)
-  const delSocio = ['/api/me', '/api/mie', '/api/mie/compagni', '/api/profilo', '/api/avvisi', '/api/documenti'];
+  // compagni di viaggio e dati del Profilo del socio (change area-socio-arricchita, spec pwa), badge e punti
+  // dati al socio dal direttivo (change livelli-badge-sfide)
+  const delSocio = [
+    '/api/me',
+    '/api/mie',
+    '/api/mie/compagni',
+    '/api/mie/riconoscimenti',
+    '/api/profilo',
+    '/api/avvisi',
+    '/api/documenti',
+  ];
   expect(copie.filter((u) => !delSocio.includes(u))).toEqual([]);
 });
 

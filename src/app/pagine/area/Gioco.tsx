@@ -16,6 +16,8 @@ import { calcolaGioco, LIVELLI, type Badge, type Gioco, type Riconoscimento } fr
 import { migliaia } from '../../../shared/traguardi';
 import { useIo } from './Area';
 import { useCompagni } from './Storico';
+import { useAmici } from './PortaAmico';
+import { useIdee } from './Idee';
 
 /** Giorni in cui un badge preso resta segnato "nuovo". */
 const GIORNI_NUOVO = 14;
@@ -43,12 +45,30 @@ export function useGioco(): Gioco | null {
   });
   const gruppo = useGruppo(acceso);
   const compagni = useCompagni();
+  // badge "Cicerone" e "Idea in cammino" (change area-soci-nuove-funzioni): solo con le loro funzioni accese
+  const amiciAccesa = useFunzione('porta_amico');
+  const ideeAccese = useFunzione('idee_soci');
+  const conAmici = acceso && amiciAccesa;
+  const conIdee = acceso && ideeAccese;
+  const amici = useAmici(conAmici);
+  const idee = useIdee(conIdee);
   // si calcola solo con tutte le risposte arrivate (o fallite): altrimenti un badge che dipende da quelle
   // sembrerebbe nuovo e aprirebbe la finestra
-  const pronti = !ric.isPending && !gruppo.isPending && !compagni.isPending;
+  const pronti =
+    !ric.isPending &&
+    !gruppo.isPending &&
+    !compagni.isPending &&
+    !(conAmici && amici.isPending) &&
+    !(conIdee && idee.isPending);
   const r = ric.data;
   const g = gruppo.data;
   const diversi = compagni.data?.diversi ?? null;
+  const amiciSoci = conAmici && amici.data?.acceso ? amici.data.soci : null;
+  const ideeDati = conIdee && idee.data?.acceso ? idee.data.mie : null;
+  const ideeFatte = useMemo(
+    () => ideeDati?.filter((x) => x.stato === 'realizzata').map((x) => (x.deciso ?? x.creato).slice(0, 10)) ?? null,
+    [ideeDati],
+  );
   return useMemo(
     () =>
       acceso && mie && pronti
@@ -58,9 +78,11 @@ export function useGioco(): Gioco | null {
             gruppo: g ?? null,
             compagniDiversi: diversi,
             oggi: oggiRoma(),
+            amiciSoci,
+            ideeRealizzate: ideeFatte,
           })
         : null,
-    [acceso, mie, pronti, r, g, diversi],
+    [acceso, mie, pronti, r, g, diversi, amiciSoci, ideeFatte],
   );
 }
 

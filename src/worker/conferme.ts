@@ -12,9 +12,11 @@ import {
   emailAdesione,
   emailConfigurata,
   emailDisdetta,
+  emailNovita,
   inviaEmail,
   type DatiAdesione,
   type DatiDisdetta,
+  type DatiNovita,
   type Messaggio,
 } from './lib/email';
 import { chiaveFirma, firma, verifica } from './lib/firma';
@@ -47,6 +49,9 @@ function testoConferma(tipo: string, dati: string | null): Omit<Messaggio, 'a'> 
     if (!d || typeof d !== 'object') return null;
     if (tipo === 'disdetta') return emailDisdetta(d as DatiDisdetta, DOMINIO_PRINCIPALE);
     if (tipo === 'adesione') return emailAdesione(d as DatiAdesione, PAGAMENTO);
+    // riepilogo "Nuovi eventi" accodato il lunedì da src/worker/novita.ts (change area-soci-nuove-funzioni)
+    if (tipo === 'novita' && Array.isArray((d as DatiNovita).eventi) && (d as DatiNovita).eventi.length)
+      return emailNovita(d as DatiNovita, DOMINIO_PRINCIPALE);
   } catch {
     // dati rovinati: la riga va in errore
   }

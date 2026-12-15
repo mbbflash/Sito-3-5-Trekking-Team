@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api';
+import { amicoSalvato } from '../amico';
 import { REGOLAMENTO_URL } from '../dati';
 import { dataIt } from '../date';
 import { ATTENDI_TURNSTILE, AntiRobot, tokenPronto } from './AntiRobot';
@@ -171,6 +172,9 @@ export function ModuloAdesione() {
     setInvio(true);
     try {
       const dati = new FormData(f);
+      // arrivato dal link "Porta un amico" di un socio (change area-soci-nuove-funzioni)
+      const amico = amicoSalvato();
+      if (amico) dati.set('amico', amico);
       const r = await fetch('/api/richiesta', { method: 'POST', body: dati, credentials: 'same-origin' });
       let d: Partial<Esito> & { errore?: string; campo?: string } = {};
       try {

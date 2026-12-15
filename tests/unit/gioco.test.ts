@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   badgeUscite,
+  badgeVoce,
   calcolaGioco,
   livelloDi,
   notaEvento,
@@ -198,5 +199,33 @@ describe('prossimo obiettivo', () => {
   it('dice quanto manca alla sfida più vicina', () => {
     const g = calcolaGioco({ iscrizioni: serie(5, '2026-05-01'), oggi: '2026-06-15' });
     expect(g.prossimo).toBe('ancora 1 uscita per la sfida “Presente”');
+  });
+});
+
+// change area-soci-nuove-funzioni: badge "Cicerone" e "Idea in cammino" (spec porta-un-amico e idee-soci)
+describe('badge di chi porta amici e idee', () => {
+  it('Cicerone al primo amico diventato socio, secondo grado a tre', () => {
+    expect(badgeVoce({})).toEqual([]);
+    const zero = badgeVoce({ amiciSoci: [] });
+    expect(zero[0]).toMatchObject({ nome: 'Cicerone', grado: 0, manca: 'ancora 1 amico' });
+    const uno = badgeVoce({ amiciSoci: ['2027-03-12'] });
+    expect(uno[0]).toMatchObject({ nome: 'Cicerone', grado: 1, preso: '2027-03-12', manca: 'ancora 2 amici' });
+    const tre = badgeVoce({ amiciSoci: ['2027-05-01', '2027-03-12', '2027-04-02'] });
+    expect(tre[0]).toMatchObject({ nome: 'Cicerone di gruppo', grado: 2, preso: '2027-05-01', manca: null });
+  });
+
+  it('Idea in cammino solo con le idee accese', () => {
+    const b = badgeVoce({ ideeRealizzate: ['2027-02-01'] });
+    expect(b.map((x) => x.nome)).toEqual(['Idea in cammino']);
+    expect(b[0]).toMatchObject({ grado: 1, preso: '2027-02-01', famiglia: 'Fedeltà e gruppo' });
+  });
+
+  it('entrano nella collezione del gioco', () => {
+    const g = calcolaGioco({ iscrizioni: [], oggi: '2027-06-01', amiciSoci: ['2027-03-12'], ideeRealizzate: [] });
+    expect(g.badge.find((x) => x.chiave.startsWith('cicerone:'))?.grado).toBe(1);
+    expect(g.badge.find((x) => x.chiave.startsWith('idea:'))?.grado).toBe(0);
+    expect(
+      calcolaGioco({ iscrizioni: [], oggi: '2027-06-01' }).badge.some((x) => x.chiave.startsWith('cicerone:')),
+    ).toBe(false);
   });
 });

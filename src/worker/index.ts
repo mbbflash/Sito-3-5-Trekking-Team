@@ -1,4 +1,8 @@
 import { rotteGiocoDirettivo, rotteGiocoPubbliche, rotteGiocoSoci } from './gioco';
+import { rotteIdeeDirettivo, rotteIdeeSoci } from './idee';
+import { rotteDiario } from './diario';
+import { rotteAmici } from './amici';
+import { accodaNovita } from './novita';
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-personale';
 import { rotteFunzioni } from './funzioni';
@@ -167,6 +171,10 @@ rotteCalendarioPersonale(app);
 rotteRinnoviSoci(app);
 // badge speciali e punti del socio (change livelli-badge-sfide): prima della chiusura delle API dei soci
 rotteGiocoSoci(app);
+// idee votabili, diario e "Porta un amico" (change area-soci-nuove-funzioni): prima della chiusura delle API dei soci
+rotteIdeeSoci(app);
+rotteDiario(app);
+rotteAmici(app);
 rotteSoci(app);
 rotteDirettivo(app);
 rotteRinnoviDirettivo(app);
@@ -181,6 +189,7 @@ rotteImpostazioniQuiz(app);
 rotteFunzioni(app);
 rotteStagioni(app);
 rotteGiocoDirettivo(app);
+rotteIdeeDirettivo(app);
 
 // Il calendario si chiama Eventi: i vecchi indirizzi /uscite e /uscite/<id> rimandano lì con la stessa query
 // (change uscite-diventano-eventi). Le schede dell'area soci restano su /area/uscite.
@@ -273,6 +282,8 @@ async function giroOrario(env: Env): Promise<void> {
   // promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni), poi conferme e avvisi agli iscritti
   // rimasti in coda (change avvisi-email-iscritti)
   await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
+  // riepilogo "Nuovi eventi" del lunedì per chi l'ha chiesto (change area-soci-nuove-funzioni)
+  await accodaNovita(env).catch((e: unknown) => console.error('Riepilogo nuovi eventi non accodato', e));
   await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori });
 }
 

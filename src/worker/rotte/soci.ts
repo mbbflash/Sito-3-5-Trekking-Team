@@ -3,6 +3,7 @@ import {
   compagniZ,
   gradimentoZ,
   emergenzaZ,
+  emailSocioZ,
   iscrizioneZ,
   preferenzeZ,
   profiloZ,
@@ -192,7 +193,9 @@ export function rotteSoci(app: App): void {
               -- storico e traguardi (change area-socio-arricchita): stessa regola delle uscite fatte del direttivo
               e.tipo, e.difficolta, e.km, e.dislivello, CASE WHEN ${uscitaFatta()} THEN 1 ELSE 0 END AS fatta,
               -- contatto per il giorno dell'uscita, solo per le proprie iscrizioni (change giorno-uscita-zaino)
-              e.contatto_giorno
+              e.contatto_giorno,
+              -- nota privata del diario (change area-soci-nuove-funzioni)
+              (SELECT d.testo FROM diario d WHERE d.utente_id = i.utente_id AND d.evento_id = e.id) AS diario
        FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
        WHERE i.utente_id = ? ORDER BY e.data DESC`,
     )
@@ -235,6 +238,15 @@ export function rotteSoci(app: App): void {
       .bind(b.auto ? 1 : 0, posti, b.zona || null, c.var.io.id)
       .run();
     return json({ ok: true });
+  });
+
+  // email non essenziali scelte dal socio (change area-soci-nuove-funzioni): conferme e avvisi restano sempre
+  app.post('/api/profilo/email', async (c) => {
+    const b = await leggi(c, emailSocioZ);
+    await c.env.DB.prepare('UPDATE utenti SET email_promemoria = ?, email_novita = ? WHERE id = ?')
+      .bind(b.promemoria ? 1 : 0, b.novita ? 1 : 0, c.var.io.id)
+      .run();
+    return json({ ok: true, email_promemoria: b.promemoria ? 1 : 0, email_novita: b.novita ? 1 : 0 });
   });
 
   app.post('/api/profilo/emergenza', async (c) => {

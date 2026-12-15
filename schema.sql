@@ -29,9 +29,14 @@ CREATE TABLE IF NOT EXISTS utenti (
   zona_partenza TEXT,                        -- "Parto da", zona o comune (60 caratteri)
   emergenza_nome TEXT,                       -- persona da avvisare durante un'uscita (80 caratteri)
   emergenza_telefono TEXT,                   -- suo telefono (30 caratteri); cancellati quando attivo = 0
-  calendario_token TEXT                      -- codice del link al calendario personale (change calendario-personale)
+  calendario_token TEXT,                     -- codice del link al calendario personale (change calendario-personale)
+  -- change area-soci-nuove-funzioni: email non essenziali scelte nel Profilo e codice del link "Porta un amico"
+  email_promemoria INTEGER NOT NULL DEFAULT 1, -- 0 = niente promemoria della sera prima
+  email_novita INTEGER NOT NULL DEFAULT 0,   -- 1 = riepilogo "Nuovi eventi" del lunedì (solo se chiesto)
+  codice_amico TEXT                          -- 8 caratteri casuali, creato alla prima apertura della card
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_calendario ON utenti(calendario_token);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_codice_amico ON utenti(codice_amico);
 
 -- Email in più di una persona, oltre alla principale utenti.email (change persone-email-ruoli). Sempre in minuscolo;
 -- un indirizzo appartiene a una sola persona, contando anche le principali (controllo nel codice).
@@ -74,7 +79,8 @@ CREATE TABLE IF NOT EXISTS richieste (
   google_email TEXT,
   aics TEXT,                                 -- quando è stata segnata fatta sul portale AICS (change attivazione-assicurazione-aics)
   aics_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- chi l'ha segnata
-  pagamento TEXT NOT NULL DEFAULT 'bonifico' -- 'bonifico' | 'paypal' (change rinnovo-con-ricevuta)
+  pagamento TEXT NOT NULL DEFAULT 'bonifico', -- 'bonifico' | 'paypal' (change rinnovo-con-ricevuta)
+  amico_di INTEGER REFERENCES utenti(id) ON DELETE SET NULL -- socio che l'ha invitato (change area-soci-nuove-funzioni)
 );
 
 CREATE TABLE IF NOT EXISTS eventi (
@@ -107,7 +113,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   promemoria_presenze TEXT,                    -- quando è partito il promemoria delle presenze al direttivo
   ore REAL,                                    -- ore di cammino, per il foglio Wrapped (change wrapped-dal-sito)
   wrapped_scritto TEXT,                        -- ultima scrittura riuscita delle presenze nel foglio Wrapped
-  contatto_giorno TEXT                         -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
+  contatto_giorno TEXT,                        -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
+  annunciato TEXT                              -- quando è finito nel riepilogo "Nuovi eventi" (change area-soci-nuove-funzioni)
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.
@@ -133,6 +140,7 @@ CREATE TABLE IF NOT EXISTS iscrizioni (
   partenza INTEGER NOT NULL DEFAULT 0,       -- 1 = va direttamente alla partenza
   passaggio_id INTEGER REFERENCES iscrizioni(id) ON DELETE SET NULL, -- auto scelta solo per questa uscita
   assente INTEGER NOT NULL DEFAULT 0,        -- 1 = il direttivo l'ha segnato assente (change registro-presenze)
+  amico_di INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- socio che ha invitato l'ospite (change area-soci-nuove-funzioni)
   UNIQUE(evento_id, utente_id)
 );
 CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, creato);
@@ -175,7 +183,28 @@ CREATE TABLE IF NOT EXISTS proposte (
   titolo TEXT NOT NULL,
   periodo TEXT,
   descrizione TEXT NOT NULL,
-  creato TEXT NOT NULL DEFAULT (datetime('now'))
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  -- change area-soci-nuove-funzioni: 'nuova' | 'pubblicata' (votabile dai soci) | 'chiusa' | 'realizzata'
+  stato TEXT NOT NULL DEFAULT 'nuova',
+  deciso TEXT                                -- ultimo cambio di stato (UTC)
+);
+
+-- Voti dei soci alle idee pubblicate (change area-soci-nuove-funzioni): si mostrano solo i totali, mai chi ha votato.
+CREATE TABLE IF NOT EXISTS voti_idee (
+  proposta_id INTEGER NOT NULL REFERENCES proposte(id) ON DELETE CASCADE,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (proposta_id, utente_id)
+);
+CREATE INDEX IF NOT EXISTS voti_idee_utente ON voti_idee (utente_id);
+
+-- Diario privato del socio, una nota per uscita (change area-soci-nuove-funzioni): mai letto dal direttivo.
+CREATE TABLE IF NOT EXISTS diario (
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
+  testo TEXT NOT NULL,                       -- al massimo 500 caratteri
+  aggiornato TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (utente_id, evento_id)
 );
 
 -- metodi di accesso esterni collegati a un socio (change accesso-google); si collega per soggetto, mai per email.
@@ -471,7 +500,7 @@ CREATE TABLE IF NOT EXISTS gradimenti (
 -- non parte, poi diventano NULL; le righe si cancellano dopo 30 giorni.
 CREATE TABLE IF NOT EXISTS email_conferme (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  tipo TEXT NOT NULL,                         -- 'disdetta' | 'adesione'
+  tipo TEXT NOT NULL,                         -- 'disdetta' | 'adesione' | 'novita' (riepilogo Nuovi eventi)
   destinatario TEXT,
   dati TEXT,                                  -- JSON con solo quello che serve al testo
   stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'errore'

@@ -591,3 +591,41 @@ export function emailAdesione(
     }),
   };
 }
+
+// Riepilogo "Nuovi eventi" del lunedì (change area-soci-nuove-funzioni, spec iscrizioni-uscite "Riepilogo
+// settimanale Nuovi eventi"): solo per chi l'ha chiesto nel Profilo, con il modo per spegnerlo.
+export interface EventoNovita {
+  data: string;
+  titolo: string;
+  difficolta: string | null;
+}
+export interface DatiNovita {
+  nome: string;
+  eventi: EventoNovita[];
+}
+/** Eventi elencati per intero nell'email; gli altri si contano. */
+export const MAX_EVENTI_NOVITA = 12;
+
+export function emailNovita(d: DatiNovita, sito: string): Omit<Messaggio, 'a'> {
+  const n = d.eventi.length;
+  const elenco = d.eventi.slice(0, MAX_EVENTI_NOVITA);
+  const altri = n - elenco.length;
+  return {
+    oggetto: n === 1 ? `Nuovo evento: ${d.eventi[0]?.titolo ?? ''}` : `${n} nuovi eventi in programma`,
+    ...impagina({
+      saluto: salutoA(d.nome),
+      etichetta: { testo: 'Nuovi eventi', tono: 'info' },
+      paragrafi: [
+        n === 1
+          ? 'questa settimana è arrivato un nuovo evento in programma.'
+          : `questa settimana sono arrivati ${n} nuovi eventi in programma.`,
+      ],
+      dati: elenco.map((e) => [giornoUscita(e.data), e.difficolta ? `${e.titolo} (${e.difficolta})` : e.titolo]),
+      dopo: [
+        ...(altri > 0 ? [`E ${altri === 1 ? 'un altro' : `altri ${altri}`} nel calendario del sito.`] : []),
+        `Ricevi questa email perché l'hai chiesta. Per non riceverla più spegni "Nuovi eventi, il lunedì" nel tuo Profilo: ${sito}/area/profilo`,
+      ],
+      pulsanti: [{ testo: 'Guarda gli eventi e iscriviti', url: `${sito}/eventi` }],
+    }),
+  };
+}

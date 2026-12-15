@@ -161,7 +161,9 @@ export async function accodaPromemoria(env: Env, adesso = new Date()): Promise<n
     `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo)
      SELECT i.id, i.evento_id, 'promemoria' FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
      WHERE e.data = ? AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL
-       AND NOT EXISTS (SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = i.id AND a.tipo = 'promemoria')`,
+       AND NOT EXISTS (SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = i.id AND a.tipo = 'promemoria')
+       -- il socio può spegnere il promemoria dal Profilo (change area-soci-nuove-funzioni); gli ospiti lo ricevono
+       AND NOT EXISTS (SELECT 1 FROM utenti u WHERE u.id = i.utente_id AND u.email_promemoria = 0)`,
   )
     .bind(domani)
     .run();

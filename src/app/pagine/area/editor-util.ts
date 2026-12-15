@@ -205,6 +205,10 @@ async function ridimensiona(file: File): Promise<Blob> {
     c.width = Math.round(img.width * k);
     c.height = Math.round(img.height * k);
     c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
+    // WebP dove il browser lo sa creare (Chrome, Edge, Firefox, Android), più leggero a parità di qualità; Safari
+    // restituisce un PNG al posto del WebP e allora si usa il JPEG come prima (change foto-leggere)
+    const webp = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/webp', 0.8));
+    if (webp?.type === 'image/webp') return webp;
     const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
     if (!blob) throw new Error('Foto non leggibile');
     return blob;
@@ -213,7 +217,7 @@ async function ridimensiona(file: File): Promise<Blob> {
   }
 }
 
-/** Riduce la foto a 1600 px e la carica nell'archivio: restituisce l'indirizzo /foto/... */
+/** Riduce la foto a 1600 px (WebP o JPEG) e la carica nell'archivio: restituisce l'indirizzo /foto/... */
 export async function caricaFoto(file: File): Promise<string> {
   let blob: Blob;
   try {
@@ -225,7 +229,7 @@ export async function caricaFoto(file: File): Promise<string> {
   try {
     r = await fetch('/api/admin/foto', {
       method: 'POST',
-      headers: { 'content-type': 'image/jpeg' },
+      headers: { 'content-type': blob.type || 'image/jpeg' },
       body: blob,
       credentials: 'same-origin',
     });

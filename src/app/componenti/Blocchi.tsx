@@ -4,6 +4,7 @@ import { formatta, formattaRiga, urlFoto } from '../../shared/formatta';
 import type { EventoPubblico } from '../tipi';
 import { useBloccaScorrimento } from './bloccaScorrimento';
 import { Grafica, Icona, esisteIcona } from './Icona';
+import { immagine } from '../img';
 
 // Il blocco Traccia GPX (profilo altimetrico) si scarica solo nelle pagine che lo hanno (change primo-caricamento-170).
 const Traccia = lazy(() => import('./Traccia').then((m) => ({ default: m.Traccia })));
@@ -15,9 +16,7 @@ const Html = ({ html, className }: { html: string; className?: string }) => (
   <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
 );
 
-/** Indirizzo di una foto delle pagine: /foto/ dall'archivio, /img/ dai file del sito (anche nell'anteprima statica). */
-export const immagine = (u: unknown): string =>
-  typeof u === 'string' && /^\/img\//.test(u) ? import.meta.env.BASE_URL + u.slice(1) : urlFoto(u);
+export { immagine };
 
 /**
  * Pagina di un'uscita: stessi blocchi e stesse regole di renderBlocchi del sito storico. Nelle pagine del sito

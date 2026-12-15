@@ -90,6 +90,14 @@ export const FUNZIONI = [
       'Nei 14 giorni dopo un’uscita chi c’era trova "Com’è andata?" con un voto da 1 a 5; il direttivo vede media e note senza nomi.',
     predefinita: true,
   },
+  {
+    // change manutenzione-codice
+    chiave: 'foto_non_usate',
+    nome: 'Foto non usate',
+    descrizione:
+      'Riquadro in "Pagine del sito" con le foto caricate che nessuna pagina usa più, da eliminare a mano per liberare spazio.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

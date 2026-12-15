@@ -150,7 +150,7 @@ function monta() {
 }
 
 if (ANTEPRIMA)
-  void import('./anteprima/server').then((m) => {
+  void import('./anteprima/avvio').then((m) => {
     m.avviaAnteprima();
     monta();
   });

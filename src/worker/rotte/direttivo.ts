@@ -27,6 +27,8 @@ import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } f
 import { emailLibera, unisci, utentePerEmail } from '../persone';
 import { uscitaFatta } from '../uscite-fatte';
 import { voceRegistro } from '../registro';
+import { eliminaFoto, fotoNonUsate } from '../foto';
+import { funzioneAccesa } from '../funzioni';
 
 // Spec gestione-direttivo, adesione-soci (approvazione) e pagine-uscite (editor e foto).
 // Il controllo del ruolo è già fatto in rotte/soci.ts.
@@ -642,6 +644,25 @@ export function rotteDirettivo(app: App): void {
     const nome = crypto.randomUUID() + '.gpx';
     await c.env.FOTO.put('tracce/' + nome, dati, { httpMetadata: { contentType: 'application/gpx+xml' } });
     return json({ ok: true, url: '/tracce/' + nome });
+  });
+
+  // ----- foto non usate (change manutenzione-codice): elenco ed eliminazione manuale -----
+  app.get('/api/admin/foto-non-usate', async (c) => {
+    if (!c.env.FOTO) return json({ configurato: false, foto: [], totale: 0, spazio: 0 });
+    if (!(await funzioneAccesa(c.env.DB, 'foto_non_usate')))
+      return errore('La funzione "Foto non usate" è spenta.', 403);
+    return json({ configurato: true, ...(await fotoNonUsate(c.env.FOTO, c.env.DB)) });
+  });
+
+  app.delete('/api/admin/foto/:nome', async (c) => {
+    if (!c.env.FOTO) return errore('Archivio foto non configurato.', 500);
+    if (!(await funzioneAccesa(c.env.DB, 'foto_non_usate')))
+      return errore('La funzione "Foto non usate" è spenta.', 403);
+    const nome = c.req.param('nome');
+    const problema = await eliminaFoto(c.env.FOTO, c.env.DB, nome, c.req.url);
+    if (problema) return errore(problema);
+    await c.env.DB.batch([voceRegistro(c.env.DB, c.var.io.id, 'foto', nome, 'foto non usata eliminata')]);
+    return json({ ok: true });
   });
 
   // ----- consumi dell'account Cloudflare (change controllo-consumi) -----

@@ -11,7 +11,7 @@ export const emailValida = (e: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.
 export const errore = (
   c: Context<AppEnv>,
   msg: string,
-  status: 400 | 401 | 403 | 404 | 413 | 500 = 400,
+  status: 400 | 401 | 403 | 404 | 413 | 429 | 500 = 400,
   campo?: string,
 ) => c.json(campo ? { errore: msg, campo } : { errore: msg }, status, { 'cache-control': 'no-store' });
 

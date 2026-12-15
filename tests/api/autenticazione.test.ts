@@ -114,7 +114,12 @@ describe('Login e sessione', () => {
 
   it("/api/me restituisce l'utente collegato o null", async () => {
     const c = await creaDirettivo();
-    expect(await (await chiama('/api/me')).json()).toEqual({ utente: null, google: false, accesso: null });
+    expect(await (await chiama('/api/me')).json()).toEqual({
+      utente: null,
+      google: false,
+      accesso: null,
+      turnstile: null,
+    });
     const me = await (await chiama('/api/me', { cookie: c })).json<{ utente: { email: string; ruolo: string } }>();
     expect(me.utente.email).toBe('presidente@esempio.it');
     expect(me.utente.ruolo).toBe('direttivo');
@@ -138,6 +143,7 @@ describe('Login e sessione', () => {
       utente: null,
       google: false,
       accesso: null,
+      turnstile: null,
     });
   });
 

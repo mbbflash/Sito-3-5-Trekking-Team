@@ -4,10 +4,18 @@ import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
 import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
-import { utenteCorrente } from '../lib/sessione';
+import { contaInvio, utenteCorrente } from '../lib/sessione';
+import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from '../lib/turnstile';
 import { lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { accodaConfermaIscrizione } from '../avvisi';
+import { accodaConferma, leggiLinkCancella } from '../conferme';
+import { emailConfigurata } from '../lib/email';
+import { corpoGrezzo } from '../app';
 
 // Spec sito-pubblico, adesione-soci (richiesta), iscrizioni-uscite (ospite), pagine-uscite (lettura), calendario-ics.
+
+/** Iscrizioni di ospiti accettate in un'ora dallo stesso indirizzo IP (change moduli-anti-robot). */
+export const INVII_OSPITE_ORA = 20;
 
 export function rottePubbliche(app: App): void {
   app.get('/foto/:nome{[a-z0-9-]+\\.(jpg|png|webp)}', async (c) => {
@@ -17,6 +25,20 @@ export function rottePubbliche(app: App): void {
     return new Response(o.body, {
       headers: {
         'content-type': o.httpMetadata?.contentType || 'image/jpeg',
+        'cache-control': 'public, max-age=31536000, immutable',
+      },
+    });
+  });
+
+  // file delle tracce GPX delle uscite (change traccia-gpx): sempre da scaricare, mai da aprire nel browser
+  app.get('/tracce/:nome{[a-z0-9-]+\\.gpx}', async (c) => {
+    if (!c.env.FOTO) return new Response('Archivio non configurato', { status: 404 });
+    const o = await c.env.FOTO.get('tracce/' + c.req.param('nome'));
+    if (!o) return new Response('Traccia non trovata', { status: 404 });
+    return new Response(o.body, {
+      headers: {
+        'content-type': 'application/gpx+xml',
+        'content-disposition': 'attachment; filename="traccia.gpx"',
         'cache-control': 'public, max-age=31536000, immutable',
       },
     });
@@ -92,8 +114,13 @@ export function rottePubbliche(app: App): void {
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
     const b = await leggi(c, ospiteZ);
-    if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
     if (b.sito) return json({ ok: true });
+    // al massimo 20 iscrizioni all'ora dallo stesso indirizzo, poi controllo anti-robot (change moduli-anti-robot)
+    const ip = c.req.header('cf-connecting-ip');
+    if (!(await contaInvio(c.env, 'ospite|' + (ip ?? ''), INVII_OSPITE_ORA)))
+      return errore("Troppi invii da questa rete. Riprova tra un'ora.", 429);
+    if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
+    if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(ERRORE_TURNSTILE, 403);
     const coda = ev.lista_attesa === 'tutti';
     await promuoviDaCoda(c.env.DB, ev.id);
     const n = await c.env.DB.prepare(
@@ -107,13 +134,90 @@ export function rottePubbliche(app: App): void {
       .bind(ev.id, b.email)
       .first();
     if (doppia) return errore('Risulti già iscritto a questa uscita.');
-    await c.env.DB.prepare(
+    const ins = await c.env.DB.prepare(
       'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza) VALUES (?,?,?,?,?,?,?)',
     )
       .bind(ev.id, b.nome, b.email, b.telefono, b.note, piena ? 1 : 0, b.partenza ? 1 : 0)
       .run();
-    if (piena) return json({ ok: true, in_attesa: true, posizione: await lunghezzaCoda(c.env.DB, ev.id) });
-    return json({ ok: true });
+    // email di conferma con il link per cancellare l'iscrizione (change email-conferme-iscrizioni)
+    const email =
+      (await accodaConfermaIscrizione(c.env.DB, Number(ins.meta.last_row_id), 'iscrizione')) && emailConfigurata(c.env);
+    if (piena)
+      return json({
+        ok: true,
+        in_attesa: true,
+        posizione: await lunghezzaCoda(c.env.DB, ev.id),
+        ...(email ? { email } : {}),
+      });
+    return json({ ok: true, ...(email ? { email } : {}) });
+  });
+
+  // Cancellazione dell'iscrizione dell'ospite con il link personale delle email (change email-conferme-iscrizioni,
+  // spec iscrizioni-uscite "Disdetta dell'ospite con il link"). La pagina /disdici legge l'uscita con la GET e
+  // cancella solo con la POST del pulsante: aprire il link non cambia nulla.
+  const iscrizioneDelLink = async (env: Env, t: string | undefined) => {
+    const l = await leggiLinkCancella(env, t);
+    if (!l) return null;
+    return env.DB.prepare(
+      `SELECT i.id, i.evento_id, i.in_attesa, i.nome_ospite, i.email_ospite, e.titolo, e.data, e.ora, e.stato
+       FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
+       WHERE i.id = ? AND i.utente_id IS NULL AND lower(i.email_ospite) = ?`,
+    )
+      .bind(l.i, l.e)
+      .first<{
+        id: number;
+        evento_id: number;
+        in_attesa: number;
+        nome_ospite: string | null;
+        email_ospite: string;
+        titolo: string;
+        data: string;
+        ora: string | null;
+        stato: string;
+      }>();
+  };
+  const LINK_NON_VALIDO = "Il link non è valido o l'iscrizione è già stata cancellata.";
+
+  app.get('/api/ospite/iscrizione', async (c) => {
+    const i = await iscrizioneDelLink(c.env, c.req.query('t'));
+    if (!i) return errore(LINK_NON_VALIDO, 404);
+    return json(
+      {
+        titolo: i.titolo,
+        data: i.data,
+        ora: i.ora,
+        stato: i.stato,
+        in_attesa: !!i.in_attesa,
+        nome: (i.nome_ospite ?? '').trim().split(/\s+/)[0] ?? '',
+        passata: i.data < oggiRoma(),
+      },
+      200,
+      { 'cache-control': 'no-store' },
+    );
+  });
+
+  app.post('/api/ospite/disdici', async (c) => {
+    const b = await corpoGrezzo(c);
+    const i = await iscrizioneDelLink(c.env, typeof b.t === 'string' ? b.t : undefined);
+    if (!i) return errore(LINK_NON_VALIDO, 404);
+    if (i.data < oggiRoma()) return errore("L'uscita è già passata.");
+    const tolta = await c.env.DB.prepare('DELETE FROM iscrizioni WHERE id = ? RETURNING in_attesa')
+      .bind(i.id)
+      .first<{ in_attesa: number }>();
+    if (!tolta) return errore(LINK_NON_VALIDO, 404);
+    const subentrati = tolta.in_attesa ? 0 : await promuoviDaCoda(c.env.DB, i.evento_id);
+    const email =
+      (await accodaConferma(c.env, i.email_ospite, {
+        tipo: 'disdetta',
+        dati: {
+          nome: i.nome_ospite ?? '',
+          titolo: i.titolo,
+          data: i.data,
+          inAttesa: !!tolta.in_attesa,
+          subentro: subentrati > 0,
+        },
+      })) && emailConfigurata(c.env);
+    return json({ ok: true, ...(email ? { email } : {}) });
   });
 
   app.get('/api/eventi/:id{[0-9]+}/pagina', async (c) => {

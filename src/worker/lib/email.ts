@@ -3,11 +3,12 @@
 // impersona l'utente GMAIL_UTENTE e chiama users.messages.send con il messaggio MIME: nessuna libreria.
 
 import { ErroreChiaveGoogle, ErroreTokenGoogle, tokenGoogle } from '../foglio';
+import { NOME_MITTENTE, escHtml, giornoUscita, impagina, type Corpo } from './email-layout';
+
+export { NOME_MITTENTE, giornoUscita };
 
 export const GMAIL_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 export const SCOPE_GMAIL = 'https://www.googleapis.com/auth/gmail.send';
-/** Nome visibile del mittente e firma di tutte le email (change email-automatiche). */
-export const NOME_MITTENTE = '3/5 Trekking Team';
 /** Casella dell'associazione che riceve le risposte dei soci (non un indirizzo personale). */
 export const RISPONDI_A_PREDEFINITO = 'trequintitrekking@gmail.com';
 
@@ -30,11 +31,19 @@ function configGmail(env: Env): ConfigGmail | null {
 /** Vera solo con GMAIL_UTENTE: la coppia dei fogli da sola non basta, perché la delega va attivata a parte. */
 export const emailConfigurata = (env: Env): boolean => configGmail(env) !== null;
 
+/** File allegato, per esempio l'uscita da aggiungere al calendario (change email-conferme-iscrizioni). */
+export interface Allegato {
+  nome: string;
+  tipo: string;
+  contenuto: string;
+}
+
 export interface Messaggio {
   a: string;
   oggetto: string;
   testo: string;
   html: string;
+  allegati?: Allegato[];
 }
 
 /** ok, oppure un codice tecnico da salvare (mai indirizzi o nomi); `riprova` ferma il giro e aspetta il successivo. */
@@ -90,6 +99,7 @@ export async function inviaEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
     oggetto: m.oggetto,
     testo: corpo.testo,
     html: corpo.html,
+    allegati: m.allegati,
   });
   let r: Response;
   try {
@@ -146,6 +156,7 @@ export function messaggioMime(p: {
   oggetto: string;
   testo: string;
   html: string;
+  allegati?: Allegato[];
 }): string {
   const confine = `tq-${crypto.randomUUID()}`;
   const parte = (tipo: string, contenuto: string) =>
@@ -156,7 +167,8 @@ export function messaggioMime(p: {
       '',
       corpo64(contenuto.replace(/\r?\n/g, '\r\n')),
     ].join('\r\n');
-  return [
+  const alternative = [parte('text/plain', p.testo), parte('text/html', p.html), `--${confine}--`];
+  const testa = [
     `From: ${indirizzo(p.da)}`,
     `To: ${indirizzo(p.a)}`,
     `Reply-To: ${indirizzo(p.rispondiA)}`,
@@ -164,17 +176,35 @@ export function messaggioMime(p: {
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${crypto.randomUUID()}@${dominio(p.da)}>`,
     'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${confine}"`,
-    '',
-    parte('text/plain', p.testo),
-    parte('text/html', p.html),
-    `--${confine}--`,
-    '',
-  ].join('\r\n');
+  ];
+  // con allegati: multipart/mixed con dentro la parte alternativa (testo e HTML) e i file
+  if (p.allegati?.length) {
+    const esterno = `tq-${crypto.randomUUID()}`;
+    const nomeFile = (n: string) => riga(n).replace(/["\\]/g, '');
+    return [
+      ...testa,
+      `Content-Type: multipart/mixed; boundary="${esterno}"`,
+      '',
+      `--${esterno}`,
+      `Content-Type: multipart/alternative; boundary="${confine}"`,
+      '',
+      ...alternative,
+      ...p.allegati.map((a) =>
+        [
+          `--${esterno}`,
+          `Content-Type: ${a.tipo}; charset=UTF-8; name="${nomeFile(a.nome)}"`,
+          `Content-Disposition: attachment; filename="${nomeFile(a.nome)}"`,
+          'Content-Transfer-Encoding: base64',
+          '',
+          corpo64(a.contenuto),
+        ].join('\r\n'),
+      ),
+      `--${esterno}--`,
+      '',
+    ].join('\r\n');
+  }
+  return [...testa, `Content-Type: multipart/alternative; boundary="${confine}"`, '', ...alternative, ''].join('\r\n');
 }
-
-const escHtml = (s: string): string =>
-  s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
 
 /** Solo l'indirizzo di "Nome <indirizzo>". */
 const soloIndirizzo = (s: string): string => /<([^<>\s]+)>/.exec(s)?.[1] ?? riga(s);
@@ -191,7 +221,12 @@ function conNotaAutomatica(m: Messaggio, rispondiA: string): { testo: string; ht
   const nota = notaAutomatica(rispondiA);
   const p = `<p style="font-size:12px;line-height:1.5;color:#777;margin:24px 0 0;padding-top:16px;border-top:1px solid #e3dcdc">${escHtml(nota)}</p>`;
   const fine = '</div></body></html>';
-  const html = m.html.includes(fine) ? m.html.replace(fine, `${p}\n${fine}`) : `${m.html}\n${p}`;
+  // le email impaginate con email-layout hanno il posto per la nota dentro il riquadro bianco
+  const html = m.html.includes('<!--nota-->')
+    ? m.html.replace('<!--nota-->', p)
+    : m.html.includes(fine)
+      ? m.html.replace(fine, `${p}\n${fine}`)
+      : `${m.html}\n${p}`;
   return { testo: `${m.testo}\n\n--\n${nota}`, html };
 }
 
@@ -244,9 +279,10 @@ ${righe.map((r) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${
   return { oggetto, testo, html };
 }
 
-// --- Avvisi agli iscritti delle uscite (change avvisi-email-iscritti) ---
+// --- Avvisi e conferme agli iscritti delle uscite (change avvisi-email-iscritti e email-conferme-iscrizioni) ---
 
-export type TipoAvviso = 'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio';
+export type TipoAvviso =
+  'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio' | 'iscrizione' | 'modifica' | 'promemoria';
 
 export interface DatiAvviso {
   tipo: TipoAvviso;
@@ -262,29 +298,23 @@ export interface DatiAvviso {
   ritrovo: string | null;
   /** origine del sito per i link, per esempio https://trequintitrekking.it */
   sito: string;
-}
-
-const MESI_LUNGHI = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-];
-const GIORNI_LUNGHI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
-
-/** "domenica 20 dicembre" da "2026-12-20". */
-function giornoUscita(s: string): string {
-  const [a, m, g] = s.split('-').map(Number);
-  if (!a || !m || !g) return s;
-  return `${GIORNI_LUNGHI[new Date(Date.UTC(a, m - 1, g)).getUTCDay()]} ${g} ${MESI_LUNGHI[m - 1]}`;
+  eventoId?: number;
+  /** posizione in lista d'attesa, da 1 */
+  posizione?: number | null;
+  /** escursione (con la scelta del ritrovo) o evento */
+  escursione?: boolean;
+  /** true = va direttamente alla partenza */
+  partenza?: boolean;
+  auto?: boolean;
+  postiAuto?: number;
+  note?: string | null;
+  difficolta?: string | null;
+  km?: number | null;
+  dislivello?: number | null;
+  /** link personale dell'ospite per cancellare l'iscrizione, null se non si può firmare */
+  linkCancella?: string | null;
+  /** true se l'email porta il file per il calendario */
+  conCalendario?: boolean;
 }
 
 /** "lunedì 21 dicembre alle 18:30" da un istante UTC nel formato di SQLite, in ora italiana. */
@@ -307,91 +337,241 @@ function quandoRoma(utc: string): string {
   return `${p.weekday} ${p.day} ${p.month} alle ${p.hour}:${p.minute}`;
 }
 
-/** Testo dell'avviso: solo nome, uscita e dati utili, niente altro dell'iscrizione. */
+const primoNome = (nome: string): string => nome.trim().split(/\s+/)[0] ?? '';
+export const salutoA = (nome: string): string => (primoNome(nome) ? `Ciao ${primoNome(nome)},` : 'Ciao,');
+
+/** Righe del riquadro: data, ora e ritrovo dell'uscita. */
+function datiUscita(d: DatiAvviso): [string, string][] {
+  return [
+    ['Quando', giornoUscita(d.data)],
+    ...(d.ora ? ([['Ora', d.ora]] as [string, string][]) : []),
+    ...(d.ritrovo ? ([['Ritrovo', d.ritrovo]] as [string, string][]) : []),
+  ];
+}
+
+/** Le scelte della persona: ritrovo o partenza, auto e posti (solo soci), note. */
+function datiScelte(d: DatiAvviso, noteVuote: boolean): [string, string][] {
+  const r: [string, string][] = [];
+  if (d.escursione) r.push(['Ci vai', d.partenza ? 'direttamente alla partenza' : 'al punto di ritrovo']);
+  if (d.socio) {
+    const posti = d.postiAuto ?? 0;
+    r.push([
+      'Auto',
+      d.auto ? (posti ? `sì, offri ${posti} ${posti === 1 ? 'posto' : 'posti'}` : 'sì, senza posti liberi') : 'no',
+    ]);
+  }
+  if (d.note) r.push(['Note', d.note]);
+  else if (noteVuote) r.push(['Note', 'nessuna']);
+  return r;
+}
+
+function difficolta(d: DatiAvviso): [string, string][] {
+  const parti = [d.difficolta, d.km ? `${d.km} km` : '', d.dislivello ? `${d.dislivello} m di dislivello` : ''].filter(
+    Boolean,
+  );
+  return parti.length ? [['Difficoltà', parti.join(', ')]] : [];
+}
+
+/** Testo dell'avviso o della conferma: solo nome, uscita e dati utili, niente altro dell'iscrizione. */
 export function emailAvviso(d: DatiAvviso): Omit<Messaggio, 'a'> {
   const quando = giornoUscita(d.data);
   const uscita = `${d.titolo} di ${quando}`;
-  const dati = [
-    `Data: ${quando}`,
-    ...(d.ora ? [`Ora: ${d.ora}`] : []),
-    ...(d.ritrovo ? [`Ritrovo: ${d.ritrovo}`] : []),
-  ];
+  const mie = { testo: 'Vedi le tue uscite', url: `${d.sito}/area/mie` };
+  const cancella = d.linkCancella ? { testo: 'Cancella iscrizione', url: d.linkCancella, secondario: true } : null;
+  const pagina = d.eventoId ? { testo: "Apri la pagina dell'uscita", url: `${d.sito}/eventi/${d.eventoId}` } : null;
+  const posizione = d.posizione ? `al ${d.posizione}° posto` : '';
   const codaAttesa = d.inAttesa ? ["Sei in lista d'attesa e se si libera un posto ti scriviamo."] : [];
+  const calendario = d.conCalendario ? "Nell'allegato trovi l'uscita da aggiungere al calendario del telefono." : '';
+  // come può cancellarsi chi non può più venire
+  const comeCancellarsi = d.socio
+    ? "Se cambi idea puoi modificare o cancellare l'iscrizione dall'area soci."
+    : d.linkCancella
+      ? "Se non puoi più venire cancella l'iscrizione da qui, così il posto va a qualcun altro."
+      : 'Se non puoi più venire scrivici, così il posto va a qualcun altro.';
   let oggetto: string;
-  let righe: string[];
-  let pulsante: { testo: string; url: string } | null = null;
-  let conDati = true;
+  const c: Corpo = { saluto: salutoA(d.nome), paragrafi: [], evidenzia: [d.titolo] };
   switch (d.tipo) {
+    case 'iscrizione':
+      if (d.inAttesa) {
+        oggetto = `Sei in lista d'attesa per ${d.titolo}`;
+        c.etichetta = { testo: "In lista d'attesa", tono: 'attesa' };
+        c.paragrafi = [
+          `i posti per ${d.titolo} sono finiti e sei in lista d'attesa${posizione ? `, ${posizione}` : ''}.`,
+        ];
+        c.dati = datiUscita(d);
+        c.dopo = ['Se si libera un posto ti scriviamo subito.'];
+        if (!d.socio && d.linkCancella) c.dopo.push("Se non ti interessa più cancella l'iscrizione da qui.");
+      } else {
+        oggetto = `Iscrizione confermata per ${d.titolo}`;
+        c.etichetta = { testo: 'Iscrizione confermata', tono: 'ok' };
+        c.paragrafi = [`ti confermiamo l'iscrizione a ${d.titolo}. Ecco il riepilogo.`];
+        c.dati = [...datiUscita(d), ...datiScelte(d, false)];
+        c.dopo = [[calendario, comeCancellarsi].filter(Boolean).join(' ')];
+      }
+      c.pulsanti = d.socio ? [mie] : cancella ? [cancella] : [];
+      break;
+    case 'modifica':
+      oggetto = `Iscrizione aggiornata per ${d.titolo}`;
+      c.etichetta = { testo: 'Iscrizione aggiornata', tono: 'info' };
+      c.paragrafi = [`abbiamo aggiornato la tua iscrizione a ${d.titolo}. Ecco come risulta adesso.`];
+      c.dati = [...datiUscita(d), ...datiScelte(d, true)];
+      if (d.inAttesa) c.dopo = [`Sei sempre in lista d'attesa${posizione ? `, ${posizione}` : ''}.`];
+      c.pulsanti = d.socio ? [mie] : [];
+      break;
+    case 'promemoria': {
+      oggetto = d.ora ? `Domani ${d.titolo}, ci vediamo alle ${d.ora}` : `Domani ${d.titolo}`;
+      c.etichetta = { testo: 'Promemoria per domani', tono: 'info' };
+      const cosa = d.ora && d.ritrovo ? 'ora e ritrovo' : d.ora ? "l'ora" : d.ritrovo ? 'il ritrovo' : 'i dettagli';
+      c.paragrafi = [`domani c'è ${d.titolo}. Ti ricordiamo ${cosa}.`];
+      c.dati = [...datiUscita(d), ...(d.escursione ? datiScelte({ ...d, socio: false, note: null }, false) : [])];
+      if (d.escursione) c.dati.push(...difficolta(d));
+      const dove = d.socio ? " dall'area soci" : d.linkCancella ? ' con il pulsante qui sotto' : '';
+      c.dopo = [
+        [
+          d.escursione ? 'Controlla scarponi, acqua e giacca.' : '',
+          d.socio || d.linkCancella
+            ? `Se all'ultimo non puoi più venire cancella l'iscrizione${dove}, così chi è in lista d'attesa può prendere il posto.`
+            : "Se all'ultimo non puoi più venire scrivici, così chi è in lista d'attesa può prendere il posto.",
+        ]
+          .filter(Boolean)
+          .join(' '),
+      ];
+      c.pulsanti = [...(pagina ? [pagina] : []), ...(!d.socio && cancella ? [cancella] : [])];
+      break;
+    }
     case 'subentro':
       oggetto = `Si è liberato un posto per ${d.titolo}`;
+      c.etichetta = { testo: 'Posto libero per te', tono: 'ok' };
+      c.dati = datiUscita(d);
       if (d.socio && d.confermaEntro) {
-        righe = [
+        c.paragrafi = [
           `si è liberato un posto per ${uscita} e adesso è tuo.`,
           `Per tenerlo confermalo entro ${quandoRoma(d.confermaEntro)} dalla pagina delle uscite dell'area soci, altrimenti passa a chi viene dopo in lista.`,
         ];
-        pulsante = { testo: 'Conferma il posto', url: `${d.sito}/area/uscite` };
+        c.pulsanti = [{ testo: 'Conferma il posto', url: `${d.sito}/area/uscite` }];
       } else if (d.socio) {
-        righe = [
+        c.paragrafi = [
           `si è liberato un posto per ${uscita} e adesso sei tra gli iscritti. Non devi fare altro.`,
-          "Se non puoi più venire togli l'iscrizione dall'area soci, così il posto va a qualcun altro.",
+          "Se non puoi più venire cancella l'iscrizione dall'area soci, così il posto va a qualcun altro.",
         ];
-        pulsante = { testo: 'Vedi le tue uscite', url: `${d.sito}/area/mie` };
+        c.pulsanti = [mie];
       } else {
-        righe = [
+        c.paragrafi = [
           `si è liberato un posto per ${uscita} e adesso sei tra gli iscritti. Non devi fare altro.`,
-          'Se non puoi più venire scrivici, così il posto va a qualcun altro.',
+          d.linkCancella
+            ? "Se non puoi più venire cancella l'iscrizione da qui, così il posto va a qualcun altro."
+            : 'Se non puoi più venire scrivici, così il posto va a qualcun altro.',
         ];
+        c.pulsanti = cancella ? [cancella] : [];
       }
+      if (calendario) c.dopo = [calendario];
       break;
     case 'annullata':
       oggetto = `${d.titolo} di ${quando} è annullata`;
-      righe = [
+      c.etichetta = { testo: 'Uscita annullata', tono: 'spento' };
+      c.paragrafi = [
         `ti scriviamo perché l'uscita ${uscita} è stata annullata.`,
         'Ci dispiace, ti aspettiamo alla prossima.',
       ];
-      pulsante = { testo: 'Guarda i prossimi eventi', url: `${d.sito}/eventi` };
-      conDati = false;
+      c.pulsanti = [{ testo: 'Guarda i prossimi eventi', url: `${d.sito}/eventi` }];
       break;
     case 'rimandata':
       oggetto = `${d.titolo} di ${quando} è rimandata`;
-      righe = [
+      c.etichetta = { testo: 'Uscita rimandata', tono: 'attesa' };
+      c.paragrafi = [
         `ti scriviamo perché l'uscita ${uscita} è stata rimandata.`,
         'Quando ci sarà la nuova data la troverai nel calendario e ti scriveremo di nuovo.',
       ];
-      pulsante = { testo: 'Apri il calendario', url: `${d.sito}/eventi` };
-      conDati = false;
+      c.pulsanti = [{ testo: 'Apri il calendario', url: `${d.sito}/eventi` }];
       break;
     case 'in_programma':
       oggetto = `${d.titolo} è di nuovo in programma`;
-      righe = [`buone notizie, l'uscita ${uscita} è di nuovo in programma.`, ...codaAttesa];
-      if (!d.inAttesa) righe.push('La tua iscrizione resta valida.');
+      c.etichetta = { testo: 'Di nuovo in programma', tono: 'ok' };
+      c.paragrafi = [`buone notizie, l'uscita ${uscita} è di nuovo in programma.`, ...codaAttesa];
+      if (!d.inAttesa) c.paragrafi.push('La tua iscrizione resta valida.');
+      c.dati = datiUscita(d);
       break;
     case 'cambio':
       oggetto = `Novità per ${d.titolo}`;
-      righe = [`il direttivo ha aggiornato l'uscita ${d.titolo} a cui sei iscritto. Ecco come sono adesso i dati.`];
-      if (d.inAttesa) righe[0] = `il direttivo ha aggiornato l'uscita ${d.titolo}. Ecco come sono adesso i dati.`;
-      righe.push(...codaAttesa);
+      c.etichetta = { testo: 'Uscita aggiornata', tono: 'info' };
+      c.paragrafi = [
+        d.inAttesa
+          ? `il direttivo ha aggiornato l'uscita ${d.titolo}. Ecco come sono adesso i dati.`
+          : `il direttivo ha aggiornato l'uscita ${d.titolo} a cui sei iscritto. Ecco come sono adesso i dati.`,
+        ...codaAttesa,
+      ];
+      c.dati = datiUscita(d);
       break;
   }
-  const saluto = d.nome ? `Ciao ${d.nome.split(' ')[0]},` : 'Ciao,';
-  const testo = [
-    saluto,
-    '',
-    ...righe.flatMap((r) => [r, '']),
-    ...(conDati ? [...dati, ''] : []),
-    ...(pulsante ? [`${pulsante.testo}: ${pulsante.url}`, ''] : []),
-    'A presto sui sentieri!',
-    NOME_MITTENTE,
-  ].join('\n');
-  const p = (t: string, stile = 'font-size:16px;line-height:1.5;margin:0 0 16px') =>
-    `<p style="${stile}">${escHtml(t)}</p>`;
-  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
-${p(saluto)}
-${righe.map((r) => p(r)).join('\n')}
-${conDati ? `<p style="font-size:15px;line-height:1.7;margin:0 0 20px;padding:12px 16px;background:#f6f3ef;border-radius:6px">${dati.map(escHtml).join('<br>')}</p>` : ''}
-${pulsante ? `<p style="text-align:center;margin:0 0 24px"><a href="${escHtml(pulsante.url)}" style="display:inline-block;background:#730B2D;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:6px">${escHtml(pulsante.testo)}</a></p>` : ''}
-${p('A presto sui sentieri!', 'font-size:14px;color:#555;margin:0')}
-</div></body></html>`;
-  return { oggetto, testo, html };
+  return { oggetto, ...impagina(c) };
+}
+
+// --- Conferme senza iscrizione: disdetta e ricevuta della richiesta di adesione (change email-conferme-iscrizioni) ---
+
+export interface DatiDisdetta {
+  nome: string;
+  titolo: string;
+  data: string;
+  inAttesa: boolean;
+  /** il posto lasciato è passato a chi era in lista d'attesa */
+  subentro: boolean;
+}
+
+export function emailDisdetta(d: DatiDisdetta, sito: string): Omit<Messaggio, 'a'> {
+  const quando = giornoUscita(d.data);
+  const prima = d.inAttesa
+    ? `ti confermiamo che hai cancellato l'iscrizione a ${d.titolo} di ${quando} e non sei più in lista d'attesa.`
+    : `ti confermiamo che hai cancellato l'iscrizione a ${d.titolo} di ${quando}.`;
+  return {
+    oggetto: `Iscrizione cancellata per ${d.titolo}`,
+    ...impagina({
+      saluto: salutoA(d.nome),
+      etichetta: { testo: 'Iscrizione cancellata', tono: 'spento' },
+      paragrafi: [d.subentro ? `${prima} Il tuo posto passa a chi era in lista d'attesa.` : prima],
+      dopo: [
+        d.inAttesa
+          ? 'Se è stato un errore puoi iscriverti di nuovo.'
+          : "Se è stato un errore puoi iscriverti di nuovo finché ci sono posti. Se avevi aggiunto l'uscita al calendario, toglila a mano.",
+      ],
+      pulsanti: [{ testo: 'Guarda i prossimi eventi', url: `${sito}/eventi`, secondario: true }],
+      evidenzia: [d.titolo],
+    }),
+  };
+}
+
+export interface DatiAdesione {
+  nome: string;
+  tessera: 'partecipante' | 'sostenitore';
+  causale: string;
+  ricevuta: boolean;
+}
+
+/** IBAN a gruppi di quattro, più facile da copiare a mano. */
+const ibanLeggibile = (iban: string): string => (iban.replace(/\s+/g, '').match(/.{1,4}/g) ?? []).join(' ');
+
+export function emailAdesione(
+  d: DatiAdesione,
+  pagamento: { intestatario: string; iban: string; emailRicevute: string },
+): Omit<Messaggio, 'a'> {
+  return {
+    oggetto: 'Abbiamo ricevuto la tua richiesta di adesione',
+    ...impagina({
+      saluto: salutoA(d.nome),
+      etichetta: { testo: 'Richiesta ricevuta', tono: 'info' },
+      paragrafi: [
+        `grazie, abbiamo ricevuto la tua richiesta di adesione a ${NOME_MITTENTE} con la tessera ${d.tessera}.`,
+        "Ecco i dati del bonifico della quota, se non l'hai ancora fatto.",
+      ],
+      dati: [
+        ['Intestatario', pagamento.intestatario],
+        ['IBAN', ibanLeggibile(pagamento.iban)],
+        ['Causale', d.causale],
+        ['Ricevuta', d.ricevuta ? 'arrivata, grazie' : `mandala a ${pagamento.emailRicevute}`],
+      ],
+      dopo: [
+        "Il direttivo controlla la richiesta e il pagamento. Quando è approvata ricevi un'altra email con il link per entrare nell'area soci.",
+      ],
+      evidenzia: [`tessera ${d.tessera}`],
+    }),
+  };
 }

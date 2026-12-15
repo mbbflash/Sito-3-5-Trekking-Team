@@ -1,4 +1,6 @@
 import { pulisciBlocchi, type Blocco } from '../../../shared/blocchi';
+import { riassumi } from '../../../shared/traccia';
+import { leggiGpx } from '../../gpx';
 
 // Funzioni dell'editor delle pagine, stesse regole di modello(), inMd() e caricaFoto() del sito storico.
 
@@ -233,4 +235,27 @@ export async function caricaFoto(file: File): Promise<string> {
   const d = (await r.json().catch(() => ({}))) as { url?: string; errore?: string };
   if (!r.ok || !d.url) throw new Error(d.errore || 'Caricamento non riuscito');
   return d.url;
+}
+
+/** Legge un file GPX, calcola numeri e profilo e carica il file: restituisce i campi del blocco "Traccia GPX"
+ *  (change traccia-gpx). */
+export async function caricaTraccia(file: File): Promise<Record<string, unknown>> {
+  if (file.size > 5 * 1024 * 1024) throw new Error('Traccia troppo grande (max 5 MB).');
+  const testo = await file.text();
+  const riassunto = riassumi(leggiGpx(testo));
+  let r: Response;
+  try {
+    r = await fetch('/api/admin/tracce', {
+      method: 'POST',
+      headers: { 'content-type': 'application/gpx+xml' },
+      body: testo,
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new Error('Serve la connessione a internet per caricare la traccia.');
+  }
+  const d = (await r.json().catch(() => ({}))) as { url?: string; errore?: string };
+  if (!r.ok || !d.url) throw new Error(d.errore || 'Caricamento non riuscito');
+  const nome = file.name.replace(/[^\w .()-]/g, '').slice(0, 76) || 'traccia';
+  return { ...riassunto, file: d.url, nome_file: /\.gpx$/i.test(nome) ? nome : nome + '.gpx' };
 }

@@ -33,7 +33,7 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 - Le sessioni durano 30 giorni senza rinnovo né scadenza per inattività.
 - La CSP permette `'unsafe-inline'` negli stili (negli script no, tranne in `vite dev`): serve a React per gli attributi `style`.
 - Il controllo CSRF accetta richieste senza intestazione `Origin` (mitigato da `SameSite=Lax`).
-- I moduli pubblici hanno solo un campo trappola: valutare Cloudflare Turnstile.
+- I moduli pubblici hanno campo trappola, limite per indirizzo IP e Cloudflare Turnstile (change `moduli-anti-robot`, [anti-robot.md](anti-robot.md)); Turnstile si accende solo con i due secret. Il limite per IP non frena invii distribuiti su molti indirizzi.
 - PBKDF2 a 100.000 iterazioni è il massimo consentito dai Workers ma sotto le raccomandazioni OWASP attuali.
 
 ## Dati personali (GDPR)

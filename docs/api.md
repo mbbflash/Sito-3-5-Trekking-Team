@@ -15,6 +15,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/` | Pagina del sito (SPA) |
 | GET | `/foto/<uuid>.(jpg\|png\|webp)` | Foto da R2, cache 1 anno |
 | GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni) |
+| GET | `/tracce/<nome>.gpx` | File GPX di un blocco Traccia GPX, sempre come allegato (`application/gpx+xml`) |
 | GET | `/eventi/<id>.ics` | File iCalendar del solo evento pubblicato (404 per bozze e inesistenti) |
 | GET | `/calendario/<codice>.ics` | Calendario personale del socio: le sue uscite, dagli ultimi 60 giorni (404 se il codice non esiste, socio disattivato o funzione spenta) |
 | GET | `/sitemap.xml` | Mappa del sito per i motori di ricerca: home, eventi, pagine pubblicate e pagine degli eventi |
@@ -26,6 +27,8 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/menu` | Pagine nuove pubblicate con "Mostra nel menu", in ordine; cache 60 s |
 | POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa: PDF, JPG, PNG o WebP fino a 5 MB, controllata anche dai primi byte; `pagamento: paypal` vale solo con PayPal acceso); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
 | POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
+| GET | `/api/ospite/iscrizione?t=` | Uscita e stato dell'iscrizione dell'ospite dal link firmato delle email (non cambia nulla) |
+| POST | `/api/ospite/disdici` | Cancella l'iscrizione dell'ospite con il link firmato (`t`), fa subentrare il primo in coda e manda la conferma |
 | GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
 | POST | `/api/setup` | Crea il primo account del direttivo |
 | POST | `/api/login` | Login, imposta il cookie |
@@ -145,6 +148,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | DELETE | `/api/admin/pagine-sito/:slug` | Elimina una pagina nuova (le pagine di base no); voce nel registro |
 | PUT | `/api/admin/menu` | Ordine delle pagine nuove nel menu `{ ordine: [slug, ...] }` |
 | POST | `/api/admin/foto` | Carica una foto su R2 (corpo binario, max 5 MB; sospeso oltre il 90% della quota R2) |
+| POST | `/api/admin/tracce` | Direttivo: corpo = file GPX (max 5 MB, deve contenere `<gpx`); `{ ok, url: '/tracce/<uuid>.gpx' }` |
 | GET | `/api/admin/consumi` | Uso dell'account Cloudflare rispetto ai limiti gratuiti (cache 15 minuti) |
 | GET | `/api/admin/consumi-github` | Minuti di GitHub Actions e spesa del mese (cache 15 minuti) |
 | GET | `/api/admin/copie-database` | Copie settimanali del database: elenco in R2 (nome, peso, data), Drive collegato ed esito dell'ultima copia su Drive, `avviso` se l'ultima copia ha più di 8 giorni ([database.md](database.md#copie-settimanali-del-database)) |

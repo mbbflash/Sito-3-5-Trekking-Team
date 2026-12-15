@@ -6,6 +6,7 @@ import { MESI, dataIt, giorno } from '../date';
 import { NOME_STATO_USCITA } from '../../shared/uscite';
 import type { EventoPubblico } from '../tipi';
 import { useMie } from '../query';
+import { ATTENDI_TURNSTILE, AntiRobot, tokenPronto, useChiaveTurnstile } from './AntiRobot';
 import { useMe } from './Google';
 import { Icona } from './Icona';
 import { LinkScheda, Messaggio, Modale } from './Pagina';
@@ -165,23 +166,30 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
   const [errore, setErrore] = useState('');
   const [inviato, setInviato] = useState(false);
   const [posizione, setPosizione] = useState(0);
+  const [conEmail, setConEmail] = useState(false);
   const [partenza, setPartenza] = useState(false);
   const attesa = puoAttendereOspite(e);
+  // controllo anti-robot (change moduli-anti-robot); giro cambia dopo un invio non riuscito
+  const chiaveTurnstile = useChiaveTurnstile();
+  const [giro, setGiro] = useState(0);
   const invia = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
+    if (!tokenPronto(chiaveTurnstile, ev.currentTarget)) return setErrore(ATTENDI_TURNSTILE);
     const f = Object.fromEntries(new FormData(ev.currentTarget)) as Record<string, unknown>;
     f.privacy = !!f.privacy;
     f.attesa = attesa;
     f.partenza = partenza;
     try {
-      const r = await api<{ in_attesa?: boolean; posizione?: number }>(`/api/eventi/${e.id}/ospite`, {
+      const r = await api<{ in_attesa?: boolean; posizione?: number; email?: boolean }>(`/api/eventi/${e.id}/ospite`, {
         method: 'POST',
         body: f,
       });
       setPosizione(r.in_attesa ? (r.posizione ?? 1) : 0);
+      setConEmail(!!r.email);
       setInviato(true);
       fatto();
     } catch (err) {
+      setGiro((g) => g + 1);
       setErrore(err instanceof ErroreApi ? err.message : 'Errore di rete');
     }
   };
@@ -191,9 +199,15 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
         <>
           <h2>Sei in lista d&apos;attesa</h2>
           <p>
-            Sei in posizione <b>{posizione}</b>. Se si libera un posto subentri in automatico e il direttivo ti contatta
-            all&apos;email o al telefono che hai indicato.
+            Sei in posizione <b>{posizione}</b>. Se si libera un posto subentri in automatico e ti scriviamo
+            all&apos;email che hai indicato.
           </p>
+          {conEmail && (
+            <p>
+              Ti abbiamo mandato un&apos;email di conferma con il link per cancellare l&apos;iscrizione. Se non la
+              trovi, guarda nello spam.
+            </p>
+          )}
           <button className="btn" onClick={chiudi}>
             Chiudi
           </button>
@@ -202,6 +216,12 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
         <>
           <h2>Iscrizione ricevuta</h2>
           <p>Sei nella lista. Se serve, gli organizzatori ti scrivono all&apos;email che hai indicato.</p>
+          {conEmail && (
+            <p>
+              Ti abbiamo mandato un&apos;email di conferma con il riepilogo e il link per cancellare l&apos;iscrizione.
+              Se non la trovi, guarda nello spam.
+            </p>
+          )}
           <button className="btn" onClick={chiudi}>
             Chiudi
           </button>
@@ -234,6 +254,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
             <textarea id="o-note" name="note" maxLength={500} />
             {e.tipo === 'escursione' && <SceltaRitrovo partenza={partenza} cambia={setPartenza} />}
             <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+            <AntiRobot chiave={chiaveTurnstile} giro={giro} />
             <label className="check">
               <input type="checkbox" name="privacy" required /> Acconsento al trattamento dei dati per
               l&apos;organizzazione dell&apos;uscita, come da <LinkScheda a="/privacy">informativa privacy</LinkScheda>.

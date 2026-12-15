@@ -42,6 +42,32 @@ ravvicinate fanno una sola email e un annullamento ritirato subito non parte. Ne
 "Avvisi email agli iscritti" dice quanti sono partiti, quanti sono in coda e quanti non sono riusciti. La coda
 (tabella `avvisi_email`) tiene solo il riferimento all'iscrizione e si svuota dopo 30 giorni.
 
+## Conferme e promemoria
+
+Partono da sole anche queste (change `email-conferme-iscrizioni`), con la stessa grafica: intestazione bordeaux,
+etichetta di stato, riquadro con i dati e pulsante.
+
+- **Iscrizione a un'uscita**, socio od ospite: riepilogo (data, ora, ritrovo, ritrovo o partenza, auto e posti,
+  note). Chi è in lista d'attesa riceve la posizione. Chi ha il posto riceve in allegato il file `.ics` per il
+  calendario, con lo stesso codice del calendario pubblico, così non si duplica. Anche l'email di subentro ha l'allegato.
+- **Modifica** dell'iscrizione da parte del socio: le scelte aggiornate. Più modifiche ravvicinate fanno una sola email.
+- **Cancellazione** dell'iscrizione: conferma, e se il posto è passato a chi era in coda lo dice.
+- **Link per gli ospiti**: le email agli ospiti hanno il pulsante "Cancella iscrizione", che apre la pagina
+  `/disdici` del sito. Aprire il link non cancella niente (i filtri antispam aprono da soli i link): serve il pulsante.
+  Il link è firmato con `SESSION_SECRET`, vale solo per quella iscrizione e scade il giorno dopo l'uscita.
+- **Promemoria la sera prima**: dal giro orario delle 17 (ora italiana) a chi è iscritto, non a chi è in coda, con ora,
+  ritrovo e link alla pagina dell'uscita. Uno a testa; non parte se l'uscita è annullata o rimandata.
+- **Richiesta di adesione**: ricevuta con tessera, intestatario, IBAN, causale, se la ricevuta del bonifico è arrivata e
+  cosa succede dopo.
+
+Tre interruttori nella card **Funzioni del sito** del direttivo, accesi all'inizio: "Email di conferma",
+"Promemoria la sera prima" e "File per il calendario nelle email". Con uno spento non si accodano email nuove di quel
+tipo. Le azioni del direttivo sugli iscritti (togliere qualcuno o segnarlo disdetto) non mandano email.
+
+Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione e adesione non hanno più un'iscrizione a
+cui appoggiarsi: vanno nella tabella `email_conferme`, che tiene indirizzo e testo solo finché l'email non parte e si
+svuota dopo 30 giorni.
+
 ## Come funziona
 
 Il Worker usa un **account di servizio Google** con la **delega a livello di dominio**: firma una richiesta con la
@@ -52,7 +78,7 @@ chiave dell'account di servizio, Google gli dà un token valido un'ora per spedi
 ## Limiti
 
 Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita). Il sito ne manda al
-massimo **400 in 24 ore**, inviti e avvisi insieme, e **25 per volta** (15 per gli avvisi che partono subito dopo
+massimo **400 in 24 ore**, inviti, avvisi e conferme insieme, e **25 per volta** (15 per avvisi e conferme che partono subito dopo
 un'azione del direttivo o di un socio), con una breve pausa tra una e l'altra; le altre restano in coda e
 partono da sole con il cron orario, nelle ore e nei giorni seguenti. Un invio fallito si ritenta fino a 3 volte,
 poi compare come "non partita". L'API Gmail è gratuita.
@@ -157,8 +183,9 @@ gli inviti. Senza il passo 1 Gmail sostituisce il mittente con l'indirizzo princ
 
 ## Database
 
-La tabella `inviti` è nello schema iniziale (`migrations/0000_schema_iniziale.sql`), che il workflow **Pubblica in
-produzione** applica da solo al database di produzione e il workflow delle anteprime a quello di anteprima dopo il
+La tabella `inviti` è nello schema iniziale (`migrations/0000_schema_iniziale.sql`), `avvisi_email` in
+`0013_avvisi_email.sql` ed `email_conferme` in `0016_email_conferme.sql`. Il workflow **Pubblica in
+produzione** le applica da solo al database di produzione e il workflow delle anteprime a quello di anteprima dopo il
 merge su `main` (change `migrazioni-database`). Non serve nessun comando a mano.
 
 ## Sito in prova

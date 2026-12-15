@@ -78,6 +78,9 @@ export interface DatiProfilo {
   zona_partenza: string | null;
   emergenza_nome: string | null;
   emergenza_telefono: string | null;
+  /** email non essenziali scelte dal socio (change area-soci-nuove-funzioni): 1 = la ricevo */
+  email_promemoria?: number;
+  email_novita?: number;
   /** richieste sui dati personali ancora da gestire */
   richieste?: { id: number; tipo: TipoRichiesta; creato: string }[];
 }
@@ -128,6 +131,8 @@ export interface MiaIscrizione {
   fatta?: number;
   /** 1 = il direttivo l'ha segnata come disdetta (change iscrizioni-rifiniture) */
   disdetto?: number;
+  /** nota privata del diario (change area-soci-nuove-funzioni) */
+  diario?: string | null;
 }
 
 export interface Avviso {
@@ -244,6 +249,52 @@ export interface Proposta {
   autore: string;
   email: string;
   telefono: string | null;
+  /** idee dei soci (change area-soci-nuove-funzioni) */
+  stato?: StatoProposta;
+  deciso?: string | null;
+  voti?: number;
+}
+
+// ----- idee dei soci e "Porta un amico" (change area-soci-nuove-funzioni) -----
+export type StatoProposta = 'nuova' | 'pubblicata' | 'chiusa' | 'realizzata';
+
+/** Idea vista da un socio: mai il nome di chi l'ha proposta. */
+export interface Idea {
+  id: number;
+  titolo: string;
+  periodo: string | null;
+  descrizione: string;
+  stato: StatoProposta;
+  creato: string;
+  deciso: string | null;
+  voti: number;
+  /** 1 = l'ho votata io */
+  votata: number;
+  /** 1 = è una mia proposta */
+  mia: number;
+}
+
+export interface MiaProposta {
+  id: number;
+  titolo: string;
+  stato: StatoProposta;
+  creato: string;
+  deciso: string | null;
+  voti: number;
+}
+
+export interface IdeeSoci {
+  acceso: boolean;
+  idee: Idea[];
+  mie: MiaProposta[];
+}
+
+export interface MieiAmici {
+  acceso: boolean;
+  codice: string | null;
+  venuti: number;
+  /** AAAA-MM-GG in cui gli amici sono diventati soci */
+  soci: string[];
 }
 
 export interface Iscritto {

@@ -10,7 +10,7 @@ import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento, conCoda, SceltaRitrovo, pieno as uscitaPiena } from '../../componenti/Uscite';
 import { chiuso, dataIt, oggiRoma, quandoRoma } from '../../date';
 import { TELEGRAM_CHAT } from '../../dati';
-import { useEventi, useMie } from '../../query';
+import { useEventi, useFunzione, useMie } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
 import { useInLinea } from '../../pwa/rete';
 import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } from '../../tipi';
@@ -23,6 +23,10 @@ import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
 import { DomandeGradimento } from './Gradimento';
 import { GiocoBacheca, GiocoMieiEventi, useGioco } from './Gioco';
+import { IdeeDeiSoci, LeTueProposte } from './Idee';
+import { NotaDiario } from './Diario';
+import { PortaAmico } from './PortaAmico';
+import { EmailSocio } from './EmailSocio';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -109,6 +113,7 @@ export function UsciteSoci() {
   const chiedi = useConferma();
   const eventi = useEventi();
   const mie = useMie();
+  const ideeAccese = useFunzione('idee_soci');
   const [aperta, setAperta] = useState<{ e: EventoPubblico; i: MiaIscrizione | undefined } | null>(null);
   const inLinea = useInLinea();
   const aggiorna = () =>
@@ -177,10 +182,13 @@ export function UsciteSoci() {
       >
         <div>
           <b>Hai in mente un percorso?</b>
-          <div className="meta">Proponilo al direttivo: lo valuta e lo mette in calendario.</div>
+          <div className="meta">
+            Proponilo al direttivo: lo valuta e lo mette in calendario.
+            {ideeAccese && ' Lì trovi anche le idee degli altri soci da votare.'}
+          </div>
         </div>
         <Link className="btn sec pic" to="/area/proponi">
-          Proponi un&apos;uscita
+          {ideeAccese ? 'Proponi e vota' : 'Proponi un’uscita'}
         </Link>
       </div>
       {!eventi.data || !mie.data ? (
@@ -375,6 +383,8 @@ export function MieUscite() {
   const m = useMie();
   // livelli, badge e sfide (change livelli-badge-sfide): con la funzione spenta tornano i Traguardi di prima
   const gioco = useGioco();
+  // diario privato delle uscite (change area-soci-nuove-funzioni)
+  const diario = useFunzione('diario');
   if (!m.data) return <Stato q={m} />;
   const oggi = oggiRoma();
   // chi è rimasto in coda non è iscritto (change lista-attesa); le uscite fatte le decide il server, con la regola
@@ -387,6 +397,7 @@ export function MieUscite() {
       <DomandeGradimento />
       <Storico iscrizioni={m.data} future={future} traguardi={!gioco} />
       {gioco && <GiocoMieiEventi g={gioco} />}
+      <PortaAmico />
       <CalendarioPersonale />
       <div className="card scorri">
         <h3>Tutte le tue iscrizioni</h3>
@@ -405,6 +416,7 @@ export function MieUscite() {
                   <td>{dataIt(x.data)}</td>
                   <td>
                     {x.titolo}
+                    {diario && <NotaDiario x={x} />}
                     {!!x.disdetto && (
                       <>
                         {' '}
@@ -463,6 +475,8 @@ export function MieUscite() {
 }
 
 export function Proponi() {
+  const qc = useQueryClient();
+  const idee = useFunzione('idee_soci');
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const inLinea = useInLinea();
   const invia = async (ev: FormEvent<HTMLFormElement>) => {
@@ -472,6 +486,7 @@ export function Proponi() {
       await api('/api/proposte', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
       form.reset();
       setMsg({ testo: 'Proposta inviata al direttivo.', ok: true });
+      await qc.invalidateQueries({ queryKey: ['idee'] });
     } catch (e) {
       setMsg({ testo: messaggioDi(e) });
     }
@@ -481,28 +496,40 @@ export function Proponi() {
       <p>
         <Link to="/area/uscite">← Torna agli eventi</Link>
       </p>
-      <div className="card" style={{ maxWidth: 620 }}>
-        <h3>Proponi un&apos;escursione o un&apos;attività</h3>
-        <p className="meta">Il direttivo legge tutte le proposte e ti ricontatta.</p>
-        <form onSubmit={invia}>
-          <label htmlFor="pr-titolo">Dove / che cosa *</label>
-          <input id="pr-titolo" name="titolo" required maxLength={150} placeholder="Es. Anello del Monte Forato" />
-          <label htmlFor="pr-periodo">Periodo indicativo</label>
-          <input id="pr-periodo" name="periodo" maxLength={100} placeholder="Es. primavera, un sabato di maggio" />
-          <label htmlFor="pr-desc">Descrizione *</label>
-          <textarea
-            id="pr-desc"
-            name="descrizione"
-            required
-            maxLength={3000}
-            placeholder="Percorso, km e dislivello se li conosci, perché ti piace…"
-          />
-          {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
-          {!inLinea && <SenzaRete cosa="inviare la proposta" />}
-          <button className="btn" style={{ marginTop: '.8rem' }} disabled={!inLinea}>
-            Invia proposta
-          </button>
-        </form>
+      {/* idee dei soci da votare e stato delle proprie proposte (change area-soci-nuove-funzioni) */}
+      <div className="profilo-griglia">
+        <div className="profilo-colonna">
+          <div className="card">
+            <h3>Proponi un&apos;escursione o un&apos;attività</h3>
+            <p className="meta">
+              Il direttivo legge tutte le proposte e ti ricontatta.
+              {idee && ' Può anche mostrarle agli altri soci per raccogliere voti, sempre senza il tuo nome.'}
+            </p>
+            <form onSubmit={invia}>
+              <label htmlFor="pr-titolo">Dove / che cosa *</label>
+              <input id="pr-titolo" name="titolo" required maxLength={150} placeholder="Es. Anello del Monte Forato" />
+              <label htmlFor="pr-periodo">Periodo indicativo</label>
+              <input id="pr-periodo" name="periodo" maxLength={100} placeholder="Es. primavera, un sabato di maggio" />
+              <label htmlFor="pr-desc">Descrizione *</label>
+              <textarea
+                id="pr-desc"
+                name="descrizione"
+                required
+                maxLength={3000}
+                placeholder="Percorso, km e dislivello se li conosci, perché ti piace…"
+              />
+              {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+              {!inLinea && <SenzaRete cosa="inviare la proposta" />}
+              <button className="btn" style={{ marginTop: '.8rem' }} disabled={!inLinea}>
+                Invia proposta
+              </button>
+            </form>
+          </div>
+          <LeTueProposte />
+        </div>
+        <div className="profilo-colonna">
+          <IdeeDeiSoci />
+        </div>
       </div>
     </>
   );
@@ -562,6 +589,7 @@ export function Profilo() {
         <SceltaAvatar />
         <PerLeUscite />
         <ContattoEmergenza />
+        <EmailSocio />
       </div>
       <div className="profilo-colonna">
         <MetodiAccesso />

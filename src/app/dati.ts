@@ -6,7 +6,7 @@
 export { TELEGRAM_CHAT } from '../shared/pagine-predefinite';
 
 // Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni.
-export const INFORMATIVA_AGGIORNATA = '14 dicembre 2026';
+export const INFORMATIVA_AGGIORNATA = '15 dicembre 2026';
 export const INFORMATIVA: [string, string[]][] = [
   [
     'Chi tratta i tuoi dati',
@@ -45,6 +45,9 @@ export const INFORMATIVA: [string, string[]][] = [
       "Il contatto di emergenza è il nome e il telefono di un'altra persona: indicalo solo se quella persona è d'accordo e avvisala che l'hai lasciato. Lo vede il direttivo negli elenchi delle uscite a cui sei iscritto. Viene cancellato in automatico quando non sei più socio.",
       // change gradimento-uscite
       "Nei 14 giorni dopo un'uscita a cui hai partecipato puoi dire com'è andata con un <b>voto da 1 a 5</b> e una nota facoltativa. Il direttivo vede la media e le note <b>senza il tuo nome</b>, per scegliere i percorsi da ripetere (art. 6.1.f). Il sito tiene il collegamento tra voto e socio solo per evitare che si voti due volte e lo cancella 30 giorni dopo l'uscita; da lì restano solo voto e nota anonimi. Con pochi voti una nota può comunque far capire chi l'ha scritta: scrivi solo quello che diresti di persona.",
+      // change area-soci-nuove-funzioni
+      'Il direttivo può mostrare agli altri soci una proposta che hai inviato, <b>senza il tuo nome</b>, perché possano votarla. I voti sono anonimi: si vede solo il totale, e nessuno, nemmeno il direttivo, vede chi ha votato. Nel Profilo scegli se ricevere il <b>promemoria la sera prima</b> e il riepilogo <b>Nuovi eventi</b> del lunedì (spento finché non lo accendi); conferme, disdette, cambi di programma e comunicazioni sulle uscite arrivano sempre perché servono a partecipare.',
+      'In "I miei eventi" puoi scrivere un <b>diario</b>, una nota per ogni uscita fatta: la leggi solo tu, il direttivo non la vede, ed entra nel file di "Scarica i miei dati". Con il link <b>Porta un amico</b> il sito ricorda quale socio ha invitato un ospite o chi chiede di diventare socio (art. 6.1.f), per mostrare a quel socio solo quanti amici sono venuti o diventati soci, mai chi sono. Il codice del link non contiene dati del socio e resta nel browser di chi lo apre per 90 giorni.',
       'Questi dati facoltativi restano solo nel database del sito: non vanno nel foglio soci né negli altri fogli Google.',
       'Dopo ogni uscita il sito salva chi ha viaggiato in auto con chi tra i soci (mai gli ospiti), per mostrarti in "I miei eventi" con chi hai viaggiato più spesso (art. 6.1.f). Un altro socio vede il tuo nome con l\'iniziale del cognome solo se avete viaggiato insieme, e nessuno vede le auto delle singole uscite. Nel Profilo puoi scegliere di non comparire: al tuo posto gli altri vedranno "un\'altra persona". Questi dati restano solo nel database del sito, non vanno nei fogli Google e si cancellano con il tuo account.',
       "I componenti del direttivo, autorizzati al trattamento, vedono i dati che servono a organizzare le uscite, per esempio chi porta l'auto e il numero di telefono. Per ogni uscita il sito compila anche un foglio Google con gli iscritti (nome, telefono, email, zona da cui parti, ritrovo, auto, posti offerti e note), in un Drive condiviso dell'associazione che possono aprire solo i componenti del direttivo; chi si disiscrive resta nel foglio con la riga barrata. Il contatto di emergenza non va mai nei fogli.",

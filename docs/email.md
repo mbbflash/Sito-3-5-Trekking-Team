@@ -56,7 +56,11 @@ etichetta di stato, riquadro con i dati e pulsante.
   `/disdici` del sito. Aprire il link non cancella niente (i filtri antispam aprono da soli i link): serve il pulsante.
   Il link è firmato con `SESSION_SECRET`, vale solo per quella iscrizione e scade il giorno dopo l'uscita.
 - **Promemoria la sera prima**: dal giro orario delle 17 (ora italiana) a chi è iscritto, non a chi è in coda, con ora,
-  ritrovo e link alla pagina dell'uscita. Uno a testa; non parte se l'uscita è annullata o rimandata.
+  ritrovo e link alla pagina dell'uscita. Uno a testa; non parte se l'uscita è annullata o rimandata, né ai soci che
+  l'hanno spento nel Profilo ("Le email che ricevi", change `area-soci-nuove-funzioni`).
+- **Nuovi eventi, il lunedì**: dal giro orario del lunedì dopo le 9, una volta a settimana, ai soci attivi che l'hanno
+  acceso nel Profilo (spento di partenza). Elenca gli eventi pubblicati in programma non ancora annunciati; senza
+  eventi nuovi non parte nulla. In fondo c'è il link al Profilo per spegnerlo. Interruttore "Riepilogo Nuovi eventi".
 - **Richiesta di adesione**: ricevuta con tessera, intestatario, IBAN, causale, se la ricevuta del bonifico è arrivata e
   cosa succede dopo.
 
@@ -64,7 +68,7 @@ Tre interruttori nella card **Funzioni del sito** del direttivo, accesi all'iniz
 "Promemoria la sera prima" e "File per il calendario nelle email". Con uno spento non si accodano email nuove di quel
 tipo. Le azioni del direttivo sugli iscritti (togliere qualcuno o segnarlo disdetto) non mandano email.
 
-Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione e adesione non hanno più un'iscrizione a
+Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione, adesione e riepilogo Nuovi eventi non hanno un'iscrizione a
 cui appoggiarsi: vanno nella tabella `email_conferme`, che tiene indirizzo e testo solo finché l'email non parte e si
 svuota dopo 30 giorni.
 

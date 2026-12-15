@@ -1,0 +1,131 @@
+/* Idee dei soci, diario, "Porta un amico" ed email del socio (change area-soci-nuove-funzioni). Caricato con le
+   schede dell'area soci che lo importano, non nel primo caricamento del sito. */
+.idee {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+.idea {
+  padding: var(--sp-3);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+}
+.idea h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.idea-piede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+.idea-piede .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+}
+.idea-voti {
+  color: var(--grigio);
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+}
+.idea .meta {
+  margin: 0.15rem 0 0.4rem;
+}
+.idea-descrizione {
+  margin: 0 0 var(--sp-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mie-proposte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mie-proposte li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--bordo);
+}
+.mie-proposte li:first-child {
+  border-top: 0;
+}
+.riga-interruttore .riga-aiuto {
+  display: block;
+  font-size: var(--fs-s);
+}
+.nota-diario {
+  display: block;
+  margin: 0.3rem 0 0.1rem;
+  padding-left: var(--sp-2);
+  border-left: 3px solid var(--tenue);
+  color: var(--grigio);
+  font-size: var(--fs-s);
+  font-style: italic;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+td button.link {
+  display: block;
+  min-height: 32px;
+  margin-top: 0.1rem;
+  padding: 0.35rem 0;
+  font-size: var(--fs-s);
+}
+.porta-amico-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.porta-amico-link input {
+  flex: 1 1 16rem;
+  min-height: 44px;
+  margin: 0;
+  font-size: var(--fs-s);
+}
+.porta-amico-link .azioni .btn {
+  min-height: 44px;
+}
+.porta-amico-link .azioni {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.porta-amico-numeri {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+.porta-amico-numeri div {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--tenue);
+  border-radius: var(--r-s);
+}
+.porta-amico-numeri dt {
+  font-size: var(--fs-s);
+  color: var(--grigio);
+}
+.porta-amico-numeri dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.azioni-proposta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--bordo);
+}

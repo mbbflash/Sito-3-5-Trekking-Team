@@ -150,6 +150,13 @@ export interface DatiGioco {
   compagniDiversi?: number | null;
   /** AAAA-MM-GG, ora italiana */
   oggi: string;
+  /**
+   * date in cui gli amici portati dal socio sono diventati soci (GET /api/mie/amici); assente = "Porta un amico"
+   * spenta, e il badge Cicerone non compare (change area-soci-nuove-funzioni)
+   */
+  amiciSoci?: string[] | null;
+  /** date in cui le idee del socio sono diventate eventi (GET /api/idee); assente = "Idee dei soci" spenta */
+  ideeRealizzate?: string[] | null;
 }
 
 const eEscursione = (x: UscitaStorico) => (x.tipo ?? 'escursione') === 'escursione';
@@ -512,6 +519,48 @@ export function badgeUscite(fatte: UscitaGioco[], compagniDiversi: number | null
   return badge;
 }
 
+/**
+ * Badge di chi porta amici e idee (change area-soci-nuove-funzioni, spec porta-un-amico e idee-soci): "Cicerone" e
+ * "Idea in cammino", ciascuno a uno e tre. Compaiono solo se la funzione relativa è accesa (dato presente).
+ */
+export function badgeVoce(d: Pick<DatiGioco, 'amiciSoci' | 'ideeRealizzate'>): Badge[] {
+  const famiglie: Famiglia[] = [];
+  const conta = (date: string[]) => [...date].sort();
+  const unita = (valore: number, prossima: number, uno: string, tanti: string) =>
+    prossima - valore === 1 ? ` ${uno}` : ` ${tanti}`;
+  if (d.amiciSoci) {
+    const date = conta(d.amiciSoci);
+    const n = date.length;
+    famiglie.push({
+      id: 'cicerone',
+      famiglia: 'Fedeltà e gruppo',
+      icona: 'persone',
+      soglie: [1, 3],
+      nome: (g) => (g >= 2 ? 'Cicerone di gruppo' : 'Cicerone'),
+      regola: 'Un amico portato con il tuo link diventa socio, poi tre',
+      valore: n,
+      unita: unita(n, n < 1 ? 1 : 3, 'amico', 'amici'),
+      data: (s) => date[s - 1] ?? null,
+    });
+  }
+  if (d.ideeRealizzate) {
+    const date = conta(d.ideeRealizzate);
+    const n = date.length;
+    famiglie.push({
+      id: 'idea',
+      famiglia: 'Fedeltà e gruppo',
+      icona: 'idea',
+      soglie: [1, 3],
+      nome: (g) => (g >= 2 ? 'Tre idee in cammino' : 'Idea in cammino'),
+      regola: 'Una tua proposta diventa un evento, poi tre',
+      valore: n,
+      unita: unita(n, n < 1 ? 1 : 3, 'idea', 'idee'),
+      data: (s) => date[s - 1] ?? null,
+    });
+  }
+  return famiglie.map(aGradi);
+}
+
 /** Sfide di un anno solare, dalle uscite fatte di quell'anno (in ordine di data). */
 export function sfideAnno(fatte: UscitaGioco[], anno: number): Sfida[] {
   const a = fatte.filter((x) => x.data.startsWith(String(anno)));
@@ -614,7 +663,7 @@ export function calcolaGioco(d: DatiGioco): Gioco {
   const anno = Number(d.oggi.slice(0, 4));
   const meseOggi = d.oggi.slice(0, 7);
 
-  const badge = badgeUscite(fatte, d.compagniDiversi ?? null);
+  const badge = [...badgeUscite(fatte, d.compagniDiversi ?? null), ...badgeVoce(d)];
 
   // sfide completate negli anni passati: restano nella collezione con il loro anno
   const anniPassati = [...new Set(fatte.map((x) => Number(x.data.slice(0, 4))))].filter((a) => a < anno).sort();

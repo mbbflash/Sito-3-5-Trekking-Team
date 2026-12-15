@@ -692,7 +692,12 @@ export function rotteDirettivo(app: App): void {
   // ----- proposte, documenti, avvisi -----
   app.get('/api/admin/proposte', async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT p.*, u.nome || ' ' || u.cognome AS autore, u.email, u.telefono FROM proposte p JOIN utenti u ON u.id = p.utente_id ORDER BY p.creato DESC`,
+      // idee dei soci (change area-soci-nuove-funzioni): prima le nuove da leggere, poi le visibili ai soci per voti
+      `SELECT p.*, u.nome || ' ' || u.cognome AS autore, u.email, u.telefono,
+              (SELECT COUNT(*) FROM voti_idee v WHERE v.proposta_id = p.id) AS voti
+       FROM proposte p JOIN utenti u ON u.id = p.utente_id
+       ORDER BY CASE p.stato WHEN 'nuova' THEN 0 WHEN 'pubblicata' THEN 1 ELSE 2 END,
+                CASE WHEN p.stato = 'pubblicata' THEN voti ELSE 0 END DESC, COALESCE(p.deciso, p.creato) DESC`,
     ).all();
     return json(results);
   });

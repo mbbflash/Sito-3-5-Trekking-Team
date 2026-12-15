@@ -151,6 +151,35 @@ export const FUNZIONI = [
       'A ogni "Presenze a posto" le presenze dei soci vanno da sole nel foglio Tre Quinti Wrapped, e il pannello avvisa se qualcuno cambia il foglio a mano. Accendila dopo aver importato lo storico dal foglio.',
     predefinita: false,
   },
+  // change area-soci-nuove-funzioni
+  {
+    chiave: 'idee_soci',
+    nome: 'Idee dei soci da votare',
+    descrizione:
+      'Le proposte che il direttivo mostra ai soci compaiono in "Proponi", senza il nome di chi le ha scritte, e ogni socio può dare un voto. Spenta, le idee non si vedono; proposte e voti restano salvati.',
+    predefinita: true,
+  },
+  {
+    chiave: 'email_novita',
+    nome: 'Riepilogo "Nuovi eventi" per email',
+    descrizione:
+      'Il lunedì mattina un’email con gli eventi pubblicati nella settimana, solo ai soci che l’hanno chiesta nel Profilo e solo se ci sono novità.',
+    predefinita: true,
+  },
+  {
+    chiave: 'diario',
+    nome: 'Diario delle uscite',
+    descrizione:
+      'In "I miei eventi" ogni socio scrive una nota privata per le uscite fatte, che legge solo lui. Spento, il diario non si vede; le note restano salvate.',
+    predefinita: true,
+  },
+  {
+    chiave: 'porta_amico',
+    nome: 'Porta un amico',
+    descrizione:
+      'In "I miei eventi" un link personale da mandare a un amico; chi invita vede solo quanti amici sono venuti o diventati soci e prende il badge "Cicerone".',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

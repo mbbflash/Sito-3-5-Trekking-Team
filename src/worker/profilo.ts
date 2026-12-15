@@ -12,6 +12,9 @@ export interface DatiProfilo {
   zona_partenza: string | null;
   emergenza_nome: string | null;
   emergenza_telefono: string | null;
+  /** email non essenziali (change area-soci-nuove-funzioni) */
+  email_promemoria: number;
+  email_novita: number;
 }
 
 const VUOTO: DatiProfilo = {
@@ -21,6 +24,8 @@ const VUOTO: DatiProfilo = {
   zona_partenza: null,
   emergenza_nome: null,
   emergenza_telefono: null,
+  email_promemoria: 1,
+  email_novita: 0,
 };
 
 /**
@@ -31,7 +36,8 @@ export async function datiProfilo(db: D1Database, id: number): Promise<DatiProfi
   try {
     const r = await db
       .prepare(
-        `SELECT avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono
+        `SELECT avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono,
+                email_promemoria, email_novita
          FROM utenti WHERE id = ?`,
       )
       .bind(id)

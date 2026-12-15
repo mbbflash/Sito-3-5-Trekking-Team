@@ -39,7 +39,8 @@ Un percorso la cui ultima uscita negli ultimi 18 mesi è stata rimandata o annul
 - **THEN** il percorso riceve 20 punti in più con la motivazione "da recuperare"
 
 ### Requirement: Incrocio con presenze e uscite in programma
-Il sistema SHALL usare le uscite del sito e, se configurato, il foglio statistiche per date e partecipazione; un percorso con un'uscita del sito in programma SHALL risultare "già in programma".
+Il sistema SHALL usare le uscite del sito e le presenze salvate sul sito, comprese quelle importate dallo storico, per
+date e partecipazione; un percorso con un'uscita del sito in programma SHALL risultare "già in programma".
 
 #### Scenario: Uscita già in programma
 - **WHEN** un percorso ha un'uscita del sito con data futura
@@ -47,7 +48,7 @@ Il sistema SHALL usare le uscite del sito e, se configurato, il foglio statistic
 
 #### Scenario: Statistiche non disponibili
 - **WHEN** il foglio statistiche non è configurato
-- **THEN** l'assistente funziona con le sole uscite del sito e lo dice
+- **THEN** l'assistente usa lo stesso le presenze del sito
 
 ### Requirement: Annuncio pronto
 Per ogni proposta il sistema SHALL mostrare dati tecnici, ritrovo, descrizione, uscite passate e un pulsante "Copia annuncio" con un testo pronto per Telegram, WhatsApp o email; SHALL mostrare anche la tabella "Tutti i percorsi" con l'esito di ognuno.

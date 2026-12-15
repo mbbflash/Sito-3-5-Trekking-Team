@@ -10,7 +10,7 @@
 
 ## 2. Impostazioni (le fa il proprietario della repo)
 
-- [ ] 2.1 Secret scanning e push protection attivi
-- [ ] 2.2 Dependabot alerts e security updates attivi
-- [ ] 2.3 Private vulnerability reporting attivo
-- [ ] 2.4 Regola di protezione su `main` come in `docs/contributi-e-segreti.md`
+- [x] 2.1 Secret scanning e push protection attivi (verificato via API il 15 dic 2026)
+- [x] 2.2 Dependabot alerts e security updates attivi (verificato via API il 15 dic 2026)
+- [x] 2.3 Private vulnerability reporting attivo (verificato via API il 15 dic 2026)
+- [x] 2.4 Regola di protezione su `main` come in `docs/contributi-e-segreti.md` (verificato via API il 15 dic 2026)

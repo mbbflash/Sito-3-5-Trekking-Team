@@ -12,6 +12,7 @@ import {
 } from 'react-router';
 import { Layout } from './componenti/Layout';
 import { registraServiceWorker } from './pwa/registra';
+import { avviaSegnalazioneErrori } from './segnala-errori';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
 import { PaginaNuova } from './componenti/BlocchiSito';
@@ -155,6 +156,8 @@ if (ANTEPRIMA)
     monta();
   });
 else {
+  // gli errori del browser finiscono nel registro del sito (change errori-e-riepilogo); il Worker li scarta se è spento
+  avviaSegnalazioneErrori();
   monta();
   registraServiceWorker();
 }

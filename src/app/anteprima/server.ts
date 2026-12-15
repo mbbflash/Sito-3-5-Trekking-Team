@@ -19,7 +19,14 @@ import {
   eBase,
   indirizzoValido,
 } from '../../shared/pagine-predefinite';
-import type { Consumi, ConsumiGithub, SessioneAperta, StatoCopie, VoceConsumo } from '../../shared/tipi';
+import type {
+  Consumi,
+  ConsumiGithub,
+  SessioneAperta,
+  StatoComunicazioni,
+  StatoCopie,
+  VoceConsumo,
+} from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import { inRegola } from '../../shared/tessera';
@@ -82,8 +89,8 @@ type Iscrizione = {
   subentrato?: string | null;
   conferma_entro?: string | null;
   creato?: string;
-  /** strumenti del direttivo (change strumenti-direttivo) */
-  confermato?: number;
+  /** strumenti del direttivo (change strumenti-direttivo); 1 = assente nel registro presenze (change registro-presenze) */
+  assente?: number;
   nota_direttivo?: string | null;
   disdetto?: string | null;
   partenza?: number;
@@ -196,8 +203,12 @@ const PAGINA_ESEMPIO: Blocco[] = [
   { tipo: 'galleria', nome: "Foto dell'uscita", foto: [] },
 ];
 
+/** Comunicazioni "inviate" dal sito per uscita nell'anteprima (change comunicazioni-dal-sito). */
+const comunicazioniInviate = new Map<number, StatoComunicazioni['inviate']>();
 /** Avvisi email "spediti" per uscita nell'anteprima (change avvisi-email-iscritti). */
 const avvisiEmail = new Map<number, number>();
+// registro presenze: chi ha premuto "Presenze a posto" e quando (change registro-presenze)
+const presenzeControllate = new Map<number, { controllate: string; da: string }>();
 const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
@@ -412,6 +423,19 @@ const S = {
     ).map(([id, titolo, n, difficolta, km, dislivello]) =>
       evento({ id, titolo, tipo: 'escursione', data: giorno(n), ora: '08:00', difficolta, km, dislivello }),
     ),
+    // uscita di ieri con le presenze da segnare (change registro-presenze)
+    evento({
+      id: 11,
+      titolo: 'Anello delle Panie',
+      tipo: 'escursione',
+      data: giorno(-1),
+      ora: '08:00',
+      ritrovo: 'Piazzale di esempio, Lucca',
+      difficolta: 'Media',
+      km: 14,
+      dislivello: 900,
+      aperto_non_soci: 1,
+    }),
   ],
   iscrizioni: [
     { id: 1, evento_id: 2, utente_id: 2, auto: 1, posti_auto: 3, note: 'Parto da Lucca centro' },
@@ -423,6 +447,19 @@ const S = {
     { id: 7, evento_id: 8, utente_id: 1, auto: 0, posti_auto: 0, note: '', partenza: 1 },
     { id: 8, evento_id: 9, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
     { id: 9, evento_id: 10, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
+    { id: 10, evento_id: 11, utente_id: 2, auto: 1, posti_auto: 3, note: '' },
+    { id: 11, evento_id: 11, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
+    { id: 12, evento_id: 11, utente_id: 4, auto: 0, posti_auto: 0, note: '' },
+    {
+      id: 13,
+      evento_id: 11,
+      utente_id: null,
+      nome_ospite: 'Paolo Ospite',
+      email_ospite: 'paolo.ospite@esempio.it',
+      auto: 0,
+      posti_auto: 0,
+      note: '',
+    },
   ] as Iscrizione[],
   richieste: [
     {
@@ -531,6 +568,20 @@ const SCHEDE = PERCORSI.map(([nome, difficolta, km, disl, durata, quota, ritrovo
   Descrizione: 'Percorso di esempio per l’anteprima.',
 }));
 
+/** Iscritti con il posto e un'email, uno per indirizzo, come nel Worker. */
+function destinatariComunicazione(id: number): StatoComunicazioni['destinatari'] {
+  const visti = new Set<string>();
+  const fuori: StatoComunicazioni['destinatari'] = [];
+  for (const i of S.iscrizioni) {
+    if (i.evento_id !== id || i.in_attesa || i.disdetto) continue;
+    const u = S.utenti.find((x) => x.id === i.utente_id);
+    const email = (u ? u.email : (i.email_ospite ?? '')).toLowerCase();
+    if (!email.includes('@') || visti.has(email)) continue;
+    visti.add(email);
+    fuori.push({ nome: u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? ''), ospite: !u });
+  }
+  return fuori.sort((a, z) => a.nome.localeCompare(z.nome));
+}
 const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa && !i.disdetto).length;
 const coda = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && i.in_attesa);
 const pub = (e: Ev) => {
@@ -620,6 +671,65 @@ type VersioneFinta = {
   creato: string;
   autore: string | null;
 };
+// livelli, badge e sfide (change livelli-badge-sfide): badge speciali, riconoscimenti e obiettivi di esempio
+const GIOCO = {
+  nid: 10,
+  badge: [
+    { id: 1, nome: 'Apripista', descrizione: 'Per chi apre il sentiero davanti al gruppo', icona: 'segnavia' },
+  ] as {
+    id: number;
+    nome: string;
+    descrizione: string;
+    icona: string;
+  }[],
+  ric: [
+    {
+      id: 2,
+      utente_id: 1,
+      badge_id: 1,
+      punti: null,
+      motivo: 'Ha aperto il sentiero sulla Pania con la neve',
+      creato: `${giorno(-20)} 10:00:00`,
+      da: 'Demo D.',
+    },
+    {
+      id: 3,
+      utente_id: 1,
+      badge_id: null,
+      punti: 20,
+      motivo: 'Foto per il calendario 2027',
+      creato: `${giorno(-40)} 10:00:00`,
+      da: 'Demo D.',
+    },
+  ] as {
+    id: number;
+    utente_id: number;
+    badge_id: number | null;
+    punti: number | null;
+    motivo: string;
+    creato: string;
+    da: string | null;
+  }[],
+  obiettivi: new Map<string, number>([[`gioco:obiettivo:${anno}`, 177000]]),
+};
+const riconoscimentiDi = (id: number) =>
+  GIOCO.ric
+    .filter((r) => r.utente_id === id)
+    .map((r) => {
+      const b = GIOCO.badge.find((x) => x.id === r.badge_id);
+      return {
+        id: r.id,
+        badge_id: r.badge_id,
+        nome: b?.nome ?? null,
+        descrizione: b?.descrizione ?? null,
+        icona: b?.icona ?? null,
+        punti: r.punti,
+        motivo: r.motivo,
+        creato: r.creato,
+        da: r.da,
+      };
+    })
+    .reverse();
 let VERSIONI: VersioneFinta[] = [];
 const nomeIo = () => (S.io ? `${S.io.nome} ${S.io.cognome}`.trim() : null);
 const salvaVersione = (tipo: VersioneFinta['tipo'], rif: string, titolo: string, blocchi: Blocco[], nota: unknown) =>
@@ -955,6 +1065,37 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       funzioni: valoriFunzioni(S.funzioni),
       paypal: valoriFunzioni(S.funzioni).paypal ? S.paypalNome : null,
     });
+  // totali del gruppo (change livelli-badge-sfide): solo somme, come il server vero
+  if (p === '/api/gruppo') {
+    const a = new Date().getFullYear();
+    const mesi = new Map<string, { presenze: number; salita: number }>();
+    for (const i of S.iscrizioni) {
+      const e = S.eventi.find((e) => e.id === i.evento_id);
+      if (!e || e.stato || e.data >= oggiS() || i.in_attesa || i.disdetto || e.data < `${a - 1}-01-01`) continue;
+      const k = e.data.slice(0, 7);
+      const v = mesi.get(k) ?? { presenze: 0, salita: 0 };
+      v.presenze++;
+      if (e.tipo === 'escursione') v.salita += Number(e.dislivello) || 0;
+      mesi.set(k, v);
+    }
+    const elenco = [];
+    for (const y of [a - 1, a])
+      for (let mm = 1; mm <= 12; mm++) {
+        const k = `${y}-${String(mm).padStart(2, '0')}`;
+        const ob = GIOCO.obiettivi.get(`gioco:mese:${k}`) ?? null;
+        const v = mesi.get(k);
+        if (v || ob) elenco.push({ mese: k, presenze: v?.presenze ?? 0, obiettivo: ob });
+      }
+    const dellAnno = [...mesi].filter(([k]) => k.startsWith(String(a)));
+    // nell'anteprima il gruppo ha già camminato parecchio: ai pochi dati di esempio si aggiunge una base fissa
+    return ris({
+      anno: a,
+      obiettivo: GIOCO.obiettivi.get(`gioco:obiettivo:${a}`) ?? null,
+      salita: 98000 + dellAnno.reduce((t, [, v]) => t + v.salita, 0),
+      presenze: 190 + dellAnno.reduce((t, [, v]) => t + v.presenze, 0),
+      mesi: elenco,
+    });
+  }
   if (p === '/api/numeri') {
     const passati = new Set(S.eventi.filter((e) => e.data < oggiS()).map((e) => e.id));
     return ris({
@@ -1184,6 +1325,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       diversi: 4,
       nascondi: S.nascondiCompagni,
     });
+  if (p === '/api/mie/riconoscimenti') return ris(riconoscimentiDi(io.id));
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/conferma$/))) {
     const i = S.iscrizioni.find((i) => i.evento_id === Number(x?.[1]) && i.utente_id === io.id);
     if (!i?.conferma_entro) return err('Non hai un posto da confermare per questa uscita.');
@@ -1597,7 +1739,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
             conferma_entro: i.conferma_entro ?? null,
             creato: i.creato ?? ora(),
             utente_id: i.utente_id,
-            confermato: i.confermato ?? 0,
+            assente: i.assente ?? 0,
             nota_direttivo: i.nota_direttivo ?? null,
             disdetto: i.disdetto ?? null,
             partenza: i.partenza ?? 0,
@@ -1688,12 +1830,87 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     avvisiEmail.set(e.id, (avvisiEmail.get(e.id) ?? 0) + avvisati);
     return ris({ ok: true, stato: e.stato, avvisati });
   }
+  // comunicazioni inviate dal sito, "spedite" subito nell'anteprima (change comunicazioni-dal-sito)
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/comunicazioni(\/continua)?$/))) {
+    const id = Number(x[1]);
+    if (x[2]) return ris({ in_coda: 0 });
+    const persone = destinatariComunicazione(id);
+    if (m === 'POST') {
+      if (!valoriFunzioni(S.funzioni).comunicazioni_sito) return err("L'invio dal sito è spento.", 403);
+      const oggetto = s(b.oggetto).trim();
+      const testo = s(b.testo).trim();
+      if (!oggetto || !testo) return err("Scrivi l'oggetto e il testo.", 400);
+      if (!persone.length) return err('Nessun iscritto con un indirizzo email a cui scrivere.', 400);
+      const elenco = comunicazioniInviate.get(id) ?? [];
+      elenco.unshift({
+        id: elenco.length + 1,
+        creato: new Date().toISOString().slice(0, 19).replace('T', ' '),
+        oggetto,
+        autore: nomeIo() ?? '',
+        inviate: persone.length,
+        in_coda: 0,
+        errori: 0,
+        saltate: 0,
+      });
+      comunicazioniInviate.set(id, elenco);
+      return ris({ ok: true, id: elenco.length, destinatari: persone.length });
+    }
+    return ris({
+      attiva: valoriFunzioni(S.funzioni).comunicazioni_sito,
+      configurato: true,
+      margine: 400,
+      per_invio: 15,
+      destinatari: persone,
+      inviate: comunicazioniInviate.get(id) ?? [],
+    } satisfies StatoComunicazioni);
+  }
+  // registro presenze (change registro-presenze)
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/presenze$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    const validi = () => S.iscrizioni.filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto);
+    if (m === 'POST') {
+      if (e.data > oggiS()) return err("Le presenze si segnano dal giorno dell'uscita.");
+      if (b.tutti_presenti === true) for (const i of validi()) i.assente = 0;
+      if (b.a_posto === true) presenzeControllate.set(e.id, { controllate: ora(), da: 'Mario Rossi' });
+    }
+    const c = presenzeControllate.get(e.id);
+    return ris({
+      attivo: e.data <= oggiS(),
+      controllate: c?.controllate ?? null,
+      da: c?.da ?? null,
+      validi: validi().length,
+      presenti: validi().filter((i) => !i.assente).length,
+    });
+  }
+  if (p === '/api/admin/presenze-da-segnare') {
+    if (!valoriFunzioni(S.funzioni).promemoria_presenze) return ris([]);
+    const da = giorno(-14);
+    return ris(
+      S.eventi
+        .filter(
+          (e) =>
+            !e.bozza &&
+            !e.stato &&
+            e.data < oggiS() &&
+            e.data >= da &&
+            !presenzeControllate.has(e.id) &&
+            nIsc(e.id) > 0,
+        )
+        .sort((a, c) => c.data.localeCompare(a.data))
+        .map(pub),
+    );
+  }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/avvisi-email$/)))
     return ris({ configurato: true, inviati: avvisiEmail.get(Number(x[1])) ?? 0, in_coda: 0, errori: 0 });
   if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/direttivo$/))) {
     const i = trova(S.iscrizioni, x[1]);
     if (!i) return err('Iscrizione non trovata.', 404);
-    if (b.confermato !== undefined) i.confermato = b.confermato ? 1 : 0;
+    if (b.presente !== undefined) {
+      const e = S.eventi.find((e) => e.id === i.evento_id);
+      if (e && e.data > oggiS()) return err("Le presenze si segnano dal giorno dell'uscita.");
+      i.assente = b.presente ? 0 : 1;
+    }
     if (b.nota_direttivo !== undefined) i.nota_direttivo = s(b.nota_direttivo).trim() || null;
     if (b.partenza !== undefined) i.partenza = b.partenza ? 1 : 0;
     if (b.passaggio_id !== undefined) i.passaggio_id = n(b.passaggio_id);
@@ -1758,6 +1975,79 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       u.sollecito_autore = 'Demo Direttivo';
     }
     return ris({ ok: true, registrati: ids.length });
+  }
+  // livelli, badge e sfide del direttivo (change livelli-badge-sfide)
+  if (p === '/api/admin/gioco') {
+    const a = new Date().getFullYear();
+    return ris({
+      badge: GIOCO.badge.map((b) => ({ ...b, assegnati: GIOCO.ric.filter((r) => r.badge_id === b.id).length })),
+      anno: a,
+      obiettivo: GIOCO.obiettivi.get(`gioco:obiettivo:${a}`) ?? null,
+      mesi: Array.from(
+        { length: 12 },
+        (_, i) => GIOCO.obiettivi.get(`gioco:mese:${a}-${String(i + 1).padStart(2, '0')}`) ?? null,
+      ),
+    });
+  }
+  if (p === '/api/admin/badge-speciali' && m === 'POST') {
+    if (!s(b.nome).trim()) return err('Scrivi il nome del badge.');
+    GIOCO.badge.push({
+      id: ++GIOCO.nid,
+      nome: s(b.nome).slice(0, 40),
+      descrizione: s(b.descrizione),
+      icona: s(b.icona),
+    });
+    return ris({ ok: true, id: GIOCO.nid });
+  }
+  if ((x = p.match(/^\/api\/admin\/badge-speciali\/(\d+)$/))) {
+    const id = Number(x[1]);
+    if (m === 'DELETE') {
+      const tolti = GIOCO.ric.filter((r) => r.badge_id === id).length;
+      GIOCO.badge = GIOCO.badge.filter((b) => b.id !== id);
+      GIOCO.ric = GIOCO.ric.filter((r) => r.badge_id !== id);
+      return ris({ ok: true, tolti });
+    }
+    const v = GIOCO.badge.find((b) => b.id === id);
+    if (!v) return err('Badge non trovato.', 404);
+    Object.assign(v, { nome: s(b.nome).slice(0, 40), descrizione: s(b.descrizione), icona: s(b.icona) });
+    return ris({ ok: true });
+  }
+  if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/riconoscimenti$/))) {
+    const id = Number(x[1]);
+    if (m === 'POST') {
+      if (!s(b.motivo).trim()) return err('Scrivi il motivo: il socio lo vedrà nella sua area.');
+      const badge = n(b.badge);
+      const punti = n(b.punti);
+      if (badge !== null && GIOCO.ric.some((r) => r.utente_id === id && r.badge_id === badge))
+        return err('Il socio ha già questo badge.');
+      if (badge === null && (punti === null || punti < 1 || punti > 500)) return err('I punti vanno da 1 a 500.');
+      GIOCO.ric.push({
+        id: ++GIOCO.nid,
+        utente_id: id,
+        badge_id: badge,
+        punti: badge === null ? punti : null,
+        motivo: s(b.motivo).slice(0, 200),
+        creato: ora(),
+        da: S.io ? `${S.io.nome} ${S.io.cognome.charAt(0)}.` : null,
+      });
+    }
+    return ris(m === 'POST' ? { ok: true, riconoscimenti: riconoscimentiDi(id) } : riconoscimentiDi(id));
+  }
+  if ((x = p.match(/^\/api\/admin\/riconoscimenti\/(\d+)$/))) {
+    GIOCO.ric = GIOCO.ric.filter((r) => r.id !== Number(x?.[1]));
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/gioco/obiettivi') {
+    const a = Number(b.anno);
+    const metti = (k: string, v: unknown) => {
+      const num = Number(v);
+      if (num > 0) GIOCO.obiettivi.set(k, num);
+      else GIOCO.obiettivi.delete(k);
+    };
+    metti(`gioco:obiettivo:${a}`, b.obiettivo);
+    const mesi = Array.isArray(b.mesi) ? (b.mesi as unknown[]) : [];
+    for (let i = 0; i < 12; i++) metti(`gioco:mese:${a}-${String(i + 1).padStart(2, '0')}`, mesi[i]);
+    return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/curriculum$/))) {
     const id = Number(x[1]);

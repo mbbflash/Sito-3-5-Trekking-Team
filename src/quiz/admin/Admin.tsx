@@ -3,6 +3,7 @@ import { renderSVG } from 'uqr';
 import { CODICE_MIN, type Domanda, type VistaRegia } from '../../shared/quiz';
 import { api, BASE, ErroreApi } from '../api';
 import { MESSAGGI_ACCESSO } from '../../shared/esitiGoogle';
+import { ConfermaProvider, se, useConferma, type ClassiConferma } from '../../app/componenti/Conferma';
 import { LogoGoogle } from '../../app/componenti/LogoGoogle';
 import { Busto } from '../Escursionista';
 import { useConnessione, useRimasti } from '../connessione';
@@ -32,6 +33,15 @@ interface Dettaglio extends Omit<Riga, 'domande'> {
 const pulsante = 'min-h-11 rounded-xl px-4 font-display text-lg font-bold disabled:opacity-50';
 const primario = `${pulsante} bg-bordeaux text-white`;
 const secondario = `${pulsante} border-2 border-bordeaux text-bordeaux`;
+// finestra di conferma del sito con i colori del quiz (change conferme-azioni-irreversibili)
+const CLASSI_CONFERMA: ClassiConferma = {
+  primario,
+  secondario,
+  pericolo: `${pulsante} bg-red-700 text-white`,
+  velo: 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4',
+  finestra:
+    'conferma-quiz max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl bg-white p-5 text-inchiostro shadow-xl',
+};
 const campo = 'min-h-11 w-full rounded-xl border-2 border-stone-300 px-3 focus:border-bordeaux focus:outline-none';
 
 function Riquadro({ titolo, children }: { titolo: string; children: ReactNode }) {
@@ -46,6 +56,14 @@ function Riquadro({ titolo, children }: { titolo: string; children: ReactNode })
 const messaggio = (e: unknown) => (e instanceof Error ? e.message : 'Errore');
 
 export default function Admin() {
+  return (
+    <ConfermaProvider classi={CLASSI_CONFERMA}>
+      <AreaAdmin />
+    </ConfermaProvider>
+  );
+}
+
+function AreaAdmin() {
   const [io, setIo] = useState<Io | null | undefined>(undefined);
   const [vietato, setVietato] = useState<string | null>(null);
   const carica = async () => {
@@ -272,6 +290,7 @@ function Avviso({ m, chiudi }: { m: Messaggio | null; chiudi: () => void }) {
 }
 
 function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => void }) {
+  const chiedi = useConferma();
   const [p, setP] = useState<Dettaglio | null>(null);
   const [avviso, setMessaggio] = useState<Messaggio | null>(null);
   const setAvviso = (testo: string | null, errore = false) => setMessaggio(testo === null ? null : { testo, errore });
@@ -313,7 +332,11 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
             <button
               className={secondario}
               onClick={() =>
-                confirm('Chiudere la partita? I giocatori escono.') && void azione('/chiudi', 'Partita chiusa.')
+                void chiedi({
+                  titolo: 'Chiudere la partita?',
+                  testo: 'I giocatori escono e non possono più rispondere.',
+                  conferma: 'Chiudi la partita',
+                }).then(se(() => azione('/chiudi', 'Partita chiusa.')))
               }
             >
               Chiudi la partita
@@ -325,14 +348,26 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
           <button
             className={secondario}
             disabled={!io.foglio}
-            onClick={() => confirm('Sostituire le domande con quelle del foglio?') && void azione('/foglio/carica')}
+            onClick={() =>
+              void chiedi({
+                titolo: 'Sostituire le domande con quelle del foglio?',
+                testo: 'Le domande di questa partita vengono sostituite da quelle del foglio.',
+                conferma: 'Sostituisci',
+              }).then(se(() => azione('/foglio/carica')))
+            }
           >
             Carica dal foglio
           </button>
           <button
             className={secondario}
             disabled={!io.foglio}
-            onClick={() => confirm('Riscrivere la scheda Domandev2 del foglio?') && void azione('/foglio/salva')}
+            onClick={() =>
+              void chiedi({
+                titolo: 'Riscrivere la scheda Domandev2 del foglio?',
+                testo: 'Il contenuto attuale della scheda viene sostituito dalle domande di questa partita.',
+                conferma: 'Riscrivi il foglio',
+              }).then(se(() => azione('/foglio/salva')))
+            }
           >
             Salva nel foglio
           </button>
@@ -350,6 +385,7 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
 }
 
 function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => void }) {
+  const chiedi = useConferma();
   const [titolo, setTitolo] = useState(p.titolo);
   const [codice, setCodice] = useState(p.codice);
   const [secondi, setSecondi] = useState(p.secondi);
@@ -468,7 +504,13 @@ function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => vo
               <button
                 type="button"
                 className="underline text-red-800"
-                onClick={() => confirm('Togliere questa domanda?') && setDomande((x) => x.filter((_, k) => k !== i))}
+                onClick={() =>
+                  void chiedi({
+                    titolo: 'Togliere questa domanda?',
+                    testo: 'La domanda sparisce quando salvi la partita.',
+                    conferma: 'Togli',
+                  }).then(se(() => setDomande((x) => x.filter((_, k) => k !== i))))
+                }
               >
                 Togli
               </button>
@@ -492,6 +534,7 @@ function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => vo
 }
 
 function Regia({ p }: { p: Dettaglio }) {
+  const chiedi = useConferma();
   const c = useConnessione<VistaRegia>(`/api/quiz/admin/partite/${p.id}/ws`);
   const v = c.vista;
   const rimasti = useRimasti(v?.domanda?.restaMs, v?.domanda?.indice);
@@ -528,7 +571,13 @@ function Regia({ p }: { p: Dettaglio }) {
           </button>
           <button
             className={secondario}
-            onClick={() => confirm('Mostrare il podio finale?') && c.manda({ tipo: 'podio' })}
+            onClick={() =>
+              void chiedi({
+                titolo: 'Mostrare il podio finale?',
+                testo: 'Il gioco finisce e lo schermo mostra la classifica.',
+                conferma: 'Mostra il podio',
+              }).then(se(() => c.manda({ tipo: 'podio' })))
+            }
           >
             Podio
           </button>
@@ -562,6 +611,7 @@ function Regia({ p }: { p: Dettaglio }) {
 }
 
 function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
+  const chiedi = useConferma();
   return (
     <Riquadro titolo={`Stanza (${v.presenti.length} giocatori)`}>
       <ul className="grid gap-2">
@@ -590,8 +640,12 @@ function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
             <button
               className="underline text-red-800"
               onClick={() =>
-                confirm(`Togliere ${g.nome} dalla partita? Da questo telefono non potrà rientrare.`) &&
-                manda({ tipo: 'togli', giocatore: g.id })
+                void chiedi({
+                  titolo: `Togliere ${g.nome} dalla partita?`,
+                  testo: 'Da questo telefono non potrà rientrare.',
+                  pericolo: true,
+                  conferma: 'Togli',
+                }).then(se(() => manda({ tipo: 'togli', giocatore: g.id })))
               }
             >
               Togli
@@ -602,14 +656,26 @@ function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
       <div className="flex flex-wrap gap-2">
         <button
           className={secondario}
-          onClick={() => confirm('Azzerare i punteggi? I giocatori restano dentro.') && manda({ tipo: 'azzera' })}
+          onClick={() =>
+            void chiedi({
+              titolo: 'Azzerare i punteggi?',
+              testo: 'Tutti i punti tornano a zero; i giocatori restano dentro.',
+              pericolo: true,
+              conferma: 'Azzera',
+            }).then(se(() => manda({ tipo: 'azzera' })))
+          }
         >
           Azzera i punteggi
         </button>
         <button
           className={`${pulsante} border-2 border-red-800 text-red-800`}
           onClick={() =>
-            confirm(`Svuotare la stanza? Escono tutti i ${v.presenti.length} giocatori.`) && manda({ tipo: 'svuota' })
+            void chiedi({
+              titolo: 'Svuotare la stanza?',
+              testo: `Escono tutti i ${v.presenti.length} giocatori.`,
+              pericolo: true,
+              conferma: 'Svuota la stanza',
+            }).then(se(() => manda({ tipo: 'svuota' })))
           }
         >
           Svuota la stanza
@@ -620,6 +686,7 @@ function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
 }
 
 function Organizzatori() {
+  const chiedi = useConferma();
   const [righe, setRighe] = useState<{ id: number; nome: string; cognome: string; email: string }[] | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   const carica = () =>
@@ -670,8 +737,12 @@ function Organizzatori() {
             <button
               className="underline text-red-800"
               onClick={() =>
-                confirm(`Togliere ${r.nome} dagli organizzatori?`) &&
-                void api(`/api/quiz/admin/organizzatori/${r.id}`, { method: 'DELETE' }).then(carica)
+                void chiedi({
+                  titolo: `Togliere ${r.nome} dagli organizzatori?`,
+                  testo: 'Non potrà più entrare nell’area del quiz.',
+                  pericolo: true,
+                  conferma: 'Togli',
+                }).then(se(() => api(`/api/quiz/admin/organizzatori/${r.id}`, { method: 'DELETE' }).then(carica)))
               }
             >
               Togli

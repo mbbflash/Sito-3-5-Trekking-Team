@@ -49,6 +49,21 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    // change livelli-badge-sfide
+    chiave: 'gioco',
+    nome: 'Livelli, badge e sfide',
+    descrizione:
+      'In "I miei eventi" e in Bacheca livelli, badge, sfide dell’anno e obiettivo di gruppo. Spento, tornano i Traguardi di prima; badge speciali e punti dati dal direttivo restano salvati.',
+    predefinita: true,
+  },
+  {
+    chiave: 'gioco_home',
+    nome: 'Obiettivo di gruppo in home',
+    descrizione:
+      'Nella home pubblica la barra dei metri di salita fatti insieme nell’anno, solo totali e senza nomi. Serve anche "Livelli, badge e sfide" acceso e l’obiettivo dell’anno impostato.',
+    predefinita: true,
+  },
+  {
     chiave: 'calendario_personale',
     nome: 'Calendario personale dei soci',
     descrizione:
@@ -111,6 +126,22 @@ export const FUNZIONI = [
     nome: 'Riepilogo settimanale per email',
     descrizione:
       'Il lunedì mattina un’email al direttivo con errori, email non partite, fogli, copie del database e consumi della settimana.',
+    predefinita: true,
+  },
+  {
+    // change comunicazioni-dal-sito
+    chiave: 'comunicazioni_sito',
+    nome: 'Invio dal sito delle comunicazioni ai partecipanti',
+    descrizione:
+      'Nella finestra degli iscritti il pulsante "Invia dal sito", che manda il testo a ogni partecipante da "3/5 Trekking Team". Spento restano copia in CCN, posta e Telegram.',
+    predefinita: true,
+  },
+  {
+    // change registro-presenze
+    chiave: 'promemoria_presenze',
+    nome: 'Promemoria presenze dopo l’uscita',
+    descrizione:
+      'La mattina dopo ogni uscita un’email al direttivo per segnare chi c’era, e la card "Presenze da segnare" nella scheda Uscite. Il registro presenze resta anche da spento.',
     predefinita: true,
   },
 ] as const satisfies readonly Funzione[];

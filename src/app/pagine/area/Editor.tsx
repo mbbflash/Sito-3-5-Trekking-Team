@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { se, useConferma } from '../../componenti/Conferma';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
 import { api } from '../../api';
@@ -65,6 +66,7 @@ export function Editor() {
 
 function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivio: PaginaArchivio[] }) {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const [cerca] = useSearchParams();
   const daModello = !bozza.blocchi.length;
   const iniziali = daModello ? modello(e.tipo) : bozza.blocchi;
@@ -135,10 +137,15 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
               onChange={(ev) => {
                 const valore = ev.target.value;
                 if (!valore) return;
-                if (!confirm('Copiare qui testi e foto della pagina scelta? Il contenuto attuale verrà sostituito.'))
-                  return;
-                void api<Bozza>(`/api/admin/eventi/${valore}/bozza`)
+                void chiedi({
+                  titolo: 'Copiare qui testi e foto della pagina scelta?',
+                  testo:
+                    'Il contenuto attuale della bozza viene sostituito; subito dopo puoi tornare indietro con Annulla.',
+                  conferma: 'Copia la pagina',
+                })
+                  .then((ok) => (ok ? api<Bozza>(`/api/admin/eventi/${valore}/bozza`) : null))
                   .then((b) => {
+                    if (!b) return;
                     sostituisci(b.blocchi);
                     avvisa('Pagina copiata: aggiorna i dettagli. Se ti sei sbagliato premi Annulla.');
                   })
@@ -156,10 +163,14 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
           <button
             type="button"
             role="menuitem"
-            onClick={() => {
-              if (confirm('Ricominciare dal modello vuoto? Il contenuto attuale verrà sostituito.'))
-                sostituisci(modello(e.tipo));
-            }}
+            onClick={() =>
+              void chiedi({
+                titolo: 'Ricominciare dal modello vuoto?',
+                testo:
+                  'Il contenuto attuale della bozza viene sostituito; subito dopo puoi tornare indietro con Annulla.',
+                conferma: 'Ricomincia',
+              }).then(se(() => sostituisci(modello(e.tipo))))
+            }
           >
             Ricomincia dal modello vuoto
           </button>
@@ -167,8 +178,13 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
-                if (!confirm('Togliere la pagina dal sito? Resterà qui come bozza.')) return;
+              onClick={async () => {
+                const ok = await chiedi({
+                  titolo: 'Togliere la pagina dal sito?',
+                  testo: 'Chi apre l’evento non la vede più. Resta qui come bozza e puoi ripubblicarla.',
+                  conferma: 'Togli dal sito',
+                });
+                if (!ok) return;
                 void api(`/api/admin/eventi/${e.id}/pagina/nascondi`, { method: 'POST' })
                   .then(() => aggiorna())
                   .then(() => avvisa('Pagina tolta dal sito: la vede solo il direttivo.'))

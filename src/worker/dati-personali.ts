@@ -72,7 +72,7 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
       .all<Riga>()
       .then((r) => r.results)
       .catch(() => [] as Riga[]);
-  const [email, esterni, iscrizioni, proposte, modifiche, richieste, gradimenti] = await Promise.all([
+  const [email, esterni, iscrizioni, proposte, modifiche, richieste, gradimenti, riconoscimenti] = await Promise.all([
     tutte('SELECT email, creato FROM email_utenti WHERE utente_id = ? ORDER BY email', id),
     tutte('SELECT provider, email, creato FROM accessi_esterni WHERE utente_id = ? ORDER BY creato', id),
     tutte(
@@ -91,6 +91,12 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
     tutte(
       `SELECT e.data, e.titolo, g.voto, g.nota FROM gradimenti g JOIN eventi e ON e.id = g.evento_id
        WHERE g.utente_id = ? ORDER BY e.data DESC`,
+      id,
+    ),
+    // badge speciali e punti dati dal direttivo, con il motivo che il socio vede già (change livelli-badge-sfide)
+    tutte(
+      `SELECT r.creato, b.nome AS badge, r.punti, r.motivo FROM riconoscimenti r
+       LEFT JOIN badge_speciali b ON b.id = r.badge_id WHERE r.utente_id = ? ORDER BY r.creato`,
       id,
     ),
   ]);
@@ -123,6 +129,7 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
     richieste_di_modifica: modifiche,
     richieste_sui_dati: richieste,
     voti_di_gradimento: gradimenti,
+    badge_e_punti_dal_direttivo: riconoscimenti,
   };
 }
 

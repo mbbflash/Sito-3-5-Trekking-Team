@@ -143,15 +143,14 @@ describe('solleciti', () => {
 });
 
 describe('curriculum', () => {
-  it('conta le uscite passate valide; esclude annullate, coda, disdette e non confermati dove si è confermato', async () => {
+  it('conta le uscite passate valide; esclude annullate, coda, disdette e assenti', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
-    const altro = await creaSocio(d, 'altro@esempio.it');
     const fatta = await nuovoEvento({ titolo: 'Pania', data: traGiorni(-30) });
     const annullata = await nuovoEvento({ titolo: 'Annullata', data: traGiorni(-20), stato: 'annullata' });
     const coda = await nuovoEvento({ titolo: 'Coda', data: traGiorni(-15) });
     const disdetta = await nuovoEvento({ titolo: 'Disdetta', data: traGiorni(-10) });
-    const confermati = await nuovoEvento({ titolo: 'Con conferme', data: traGiorni(-5) });
+    const assente = await nuovoEvento({ titolo: 'Assente', data: traGiorni(-5) });
     const futura = await nuovoEvento({ titolo: 'Futura', data: traGiorni(10) });
     const ins = (ev: number, u: number, extra = '') =>
       env.DB.prepare(
@@ -163,8 +162,7 @@ describe('curriculum', () => {
     await ins(annullata, s.id);
     await ins(coda, s.id, 'in_attesa=1');
     await ins(disdetta, s.id, 'disdetto=2026-01-01 10:00:00');
-    await ins(confermati, s.id);
-    await ins(confermati, altro.id, 'confermato=1');
+    await ins(assente, s.id, 'assente=1');
     await ins(futura, s.id);
     const r = await chiama(`/api/admin/soci/${s.id}/curriculum`, { cookie: d });
     const { uscite } = await r.json<{ uscite: { titolo: string }[] }>();

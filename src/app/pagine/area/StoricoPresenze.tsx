@@ -2,6 +2,7 @@
 // spec gestione-direttivo): link, anteprima per escursione, nomi da scegliere, Importa.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import type { AnteprimaStorico, EsitoStorico } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
@@ -15,6 +16,7 @@ const numero = (n: number | null, unita: string) => (n === null ? '' : `${n.toLo
 
 export function StoricoPresenze() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const [link, setLink] = useState('');
   const [a, setA] = useState<AnteprimaStorico | null>(null);
   const [scelte, setScelte] = useState<Record<string, string>>({});
@@ -53,9 +55,11 @@ export function StoricoPresenze() {
     lancia(async () => {
       if (!a) return;
       if (
-        !confirm(
-          `Importare le presenze di ${conta(a.escursioni.length, 'escursione', 'escursioni')}? Rifarlo non crea doppioni.`,
-        )
+        !(await chiedi({
+          titolo: `Importare le presenze di ${conta(a.escursioni.length, 'escursione', 'escursioni')}?`,
+          testo: 'Le presenze vengono aggiunte al sito. Rifarlo non crea doppioni.',
+          conferma: 'Importa',
+        }))
       )
         return;
       const r = await api<EsitoStorico>('/api/admin/storico-presenze/importa', {

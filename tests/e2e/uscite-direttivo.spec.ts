@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { accettaConferme, annullaConferma, conferma, finestraConferma } from './conferma';
 
-// Uscite e partecipanti per il direttivo (change strumenti-direttivo, gruppo 3): conferma, disdetta, auto, stato.
+// Uscite e partecipanti per il direttivo (change strumenti-direttivo, gruppo 3): disdetta, auto, stato e, dal giorno
+// dell'uscita, registro presenze (change registro-presenze).
 // Solo dati finti, creati per ogni prova con nomi unici.
 const PROVA = {
   nome: 'Prova',
@@ -9,10 +11,10 @@ const PROVA = {
   password: 'password-di-prova',
 };
 
-test('conferma, disdetta, auto e uscita annullata', async ({ page }) => {
+test('disdetta, auto e uscita annullata', async ({ page }) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
-  page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await page.request.post('/api/setup', { data: PROVA });
   await page.goto('/area');
   await page.getByLabel('Email').fill(PROVA.email);
@@ -47,11 +49,9 @@ test('conferma, disdetta, auto e uscita annullata', async ({ page }) => {
   await expect(finestra.getByTestId('auto-uscita')).toContainText('1 auto');
   await expect(finestra.getByTestId('auto-uscita')).toContainText('Ospite Camminatore');
 
-  // conferma condivisa: resta dopo la riapertura
-  await finestra.getByLabel('Confermato Ospite Camminatore').check();
-  await finestra.getByRole('button', { name: 'Chiudi' }).last().click();
-  await scheda.getByRole('button', { name: /Iscritti/ }).click();
-  await expect(page.getByRole('dialog').getByLabel('Confermato Ospite Camminatore')).toBeChecked();
+  // uscita non ancora fatta: niente registro presenze (change registro-presenze)
+  await expect(finestra.getByTestId('registro-presenze')).toHaveCount(0);
+  await expect(finestra.getByRole('switch', { name: /^Presente:/ })).toHaveCount(0);
 
   // disdetta: la riga va in fondo barrata e il totale scende
   const riga = page.getByRole('dialog').locator('tr', { hasText: 'Ospite Camminatore' });
@@ -62,20 +62,76 @@ test('conferma, disdetta, auto e uscita annullata', async ({ page }) => {
 
   // uscita annullata: prima la conferma che avvisa delle email (change avvisi-email-iscritti); con "Annulla" non cambia
   const stato = page.getByRole('dialog').getByLabel("Stato dell'uscita");
-  const domande: string[] = [];
-  page.removeAllListeners('dialog');
-  page.once('dialog', (d) => (domande.push(d.message()), void d.dismiss()));
+  await page.removeLocatorHandler(finestraConferma(page));
   await stato.selectOption('annullata');
+  expect(await annullaConferma(page)).toContain("un'email");
   await expect(stato).toHaveValue('');
-  expect(domande[0]).toContain("riceveranno un'email");
-  // con OK: etichetta nella scheda
-  page.on('dialog', (d) => void d.accept());
+  // con la spunta e "Segna come annullata": etichetta nella scheda
   await stato.selectOption('annullata');
+  await expect(finestraConferma(page).getByRole('button', { name: 'Segna come annullata' })).toBeDisabled();
+  await conferma(page);
   await expect(page.getByRole('dialog')).toContainText('Annullata: iscrizioni chiuse');
   // in locale l'invio non è configurato: gli avvisi restano in coda e la riga lo dice
   await expect(page.getByRole('dialog').getByTestId('avvisi-email')).toContainText('in coda');
   await expect(page.getByRole('dialog').getByTestId('avvisi-email')).toContainText("L'invio delle email non è attivo");
   await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).last().click();
   await expect(scheda.locator('.tag.stato-uscita')).toHaveText('Annullata');
+  expect(errori).toEqual([]);
+});
+
+test("registro presenze: dal link dell'email, tutti presenti di base, assente in grigio, presenze a posto", async ({
+  page,
+}) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await page.request.post('/api/setup', { data: PROVA });
+  await page.goto('/area');
+  await page.getByLabel('Email').fill(PROVA.email);
+  await page.getByLabel('Password').fill(PROVA.password);
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await expect(page.getByRole('button', { name: 'Direttivo' })).toBeVisible();
+
+  // uscita di oggi: il registro c'è già dal giorno dell'uscita
+  const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  const titolo = `Presenze ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  expect(
+    (await page.request.post('/api/admin/eventi', { data: { titolo, data: oggi, aperto_non_soci: true } })).ok(),
+  ).toBe(true);
+  const ev = ((await (await page.request.get('/api/admin/eventi')).json()) as { id: number; titolo: string }[]).find(
+    (x) => x.titolo === titolo,
+  );
+  expect((await page.request.post(`/api/eventi/${ev?.id}/iscrivi`, { data: {} })).ok()).toBe(true);
+  expect(
+    (
+      await page.request.post(`/api/eventi/${ev?.id}/ospite`, {
+        data: { nome: 'Ospite Assente', email: `assente.${Date.now()}@example.com`, privacy: true },
+      })
+    ).ok(),
+  ).toBe(true);
+
+  // il link del promemoria apre direttamente la finestra dell'uscita
+  await page.goto(`/area/direttivo/uscite?presenze=${ev?.id}`);
+  const finestra = page.getByRole('dialog');
+  const barra = finestra.getByTestId('registro-presenze');
+  await expect(barra).toContainText('2 presenti su 2');
+  await expect(page).toHaveURL(/\/area\/direttivo\/uscite$/);
+
+  const interruttore = finestra.getByRole('switch', { name: 'Presente: Ospite Assente' });
+  await expect(interruttore).toBeChecked();
+  await interruttore.uncheck();
+  const riga = finestra.locator('tr', { hasText: 'Ospite Assente' });
+  await expect(riga).toHaveClass(/assente/);
+  await expect(riga.locator('.tag', { hasText: 'assente' })).toBeVisible();
+  await expect(barra).toContainText('1 presente su 2 · 1 assente');
+
+  await barra.getByRole('button', { name: 'Tutti presenti' }).click();
+  expect(await conferma(page)).toContain("Rimettere presente l'assente?");
+  await expect(barra).toContainText('2 presenti su 2');
+  await expect(interruttore).toBeChecked();
+  await expect(riga).not.toHaveClass(/assente/);
+
+  await barra.getByRole('button', { name: 'Presenze a posto' }).click();
+  await expect(barra).toContainText('Presenze a posto, segnate da Prova Direttivo');
+  await expect(barra.getByRole('button', { name: 'Presenze a posto' })).toHaveCount(0);
   expect(errori).toEqual([]);
 });

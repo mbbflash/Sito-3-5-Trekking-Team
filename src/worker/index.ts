@@ -1,3 +1,4 @@
+import { rotteGiocoDirettivo, rotteGiocoPubbliche, rotteGiocoSoci } from './gioco';
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-personale';
 import { rotteFunzioni } from './funzioni';
@@ -19,9 +20,10 @@ import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
-import { PER_GIRO, inviaCoda, pulisciInviti } from './inviti';
+import { contaChiamate, emailNelGiro, inviaCoda, pulisciInviti } from './inviti';
 import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
+import { pulisciComunicazioni } from './comunicazioni';
 import { anonimizzaGradimenti } from './gradimento';
 import { avvisaErroriNuovi, pulisciErrori, registraErrore, riepilogoSettimanale, rotteErrori } from './errori';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
@@ -32,6 +34,7 @@ import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
+import { inviaPromemoriaPresenze, rottePresenze } from './presenze';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
@@ -146,6 +149,7 @@ rotteQuiz(app);
 app.route('/', iscrizione);
 
 rottePubbliche(app);
+rotteGiocoPubbliche(app);
 // segnalazioni degli errori dal browser, prima del login (change errori-e-riepilogo)
 rotteErrori(app);
 rotteCalendarioPubblico(app);
@@ -159,6 +163,8 @@ richiediLogin(app);
 rotteCalendarioPersonale(app);
 // rinnovo della tessera con ricevuta (change rinnovo-con-ricevuta): prima del blocco del direttivo in rotteSoci
 rotteRinnoviSoci(app);
+// badge speciali e punti del socio (change livelli-badge-sfide): prima della chiusura delle API dei soci
+rotteGiocoSoci(app);
 rotteSoci(app);
 rotteDirettivo(app);
 rotteRinnoviDirettivo(app);
@@ -166,10 +172,12 @@ rottePagineDirettivo(app);
 rottePagineUscite(app);
 rotteStorico(app);
 rotteStrumenti(app);
+rottePresenze(app);
 rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
 rotteFunzioni(app);
+rotteGiocoDirettivo(app);
 
 // Il calendario si chiama Eventi: i vecchi indirizzi /uscite e /uscite/<id> rimandano lì con la stessa query
 // (change uscite-diventano-eventi). Le schede dell'area soci restano su /area/uscite.
@@ -218,6 +226,48 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
 /** Deve coincidere con il secondo cron di triggers.crons in wrangler.jsonc. */
 const CRON_SOCI = '0 * * * *';
 
+/**
+ * Giro orario. Prima i fogli Google (soci, uscite dopo i subentri scaduti dalla lista d'attesa, vecchia app), poi le
+ * email in coda (primo accesso, poi conferme e avvisi agli iscritti) con quello che resta delle 50 sottorichieste
+ * dell'esecuzione: con tante uscite da allineare partono meno email e le altre aspettano il giro dopo.
+ */
+/** Chiamate esterne del riepilogo settimanale oltre alle email (consumi Cloudflare e GitHub, copie, token). */
+const LETTURE_RIEPILOGO = 10;
+
+async function giroOrario(env: Env): Promise<void> {
+  const conta = contaChiamate();
+  const [, , , direttivo] = await Promise.allSettled([
+    sincronizzaSoci(env, conta.f),
+    // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
+    scadiConferme(env.DB).then(() => allineaTutte(env, conta.f)),
+    copiaSuiFogli(env, { subito: true, f: conta.f }),
+    // avviso degli errori nuovi e, il lunedì alle 8, riepilogo settimanale (change errori-e-riepilogo): le loro
+    // chiamate non passano dal contatore, si contano le email partite più le letture del riepilogo
+    avvisaErroriNuovi(env)
+      .then(async (n) => {
+        const r = await riepilogoSettimanale(env);
+        return n + (r > 0 ? r + LETTURE_RIEPILOGO : 0);
+      })
+      .catch((e: unknown) => {
+        console.error('Avviso errori o riepilogo non inviato', e instanceof Error ? e.message : 'errore sconosciuto');
+        return LETTURE_RIEPILOGO;
+      }),
+  ]);
+  const altre = direttivo.status === 'fulfilled' ? direttivo.value : LETTURE_RIEPILOGO;
+  const max = emailNelGiro(conta.usate() + altre);
+  const r = await inviaCoda(env, { max });
+  // promemoria delle presenze al direttivo, la mattina dopo le uscite (change registro-presenze)
+  const resto = max - r.inviati - r.errori;
+  const p = await inviaPromemoriaPresenze(env, { max: resto }).catch((e: unknown) => {
+    console.error('Promemoria presenze non inviato', e);
+    return { inviati: 0, errori: 0 };
+  });
+  // promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni), poi conferme e avvisi agli iscritti
+  // rimasti in coda (change avvisi-email-iscritti)
+  await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
+  await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori });
+}
+
 export default {
   fetch: app.fetch,
   // pulizia giornaliera dei dati scaduti (triggers.crons in wrangler.jsonc, change privacy-e-statuto)
@@ -225,31 +275,7 @@ export default {
   scheduled(controllo, env, ctx) {
     // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
     // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
-    if (controllo.cron === CRON_SOCI)
-      ctx.waitUntil(
-        Promise.all([
-          sincronizzaSoci(env),
-          // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
-          scadiConferme(env.DB).then(() => allineaTutte(env)),
-          // poi gli avvisi agli iscritti rimasti in coda, con il margine del giro (change avvisi-email-iscritti)
-          // e i promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni)
-          inviaCoda(env).then(async (r) => {
-            await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
-            await inviaEmailInCoda(env, { max: PER_GIRO - r.inviati - r.errori });
-          }),
-          copiaSuiFogli(env, { subito: true }),
-          // avviso degli errori nuovi e, il lunedì alle 8, riepilogo settimanale (change errori-e-riepilogo)
-          avvisaErroriNuovi(env)
-            .then(() => riepilogoSettimanale(env))
-            .catch((e: unknown) => {
-              console.error(
-                'Avviso errori o riepilogo non inviato',
-                e instanceof Error ? e.message : 'errore sconosciuto',
-              );
-              return 0;
-            }),
-        ]),
-      );
+    if (controllo.cron === CRON_SOCI) ctx.waitUntil(giroOrario(env));
     else
       ctx.waitUntil(
         // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)
@@ -288,8 +314,26 @@ export default {
           anonimizzaGradimenti(env.DB),
           // registro degli errori del sito: 90 giorni (change errori-e-riepilogo)
           pulisciErrori(env.DB),
+          // comunicazioni del direttivo inviate dal sito da più di 30 giorni (change comunicazioni-dal-sito)
+          pulisciComunicazioni(env),
         ]).then(
-          ([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, conferme, gradimenti, errori]) =>
+          ([
+            n,
+            inviti,
+            q,
+            reg,
+            ver,
+            auto,
+            profili,
+            dati,
+            copie,
+            backupSoci,
+            avvisi,
+            conferme,
+            gradimenti,
+            errori,
+            comunicazioni,
+          ]) =>
             console.log(
               'Pulizia dati scaduti',
               JSON.stringify({
@@ -307,6 +351,7 @@ export default {
                 conferme,
                 ...gradimenti,
                 errori,
+                comunicazioni,
               }),
             ),
         ),

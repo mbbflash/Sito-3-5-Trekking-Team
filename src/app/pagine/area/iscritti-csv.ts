@@ -19,7 +19,7 @@ export const statoIscritto = (x: Iscritto): string =>
 /** CSV dell'elenco iscritti (separatore `;`, BOM aggiunto al download). */
 export function csvIscritti(tutti: Iscritto[]): string {
   return (
-    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Partenza;Note;Uscite fatte;Parto da;Contatto di emergenza;Telefono emergenza;Confermato;Nota direttivo;Stato\n' +
+    'Nome;Email;Telefono;Ospite;Auto;Posti auto;Partenza;Note;Uscite fatte;Parto da;Contatto di emergenza;Telefono emergenza;Presente;Nota direttivo;Stato\n' +
     tutti
       .map((x) =>
         [
@@ -35,7 +35,7 @@ export function csvIscritti(tutti: Iscritto[]): string {
           x.zona_partenza ?? '',
           x.emergenza_nome ?? '',
           x.emergenza_telefono ?? '',
-          x.confermato ? 'sì' : 'no',
+          x.assente ? 'no' : 'sì',
           (x.nota_direttivo ?? '').replace(/\n/g, ' '),
           statoIscritto(x),
         ]

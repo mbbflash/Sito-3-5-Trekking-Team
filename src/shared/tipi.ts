@@ -156,6 +156,48 @@ export interface RiepilogoAvvisi {
   errori: number;
 }
 
+/** Partecipante a cui andrebbe una comunicazione dal sito: solo il nome, mai l'indirizzo (change comunicazioni-dal-sito). */
+export interface DestinatarioComunicazione {
+  nome: string;
+  ospite: boolean;
+}
+
+/** GET /api/admin/eventi/:id/comunicazioni (change comunicazioni-dal-sito). */
+export interface StatoComunicazioni {
+  /** interruttore "Invio dal sito delle comunicazioni ai partecipanti" */
+  attiva: boolean;
+  /** invio con Gmail configurato */
+  configurato: boolean;
+  /** email che possono ancora partire nelle 24 ore */
+  margine: number;
+  /** email spedite per ogni giro */
+  per_invio: number;
+  destinatari: DestinatarioComunicazione[];
+  inviate: {
+    id: number;
+    creato: string;
+    oggetto: string;
+    autore: string;
+    inviate: number;
+    in_coda: number;
+    errori: number;
+    saltate: number;
+  }[];
+}
+
+/** Registro presenze di un'uscita nella finestra degli iscritti (change registro-presenze). */
+export interface StatoPresenze {
+  /** vero dal giorno dell'uscita: prima le presenze non si segnano */
+  attivo: boolean;
+  /** quando il direttivo ha premuto "Presenze a posto" (UTC, formato SQLite), null se non ancora */
+  controllate: string | null;
+  /** nome di chi l'ha premuto */
+  da: string | null;
+  /** iscritti non in coda e non disdetti */
+  validi: number;
+  presenti: number;
+}
+
 /** Risposta di POST /api/primo-accesso/verifica con un link valido. */
 export interface RispostaPrimoAccesso {
   ok: true;

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { accettaConferme } from './conferma';
 
 // Editor delle pagine (change pagine-modificabili, spec editor-pagine, pagine-sito, pagine-uscite). Solo dati finti.
 const PROVA = {
@@ -43,6 +44,7 @@ test('il direttivo crea la pagina di un’uscita dal modello, la modifica e la p
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await entra(page);
   const { id } = await nuovaUscita(page);
 
@@ -187,6 +189,7 @@ test('il direttivo crea una pagina nuova del sito, la vede in anteprima e la pub
 
   // e si può togliere
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await page.goto('/area/direttivo/pagine');
   await page.locator('.pagina-riga', { hasText: titolo }).getByRole('button', { name: 'Elimina' }).click();
   await expect(page.locator('.pagina-riga', { hasText: titolo })).toHaveCount(0);
@@ -196,6 +199,7 @@ test('il direttivo crea una pagina nuova del sito, la vede in anteprima e la pub
 
 test('le modifiche a una pagina di base restano in bozza finché non si pubblica', async ({ page }) => {
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await entra(page);
   await page.goto('/area/direttivo/pagine');
   await page.locator('.pagina-riga', { hasText: 'Domande frequenti' }).getByRole('link', { name: 'Modifica' }).click();
@@ -240,6 +244,7 @@ test('ogni pubblicazione resta nello storico e una versione vecchia si rimette n
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));
   page.on('dialog', (d) => void d.accept());
+  await accettaConferme(page);
   await entra(page);
   const n = unico();
   const indirizzo = `storico-${n}`.slice(0, 40).replace(/-+$/, '');

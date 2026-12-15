@@ -279,6 +279,22 @@ ${righe.map((r) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${
   return { oggetto, testo, html };
 }
 
+// --- Comunicazioni del direttivo ai partecipanti (change comunicazioni-dal-sito) ---
+
+/** Email com'è stata scritta dal direttivo: oggetto e testo senza saluti aggiunti, paragrafi separati da righe vuote. */
+export function emailComunicazione(oggetto: string, testo: string): Omit<Messaggio, 'a'> {
+  const paragrafi = testo
+    .replace(/\r\n?/g, '\n')
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
+${paragrafi.map((p) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${p.split('\n').map(escHtml).join('<br>')}</p>`).join('\n')}
+</div></body></html>`;
+  return { oggetto: riga(oggetto), testo: testo.replace(/\r\n?/g, '\n').trim(), html };
+}
+
 // --- Avvisi e conferme agli iscritti delle uscite (change avvisi-email-iscritti e email-conferme-iscrizioni) ---
 
 export type TipoAvviso =

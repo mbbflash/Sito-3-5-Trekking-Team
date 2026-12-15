@@ -14,6 +14,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 |---|---|---|
 | GET | `/` | Pagina del sito (SPA) |
 | GET | `/foto/<uuid>.(jpg\|png\|webp)` | Foto da R2, cache 1 anno nel browser e nella cache di Cloudflare |
+| GET | `/api/gruppo` | Totali del gruppo per l'obiettivo annuale e il badge del mese (change livelli-badge-sfide): `anno`, `obiettivo` (metri o `null`), `salita` (metri saliti sommando le presenze alle escursioni fatte), `presenze`, `mesi` con presenze e obiettivo di ogni mese dall'anno prima; solo numeri, mai nomi; cache 10 minuti |
 | GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni) |
 | GET | `/tracce/<nome>.gpx` | File GPX di un blocco Traccia GPX, sempre come allegato (`application/gpx+xml`) |
 | GET | `/eventi/<id>.ics` | File iCalendar del solo evento pubblicato (404 per bozze e inesistenti) |
@@ -61,6 +62,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/eventi/:id/conferma` | Conferma il posto ottenuto dalla lista d'attesa (uscite con conferma entro 24 ore) |
 | GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma; tipo, difficoltà, km, dislivello e `fatta` (1 se conta come uscita fatta, stessa regola del direttivo) per storico e traguardi |
 | GET | `/api/mie/compagni` | Compagni di viaggio: fino a tre `{ nome, volte }` (nome e iniziale del cognome, `null` per chi non vuole comparire o non è attivo), `diversi` (soci diversi) e `nascondi` (la scelta del socio); solo uscite fatte da entrambi |
+| GET | `/api/mie/riconoscimenti` | Badge speciali e punti che il direttivo ha dato al socio, con motivo, data e chi li ha dati (nome e iniziale) |
 | GET/POST/DELETE | `/api/calendario-personale` | `{ url }` del calendario personale (`null` se non creato); POST lo crea o lo cambia (il vecchio smette di funzionare), DELETE lo disattiva |
 | POST | `/api/proposte` | Invia una proposta di uscita |
 | GET | `/api/documenti` | Documenti per categoria |
@@ -88,7 +90,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/inviti` | Riepilogo: `{ configurato, in_coda, inviati_24h, errori, limite, da_invitare }` |
 | GET | `/api/admin/inviti/tutti` | Quante email partirebbero ai soci in regola mai entrati (`quanti`) e quante oggi (`oggi`), per la conferma |
 | POST | `/api/admin/email-prova` | Manda subito una email di prova all'indirizzo `a` (max 10 ogni 15 minuti per persona); risponde `{ ok: true }` oppure `{ ok: false, passo, codice, dettaglio, suggerimento }` con l'errore di Google |
-| POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 90 in 24 ore, 25 per volta, poi con il cron orario |
+| POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 400 email in 24 ore (con avvisi e conferme), 30 per volta, poi con il cron orario |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |
 | POST | `/api/admin/soci/:id/email` | `{ email }`: aggiunge un'email secondaria, se nessuna persona la usa già |
 | DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |
@@ -100,9 +102,14 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/soci/:id/scheda` | Tessera cartacea (`tessera_preparata`, `tessera_consegnata`: consegnata implica preparata), `nota` (max 1000, vuota = cancellata), `ritrovo_abituale` (max 80), `passaggio_abituale` (id di un altro socio o `null`); i campi non inviati restano. Scrive nel registro, mai il testo della nota |
 | POST | `/api/admin/soci/:id/solleciti` | Registra un sollecito `{ canale: 'whatsapp' \| 'telegram' \| 'email' \| 'voce' }` |
 | POST | `/api/admin/solleciti/gruppo` | Registra un sollecito `email_gruppo` per ogni id di `{ ids }` (max 500); risponde `{ registrati }` |
-| GET | `/api/admin/soci/:id/curriculum` | Uscite fatte sul sito: passate, non rimandate né annullate, senza coda né disdetta e, dove il direttivo ha confermato qualcuno, solo con la conferma; in `foglio` le presenze del foglio statistiche (per nome) con ore, km e dislivello |
+| GET | `/api/admin/soci/:id/curriculum` | Uscite fatte sul sito: passate, non rimandate né annullate, senza coda né disdetta e non segnate assenti nel registro presenze; in `foglio` le presenze del foglio statistiche (per nome) con ore, km e dislivello |
+| GET | `/api/admin/gioco` | `?anno=AAAA`: badge speciali (con quante volte sono stati dati) e obiettivi del gruppo dell'anno |
+| POST/PUT/DELETE | `/api/admin/badge-speciali[/:id]` | Crea, modifica o elimina un badge speciale `{ nome, descrizione, icona }` (icona dall'elenco `ICONE_BADGE`); eliminandolo sparisce anche dai soci che lo avevano |
+| GET/POST | `/api/admin/soci/:id/riconoscimenti` | Badge e punti dati al socio; POST `{ badge, punti, motivo }` con uno solo fra badge e punti (da 1 a 500) e motivo obbligatorio; lo stesso badge non si dà due volte |
+| DELETE | `/api/admin/riconoscimenti/:id` | Toglie un badge o dei punti dati per sbaglio |
+| PUT | `/api/admin/gioco/obiettivi` | `{ anno, obiettivo, mesi }`: metri di salita dell'anno e presenze dei 12 mesi (`null` = nessun obiettivo) |
 | GET | `/api/admin/statistiche` | Righe del foglio "Tre Quinti Wrapped" (schede `DatiEscursioniAAAA`), cache 15 minuti; `?aggiorna=1` le rilegge; senza `FOGLIO_STATISTICHE_ID` risponde `configurato: false` con il messaggio |
-| GET | `/api/admin/statistiche/mancanti` | Escursioni passate del sito senza righe nel foglio con la stessa data, con i presenti proposti (confermati o tutti gli iscritti validi) nella grafia del foglio |
+| GET | `/api/admin/statistiche/mancanti` | Escursioni passate del sito senza righe nel foglio con la stessa data, con i presenti proposti (iscritti validi non segnati assenti) nella grafia del foglio |
 | POST | `/api/admin/statistiche/aggiungi` | Scrive `{ evento_id, righe: [{ socio, ore, km, disl }] }` (max 80) in fondo alla scheda dell'anno, nel formato `Socio \| =UPPER(A) \| Data \| NomeEscursione \| Ore \| Km \| Dislivello`; senza la scheda dell'anno non scrive |
 | GET | `/api/admin/assistente` | Schede tecniche (`FOGLIO_SCHEDE_ID`, cache 15 minuti) e uscite note (sito e foglio statistiche) per la scheda Prossima uscita; il punteggio si calcola nel pannello (`src/shared/assistente.ts`) |
 | GET | `/api/admin/registro` | Registro delle modifiche del direttivo dalla più recente per data della modifica, 100 per pagina (`?pagina=2`): `{ voci: [{ creato, azione, oggetto, dettaglio, autore }], altre, pagina }`, mai il testo delle note |
@@ -119,10 +126,13 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica); `bozza` 1/0, `pagina` (blocchi, solo alla creazione); restituisce `id`. Con iscritti non torna bozza |
 | POST | `/api/admin/eventi/:id/pubblica` | Pubblica un'uscita in bozza: compare nel calendario |
 | DELETE | `/api/admin/eventi/:id` | Elimina uscita e iscrizioni |
-| GET | `/api/admin/eventi/:id/iscritti` | Iscritti (soci e ospiti) con conferma, nota del direttivo, disdetta, partenza, passaggio, uscite fatte e dati della tessera; i disdetti in fondo |
+| GET | `/api/admin/eventi/:id/iscritti` | Iscritti (soci e ospiti) con `assente`, nota del direttivo, disdetta, partenza, passaggio, uscite fatte e dati della tessera; i disdetti in fondo |
 | POST | `/api/admin/eventi/:id/stato` | Stato dell'uscita `{ stato: '' \| 'rimandata' \| 'annullata' }`; rimandata o annullata chiude le iscrizioni; risponde con `avvisati`, le persone che riceveranno un'email |
 | GET | `/api/admin/eventi/:id/avvisi-email` | Avvisi email agli iscritti dell'uscita: `{ configurato, inviati, in_coda, errori }` |
-| POST | `/api/admin/iscrizioni/:id/direttivo` | Dati del direttivo su un iscritto `{ confermato?, nota_direttivo? (500), disdetto?, partenza?, passaggio_id? }`; chi disdice libera il posto per la coda |
+| POST | `/api/admin/iscrizioni/:id/direttivo` | Dati del direttivo su un iscritto `{ presente?, nota_direttivo? (500), disdetto?, partenza?, passaggio_id? }`; `presente` solo dal giorno dell'uscita (400 prima); chi disdice libera il posto per la coda |
+| GET | `/api/admin/eventi/:id/presenze` | Registro presenze dell'uscita: `{ attivo, controllate, da, validi, presenti }` (`attivo` dal giorno dell'uscita) |
+| POST | `/api/admin/eventi/:id/presenze` | `{ tutti_presenti?, a_posto? }`: rimette presenti tutti gli assenti e/o segna "Presenze a posto" con chi e quando; 400 prima del giorno dell'uscita; risponde con il registro aggiornato |
+| GET | `/api/admin/presenze-da-segnare` | Uscite degli ultimi 14 giorni, passate, normali, con iscritti e presenze non a posto (stesse colonne di `/api/admin/eventi`); vuoto con la funzione `promemoria_presenze` spenta |
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
 | POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa |

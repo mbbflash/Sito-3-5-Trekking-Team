@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { quandoRoma } from '../../date';
@@ -40,6 +41,7 @@ const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Error
 
 export function CopiaFogli() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const q = useQuery({ queryKey: ['copia-fogli'], queryFn: () => api<EsitoCopia>('/api/admin/copia-fogli') });
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const [occupato, setOccupato] = useState(false);
@@ -72,9 +74,12 @@ export function CopiaFogli() {
   const importa = () =>
     lancia(async () => {
       if (
-        !confirm(
-          'Importare spunte, note, solleciti e registro dalla vecchia app? I dati già presenti nel sito non cambiano.',
-        )
+        !(await chiedi({
+          titolo: 'Importare i dati dalla vecchia app?',
+          testo:
+            'Spunte, note, solleciti e registro vengono aggiunti al sito. I dati già presenti nel sito non cambiano.',
+          conferma: 'Importa',
+        }))
       )
         return;
       const r = await api<{ tessere: number; note: number; solleciti: number; registro: number }>(

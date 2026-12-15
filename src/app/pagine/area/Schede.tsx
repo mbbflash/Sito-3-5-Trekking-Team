@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { useConferma } from '../../componenti/Conferma';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi, SERVE_RETE } from '../../api';
@@ -21,6 +22,7 @@ import { Storico, useCompagni } from './Storico';
 import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
 import { DomandeGradimento } from './Gradimento';
+import { GiocoBacheca, GiocoMieiEventi, useGioco } from './Gioco';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -45,6 +47,7 @@ export function Bacheca() {
     <>
       <InvitoRinnovo />
       <DomandeGradimento />
+      <GiocoBacheca />
       <a
         className="card canale"
         href={TELEGRAM_CHAT}
@@ -103,6 +106,7 @@ function Documenti() {
 
 export function UsciteSoci() {
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const eventi = useEventi();
   const mie = useMie();
   const [aperta, setAperta] = useState<{ e: EventoPubblico; i: MiaIscrizione | undefined } | null>(null);
@@ -112,7 +116,23 @@ export function UsciteSoci() {
   // conferma dopo un'azione, dentro la scheda di quell'uscita (change email-conferme-iscrizioni)
   const [avviso, setAvviso] = useState<{ id: number; testo: string } | null>(null);
   const annulla = async (id: number, coda = false) => {
-    if (!confirm(coda ? "Uscire dalla lista d'attesa?" : "Annullare l'iscrizione?")) return;
+    const ok = await chiedi(
+      coda
+        ? {
+            titolo: "Uscire dalla lista d'attesa?",
+            testo: 'Perdi il tuo posto in lista: se ci ripensi dovrai rimetterti in coda dall’ultimo posto.',
+            conferma: 'Esci dalla lista',
+            pericolo: true,
+          }
+        : {
+            titolo: "Annullare l'iscrizione?",
+            testo:
+              "Il tuo posto passa a chi è in lista d'attesa. Se ci ripensi dovrai iscriverti di nuovo, se c'è ancora posto.",
+            conferma: "Annulla l'iscrizione",
+            pericolo: true,
+          },
+    );
+    if (!ok) return;
     const r = await api<{ email?: boolean }>(`/api/eventi/${id}/iscrivi`, { method: 'DELETE' });
     await aggiorna();
     setAvviso(r.email ? { id, testo: "Iscrizione annullata. Ti abbiamo mandato un'email di conferma." } : null);
@@ -353,6 +373,8 @@ function FormIscrizione({
 
 export function MieUscite() {
   const m = useMie();
+  // livelli, badge e sfide (change livelli-badge-sfide): con la funzione spenta tornano i Traguardi di prima
+  const gioco = useGioco();
   if (!m.data) return <Stato q={m} />;
   const oggi = oggiRoma();
   // chi è rimasto in coda non è iscritto (change lista-attesa); le uscite fatte le decide il server, con la regola
@@ -363,7 +385,8 @@ export function MieUscite() {
       <h2 className="solo-lettori">I miei eventi</h2>
       <TuoAnno iscrizioni={m.data} />
       <DomandeGradimento />
-      <Storico iscrizioni={m.data} future={future} />
+      <Storico iscrizioni={m.data} future={future} traguardi={!gioco} />
+      {gioco && <GiocoMieiEventi g={gioco} />}
       <CalendarioPersonale />
       <div className="card scorri">
         <h3>Tutte le tue iscrizioni</h3>
@@ -902,11 +925,17 @@ function IMieiDati() {
 function MetodiAccesso() {
   const me = useMe();
   const qc = useQueryClient();
+  const chiedi = useConferma();
   const [msg, setMsg] = useState<string>('');
   const accesso = me.data?.accesso;
   if (!accesso) return null;
   const scollega = async () => {
-    if (!confirm('Scollegare i tuoi account Google? Potrai ancora entrare con email e password.')) return;
+    const ok = await chiedi({
+      titolo: 'Scollegare i tuoi account Google?',
+      testo: 'Potrai ancora entrare con email e password, e ricollegare Google quando vuoi.',
+      conferma: 'Scollega',
+    });
+    if (!ok) return;
     try {
       await api('/api/collegamenti/google', { method: 'DELETE' });
       setMsg('');

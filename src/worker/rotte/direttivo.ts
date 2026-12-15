@@ -46,7 +46,7 @@ function scriviSubito(c: Ctx): void {
 }
 
 /** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
-const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
+export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
         e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
@@ -535,7 +535,7 @@ export function rotteDirettivo(app: App): void {
               i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note,
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato,
               -- strumenti del direttivo (change strumenti-direttivo)
-              i.utente_id, i.confermato, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
+              i.utente_id, i.assente, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
               u.socio, u.scadenza, u.quota_anno, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
               -- solo il direttivo vede avatar, zona di partenza e contatto di emergenza dei soci (change area-socio-arricchita)
               u.avatar, u.zona_partenza, u.emergenza_nome, u.emergenza_telefono,

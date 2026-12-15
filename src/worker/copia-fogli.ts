@@ -83,11 +83,13 @@ export async function righeDaCopiare(db: D1Database, adesso = ora()): Promise<Re
     ),
     db.prepare(
       `SELECT i.id, i.evento_id, e.titolo, e.data, COALESCE(TRIM(u.nome || ' ' || u.cognome), i.nome_ospite) AS chi,
-              i.confermato, i.nota_direttivo, i.disdetto, i.partenza,
+              -- presente nel registro presenze, solo dove il direttivo l'ha messo a posto (change registro-presenze)
+              (e.presenze_controllate IS NOT NULL AND i.in_attesa = 0 AND i.assente = 0) AS confermato,
+              i.nota_direttivo, i.disdetto, i.partenza,
               (SELECT COALESCE(TRIM(v.nome || ' ' || v.cognome), p.nome_ospite)
                  FROM iscrizioni p LEFT JOIN utenti v ON v.id = p.utente_id WHERE p.id = i.passaggio_id) AS passaggio
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id LEFT JOIN utenti u ON u.id = i.utente_id
-       WHERE i.confermato = 1 OR i.disdetto IS NOT NULL OR i.partenza = 1 OR i.passaggio_id IS NOT NULL
+       WHERE (e.presenze_controllate IS NOT NULL AND i.in_attesa = 0) OR i.disdetto IS NOT NULL OR i.partenza = 1 OR i.passaggio_id IS NOT NULL
           OR COALESCE(i.nota_direttivo, '') <> ''
        ORDER BY e.data, e.id, i.id`,
     ),

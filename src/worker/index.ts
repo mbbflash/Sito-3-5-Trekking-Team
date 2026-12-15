@@ -29,6 +29,7 @@ import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
 import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
+import { inviaPromemoriaPresenze, rottePresenze } from './presenze';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
@@ -152,6 +153,7 @@ rottePagineDirettivo(app);
 rottePagineUscite(app);
 rotteStorico(app);
 rotteStrumenti(app);
+rottePresenze(app);
 rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
@@ -218,7 +220,13 @@ export default {
           // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
           scadiConferme(env.DB).then(() => allineaTutte(env)),
           // poi gli avvisi agli iscritti rimasti in coda, con il margine del giro (change avvisi-email-iscritti)
-          inviaCoda(env).then((r) => inviaAvvisi(env, { max: PER_GIRO - r.inviati - r.errori })),
+          inviaCoda(env)
+            .then(async (r) => {
+              const a = await inviaAvvisi(env, { max: PER_GIRO - r.inviati - r.errori });
+              return PER_GIRO - r.inviati - r.errori - a.inviati - a.errori;
+            })
+            // poi il promemoria delle presenze al direttivo, la mattina dopo le uscite (change registro-presenze)
+            .then((resto) => inviaPromemoriaPresenze(env, { max: resto })),
           copiaSuiFogli(env, { subito: true }),
         ]),
       );

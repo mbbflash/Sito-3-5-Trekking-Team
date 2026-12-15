@@ -139,6 +139,19 @@ export interface RiepilogoAvvisi {
   errori: number;
 }
 
+/** Registro presenze di un'uscita nella finestra degli iscritti (change registro-presenze). */
+export interface StatoPresenze {
+  /** vero dal giorno dell'uscita: prima le presenze non si segnano */
+  attivo: boolean;
+  /** quando il direttivo ha premuto "Presenze a posto" (UTC, formato SQLite), null se non ancora */
+  controllate: string | null;
+  /** nome di chi l'ha premuto */
+  da: string | null;
+  /** iscritti non in coda e non disdetti */
+  validi: number;
+  presenti: number;
+}
+
 /** Risposta di POST /api/primo-accesso/verifica con un link valido. */
 export interface RispostaPrimoAccesso {
   ok: true;

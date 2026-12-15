@@ -34,6 +34,9 @@ export const NOME_AZIONE: Record<string, string> = {
   aics: 'assicurazione AICS',
   richiesta_dati: 'richiesta sui dati gestita',
   rinnovo: 'rinnovo della tessera',
+  // registro presenze (change registro-presenze)
+  presenza: 'presenza',
+  presenze: 'registro presenze',
 };
 
 /** Voce della vecchia app senza account abbinato: chi ha agito è in fondo al dettaglio, dopo " · di ". */

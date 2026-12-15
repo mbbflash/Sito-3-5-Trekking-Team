@@ -55,6 +55,14 @@ export const FUNZIONI = [
       'In "I miei eventi" ogni socio può aggiungere al suo calendario solo le uscite a cui è iscritto. Spento, i link già creati smettono di funzionare.',
     predefinita: true,
   },
+  {
+    // change registro-presenze
+    chiave: 'promemoria_presenze',
+    nome: 'Promemoria presenze dopo l’uscita',
+    descrizione:
+      'La mattina dopo ogni uscita un’email al direttivo per segnare chi c’era, e la card "Presenze da segnare" nella scheda Uscite. Il registro presenze resta anche da spento.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

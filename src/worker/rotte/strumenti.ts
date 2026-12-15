@@ -199,7 +199,7 @@ export function rotteStrumenti(app: App): void {
   app.post(`/api/admin/iscrizioni/${ID}/direttivo`, async (c) => {
     const id = idDa(c);
     const i = await c.env.DB.prepare(
-      `SELECT i.evento_id, i.in_attesa, i.confermato, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
+      `SELECT i.evento_id, i.in_attesa, i.assente, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
               COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome, e.titolo, e.data
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id LEFT JOIN utenti u ON u.id = i.utente_id
        WHERE i.id = ?`,
@@ -208,7 +208,7 @@ export function rotteStrumenti(app: App): void {
       .first<{
         evento_id: number;
         in_attesa: number;
-        confermato: number;
+        assente: number;
         nota_direttivo: string | null;
         disdetto: string | null;
         partenza: number;
@@ -228,7 +228,10 @@ export function rotteStrumenti(app: App): void {
         .first();
       if (!a) return errore("L'autista scelto non è tra gli iscritti con l'auto.");
     }
-    const confermato = b.confermato ?? i.confermato;
+    // le presenze si segnano solo dal giorno dell'uscita (change registro-presenze)
+    if (b.presente !== undefined && i.data > oggiRoma())
+      return errore("Le presenze si segnano dal giorno dell'uscita.");
+    const assente = b.presente === undefined ? i.assente : b.presente ? 0 : 1;
     const nota = b.nota_direttivo === undefined ? i.nota_direttivo : b.nota_direttivo || null;
     const disdetto = b.disdetto === undefined ? i.disdetto : b.disdetto ? (i.disdetto ?? 'adesso') : null;
     const partenza = b.partenza ?? i.partenza;
@@ -236,8 +239,7 @@ export function rotteStrumenti(app: App): void {
     const io = c.var.io.id;
     const chi = `${i.nome}, ${nomeUscita(i)}`;
     const voci = [];
-    if (confermato !== i.confermato)
-      voci.push(voceRegistro(c.env.DB, io, 'conferma', chi, confermato ? 'confermato' : 'conferma tolta'));
+    if (assente !== i.assente) voci.push(voceRegistro(c.env.DB, io, 'presenza', chi, assente ? 'assente' : 'presente'));
     if (nota !== i.nota_direttivo) voci.push(voceRegistro(c.env.DB, io, 'nota_iscritto', chi, 'nota modificata'));
     if (!!disdetto !== !!i.disdetto)
       voci.push(voceRegistro(c.env.DB, io, 'disdetto', chi, disdetto ? 'disdetto' : 'disdetta annullata'));
@@ -245,10 +247,10 @@ export function rotteStrumenti(app: App): void {
       voci.push(voceRegistro(c.env.DB, io, 'auto', chi, partenza ? 'direttamente alla partenza' : 'auto cambiata'));
     await c.env.DB.batch([
       c.env.DB.prepare(
-        `UPDATE iscrizioni SET confermato = ?, nota_direttivo = ?,
+        `UPDATE iscrizioni SET assente = ?, nota_direttivo = ?,
            disdetto = CASE WHEN ? = 'adesso' THEN datetime('now') ELSE ? END, partenza = ?, passaggio_id = ?
          WHERE id = ?`,
-      ).bind(confermato, nota, disdetto, disdetto, partenza, passaggio, id),
+      ).bind(assente, nota, disdetto, disdetto, partenza, passaggio, id),
       // chi viaggiava con un autista che ora disdice o va alla partenza torna libero
       ...(disdetto || partenza
         ? [c.env.DB.prepare('UPDATE iscrizioni SET passaggio_id = NULL WHERE passaggio_id = ?').bind(id)]

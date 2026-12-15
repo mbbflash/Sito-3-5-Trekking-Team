@@ -138,5 +138,5 @@ condiviso con l'account di servizio del sito; il link si incolla nel riquadro, n
   giorno e km e dislivello sommati.
 - I nomi senza un socio con lo stesso nome e cognome, o con più soci possibili, si scelgono a mano (anche tra tutti i
   soci, per soprannomi o nomi scritti diversi) oppure si saltano: chi è saltato non viene salvato.
-- **Importa** salva le presenze come iscrizioni confermate agli eventi passati: contano subito in "I miei eventi",
+- **Importa** salva le presenze come iscrizioni (presenti) agli eventi passati: contano subito in "I miei eventi",
   traguardi, curriculum e statistiche. Rifarlo non crea doppioni. Nel registro resta una voce con i soli numeri.

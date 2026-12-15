@@ -126,9 +126,9 @@ describe('Iscrizione del socio', () => {
 
   // spec iscrizioni-uscite "Le mie uscite" e "Uscite fatte del socio" (change area-socio-arricchita)
   it('le mie uscite dicono km, dislivello e quali contano come fatte, con la regola del direttivo', async () => {
-    const iscrivi = (evento: number, utente: number, confermato = 0) =>
-      env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id, confermato) VALUES (?, ?, ?)')
-        .bind(evento, utente, confermato)
+    const iscrivi = (evento: number, utente: number, assente = 0) =>
+      env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id, assente) VALUES (?, ?, ?)')
+        .bind(evento, utente, assente)
         .run();
     const pania = await nuovoEvento({
       titolo: 'Pania',
@@ -140,12 +140,11 @@ describe('Iscrizione del socio', () => {
     });
     const senzaKm = await nuovoEvento({ titolo: 'Cena', data: traGiorni(-25), tipo: 'evento' });
     const annullata = await nuovoEvento({ titolo: 'Annullata', data: traGiorni(-20), km: 10, stato: 'annullata' });
-    const conConferme = await nuovoEvento({ titolo: 'Confermata', data: traGiorni(-10), km: 8 });
+    const conAssente = await nuovoEvento({ titolo: 'Assente', data: traGiorni(-10), km: 8 });
     const futura = await nuovoEvento({ titolo: 'Futura', data: traGiorni(10), km: 9 });
-    for (const e of [pania, senzaKm, annullata, conConferme, futura]) await iscrivi(e, socioId);
-    // in "Confermata" il direttivo ha confermato un altro socio ma non questo: non conta, come per il direttivo
-    const altro = await creaSocio(direttivo, 'altro@esempio.it');
-    await iscrivi(conConferme, altro.id, 1);
+    for (const e of [pania, senzaKm, annullata, futura]) await iscrivi(e, socioId);
+    // in "Assente" il direttivo l'ha segnato assente nel registro presenze: non conta, come per il direttivo
+    await iscrivi(conAssente, socioId, 1);
     const mie = await (
       await chiama('/api/mie', { cookie: socio })
     ).json<
@@ -162,7 +161,7 @@ describe('Iscrizione del socio', () => {
     expect(per.Pania).toMatchObject({ tipo: 'escursione', difficolta: 'EE', km: 14.5, dislivello: 1100, fatta: 1 });
     expect(per.Cena).toMatchObject({ km: null, dislivello: null, fatta: 1 });
     expect(per.Annullata?.fatta).toBe(0);
-    expect(per.Confermata?.fatta).toBe(0);
+    expect(per.Assente?.fatta).toBe(0);
     expect(per.Futura?.fatta).toBe(0);
     // stesso numero che il direttivo vede accanto al socio nell'elenco iscritti
     const elenco = await (

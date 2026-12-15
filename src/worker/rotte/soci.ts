@@ -87,7 +87,7 @@ export function rotteSoci(app: App): void {
     if (diNuovo && gia)
       await c.env.DB.prepare(
         `UPDATE iscrizioni SET disdetto = NULL, in_attesa = ?, creato = datetime('now'), subentrato = NULL,
-           conferma_entro = NULL, confermato = 0 WHERE id = ?`,
+           conferma_entro = NULL, assente = 0 WHERE id = ?`,
       )
         .bind(attesa ? 1 : 0, gia.id)
         .run();

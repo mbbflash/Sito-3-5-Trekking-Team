@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import {
   dataAccesso,
   etichettaInvito,
@@ -1247,6 +1247,30 @@ export function GestioneUscite() {
     queryFn: () => api<EventoPubblico[]>(passate ? '/api/admin/eventi?passate=1' : '/api/admin/eventi'),
   });
   const [iscritti, setIscritti] = useState<EventoPubblico | null>(null);
+  // uscite passate con le presenze ancora da segnare (change registro-presenze): vuota con la funzione spenta
+  const daSegnare = useQuery({
+    queryKey: ['admin', 'presenze-da-segnare'],
+    queryFn: () => api<EventoPubblico[]>('/api/admin/presenze-da-segnare'),
+  });
+  // link del promemoria email: /area/direttivo/uscite?presenze=<id> apre subito il registro di quell'uscita
+  const [parametri, setParametri] = useSearchParams();
+  const daAprire = Number(parametri.get('presenze')) || 0;
+  useEffect(() => {
+    if (!daAprire) return;
+    let fermo = false;
+    void api<EventoPubblico[]>('/api/admin/eventi-tutti')
+      .then((l) => {
+        const e = l.find((x) => x.id === daAprire);
+        if (!fermo && e) setIscritti(e);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!fermo) setParametri({}, { replace: true });
+      });
+    return () => {
+      fermo = true;
+    };
+  }, [daAprire, setParametri]);
   const [copertina, setCopertina] = useState<EventoPubblico | null>(null);
   const aggiorna = () =>
     Promise.all([
@@ -1274,6 +1298,34 @@ export function GestioneUscite() {
           Mostra anche le uscite passate (per scrivere il racconto)
         </label>
       </div>
+      {!!daSegnare.data?.length && (
+        <section
+          className="card presenze-da-segnare"
+          aria-labelledby="titolo-da-segnare"
+          data-testid="presenze-da-segnare"
+        >
+          <h2 id="titolo-da-segnare">Presenze da segnare</h2>
+          <p className="meta">
+            Uscite degli ultimi 14 giorni in cui nessuno ha ancora premuto &quot;Presenze a posto&quot;.
+          </p>
+          <ul>
+            {daSegnare.data.map((e) => (
+              <li key={e.id}>
+                <span>
+                  <strong>{e.titolo}</strong>
+                  <br />
+                  <span className="meta">
+                    {dataIt(e.data)} · {e.iscritti} {e.iscritti === 1 ? 'iscritto' : 'iscritti'}
+                  </span>
+                </span>
+                <button className="btn pic" onClick={() => setIscritti(e)}>
+                  Segna le presenze
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!ev.data ? (
         <Stato q={ev} />
       ) : ev.data.length ? (
@@ -1318,7 +1370,15 @@ export function GestioneUscite() {
       ) : (
         <div className="card vuoto-msg">Nessuna uscita futura.</div>
       )}
-      {iscritti && <ElencoIscritti e={iscritti} chiudi={() => setIscritti(null)} cambiato={aggiorna} />}
+      {iscritti && (
+        <ElencoIscritti
+          e={iscritti}
+          chiudi={() => setIscritti(null)}
+          cambiato={() =>
+            Promise.all([aggiorna(), qc.invalidateQueries({ queryKey: ['admin', 'presenze-da-segnare'] })])
+          }
+        />
+      )}
       {copertina && <CopertineSocial e={copertina} chiudi={() => setCopertina(null)} />}
     </>
   );

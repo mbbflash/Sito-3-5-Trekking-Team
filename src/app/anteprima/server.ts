@@ -53,8 +53,8 @@ type Iscrizione = {
   subentrato?: string | null;
   conferma_entro?: string | null;
   creato?: string;
-  /** strumenti del direttivo (change strumenti-direttivo) */
-  confermato?: number;
+  /** strumenti del direttivo (change strumenti-direttivo); 1 = assente nel registro presenze (change registro-presenze) */
+  assente?: number;
   nota_direttivo?: string | null;
   disdetto?: string | null;
   partenza?: number;
@@ -169,6 +169,8 @@ const PAGINA_ESEMPIO: Blocco[] = [
 
 /** Avvisi email "spediti" per uscita nell'anteprima (change avvisi-email-iscritti). */
 const avvisiEmail = new Map<number, number>();
+// registro presenze: chi ha premuto "Presenze a posto" e quando (change registro-presenze)
+const presenzeControllate = new Map<number, { controllate: string; da: string }>();
 const S = {
   io: null as Socio | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
@@ -377,6 +379,19 @@ const S = {
     ).map(([id, titolo, n, difficolta, km, dislivello]) =>
       evento({ id, titolo, tipo: 'escursione', data: giorno(n), ora: '08:00', difficolta, km, dislivello }),
     ),
+    // uscita di ieri con le presenze da segnare (change registro-presenze)
+    evento({
+      id: 10,
+      titolo: 'Anello delle Panie',
+      tipo: 'escursione',
+      data: giorno(-1),
+      ora: '08:00',
+      ritrovo: 'Piazzale di esempio, Lucca',
+      difficolta: 'Media',
+      km: 14,
+      dislivello: 900,
+      aperto_non_soci: 1,
+    }),
   ],
   iscrizioni: [
     { id: 1, evento_id: 2, utente_id: 2, auto: 1, posti_auto: 3, note: 'Parto da Lucca centro' },
@@ -387,6 +402,19 @@ const S = {
     { id: 6, evento_id: 7, utente_id: 1, auto: 1, posti_auto: 2, note: '' },
     { id: 7, evento_id: 8, utente_id: 1, auto: 0, posti_auto: 0, note: '', partenza: 1 },
     { id: 8, evento_id: 9, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
+    { id: 9, evento_id: 10, utente_id: 2, auto: 1, posti_auto: 3, note: '' },
+    { id: 10, evento_id: 10, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
+    { id: 11, evento_id: 10, utente_id: 4, auto: 0, posti_auto: 0, note: '' },
+    {
+      id: 12,
+      evento_id: 10,
+      utente_id: null,
+      nome_ospite: 'Paolo Ospite',
+      email_ospite: 'paolo.ospite@esempio.it',
+      auto: 0,
+      posti_auto: 0,
+      note: '',
+    },
   ] as Iscrizione[],
   richieste: [
     {
@@ -1461,7 +1489,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
             conferma_entro: i.conferma_entro ?? null,
             creato: i.creato ?? ora(),
             utente_id: i.utente_id,
-            confermato: i.confermato ?? 0,
+            assente: i.assente ?? 0,
             nota_direttivo: i.nota_direttivo ?? null,
             disdetto: i.disdetto ?? null,
             partenza: i.partenza ?? 0,
@@ -1552,12 +1580,53 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     avvisiEmail.set(e.id, (avvisiEmail.get(e.id) ?? 0) + avvisati);
     return ris({ ok: true, stato: e.stato, avvisati });
   }
+  // registro presenze (change registro-presenze)
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/presenze$/))) {
+    const e = trova(S.eventi, x[1]);
+    if (!e) return err('Uscita non trovata.', 404);
+    const validi = () => S.iscrizioni.filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto);
+    if (m === 'POST') {
+      if (e.data > oggiS()) return err("Le presenze si segnano dal giorno dell'uscita.");
+      if (b.tutti_presenti === true) for (const i of validi()) i.assente = 0;
+      if (b.a_posto === true) presenzeControllate.set(e.id, { controllate: ora(), da: 'Mario Rossi' });
+    }
+    const c = presenzeControllate.get(e.id);
+    return ris({
+      attivo: e.data <= oggiS(),
+      controllate: c?.controllate ?? null,
+      da: c?.da ?? null,
+      validi: validi().length,
+      presenti: validi().filter((i) => !i.assente).length,
+    });
+  }
+  if (p === '/api/admin/presenze-da-segnare') {
+    if (!valoriFunzioni(S.funzioni).promemoria_presenze) return ris([]);
+    const da = giorno(-14);
+    return ris(
+      S.eventi
+        .filter(
+          (e) =>
+            !e.bozza &&
+            !e.stato &&
+            e.data < oggiS() &&
+            e.data >= da &&
+            !presenzeControllate.has(e.id) &&
+            nIsc(e.id) > 0,
+        )
+        .sort((a, c) => c.data.localeCompare(a.data))
+        .map(pub),
+    );
+  }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/avvisi-email$/)))
     return ris({ configurato: true, inviati: avvisiEmail.get(Number(x[1])) ?? 0, in_coda: 0, errori: 0 });
   if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/direttivo$/))) {
     const i = trova(S.iscrizioni, x[1]);
     if (!i) return err('Iscrizione non trovata.', 404);
-    if (b.confermato !== undefined) i.confermato = b.confermato ? 1 : 0;
+    if (b.presente !== undefined) {
+      const e = S.eventi.find((e) => e.id === i.evento_id);
+      if (e && e.data > oggiS()) return err("Le presenze si segnano dal giorno dell'uscita.");
+      i.assente = b.presente ? 0 : 1;
+    }
     if (b.nota_direttivo !== undefined) i.nota_direttivo = s(b.nota_direttivo).trim() || null;
     if (b.partenza !== undefined) i.partenza = b.partenza ? 1 : 0;
     if (b.passaggio_id !== undefined) i.passaggio_id = n(b.passaggio_id);

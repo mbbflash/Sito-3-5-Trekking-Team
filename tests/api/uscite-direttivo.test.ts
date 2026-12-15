@@ -14,7 +14,7 @@ interface RigaIscritto {
   id: number;
   nome: string;
   utente_id: number | null;
-  confermato: number;
+  assente: number;
   nota_direttivo: string | null;
   disdetto: string | null;
   partenza: number;
@@ -89,19 +89,19 @@ describe('stato delle uscite', () => {
 });
 
 describe('conferma, nota e disdetta degli iscritti', () => {
-  it('conferma e nota condivise; la nota non arriva al socio e non va nel registro', async () => {
+  it('presenza e nota condivise; la nota non arriva al socio e non va nel registro', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
-    const ev = await nuovoEvento({ titolo: 'Pania', data: traGiorni(10) });
+    const ev = await nuovoEvento({ titolo: 'Pania', data: traGiorni(-1) });
     const id = await iscrivi(ev, s.id);
-    expect((await direttivo(d, id, { confermato: true, nota_direttivo: 'Porta i bastoncini' })).status).toBe(200);
+    expect((await direttivo(d, id, { presente: false, nota_direttivo: 'Porta i bastoncini' })).status).toBe(200);
     const riga = (await iscritti(d, ev)).find((x) => x.id === id);
-    expect([riga?.confermato, riga?.nota_direttivo]).toEqual([1, 'Porta i bastoncini']);
+    expect([riga?.assente, riga?.nota_direttivo]).toEqual([1, 'Porta i bastoncini']);
     expect(await (await chiama('/api/mie', { cookie: s.cookie })).text()).not.toContain('bastoncini');
     const reg = await env.DB.prepare('SELECT azione, dettaglio FROM registro_direttivo ORDER BY id').all();
     expect(JSON.stringify(reg.results)).not.toContain('bastoncini');
-    expect(reg.results.map((x) => x.azione)).toEqual(['conferma', 'nota_iscritto']);
-    expect((await direttivo(s.cookie, id, { confermato: true })).status).toBe(403);
+    expect(reg.results.map((x) => x.azione)).toEqual(['presenza', 'nota_iscritto']);
+    expect((await direttivo(s.cookie, id, { presente: true })).status).toBe(403);
   });
 
   it('disdetto: in fondo, non conta nei posti, libera il posto per la coda e si può annullare', async () => {
@@ -142,18 +142,16 @@ describe('conferma, nota e disdetta degli iscritti', () => {
 });
 
 describe('uscite fatte e avvisi', () => {
-  it('uscite fatte: conferme, stati, coda e disdette; per gli ospiti per email, una volta per uscita', async () => {
+  it('uscite fatte: assenti, stati, coda e disdette; per gli ospiti per email, una volta per uscita', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
     const passata = await nuovoEvento({ titolo: 'Passata', data: traGiorni(-30) });
     const annullata = await nuovoEvento({ titolo: 'Annullata', data: traGiorni(-20), stato: 'annullata' });
-    const conConferme = await nuovoEvento({ titolo: 'Confermata', data: traGiorni(-10) });
+    const conAssente = await nuovoEvento({ titolo: 'Con assente', data: traGiorni(-10) });
     const futura = await nuovoEvento({ titolo: 'Futura', data: traGiorni(10) });
     await iscrivi(passata, s.id);
     await iscrivi(annullata, s.id);
-    await iscrivi(conConferme, s.id); // non confermato in un'uscita dove altri lo sono: non conta
-    const altro = await creaSocio(d, 'altro@esempio.it');
-    await iscrivi(conConferme, altro.id, { confermato: 1 });
+    await iscrivi(conAssente, s.id, { assente: 1 }); // segnato assente nel registro presenze: non conta
     await iscrivi(futura, s.id);
     await ospite(passata, 'Ospite Uno', 'ospite@esempio.it');
     await ospite(passata, 'Ospite Uno', 'ospite@esempio.it');
@@ -211,6 +209,7 @@ describe('scelta del ritrovo', () => {
     const mie = await (await chiama('/api/mie', { cookie: s.cookie })).json<Record<string, unknown>[]>();
     expect(mie[0]?.partenza).toBe(1);
     expect(Object.keys(mie[0] ?? {})).not.toContain('confermato');
+    expect(Object.keys(mie[0] ?? {})).not.toContain('assente');
     expect(Object.keys(mie[0] ?? {})).not.toContain('nota_direttivo');
     // si cambia idea finché l'iscrizione è aperta
     await chiama(`/api/eventi/${ev}/iscrivi`, { method: 'POST', cookie: s.cookie, body: { partenza: false } });

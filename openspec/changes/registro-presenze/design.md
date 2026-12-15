@@ -24,7 +24,8 @@ Il risultato è già "di base tutti presenti", ma l'interfaccia chiede di spunta
    giorni prima, stato normale, con almeno un iscritto valido, senza `presenze_controllate` e senza
    `promemoria_presenze`. Una sola email per membro del direttivo attivo con le uscite di quel giro; poi si segna
    `promemoria_presenze` sull'uscita, così non si ripete. Se l'email non è configurata o la funzione è spenta non
-   fa nulla (e non segna nulla). Le email contano nel limite di 24 ore condiviso.
+   fa nulla (e non segna nulla). Parte solo se il margine del giro e del limite di 24 ore basta per tutto il
+   direttivo; se nessuna email parte, l'uscita non resta segnata e si riprova al giro dopo.
 6. **Link diretto**: `/area/direttivo/uscite?presenze=<id>` apre la scheda Uscite con la finestra Iscritti di
    quell'uscita (cercata anche tra le passate). Dopo l'apertura il parametro si toglie dall'indirizzo.
 7. **Card "Presenze da segnare"** in testa alla scheda Uscite: uscite degli ultimi 14 giorni non controllate, con

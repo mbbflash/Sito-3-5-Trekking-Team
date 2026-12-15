@@ -260,7 +260,8 @@ export const statoUscitaZ = z.object({
 
 /** Dati del direttivo su un iscritto: conferma, nota, disdetta, partenza, passaggio solo per l'uscita. */
 export const iscrittoDirettivoZ = z.object({
-  confermato: forse((v) => (v ? 1 : 0)),
+  // registro presenze (change registro-presenze): spento = assente
+  presente: forse((v) => (v ? 1 : 0)),
   nota_direttivo: forse((v) => testo(v, 500)),
   disdetto: forse((v) => (v ? 1 : 0)),
   partenza: forse((v) => (v ? 1 : 0)),
@@ -268,6 +269,12 @@ export const iscrittoDirettivoZ = z.object({
     const n = parseInt(String(v ?? ''), 10);
     return Number.isNaN(n) || n <= 0 ? null : n;
   }),
+});
+
+/** Azioni sul registro presenze di un'uscita (change registro-presenze). */
+export const presenzeUscitaZ = z.object({
+  tutti_presenti: forse((v) => v === true),
+  a_posto: forse((v) => v === true),
 });
 
 /** Righe da aggiungere al foglio statistiche per un'uscita (al massimo 80, nomi fino a 120 caratteri). */

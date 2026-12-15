@@ -173,7 +173,7 @@ export function messaggioMime(p: {
   ].join('\r\n');
 }
 
-const escHtml = (s: string): string =>
+export const escHtml = (s: string): string =>
   s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
 
 /** Solo l'indirizzo di "Nome <indirizzo>". */
@@ -281,7 +281,7 @@ const MESI_LUNGHI = [
 const GIORNI_LUNGHI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 
 /** "domenica 20 dicembre" da "2026-12-20". */
-function giornoUscita(s: string): string {
+export function giornoUscita(s: string): string {
   const [a, m, g] = s.split('-').map(Number);
   if (!a || !m || !g) return s;
   return `${GIORNI_LUNGHI[new Date(Date.UTC(a, m - 1, g)).getUTCDay()]} ${g} ${MESI_LUNGHI[m - 1]}`;

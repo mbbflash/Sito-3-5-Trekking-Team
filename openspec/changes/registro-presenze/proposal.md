@@ -46,6 +46,6 @@ e togliere solo chi mancava, con un promemoria al direttivo il giorno dopo.
   `src/app/pagine/area/IscrittiDirettivo.tsx`, `Direttivo.tsx`, `Registro.tsx`, `iscritti-csv.ts`, `src/app/tipi.ts`,
   server finto dell'anteprima.
 - Privacy: l'email al direttivo non contiene nomi di soci, solo titolo, data, numero di iscritti e link al sito.
-- Limiti: poche email al giorno (una per membro del direttivo per mattina con uscite), contate nel limite di 400
-  in 24 ore già condiviso con inviti e avvisi.
+- Limiti: poche email (una per membro del direttivo per mattina con uscite), mandate solo se c'è margine nel giro
+  orario e nel limite di 400 in 24 ore di inviti e avvisi.
 - Test: `tests/api/presenze.test.ts`, aggiornamento dei test su uscite fatte e statistiche, e2e della finestra.

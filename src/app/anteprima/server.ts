@@ -60,7 +60,7 @@ type Iscrizione = {
   partenza?: number;
   passaggio_id?: number | null;
 };
-type Corpo = Record<string, unknown>;
+export type Corpo = Record<string, unknown>;
 
 export const EMAIL_DEMO = 'demo@trequinti.it';
 export const PASSWORD_DEMO = 'sentieri';
@@ -201,6 +201,8 @@ const S = {
   nascondiCompagni: false,
   /** voti di gradimento dati nell'anteprima (change gradimento-uscite) */
   gradimenti: [] as { evento_id: number; voto: number; nota: string }[],
+  /** foto non usate finte (change manutenzione-codice) */
+  fotoNonUsate: ['fascia-crinale.jpg', 'fascia-pianoro.jpg', 'fascia-valle.jpg'],
   /** ora dell'ultima "Copia ora" nella scheda Foglio soci (change strumenti-direttivo) */
   copiaFogli: null as string | null,
   nid: 100,
@@ -804,7 +806,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   return ris({ ok: true, versione: r.versione });
 }
 
-async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null | undefined): Promise<Response> {
+export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null | undefined): Promise<Response> {
   let x: RegExpMatchArray | null;
   const pagina = rispondiPagine(p, m, b);
   if (pagina) return pagina;
@@ -1175,7 +1177,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   // calendario personale (change calendario-personale): nell'anteprima il link è finto
   if (p === '/api/calendario-personale') {
-    if (m === 'POST') S.calendario = `${location.origin}/calendario/${'x'.repeat(43)}.ics`;
+    if (m === 'POST')
+      S.calendario = `${(globalThis as { location?: { origin: string } }).location?.origin ?? ''}/calendario/${'x'.repeat(43)}.ics`;
     if (m === 'DELETE') S.calendario = null;
     return ris({ url: S.calendario });
   }
@@ -1223,6 +1226,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
 
   if (io.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
   if (p === '/api/admin/rinnovi') return ris(S.rinnovi);
+  // la ricevuta caricata nell'anteprima resta nel browser: qui non c'è un file da aprire
+  if (/^\/api\/admin\/rinnovi\/\d+\/ricevuta$/.test(p)) return err('Nell’anteprima le ricevute non si salvano.', 404);
   if ((x = p.match(/^\/api\/admin\/rinnovi\/(\d+)$/))) {
     const r = S.rinnovi.find((q) => q.id === Number(x?.[1]));
     if (!r) return err('Rinnovo non trovato.', 404);
@@ -1285,6 +1290,22 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
   }
   // traccia GPX (change traccia-gpx): nell'anteprima il file non si salva, il link resta finto
   if (p === '/api/admin/tracce') return ris({ ok: true, url: '/tracce/anteprima.gpx' });
+  // foto non usate finte (change manutenzione-codice): foto del sito al posto di quelle dell'archivio R2
+  if (p === '/api/admin/foto-non-usate') {
+    const foto = S.fotoNonUsate.map((nome, i) => ({
+      nome,
+      url: `/img/${nome.replace(/\.jpg$/, '')}-800.jpg`,
+      dimensione: 420_000 + i * 90_000,
+      caricata: new Date(Date.now() - (40 + i * 12) * 86_400_000).toISOString(),
+    }));
+    return ris({ configurato: true, foto, totale: foto.length, spazio: foto.reduce((s, f) => s + f.dimensione, 0) });
+  }
+  if ((x = p.match(/^\/api\/admin\/foto\/([a-z0-9-]+\.(?:jpg|png|webp))$/)) && m === 'DELETE') {
+    const nome = x[1];
+    if (!S.fotoNonUsate.includes(nome ?? '')) return err('Foto non trovata.');
+    S.fotoNonUsate = S.fotoNonUsate.filter((f) => f !== nome);
+    return ris({ ok: true });
+  }
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
@@ -2045,37 +2066,6 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     return ris({ ok: true });
   }
   return err("Non disponibile nell'anteprima", 404);
-}
-
-/** Sostituisce fetch per le chiamate a /api/* e mostra l'avviso permanente dei dati di esempio. */
-export function avviaAnteprima() {
-  const originale = window.fetch.bind(window);
-  window.fetch = async (input, init = {}) => {
-    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-    if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return originale(input, init);
-    const m = (init.method ?? 'GET').toUpperCase();
-    let b: Corpo = {};
-    if (typeof init.body === 'string')
-      try {
-        b = JSON.parse(init.body) as Corpo;
-      } catch {
-        // corpo non JSON
-      }
-    await new Promise((r) => setTimeout(r, 120));
-    // ?passate=1 del pannello (change uscite-guidate): tutte le uscite, come eventi-tutti
-    const percorso =
-      url.pathname === '/api/admin/eventi' && m === 'GET' && url.searchParams.get('passate')
-        ? '/api/admin/eventi-tutti'
-        : url.pathname;
-    // il link per cancellare l'iscrizione dell'ospite porta il suo valore nella query (change email-conferme-iscrizioni)
-    if (url.pathname === '/api/ospite/iscrizione') b = { t: url.searchParams.get('t') ?? '' };
-    return rispondi(percorso, m, b, init.body);
-  };
-  const avviso = document.createElement('div');
-  avviso.className = 'avviso-anteprima';
-  avviso.setAttribute('role', 'note');
-  avviso.innerHTML = `Anteprima con dati di esempio: nulla viene salvato. Area soci: <b>${EMAIL_DEMO}</b> / <b>${PASSWORD_DEMO}</b> (account del direttivo)`;
-  document.body.append(avviso);
 }
 
 /** Esito inventato dell'ultima sincronizzazione con il foglio soci. */

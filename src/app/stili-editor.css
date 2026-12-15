@@ -897,6 +897,7 @@
 }
 /* interruttore del pulsante Quiz in cima alla scheda, su tutta la larghezza (change quiz-in-pagine-sito) */
 .pagine-sito > .interruttore-quiz,
+.pagine-sito > .foto-non-usate,
 .pagine-sito > .funzioni-sito {
   grid-column: 1 / -1;
 }
@@ -1390,4 +1391,35 @@
   .ed-storico-dettaglio {
     padding: 0.8rem;
   }
+}
+
+/* Foto non usate (change manutenzione-codice): miniature con data, peso ed Elimina */
+.foto-griglia {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 1rem 0.8rem;
+}
+.foto-griglia li {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+}
+.foto-non-usate .btn.elimina,
+[data-tema='scuro'] .foto-non-usate button.btn.elimina {
+  margin-left: 0;
+  padding-inline: 0;
+}
+.foto-griglia .meta {
+  display: grid;
+  margin: 0;
+}
+.foto-griglia img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--r-s, 8px);
+  background: var(--pietra);
 }

@@ -662,3 +662,39 @@ test('storico delle presenze: anteprima, nomi da abbinare e importazione (change
   await expect(anteprima).toHaveCount(0);
   expect(errori).toEqual([]);
 });
+
+test('foto non usate: elenco, eliminazione con conferma e interruttore (change manutenzione-codice)', async ({
+  page,
+}) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Pagine del sito' }).click();
+  const box = page.getByTestId('foto-non-usate');
+  await box.getByRole('button', { name: 'Cerca le foto non usate' }).click();
+  await expect(box).toContainText('3 foto non usate');
+  await expect(box.locator('.foto-griglia img')).toHaveCount(3);
+  await box
+    .getByRole('button', { name: /^Elimina la foto caricata/ })
+    .first()
+    .click();
+  await expect(box).toContainText('Foto eliminata.');
+  await expect(box.locator('.foto-griglia img')).toHaveCount(2);
+  await box.getByRole('button', { name: 'Elimina tutte le foto mostrate' }).click();
+  await expect(box).toContainText('Nessuna foto da eliminare');
+
+  // spenta dalle funzioni del sito, il riquadro sparisce
+  const interruttore = page.getByRole('switch', { name: 'Foto non usate' });
+  await interruttore.click();
+  await expect(interruttore).not.toBeChecked();
+  await expect(box).toHaveCount(0);
+  expect(errori).toEqual([]);
+});

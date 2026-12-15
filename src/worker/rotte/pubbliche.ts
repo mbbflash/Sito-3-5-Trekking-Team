@@ -2,6 +2,7 @@ import { ospiteZ } from '../../shared/schemi';
 import { emailValida, oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
+import { serviFoto } from '../foto';
 import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { contaInvio, utenteCorrente } from '../lib/sessione';
@@ -20,14 +21,8 @@ export const INVII_OSPITE_ORA = 20;
 export function rottePubbliche(app: App): void {
   app.get('/foto/:nome{[a-z0-9-]+\\.(jpg|png|webp)}', async (c) => {
     if (!c.env.FOTO) return new Response('Archivio foto non configurato', { status: 404 });
-    const o = await c.env.FOTO.get('foto/' + c.req.param('nome'));
-    if (!o) return new Response('Foto non trovata', { status: 404 });
-    return new Response(o.body, {
-      headers: {
-        'content-type': o.httpMetadata?.contentType || 'image/jpeg',
-        'cache-control': 'public, max-age=31536000, immutable',
-      },
-    });
+    // dalla cache di Cloudflare quando c'è (change manutenzione-codice)
+    return serviFoto(c.env.FOTO, c.req.param('nome'), c.req.raw, (p) => c.executionCtx.waitUntil(p));
   });
 
   // file delle tracce GPX delle uscite (change traccia-gpx): sempre da scaricare, mai da aprire nel browser

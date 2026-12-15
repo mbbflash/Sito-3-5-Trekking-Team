@@ -392,7 +392,7 @@ CREATE TABLE IF NOT EXISTS avvisi_email (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   iscrizione_id INTEGER NOT NULL REFERENCES iscrizioni(id) ON DELETE CASCADE,
   evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
-  tipo TEXT NOT NULL,                         -- 'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio'
+  tipo TEXT NOT NULL,                         -- 'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio' | 'iscrizione' | 'modifica' | 'promemoria'
   stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'saltato' | 'errore'
   tentativi INTEGER NOT NULL DEFAULT 0,
   errore TEXT,                                -- codice tecnico dell'ultimo errore, mai indirizzi o nomi
@@ -417,3 +417,19 @@ CREATE TABLE IF NOT EXISTS rinnovi (
 );
 CREATE INDEX IF NOT EXISTS rinnovi_stato ON rinnovi (stato, creato);
 CREATE INDEX IF NOT EXISTS rinnovi_utente ON rinnovi (utente_id, creato);
+
+-- Change email-conferme-iscrizioni: email di conferma che non hanno più un'iscrizione a cui appoggiarsi (disdetta) o
+-- che non riguardano un'uscita (ricevuta della richiesta di adesione). Destinatario e dati restano solo finché l'email
+-- non parte, poi diventano NULL; le righe si cancellano dopo 30 giorni.
+CREATE TABLE IF NOT EXISTS email_conferme (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tipo TEXT NOT NULL,                         -- 'disdetta' | 'adesione'
+  destinatario TEXT,
+  dati TEXT,                                  -- JSON con solo quello che serve al testo
+  stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'errore'
+  tentativi INTEGER NOT NULL DEFAULT 0,
+  errore TEXT,                                -- codice tecnico dell'ultimo errore, mai indirizzi o nomi
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  inviato TEXT
+);
+CREATE INDEX IF NOT EXISTS email_conferme_stato ON email_conferme (stato, id);

@@ -20,7 +20,8 @@ import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { PER_GIRO, inviaCoda, pulisciInviti } from './inviti';
-import { avvisiDaSpedire, inviaAvvisi, pulisciAvvisi } from './avvisi';
+import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
+import { inviaEmailInCoda, pulisciConferme } from './conferme';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
 import { rotteStorico } from './rotte/storico';
@@ -119,11 +120,12 @@ app.use('/api/*', async (c, next) => {
   else if (toccate !== null) c.executionCtx.waitUntil(allineaUscita(c.env, toccate).catch(() => undefined));
 });
 
-// avvisi email agli iscritti appena accodati (subentri, uscite annullate o cambiate): partono a risposta pronta,
-// i restanti al giro orario (change avvisi-email-iscritti)
+// avvisi e conferme email appena accodati (subentri, uscite annullate o cambiate, iscrizioni, modifiche, disdette,
+// richieste di adesione): partono a risposta pronta, i restanti al giro orario (change avvisi-email-iscritti e
+// email-conferme-iscrizioni)
 app.use('/api/*', async (c, next) => {
   await next();
-  if (avvisiDaSpedire()) c.executionCtx.waitUntil(inviaAvvisi(c.env).catch(() => undefined));
+  if (avvisiDaSpedire()) c.executionCtx.waitUntil(inviaEmailInCoda(c.env).catch(() => undefined));
 });
 
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
@@ -218,7 +220,11 @@ export default {
           // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
           scadiConferme(env.DB).then(() => allineaTutte(env)),
           // poi gli avvisi agli iscritti rimasti in coda, con il margine del giro (change avvisi-email-iscritti)
-          inviaCoda(env).then((r) => inviaAvvisi(env, { max: PER_GIRO - r.inviati - r.errori })),
+          // e i promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni)
+          inviaCoda(env).then(async (r) => {
+            await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
+            await inviaEmailInCoda(env, { max: PER_GIRO - r.inviati - r.errori });
+          }),
           copiaSuiFogli(env, { subito: true }),
         ]),
       );
@@ -254,7 +260,9 @@ export default {
           }),
           // avvisi email agli iscritti creati da più di 30 giorni (change avvisi-email-iscritti)
           pulisciAvvisi(env),
-        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi]) =>
+          // conferme di disdetta e di adesione create da più di 30 giorni (change email-conferme-iscrizioni)
+          pulisciConferme(env),
+        ]).then(([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, conferme]) =>
           console.log(
             'Pulizia dati scaduti',
             JSON.stringify({
@@ -269,6 +277,7 @@ export default {
               copie,
               backupSoci,
               avvisi,
+              conferme,
             }),
           ),
         ),

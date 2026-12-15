@@ -27,6 +27,8 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/menu` | Pagine nuove pubblicate con "Mostra nel menu", in ordine; cache 60 s |
 | POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa: PDF, JPG, PNG o WebP fino a 5 MB, controllata anche dai primi byte; `pagamento: paypal` vale solo con PayPal acceso); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
 | POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
+| GET | `/api/ospite/iscrizione?t=` | Uscita e stato dell'iscrizione dell'ospite dal link firmato delle email (non cambia nulla) |
+| POST | `/api/ospite/disdici` | Cancella l'iscrizione dell'ospite con il link firmato (`t`), fa subentrare il primo in coda e manda la conferma |
 | GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
 | POST | `/api/setup` | Crea il primo account del direttivo |
 | POST | `/api/login` | Login, imposta il cookie |

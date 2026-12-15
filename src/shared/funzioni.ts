@@ -62,6 +62,26 @@ export const FUNZIONI = [
       'Blocco "Traccia GPX" nelle pagine degli eventi: profilo altimetrico, numeri del percorso e file da scaricare. Spento, il blocco non si vede e non si può aggiungere.',
     predefinita: true,
   },
+  // change email-conferme-iscrizioni
+  {
+    chiave: 'email_conferme',
+    nome: 'Email di conferma',
+    descrizione:
+      'Email a chi si iscrive, modifica o cancella l’iscrizione a un’uscita e a chi manda la richiesta di adesione.',
+    predefinita: true,
+  },
+  {
+    chiave: 'email_promemoria',
+    nome: 'Promemoria la sera prima',
+    descrizione: 'Email dalle 17 del giorno prima a chi è iscritto, con ora, ritrovo e link all’uscita.',
+    predefinita: true,
+  },
+  {
+    chiave: 'email_calendario',
+    nome: 'File per il calendario nelle email',
+    descrizione: 'L’email di conferma e quella del posto liberato portano l’uscita da aggiungere al calendario.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

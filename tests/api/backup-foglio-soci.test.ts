@@ -64,7 +64,7 @@ describe('backup del foglio soci', () => {
         segno: { sito: 'backup-foglio-soci' },
       },
     ]);
-    expect(ambiti[0]).toContain('drive.readonly');
+    expect(ambiti[0]).toBe('https://www.googleapis.com/auth/drive');
 
     segreti.FOGLIO_ISCRIZIONI_ID = 'ISCR';
     expect(await backupFoglioSoci(env, f)).toBe(2);

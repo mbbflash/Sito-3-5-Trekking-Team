@@ -29,6 +29,11 @@ test('il menu porta alle uscite e le viste cambiano indirizzo', { tag: '@telefon
   await page.locator('nav').getByRole('link', { name: 'Eventi' }).click();
   await expect(page).toHaveURL(/\/eventi$/);
   await expect(page.getByRole('heading', { name: 'Prossimi eventi' })).toBeVisible();
+  // il pulsante del feed dice che gli eventi vanno in un'app esterna (change etichetta-importa-calendario)
+  await expect(page.getByRole('link', { name: 'Importa in Google, Apple, Outlook' })).toHaveAttribute(
+    'href',
+    '/calendario.ics',
+  );
   await page.getByRole('button', { name: 'Archivio' }).click();
   await expect(page).toHaveURL(/vista=archivio/);
   await expect(page.locator('table')).toContainText('Monte Fiocca');

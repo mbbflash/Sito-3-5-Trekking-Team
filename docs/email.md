@@ -68,6 +68,25 @@ Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione e ad
 cui appoggiarsi: vanno nella tabella `email_conferme`, che tiene indirizzo e testo solo finché l'email non parte e si
 svuota dopo 30 giorni.
 
+## Comunicazioni del direttivo inviate dal sito
+
+Nella finestra degli iscritti di un'uscita, sezione "Comunicazioni ai partecipanti", il direttivo può scegliere tra
+due strade (change `comunicazioni-dal-sito`):
+
+- **Apri in posta**: si apre il programma di posta di chi lo usa, con gli indirizzi in CCN; parte dal suo indirizzo e
+  può aggiungere allegati.
+- **Invia dal sito**: un'email a ciascun iscritto con il posto (niente lista d'attesa né disdetti, una sola per
+  indirizzo), da "3/5 Trekking Team", con l'oggetto e il testo scritti nella sezione e la solita nota che rispondendo
+  si scrive alla casella dell'associazione. Prima di partire chiede conferma con la finestra forte (destinatari,
+  oggetto, testo, tempi, spunta).
+
+Le email usano la coda `avvisi_email` (tipo `comunicazione`) e quindi il limite di 400 al giorno: se il margine non
+basta, la conferma dice quante partono adesso e quante dopo. Con la finestra aperta il sito ne manda 15 ogni 5
+secondi; chiusa, finisce il giro orario. La stessa comunicazione per la stessa uscita non riparte entro 10 minuti.
+Sotto la sezione restano le comunicazioni inviate con data, oggetto, autore e conteggi. Oggetto e testo stanno nella
+tabella `comunicazioni` e si cancellano dopo 30 giorni insieme alle loro righe nella coda. Interruttore "Invio dal
+sito delle comunicazioni ai partecipanti" nella card Funzioni del sito: spento, il pulsante sparisce.
+
 ## Avviso degli errori e riepilogo settimanale
 
 Due email tecniche per il direttivo, ognuna con il suo interruttore in Area soci > Direttivo > Funzioni del sito
@@ -85,6 +104,15 @@ Due email tecniche per il direttivo, ognuna con il suo interruttore in Area soci
 Vanno agli indirizzi del secret facoltativo `EMAIL_RIEPILOGO` (separati da virgola, al massimo 5); senza, alla
 casella di `EMAIL_RISPONDI_A`, cioè `trequintitrekking@gmail.com` se non è impostato. Rientrano nel limite delle 400
 email in 24 ore.
+
+## Promemoria delle presenze al direttivo
+
+La mattina dopo un'uscita, dalle 9 (ora italiana), il giro orario manda a ogni membro attivo del direttivo una sola
+email "Chi c'era?" con titolo, data, numero di iscritti e il pulsante "Segna le presenze", che apre il registro
+presenze dell'uscita (`/area/direttivo/uscite?presenze=<id>`). Niente nomi di soci o ospiti nell'email. Parte una
+volta per uscita, solo se nessuno ha ancora premuto "Presenze a posto", e non parte per uscite rimandate, annullate o
+senza iscritti. Si spegne con l'interruttore "Promemoria presenze dopo l'uscita" nelle Funzioni del sito (change
+`registro-presenze`).
 
 ## Come funziona
 

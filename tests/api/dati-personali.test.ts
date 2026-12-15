@@ -70,13 +70,13 @@ describe('Scarico dei propri dati', () => {
       cookie: direttivo,
       body: { nota: 'NOTA-INTERNA-SEGRETA', ritrovo_abituale: 'Bar della piazza' },
     });
-    await env.DB.prepare("UPDATE iscrizioni SET confermato = 1, nota_direttivo = 'NOTA-ISCRITTO' WHERE utente_id = ?")
+    await env.DB.prepare("UPDATE iscrizioni SET assente = 1, nota_direttivo = 'NOTA-ISCRITTO' WHERE utente_id = ?")
       .bind(socio.id)
       .run();
     const testo = await (await chiama('/api/profilo/dati', { cookie: socio.cookie })).text();
     for (const vietato of ['NOTA-INTERNA-SEGRETA', 'NOTA-ISCRITTO', 'Bar della piazza', 'altro@esempio.it'])
       expect(testo).not.toContain(vietato);
-    for (const campo of ['"hash"', '"salt"', 'confermato', 'nota_direttivo', 'tessera_preparata', 'ruolo'])
+    for (const campo of ['"hash"', '"salt"', 'assente', 'nota_direttivo', 'tessera_preparata', 'ruolo'])
       expect(testo).not.toContain(campo);
   });
 

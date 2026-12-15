@@ -29,6 +29,10 @@ export type AzioneRegistro =
   | 'rinnovo'
   /** foto non usata eliminata dal direttivo, con il nome del file (change manutenzione-codice) */
   | 'foto'
+  /** iscritto segnato presente o assente nel registro presenze (change registro-presenze) */
+  | 'presenza'
+  /** "Tutti presenti" o "Presenze a posto" su un'uscita (change registro-presenze) */
+  | 'presenze'
   /** badge speciale creato, modificato o eliminato (change livelli-badge-sfide) */
   | 'badge'
   /** badge speciale o punti dati o tolti a un socio: nome del socio, mai il motivo (change livelli-badge-sfide) */

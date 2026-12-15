@@ -260,7 +260,8 @@ export interface Iscritto {
   creato?: string;
   /** Strumenti del direttivo (change strumenti-direttivo). */
   utente_id?: number | null;
-  confermato?: number;
+  /** 1 = segnato assente nel registro presenze (change registro-presenze) */
+  assente?: number;
   nota_direttivo?: string | null;
   disdetto?: string | null;
   partenza?: number;

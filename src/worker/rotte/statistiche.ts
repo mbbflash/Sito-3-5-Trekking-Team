@@ -19,12 +19,14 @@ interface EventoDb {
   km: number | null;
   dislivello: number | null;
   validi: number;
-  confermati: number;
+  /** validi non segnati assenti (change registro-presenze) */
+  presenti: number;
 }
 
 const EVENTI = `SELECT e.id, e.titolo, e.data, e.tipo, e.stato, e.km, e.dislivello,
     (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS validi,
-    (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.confermato = 1 AND i.disdetto IS NULL) AS confermati
+    (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL
+       AND i.assente = 0) AS presenti
   FROM eventi_pubblicati e`;
 
 export function rotteStatistiche(app: App): void {
@@ -45,14 +47,14 @@ export function rotteStatistiche(app: App): void {
     const nomi = [...new Set(s.righe.map((r) => r.socio))];
     const uscite = [];
     for (const e of mancanti.slice(0, 20)) {
-      // i confermati, o tutti gli iscritti validi se nessuno è confermato
+      // gli iscritti validi non segnati assenti nel registro presenze (change registro-presenze)
       const { results: chi } = await c.env.DB.prepare(
         `SELECT COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite) AS nome
          FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
-         WHERE i.evento_id = ? AND i.in_attesa = 0 AND i.disdetto IS NULL AND (i.confermato = 1 OR ? = 0)
+         WHERE i.evento_id = ? AND i.in_attesa = 0 AND i.disdetto IS NULL AND i.assente = 0
          ORDER BY i.creato, i.id`,
       )
-        .bind(e.id, e.confermati)
+        .bind(e.id)
         .all<{ nome: string }>();
       uscite.push({
         id: e.id,
@@ -114,7 +116,7 @@ export function rotteStatistiche(app: App): void {
     for (const e of results) {
       if (e.stato) uscite.push({ data: e.data, nome: e.titolo, presenti: null, stato: e.stato, iscritti: e.validi });
       else if (!dateFoglio.has(e.data))
-        uscite.push({ data: e.data, nome: e.titolo, presenti: e.data < oggi ? e.validi || null : null, stato: null });
+        uscite.push({ data: e.data, nome: e.titolo, presenti: e.data < oggi ? e.presenti || null : null, stato: null });
     }
     return json({ schede, statistiche: s.configurato && !s.messaggio, uscite });
   });

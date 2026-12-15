@@ -130,6 +130,29 @@ describe('lettura del foglio', () => {
 });
 
 describe('anteprima e importazione', () => {
+  it('negli eventi importati chi era iscritto sul sito ma non è nel foglio risulta assente, e le presenze sono a posto', async () => {
+    const mario = await socio(direttivo, 'm@esempio.it', 'Mario', 'Rossi');
+    const paola = await socio(direttivo, 'p@esempio.it', 'Paola', 'Bianchi');
+    const ev = await nuovoEvento({ titolo: 'Giro del Monte Prova', data: '2025-03-16', tipo: 'escursione' });
+    for (const u of [mario, paola])
+      await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?)').bind(ev, u).run();
+    const f = foglioFinto({ DatiEscursioni2025: [INTEST, riga('Rossi Mario', '16/03/2025', 'Monte Prova')] });
+    await importaStorico(env, LINK, {}, idDir, f);
+    const righe = await env.DB.prepare('SELECT utente_id, assente FROM iscrizioni ORDER BY utente_id').all();
+    expect(righe.results).toEqual(
+      [
+        { utente_id: mario, assente: 0 },
+        { utente_id: paola, assente: 1 },
+      ].sort((x, y) => x.utente_id - y.utente_id),
+    );
+    const e = await env.DB.prepare(
+      'SELECT presenze_controllate IS NOT NULL AS a_posto, presenze_da, promemoria_presenze IS NOT NULL AS avvisato FROM eventi WHERE id = ?',
+    )
+      .bind(ev)
+      .first();
+    expect(e).toEqual({ a_posto: 1, presenze_da: idDir, avvisato: 1 });
+  });
+
   it("abbina eventi per data e titolo, segnala omonimi e nomi sconosciuti, e l'anteprima non scrive nulla", async () => {
     const mario = await socio(direttivo, 'm@esempio.it', 'Mario', 'Rossi');
     await socio(direttivo, 'l1@esempio.it', 'Luca', 'Verdi');

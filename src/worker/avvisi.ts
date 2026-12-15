@@ -10,7 +10,15 @@ import type { RiepilogoAvvisi, RigaEvento } from '../shared/tipi';
 import { FUNZIONE_CALENDARIO, FUNZIONE_CONFERME, FUNZIONE_PROMEMORIA, linkCancella } from './conferme';
 import { funzioneAccesa } from './funzioni';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
-import { emailAvviso, emailConfigurata, inviaEmail, type Allegato, type TipoAvviso } from './lib/email';
+import {
+  emailAvviso,
+  emailComunicazione,
+  emailConfigurata,
+  inviaEmail,
+  type Allegato,
+  type EsitoInvio,
+  type TipoAvviso,
+} from './lib/email';
 import { ics } from './lib/ics';
 import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h } from './inviti';
 import { POSIZIONE_SQL, oraRomaInUtc } from './lista-attesa';
@@ -162,7 +170,10 @@ export async function accodaPromemoria(env: Env, adesso = new Date()): Promise<n
 
 interface RigaInvio {
   id: number;
-  tipo: TipoAvviso;
+  tipo: TipoAvviso | 'comunicazione';
+  /** oggetto e testo scritti dal direttivo, solo per il tipo 'comunicazione' (change comunicazioni-dal-sito) */
+  com_oggetto: string | null;
+  com_testo: string | null;
   tentativi: number;
   iscrizione_id: number;
   email: string | null;
@@ -210,6 +221,8 @@ function allegatoCalendario(r: RigaInvio, sito: string): Allegato {
 
 /** Vale ancora la pena mandarlo? Uscita passata o in bozza, iscrizione disdetta, stato cambiato: no. */
 function ancoraValido(r: RigaInvio, oggi: string): boolean {
+  // comunicazione del direttivo: a chi ha ancora il posto, anche dopo la data (per esempio le foto dell'uscita)
+  if (r.tipo === 'comunicazione') return !!r.email && !!r.com_testo && !r.bozza && !r.disdetto && !r.in_attesa;
   if (!r.email || r.bozza || r.data < oggi || r.disdetto) return false;
   if (r.tipo === 'subentro') return !r.in_attesa;
   if (r.tipo === 'annullata' || r.tipo === 'rimandata') return r.stato_uscita === r.tipo;
@@ -218,6 +231,39 @@ function ancoraValido(r: RigaInvio, oggi: string): boolean {
   if (r.tipo === 'iscrizione' || r.tipo === 'modifica') return r.stato_uscita === '';
   if (r.tipo === 'promemoria') return r.stato_uscita === '' && !r.in_attesa;
   return true;
+}
+
+/** Avviso composto dal sito (subentro, stato, cambio, conferme, promemoria) per una riga della coda. */
+async function inviaAvviso(env: Env, r: RigaInvio & { tipo: TipoAvviso }, conCalendario: boolean): Promise<EsitoInvio> {
+  const calendario = conCalendario && !r.in_attesa && (r.tipo === 'iscrizione' || r.tipo === 'subentro');
+  return inviaEmail(env, {
+    a: r.email ?? '',
+    ...emailAvviso({
+      tipo: r.tipo,
+      nome: r.nome ?? '',
+      socio: !!r.socio,
+      inAttesa: !!r.in_attesa,
+      confermaEntro: r.conferma_entro,
+      titolo: r.titolo,
+      data: r.data,
+      ora: r.ora,
+      ritrovo: r.ritrovo,
+      sito: DOMINIO_PRINCIPALE,
+      eventoId: r.evento_id,
+      posizione: r.posizione,
+      escursione: r.tipo_uscita === 'escursione',
+      partenza: !!r.partenza,
+      auto: !!r.auto,
+      postiAuto: r.posti_auto ?? 0,
+      note: r.note,
+      difficolta: r.difficolta,
+      km: r.km,
+      dislivello: r.dislivello,
+      linkCancella: r.socio ? null : await linkCancella(env, r.iscrizione_id, r.email ?? '', r.data),
+      conCalendario: calendario,
+    }),
+    ...(calendario ? { allegati: [allegatoCalendario(r, DOMINIO_PRINCIPALE)] } : {}),
+  });
 }
 
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -240,9 +286,10 @@ export async function inviaAvvisi(
             COALESCE(u.nome, i.nome_ospite) AS nome, i.utente_id IS NOT NULL AS socio, i.in_attesa,
             ${POSIZIONE_SQL} AS posizione, i.disdetto, i.conferma_entro, i.auto, i.posti_auto, i.note, i.partenza,
             e.id AS evento_id, e.titolo, e.tipo AS tipo_uscita, e.data, e.ora, e.ritrovo, e.difficolta, e.km,
-            e.dislivello, e.descrizione, e.stato AS stato_uscita, e.bozza
+            e.dislivello, e.descrizione, e.stato AS stato_uscita, e.bozza, c.oggetto AS com_oggetto,
+            c.testo AS com_testo
      FROM avvisi_email a JOIN iscrizioni i ON i.id = a.iscrizione_id JOIN eventi e ON e.id = a.evento_id
-     LEFT JOIN utenti u ON u.id = i.utente_id
+     LEFT JOIN utenti u ON u.id = i.utente_id LEFT JOIN comunicazioni c ON c.id = a.comunicazione_id
      WHERE a.stato = 'in_coda' ORDER BY a.id LIMIT ?`,
   )
     .bind(margine)
@@ -269,35 +316,10 @@ export async function inviaAvvisi(
     if (!primo) await pausa(opz.pausaMs ?? PAUSA_MS);
     primo = false;
     // il file per il calendario va a chi ha il posto: conferma d'iscrizione e subentro
-    const calendario = conCalendario && !r.in_attesa && (r.tipo === 'iscrizione' || r.tipo === 'subentro');
-    const invio = await inviaEmail(env, {
-      a: r.email ?? '',
-      ...emailAvviso({
-        tipo: r.tipo,
-        nome: r.nome ?? '',
-        socio: !!r.socio,
-        inAttesa: !!r.in_attesa,
-        confermaEntro: r.conferma_entro,
-        titolo: r.titolo,
-        data: r.data,
-        ora: r.ora,
-        ritrovo: r.ritrovo,
-        sito: DOMINIO_PRINCIPALE,
-        eventoId: r.evento_id,
-        posizione: r.posizione,
-        escursione: r.tipo_uscita === 'escursione',
-        partenza: !!r.partenza,
-        auto: !!r.auto,
-        postiAuto: r.posti_auto ?? 0,
-        note: r.note,
-        difficolta: r.difficolta,
-        km: r.km,
-        dislivello: r.dislivello,
-        linkCancella: r.socio ? null : await linkCancella(env, r.iscrizione_id, r.email ?? '', r.data),
-        conCalendario: calendario,
-      }),
-      ...(calendario ? { allegati: [allegatoCalendario(r, DOMINIO_PRINCIPALE)] } : {}),
-    });
+    const invio =
+      r.tipo === 'comunicazione'
+        ? await inviaEmail(env, { a: r.email ?? '', ...emailComunicazione(r.com_oggetto ?? '', r.com_testo ?? '') })
+        : await inviaAvviso(env, { ...r, tipo: r.tipo }, conCalendario);
     if (invio.ok) {
       esito.inviati++;
       continue;

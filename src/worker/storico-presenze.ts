@@ -425,16 +425,35 @@ export async function importaStorico(
   const daCompletare = piano.anteprima.escursioni
     .filter((x) => x.evento && (x.km !== null || x.dislivello !== null))
     .map((x) => ({ id: x.evento?.id, km: x.km, d: x.dislivello === null ? null : Math.round(x.dislivello) }));
+  // registro presenze (change registro-presenze): negli eventi toccati che il direttivo non ha ancora controllato
+  // contano le presenze del foglio, chi era iscritto sul sito ma non c'è risulta assente; poi gli eventi risultano
+  // controllati, così non finiscono tra le "Presenze da segnare" né nel promemoria
+  const pres = JSON.stringify(daSalvare);
+  const eventi = JSON.stringify([...new Set(daSalvare.map((p) => p.e))]);
   const [ins, compl] = await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO iscrizioni (evento_id, utente_id, confermato, creato)
        SELECT value ->> 'e', value ->> 'u', 1, value ->> 'c' FROM json_each(?)`,
-    ).bind(JSON.stringify(daSalvare)),
+    ).bind(pres),
     env.DB.prepare(
       `UPDATE eventi SET km = COALESCE(km, (SELECT j.value ->> 'km' FROM json_each(?1) j WHERE j.value ->> 'id' = eventi.id)),
               dislivello = COALESCE(dislivello, (SELECT j.value ->> 'd' FROM json_each(?1) j WHERE j.value ->> 'id' = eventi.id))
        WHERE (km IS NULL OR dislivello IS NULL) AND id IN (SELECT value ->> 'id' FROM json_each(?1))`,
     ).bind(JSON.stringify(daCompletare)),
+    env.DB.prepare(
+      `UPDATE iscrizioni SET assente = CASE WHEN EXISTS (
+           SELECT 1 FROM json_each(?) p WHERE p.value ->> 'e' = iscrizioni.evento_id AND p.value ->> 'u' = iscrizioni.utente_id
+         ) THEN 0 ELSE 1 END
+       WHERE in_attesa = 0 AND disdetto IS NULL
+         AND evento_id IN (SELECT e.id FROM eventi e WHERE e.id IN (SELECT value FROM json_each(?))
+                           AND e.presenze_controllate IS NULL)`,
+    ).bind(pres, eventi),
+    env.DB.prepare(
+      `UPDATE eventi SET presenze_controllate = COALESCE(presenze_controllate, datetime('now')),
+         presenze_da = CASE WHEN presenze_controllate IS NULL THEN ? ELSE presenze_da END,
+         promemoria_presenze = COALESCE(promemoria_presenze, datetime('now'))
+       WHERE id IN (SELECT value FROM json_each(?))`,
+    ).bind(autoreId, eventi),
   ]);
   const salvate = ins?.meta.changes ?? 0;
   const esito = {

@@ -3,7 +3,7 @@
 // Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formaEquipaggi, testoPerGruppo } from '../../../shared/auto';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
 import { postaInCcn } from '../../../shared/solleciti';
@@ -23,7 +23,9 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, quandoRoma } from '../../date';
 import type { EventoPubblico, Iscritto } from '../../tipi';
-import type { RiepilogoAvvisi } from '../../../shared/tipi';
+import { MAX_OGGETTO_COMUNICAZIONE, MAX_TESTO_COMUNICAZIONE } from '../../../shared/schemi';
+import type { RiepilogoAvvisi, StatoComunicazioni, StatoPresenze } from '../../../shared/tipi';
+import { useFunzione } from '../../query';
 import { BadgeTessera, copia } from './SociDirettivo';
 import { csvIscritti } from './iscritti-csv';
 
@@ -52,6 +54,11 @@ export function ElencoIscritti({
   const email = useQuery({
     queryKey: ['admin', 'avvisi-email', e.id],
     queryFn: () => api<RiepilogoAvvisi>(`/api/admin/eventi/${e.id}/avvisi-email`),
+  });
+  // registro presenze dal giorno dell'uscita (change registro-presenze)
+  const pr = useQuery({
+    queryKey: ['admin', 'presenze', e.id],
+    queryFn: () => api<StatoPresenze>(`/api/admin/eventi/${e.id}/presenze`),
   });
   const [stato, setStato] = useState<StatoUscita>((e.stato ?? '') as StatoUscita);
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
@@ -83,11 +90,30 @@ export function ElencoIscritti({
       qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }),
       qc.invalidateQueries({ queryKey: ['admin', 'avvisi', e.id] }),
       qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] }),
+      qc.invalidateQueries({ queryKey: ['admin', 'presenze', e.id] }),
+      qc.invalidateQueries({ queryKey: ['admin', 'presenze-da-segnare'] }),
       cambiato(),
     ]);
   const salva = async (id: number, body: Record<string, unknown>) => {
     try {
       await api(`/api/admin/iscrizioni/${id}/direttivo`, { method: 'POST', body });
+      setMsg(null);
+    } catch (err) {
+      setMsg({ testo: messaggioDi(err) });
+    }
+    await ricarica();
+  };
+  // l'interruttore cambia subito (stato locale), poi si salva e si ricarica l'elenco
+  const [inCorso, setInCorso] = useState<Record<number, boolean>>({});
+  const assente = (x: Iscritto) => (x.id in inCorso ? !inCorso[x.id] : !!x.assente);
+  const segnaPresenza = async (x: Iscritto, presente: boolean) => {
+    setInCorso((m) => ({ ...m, [x.id]: presente }));
+    await salva(x.id, { presente });
+    setInCorso(({ [x.id]: _, ...resto }) => resto);
+  };
+  const presenze = async (body: { tutti_presenti?: boolean; a_posto?: boolean }) => {
+    try {
+      await api(`/api/admin/eventi/${e.id}/presenze`, { method: 'POST', body });
       setMsg(null);
     } catch (err) {
       setMsg({ testo: messaggioDi(err) });
@@ -152,6 +178,7 @@ export function ElencoIscritti({
   const disdetti = tutti.filter((x) => !x.in_attesa && x.disdetto);
   const coda = tutti.filter((x) => x.in_attesa);
   const oggi = oggiRoma();
+  const registro = !!pr.data?.attivo && !stato;
   return (
     <Modale chiudi={chiudi} larga>
       <h2>{e.titolo}</h2>
@@ -218,6 +245,23 @@ export function ElencoIscritti({
           </ul>
         </div>
       )}
+      {registro && pr.data && q.data && (
+        <RegistroPresenze
+          p={pr.data}
+          tuttiPresenti={() =>
+            void (async () => {
+              const n = pr.data.validi - pr.data.presenti;
+              const ok = await chiedi({
+                titolo: n === 1 ? "Rimettere presente l'assente?" : `Rimettere presenti tutti i ${n} assenti?`,
+                testo: 'Puoi sempre spegnere di nuovo chi non c’era.',
+                conferma: 'Tutti presenti',
+              });
+              if (ok) await presenze({ tutti_presenti: true });
+            })()
+          }
+          aPosto={() => void presenze({ a_posto: true })}
+        />
+      )}
       {!q.data ? (
         q.isError ? (
           <Messaggio testo={q.error.message} />
@@ -233,7 +277,7 @@ export function ElencoIscritti({
                   <th>Nome</th>
                   <th>Contatti</th>
                   <th>Auto</th>
-                  <th>Confermato</th>
+                  {registro && <th>Presente</th>}
                   <th>Nota del direttivo</th>
                   <th />
                 </tr>
@@ -241,7 +285,7 @@ export function ElencoIscritti({
               <tbody>
                 {!attivi.length && !disdetti.length && (
                   <tr>
-                    <td colSpan={6} className="vuoto-msg">
+                    <td colSpan={registro ? 6 : 5} className="vuoto-msg">
                       Nessun iscritto.
                     </td>
                   </tr>
@@ -253,7 +297,7 @@ export function ElencoIscritti({
                       : null;
                   const tel = normalizzaTelefono(x.telefono);
                   return (
-                    <tr key={x.id} className={x.disdetto ? 'disdetto' : undefined}>
+                    <tr key={x.id} className={x.disdetto ? 'disdetto' : registro && assente(x) ? 'assente' : undefined}>
                       <td data-etichetta="Nome">
                         <span className="nome-iscritto">
                           {x.avatar && <AvatarSocio nome={x.nome} cognome="" avatar={x.avatar} dimensione={26} />}
@@ -269,6 +313,12 @@ export function ElencoIscritti({
                           <>
                             {' '}
                             <span className="tag">disdetto</span>
+                          </>
+                        )}
+                        {registro && !x.disdetto && assente(x) && (
+                          <>
+                            {' '}
+                            <span className="tag">assente</span>
                           </>
                         )}
                         {x.subentrato && (
@@ -340,18 +390,19 @@ export function ElencoIscritti({
                           ''
                         )}
                       </td>
-                      <td data-etichetta="Confermato">
-                        {!x.disdetto && (
-                          <label className="spunta">
+                      {registro && (
+                        <td data-etichetta="Presente" className="cella-presente">
+                          {!x.disdetto && (
                             <input
                               type="checkbox"
-                              aria-label={`Confermato ${x.nome}`}
-                              defaultChecked={!!x.confermato}
-                              onChange={(ev) => void salva(x.id, { confermato: ev.target.checked })}
+                              role="switch"
+                              aria-label={`Presente: ${x.nome}`}
+                              checked={!assente(x)}
+                              onChange={(ev) => void segnaPresenza(x, ev.target.checked)}
                             />
-                          </label>
-                        )}
-                      </td>
+                          )}
+                        </td>
+                      )}
                       <td data-etichetta="Nota del direttivo">
                         <input
                           aria-label={`Nota del direttivo su ${x.nome}`}
@@ -431,6 +482,47 @@ export function ElencoIscritti({
         />
       )}
     </Modale>
+  );
+}
+
+/** Barra sopra l'elenco: presenti, "Tutti presenti" e "Presenze a posto" (change registro-presenze). */
+function RegistroPresenze({
+  p,
+  tuttiPresenti,
+  aPosto,
+}: {
+  p: StatoPresenze;
+  tuttiPresenti: () => void;
+  aPosto: () => void;
+}) {
+  const assenti = p.validi - p.presenti;
+  return (
+    <section className="registro-presenze" aria-labelledby="titolo-presenze" data-testid="registro-presenze">
+      <div>
+        <h3 id="titolo-presenze">Registro presenze</h3>
+        <p className="conteggio" aria-live="polite">
+          <strong>{p.presenti}</strong> {p.presenti === 1 ? 'presente' : 'presenti'} su {p.validi}
+          {assenti > 0 && ` · ${assenti} ${assenti === 1 ? 'assente' : 'assenti'}`}
+        </p>
+        <p className="meta">
+          {p.controllate
+            ? `Presenze a posto${p.da ? `, segnate da ${p.da}` : ''} (${quandoRoma(p.controllate)}).`
+            : 'Di base sono tutti presenti: spegni "Presente" per chi non c’era, poi premi "Presenze a posto".'}
+        </p>
+      </div>
+      <div className="azioni">
+        {assenti > 0 && (
+          <button className="btn sec pic" onClick={tuttiPresenti}>
+            Tutti presenti
+          </button>
+        )}
+        {!p.controllate && (
+          <button className="btn pic" onClick={aPosto}>
+            Presenze a posto
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -622,19 +714,21 @@ function PassaggioIscritto({
   );
 }
 
-/** CCN, posta, Telegram e modelli di testo; esclusi coda e disdetti. */
+/** CCN, posta, invio dal sito, Telegram e modelli di testo; esclusi coda e disdetti. */
 function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] }) {
   const modelli = modelliComunicazione(e);
   const [scelto, setScelto] = useState(0);
+  const [oggetto, setOggetto] = useState(modelli[0]?.oggetto ?? e.titolo);
   const [testo, setTesto] = useState(modelli[0]?.testo ?? '');
-  const [msg, setMsg] = useState('');
-  const oggetto = modelli[scelto]?.oggetto ?? e.titolo;
+  const [msg, setMsg] = useState<{ testo: string; ok: boolean } | null>(null);
+  const dalSito = useFunzione('comunicazioni_sito');
   const email = attivi.map((x) => x.email);
   const posta = postaInCcn(email, oggetto, testo);
+  const avvisa = (t: string, ok = true) => setMsg({ testo: t, ok });
   const apriPosta = async () => {
     if (posta.daCopiare) {
       const ok = await copia(posta.indirizzi.join(', '));
-      setMsg(
+      avvisa(
         ok
           ? `${posta.indirizzi.length} indirizzi copiati: sono troppi per il link, incollali in CCN.`
           : 'Gli indirizzi sono troppi per il link: copiali con "Copia email in CCN".',
@@ -643,6 +737,7 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
     window.location.href = posta.href;
   };
   const pagina = `${location.origin}/uscite${e.ha_pagina ? `/${e.id}` : ''}`;
+  const annullamento = modelli[scelto]?.nome === 'Annullamento';
   return (
     <section className="card" style={{ marginTop: '1rem' }} data-testid="comunicazioni">
       <h3>Comunicazioni ai partecipanti</h3>
@@ -652,7 +747,7 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
           className="btn sec pic"
           onClick={() =>
             void copia(posta.indirizzi.join(', ')).then((ok) =>
-              setMsg(ok ? `${posta.indirizzi.length} indirizzi copiati.` : 'Il browser non permette di copiare.'),
+              avvisa(ok ? `${posta.indirizzi.length} indirizzi copiati.` : 'Il browser non permette di copiare.', ok),
             )
           }
         >
@@ -661,6 +756,7 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
         <button type="button" className="btn sec pic" onClick={() => void apriPosta()}>
           Apri in posta
         </button>
+        {dalSito && <InviaDalSito e={e} oggetto={oggetto} testo={testo} avvisa={avvisa} />}
         <a
           className="btn sec pic"
           target="_blank"
@@ -670,6 +766,18 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
           Condividi su Telegram
         </a>
       </div>
+      {dalSito && (
+        <div className="comunicazioni-differenza">
+          <p>
+            <b>Apri in posta</b>; si apre il tuo programma di posta con gli indirizzi in CCN. Parte dal tuo indirizzo,
+            puoi aggiungere allegati e la invii tu.
+          </p>
+          <p>
+            <b>Invia dal sito</b>; il sito manda un&apos;email a ciascuno da &quot;3/5 Trekking Team&quot;. Le risposte
+            arrivano a {EMAIL_ASSOCIAZIONE} e qui sotto ne resta traccia.
+          </p>
+        </div>
+      )}
       <label htmlFor="c-modello">Modello</label>
       <select
         id="c-modello"
@@ -677,6 +785,7 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
         onChange={(ev) => {
           const n = Number(ev.target.value);
           setScelto(n);
+          setOggetto(modelli[n]?.oggetto ?? e.titolo);
           setTesto(modelli[n]?.testo ?? '');
         }}
       >
@@ -686,20 +795,167 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
           </option>
         ))}
       </select>
+      {annullamento && (
+        <p className="msg attenzione">
+          Se segni l&apos;uscita come <b>Annullata</b> qui sopra, il sito manda già da solo l&apos;email di
+          annullamento; usa questo testo solo se vuoi aggiungere qualcosa.
+        </p>
+      )}
+      <label htmlFor="c-oggetto">Oggetto</label>
+      <input
+        id="c-oggetto"
+        value={oggetto}
+        maxLength={MAX_OGGETTO_COMUNICAZIONE}
+        onChange={(ev) => setOggetto(ev.target.value)}
+      />
       <label htmlFor="c-testo">Testo (modificabile)</label>
-      <textarea id="c-testo" rows={7} value={testo} onChange={(ev) => setTesto(ev.target.value)} />
+      <textarea
+        id="c-testo"
+        rows={7}
+        value={testo}
+        maxLength={MAX_TESTO_COMUNICAZIONE}
+        onChange={(ev) => setTesto(ev.target.value)}
+      />
       <button
         type="button"
         className="btn sec pic"
         onClick={() =>
-          void copia(testo).then((ok) => setMsg(ok ? 'Testo copiato.' : 'Il browser non permette di copiare.'))
+          void copia(testo).then((ok) => avvisa(ok ? 'Testo copiato.' : 'Il browser non permette di copiare.', ok))
         }
       >
         Copia testo
       </button>
-      {msg && <Messaggio testo={msg} ok />}
+      {msg && <Messaggio testo={msg.testo} ok={msg.ok} />}
+      {dalSito && <StoricoComunicazioni e={e} />}
     </section>
   );
+}
+
+/** Casella dell'associazione: le risposte alle email del sito arrivano qui (Reply-To). */
+const EMAIL_ASSOCIAZIONE = 'trequintitrekking@gmail.com';
+
+const chiaveComunicazioni = (id: number) => ['comunicazioni', id] as const;
+
+function useStatoComunicazioni(id: number) {
+  return useQuery({
+    queryKey: chiaveComunicazioni(id),
+    queryFn: () => api<StatoComunicazioni>(`/api/admin/eventi/${id}/comunicazioni`),
+  });
+}
+
+/** Quando partono le email: tutte subito, oppure una parte adesso e il resto appena il limite delle 24 ore lo permette. */
+export function tempiInvio(n: number, margine: number, perInvio: number): string {
+  if (margine <= 0) return `Il limite di email di oggi è già raggiunto: le ${n} email partono appena si libera.`;
+  if (n > margine)
+    return `${margine} email partono adesso, le altre ${n - margine} appena il limite delle 24 ore lo permette.`;
+  if (n > perInvio) return `Partono ${perInvio} alla volta, tutte entro pochi minuti se lasci aperta questa finestra.`;
+  return n === 1 ? "L'email parte subito." : 'Partono tutte subito.';
+}
+
+/** "Invia dal sito" con la conferma forte: destinatari, oggetto, testo e tempi (change comunicazioni-dal-sito). */
+function InviaDalSito({
+  e,
+  oggetto,
+  testo,
+  avvisa,
+}: {
+  e: EventoPubblico;
+  oggetto: string;
+  testo: string;
+  avvisa: (t: string, ok?: boolean) => void;
+}) {
+  const chiedi = useConferma();
+  const qc = useQueryClient();
+  const stato = useStatoComunicazioni(e.id);
+  const [occupato, setOccupato] = useState(false);
+  const d = stato.data;
+  const n = d?.destinatari.length ?? 0;
+  const invia = async () => {
+    if (!d) return;
+    if (!n) return avvisa('Nessun iscritto con un indirizzo email a cui scrivere.', false);
+    if (!oggetto.trim() || !testo.trim()) return avvisa("Scrivi l'oggetto e il testo prima di inviare.", false);
+    const ok = await chiedi({
+      titolo: n === 1 ? "Inviare l'email a 1 partecipante?" : `Inviare l'email a ${n} partecipanti?`,
+      testo: 'Il sito la manda adesso a ciascuno da "3/5 Trekking Team". Una volta partita non si può ritirare.',
+      conferma: n === 1 ? 'Invia 1 email' : `Invia ${n} email`,
+      spunta: 'Ho controllato destinatari e testo e so che non si può annullare',
+      dettagli: (
+        <div className="conferma-comunicazione">
+          <p className="conferma-voce">A chi ({n})</p>
+          <p className="meta">{d.destinatari.map((x) => (x.ospite ? `${x.nome} (ospite)` : x.nome)).join(', ')}</p>
+          <p className="conferma-voce">Oggetto</p>
+          <p>{oggetto.trim()}</p>
+          <p className="conferma-voce">Testo</p>
+          <div className="conferma-anteprima">{testo.trim()}</div>
+          <p className="meta">
+            {d.configurato
+              ? tempiInvio(n, d.margine, d.per_invio)
+              : "L'invio delle email dal sito non è ancora attivo: restano in coda e partono quando sarà configurato."}{' '}
+            Chi risponde scrive a {EMAIL_ASSOCIAZIONE}.
+          </p>
+        </div>
+      ),
+    });
+    if (!ok) return;
+    setOccupato(true);
+    try {
+      const r = await api<{ destinatari: number }>(`/api/admin/eventi/${e.id}/comunicazioni`, {
+        method: 'POST',
+        body: { oggetto, testo },
+      });
+      avvisa(`Comunicazione inviata: ${r.destinatari} email in partenza.`);
+    } catch (err) {
+      avvisa(err instanceof ErroreApi ? err.message : 'Errore di rete', false);
+    } finally {
+      setOccupato(false);
+      void qc.invalidateQueries({ queryKey: chiaveComunicazioni(e.id) });
+    }
+  };
+  return (
+    <button type="button" className="btn pic" disabled={!d || occupato} onClick={() => void invia()}>
+      Invia dal sito
+    </button>
+  );
+}
+
+/** Comunicazioni già inviate dal sito; finché ce ne sono in coda la finestra aperta fa partire un altro giro. */
+function StoricoComunicazioni({ e }: { e: EventoPubblico }) {
+  const qc = useQueryClient();
+  const stato = useStatoComunicazioni(e.id);
+  const inviate = stato.data?.inviate ?? [];
+  const inCoda = inviate.some((c) => c.in_coda > 0) && stato.data?.configurato;
+  useEffect(() => {
+    if (!inCoda) return;
+    const t = setInterval(() => {
+      void api<{ in_coda: number }>(`/api/admin/eventi/${e.id}/comunicazioni/continua`, { method: 'POST' })
+        .catch(() => null)
+        .then(() => qc.invalidateQueries({ queryKey: chiaveComunicazioni(e.id) }));
+    }, 5000);
+    return () => clearInterval(t);
+  }, [inCoda, e.id, qc]);
+  if (!inviate.length) return null;
+  return (
+    <div className="comunicazioni-inviate" data-testid="comunicazioni-inviate">
+      <h4>Inviate dal sito</h4>
+      <ul>
+        {inviate.map((c) => (
+          <li key={c.id}>
+            {quandoRoma(c.creato)} · &quot;{c.oggetto}&quot;{c.autore ? ` · ${c.autore}` : ''} · {conteggi(c)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function conteggi(c: StatoComunicazioni['inviate'][number]): string {
+  return [
+    c.inviate || !(c.in_coda || c.errori) ? `${c.inviate} ${c.inviate === 1 ? 'inviata' : 'inviate'}` : '',
+    c.in_coda ? `${c.in_coda} in coda` : '',
+    c.errori ? `${c.errori} non ${c.errori === 1 ? 'riuscita' : 'riuscite'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
 }
 
 function Coda({ coda, togli }: { coda: Iscritto[]; togli: (x: Iscritto) => void }) {

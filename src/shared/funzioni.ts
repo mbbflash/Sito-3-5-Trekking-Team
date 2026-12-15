@@ -128,6 +128,22 @@ export const FUNZIONI = [
       'Il lunedì mattina un’email al direttivo con errori, email non partite, fogli, copie del database e consumi della settimana.',
     predefinita: true,
   },
+  {
+    // change comunicazioni-dal-sito
+    chiave: 'comunicazioni_sito',
+    nome: 'Invio dal sito delle comunicazioni ai partecipanti',
+    descrizione:
+      'Nella finestra degli iscritti il pulsante "Invia dal sito", che manda il testo a ogni partecipante da "3/5 Trekking Team". Spento restano copia in CCN, posta e Telegram.',
+    predefinita: true,
+  },
+  {
+    // change registro-presenze
+    chiave: 'promemoria_presenze',
+    nome: 'Promemoria presenze dopo l’uscita',
+    descrizione:
+      'La mattina dopo ogni uscita un’email al direttivo per segnare chi c’era, e la card "Presenze da segnare" nella scheda Uscite. Il registro presenze resta anche da spento.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

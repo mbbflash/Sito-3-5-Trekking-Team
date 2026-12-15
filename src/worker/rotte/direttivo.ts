@@ -2,6 +2,7 @@ import { cancellaVersioni, inModifica } from '../versioni';
 import { pulisciBlocchi } from '../../shared/blocchi';
 import {
   azioneAicsZ,
+  comunicazioneZ,
   avvisoZ,
   documentoZ,
   emailPersonaZ,
@@ -22,7 +23,8 @@ import { leggiConsumiGithub } from '../consumi-github';
 import { statoCopie } from '../copie-database';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
-import { accodaUscita, riepilogoAvvisi } from '../avvisi';
+import { accodaUscita, riepilogoAvvisi, segnalaInvio } from '../avvisi';
+import { inCodaComunicazioni, inviaComunicazione, statoComunicazioni } from '../comunicazioni';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 import { emailLibera, unisci, utentePerEmail } from '../persone';
 import { uscitaFatta } from '../uscite-fatte';
@@ -48,7 +50,7 @@ function scriviSubito(c: Ctx): void {
 }
 
 /** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
-const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
+export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
         e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
@@ -529,6 +531,20 @@ export function rotteDirettivo(app: App): void {
   // avvisi email dell'uscita per la finestra degli iscritti (change avvisi-email-iscritti)
   app.get(`/api/admin/eventi/${ID}/avvisi-email`, async (c) => json(await riepilogoAvvisi(c.env, idDa(c))));
 
+  // comunicazioni ai partecipanti inviate dal sito (change comunicazioni-dal-sito)
+  app.get(`/api/admin/eventi/${ID}/comunicazioni`, async (c) => json(await statoComunicazioni(c.env, idDa(c))));
+  app.post(`/api/admin/eventi/${ID}/comunicazioni`, async (c) => {
+    const b = await leggi(c, comunicazioneZ);
+    const r = await inviaComunicazione(c.env, idDa(c), c.var.io.id, b.oggetto, b.testo);
+    return r.ok ? json(r) : errore(r.errore, r.stato);
+  });
+  // la finestra aperta chiede un altro giro di email finché ce ne sono in coda: ogni richiesta ha le sue sottorichieste
+  app.post(`/api/admin/eventi/${ID}/comunicazioni/continua`, async (c) => {
+    const in_coda = await inCodaComunicazioni(c.env.DB, idDa(c));
+    if (in_coda) segnalaInvio();
+    return json({ in_coda });
+  });
+
   app.get(`/api/admin/eventi/${ID}/iscritti`, async (c) => {
     await scadiConferme(c.env.DB);
     const { results } = await c.env.DB.prepare(
@@ -537,7 +553,7 @@ export function rotteDirettivo(app: App): void {
               i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note,
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato,
               -- strumenti del direttivo (change strumenti-direttivo)
-              i.utente_id, i.confermato, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
+              i.utente_id, i.assente, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
               u.socio, u.scadenza, u.quota_anno, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
               -- solo il direttivo vede avatar, zona di partenza e contatto di emergenza dei soci (change area-socio-arricchita)
               u.avatar, u.zona_partenza, u.emergenza_nome, u.emergenza_telefono,

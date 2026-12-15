@@ -48,10 +48,12 @@ export function PrimoAccesso() {
     // si verifica una volta sola, con il token letto all'apertura
   }, [token]);
 
+  const minima = stato.fase === 'pronto' ? stato.dati.password_minima : 10;
   const salva = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(ev.currentTarget)) as Record<string, string>;
-    if ((f.password ?? '').length < 10) return setMsg('La password deve avere almeno 10 caratteri.');
+    // 14 caratteri per chi è nel direttivo, 10 per i soci (change sessioni-protette)
+    if ((f.password ?? '').length < minima) return setMsg(`La password deve avere almeno ${minima} caratteri.`);
     if (f.password !== f.ripeti) return setMsg('Le due password non coincidono.');
     setInvio(true);
     try {
@@ -91,8 +93,15 @@ export function PrimoAccesso() {
             )}
             <form onSubmit={(e) => void salva(e)}>
               <input type="email" name="email" value={stato.dati.email} autoComplete="username" readOnly hidden />
-              <label htmlFor="pa-pw">Password (min. 10 caratteri)</label>
-              <input id="pa-pw" name="password" type="password" minLength={10} required autoComplete="new-password" />
+              <label htmlFor="pa-pw">Password (min. {minima} caratteri)</label>
+              <input
+                id="pa-pw"
+                name="password"
+                type="password"
+                minLength={minima}
+                required
+                autoComplete="new-password"
+              />
               <label htmlFor="pa-ripeti">Ripeti la password</label>
               <input id="pa-ripeti" name="ripeti" type="password" required autoComplete="new-password" />
               {msg && <Messaggio testo={msg} />}

@@ -24,6 +24,9 @@ Una delle 29 ha nell'archivio un titolo senza parole in comune con quello del fo
 - **Soci**: confronto su nome e cognome normalizzati (minuscole, senza accenti, apostrofi e spazi doppi), nei due
   ordini; si cercano tutti gli utenti con `socio = 1`, attivi e non. Un nome con zero o più soci possibili va scelto a
   mano. Le scelte valgono per quell'import (inviate con "Importa"), non si salvano.
+- **Km e dislivello degli eventi abbinati**: gli eventi dell'archivio del vecchio sito non hanno km né dislivello.
+  L'import li completa con i valori del foglio (somma dei giorni per le uscite di più giorni) solo dove mancano, nello
+  stesso batch delle presenze; senza, le presenze importate conterebbero 0 km in "I miei eventi" e nei traguardi.
 - **Presenze**: `INSERT OR IGNORE` in `iscrizioni` con `confermato = 1`, `creato` = data dell'escursione, niente auto.
   L'unicità (evento, socio) evita i doppioni. Gli eventi creati dall'import hanno `auto_salvate` già impostato, così la
   pulizia notturna non ci lavora.

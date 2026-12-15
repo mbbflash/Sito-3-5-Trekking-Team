@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Calendario delle decorazioni
-Nella scheda Pagine del sito il direttivo SHALL vedere le ricorrenze delle decorazioni in ordine di priorità, con quella di oggi segnata, e SHALL poter accendere o spegnere ognuna, cambiarne inizio e fine (giorno e mese; se la fine è prima dell'inizio il periodo continua nell'anno dopo), dare nome e date alla ricorrenza a scelta e la data al compleanno, e aprirne l'anteprima. Pasqua e Carnevale SHALL avere date calcolate, non modificabili.
+Nella scheda Pagine del sito il direttivo SHALL vedere le ricorrenze delle decorazioni in ordine di priorità, con quella di oggi segnata, e SHALL poter accendere o spegnere ognuna, cambiarne inizio e fine (giorno e mese; se la fine è prima dell'inizio il periodo continua nell'anno dopo), dare nome e date alla ricorrenza a scelta e spostare il compleanno, e aprirne l'anteprima. Pasqua e Carnevale SHALL avere date calcolate, non modificabili.
 
 #### Scenario: Cambiare le date di Natale
 - **WHEN** il direttivo porta l'inizio di Natale al 1 dicembre e salva

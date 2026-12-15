@@ -36,12 +36,13 @@ export const RICORRENZE = [
   {
     chiave: 'compleanno',
     nome: 'Compleanno dell’associazione',
-    descrizione: 'Festone sul crinale nel giorno della fondazione.',
+    descrizione:
+      'Festone sul crinale il 21 aprile: nel 2018 la prima uscita del gruppo, al Monte Corchia da Isola Santa.',
     decorazione: 'festone',
     tipo: 'fissa',
-    dal: null,
-    al: null,
-    acceso: false,
+    dal: '04-21',
+    al: '04-21',
+    acceso: true,
   },
   {
     chiave: 'capodanno',

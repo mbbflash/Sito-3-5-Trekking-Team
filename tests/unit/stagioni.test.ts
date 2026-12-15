@@ -49,9 +49,10 @@ describe('Ricorrenza del giorno', () => {
     expect(del('2026-12-20', { natale: { acceso: false } })).toBe('autunno');
     expect(del('2026-12-31', { capodanno: { acceso: false } })).toBe('natale');
   });
-  it('compleanno e ricorrenza a scelta valgono solo accese e con le date', () => {
-    expect(del('2027-05-10', { compleanno: { acceso: true } })).toBe('primavera');
-    expect(del('2027-05-10', { compleanno: { acceso: true, dal: '05-10', al: '05-10' } })).toBe('compleanno');
+  it('compleanno il 21 aprile, ricorrenza a scelta solo accesa e con le date', () => {
+    expect(del('2027-04-21')).toBe('compleanno');
+    expect(del('2027-04-21', { compleanno: { acceso: false } })).toBe('primavera');
+    expect(del('2027-05-10', { ricorrenza: { acceso: true } })).toBe('primavera');
     expect(del('2027-05-10', { ricorrenza: { acceso: true, dal: '05-09', al: '05-11', nome: 'Festa' } })).toBe(
       'ricorrenza',
     );
@@ -59,8 +60,8 @@ describe('Ricorrenza del giorno', () => {
   it('le date cambiate dal direttivo contano', () => {
     expect(del('2026-12-02', { natale: { dal: '12-01', al: '01-06' } })).toBe('natale');
   });
-  it('tutte le ricorrenze tranne le due da impostare sono accese', () => {
-    expect(RICORRENZE.filter((r) => !r.acceso).map((r) => r.chiave)).toEqual(['ricorrenza', 'compleanno']);
+  it('tutte le ricorrenze tranne quella a scelta sono accese', () => {
+    expect(RICORRENZE.filter((r) => !r.acceso).map((r) => r.chiave)).toEqual(['ricorrenza']);
   });
 });
 

@@ -14,7 +14,7 @@ La testata (`Hero` in `src/app/componenti/Pagina.tsx`) è una fascia bordeaux co
    dopo (Natale 8 dicembre - 6 gennaio). Pasqua e Carnevale si calcolano (algoritmo di Gauss/Meeus) e non hanno date
    da modificare.
 3. **Calendario in `impostazioni`, chiave `stagioni`**, JSON con solo ciò che il direttivo ha cambiato; il resto vale
-   il predefinito. Nessuna migrazione. Compleanno e ricorrenza a scelta partono spenti e senza date.
+   il predefinito. Nessuna migrazione. Il compleanno è il 21 aprile (prima uscita del gruppo, 2018); la ricorrenza a scelta parte spenta e senza date.
 4. **Una decorazione, un chunk.** `Stagione.tsx` tiene una mappa chiave → `import()`; Vite crea un file JS con il suo
    CSS per ognuna. Compleanno e ricorrenza a scelta condividono il festone.
 5. **Posizioni sul crinale calcolate.** Il profilo è alto sempre 120 px e largo il 100%: l'altezza del crinale a una

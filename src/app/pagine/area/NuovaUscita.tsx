@@ -56,6 +56,8 @@ export interface Lavoro {
   conferma_subentro: boolean;
   prezzo: string;
   scadenza: string;
+  /** nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino) */
+  contatto_giorno: string;
   pagina: Blocco[] | null;
   /** passo a cui si era arrivati, per riprendere da lì */
   passo?: number;
@@ -84,6 +86,7 @@ const VUOTO: Lavoro = {
   conferma_subentro: false,
   prezzo: '',
   scadenza: '',
+  contatto_giorno: '',
   pagina: null,
 };
 
@@ -129,6 +132,7 @@ function daEvento(e: EventoPubblico): Lavoro {
     conferma_subentro: !!e.conferma_subentro,
     prezzo: testoDi(e.prezzo),
     scadenza: testoDi(e.scadenza),
+    contatto_giorno: testoDi(e.contatto_giorno),
   };
 }
 
@@ -261,6 +265,7 @@ export function NuovaUscita() {
           conferma_subentro: l.conferma_subentro,
           prezzo: l.tipo === 'evento' ? l.prezzo : '',
           scadenza: l.scadenza,
+          contatto_giorno: l.contatto_giorno,
           bozza,
           pagina: modifica ? undefined : (l.pagina ?? undefined),
         },
@@ -799,6 +804,20 @@ function Passo2({
           ))}
         </div>
       )}
+      <Campo
+        id="nu-contatto"
+        etichetta="Contatto per il giorno dell'uscita"
+        aiuto="Facoltativo: nome e telefono di chi accompagna. Lo vedono solo gli iscritti, in Bacheca dal pomeriggio prima."
+      >
+        <input
+          id="nu-contatto"
+          value={l.contatto_giorno}
+          maxLength={120}
+          autoComplete="off"
+          placeholder="Marco 333 123 4567"
+          onChange={(x) => cambia({ contatto_giorno: x.target.value })}
+        />
+      </Campo>
       {escursione && (
         <div className="riga">
           <Campo id="nu-diff" etichetta="Difficoltà">

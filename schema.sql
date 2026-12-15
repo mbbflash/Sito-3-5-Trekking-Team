@@ -106,7 +106,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   presenze_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- chi l'ha premuto
   promemoria_presenze TEXT,                    -- quando è partito il promemoria delle presenze al direttivo
   ore REAL,                                    -- ore di cammino, per il foglio Wrapped (change wrapped-dal-sito)
-  wrapped_scritto TEXT                         -- ultima scrittura riuscita delle presenze nel foglio Wrapped
+  wrapped_scritto TEXT,                        -- ultima scrittura riuscita delle presenze nel foglio Wrapped
+  contatto_giorno TEXT                         -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.

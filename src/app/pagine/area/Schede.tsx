@@ -23,6 +23,7 @@ import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
 import { DomandeGradimento } from './Gradimento';
 import { GiocoBacheca, GiocoMieiEventi, useGioco } from './Gioco';
+import { GiornoUscita } from './GiornoUscita';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -45,6 +46,7 @@ export function Bacheca() {
   const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => apiSocio<Avviso[]>('/api/avvisi') });
   return (
     <>
+      <GiornoUscita />
       <InvitoRinnovo />
       <DomandeGradimento />
       <GiocoBacheca />

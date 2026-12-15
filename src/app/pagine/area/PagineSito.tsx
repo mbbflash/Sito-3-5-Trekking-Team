@@ -12,6 +12,7 @@ import { GuidaVersioni } from './GuidaVersioni';
 import { FunzioniSito } from './FunzioniSito';
 import { StagioniSito } from './StagioniSito';
 import { FotoNonUsate } from './FotoNonUsate';
+import { ListaZaino } from './ListaZaino';
 import { InterruttoreQuiz } from './InterruttoreQuiz';
 
 // Scheda "Pagine del sito" del pannello direttivo (change pagine-modificabili, spec pagine-sito): elenco delle
@@ -268,6 +269,7 @@ export function PagineSito() {
         </div>
       </aside>
       <GuidaVersioni statoDi={statoDi} />
+      <ListaZaino />
       <FotoNonUsate />
       {nuova && <NuovaPagina chiudi={() => setNuova(false)} fatto={aggiorna} />}
     </div>

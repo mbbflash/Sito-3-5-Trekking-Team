@@ -1338,6 +1338,11 @@ export function GestioneUscite() {
     queryKey: ['admin', 'presenze-da-segnare'],
     queryFn: () => api<EventoPubblico[]>('/api/admin/presenze-da-segnare'),
   });
+  // differenze trovate dal controllo del foglio Wrapped (change wrapped-dal-sito): 0 con la funzione spenta
+  const wrapped = useQuery({
+    queryKey: ['admin', 'wrapped', 'avviso'],
+    queryFn: () => api<{ differenze: number }>('/api/admin/wrapped/avviso'),
+  });
   // link del promemoria email: /area/direttivo/uscite?presenze=<id> apre subito il registro di quell'uscita
   const [parametri, setParametri] = useSearchParams();
   const daAprire = Number(parametri.get('presenze')) || 0;
@@ -1420,6 +1425,20 @@ export function GestioneUscite() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {!!wrapped.data?.differenze && (
+        <section className="card presenze-da-segnare" aria-labelledby="titolo-wrapped" data-testid="avviso-wrapped">
+          <h2 id="titolo-wrapped">Foglio Wrapped modificato a mano</h2>
+          <p className="meta">
+            {wrapped.data.differenze === 1
+              ? 'Una differenza tra il foglio e le presenze del sito.'
+              : `${wrapped.data.differenze} differenze tra il foglio e le presenze del sito.`}{' '}
+            Guardale e scegli cosa tenere.
+          </p>
+          <Link className="btn pic" to="/area/direttivo/statistiche">
+            Vedi le differenze
+          </Link>
         </section>
       )}
       {!ev.data ? (

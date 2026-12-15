@@ -282,6 +282,41 @@ test('statistiche e prossima uscita con i fogli di esempio (change strumenti-dir
   expect(errori).toEqual([]);
 });
 
+test('foglio Wrapped modificato a mano: avviso nelle Uscite e differenze applicate (change wrapped-dal-sito)', async ({
+  page,
+}) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  const testi = await accettaConferme(page);
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
+  const avviso = page.getByTestId('avviso-wrapped');
+  await expect(avviso).toContainText('4 differenze');
+  await avviso.getByRole('link', { name: 'Vedi le differenze' }).click();
+  const card = page.getByTestId('differenze-wrapped');
+  await expect(card).toContainText('Ci sono 4 differenze');
+  const applica = card.getByRole('button', { name: /^Applica/ });
+  await expect(applica).toBeDisabled();
+  await card.getByLabel(/Cosa fare: Sara Vetta/).selectOption({ label: 'Porta sul sito' });
+  await card.getByLabel(/Cosa fare: Ospite Amico/).selectOption({ label: 'Ignora sempre' });
+  await card.getByLabel(/Cosa fare: Luca Sentiero/).selectOption({ label: 'Scrivi nel foglio' });
+  await card.getByLabel(/Cosa fare: 10,5 km/).selectOption({ label: 'Aggiorna l’evento' });
+  await applica.click();
+  await expect(card).toContainText('Il foglio Wrapped coincide con il sito.');
+  await expect(card).toContainText('3 applicate, 1 ignorata.');
+  expect(testi.join(' ')).toContain('Applicare 4 scelte?');
+  await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
+  await expect(page.getByTestId('avviso-wrapped')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
 test('le mie uscite: storico, numeri sulle auto e badge (change area-socio-arricchita, livelli-badge-sfide)', async ({
   page,
 }) => {

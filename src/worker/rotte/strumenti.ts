@@ -18,10 +18,8 @@ import { promuoviDaCoda } from '../lista-attesa';
 import { errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
-import { leggiStatistiche } from '../statistiche';
 import { anteprimaStorico, importaStorico } from '../storico-presenze';
 import { allineaUscita, configFogliUscite } from '../fogli-uscite';
-import { presenzeDi } from '../../shared/statistiche';
 import { uscitaFatta } from '../uscite-fatte';
 import { datiProfilo } from '../profilo';
 import { NOME_TIPO, type TipoRichiesta } from '../../shared/richieste-dati';
@@ -154,26 +152,22 @@ export function rotteStrumenti(app: App): void {
     // contatto di emergenza per la scheda del socio (change area-socio-arricchita)
     const p = await datiProfilo(c.env.DB, idDa(c));
     if (!u) return errore('Socio non trovato.', 404);
-    // presenze vere dal foglio statistiche, se configurato (gruppo 4)
-    const s = await leggiStatistiche(c.env);
-    const presenze = presenzeDi(s.righe, `${u.nome} ${u.cognome}`);
-    const foglio = {
-      configurato: s.configurato && !s.messaggio,
-      presenze,
-      ore: presenze.reduce((t, p) => t + p.ore, 0),
-      km: presenze.reduce((t, p) => t + p.km, 0),
-      disl: presenze.reduce((t, p) => t + p.disl, 0),
-    };
+    // presenze dal database, storico importato compreso: ore, km e dislivello dagli eventi (change wrapped-dal-sito)
     const { results } = await c.env.DB.prepare(
-      `SELECT e.id, e.titolo, e.data, e.km, e.dislivello
+      `SELECT e.id, e.titolo, e.data, e.km, e.dislivello, e.ore
        FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id
        WHERE i.utente_id = ? AND ${uscitaFatta()}
        ORDER BY e.data DESC`,
     )
       .bind(idDa(c))
-      .all();
+      .all<{ km: number | null; dislivello: number | null; ore: number | null }>();
+    const totali = {
+      ore: results.reduce((t, x) => t + (x.ore ?? 0), 0),
+      km: results.reduce((t, x) => t + (x.km ?? 0), 0),
+      disl: results.reduce((t, x) => t + (x.dislivello ?? 0), 0),
+    };
     const emergenza = p.emergenza_telefono ? { nome: p.emergenza_nome, telefono: p.emergenza_telefono } : null;
-    return json({ uscite: results, foglio, emergenza });
+    return json({ uscite: results, totali, emergenza });
   });
 
   // ----- uscite e partecipanti (gruppo 3) -----

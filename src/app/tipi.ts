@@ -15,6 +15,8 @@ export interface EventoPubblico {
   difficolta: string | null;
   km: number | null;
   dislivello: number | null;
+  /** ore di cammino, solo nelle risposte del pannello (change wrapped-dal-sito) */
+  ore?: number | null;
   descrizione: string | null;
   posti: number | null;
   aperto_non_soci: number;

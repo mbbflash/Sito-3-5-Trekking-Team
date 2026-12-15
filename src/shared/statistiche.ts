@@ -55,12 +55,6 @@ export const paroleNome = (s: string): string[] =>
 /** Chiave di una persona: stesse parole in qualsiasi ordine ("Rossi Mario" = "mario rossi"). */
 export const chiaveNome = (s: string): string => paroleNome(s).sort().join(' ');
 
-/** Grafia già usata nel foglio per la stessa persona, altrimenti il nome com'è. */
-export function grafiaNelFoglio(nome: string, nomiFoglio: string[]): string {
-  const k = chiaveNome(nome);
-  return nomiFoglio.find((x) => chiaveNome(x) === k) ?? nome.trim();
-}
-
 export interface UscitaStatistica {
   anno: number;
   data: string;
@@ -140,18 +134,4 @@ export function presenzeDi(righe: Presenza[], nome: string): Presenza[] {
   return righe
     .filter((r) => chiaveNome(r.socio) === k && !statoNelNome(r.nome))
     .sort((a, b) => b.data.localeCompare(a.data));
-}
-
-export interface EventoPerFoglio {
-  id: number;
-  titolo: string;
-  data: string;
-  tipo: string;
-  stato: string;
-}
-
-/** Escursioni del sito già passate, non rimandate né annullate, senza righe del foglio con la stessa data. */
-export function usciteMancanti<E extends EventoPerFoglio>(eventi: E[], righe: Presenza[], oggi: string): E[] {
-  const date = new Set(righe.map((r) => r.data));
-  return eventi.filter((e) => e.tipo === 'escursione' && !e.stato && e.data < oggi && !date.has(e.data));
 }

@@ -8,5 +8,5 @@ Il direttivo SHALL poter creare, modificare ed eliminare uscite (titolo, tipo `e
 - **THEN** la risposta è "Servono titolo e data."
 
 #### Scenario: Ore di cammino
-- **WHEN** il direttivo scrive "4,5" nelle ore di cammino e salva
+- **WHEN** il direttivo scrive "4,30 h" nella durata di un'escursione e salva
 - **THEN** l'uscita ha 4,5 ore e il foglio Wrapped le riceverà con le presenze

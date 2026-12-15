@@ -39,8 +39,10 @@ anni senza scheda `DatiEscursioniAAAA`.
   effettivo. Scartato `values.append`, che non permette di sapere prima il numero di riga per la formula.
 - **Scheda dell'anno.** Se manca, `batchUpdate addSheet` con titolo `DatiEscursioniAAAA` e poi la riga di intestazione
   `Socio | (vuota) | Data | NomeEscursione | Ore | Km | Dislivello`, come nelle schede esistenti.
-- **Ore di cammino.** Colonna `eventi.ore REAL` facoltativa, nel modulo dell'uscita accanto a km e dislivello (input
-  numerico con decimali). Se è vuota e la funzione è accesa, la barra di "Presenze a posto" mostra un campo "Ore di
+- **Ore di cammino.** Colonna `eventi.ore REAL` facoltativa. Nel modulo dell'uscita c'è già il campo "Durata" (testo
+  libero, per esempio "4,30 h", che finisce nella descrizione): le ore si ricavano da lì con `ore()` di
+  `src/shared/assistente.ts`, la stessa lettura usata per le schede tecniche, e riaprendo un'uscita la Durata si
+  riempie dalle ore salvate. Niente secondo campo con lo stesso significato. Se è vuota e la funzione è accesa, la barra di "Presenze a posto" mostra un campo "Ore di
   cammino" e la rotta accetta `ore` facoltativo, che salva nell'evento prima di scrivere. Gli eventi passati restano
   senza ore; il controllo del foglio propone di prenderle dal foglio ("Aggiorna l'evento").
 - **Controllo del foglio.** `differenzeWrapped(env)` legge tutte le schede `DatiEscursioniAAAA` (una `batchGet`),
@@ -68,7 +70,7 @@ anni senza scheda `DatiEscursioniAAAA`.
 
 ### Migrazione
 
-Nuovo file `migrations/00NN_wrapped.sql` (numero successivo all'ultimo su `main` al momento del merge) e stesso
+Nuovo file `migrations/0023_wrapped.sql` (successivo all'ultimo su `main` quando è stato scritto il codice) e stesso
 contenuto in `schema.sql`:
 
 ```sql

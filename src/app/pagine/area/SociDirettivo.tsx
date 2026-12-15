@@ -295,13 +295,8 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
     queryFn: () =>
       api<{
         uscite: UscitaCurriculum[];
-        foglio?: {
-          configurato: boolean;
-          presenze: { data: string; nome: string }[];
-          ore: number;
-          km: number;
-          disl: number;
-        };
+        /** somme delle uscite fatte (change wrapped-dal-sito) */
+        totali?: { ore: number; km: number; disl: number };
         /** contatto di emergenza indicato dal socio nel Profilo (change area-socio-arricchita) */
         emergenza?: { nome: string | null; telefono: string } | null;
       }>(`/api/admin/soci/${x.id}/curriculum`),
@@ -516,11 +511,18 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
         {!curriculum.data ? (
           <p className="meta">{curriculum.isError ? 'Curriculum non disponibile.' : 'Caricamento…'}</p>
         ) : curriculum.data.uscite.length === 0 ? (
-          <p className="meta">Nessuna uscita sul sito.</p>
+          <p className="meta">Nessuna uscita fatta.</p>
         ) : (
           <>
             <p>
-              <b>{curriculum.data.uscite.length}</b> uscite sul sito
+              <b>{curriculum.data.uscite.length}</b> uscite
+              {curriculum.data.totali && (
+                <>
+                  {' '}
+                  · {Math.round(curriculum.data.totali.km)} km · {Math.round(curriculum.data.totali.disl)} m di
+                  dislivello · {Math.round(curriculum.data.totali.ore)} ore
+                </>
+              )}
             </p>
             <ul data-testid="curriculum">
               {curriculum.data.uscite.map((u) => (
@@ -530,25 +532,6 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
               ))}
             </ul>
           </>
-        )}
-        {curriculum.data?.foglio?.configurato && (
-          <div data-testid="curriculum-foglio">
-            <p>
-              <b>{curriculum.data.foglio.presenze.length}</b> presenze nel foglio statistiche ·{' '}
-              {Math.round(curriculum.data.foglio.km)} km · {Math.round(curriculum.data.foglio.disl)} m di dislivello ·{' '}
-              {Math.round(curriculum.data.foglio.ore)} ore
-            </p>
-            <details>
-              <summary>Elenco delle presenze</summary>
-              <ul>
-                {curriculum.data.foglio.presenze.map((p, i) => (
-                  <li key={i}>
-                    {p.data ? dataIt(p.data) : '—'} · {p.nome}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </div>
         )}
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
         <p style={{ marginTop: '1rem' }}>

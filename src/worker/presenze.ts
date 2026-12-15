@@ -16,6 +16,7 @@ import { emailConfigurata, inviaEmail } from './lib/email';
 import { giornoUscita, impagina } from './lib/email-layout';
 import { errore, json } from './lib/risposte';
 import { voceRegistro } from './registro';
+import { dopoPresenzeAPosto, wrappedAttivo } from './wrapped';
 import { ELENCO_ADMIN } from './rotte/direttivo';
 
 const ID = ':id{[0-9]+}';
@@ -48,10 +49,11 @@ export function oraRoma(quando = new Date()): number {
   );
 }
 
-async function statoPresenze(db: D1Database, id: number): Promise<StatoPresenze | null> {
+async function statoPresenze(env: Env, id: number): Promise<StatoPresenze | null> {
+  const db = env.DB;
   const r = await db
     .prepare(
-      `SELECT e.data, e.presenze_controllate AS controllate,
+      `SELECT e.data, e.tipo, e.stato, e.ore, e.presenze_controllate AS controllate,
               (SELECT TRIM(u.nome || ' ' || u.cognome) FROM utenti u WHERE u.id = e.presenze_da) AS da,
               ${VALIDI} AS validi,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL
@@ -59,7 +61,16 @@ async function statoPresenze(db: D1Database, id: number): Promise<StatoPresenze 
        FROM eventi e WHERE e.id = ?`,
     )
     .bind(id)
-    .first<{ data: string; controllate: string | null; da: string | null; validi: number; presenti: number }>();
+    .first<{
+      data: string;
+      tipo: string;
+      stato: string;
+      ore: number | null;
+      controllate: string | null;
+      da: string | null;
+      validi: number;
+      presenti: number;
+    }>();
   if (!r) return null;
   return {
     attivo: r.data <= oggiRoma(),
@@ -67,13 +78,16 @@ async function statoPresenze(db: D1Database, id: number): Promise<StatoPresenze 
     da: r.da,
     validi: r.validi,
     presenti: r.presenti,
+    // escursioni normali col foglio Wrapped collegato (change wrapped-dal-sito)
+    wrapped: r.tipo === 'escursione' && !r.stato && (await wrappedAttivo(env)),
+    ore: r.ore,
   };
 }
 
 /** Rotte del direttivo: da registrare dopo il controllo del ruolo su /api/admin/*. */
 export function rottePresenze(app: App): void {
   app.get(`/api/admin/eventi/${ID}/presenze`, async (c) => {
-    const s = await statoPresenze(c.env.DB, idDa(c));
+    const s = await statoPresenze(c.env, idDa(c));
     return s ? json(s) : errore('Uscita non trovata.', 404);
   });
 
@@ -90,6 +104,8 @@ export function rottePresenze(app: App): void {
     const uscita = `${e.titolo} ${e.data.slice(8, 10)}/${e.data.slice(5, 7)}`;
     const db = c.env.DB;
     await db.batch([
+      // ore di cammino scritte nella barra, per il foglio Wrapped (change wrapped-dal-sito)
+      ...(b.a_posto && b.ore ? [db.prepare('UPDATE eventi SET ore = ? WHERE id = ?').bind(b.ore, id)] : []),
       ...(b.tutti_presenti
         ? [
             db.prepare('UPDATE iscrizioni SET assente = 0 WHERE evento_id = ? AND assente = 1').bind(id),
@@ -105,7 +121,10 @@ export function rottePresenze(app: App): void {
           ]
         : []),
     ]);
-    return json(await statoPresenze(db, id));
+    // dopo "Presenze a posto" le presenze vanno nel foglio Wrapped, se collegato (change wrapped-dal-sito)
+    const foglio = b.a_posto ? await dopoPresenzeAPosto(c.env, id, io) : null;
+    const s = await statoPresenze(c.env, id);
+    return json(s && { ...s, foglio });
   });
 
   // card "Presenze da segnare" della scheda Uscite: vuota con la funzione spenta

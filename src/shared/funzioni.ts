@@ -144,6 +144,13 @@ export const FUNZIONI = [
       'La mattina dopo ogni uscita un’email al direttivo per segnare chi c’era, e la card "Presenze da segnare" nella scheda Uscite. Il registro presenze resta anche da spento.',
     predefinita: true,
   },
+  {
+    chiave: 'wrapped',
+    nome: 'Foglio Wrapped collegato al sito',
+    descrizione:
+      'A ogni "Presenze a posto" le presenze dei soci vanno da sole nel foglio Tre Quinti Wrapped, e il pannello avvisa se qualcuno cambia il foglio a mano. Accendila dopo aver importato lo storico dal foglio.',
+    predefinita: false,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

@@ -32,6 +32,7 @@ import { rotteStorico } from './rotte/storico';
 import { pulisciVersioni } from './versioni';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
+import { contaDifferenzeWrapped, pulisciIgnorate, riprovaWrapped } from './wrapped';
 import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
 import { inviaPromemoriaPresenze, rottePresenze } from './presenze';
@@ -236,11 +237,16 @@ const LETTURE_RIEPILOGO = 10;
 
 async function giroOrario(env: Env): Promise<void> {
   const conta = contaChiamate();
-  const [, , , direttivo] = await Promise.allSettled([
+  const [, , , , direttivo] = await Promise.allSettled([
     sincronizzaSoci(env, conta.f),
     // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
     scadiConferme(env.DB).then(() => allineaTutte(env, conta.f)),
     copiaSuiFogli(env, { subito: true, f: conta.f }),
+    // presenze non ancora finite nel foglio Wrapped, una uscita per giro (change wrapped-dal-sito)
+    riprovaWrapped(env, conta.f).catch((e: unknown) => {
+      console.error('Foglio Wrapped non scritto', e instanceof Error ? e.message : 'errore sconosciuto');
+      return 0;
+    }),
     // avviso degli errori nuovi e, il lunedì alle 8, riepilogo settimanale (change errori-e-riepilogo): le loro
     // chiamate non passano dal contatore, si contano le email partite più le letture del riepilogo
     avvisaErroriNuovi(env)
@@ -316,6 +322,12 @@ export default {
           pulisciErrori(env.DB),
           // comunicazioni del direttivo inviate dal sito da più di 30 giorni (change comunicazioni-dal-sito)
           pulisciComunicazioni(env),
+          // differenze del foglio Wrapped per la card della scheda Uscite, ignorate tenute 24 mesi (change wrapped-dal-sito)
+          contaDifferenzeWrapped(env).catch((e: unknown) => {
+            console.error('Foglio Wrapped non controllato', e instanceof Error ? e.message : 'errore sconosciuto');
+            return null;
+          }),
+          pulisciIgnorate(env.DB),
         ]).then(
           ([
             n,

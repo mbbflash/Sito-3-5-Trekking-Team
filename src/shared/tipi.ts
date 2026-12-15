@@ -82,6 +82,8 @@ export interface RigaEvento {
   difficolta: string | null;
   km: number | null;
   dislivello: number | null;
+  /** ore di cammino per il foglio Wrapped (change wrapped-dal-sito) */
+  ore?: number | null;
   descrizione: string | null;
   posti: number | null;
   aperto_non_soci: number;
@@ -196,6 +198,40 @@ export interface StatoPresenze {
   /** iscritti non in coda e non disdetti */
   validi: number;
   presenti: number;
+  /** foglio Wrapped collegato al sito e uscita che ci va (change wrapped-dal-sito) */
+  wrapped?: boolean;
+  /** ore di cammino dell'uscita: se mancano, "Presenze a posto" le chiede */
+  ore?: number | null;
+  /** esito della scrittura nel foglio dopo "Presenze a posto" */
+  foglio?: { scritte: number } | { rimandato: true; motivo: string } | null;
+}
+
+/** Una differenza tra foglio Wrapped e sito (change wrapped-dal-sito). Solo nel pannello del direttivo. */
+export interface DifferenzaWrapped {
+  /** chiave stabile, per applicarla o ignorarla */
+  chiave: string;
+  /** presenza solo nel foglio, presenza solo sul sito, ore/km/dislivello diversi */
+  tipo: 'solo_foglio' | 'solo_sito' | 'numeri';
+  data: string;
+  titolo: string;
+  /** evento del sito; null se nel foglio c'è un'uscita che sul sito manca */
+  evento_id: number | null;
+  nome?: string;
+  utente_id?: number;
+  /** soci con lo stesso nome e cognome (solo_foglio) */
+  candidati?: { id: number; nome: string }[];
+  /** ore, km e dislivello del foglio, per l'uscita creata sul sito quando manca (solo_foglio senza evento) */
+  numeri?: { ore: number | null; km: number | null; dislivello: number | null };
+  campo?: 'ore' | 'km' | 'dislivello';
+  foglio?: number;
+  sito?: number | null;
+}
+
+export interface DifferenzeWrapped {
+  /** funzione accesa e foglio configurato */
+  attivo: boolean;
+  differenze: DifferenzaWrapped[];
+  messaggio?: string;
 }
 
 /** Risposta di POST /api/primo-accesso/verifica con un link valido. */

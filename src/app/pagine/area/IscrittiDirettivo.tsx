@@ -2,6 +2,7 @@
 // conferma, nota e disdetta, uscite fatte, comunicazioni ai partecipanti e auto formate in automatico.
 // Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
 
+import { ore as oreDa } from '../../../shared/assistente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { formaEquipaggi, testoPerGruppo } from '../../../shared/auto';
@@ -111,10 +112,23 @@ export function ElencoIscritti({
     await salva(x.id, { presente });
     setInCorso(({ [x.id]: _, ...resto }) => resto);
   };
-  const presenze = async (body: { tutti_presenti?: boolean; a_posto?: boolean }) => {
+  const presenze = async (body: { tutti_presenti?: boolean; a_posto?: boolean; ore?: number }) => {
     try {
-      await api(`/api/admin/eventi/${e.id}/presenze`, { method: 'POST', body });
-      setMsg(null);
+      const r = await api<StatoPresenze>(`/api/admin/eventi/${e.id}/presenze`, { method: 'POST', body });
+      // esito della scrittura nel foglio Wrapped (change wrapped-dal-sito)
+      const f = r.foglio;
+      setMsg(
+        !f
+          ? null
+          : 'rimandato' in f
+            ? { testo: 'Il foglio Wrapped non ha risposto: si aggiornerà da solo entro un’ora.' }
+            : {
+                testo: f.scritte
+                  ? `${f.scritte} ${f.scritte === 1 ? 'riga scritta' : 'righe scritte'} nel foglio Wrapped.`
+                  : 'Il foglio Wrapped aveva già tutti i presenti.',
+                ok: true,
+              },
+      );
     } catch (err) {
       setMsg({ testo: messaggioDi(err) });
     }
@@ -259,7 +273,11 @@ export function ElencoIscritti({
               if (ok) await presenze({ tutti_presenti: true });
             })()
           }
-          aPosto={() => void presenze({ a_posto: true })}
+          aPosto={(testo) => {
+            // "4,30" sono 4 ore e mezza, come nella durata del modulo dell'uscita
+            const ore = testo ? oreDa(testo) : null;
+            void presenze({ a_posto: true, ...(ore ? { ore } : {}) });
+          }}
         />
       )}
       {!q.data ? (
@@ -493,9 +511,12 @@ function RegistroPresenze({
 }: {
   p: StatoPresenze;
   tuttiPresenti: () => void;
-  aPosto: () => void;
+  aPosto: (ore?: string) => void;
 }) {
   const assenti = p.validi - p.presenti;
+  // il foglio Wrapped vuole le ore di cammino: se l'uscita non le ha, si chiedono qui (change wrapped-dal-sito)
+  const [ore, setOre] = useState('');
+  const chiediOre = !!p.wrapped && !p.ore && !p.controllate;
   return (
     <section className="registro-presenze" aria-labelledby="titolo-presenze" data-testid="registro-presenze">
       <div>
@@ -511,14 +532,35 @@ function RegistroPresenze({
         </p>
       </div>
       <div className="azioni">
+        {chiediOre && (
+          <div className="ore-cammino">
+            <label htmlFor="presenze-ore">Ore di cammino</label>
+            <input
+              id="presenze-ore"
+              inputMode="decimal"
+              placeholder="es. 4,30"
+              value={ore}
+              onChange={(x) => setOre(x.target.value)}
+              aria-describedby="presenze-ore-aiuto"
+            />
+            <span id="presenze-ore-aiuto" className="meta">
+              Ore e minuti, per il foglio Wrapped
+            </span>
+          </div>
+        )}
         {assenti > 0 && (
           <button className="btn sec pic" onClick={tuttiPresenti}>
             Tutti presenti
           </button>
         )}
         {!p.controllate && (
-          <button className="btn pic" onClick={aPosto}>
+          <button className="btn pic" onClick={() => aPosto(ore)}>
             Presenze a posto
+          </button>
+        )}
+        {p.controllate && p.wrapped && (
+          <button className="btn sec pic" onClick={() => aPosto()}>
+            Aggiorna il foglio Wrapped
           </button>
         )}
       </div>

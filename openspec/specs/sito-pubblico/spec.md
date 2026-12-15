@@ -266,7 +266,7 @@ Il server SHALL rispondere alle richieste `GET` e `HEAD` su `/uscite` e su ogni 
 ### Requirement: Area soci scaricata a parte
 Le pagine pubbliche SHALL NOT scaricare al primo caricamento il codice dell'area soci, del pannello del direttivo,
 della pagina di primo accesso e del modulo "Diventa socio": questi pezzi SHALL essere scaricati solo quando servono.
-Il primo caricamento del frontend SHALL restare sotto i 200 KB gzip (`npm run bundle:check`). Dopo la prima visita
+Il primo caricamento del frontend SHALL restare sotto i 170 KB gzip (`npm run bundle:check`). Dopo la prima visita
 i pezzi scaricati a parte SHALL restare disponibili senza rete come il resto dell'app.
 
 #### Scenario: Visitatore sulla home
@@ -362,3 +362,37 @@ Con la stessa funzione accesa, per un evento futuro non annullato la pagina SHAL
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne la funzione `evento_strumenti`
 - **THEN** la pagina dell'evento non mostra nessuno dei tre pulsanti
+
+### Requirement: Pezzi di singole pagine scaricati a parte
+Gli stili dell'editor, il catalogo di livelli e badge, il blocco Traccia GPX, il disegno dell'avatar e i testi di
+informativa privacy e statuto SHALL NOT far parte del primo caricamento e SHALL essere scaricati solo nelle pagine
+che li usano.
+
+#### Scenario: Socio con avatar
+- **WHEN** un socio con avatar apre il sito
+- **THEN** nel menu utente compaiono per un attimo le sue iniziali e poi l'avatar, senza che il disegno sia nel primo caricamento
+
+#### Scenario: Pagina con traccia GPX
+- **WHEN** un visitatore apre un evento la cui pagina contiene il blocco Traccia GPX
+- **THEN** numeri del percorso e profilo altimetrico compaiono come prima, scaricati solo in quella pagina
+
+### Requirement: Foto del sito in WebP
+Le foto grandi di `public/img/` che hanno una copia WebP (home, associazione, ultima uscita) SHALL essere mostrate
+nella versione WebP, anche quando la pagina salvata nomina il JPEG. Il JPEG SHALL restare disponibile allo stesso
+indirizzo per l'anteprima dei link e per le pagine che lo nominano.
+
+#### Scenario: Home dal telefono
+- **WHEN** un visitatore apre la home
+- **THEN** la foto principale arriva come `/img/home.webp`, mentre l'anteprima del link condiviso usa `/img/home.jpg`
+
+### Requirement: Archivio eventi in cache
+`GET /api/archivio` SHALL rispondere con `cache-control: public, max-age=300`, perché gli eventi passati cambiano di
+rado. `GET /api/eventi` e la pagina dell'evento SHALL restare senza cache, perché mostrano posti e iscritti aggiornati.
+
+#### Scenario: Archivio riaperto
+- **WHEN** un visitatore riapre l'archivio entro 5 minuti
+- **THEN** il browser usa la copia che ha già, senza chiedere di nuovo al server
+
+#### Scenario: Iscrizione appena fatta
+- **WHEN** un socio si iscrive a un evento e torna all'elenco degli eventi
+- **THEN** vede subito il numero di iscritti aggiornato

@@ -1643,6 +1643,12 @@ fieldset.domanda legend {
   scroll-margin-top: 88px;
 }
 
+/* controllo anti-robot di Turnstile (change moduli-anti-robot): spazio solo quando Cloudflare mostra il riquadro */
+.anti-robot:not(:empty) {
+  margin: 0.75rem 0;
+  min-height: 0;
+}
+
 /* Blocco "Traccia GPX": numeri, profilo altimetrico, file (change traccia-gpx) */
 .traccia {
   margin: var(--sp-5) 0;

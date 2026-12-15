@@ -120,11 +120,12 @@ it('il Worker ha il gestore della pulizia giornaliera', () => {
 });
 
 describe('Contatori del limite tentativi', () => {
-  // change rinforzi-sicurezza, spec autenticazione "Limite tentativi"
-  it('cancella i contatori fermi da più di 15 minuti e lascia quelli recenti', async () => {
+  // change rinforzi-sicurezza e moduli-anti-robot, spec autenticazione "Limite tentativi": la finestra più lunga
+  // (moduli pubblici) è di un'ora, quindi un contatore del login fermo da 16 minuti resta fino alla pulizia successiva
+  it("cancella i contatori fermi da più di un'ora e lascia quelli recenti", async () => {
     const ora = Date.now();
     await env.DB.prepare('INSERT INTO tentativi_login (chiave, conteggio, dal) VALUES (?, 3, ?), (?, 2, ?)')
-      .bind('1.2.3.4|vecchio@esempio.it', ora - 16 * 60 * 1000, '1.2.3.4|recente@esempio.it', ora - 60 * 1000)
+      .bind('1.2.3.4|vecchio@esempio.it', ora - 61 * 60 * 1000, '1.2.3.4|recente@esempio.it', ora - 16 * 60 * 1000)
       .run();
     const n = await pulisciDatiScaduti(env);
     expect(n.tentativi).toBe(1);

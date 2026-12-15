@@ -184,6 +184,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/email.md](docs/email.md): email di primo accesso ai soci, avvisi, conferme e promemoria agli iscritti delle uscite con Gmail di Google Workspace (account di servizio, delega, secret, limiti)
 - [docs/quiz/LEGGIMI.md](docs/quiz/LEGGIMI.md): quiz della serata, dove sta il codice, prova in locale, passi dalla dashboard
 - [docs/aics.md](docs/aics.md): inserire un nuovo socio sul portale AICS con il segnalibro "Compila AICS"
+- [docs/anti-robot.md](docs/anti-robot.md): protezione dei moduli pubblici (campo trappola, limite per IP, Cloudflare Turnstile e come attivarlo)
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato
 - [LICENSE](LICENSE): MIT per il codice; foto, logo e testi esclusi (sezione [Licenza](#licenza))

@@ -132,6 +132,15 @@ export const CATALOGO: VoceCatalogo[] = [
     base: { durata: '', quota_max: '', quota_min: '' },
   },
   {
+    chiave: 'traccia',
+    tipo: 'traccia',
+    nome: 'Traccia GPX',
+    cat: 'Sentiero e uscite',
+    parole: 'gpx percorso profilo altimetrico mappa dislivello',
+    dove: 'uscita',
+    base: { file: '', nome_file: '', profilo: [] },
+  },
+  {
     chiave: 'persone',
     tipo: 'persone',
     nome: 'Persone',

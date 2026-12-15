@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { AUTOMATICI_OK, ICONE_OK, ICONE_SITO, type Blocco } from '../../../../shared/blocchi';
 import { immagine } from '../../../componenti/Blocchi';
-import { caricaFoto } from '../editor-util';
+import { caricaFoto, caricaTraccia } from '../editor-util';
+import { useFunzione } from '../../../query';
 import { CATEGORIE, nomeBlocco, vociPer, type VoceCatalogo } from './catalogo';
 
 // Pannelli dell'editor (change pagine-modificabili): "Aggiungi un blocco" con le miniature e "Impostazioni del
@@ -22,9 +23,66 @@ function Miniatura({ chiave }: { chiave: string }) {
   );
 }
 
+/** File GPX del blocco "Traccia GPX": lo legge il browser, calcola numeri e profilo e carica il file. */
+function CampoTraccia({
+  b,
+  cambia,
+  avvisa,
+}: {
+  b: Extract<Blocco, { tipo: 'traccia' }>;
+  cambia: (campi: Campi) => void;
+  avvisa: (t: string) => void;
+}) {
+  const [carico, setCarico] = useState(false);
+  return (
+    <div className="ed-campo">
+      <span>File GPX</span>
+      {b.file ? (
+        <p className="meta">
+          {b.nome_file || 'traccia.gpx'}
+          {b.km != null && ` · ${b.km.toLocaleString('it-IT')} km`}
+          {b.salita != null && ` · ${b.salita} m di salita`}
+          {!b.profilo.length && ' · senza quote, niente profilo'}
+        </p>
+      ) : (
+        <div className="ve-vuota">Nessuna traccia</div>
+      )}
+      <div className="ed-riga">
+        <label className="btn sec pic">
+          {carico ? 'Carico…' : b.file ? 'Cambia traccia' : 'Scegli il file GPX'}
+          <input
+            type="file"
+            accept=".gpx,application/gpx+xml"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              setCarico(true);
+              caricaTraccia(f)
+                .then((campi) => {
+                  cambia(campi);
+                  avvisa('Traccia caricata.');
+                })
+                .catch((err: unknown) => avvisa(messaggioDi(err)))
+                .finally(() => setCarico(false));
+            }}
+          />
+        </label>
+      </div>
+      <small className="meta">
+        Il file si scarica dalla pagina; distanza, salita e profilo si calcolano da soli. Va bene un GPX esportato da
+        Komoot, Wikiloc, Strava o da un GPS.
+      </small>
+    </div>
+  );
+}
+
 export function PannelloAggiungi({ sito, scegli }: { sito: boolean; scegli: (v: VoceCatalogo) => void }) {
   const [cerca, setCerca] = useState('');
-  const voci = vociPer(sito, cerca);
+  // la Traccia GPX si aggiunge solo se il direttivo l'ha accesa nelle Funzioni del sito (change traccia-gpx)
+  const gpx = useFunzione('traccia_gpx');
+  const voci = vociPer(sito, cerca).filter((v) => gpx || v.tipo !== 'traccia');
   return (
     <div className="ed-aggiungi">
       <h2>Aggiungi un blocco</h2>
@@ -684,6 +742,8 @@ export function PannelloImpostazioni({
             )}
           </Lista>
         );
+      case 'traccia':
+        return <CampoTraccia b={b} cambia={scrivi} avvisa={avvisa} />;
       case 'pulsante':
         return (
           <>

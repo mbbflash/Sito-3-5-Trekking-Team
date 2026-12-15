@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Traccia } from './Traccia';
 import type { Blocco } from '../../shared/blocchi';
 import { formatta, formattaRiga, urlFoto } from '../../shared/formatta';
 import type { EventoPubblico } from '../tipi';
@@ -153,6 +154,8 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
     }
     case 'separatore':
       return <hr key={i} className="sep" />;
+    case 'traccia':
+      return b.file ? <Traccia key={i} b={b} /> : null;
     case 'punti':
       return b.punti.length ? (
         <div key={i} className="punti">

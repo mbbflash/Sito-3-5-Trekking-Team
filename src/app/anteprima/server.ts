@@ -2,6 +2,12 @@ import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi
 import { controllaPagina } from '../../shared/controlli-pagina';
 import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
 import {
+  calendario as calendarioStagioni,
+  controllaCalendario,
+  ricorrenzaDelGiorno,
+  type CalendarioSalvato,
+} from '../../shared/stagioni';
+import {
   GUIDA,
   GUIDA_PARTENZA,
   TITOLO_GUIDA,
@@ -219,6 +225,8 @@ const S = {
   // nell'anteprima il foglio Wrapped è collegato, per vedere avvisi e differenze (change wrapped-dal-sito)
   funzioni: [{ chiave: 'funzione:wrapped', valore: '1' }] as { chiave: string; valore: string }[],
   calendario: null as string | null,
+  /** calendario delle decorazioni di stagione (change tema-stagionale) */
+  stagioni: {} as CalendarioSalvato,
   /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,
   rinnovi: [
@@ -1106,6 +1114,9 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       quizIndirizzo: '/quiz',
       funzioni: valoriFunzioni(S.funzioni),
       paypal: valoriFunzioni(S.funzioni).paypal ? S.paypalNome : null,
+      stagione: valoriFunzioni(S.funzioni).stagioni
+        ? (ricorrenzaDelGiorno(oggiS(), calendarioStagioni(S.stagioni))?.decorazione ?? null)
+        : null,
     });
   // totali del gruppo (change livelli-badge-sfide): solo somme, come il server vero
   if (p === '/api/gruppo') {
@@ -1485,6 +1496,15 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     const chiave = PREFISSO_FUNZIONE + b.chiave;
     S.funzioni = [...S.funzioni.filter((f) => f.chiave !== chiave), { chiave, valore: b.acceso ? '1' : '0' }];
     return ris({ funzioni: valoriFunzioni(S.funzioni) });
+  }
+  if (p === '/api/admin/impostazioni/stagioni') {
+    if (m !== 'GET') {
+      const c = controllaCalendario(b.calendario);
+      if ('errore' in c) return err(c.errore);
+      S.stagioni = c.calendario;
+    }
+    const cal = calendarioStagioni(S.stagioni);
+    return ris({ calendario: cal, oggi: oggiS(), attiva: ricorrenzaDelGiorno(oggiS(), cal)?.chiave ?? null });
   }
   if (p === '/api/admin/impostazioni/quiz') {
     S.quizPulsante = Boolean(b.acceso);

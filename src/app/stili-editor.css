@@ -898,8 +898,77 @@
 /* interruttore del pulsante Quiz in cima alla scheda, su tutta la larghezza (change quiz-in-pagine-sito) */
 .pagine-sito > .interruttore-quiz,
 .pagine-sito > .foto-non-usate,
-.pagine-sito > .funzioni-sito {
+.pagine-sito > .funzioni-sito,
+.pagine-sito > .stagioni-sito {
   grid-column: 1 / -1;
+}
+/* calendario delle decorazioni di stagione (change tema-stagionale) */
+.stagioni-elenco {
+  list-style: none;
+  margin: 0.75rem 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 0.75rem;
+}
+.stagioni-elenco li {
+  border: 1px solid var(--bordo);
+  border-radius: var(--radius-m, 12px);
+  padding: 0.75rem 0.9rem;
+}
+.stagioni-elenco li.oggi {
+  border-color: var(--primario);
+}
+.stagione-testa {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.stagione-testa label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 600;
+  margin-right: auto;
+}
+.stagioni-elenco .meta {
+  margin: 0.35rem 0 0;
+}
+.stagione-date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+}
+.stagione-date label,
+.giorno-mese {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-s, 0.875rem);
+  gap: 0.2rem;
+  flex: 1 1 9rem;
+}
+.stagione-date .stagione-nome {
+  flex-basis: 100%;
+}
+.giorno-mese {
+  flex-direction: row;
+  flex-wrap: wrap;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.giorno-mese legend {
+  padding: 0;
+  margin-bottom: 0.2rem;
+}
+.giorno-mese select:first-of-type {
+  flex: 0 0 4.2rem;
+}
+.giorno-mese select:last-of-type {
+  flex: 1 1 6rem;
 }
 /* interruttori delle funzioni non essenziali (change funzioni-attivabili) */
 .funzioni-elenco {

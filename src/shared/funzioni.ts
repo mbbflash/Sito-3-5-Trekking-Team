@@ -151,6 +151,14 @@ export const FUNZIONI = [
       'A ogni "Presenze a posto" le presenze dei soci vanno da sole nel foglio Tre Quinti Wrapped, e il pannello avvisa se qualcuno cambia il foglio a mano. Accendila dopo aver importato lo storico dal foglio.',
     predefinita: false,
   },
+  {
+    // change tema-stagionale
+    chiave: 'stagioni',
+    nome: 'Decorazioni di stagione',
+    descrizione:
+      'Nella fascia bordeaux in alto lucine a Natale, neve d’inverno, foglie d’autunno e le altre ricorrenze del calendario qui sotto. Ognuno può spegnerle dal suo menu.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

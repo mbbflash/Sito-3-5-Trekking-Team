@@ -10,6 +10,7 @@ import { Messaggio, Modale } from '../../componenti/Pagina';
 import { eGuida } from '../../../shared/guida';
 import { GuidaVersioni } from './GuidaVersioni';
 import { FunzioniSito } from './FunzioniSito';
+import { StagioniSito } from './StagioniSito';
 import { FotoNonUsate } from './FotoNonUsate';
 import { InterruttoreQuiz } from './InterruttoreQuiz';
 
@@ -148,6 +149,7 @@ export function PagineSito() {
     <div className="pagine-sito">
       <InterruttoreQuiz />
       <FunzioniSito />
+      <StagioniSito />
       <div className="card pagine-elenco">
         <div className="pagine-testa">
           <h2>Pagine del sito</h2>

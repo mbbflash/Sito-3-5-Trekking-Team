@@ -1,0 +1,36 @@
+.stagione-pasqua .uovo {
+  width: 22px;
+  height: 28px;
+  margin-left: -11px;
+  transform-origin: 50% 100%;
+  animation: dondola 1.6s ease-in-out var(--r) 2 alternate;
+}
+.stagione-pasqua .guscio {
+  fill: #fff;
+  stroke: #c9b3ba;
+  stroke-width: 1;
+}
+/* segnavia CAI: rosso tra due fasce bianche */
+.stagione-pasqua .segno {
+  fill: #b3261e;
+}
+.stagione-pasqua .ulivo {
+  width: 120px;
+  height: 30px;
+}
+.stagione-pasqua .ramo {
+  stroke: #e9dfd2;
+  stroke-width: 1.6;
+  fill: none;
+}
+.stagione-pasqua .foglia {
+  fill: #b9c9a5;
+}
+@keyframes dondola {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}

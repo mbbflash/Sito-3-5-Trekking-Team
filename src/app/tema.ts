@@ -1,6 +1,8 @@
 // Tema chiaro, scuro o automatico (change strumenti-direttivo, spec sito-pubblico). La scelta resta sul dispositivo
 // (localStorage); con "automatico" segue l'impostazione del dispositivo anche se cambia mentre il sito è aperto.
 
+import { applicaAspetto } from './aspetto';
+
 export type Tema = 'automatico' | 'chiaro' | 'scuro';
 export const NOME_TEMA: Record<Tema, string> = { automatico: 'Automatico', chiaro: 'Chiaro', scuro: 'Scuro' };
 const CHIAVE = 'tq-tema';
@@ -39,6 +41,7 @@ export const temaSuccessivo = (t: Tema): Tema => ORDINE[(ORDINE.indexOf(t) + 1) 
 /** Applica il tema all'avvio e lo aggiorna quando il dispositivo passa da chiaro a scuro. */
 export function avviaTema(): void {
   applicaTema();
+  applicaAspetto();
   if (typeof matchMedia === 'function')
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applicaTema());
 }

@@ -3,6 +3,7 @@
 import type { Blocco } from '../shared/blocchi';
 import type { ChiaveFunzione } from '../shared/funzioni';
 import type { TipoRichiesta } from '../shared/richieste-dati';
+import type { Decorazione } from '../shared/decorazioni';
 import type { StatoInvito } from '../shared/tipi';
 
 export interface EventoPubblico {
@@ -57,6 +58,8 @@ export interface Impostazioni {
   funzioni?: Partial<Record<ChiaveFunzione, boolean>>;
   /** nome paypal.me se il pagamento con PayPal è acceso, altrimenti null (change rinnovo-con-ricevuta) */
   paypal?: string | null;
+  /** decorazione di stagione del giorno, o null (change tema-stagionale); assente nelle copie offline vecchie */
+  stagione?: Decorazione | null;
 }
 
 export interface Numeri {

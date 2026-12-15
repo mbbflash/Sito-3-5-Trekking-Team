@@ -1,0 +1,42 @@
+.stagione-natale .st-filo {
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.25;
+}
+.stagione-natale .lucina {
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  animation: lucina 2.4s ease-in-out var(--r) infinite alternate;
+}
+.stagione-natale .lucina.oro {
+  background: #f2b632;
+  box-shadow: 0 0 6px 1px rgba(242, 182, 50, 0.7);
+}
+.stagione-natale .lucina.rosa {
+  background: #f6a9c0;
+  box-shadow: 0 0 6px 1px rgba(246, 169, 192, 0.7);
+}
+.stagione-natale .lucina.bianca {
+  background: #fff;
+  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.7);
+}
+.stagione-natale .stella {
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  fill: #f2b632;
+  filter: drop-shadow(0 0 6px rgba(242, 182, 50, 0.6));
+  animation: stella 3s ease-in-out infinite alternate;
+}
+@keyframes lucina {
+  from {
+    opacity: 0.3;
+  }
+}
+@keyframes stella {
+  from {
+    opacity: 0.75;
+    transform: scale(0.9);
+  }
+}

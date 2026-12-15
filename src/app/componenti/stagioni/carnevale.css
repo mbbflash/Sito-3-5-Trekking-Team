@@ -1,0 +1,27 @@
+.stagione-carnevale .coriandolo {
+  width: 9px;
+  height: 5px;
+  border-radius: 1px;
+  animation: coriandolo 2.2s cubic-bezier(0.3, 0.6, 0.4, 1) var(--r) both;
+}
+.stagione-carnevale .oro {
+  background: #f2b632;
+}
+.stagione-carnevale .rosa {
+  background: #f6a9c0;
+}
+.stagione-carnevale .bianco {
+  background: #fff;
+}
+.stagione-carnevale .verde {
+  background: #8fc4a0;
+}
+@keyframes coriandolo {
+  from {
+    transform: translateY(-160px) rotate(-200deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}

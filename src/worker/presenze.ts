@@ -12,7 +12,8 @@ import { idDa, leggi, type App } from './app';
 import { funzioneAccesa } from './funzioni';
 import { LIMITE_24H, PER_GIRO, inviatiUltime24h } from './inviti';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
-import { NOME_MITTENTE, emailConfigurata, escHtml, giornoUscita, inviaEmail } from './lib/email';
+import { emailConfigurata, inviaEmail } from './lib/email';
+import { giornoUscita, impagina } from './lib/email-layout';
 import { errore, json } from './lib/risposte';
 import { voceRegistro } from './registro';
 import { ELENCO_ADMIN } from './rotte/direttivo';
@@ -133,41 +134,27 @@ export function emailPromemoriaPresenze(
 ): { oggetto: string; testo: string; html: string } {
   const una = uscite.length === 1 ? uscite[0] : undefined;
   const oggetto = una ? `Chi c'era a ${una.titolo}?` : `Chi c'era alle ultime ${uscite.length} uscite?`;
-  const saluto = nome ? `Ciao ${nome.split(' ')[0]},` : 'Ciao,';
-  const intro = una
-    ? 'le presenze di questa uscita non sono ancora state segnate.'
-    : 'le presenze di queste uscite non sono ancora state segnate.';
-  const spiega =
-    'Nel registro tutti gli iscritti risultano presenti: spegni "Presente" solo per chi non è venuto, poi premi "Presenze a posto". Se un altro membro del direttivo l\'ha già fatto, non serve altro.';
-  const link = (u: UscitaDaControllare) => `${sito}/area/direttivo/uscite?presenze=${u.id}`;
-  const riga = (u: UscitaDaControllare) =>
-    `${u.titolo}, ${giornoUscita(u.data)}: ${u.iscritti} ${u.iscritti === 1 ? 'iscritto' : 'iscritti'}`;
-  const testo = [
-    saluto,
-    '',
-    intro,
-    '',
-    ...uscite.flatMap((u) => [riga(u), `Segna le presenze: ${link(u)}`, '']),
-    spiega,
-    '',
-    NOME_MITTENTE,
-  ].join('\n');
-  const p = (t: string, stile = 'font-size:16px;line-height:1.5;margin:0 0 16px') =>
-    `<p style="${stile}">${escHtml(t)}</p>`;
-  const blocco = (u: UscitaDaControllare) =>
-    `<div style="margin:0 0 16px;padding:14px 16px;background:#f6f3ef;border-radius:6px">
-<p style="font-size:16px;line-height:1.4;margin:0 0 10px"><strong>${escHtml(u.titolo)}</strong><br><span style="color:#555">${escHtml(giornoUscita(u.data))} · ${u.iscritti} ${u.iscritti === 1 ? 'iscritto' : 'iscritti'}</span></p>
-<a href="${escHtml(link(u))}" style="display:inline-block;background:#730B2D;color:#ffffff;text-decoration:none;font-weight:600;padding:10px 20px;border-radius:6px">Segna le presenze</a>
-</div>`;
-  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
-${p(saluto)}
-${p(intro)}
-${uscite.map(blocco).join('\n')}
-${p(spiega, 'font-size:15px;line-height:1.5;color:#555;margin:0 0 16px')}
-${p(NOME_MITTENTE, 'font-size:14px;color:#555;margin:0')}
-</div></body></html>`;
-  return { oggetto, testo, html };
+  const primo = nome.trim().split(/\s+/)[0] ?? '';
+  const iscritti = (n: number) => `${n} ${n === 1 ? 'iscritto' : 'iscritti'}`;
+  const corpo = impagina({
+    saluto: primo ? `Ciao ${primo},` : 'Ciao,',
+    etichetta: { testo: 'Presenze da segnare', tono: 'info' },
+    paragrafi: [
+      una
+        ? `le presenze di ${una.titolo} non sono ancora state segnate.`
+        : 'le presenze di queste uscite non sono ancora state segnate.',
+    ],
+    dati: uscite.map((u) => [u.titolo, `${giornoUscita(u.data)}, ${iscritti(u.iscritti)}`]),
+    dopo: [
+      'Nel registro tutti gli iscritti risultano presenti: spegni "Presente" solo per chi non è venuto, poi premi "Presenze a posto". Se un altro membro del direttivo l\'ha già fatto, non serve altro.',
+    ],
+    pulsanti: uscite.map((u) => ({
+      testo: una ? 'Segna le presenze' : `Segna le presenze: ${u.titolo}`,
+      url: `${sito}/area/direttivo/uscite?presenze=${u.id}`,
+    })),
+    evidenzia: una ? [una.titolo] : [],
+  });
+  return { oggetto, ...corpo };
 }
 
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));

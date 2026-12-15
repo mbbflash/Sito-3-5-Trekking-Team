@@ -4,15 +4,14 @@
 // scrive. Ogni notte si tengono tutte le copie degli ultimi 60 giorni e la più recente di ogni mese fino a 24 mesi.
 // Nei nomi dei file e nei log non finiscono mai dati dei soci.
 
-import { configBackupDrive, sottocartellaBackup } from './copie-database';
-import { tokenGoogle } from './foglio';
+import { AMBITO_DRIVE, configBackupDrive, sottocartellaBackup } from './copie-database';
+import { dettaglioGoogle, tokenGoogle } from './foglio';
 
 export const SOTTOCARTELLA_FOGLIO = 'Foglio soci';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
-// drive.file per creare le copie e vedere solo i file del sito; drive.readonly per leggere il file del Libro Soci,
-// che non l'ha creato il sito ed è condiviso con l'account di servizio
-const AMBITI_COPIA = ['https://www.googleapis.com/auth/drive.file', 'https://www.googleapis.com/auth/drive.readonly'];
-const AMBITO_PULIZIA = 'https://www.googleapis.com/auth/drive.file';
+// Ambito Google: AMBITO_DRIVE di copie-database, che legge il Libro Soci condiviso con l'account di servizio e crea le copie
+// nella cartella Backup creata a mano, cosa che drive.file non permette
+
 /** Segno messo sulle copie, per riconoscerle in pulizia anche se qualcuno aggiunge file a mano nella cartella. */
 const SEGNO = { chiave: 'sito', valore: 'backup-foglio-soci' };
 export const GIORNI_TUTTE = 60;
@@ -38,7 +37,7 @@ export function marcaTempo(d: Date): string {
 
 async function chiama(f: typeof fetch, token: string, url: string, init: RequestInit = {}): Promise<Response> {
   const r = await f(url, { ...init, headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) } });
-  if (!r.ok) throw new ErroreBackup(`backup non riuscito (Google Drive ${r.status})`);
+  if (!r.ok) throw new ErroreBackup(`backup non riuscito (Google Drive ${r.status})${await dettaglioGoogle(r)}`);
   return r;
 }
 
@@ -52,15 +51,16 @@ export async function backupFoglioSoci(env: Env, f: typeof fetch = fetch, ora = 
   const file = [...new Set([env.FOGLIO_SOCI_ID, env.FOGLIO_ISCRIZIONI_ID].filter((x): x is string => !!x?.trim()))];
   let token: string;
   try {
-    token = await tokenGoogle(cfg, f, { scope: AMBITI_COPIA });
+    token = await tokenGoogle(cfg, f, { scope: AMBITO_DRIVE });
   } catch {
     throw new ErroreBackup('backup non riuscito: accesso a Google non riuscito');
   }
   let cartella: string;
   try {
     cartella = await sottocartellaBackup(f, token, cfg.cartella, SOTTOCARTELLA_FOGLIO);
-  } catch {
-    throw new ErroreBackup('backup non riuscito: cartella di backup non raggiungibile');
+  } catch (e) {
+    const perche = e instanceof Error ? ` (${e.message})` : '';
+    throw new ErroreBackup(`backup non riuscito: cartella di backup non raggiungibile${perche}`);
   }
   const marca = marcaTempo(ora);
   for (const id of file) {
@@ -115,7 +115,7 @@ export function copieDaCestinare(copie: CopiaDrive[], ora: Date): string[] {
 export async function pulisciBackupFoglioSoci(env: Env, f: typeof fetch = fetch, ora = new Date()): Promise<number> {
   const cfg = configBackupDrive(env);
   if (!cfg || !env.FOGLIO_SOCI_ID) return 0;
-  const token = await tokenGoogle(cfg, f, { scope: AMBITO_PULIZIA });
+  const token = await tokenGoogle(cfg, f, { scope: AMBITO_DRIVE });
   const cartella = await sottocartellaBackup(f, token, cfg.cartella, SOTTOCARTELLA_FOGLIO);
   const q = encodeURIComponent(
     `'${cartella.replace(/'/g, "\\'")}' in parents and trashed = false and ` +

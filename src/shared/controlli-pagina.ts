@@ -58,6 +58,7 @@ export function controllaPagina(blocchi: Blocco[], pubblicati: Blocco[] | null =
     if (b.tipo === 'intestazione' && !b.titolo.trim())
       errori.push({ indice: i, testo: "Titolo dell'intestazione vuoto" });
     if (b.tipo === 'pulsante' && !b.url) errori.push({ indice: i, testo: `Pulsante "${b.testo}" senza link` });
+    if (b.tipo === 'traccia' && !b.file) errori.push({ indice: i, testo: 'Traccia GPX senza file' });
     if (b.tipo === 'intestazione')
       for (const p of b.pulsanti)
         if (p.testo && !p.url) errori.push({ indice: i, testo: `Pulsante "${p.testo}" senza link` });

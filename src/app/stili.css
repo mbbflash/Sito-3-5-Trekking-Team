@@ -1582,6 +1582,30 @@ a.tag:hover {
   color: var(--primario);
 }
 
+/* Pagina "Cancella iscrizione" dal link delle email (change email-conferme-iscrizioni) */
+.disdici-uscita {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  margin: 0 0 1.25rem;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+  background: var(--tenue);
+}
+.disdici-uscita b {
+  font-size: 1.15rem;
+}
+.disdici-uscita .tag {
+  align-self: flex-start;
+}
+.disdici-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
 /* Card "Il tuo calendario" in I miei eventi (change calendario-personale) */
 .cal-personale h3 {
   display: flex;
@@ -1617,4 +1641,62 @@ fieldset.domanda legend {
 }
 #rinnovo {
   scroll-margin-top: 88px;
+}
+
+/* Blocco "Traccia GPX": numeri, profilo altimetrico, file (change traccia-gpx) */
+.traccia {
+  margin: var(--sp-5) 0;
+}
+.traccia h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.traccia-profilo {
+  margin: var(--sp-3) 0;
+  max-width: 860px;
+}
+.traccia-profilo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.traccia-griglia line {
+  stroke: var(--bordo);
+  stroke-width: 1;
+}
+.traccia-griglia text,
+.traccia-km {
+  fill: var(--grigio);
+  font-size: 12px;
+  font-family: var(--font-testo);
+}
+.traccia-base {
+  stroke: var(--grigio);
+  stroke-width: 1;
+}
+.traccia-area {
+  fill: var(--tenue);
+}
+.traccia-linea {
+  fill: none;
+  stroke: var(--primario);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.traccia-sel line {
+  stroke: var(--testo);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.traccia-sel circle {
+  fill: var(--primario);
+  stroke: var(--superficie, var(--sfondo));
+  stroke-width: 2;
+}
+.traccia-profilo figcaption {
+  margin-top: var(--sp-1, 4px);
 }

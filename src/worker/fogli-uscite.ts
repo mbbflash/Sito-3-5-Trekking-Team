@@ -7,7 +7,7 @@
 
 import { inRegola, type DatiTessera } from '../shared/tessera';
 import { oggiRoma } from '../shared/testo';
-import { dataOraFoglio, tokenGoogle } from './foglio';
+import { dataOraFoglio, dettaglioGoogle, tokenGoogle } from './foglio';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
@@ -168,19 +168,6 @@ class ErroreGoogle extends Error {
     messaggio: string,
   ) {
     super(messaggio);
-  }
-}
-
-/** Motivo dato da Google (per esempio "insufficientFilePermissions"), per capire subito cosa sistemare. */
-async function dettaglioGoogle(r: Response): Promise<string> {
-  try {
-    const j = (await r.json()) as { error?: { message?: string; errors?: { reason?: string }[] } };
-    const motivo = j.error?.errors?.[0]?.reason;
-    const testo = j.error?.message?.replace(/\s+/g, ' ').slice(0, 140);
-    const parti = [motivo, testo].filter(Boolean);
-    return parti.length ? ` [Google: ${parti.join(' - ')}]` : '';
-  } catch {
-    return '';
   }
 }
 
@@ -454,7 +441,7 @@ export function usciteToccate(metodo: string, percorso: string): number | 'tutte
   // il riprova del pannello aggiorna da solo; pagine, bozze e foto non cambiano nulla del foglio
   if (/^\/api\/admin\/eventi\/\d+\/(foglio|pagina)(\/|$)/.test(percorso)) return null;
   if (/^\/api\/admin\/(eventi|iscrizioni|soci)(\/|$)/.test(percorso)) return 'tutte';
-  // telefono cambiato dal socio
-  if (percorso === '/api/profilo') return 'tutte';
+  // telefono cambiato dal socio; ospite che cancella l'iscrizione dal link dell'email (change email-conferme-iscrizioni)
+  if (percorso === '/api/profilo' || percorso === '/api/ospite/disdici') return 'tutte';
   return null;
 }

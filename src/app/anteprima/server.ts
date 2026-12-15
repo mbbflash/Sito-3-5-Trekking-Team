@@ -887,6 +887,7 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       iban: 'IT28D0503470110000000001860',
       emailRicevute: 'trequintitrekking@gmail.com',
       ricevuta_caricata: !!ricevuta,
+      email: true,
     });
   }
   if ((x = p.match(/^\/api\/eventi\/(\d+)\/ospite$/))) {
@@ -908,7 +909,36 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       note: s(b.note),
       partenza: b.partenza ? 1 : 0,
     });
-    return attesa ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length }) : ris({ ok: true });
+    // l'anteprima fa finta che l'email di conferma sia partita (change email-conferme-iscrizioni)
+    return attesa
+      ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length, email: true })
+      : ris({ ok: true, email: true });
+  }
+  // Cancellazione dell'ospite dal link delle email (change email-conferme-iscrizioni): nell'anteprima qualsiasi
+  // link vale per la prima iscrizione di un ospite a un evento futuro.
+  if (p === '/api/ospite/iscrizione' || p === '/api/ospite/disdici') {
+    const i = S.iscrizioni.find(
+      (i) => !i.utente_id && (S.eventi.find((e) => e.id === i.evento_id)?.data ?? '') >= oggiS(),
+    );
+    // senza ospiti nei dati di esempio, un ospite immaginario al primo evento futuro aperto ai non soci
+    const e =
+      (i && S.eventi.find((e) => e.id === i.evento_id)) ??
+      S.eventi.find((e) => e.aperto_non_soci && e.data >= oggiS()) ??
+      S.eventi.find((e) => e.data >= oggiS());
+    if (!e || !s(b.t)) return err("Il link non è valido o l'iscrizione è già stata cancellata.", 404);
+    if (p === '/api/ospite/disdici') {
+      if (i) S.iscrizioni = S.iscrizioni.filter((x) => x !== i);
+      return ris({ ok: true, email: true });
+    }
+    return ris({
+      titolo: e.titolo,
+      data: e.data,
+      ora: e.ora,
+      stato: e.stato,
+      in_attesa: !!i?.in_attesa,
+      nome: i ? (s(i.nome_ospite).split(' ')[0] ?? '') : 'Luca',
+      passata: false,
+    });
   }
   if (p === '/api/impostazioni')
     return ris({
@@ -1113,7 +1143,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     if (m === 'DELETE') {
       S.iscrizioni = S.iscrizioni.filter((i) => i !== gia);
       if (gia && !gia.in_attesa) promuovi(id);
-      return ris({ ok: true });
+      // come se l'email di conferma fosse partita (change email-conferme-iscrizioni)
+      return ris(gia ? { ok: true, email: true } : { ok: true });
     }
     if (e?.stato) return err(`Uscita ${e.stato}: le iscrizioni sono chiuse.`);
     const dati = {
@@ -1136,7 +1167,9 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
       });
     }
     const mia = S.iscrizioni.find((i) => i.evento_id === id && i.utente_id === io.id);
-    return mia?.in_attesa ? ris({ ok: true, in_attesa: true, posizione: posizione(mia) }) : ris({ ok: true });
+    return mia?.in_attesa
+      ? ris({ ok: true, in_attesa: true, posizione: posizione(mia), email: true })
+      : ris({ ok: true, email: true });
   }
   // calendario personale (change calendario-personale): nell'anteprima il link è finto
   if (p === '/api/calendario-personale') {
@@ -1248,6 +1281,8 @@ async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit | null |
     );
     return ris({ ok: true, email: r.email, nome: r.nome, password: pw(), id: S.nid });
   }
+  // traccia GPX (change traccia-gpx): nell'anteprima il file non si salva, il link resta finto
+  if (p === '/api/admin/tracce') return ris({ ok: true, url: '/tracce/anteprima.gpx' });
   if (p === '/api/admin/foto')
     return corpo instanceof Blob ? ris({ ok: true, url: URL.createObjectURL(corpo) }) : err('Foto non valida.');
   if (p === '/api/admin/consumi') return ris(consumiFinti());
@@ -2040,6 +2075,8 @@ export function avviaAnteprima() {
       url.pathname === '/api/admin/eventi' && m === 'GET' && url.searchParams.get('passate')
         ? '/api/admin/eventi-tutti'
         : url.pathname;
+    // il link per cancellare l'iscrizione dell'ospite porta il suo valore nella query (change email-conferme-iscrizioni)
+    if (url.pathname === '/api/ospite/iscrizione') b = { t: url.searchParams.get('t') ?? '' };
     return rispondi(percorso, m, b, init.body);
   };
   const avviso = document.createElement('div');

@@ -31,7 +31,7 @@ const PAUSA_MS = 600;
 /** Iscritti validi: non in coda e non disdetti. */
 const VALIDI = `(SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL)`;
 
-/** Uscite pubblicate, normali, con iscritti e presenze non ancora a posto, tra `dal` e ieri compresi. */
+/** Uscite pubblicate, normali, con iscritti e presenze non ancora a posto, da `dal` (compreso) a prima di `fino`. */
 const DA_CONTROLLARE = `e.bozza = 0 AND e.stato = '' AND e.presenze_controllate IS NULL AND e.data < ? AND e.data >= ?
   AND ${VALIDI} > 0`;
 
@@ -127,12 +127,13 @@ export function rottePresenze(app: App): void {
     return json(s && { ...s, foglio });
   });
 
-  // card "Presenze da segnare" della scheda Uscite: vuota con la funzione spenta
+  // card "Presenze da segnare" della scheda Uscite: anche le uscite di oggi, da segnare al punto di ritrovo (il
+  // promemoria email invece parte dal giorno dopo); vuota con la funzione spenta
   app.get('/api/admin/presenze-da-segnare', async (c) => {
     if (!(await funzioneAccesa(c.env.DB, 'promemoria_presenze'))) return json([]);
     const oggi = oggiRoma();
     const { results } = await c.env.DB.prepare(`${ELENCO_ADMIN} WHERE ${DA_CONTROLLARE} ORDER BY e.data DESC, e.id`)
-      .bind(oggi, giorniPrima(oggi, GIORNI_DA_SEGNARE))
+      .bind(giorniPrima(oggi, -1), giorniPrima(oggi, GIORNI_DA_SEGNARE))
       .all();
     return json(results);
   });

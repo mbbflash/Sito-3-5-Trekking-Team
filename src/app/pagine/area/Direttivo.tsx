@@ -1333,7 +1333,8 @@ export function GestioneUscite() {
     queryFn: () => api<EventoPubblico[]>(passate ? '/api/admin/eventi?passate=1' : '/api/admin/eventi'),
   });
   const [iscritti, setIscritti] = useState<EventoPubblico | null>(null);
-  // uscite passate con le presenze ancora da segnare (change registro-presenze): vuota con la funzione spenta
+  // uscite di oggi e passate con le presenze ancora da segnare (change registro-presenze): vuota con la funzione spenta
+  const oggi = oggiRoma();
   const daSegnare = useQuery({
     queryKey: ['admin', 'presenze-da-segnare'],
     queryFn: () => api<EventoPubblico[]>('/api/admin/presenze-da-segnare'),
@@ -1407,16 +1408,17 @@ export function GestioneUscite() {
         >
           <h2 id="titolo-da-segnare">Presenze da segnare</h2>
           <p className="meta">
-            Uscite degli ultimi 14 giorni in cui nessuno ha ancora premuto &quot;Presenze a posto&quot;.
+            Uscite di oggi e degli ultimi 14 giorni in cui nessuno ha ancora premuto &quot;Presenze a posto&quot;.
           </p>
           <ul>
             {daSegnare.data.map((e) => (
               <li key={e.id}>
                 <span>
-                  <strong>{e.titolo}</strong>
+                  {e.data === oggi && <span className="tag oggi">Oggi</span>} <strong>{e.titolo}</strong>
                   <br />
                   <span className="meta">
-                    {dataIt(e.data)} · {e.iscritti} {e.iscritti === 1 ? 'iscritto' : 'iscritti'}
+                    {e.data === oggi ? 'Al punto di ritrovo' : dataIt(e.data)} · {e.iscritti}{' '}
+                    {e.iscritti === 1 ? 'iscritto' : 'iscritti'}
                   </span>
                 </span>
                 <button className="btn pic" onClick={() => setIscritti(e)}>

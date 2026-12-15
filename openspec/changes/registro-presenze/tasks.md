@@ -15,3 +15,8 @@
 
 - [x] 3.1 Test API (conversione dati, regola uscite fatte, rotte, promemoria) ed e2e della finestra
 - [x] 3.2 Revisione Impeccable a 390 e 1440 px, chiaro e scuro
+
+## 4. Presenze la mattina dell'uscita (richiesta dopo il primo merge)
+
+- [x] 4.1 La card "Presenze da segnare" mostra anche le uscite di oggi, in cima con "Oggi"; il promemoria email resta dal giorno dopo
+- [x] 4.2 Server finto, test API ed e2e, revisione Impeccable a 390 px

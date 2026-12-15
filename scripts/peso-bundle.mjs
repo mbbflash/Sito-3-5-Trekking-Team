@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMITE_KB = 200;
+const LIMITE_KB = 170; // era 200 (change primo-caricamento-170): un aumento si vede subito in CI
 const cartella = 'dist/client';
 const html = readFileSync(join(cartella, 'index.html'), 'utf8');
 const file = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);

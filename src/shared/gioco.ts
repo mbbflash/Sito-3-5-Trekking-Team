@@ -710,10 +710,6 @@ export function calcolaGioco(d: DatiGioco): Gioco {
   };
 }
 
-/** Uscite fatte che servono per il prossimo badge di presenze, per la nota nella pagina dell'evento. */
-export function notaEvento(iscrizioni: UscitaStorico[]): string | null {
-  const n = iscrizioni.filter((x) => x.fatta === 1).length + 1;
-  if (n === 1) return 'Con questa prendi il badge “Primo passo”.';
-  if ([10, 25, 50, 100].includes(n)) return `Con questa arrivi a ${n} uscite e prendi un badge.`;
-  return null;
-}
+// notaEvento sta in un file a parte perché la pagina dell'evento la usa senza scaricare tutto il catalogo del gioco
+// (change primo-caricamento-170).
+export { notaEvento } from './nota-evento';

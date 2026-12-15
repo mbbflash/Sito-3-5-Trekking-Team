@@ -510,6 +510,77 @@ tr.disdetto .nome-iscritto {
 tr.disdetto {
   opacity: 0.6;
 }
+/* registro presenze (change registro-presenze): l'assente resta in elenco, in grigio, con l'etichetta "assente" */
+tr.assente {
+  background: var(--pietra);
+  color: var(--grigio);
+}
+/* testo in grigio leggibile (niente opacità, che toglierebbe contrasto a etichette e link) */
+tr.assente td a,
+tr.assente td small,
+tr.assente td .meta {
+  color: var(--grigio);
+}
+tr.assente .nome-iscritto {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+tr.assente .nome-iscritto img {
+  filter: grayscale(1);
+}
+.presenze-da-segnare {
+  margin-bottom: var(--sp-4);
+  border-left: 4px solid var(--primario);
+}
+.presenze-da-segnare h2 {
+  margin: 0 0 var(--sp-1);
+  font-size: 1.15rem;
+}
+.presenze-da-segnare ul {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+}
+.presenze-da-segnare li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--bordo);
+}
+.registro-presenze {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--bordo);
+  border-left: 4px solid var(--primario);
+  border-radius: var(--radius-s);
+}
+.registro-presenze h3 {
+  margin: 0 0 var(--sp-1);
+  font-size: 1.05rem;
+}
+.registro-presenze p {
+  margin: 0;
+}
+.registro-presenze .conteggio {
+  font-size: 1.05rem;
+}
+.registro-presenze .meta {
+  margin-top: var(--sp-1);
+  max-width: 52ch;
+}
+.registro-presenze .azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 label.spunta input {
   width: auto;
   margin: 0;

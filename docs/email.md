@@ -86,6 +86,15 @@ Vanno agli indirizzi del secret facoltativo `EMAIL_RIEPILOGO` (separati da virgo
 casella di `EMAIL_RISPONDI_A`, cioè `trequintitrekking@gmail.com` se non è impostato. Rientrano nel limite delle 400
 email in 24 ore.
 
+## Promemoria delle presenze al direttivo
+
+La mattina dopo un'uscita, dalle 9 (ora italiana), il giro orario manda a ogni membro attivo del direttivo una sola
+email "Chi c'era?" con titolo, data, numero di iscritti e il pulsante "Segna le presenze", che apre il registro
+presenze dell'uscita (`/area/direttivo/uscite?presenze=<id>`). Niente nomi di soci o ospiti nell'email. Parte una
+volta per uscita, solo se nessuno ha ancora premuto "Presenze a posto", e non parte per uscite rimandate, annullate o
+senza iscritti. Si spegne con l'interruttore "Promemoria presenze dopo l'uscita" nelle Funzioni del sito (change
+`registro-presenze`).
+
 ## Come funziona
 
 Il Worker usa un **account di servizio Google** con la **delega a livello di dominio**: firma una richiesta con la

@@ -23,7 +23,7 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, quandoRoma } from '../../date';
 import type { EventoPubblico, Iscritto } from '../../tipi';
-import type { RiepilogoAvvisi } from '../../../shared/tipi';
+import type { RiepilogoAvvisi, StatoPresenze } from '../../../shared/tipi';
 import { BadgeTessera, copia } from './SociDirettivo';
 import { csvIscritti } from './iscritti-csv';
 
@@ -52,6 +52,11 @@ export function ElencoIscritti({
   const email = useQuery({
     queryKey: ['admin', 'avvisi-email', e.id],
     queryFn: () => api<RiepilogoAvvisi>(`/api/admin/eventi/${e.id}/avvisi-email`),
+  });
+  // registro presenze dal giorno dell'uscita (change registro-presenze)
+  const pr = useQuery({
+    queryKey: ['admin', 'presenze', e.id],
+    queryFn: () => api<StatoPresenze>(`/api/admin/eventi/${e.id}/presenze`),
   });
   const [stato, setStato] = useState<StatoUscita>((e.stato ?? '') as StatoUscita);
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
@@ -83,11 +88,30 @@ export function ElencoIscritti({
       qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }),
       qc.invalidateQueries({ queryKey: ['admin', 'avvisi', e.id] }),
       qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] }),
+      qc.invalidateQueries({ queryKey: ['admin', 'presenze', e.id] }),
+      qc.invalidateQueries({ queryKey: ['admin', 'presenze-da-segnare'] }),
       cambiato(),
     ]);
   const salva = async (id: number, body: Record<string, unknown>) => {
     try {
       await api(`/api/admin/iscrizioni/${id}/direttivo`, { method: 'POST', body });
+      setMsg(null);
+    } catch (err) {
+      setMsg({ testo: messaggioDi(err) });
+    }
+    await ricarica();
+  };
+  // l'interruttore cambia subito (stato locale), poi si salva e si ricarica l'elenco
+  const [inCorso, setInCorso] = useState<Record<number, boolean>>({});
+  const assente = (x: Iscritto) => (x.id in inCorso ? !inCorso[x.id] : !!x.assente);
+  const segnaPresenza = async (x: Iscritto, presente: boolean) => {
+    setInCorso((m) => ({ ...m, [x.id]: presente }));
+    await salva(x.id, { presente });
+    setInCorso(({ [x.id]: _, ...resto }) => resto);
+  };
+  const presenze = async (body: { tutti_presenti?: boolean; a_posto?: boolean }) => {
+    try {
+      await api(`/api/admin/eventi/${e.id}/presenze`, { method: 'POST', body });
       setMsg(null);
     } catch (err) {
       setMsg({ testo: messaggioDi(err) });
@@ -152,6 +176,7 @@ export function ElencoIscritti({
   const disdetti = tutti.filter((x) => !x.in_attesa && x.disdetto);
   const coda = tutti.filter((x) => x.in_attesa);
   const oggi = oggiRoma();
+  const registro = !!pr.data?.attivo && !stato;
   return (
     <Modale chiudi={chiudi} larga>
       <h2>{e.titolo}</h2>
@@ -218,6 +243,23 @@ export function ElencoIscritti({
           </ul>
         </div>
       )}
+      {registro && pr.data && q.data && (
+        <RegistroPresenze
+          p={pr.data}
+          tuttiPresenti={() =>
+            void (async () => {
+              const n = pr.data.validi - pr.data.presenti;
+              const ok = await chiedi({
+                titolo: n === 1 ? "Rimettere presente l'assente?" : `Rimettere presenti tutti i ${n} assenti?`,
+                testo: 'Puoi sempre spegnere di nuovo chi non c’era.',
+                conferma: 'Tutti presenti',
+              });
+              if (ok) await presenze({ tutti_presenti: true });
+            })()
+          }
+          aPosto={() => void presenze({ a_posto: true })}
+        />
+      )}
       {!q.data ? (
         q.isError ? (
           <Messaggio testo={q.error.message} />
@@ -233,7 +275,7 @@ export function ElencoIscritti({
                   <th>Nome</th>
                   <th>Contatti</th>
                   <th>Auto</th>
-                  <th>Confermato</th>
+                  {registro && <th>Presente</th>}
                   <th>Nota del direttivo</th>
                   <th />
                 </tr>
@@ -241,7 +283,7 @@ export function ElencoIscritti({
               <tbody>
                 {!attivi.length && !disdetti.length && (
                   <tr>
-                    <td colSpan={6} className="vuoto-msg">
+                    <td colSpan={registro ? 6 : 5} className="vuoto-msg">
                       Nessun iscritto.
                     </td>
                   </tr>
@@ -253,7 +295,7 @@ export function ElencoIscritti({
                       : null;
                   const tel = normalizzaTelefono(x.telefono);
                   return (
-                    <tr key={x.id} className={x.disdetto ? 'disdetto' : undefined}>
+                    <tr key={x.id} className={x.disdetto ? 'disdetto' : registro && assente(x) ? 'assente' : undefined}>
                       <td data-etichetta="Nome">
                         <span className="nome-iscritto">
                           {x.avatar && <AvatarSocio nome={x.nome} cognome="" avatar={x.avatar} dimensione={26} />}
@@ -269,6 +311,12 @@ export function ElencoIscritti({
                           <>
                             {' '}
                             <span className="tag">disdetto</span>
+                          </>
+                        )}
+                        {registro && !x.disdetto && assente(x) && (
+                          <>
+                            {' '}
+                            <span className="tag">assente</span>
                           </>
                         )}
                         {x.subentrato && (
@@ -340,18 +388,19 @@ export function ElencoIscritti({
                           ''
                         )}
                       </td>
-                      <td data-etichetta="Confermato">
-                        {!x.disdetto && (
-                          <label className="spunta">
+                      {registro && (
+                        <td data-etichetta="Presente" className="cella-presente">
+                          {!x.disdetto && (
                             <input
                               type="checkbox"
-                              aria-label={`Confermato ${x.nome}`}
-                              defaultChecked={!!x.confermato}
-                              onChange={(ev) => void salva(x.id, { confermato: ev.target.checked })}
+                              role="switch"
+                              aria-label={`Presente: ${x.nome}`}
+                              checked={!assente(x)}
+                              onChange={(ev) => void segnaPresenza(x, ev.target.checked)}
                             />
-                          </label>
-                        )}
-                      </td>
+                          )}
+                        </td>
+                      )}
                       <td data-etichetta="Nota del direttivo">
                         <input
                           aria-label={`Nota del direttivo su ${x.nome}`}
@@ -431,6 +480,47 @@ export function ElencoIscritti({
         />
       )}
     </Modale>
+  );
+}
+
+/** Barra sopra l'elenco: presenti, "Tutti presenti" e "Presenze a posto" (change registro-presenze). */
+function RegistroPresenze({
+  p,
+  tuttiPresenti,
+  aPosto,
+}: {
+  p: StatoPresenze;
+  tuttiPresenti: () => void;
+  aPosto: () => void;
+}) {
+  const assenti = p.validi - p.presenti;
+  return (
+    <section className="registro-presenze" aria-labelledby="titolo-presenze" data-testid="registro-presenze">
+      <div>
+        <h3 id="titolo-presenze">Registro presenze</h3>
+        <p className="conteggio" aria-live="polite">
+          <strong>{p.presenti}</strong> {p.presenti === 1 ? 'presente' : 'presenti'} su {p.validi}
+          {assenti > 0 && ` · ${assenti} ${assenti === 1 ? 'assente' : 'assenti'}`}
+        </p>
+        <p className="meta">
+          {p.controllate
+            ? `Presenze a posto${p.da ? `, segnate da ${p.da}` : ''} (${quandoRoma(p.controllate)}).`
+            : 'Di base sono tutti presenti: spegni "Presente" per chi non c’era, poi premi "Presenze a posto".'}
+        </p>
+      </div>
+      <div className="azioni">
+        {assenti > 0 && (
+          <button className="btn sec pic" onClick={tuttiPresenti}>
+            Tutti presenti
+          </button>
+        )}
+        {!p.controllate && (
+          <button className="btn pic" onClick={aPosto}>
+            Presenze a posto
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 

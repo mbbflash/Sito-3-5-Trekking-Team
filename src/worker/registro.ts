@@ -28,7 +28,11 @@ export type AzioneRegistro =
   /** rinnovo della tessera registrato o scartato: nome del socio ed esito (change rinnovo-con-ricevuta) */
   | 'rinnovo'
   /** foto non usata eliminata dal direttivo, con il nome del file (change manutenzione-codice) */
-  | 'foto';
+  | 'foto'
+  /** iscritto segnato presente o assente nel registro presenze (change registro-presenze) */
+  | 'presenza'
+  /** "Tutti presenti" o "Presenze a posto" su un'uscita (change registro-presenze) */
+  | 'presenze';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

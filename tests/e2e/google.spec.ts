@@ -89,9 +89,18 @@ test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"',
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
+  // chi è nel direttivo ed è entrato con la password vede il consiglio di usare Google (change sessioni-protette)
+  const consiglio = page.getByTestId('avviso-google');
+  await expect(consiglio).toContainText('verifica in due passaggi');
+  await expect(consiglio.getByRole('link', { name: 'Collega Google dal Profilo' })).toHaveAttribute(
+    'href',
+    '/area/profilo',
+  );
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
   await expect(page.getByRole('heading', { name: 'Metodi di accesso' })).toBeVisible();
+  // nel Profilo il consiglio non si ripete: c'è già la card con "Collega Google"
+  await expect(consiglio).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Collega Google' })).toHaveAttribute(
     'href',
     '/api/auth/google?scopo=collega',

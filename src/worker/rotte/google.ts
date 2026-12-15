@@ -198,14 +198,20 @@ async function primoAccesso(c: Ctx, segreto: string, stato: StatoOAuth, id: Iden
     return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'), [via, viaInvito]);
   // prima si chiudono le sessioni vecchie (per esempio con la password temporanea), poi nasce quella nuova
   await c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(inv.utente).run();
-  const token = await creaSessione(c.env, inv.utente, 'google', [
-    // si aggiunge agli account Google che la persona ha già (change persone-email-ruoli)
-    c.env.DB.prepare(
-      "INSERT OR IGNORE INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
-    ).bind(inv.utente, id.sub, id.email),
-    // la password temporanea mai usata smette di valere, come nel primo accesso con Google
-    c.env.DB.prepare('UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ?').bind(inv.utente),
-  ]);
+  const token = await creaSessione(
+    c.env,
+    inv.utente,
+    'google',
+    [
+      // si aggiunge agli account Google che la persona ha già (change persone-email-ruoli)
+      c.env.DB.prepare(
+        "INSERT OR IGNORE INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
+      ).bind(inv.utente, id.sub, id.email),
+      // la password temporanea mai usata smette di valere, come nel primo accesso con Google
+      c.env.DB.prepare('UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ?').bind(inv.utente),
+    ],
+    c.req.header('user-agent'),
+  );
   return vai(c, conEsito(AREA, 'collegato'), [
     via,
     viaInvito,
@@ -224,7 +230,7 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     const temporanea = c.env.DB.prepare(
       'UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ? AND cambio_password = 1',
     ).bind(uid);
-    const token = await creaSessione(c.env, uid, 'google', [...extra, temporanea]);
+    const token = await creaSessione(c.env, uid, 'google', [...extra, temporanea], c.req.header('user-agent'));
     return vai(c, percorso, [via, cookieSessione(token), await cookieRecente(segreto, uid)]);
   };
 

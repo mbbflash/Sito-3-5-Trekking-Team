@@ -23,6 +23,7 @@ import { googleConfigurato } from '../lib/google';
 import { hashPassword } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { cookieSessione, creaSessione, puoProvare, registraFallimento } from '../lib/sessione';
+import { PASSWORD_MINIMA, passwordMinima } from '../../shared/accesso';
 
 // Spec autenticazione (primo accesso da link d'invito) e gestione-direttivo (email di primo accesso),
 // change email-primo-accesso.
@@ -82,7 +83,13 @@ export function rottePrimoAccesso(app: App): void {
         await firma(segreto, { invito: t.invito }, DURATA_INVITO),
         DURATA_INVITO,
       );
-    const risposta: RispostaPrimoAccesso = { ok: true, nome: t.nome, email: t.email, google };
+    const risposta: RispostaPrimoAccesso = {
+      ok: true,
+      nome: t.nome,
+      email: t.email,
+      google,
+      password_minima: passwordMinima(await ruoloDi(c.env, t.utente)),
+    };
     return json(risposta, 200, extra);
   });
 
@@ -92,13 +99,17 @@ export function rottePrimoAccesso(app: App): void {
     if (!(await puoProvare(c.env, chiave, MASSIMO_TENTATIVI)))
       return errore('Troppi tentativi. Riprova tra 15 minuti.', 429);
     const b = await leggi(c, primoAccessoZ);
-    if (b.password.length < 10) return errore('La password deve avere almeno 10 caratteri.');
+    if (b.password.length < PASSWORD_MINIMA.socio)
+      return errore(`La password deve avere almeno ${PASSWORD_MINIMA.socio} caratteri.`);
     if (b.password.length > 200) return errore('La password è troppo lunga.');
     const t = await leggiToken(c.env, b.token);
     if (!t.ok) {
       if (t.codice === 'non-valido') await registraFallimento(c.env, chiave);
       return json({ ok: false, codice: t.codice, errore: MESSAGGI_TOKEN[t.codice] }, 400);
     }
+    // chi è nel direttivo sceglie una password più lunga (change sessioni-protette)
+    const minima = passwordMinima(await ruoloDi(c.env, t.utente));
+    if (b.password.length < minima) return errore(`La password deve avere almeno ${minima} caratteri.`);
     const { hash, salt } = await hashPassword(b.password);
     if (!(await consumaInvito(c.env, t.invito)))
       return json({ ok: false, codice: 'usato', errore: MESSAGGI_TOKEN.usato }, 400);
@@ -111,9 +122,14 @@ export function rottePrimoAccesso(app: App): void {
       ),
       c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(t.utente),
     ]);
-    const token = await creaSessione(c.env, t.utente, 'password');
+    const token = await creaSessione(c.env, t.utente, 'password', [], c.req.header('user-agent'));
     return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });
   });
+}
+
+async function ruoloDi(env: Env, id: number): Promise<string | null> {
+  const r = await env.DB.prepare('SELECT ruolo FROM utenti WHERE id = ?').bind(id).first<{ ruolo: string }>();
+  return r?.ruolo ?? null;
 }
 
 /** Rotte del direttivo (dopo il controllo del ruolo). */

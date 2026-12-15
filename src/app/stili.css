@@ -1729,3 +1729,22 @@ fieldset.domanda legend {
 .traccia-profilo figcaption {
   margin-top: var(--sp-1, 4px);
 }
+/* consiglio di usare Google per il direttivo (change sessioni-protette) */
+.avviso-google-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+/* "Questo dispositivo" nei Dispositivi collegati del Profilo (change sessioni-protette) */
+.etichetta-qui {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primario);
+  margin-left: 0.4rem;
+}
+/* il pulsante "Esci" della riga non va mai a capo, nemmeno da telefono */
+.metodi-accesso li > .btn {
+  flex: none;
+  white-space: nowrap;
+}

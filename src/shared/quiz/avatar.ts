@@ -2,23 +2,33 @@
 // Escursionista a figura intera: formato "v3:" con 18 parti. Si leggono anche "v2:" (15 parti) e "custom:" del quiz
 // originale, con le parti mancanti di base; si scrive sempre "v3:".
 // Il server normalizza ogni valore prima di salvarlo: una parte fuori elenco torna al valore di base.
+import { COLORI as T } from '../colori';
 
 export const GENERI = ['f', 'm'] as const;
 export const PELLI = ['#FCE2CE', '#F3C6A5', '#E0A37A', '#C68658', '#8D5524', '#5C381F'] as const;
 export const CAPELLI = ['short', 'side', 'long', 'bob', 'curly', 'afro', 'bun', 'braids', 'hijab', 'bald'] as const;
-export const COLORI_CAPELLI = ['#1F1B1A', '#4A2E1B', '#7C482B', '#B5472A', '#E5B85C', '#94A3B8', '#E2E8F0'] as const;
+export const COLORI_CAPELLI = ['#1F1B1A', '#4A2E1B', '#7C482B', '#B5472A', '#E5B85C', '#A39A97', '#ECE7E4'] as const;
 export const BARBE = ['none', 'short', 'full'] as const;
 export const OCCHIALI = ['none', 'round', 'sun'] as const;
 export const CAPPELLI = ['none', 'cap', 'beanie', 'bucket', 'headband', 'alpino', 'paglia', 'pompon'] as const;
-export const COLORI = ['#730B2D', '#2F6B45', '#D97706', '#0369A1', '#7C3AED', '#334155', '#F2B632', '#E2E8F0'] as const;
-export const MAGLIE = ['#720D2A', '#2F6F4E', '#D97706', '#0369A1', '#7C3AED', '#334155'] as const;
+export const COLORI = [
+  T.illBordeaux,
+  T.illBosco,
+  T.illOcra,
+  T.illLago,
+  T.illGenziana,
+  T.illPietra,
+  T.sole,
+  T.illNeve,
+] as const;
+export const MAGLIE = [T.illBordeaux, T.illBosco, T.illOcra, T.illLago, T.illGenziana, T.illPietra] as const;
 export const ESPRESSIONI = ['sorriso', 'risata', 'occhiolino', 'concentrato'] as const;
 export const ZAINI = ['nessuno', 'piccolo', 'grande'] as const;
 export const ACCESSORI = ['nessuno', 'borraccia', 'binocolo', 'mappa', 'fiore'] as const;
 export const SFONDI = ['bosco', 'vetta', 'lago', 'tramonto'] as const;
 export const PANTALONI = ['lunghi', 'corti', 'zip'] as const;
-export const COLORI_PANTALONI = ['#334155', '#4A3A2A', '#2F6B45', '#0369A1', '#6B7280', '#730B2D'] as const;
-export const COLORI_SCARPONI = ['#4A2E1B', '#1F1B1A', '#7C482B', '#334155', '#B5472A'] as const;
+export const COLORI_PANTALONI = [T.illPietra, T.illTerra, T.illBosco, T.illLago, T.grigio, T.illBordeaux] as const;
+export const COLORI_SCARPONI = [T.illTerra, T.inchiostro, T.illRuggine, T.illPietra, T.illRuggine] as const;
 
 export interface Avatar {
   genere: (typeof GENERI)[number];

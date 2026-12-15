@@ -6,6 +6,7 @@ import { migliaia } from '../../shared/traguardi';
 import type { RiepilogoAnno } from '../../shared/anno';
 import { dataIt } from '../date';
 import { CHIARO, GIALLO, ROSA, SCURO, TESTO, TITOLO, pillola, preparaRisorse, sfondo } from './copertine';
+import { COLORI, conAlfa } from '../../shared/colori';
 
 export const W = 1080;
 export const H = 1920;
@@ -34,9 +35,9 @@ export async function disegnaAnno(r: RiepilogoAnno, nome: string): Promise<HTMLC
   sfondo(ctx, W, H, null);
   // velo per tenere i testi leggibili anche sulle creste delle montagne
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(40,6,15,.2)');
-  g.addColorStop(0.5, 'rgba(40,6,15,.35)');
-  g.addColorStop(1, 'rgba(40,6,15,.8)');
+  g.addColorStop(0, conAlfa(COLORI.profondo, 0.2));
+  g.addColorStop(0.5, conAlfa(COLORI.profondo, 0.35));
+  g.addColorStop(1, conAlfa(COLORI.profondo, 0.8));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -49,7 +50,7 @@ export async function disegnaAnno(r: RiepilogoAnno, nome: string): Promise<HTMLC
   ctx.fillStyle = ROSA;
   ctx.font = TESTO(44, 600);
   ctx.fillText('IL MIO ANNO CON 3/5', W / 2, 430);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = COLORI.bianco;
   ctx.font = TITOLO(300);
   ctx.fillText(String(r.anno), W / 2, 690);
   ctx.fillStyle = CHIARO;
@@ -66,7 +67,7 @@ export async function disegnaAnno(r: RiepilogoAnno, nome: string): Promise<HTMLC
   ];
   let y = 990;
   for (const [n, et] of righe) {
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = COLORI.bianco;
     ctx.font = TITOLO(150);
     ctx.fillText(n, W / 2, y);
     ctx.fillStyle = GIALLO;
@@ -80,7 +81,7 @@ export async function disegnaAnno(r: RiepilogoAnno, nome: string): Promise<HTMLC
     ctx.fillStyle = CHIARO;
     ctx.font = TESTO(36, 500);
     ctx.fillText('La salita più grande', W / 2, y - 60);
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = COLORI.bianco;
     const t = `${r.piuSalita.titolo}, ${migliaia(r.piuSalita.dislivello)} m`;
     adatta(ctx, t, larg, 48, (p) => TESTO(p, 700));
     ctx.fillText(t, W / 2, y);

@@ -18,6 +18,7 @@ import { useIo } from './Area';
 import { useCompagni } from './Storico';
 import { useAmici } from './PortaAmico';
 import { useIdee } from './Idee';
+import { COLORI } from '../../../shared/colori';
 
 /** Giorni in cui un badge preso resta segnato "nuovo". */
 const GIORNI_NUOVO = 14;
@@ -119,7 +120,7 @@ function ProfiloLivelli({ indice }: { indice: number }) {
           cx={x}
           cy={y}
           r={i === indice ? 9 : 5}
-          fill="var(--superficie, #fff)"
+          fill="var(--superficie)"
           stroke="var(--primario)"
           strokeWidth={i === indice ? 4 : 2}
         />
@@ -418,9 +419,9 @@ export function BadgeNuovi({ g }: { g: Gioco }) {
 
 /** SVG dello scudo con i colori del tema chiaro, per l'immagine da condividere. */
 function svgScudo(b: Badge): string {
-  const anno = b.anno ? '#7a4f0c' : '#730b2d';
+  const anno = b.anno ? COLORI.attenzione : COLORI.marchio;
   const icona = ICONE[b.icona] ?? ICONE.stella ?? '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 88"><path d="M40 3l33 12v28c0 20-15 34-33 42C22 77 7 63 7 43V15z" fill="${anno}" stroke="${anno}" stroke-width="2.5"/><path d="M15 13h50" stroke="#fff" stroke-width="3" opacity=".9"/><rect x="31" y="10.5" width="18" height="5" fill="${b.anno ? '#fff' : '#c23a62'}"/><svg x="22" y="${b.anno ? 24 : 27}" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icona}</svg>${b.anno ? `<text x="40" y="74" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="12" fill="#fff">${b.anno}</text>` : ''}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 88"><path d="M40 3l33 12v28c0 20-15 34-33 42C22 77 7 63 7 43V15z" fill="${anno}" stroke="${anno}" stroke-width="2.5"/><path d="M15 13h50" stroke="${COLORI.bianco}" stroke-width="3" opacity=".9"/><rect x="31" y="10.5" width="18" height="5" fill="${b.anno ? COLORI.bianco : COLORI.rossoSegnavia}"/><svg x="22" y="${b.anno ? 24 : 27}" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${COLORI.bianco}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icona}</svg>${b.anno ? `<text x="40" y="74" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="12" fill="${COLORI.bianco}">${b.anno}</text>` : ''}</svg>`;
 }
 
 /** Immagine 1080 × 1350 del badge, disegnata nel browser. */
@@ -430,29 +431,29 @@ async function immagineBadge(b: Badge, nome: string): Promise<Blob | null> {
   c.height = 1350;
   const x = c.getContext('2d');
   if (!x) return null;
-  x.fillStyle = '#730b2d';
+  x.fillStyle = COLORI.marchio;
   x.fillRect(0, 0, 1080, 1350);
   // segnavia in alto
-  x.fillStyle = '#fff';
+  x.fillStyle = COLORI.bianco;
   x.fillRect(90, 110, 80, 24);
-  x.fillStyle = '#c23a62';
+  x.fillStyle = COLORI.rossoSegnavia;
   x.fillRect(170, 110, 80, 24);
-  x.fillStyle = '#fff';
+  x.fillStyle = COLORI.bianco;
   x.fillRect(250, 110, 80, 24);
   const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgScudo(b).replace(/#730b2d/g, '#5a0822'))}`;
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgScudo(b).replaceAll(COLORI.marchio, COLORI.profondo))}`;
   await img.decode().catch(() => undefined);
-  x.fillStyle = '#f6e7ec';
+  x.fillStyle = COLORI.suMarchio;
   x.beginPath();
   x.arc(540, 560, 300, 0, Math.PI * 2);
   x.fill();
   x.drawImage(img, 330, 330, 420, 462);
-  x.fillStyle = '#fff';
+  x.fillStyle = COLORI.bianco;
   x.textAlign = 'center';
   x.font = "700 92px 'Barlow Semi Condensed', 'Arial Narrow', sans-serif";
   x.fillText(b.nome, 540, 1000, 960);
   x.font = '500 44px Barlow, system-ui, sans-serif';
-  x.fillStyle = '#f6e7ec';
+  x.fillStyle = COLORI.suMarchio;
   x.fillText(nome, 540, 1075, 960);
   x.font = "600 40px 'Barlow Semi Condensed', 'Arial Narrow', sans-serif";
   x.fillText('Tre Quinti Trekking', 540, 1240);

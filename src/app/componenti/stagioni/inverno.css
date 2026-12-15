@@ -1,6 +1,6 @@
 .stagione-inverno .fiocco {
   border-radius: 50%;
-  background: #fff;
+  background: var(--bianco);
   opacity: 0.85;
   animation: neve 9s linear var(--r) infinite;
 }

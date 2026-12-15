@@ -50,7 +50,7 @@ function Voce({ v }: { v: VoceConsumo }) {
             width: `${larghezza}%`,
             height: '100%',
             borderRadius: 'var(--r-pill)',
-            background: alta ? 'var(--rosso)' : 'var(--primario)',
+            background: alta ? 'var(--errore)' : 'var(--primario)',
           }}
         />
       </div>

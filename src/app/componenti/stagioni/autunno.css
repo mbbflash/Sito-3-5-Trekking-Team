@@ -1,18 +1,18 @@
 .stagione-autunno .foglia {
   width: 16px;
   height: 16px;
-  stroke: rgba(0, 0, 0, 0.18);
+  stroke: color-mix(in srgb, var(--profondo) 18%, transparent);
   stroke-width: 0.8;
   animation: foglia 11s ease-in-out var(--r) infinite;
 }
 .stagione-autunno .ocra {
-  fill: #d99a3c;
+  fill: var(--ill-ocra);
 }
 .stagione-autunno .ruggine {
-  fill: #c0582f;
+  fill: var(--ill-ruggine);
 }
 .stagione-autunno .oro {
-  fill: #f2b632;
+  fill: var(--sole);
 }
 @keyframes foglia {
   0% {

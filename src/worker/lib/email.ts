@@ -4,6 +4,7 @@
 
 import { ErroreChiaveGoogle, ErroreTokenGoogle, tokenGoogle } from '../foglio';
 import { NOME_MITTENTE, escHtml, giornoUscita, impagina, type Corpo } from './email-layout';
+import { COLORI as C } from '../../shared/colori';
 
 export { NOME_MITTENTE, giornoUscita };
 
@@ -219,7 +220,7 @@ export function notaAutomatica(rispondiA: string): string {
 
 function conNotaAutomatica(m: Messaggio, rispondiA: string): { testo: string; html: string } {
   const nota = notaAutomatica(rispondiA);
-  const p = `<p style="font-size:12px;line-height:1.5;color:#777;margin:24px 0 0;padding-top:16px;border-top:1px solid #e3dcdc">${escHtml(nota)}</p>`;
+  const p = `<p style="font-size:12px;line-height:1.5;color:${C.grigio};margin:24px 0 0;padding-top:16px;border-top:1px solid ${C.bordo}">${escHtml(nota)}</p>`;
   const fine = '</div></body></html>';
   // le email impaginate con email-layout hanno il posto per la nota dentro il riquadro bianco
   const html = m.html.includes('<!--nota-->')
@@ -249,15 +250,15 @@ export function emailPrimoAccesso(nome: string, link: string, giorni: number): O
     'A presto sui sentieri!',
     NOME_MITTENTE,
   ].join('\n');
-  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
+  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:${C.pietra};font-family:Barlow,Arial,sans-serif;color:${C.testo}">
+<div style="max-width:520px;margin:0 auto;background:${C.bianco};border-radius:8px;padding:28px;border-top:6px solid ${C.marchio}">
 <p style="font-size:16px;margin:0 0 16px">${escHtml(saluto)}</p>
 <p style="font-size:16px;line-height:1.5;margin:0 0 16px">nell'area soci del sito di ${NOME_MITTENTE} trovi le uscite riservate ai soci, le iscrizioni, la bacheca e il tuo profilo.</p>
 <p style="font-size:16px;line-height:1.5;margin:0 0 24px">Per entrare la prima volta scegli se usare il tuo account Google o una password:</p>
-<p style="text-align:center;margin:0 0 24px"><a href="${escHtml(link)}" style="display:inline-block;background:#730B2D;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:6px">Crea il tuo accesso</a></p>
-<p style="font-size:14px;line-height:1.5;color:#555;margin:0 0 16px">Il link vale ${giorni} giorni e si può usare una volta sola. Se scade, chiedine uno nuovo al direttivo.</p>
-<p style="font-size:13px;line-height:1.5;color:#777;margin:0 0 16px">Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${escHtml(link)}</span></p>
-<p style="font-size:13px;line-height:1.5;color:#777;margin:0">Se non sei socio di ${NOME_MITTENTE} o non ti aspettavi questa email, ignorala.</p>
+<p style="text-align:center;margin:0 0 24px"><a href="${escHtml(link)}" style="display:inline-block;background:${C.marchio};color:${C.bianco};text-decoration:none;font-weight:600;padding:12px 24px;border-radius:6px">Crea il tuo accesso</a></p>
+<p style="font-size:14px;line-height:1.5;color:${C.grigio};margin:0 0 16px">Il link vale ${giorni} giorni e si può usare una volta sola. Se scade, chiedine uno nuovo al direttivo.</p>
+<p style="font-size:13px;line-height:1.5;color:${C.grigio};margin:0 0 16px">Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${escHtml(link)}</span></p>
+<p style="font-size:13px;line-height:1.5;color:${C.grigio};margin:0">Se non sei socio di ${NOME_MITTENTE} o non ti aspettavi questa email, ignorala.</p>
 </div></body></html>`;
   return { oggetto, testo, html };
 }
@@ -271,10 +272,10 @@ export function emailDiProva(quando: Date): Omit<Messaggio, 'a'> {
     `Se la stai leggendo, l'invio delle email funziona. Inviata il ${ora}.`,
   ];
   const testo = [...righe, '', NOME_MITTENTE].join('\n');
-  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
+  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:${C.pietra};font-family:Barlow,Arial,sans-serif;color:${C.testo}">
+<div style="max-width:520px;margin:0 auto;background:${C.bianco};border-radius:8px;padding:28px;border-top:6px solid ${C.marchio}">
 ${righe.map((r) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${escHtml(r)}</p>`).join('\n')}
-<p style="font-size:14px;color:#555;margin:0">${NOME_MITTENTE}</p>
+<p style="font-size:14px;color:${C.grigio};margin:0">${NOME_MITTENTE}</p>
 </div></body></html>`;
   return { oggetto, testo, html };
 }
@@ -288,8 +289,8 @@ export function emailComunicazione(oggetto: string, testo: string): Omit<Messagg
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
+  const html = `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:${C.pietra};font-family:Barlow,Arial,sans-serif;color:${C.testo}">
+<div style="max-width:520px;margin:0 auto;background:${C.bianco};border-radius:8px;padding:28px;border-top:6px solid ${C.marchio}">
 ${paragrafi.map((p) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${p.split('\n').map(escHtml).join('<br>')}</p>`).join('\n')}
 </div></body></html>`;
   return { oggetto: riga(oggetto), testo: testo.replace(/\r\n?/g, '\n').trim(), html };

@@ -6,6 +6,7 @@ import { Grafica, Icona } from '../../../componenti/Icona';
 import type { EventoPubblico } from '../../../tipi';
 import { inMd } from '../editor-util';
 import type { Voce } from './stato';
+import { COLORI } from '../../../../shared/colori';
 
 // Pezzi dell'editor che si modificano direttamente sulla pagina: testi, titoli, riquadri, foto, gallerie,
 // pulsanti e dati tecnici (dall'editor delle pagine delle uscite, change migrazione-stack task 3.7).
@@ -341,7 +342,7 @@ export function BarraFormato({ v, az }: { v: Voce; az: AzioniInline }) {
       document.execCommand(
         cmd === 'hilite' ? 'hiliteColor' : 'foreColor',
         false,
-        cmd === 'hilite' ? '#fbe7a6' : '#730b2d',
+        cmd === 'hilite' ? COLORI.evidenzia : COLORI.marchio,
       );
       document.execCommand('styleWithCSS', false, 'false');
     } else if (cmd === 'removeFormat') {
@@ -441,7 +442,7 @@ export function BarraFormato({ v, az }: { v: Voce; az: AzioniInline }) {
         <u>S</u>
       </Bottone>
       <Bottone cmd="hilite" titolo="Evidenzia">
-        <mark style={{ background: '#fbe7a6', padding: '0 3px' }}>ab</mark>
+        <mark style={{ background: 'var(--evidenzia)', padding: '0 3px' }}>ab</mark>
       </Bottone>
       <Bottone cmd="rosso" titolo="Testo bordeaux">
         <span style={{ color: 'var(--primario)', fontWeight: 700 }}>A</span>

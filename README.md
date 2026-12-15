@@ -192,7 +192,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato
 - [LICENSE](LICENSE): MIT per il codice; foto, logo e testi esclusi (sezione [Licenza](#licenza))
-- [DESIGN.md](DESIGN.md): colori, caratteri, componenti
+- [DESIGN.md](DESIGN.md): colori, caratteri, componenti. I colori si scrivono solo in `src/app/colori.css` (e `src/shared/colori.ts` per email e immagini): un test fa fallire `npm run check` se ne compare uno altrove
 
 ## Come si lavora (OpenSpec)
 

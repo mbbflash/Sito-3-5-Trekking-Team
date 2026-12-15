@@ -37,12 +37,12 @@ const secondario = `${pulsante} border-2 border-bordeaux text-bordeaux`;
 const CLASSI_CONFERMA: ClassiConferma = {
   primario,
   secondario,
-  pericolo: `${pulsante} bg-red-700 text-white`,
-  velo: 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4',
+  pericolo: `${pulsante} bg-pericolo text-white`,
+  velo: 'fixed inset-0 z-50 flex items-center justify-center bg-profondo/50 p-4',
   finestra:
     'conferma-quiz max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl bg-white p-5 text-inchiostro shadow-xl',
 };
-const campo = 'min-h-11 w-full rounded-xl border-2 border-stone-300 px-3 focus:border-bordeaux focus:outline-none';
+const campo = 'min-h-11 w-full rounded-xl border-2 border-bordo px-3 focus:border-bordeaux focus:outline-none';
 
 function Riquadro({ titolo, children }: { titolo: string; children: ReactNode }) {
   return (
@@ -80,7 +80,7 @@ function AreaAdmin() {
   }, []);
 
   return (
-    <main className="min-h-dvh bg-stone-100 font-sans text-inchiostro">
+    <main className="min-h-dvh bg-pietra font-sans text-inchiostro">
       <header className="flex items-center justify-between bg-bosco px-5 py-3 text-white">
         <p className="font-display text-xl font-bold">Quiz Tre Quinti, area amministrativa</p>
         {io && (
@@ -148,14 +148,14 @@ function Login({ fatto }: { fatto: () => void }) {
           className={campo}
         />
         {errore && (
-          <p role="alert" className="text-red-800">
+          <p role="alert" className="text-errore">
             {errore}
           </p>
         )}
         <button className={primario}>Entra</button>
         <a
           href="/api/auth/google?scopo=quiz"
-          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#747775] bg-white px-4 font-semibold text-[#1f1f1f] hover:bg-[#f8f9fa]"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-google-bordo bg-white px-4 font-semibold text-google-testo hover:bg-google-hover"
         >
           <LogoGoogle />
           <span>Continua con Google</span>
@@ -229,7 +229,7 @@ function Partite({ apri }: { apri: (id: number) => void }) {
           <button className={primario}>Crea</button>
         </form>
         {errore && (
-          <p role="alert" className="text-red-800">
+          <p role="alert" className="text-errore">
             {errore}
           </p>
         )}
@@ -245,12 +245,12 @@ function Partite({ apri }: { apri: (id: number) => void }) {
               <li key={r.id}>
                 <button
                   onClick={() => apri(r.id)}
-                  className="flex w-full items-center gap-3 rounded-2xl border-2 border-stone-200 p-3 text-left hover:border-bordeaux"
+                  className="flex w-full items-center gap-3 rounded-2xl border-2 border-bordo p-3 text-left hover:border-bordeaux"
                 >
                   <span className="flex-1 font-semibold">{r.titolo}</span>
                   <span className="text-sm">{r.domande} domande</span>
                   <span
-                    className={`rounded-full px-3 py-1 text-sm font-bold ${r.stato === 'aperta' ? 'bg-bosco text-white' : 'bg-stone-200'}`}
+                    className={`rounded-full px-3 py-1 text-sm font-bold ${r.stato === 'aperta' ? 'bg-bosco text-white' : 'bg-bordo'}`}
                   >
                     {r.stato}
                   </span>
@@ -278,7 +278,7 @@ function Avviso({ m, chiudi }: { m: Messaggio | null; chiudi: () => void }) {
     <div
       role={m.errore ? 'alert' : 'status'}
       className={`fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl items-start gap-3 rounded-2xl p-4 font-semibold shadow-2xl ${
-        m.errore ? 'bg-red-700 text-white' : 'bg-bosco text-white'
+        m.errore ? 'bg-pericolo text-white' : 'bg-bosco text-white'
       }`}
     >
       <p className="flex-1">{m.testo}</p>
@@ -444,7 +444,7 @@ function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => vo
       </Riquadro>
       <Riquadro titolo={`Domande (${domande.length})`}>
         {domande.map((d, i) => (
-          <fieldset key={i} className="grid gap-2 rounded-2xl border-2 border-stone-200 p-3">
+          <fieldset key={i} className="grid gap-2 rounded-2xl border-2 border-bordo p-3">
             <legend className="px-1 font-display font-bold">Domanda {i + 1}</legend>
             <input
               aria-label="Categoria"
@@ -503,7 +503,7 @@ function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => vo
               </button>
               <button
                 type="button"
-                className="underline text-red-800"
+                className="underline text-errore"
                 onClick={() =>
                   void chiedi({
                     titolo: 'Togliere questa domanda?',
@@ -591,7 +591,7 @@ function Regia({ p }: { p: Dettaglio }) {
           )}
         </div>
         {v.domanda && (
-          <p className="rounded-2xl bg-stone-50 p-3">
+          <p className="rounded-2xl bg-pietra p-3">
             <strong>{v.domanda.testo}</strong> Giusta: {v.domanda.opzioni[v.domanda.corretta ?? 0]}
           </p>
         )}
@@ -616,12 +616,10 @@ function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
     <Riquadro titolo={`Stanza (${v.presenti.length} giocatori)`}>
       <ul className="grid gap-2">
         {v.presenti.map((g) => (
-          <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-stone-200 p-2">
+          <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-bordo p-2">
             <Busto valore={g.avatar} dimensione={40} />
             <span className="flex-1 font-semibold">{g.nome}</span>
-            <span
-              className={`rounded-full px-2 text-sm font-bold ${g.collegato ? 'bg-bosco text-white' : 'bg-stone-200'}`}
-            >
+            <span className={`rounded-full px-2 text-sm font-bold ${g.collegato ? 'bg-bosco text-white' : 'bg-bordo'}`}>
               {g.collegato ? 'collegato' : 'scollegato'}
             </span>
             {v.fase === 'domanda' && (
@@ -638,7 +636,7 @@ function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
               Rinomina
             </button>
             <button
-              className="underline text-red-800"
+              className="underline text-errore"
               onClick={() =>
                 void chiedi({
                   titolo: `Togliere ${g.nome} dalla partita?`,
@@ -668,7 +666,7 @@ function Stanza({ v, manda }: { v: VistaRegia; manda: (m: unknown) => void }) {
           Azzera i punteggi
         </button>
         <button
-          className={`${pulsante} border-2 border-red-800 text-red-800`}
+          className={`${pulsante} border-2 border-errore text-errore`}
           onClick={() =>
             void chiedi({
               titolo: 'Svuotare la stanza?',
@@ -724,7 +722,7 @@ function Organizzatori() {
         <button className={primario}>Nomina</button>
       </form>
       {errore && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-errore">
           {errore}
         </p>
       )}
@@ -735,7 +733,7 @@ function Organizzatori() {
               {r.nome} {r.cognome} ({r.email})
             </span>
             <button
-              className="underline text-red-800"
+              className="underline text-errore"
               onClick={() =>
                 void chiedi({
                   titolo: `Togliere ${r.nome} dagli organizzatori?`,

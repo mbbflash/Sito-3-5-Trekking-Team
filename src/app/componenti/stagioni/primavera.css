@@ -5,16 +5,16 @@
   animation: spunta 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) var(--r) both;
 }
 .stagione-primavera .rosa .petalo {
-  fill: #e98aa8;
+  fill: var(--rosa-festa);
 }
 .stagione-primavera .lilla .petalo {
-  fill: #b79ad6;
+  fill: var(--lilla-festa);
 }
 .stagione-primavera .giallo .petalo {
-  fill: #f2b632;
+  fill: var(--sole);
 }
 .stagione-primavera .cuore {
-  fill: #fff4d6;
+  fill: var(--crema-festa);
 }
 @keyframes spunta {
   from {

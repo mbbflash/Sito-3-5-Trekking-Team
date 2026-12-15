@@ -7,22 +7,27 @@
 @source not '../../quiz.html';
 @source not '../../quiz-accesso.html';
 @source not '../quiz';
+@import './colori.css';
 @import './stili-storici.css';
 @import './tema-scuro.css';
 
-@theme {
-  --color-primario: #730b2d;
-  --color-primario2: #8f1a3f;
-  --color-tenue: #f6e7ec;
-  --color-sfondo: #ffffff;
-  --color-pietra: #efebe9;
-  --color-lichene: #5e6b4f;
-  --color-accento: #7a4f0c;
-  --color-accento-bg: #f6ecd9;
-  --color-testo: #33292c;
-  --color-grigio: #6b5f63;
-  --color-bordo: #e3dcdc;
-  --color-rosso: #b3261e;
+@theme inline {
+  --color-marchio: var(--marchio);
+  --color-primario: var(--primario);
+  --color-primario2: var(--primario2);
+  --color-tenue: var(--tenue);
+  --color-sfondo: var(--sfondo);
+  --color-superficie: var(--superficie);
+  --color-pietra: var(--pietra);
+  --color-bordo: var(--bordo);
+  --color-grigio: var(--grigio);
+  --color-testo: var(--testo);
+  --color-bosco: var(--bosco);
+  --color-ok: var(--ok);
+  --color-attenzione: var(--attenzione);
+  --color-errore: var(--errore);
+  --color-info: var(--info);
+  --color-accento: var(--accento);
   --font-titoli: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --font-testo: Barlow, system-ui, sans-serif;
   --radius-s: 8px;
@@ -33,7 +38,7 @@
 nav a {
   background: none;
   border: 0;
-  color: #f3dde4;
+  color: var(--su-marchio);
   font: inherit;
   font-weight: 500;
   padding: 0.5rem 0.9rem;
@@ -43,17 +48,17 @@ nav a {
 }
 nav a.attivo,
 nav a:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: color-mix(in srgb, var(--bianco) 14%, transparent);
+  color: var(--bianco);
 }
 nav a.cta-nav {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
   font-weight: 600;
   margin-left: 0.4rem;
 }
 .logo {
-  color: #fff;
+  color: var(--bianco);
   text-decoration: none;
 }
 .beta {
@@ -68,7 +73,7 @@ nav a.cta-nav {
    stesso aspetto dei pulsanti del sito attuale. */
 .schede a {
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--bianco);
   border-radius: var(--r-pill);
   padding: 0.4rem 0.9rem;
   color: inherit;
@@ -77,7 +82,7 @@ nav a.cta-nav {
 .schede a.attivo {
   background: var(--primario);
   border-color: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .interruttore a {
   border-radius: var(--r-pill);
@@ -90,9 +95,9 @@ nav a.cta-nav {
   text-decoration: none;
 }
 .interruttore a.on {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
-  box-shadow: 0 1px 4px rgba(40, 4, 16, 0.12);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--profondo) 12%, transparent);
 }
 
 /* Avviso permanente dell'anteprima con dati di esempio (spec anteprima). */
@@ -103,15 +108,15 @@ nav a.cta-nav {
   z-index: 50;
   max-width: calc(100% - 24px);
   /* colori fissi: nel tema scuro --color-testo è chiaro e il testo bianco sparirebbe */
-  background: #2a2a2a;
-  color: #fff;
+  background: var(--inchiostro);
+  color: var(--bianco);
   font:
     500 13px/1.4 Barlow,
     system-ui,
     sans-serif;
   padding: 8px 14px;
   border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--profondo) 25%, transparent);
 }
 
 /* Pulsante "Continua con Google" (change accesso-google), secondo le linee guida di marca di Google */
@@ -123,16 +128,16 @@ nav a.cta-nav {
   width: 100%;
   min-height: 44px;
   padding: 0.55rem 1rem;
-  border: 1px solid #747775;
+  border: 1px solid var(--google-bordo);
   border-radius: var(--r-s);
-  background: #ffffff;
-  color: #1f1f1f;
+  background: var(--bianco);
+  color: var(--google-testo);
   font-weight: 600;
   text-decoration: none;
 }
 .btn-google:hover {
-  background: #f8f9fa;
-  color: #1f1f1f;
+  background: var(--google-hover);
+  color: var(--google-testo);
 }
 .btn-google:focus-visible {
   outline: 3px solid var(--primario);
@@ -195,8 +200,7 @@ nav a.cta-nav {
 .sp {
   border-radius: var(--r-s);
   /* il riflesso ha un colore per tema: nel tema scuro una banda chiara abbaglia (change primo-caricamento-leggero) */
-  background: linear-gradient(90deg, var(--pietra) 0%, var(--sp-riflesso, #f7f4f3) 50%, var(--pietra) 100%) 0 0 / 200%
-    100%;
+  background: linear-gradient(90deg, var(--pietra) 0%, var(--riflesso) 50%, var(--pietra) 100%) 0 0 / 200% 100%;
   animation: sp-riflesso 1.4s ease-in-out infinite;
 }
 .sp-scheda:hover {
@@ -259,10 +263,10 @@ footer .dati a {
   width: 100%;
   padding: 0.9rem 1.2rem;
   border-radius: var(--r-s);
-  background: #2f6b45;
-  color: #fff;
+  background: var(--ill-bosco);
+  color: var(--bianco);
   text-decoration: none;
-  box-shadow: 0 18px 40px rgba(40, 4, 16, 0.35);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--profondo) 35%, transparent);
 }
 .riquadro-quiz strong {
   font-family: 'Barlow Semi Condensed', sans-serif;
@@ -270,7 +274,7 @@ footer .dati a {
 }
 .riquadro-quiz:hover,
 .riquadro-quiz:focus-visible {
-  background: #255a39;
+  background: color-mix(in srgb, var(--ill-bosco) 82%, black);
 }
 
 /* Pulsante profilo in fondo a destra della barra (change menu-utente) */
@@ -281,9 +285,9 @@ footer .dati a {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  border: 2px solid color-mix(in srgb, var(--bianco) 55%, transparent);
+  background: color-mix(in srgb, var(--bianco) 12%, transparent);
+  color: var(--bianco);
   font: inherit;
   font-weight: 700;
   font-size: 0.95rem;
@@ -295,12 +299,12 @@ footer .dati a {
 }
 .avatar:hover,
 .avatar[aria-expanded='true'] {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.22);
+  border-color: var(--bianco);
+  background: color-mix(in srgb, var(--bianco) 22%, transparent);
 }
 .avatar.entrato {
-  background: #fff;
-  border-color: #fff;
+  background: var(--bianco);
+  border-color: var(--bianco);
   color: var(--primario);
 }
 .avatar .ico {
@@ -314,10 +318,10 @@ footer .dati a {
   top: calc(100% + 0.5rem);
   min-width: 230px;
   max-width: calc(100vw - 2rem);
-  background: #fff;
+  background: var(--bianco);
   color: var(--testo);
   border-radius: var(--radius-m);
-  box-shadow: 0 10px 30px rgba(40, 4, 16, 0.22);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--profondo) 22%, transparent);
   padding: 0.4rem;
   display: flex;
   flex-direction: column;
@@ -398,19 +402,19 @@ header .menu-utente :focus-visible {
 }
 .cruscotto .contatore-scaduta b,
 .cruscotto .contatore-da_sollecitare b {
-  color: var(--rosso);
+  color: var(--errore);
 }
 .tag.stato-attiva {
-  background: #e8eee3;
-  color: var(--lichene);
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 .tag.stato-in_scadenza {
-  background: var(--accento-bg);
-  color: var(--accento);
+  background: var(--attenzione-bg);
+  color: var(--attenzione);
 }
 .tag.stato-scaduta {
-  background: #fbe9e7;
-  color: var(--rosso);
+  background: var(--errore-bg);
+  color: var(--errore);
 }
 .filtri-soci {
   flex-wrap: wrap;
@@ -499,8 +503,8 @@ button.link-socio {
   margin-top: var(--sp-5);
 }
 .msg.attenzione {
-  background: var(--accento-bg);
-  color: var(--accento);
+  background: var(--attenzione-bg);
+  color: var(--attenzione);
 }
 /* elenco iscritti del direttivo (change strumenti-direttivo, gruppo 3) */
 tr.disdetto .nome-iscritto {
@@ -657,8 +661,8 @@ fieldset.scelta legend {
   padding: 0;
 }
 .tag.stato-uscita {
-  background: #fbe9e7;
-  color: var(--rosso);
+  background: var(--errore-bg);
+  color: var(--errore);
   font-weight: 600;
 }
 /* statistiche e prossima uscita (change strumenti-direttivo, gruppo 4) */
@@ -678,7 +682,7 @@ ul.motivi {
 }
 ul.motivi li.pro::marker {
   content: '+ ';
-  color: var(--lichene);
+  color: var(--ok);
 }
 ul.motivi li.contro::marker {
   content: '! ';
@@ -693,8 +697,8 @@ ul.motivi li.contro::marker {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid var(--bordo, #ddd);
-  background: var(--superficie, #fff);
+  border: 1px solid var(--bordo);
+  background: var(--superficie);
   color: var(--testo);
   display: grid;
   place-items: center;
@@ -715,10 +719,10 @@ ul.motivi li.contro::marker {
   right: 0;
   top: calc(100% + 0.4rem);
   width: min(300px, calc(100vw - 2rem));
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: var(--testo);
   border-radius: var(--radius-m);
-  box-shadow: 0 10px 30px rgba(40, 4, 16, 0.22);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--profondo) 22%, transparent);
   padding: 0.7rem 0.8rem;
   font-size: 0.9rem;
   z-index: 20;
@@ -748,8 +752,8 @@ input[type='checkbox'][role='switch']::before {
   width: 1.2rem;
   height: 1.2rem;
   border-radius: 50%;
-  background: var(--superficie, #fff);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--superficie);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--profondo) 30%, transparent);
   transition: transform 0.15s ease;
 }
 input[type='checkbox'][role='switch']:checked {
@@ -855,10 +859,10 @@ table.tabella-soci .col-azioni {
   margin: 0;
   padding: var(--sp-1, 4px) 0;
   list-style: none;
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--profondo) 18%, transparent);
 }
 .menu-azioni li button {
   display: block;
@@ -934,8 +938,8 @@ table.tabella-soci .col-azioni {
   margin: 0;
   padding: 0.5rem 1rem;
   border-radius: var(--r-s);
-  background: rgba(43, 29, 34, 0.72);
-  color: #fff;
+  background: color-mix(in srgb, var(--inchiostro) 72%, transparent);
+  color: var(--bianco);
   font-family: 'Barlow Semi Condensed', sans-serif;
   font-weight: 600;
   font-size: var(--fs-l);
@@ -974,17 +978,17 @@ table.tabella-soci .col-azioni {
   padding: var(--sp-5) var(--sp-6);
   border-radius: var(--r-m, 14px);
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .invito h2 {
-  color: #fff;
+  color: var(--bianco);
   margin: 0 0 var(--sp-1);
 }
 .invito p {
   margin: 0;
 }
 .invito .btn {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
 }
 .testo-riquadro ul {
@@ -1121,8 +1125,8 @@ table.tabella-soci .col-azioni {
 }
 .traguardi li.preso .traguardo-segno {
   border: 0;
-  background: #730b2d;
-  color: #fff;
+  background: var(--marchio);
+  color: var(--bianco);
 }
 .traguardi li:not(.preso) b {
   color: var(--grigio);
@@ -1160,8 +1164,8 @@ table.tabella-soci .col-azioni {
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 50%;
-  background: #730b2d;
-  color: #fff;
+  background: var(--marchio);
+  color: var(--bianco);
   font-family: var(--font-titoli);
   font-weight: 700;
   font-size: 1.6rem;
@@ -1353,24 +1357,24 @@ table.tabella-soci .col-azioni {
   font-family: var(--font-titoli);
 }
 .gioco-gruppo {
-  background: #730b2d;
-  color: #fff;
+  background: var(--marchio);
+  color: var(--bianco);
   border-radius: 20px;
   padding: var(--sp-5, 1.5rem);
   margin: 0 0 var(--sp-4);
 }
 .gioco-gruppo h3 {
-  color: #fff;
+  color: var(--bianco);
   margin: 0.2rem 0 0;
 }
 .gioco-occhiello {
   font-size: 0.875rem;
-  color: #f6e7ec;
+  color: var(--su-marchio);
 }
 .gioco-gruppo-barra {
   height: 18px;
   border-radius: 9px;
-  background: rgb(255 255 255 / 0.2);
+  background: color-mix(in srgb, var(--bianco) 20%, transparent);
   overflow: hidden;
   margin: var(--sp-4) 0;
 }
@@ -1378,7 +1382,7 @@ table.tabella-soci .col-azioni {
   display: block;
   height: 100%;
   border-radius: 9px;
-  background: #fff;
+  background: var(--bianco);
 }
 .gioco-gruppo-numeri {
   list-style: none;
@@ -1397,7 +1401,7 @@ table.tabella-soci .col-azioni {
 .gioco-gruppo-numeri span,
 .gioco-mese-sfida {
   font-size: 0.875rem;
-  color: #f6e7ec;
+  color: var(--su-marchio);
 }
 .gioco-mese-sfida {
   margin: var(--sp-3) 0 0;
@@ -1600,7 +1604,7 @@ table.tabella-soci .col-azioni {
   width: min(100%, 300px);
   aspect-ratio: 9 / 16;
   border-radius: 12px;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--profondo) 25%, transparent);
 }
 .azioni-finestra {
   display: flex;
@@ -1664,12 +1668,12 @@ table.tabella-soci .col-azioni {
   outline-offset: 2px;
 }
 .gradimento-voti label.scelto {
-  background: #730b2d;
-  border-color: #730b2d;
+  background: var(--marchio);
+  border-color: var(--marchio);
 }
 .gradimento-voti label.scelto b,
 .gradimento-voti label.scelto span {
-  color: #fff;
+  color: var(--bianco);
 }
 @media (max-width: 480px) {
   .gradimento-voti span {
@@ -1717,8 +1721,8 @@ table.tabella-soci .col-azioni {
 }
 .avatar-iniziali {
   /* bordeaux del marchio anche nel tema scuro, dove --primario diventa rosa e non regge il testo bianco */
-  background: var(--marchio, var(--primario));
-  color: #fff;
+  background: var(--marchio);
+  color: var(--bianco);
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -1791,7 +1795,7 @@ table.tabella-soci .col-azioni {
   bottom: 0;
   margin: 1rem -1.4rem -1.4rem;
   padding: 0.8rem 1.4rem 1.2rem;
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   border-top: 1px solid var(--bordo);
 }
 .editor-avatar-anteprima {
@@ -1829,7 +1833,7 @@ table.tabella-soci .col-azioni {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 50%;
-  border: 3px solid #fff;
+  border: 3px solid var(--bianco);
   box-shadow: 0 0 0 2px var(--bordo);
   cursor: pointer;
   padding: 0;
@@ -1907,7 +1911,7 @@ table.tabella-soci .col-azioni {
     margin-inline: -1rem;
     /* a destra c'è spazio oltre la sfumatura, così l'ultima scheda si legge intera quando si arriva in fondo */
     padding-inline: 1rem 2.5rem;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - 2.5rem), transparent);
   }
 }
 
@@ -1915,7 +1919,7 @@ table.tabella-soci .col-azioni {
 .btn.elimina,
 [data-tema='scuro'] button.btn.elimina {
   background: transparent;
-  color: var(--rosso);
+  color: var(--errore);
   border: 0;
   text-decoration: underline;
   margin-left: auto;
@@ -2042,16 +2046,16 @@ h1.area-saluto {
   padding: 0.6rem 1.1rem;
   border-radius: 999px;
   /* colori fissi: sopra la barra bordeaux, uguale nei due temi (nel tema scuro il primario è rosa) */
-  background: #fff;
-  color: #730b2d;
+  background: var(--bianco);
+  color: var(--marchio);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--profondo) 25%, transparent);
   transform: translateY(-160%);
 }
 .salta-contenuto:focus {
   transform: none;
-  outline: 3px solid #fff;
+  outline: 3px solid var(--bianco);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2129,7 +2133,7 @@ a.tag:hover {
   background: var(--superficie, var(--sfondo));
   border: 1px solid var(--bordo);
   border-radius: var(--r-m);
-  box-shadow: 0 10px 28px rgba(51, 41, 44, 0.16);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--testo) 16%, transparent);
 }
 .menu-cal-voci a {
   display: block;
@@ -2210,7 +2214,7 @@ fieldset.domanda legend {
    anche l'editor a tutto schermo; "Annulla" a sinistra con il focus, l'azione a destra. */
 .velo:has(> .modale > .conferma) {
   z-index: 100;
-  background: rgb(0 0 0 / 0.55);
+  background: color-mix(in srgb, var(--profondo) 55%, transparent);
 }
 .conferma h2 {
   margin: 0 0 0.5rem;
@@ -2256,17 +2260,17 @@ fieldset.domanda legend {
 }
 /* cancellazioni: rosso pieno solo nella conferma (DESIGN.md), stesso rosso nei due temi per il contrasto del bianco */
 button.btn.conferma-pericolo {
-  background: #b3261e;
-  border-color: #b3261e;
-  color: #fff;
+  background: var(--pericolo);
+  border-color: var(--pericolo);
+  color: var(--bianco);
 }
 button.btn.conferma-pericolo:hover:not(:disabled) {
-  background: #8f1e18;
+  background: var(--pericolo-hover);
 }
 /* bordo e ombra: la conferma si stacca anche sopra un'altra finestra nel tema scuro */
 .velo:has(> .modale > .conferma) > .modale {
   border: 1px solid var(--bordo);
-  box-shadow: 0 18px 48px rgb(0 0 0 / 0.35);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--profondo) 35%, transparent);
 }
 
 /* controllo anti-robot di Turnstile (change moduli-anti-robot): spazio solo quando Cloudflare mostra il riquadro */

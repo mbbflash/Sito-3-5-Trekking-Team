@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Riconoscimento, RigaClassifica } from '../shared/quiz';
 import { Busto, Escursionista } from './Escursionista';
+import { COLORI as T, mescola } from '../shared/colori';
 
 // Il mondo del quiz (change quiz-annuale, design "Mondo del quiz"): paesaggio a strati con parallasse, sole che
 // tramonta come timer, classifica come salita, podio a tre cime. Animazioni solo CSS, spente con "riduci movimento".
@@ -17,7 +18,10 @@ export function Paesaggio({
   // sole: frazione di tempo rimasto (1 appena aperta, 0 scaduta); null = sole fermo in alto
   const y = 70 + (1 - (sole ?? 1)) * 90;
   return (
-    <div className="relative overflow-hidden bg-linear-to-b from-[#BFE0F4] to-[#E8F4FB]" style={{ height: altezza }}>
+    <div
+      className="relative overflow-hidden bg-linear-to-b from-(--cielo) to-(--cielo-chiaro)"
+      style={{ height: altezza }}
+    >
       <svg
         aria-hidden="true"
         viewBox="0 0 390 230"
@@ -25,21 +29,21 @@ export function Paesaggio({
         className="absolute inset-0 size-full"
       >
         <g className="nuvole">
-          <ellipse cx="60" cy="40" rx="26" ry="9" fill="#FFFFFF" opacity="0.9" />
-          <ellipse cx="300" cy="28" rx="34" ry="10" fill="#FFFFFF" opacity="0.8" />
+          <ellipse cx="60" cy="40" rx="26" ry="9" fill={T.bianco} opacity="0.9" />
+          <ellipse cx="300" cy="28" rx="34" ry="10" fill={T.bianco} opacity="0.8" />
         </g>
-        <circle cx="195" cy={y} r="30" fill="#F2B632" style={{ transition: 'cy 1s linear' }} />
+        <circle cx="195" cy={y} r="30" fill={T.sole} style={{ transition: 'cy 1s linear' }} />
         <path
           className="strato-lontano"
           d="M-20 150 L60 105 L120 135 L180 95 L250 130 L320 100 L410 140 L410 230 L-20 230Z"
-          fill="#B4476A"
+          fill={T.tramontoRosa}
           opacity="0.45"
         />
-        <path d="M0 165 L80 105 L140 145 L195 82 L260 140 L320 108 L390 155 L390 230 L0 230Z" fill="#730B2D" />
-        <path d="M195 82 L179.3 100 L186 97 L192 104 L199 97 L206 102 L216.3 101Z" fill="#FFFFFF" />
-        <path className="strato-vicino" d="M-20 205 Q110 172 210 198 T410 188 L410 230 L-20 230Z" fill="#2F6B45" />
+        <path d="M0 165 L80 105 L140 145 L195 82 L260 140 L320 108 L390 155 L390 230 L0 230Z" fill={T.illBordeaux} />
+        <path d="M195 82 L179.3 100 L186 97 L192 104 L199 97 L206 102 L216.3 101Z" fill={T.bianco} />
+        <path className="strato-vicino" d="M-20 205 Q110 172 210 198 T410 188 L410 230 L-20 230Z" fill={T.illBosco} />
         {[30, 70, 330, 360].map((x) => (
-          <path key={x} d={`M${x} 214 l8 -22 l8 22Z`} fill="#1F4D31" />
+          <path key={x} d={`M${x} 214 l8 -22 l8 22Z`} fill={T.illAbete} />
         ))}
       </svg>
       <div className="relative h-full">{children}</div>
@@ -50,10 +54,7 @@ export function Paesaggio({
 /** Segnavia bianco-rosso-bianco, usato come contatore delle tappe. */
 export function Segnavia() {
   return (
-    <span
-      aria-hidden="true"
-      className="inline-flex h-3 w-4 flex-col overflow-hidden rounded-xs border border-stone-300"
-    >
+    <span aria-hidden="true" className="inline-flex h-3 w-4 flex-col overflow-hidden rounded-xs border border-bordo">
       <span className="flex-1 bg-white" />
       <span className="flex-1 bg-bordeaux" />
       <span className="flex-1 bg-white" />
@@ -104,15 +105,15 @@ export function Salita({ righe, io, grande }: { righe: RigaClassifica[]; io?: st
   return (
     <div className="grid gap-3">
       <div
-        className="relative overflow-hidden rounded-3xl bg-linear-to-b from-[#BFE0F4] to-[#E8F4FB]"
+        className="relative overflow-hidden rounded-3xl bg-linear-to-b from-(--cielo) to-(--cielo-chiaro)"
         style={{ height: grande ? 420 : 300 }}
       >
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-          <path d="M0 100 L50 8 L100 100Z" fill="#730B2D" opacity="0.9" />
-          <path d="M50 8 L43.5 20 L48 19 L50 24 L53 19 L57.1 21Z" fill="#FFFFFF" />
+          <path d="M0 100 L50 8 L100 100Z" fill={T.illBordeaux} opacity="0.9" />
+          <path d="M50 8 L43.5 20 L48 19 L50 24 L53 19 L57.1 21Z" fill={T.bianco} />
           <path
             d="M20 100 Q35 70 45 60 T52 30 T50 10"
-            stroke="#FFFFFF"
+            stroke={T.bianco}
             strokeWidth="0.8"
             strokeDasharray="2 2"
             fill="none"
@@ -187,7 +188,7 @@ export function Podio({
   return (
     <div className="grid gap-4">
       <div
-        className="relative overflow-hidden rounded-3xl bg-linear-to-b from-[#F9D9A8] via-[#F3B9A0] to-[#B4476A]"
+        className="relative overflow-hidden rounded-3xl bg-linear-to-b from-(--tramonto) via-(--tramonto-pesca) to-(--tramonto-rosa)"
         style={{ height: alto }}
       >
         <Foglie />
@@ -218,8 +219,11 @@ export function Podio({
                   style={{ height: altezze[i] ?? spazio * 0.5 }}
                   aria-hidden="true"
                 >
-                  <path d="M0 100 L50 0 L100 100Z" fill={['#7A1F2B', '#730B2D', '#8F1A3F'][i]} />
-                  <path d="M50 0 L41 18 L47 16 L50 24 L54 16 L59.5 19Z" fill="#FFFFFF" />
+                  <path
+                    d="M0 100 L50 0 L100 100Z"
+                    fill={[mescola(T.illBordeaux, T.profondo, 0.3), T.illBordeaux, T.primario2][i]}
+                  />
+                  <path d="M50 0 L41 18 L47 16 L50 24 L54 16 L59.5 19Z" fill={T.bianco} />
                 </svg>
                 <span className="-mt-10 mb-3 font-display text-3xl font-bold text-white">{[2, 1, 3][i]}</span>
               </div>
@@ -246,7 +250,7 @@ export function Podio({
               <p className="font-display text-lg font-bold">
                 {r.titolo}: {nome(r.giocatore)}
               </p>
-              <p className="text-sm text-stone-600">{r.descrizione}</p>
+              <p className="text-sm text-grigio">{r.descrizione}</p>
             </li>
           ))}
         </ul>
@@ -264,7 +268,7 @@ export function Foglie() {
           className="foglia absolute -top-4 block size-3 rounded-[0_70%]"
           style={{
             left: `${(i * 37) % 100}%`,
-            background: ['#F2B632', '#B5472A', '#2F6B45', '#D97706'][i % 4],
+            background: [T.sole, T.illRuggine, T.illBosco, T.illOcra][i % 4],
             animationDelay: `${(i * 0.7) % 5}s`,
             animationDuration: `${5 + (i % 4)}s`,
           }}

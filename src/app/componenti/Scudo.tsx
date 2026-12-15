@@ -18,9 +18,9 @@ export function Scudo({ icona, grado, gradi, anno, speciale, classe = '' }: Prop
   const pieno = grado > 0 && grado >= gradi;
   const off = grado === 0;
   const tono = anno ? 'var(--accento)' : 'var(--primario)';
-  const marchio = anno ? 'var(--accento)' : '#730b2d';
+  const marchio = anno ? 'var(--accento)' : 'var(--marchio)';
   const fondo = off ? 'none' : pieno ? marchio : anno ? 'var(--accento-bg)' : 'var(--tenue)';
-  const tratto = off ? 'var(--grigio)' : pieno ? '#fff' : tono;
+  const tratto = off ? 'var(--grigio)' : pieno ? 'var(--bianco)' : tono;
   const bande = !pieno && grado > 0 ? grado : 0;
   return (
     <svg className={`scudo ${off ? 'scudo-off' : ''} ${classe}`} viewBox="0 0 80 88" aria-hidden="true">
@@ -44,12 +44,12 @@ export function Scudo({ icona, grado, gradi, anno, speciale, classe = '' }: Prop
       ))}
       {pieno && !speciale && (
         <>
-          <path d="M15 13h50" stroke="#fff" strokeWidth="3" opacity=".9" />
-          <rect x="31" y="10.5" width="18" height="5" fill={anno ? '#fff' : '#c23a62'} />
+          <path d="M15 13h50" stroke="var(--bianco)" strokeWidth="3" opacity=".9" />
+          <rect x="31" y="10.5" width="18" height="5" fill={anno ? 'var(--bianco)' : 'var(--rosso-segnavia)'} />
         </>
       )}
       {speciale && !off && (
-        <path d="M40 4.5l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#fff" />
+        <path d="M40 4.5l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="var(--bianco)" />
       )}
       <svg
         x="22"
@@ -72,7 +72,7 @@ export function Scudo({ icona, grado, gradi, anno, speciale, classe = '' }: Prop
           fontFamily="'Barlow Semi Condensed', sans-serif"
           fontWeight="700"
           fontSize="12"
-          fill={pieno ? '#fff' : tono}
+          fill={pieno ? 'var(--bianco)' : tono}
         >
           {anno}
         </text>

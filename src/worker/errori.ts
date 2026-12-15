@@ -13,6 +13,7 @@ import { inviatiUltime24h, LIMITE_24H } from './inviti';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailConfigurata, inviaEmail, NOME_MITTENTE, RISPONDI_A_PREDEFINITO } from './lib/email';
 import { contaInvio } from './lib/sessione';
+import { COLORI as C } from '../shared/colori';
 
 export type OrigineErrore = 'browser' | 'server';
 
@@ -122,14 +123,14 @@ async function spedisci(env: Env, oggetto: string, righe: string[], html: string
 }
 
 const pagina = (titolo: string, corpo: string): string =>
-  `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
+  `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:${C.pietra};font-family:Barlow,Arial,sans-serif;color:${C.testo}">
+<div style="max-width:620px;margin:0 auto;background:${C.bianco};border-radius:8px;padding:28px;border-top:6px solid ${C.marchio}">
 <h1 style="font-size:20px;margin:0 0 16px">${esc(titolo)}</h1>
 ${corpo}
 </div></body></html>`;
 
 const sezione = (titolo: string, voci: string[]): string =>
-  `<h2 style="font-size:16px;margin:20px 0 8px;color:#730B2D">${esc(titolo)}</h2>
+  `<h2 style="font-size:16px;margin:20px 0 8px;color:${C.marchio}">${esc(titolo)}</h2>
 <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.5">${voci.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>`;
 
 // --- Avviso degli errori nuovi ---

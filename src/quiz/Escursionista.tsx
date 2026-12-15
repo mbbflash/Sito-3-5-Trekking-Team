@@ -10,6 +10,7 @@ import {
   type Avatar as DatiAvatar,
 } from '../shared/quiz/avatar';
 import { Capelli, Cappello, SFONDI, Viso } from './Testa';
+import { COLORI as T } from '../shared/colori';
 
 // Escursionista a figura intera (change quiz-annuale, design "Avatar (escursionista a figura intera)"): stesso
 // disegno in ogni schermata, con una posa che segue il gioco. "busto" è il ritaglio tondo per gli elenchi piccoli.
@@ -45,9 +46,9 @@ function Gamba({
   origine: string;
   seduto: boolean;
 }) {
-  const pant = COLORI_PANTALONI[a.colorePantaloni] ?? '#334155';
-  const pelle = PELLI[a.pelle] ?? '#F3C6A5';
-  const scarpone = COLORI_SCARPONI[a.coloreScarponi] ?? '#4A2E1B';
+  const pant = COLORI_PANTALONI[a.colorePantaloni] ?? T.illPietra;
+  const pelle = PELLI[a.pelle] ?? PELLI[1];
+  const scarpone = COLORI_SCARPONI[a.coloreScarponi] ?? T.illTerra;
   const stile: CSSProperties = { transformOrigin: origine, ...(seduto ? { transform: 'scaleY(0.5)' } : {}) };
   return (
     <g className={`arto ${classe}`} style={stile}>
@@ -59,9 +60,9 @@ function Gamba({
       ) : (
         <rect x={x} y="104" width="12" height="44" rx="4" fill={pant} />
       )}
-      {a.pantaloni === 'zip' && <rect x={x} y="125" width="12" height="2" fill="#1F1B1A" opacity="0.35" />}
+      {a.pantaloni === 'zip' && <rect x={x} y="125" width="12" height="2" fill={T.inchiostro} opacity="0.35" />}
       <path d={`M${x - 2} 146 h15 q4 0 4 5 v4 h-19Z`} fill={scarpone} />
-      <rect x={x - 2} y="153" width="19" height="2.5" fill="#1F1B1A" />
+      <rect x={x - 2} y="153" width="19" height="2.5" fill={T.inchiostro} />
     </g>
   );
 }
@@ -75,12 +76,12 @@ function Braccio({ lato, a, angolo, extra }: { lato: 's' | 'd'; a: DatiAvatar; a
   };
   return (
     <g className={`arto braccio-${lato}`} style={stile}>
-      <rect x={x} y="72" width="10" height="34" rx="5" fill={MAGLIE[a.maglia] ?? '#720D2A'} />
-      <circle cx={mano} cy="108" r="4.6" fill={PELLI[a.pelle] ?? '#F3C6A5'} />
+      <rect x={x} y="72" width="10" height="34" rx="5" fill={MAGLIE[a.maglia] ?? T.illBordeaux} />
+      <circle cx={mano} cy="108" r="4.6" fill={PELLI[a.pelle] ?? PELLI[1]} />
       {a.bastoncini && (
         <path
           d={`M${mano} 104 L${mano + (lato === 's' ? -7 : 7)} 160`}
-          stroke="#475569"
+          stroke={T.illPietra}
           strokeWidth="2.4"
           strokeLinecap="round"
         />
@@ -93,8 +94,8 @@ function Braccio({ lato, a, angolo, extra }: { lato: 's' | 'd'; a: DatiAvatar; a
 const Mappa = ({ x }: { x: number }) => (
   <path
     d={`M${x - 2} 102 L${x + 6} 100 L${x + 14} 102 L${x + 14} 116 L${x + 6} 114 L${x - 2} 116Z`}
-    fill="#FEF3C7"
-    stroke="#B5472A"
+    fill={T.cremaFesta}
+    stroke={T.illRuggine}
     strokeWidth="1"
   />
 );
@@ -102,9 +103,9 @@ const Mappa = ({ x }: { x: number }) => (
 /** Bandierina Tre Quinti nella mano sinistra: con il braccio alzato l'asta punta in alto. */
 const Bandiera = () => (
   <g>
-    <path d="M28 104 L28 136" stroke="#2B1D22" strokeWidth="1.6" />
-    <path d="M28 136 L28 124 L44 128 L28 132Z" fill="#730B2D" transform="rotate(180 34 130)" />
-    <path d="M30 125 L38 127" stroke="#FFFFFF" strokeWidth="1.4" transform="rotate(180 34 130)" />
+    <path d="M28 104 L28 136" stroke={T.inchiostro} strokeWidth="1.6" />
+    <path d="M28 136 L28 124 L44 128 L28 132Z" fill={T.illBordeaux} transform="rotate(180 34 130)" />
+    <path d="M30 125 L38 127" stroke={T.bianco} strokeWidth="1.4" transform="rotate(180 34 130)" />
   </g>
 );
 
@@ -129,10 +130,10 @@ export function Escursionista({
   const a = decodificaAvatar(valore);
   const busto = posa === 'busto';
   const [cielo, monte] = SFONDI[a.sfondo];
-  const pelle = PELLI[a.pelle] ?? '#F3C6A5';
-  const capelli = COLORI_CAPELLI[a.coloreCapelli] ?? '#4A2E1B';
-  const zaino = COLORI[a.coloreZaino] ?? '#2F6B45';
-  const pant = COLORI_PANTALONI[a.colorePantaloni] ?? '#334155';
+  const pelle = PELLI[a.pelle] ?? PELLI[1];
+  const capelli = COLORI_CAPELLI[a.coloreCapelli] ?? T.illTerra;
+  const zaino = COLORI[a.coloreZaino] ?? T.illBosco;
+  const pant = COLORI_PANTALONI[a.colorePantaloni] ?? T.illPietra;
   const [bs, bd] = BRACCIA[posa] ?? [0, 0];
   const seduto = posa === 'siede';
   const dietro = a.capelli === 'long' || a.capelli === 'braids';
@@ -154,8 +155,8 @@ export function Escursionista({
           {busto && <path d="M0 74 L30 40 L50 58 L72 32 L100 60 L100 170 L0 170Z" fill={monte} opacity="0.45" />}
         </g>
       )}
-      {seduto && <ellipse cx="50" cy="146" rx="24" ry="9" fill="#8A8F98" />}
-      {!busto && <ellipse cx="50" cy="160" rx="26" ry="4" fill="#000" opacity="0.18" />}
+      {seduto && <ellipse cx="50" cy="146" rx="24" ry="9" fill={T.segnaposto} />}
+      {!busto && <ellipse cx="50" cy="160" rx="26" ry="4" fill={T.profondo} opacity="0.18" />}
       <g className="corpo" style={seduto ? { transform: 'translateY(14px)' } : undefined}>
         {a.zaino === 'grande' && (
           <g fill={zaino}>
@@ -169,7 +170,7 @@ export function Escursionista({
         <Gamba x={51} a={a} classe="gamba-d" origine={ANCA_D} seduto={seduto} />
         <Braccio lato="s" a={a} angolo={bs} extra={bandiera ? <Bandiera /> : null} />
         <rect x="33" y="100" width="34" height="9" rx="3" fill={pant} />
-        <path d="M33 106 L34 74 Q50 64 66 74 L67 106Z" fill={MAGLIE[a.maglia] ?? '#720D2A'} />
+        <path d="M33 106 L34 74 Q50 64 66 74 L67 106Z" fill={MAGLIE[a.maglia] ?? T.illBordeaux} />
         {a.zaino !== 'nessuno' && (
           <g stroke={zaino} strokeWidth="4.5" strokeLinecap="round">
             <path d="M39 70 L38 104" />
@@ -178,12 +179,12 @@ export function Escursionista({
         )}
         {a.accessorio === 'borraccia' && !seduto && (
           <g>
-            <rect x="62" y="92" width="7" height="14" rx="3" fill="#0369A1" />
-            <rect x="63.5" y="89" width="4" height="3.5" fill="#334155" />
+            <rect x="62" y="92" width="7" height="14" rx="3" fill={T.illLago} />
+            <rect x="63.5" y="89" width="4" height="3.5" fill={T.illPietra} />
           </g>
         )}
         {a.accessorio === 'binocolo' && (
-          <g fill="#2B1D22">
+          <g fill={T.inchiostro}>
             <rect x="42" y="76" width="7" height="9" rx="2" />
             <rect x="51" y="76" width="7" height="9" rx="2" />
             <rect x="48" y="79" width="4" height="2.5" />
@@ -191,8 +192,8 @@ export function Escursionista({
         )}
         {a.accessorio === 'fiore' && (
           <g>
-            <circle cx="42" cy="78" r="3.6" fill="#FFFFFF" />
-            <circle cx="42" cy="78" r="1.8" fill="#F2B632" />
+            <circle cx="42" cy="78" r="3.6" fill={T.bianco} />
+            <circle cx="42" cy="78" r="1.8" fill={T.sole} />
           </g>
         )}
         <Braccio
@@ -202,8 +203,8 @@ export function Escursionista({
           extra={
             seduto ? (
               <g>
-                <rect x="69" y="104" width="7" height="14" rx="3" fill="#0369A1" />
-                <rect x="70.5" y="117" width="4" height="3.5" fill="#334155" />
+                <rect x="69" y="104" width="7" height="14" rx="3" fill={T.illLago} />
+                <rect x="70.5" y="117" width="4" height="3.5" fill={T.illPietra} />
               </g>
             ) : a.accessorio === 'mappa' || posa === 'mappa' ? (
               <Mappa x={72} />
@@ -222,14 +223,14 @@ export function Escursionista({
         {a.barba === 'full' && <path d="M33 46 Q33 70 50 70 Q67 70 67 46 Q63 58 50 58 Q37 58 33 46Z" fill={capelli} />}
         <Viso a={a} />
         {a.occhiali === 'round' && (
-          <g stroke="#2B1D22" strokeWidth="1.6" fill="none">
+          <g stroke={T.inchiostro} strokeWidth="1.6" fill="none">
             <circle cx="43" cy="44" r="5" />
             <circle cx="57" cy="44" r="5" />
             <path d="M48 44 L52 44" />
           </g>
         )}
         {a.occhiali === 'sun' && (
-          <g fill="#1F1B1A">
+          <g fill={T.inchiostro}>
             <rect x="36.5" y="40" width="12" height="7" rx="3" />
             <rect x="51.5" y="40" width="12" height="7" rx="3" />
             <rect x="48" y="42" width="4" height="1.6" />

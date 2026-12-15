@@ -1,6 +1,6 @@
 ## 1. Database e Worker
 
-- [x] 1.1 Migrazione `0017_sessioni_attivita.sql` e `schema.sql`
+- [x] 1.1 Migrazione `0018_sessioni_attivita.sql` e `schema.sql`
 - [x] 1.2 `utenteCorrente` con inattività e rinnovo; `direttivo()` lo usa; etichetta del dispositivo in `creaSessione`
 - [x] 1.3 Rotte `GET /api/sessioni`, `POST /api/sessioni/:id/esci`, `POST /api/sessioni/esci-altre`
 - [x] 1.4 Password di 14 caratteri per il direttivo (cambio, primo avvio, primo accesso) e cambio obbligatorio al login

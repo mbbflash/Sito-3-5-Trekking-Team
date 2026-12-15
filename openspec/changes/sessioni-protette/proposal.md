@@ -32,7 +32,7 @@ Resta fuori:
 - **Sicurezza**: zona sensibile "login, sessioni, ruoli" e "intestazioni di sicurezza", previste da questa change.
   Nessuna sessione esistente viene chiusa al rilascio: le colonne nuove partono vuote e si riempiono al primo uso.
 - **Database**: quattro colonne nuove in `sessioni` (`creata`, `ultimo_uso`, `dispositivo`, `metodo`), migrazione
-  `0017_sessioni_attivita.sql`.
+  `0018_sessioni_attivita.sql`.
 - **Dati personali**: il sito salva per ogni sessione un'etichetta del dispositivo ricavata dal browser (per esempio
   "Chrome su Android"), non l'intestazione completa né l'indirizzo IP; sparisce con la sessione. Riga
   nell'informativa.

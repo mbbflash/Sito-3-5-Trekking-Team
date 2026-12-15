@@ -151,6 +151,21 @@ export const FUNZIONI = [
       'A ogni "Presenze a posto" le presenze dei soci vanno da sole nel foglio Tre Quinti Wrapped, e il pannello avvisa se qualcuno cambia il foglio a mano. Accendila dopo aver importato lo storico dal foglio.',
     predefinita: false,
   },
+  {
+    // change giorno-uscita-zaino
+    chiave: 'giorno_uscita',
+    nome: 'Il giorno dell’uscita in Bacheca',
+    descrizione:
+      'Dalle 14 del giorno prima, in cima alla Bacheca di chi è iscritto, ora e ritrovo in grande, Maps, la propria auto e il contatto del giorno.',
+    predefinita: true,
+  },
+  {
+    chiave: 'zaino',
+    nome: 'Lista dello zaino',
+    descrizione:
+      'Nella scheda del giorno di un’escursione la lista di cose da portare della stagione, da spuntare. Le liste si scrivono qui sotto in "Lista dello zaino".',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

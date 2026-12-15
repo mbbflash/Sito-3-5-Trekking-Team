@@ -216,6 +216,11 @@ export const eventoZ = z.object({
     .transform((v) => (v === undefined || v === null ? undefined : v === true || v === 1 || v === '1' ? 1 : 0)),
   /** blocchi della pagina, solo alla creazione dal percorso "Nuova uscita" */
   pagina: z.unknown().optional(),
+  /** contatto per il giorno dell'uscita (change giorno-uscita-zaino): assente = invariato, vuoto = cancellato */
+  contatto_giorno: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : testo(v, 120) || null)),
 });
 
 export const documentoZ = z.object({ titolo: testoZ(200), url: testoZ(500), categoria: testoZ(60) });

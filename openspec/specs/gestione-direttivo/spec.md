@@ -20,18 +20,22 @@ Il direttivo SHALL poter elencare i soci, aggiungerne uno a mano (con password t
 - **THEN** viene mostrata una password temporanea e il socio dovrà cambiarla al prossimo accesso
 
 ### Requirement: Gestione uscite
-Il direttivo SHALL poter creare, modificare ed eliminare uscite (titolo, tipo `escursione` o `evento`, data, ora, ritrovo, difficoltà, km, dislivello, descrizione, posti, apertura ai non soci, prezzo, scadenza iscrizioni). L'eliminazione SHALL cancellare anche le iscrizioni collegate.
+Il direttivo SHALL poter creare, modificare ed eliminare uscite (titolo, tipo `escursione` o `evento`, data, ora, ritrovo, difficoltà, km, dislivello, ore di cammino, descrizione, posti, apertura ai non soci, prezzo, scadenza iscrizioni). Le ore di cammino sono facoltative, con decimali (per esempio 4,5). L'eliminazione SHALL cancellare anche le iscrizioni collegate.
 
 #### Scenario: Uscita senza data
 - **WHEN** si salva un'uscita senza titolo o con data non in formato AAAA-MM-GG
 - **THEN** la risposta è "Servono titolo e data."
 
+#### Scenario: Ore di cammino
+- **WHEN** il direttivo scrive "4,30 h" nella durata di un'escursione e salva
+- **THEN** l'uscita ha 4,5 ore e il foglio Wrapped le riceverà con le presenze
+
 ### Requirement: Iscritti a un'uscita
-Il direttivo SHALL poter vedere gli iscritti di un'uscita (soci e ospiti, con contatti, auto, posti, note, uscite fatte e, per i soci, stato della tessera), eliminare singole iscrizioni e scaricare l'elenco in CSV (separatore `;`, BOM UTF-8) con le colonne Confermato, Nota direttivo e Stato.
+Il direttivo SHALL poter vedere gli iscritti di un'uscita (soci e ospiti, con contatti, auto, posti, note, uscite fatte e, per i soci, stato della tessera), eliminare singole iscrizioni e scaricare l'elenco in CSV (separatore `;`, BOM UTF-8) con le colonne Presente, Nota direttivo e Stato.
 
 #### Scenario: Esportazione
 - **WHEN** il direttivo preme "Scarica CSV"
-- **THEN** scarica `iscritti-<data>.csv` apribile in Excel, con conferme e note del direttivo
+- **THEN** scarica `iscritti-<data>.csv` apribile in Excel, con presenze e note del direttivo
 
 ### Requirement: Proposte, avvisi e documenti
 Il direttivo SHALL poter leggere e archiviare le proposte dei soci, pubblicare ed eliminare avvisi in bacheca, e aggiungere ed eliminare documenti (titolo, link https, categoria).
@@ -41,11 +45,11 @@ Il direttivo SHALL poter leggere e archiviare le proposte dei soci, pubblicare e
 - **THEN** la risposta è "Servono un titolo e un link https."
 
 ### Requirement: Organizzazione del pannello
-Per un utente con ruolo `direttivo` l'area soci SHALL mostrare un interruttore "Area soci / Direttivo". In modalità Direttivo SHALL mostrare le schede Richieste, Soci, Uscite e pagine, Bacheca e documenti, Statistiche, Prossima uscita, Registro e, dopo queste, la scheda Consumi, più la campanella delle notifiche. La scheda Richieste SHALL mostrare le richieste di adesione e, sotto, le proposte di uscita dei soci. Il pannello SHALL NOT essere mostrato agli utenti con ruolo `socio`.
+Per un utente con ruolo `direttivo` l'area soci SHALL mostrare un interruttore "Area soci / Direttivo". In modalità Direttivo SHALL mostrare le schede Richieste, Soci, Uscite e pagine, Pagine del sito, Bacheca e documenti, Statistiche, Prossima uscita, Registro e poi Consumi, più la campanella. Richieste SHALL mostrare le richieste di adesione e sotto le proposte dei soci. Il pannello SHALL NOT essere mostrato agli utenti con ruolo `socio`.
 
 #### Scenario: Passaggio al pannello
 - **WHEN** un membro del direttivo preme "Direttivo" nell'interruttore
-- **THEN** compaiono le schede Richieste, Soci, Uscite e pagine, Bacheca e documenti, Statistiche, Prossima uscita e Registro, con Richieste selezionata
+- **THEN** compaiono le schede Richieste, Soci, Uscite e pagine, Pagine del sito, Bacheca e documenti, Statistiche, Prossima uscita e Registro, con Richieste selezionata
 
 #### Scenario: Scheda Consumi nel nuovo frontend
 - **WHEN** un membro del direttivo apre il pannello in `/area/direttivo`
@@ -86,11 +90,19 @@ La scheda Consumi del direttivo SHALL mostrare ogni voce di `/api/admin/consumi`
 - **THEN** la voce è evidenziata come vicina al limite
 
 ### Requirement: Metodi di accesso dei soci
-L'elenco soci del direttivo SHALL indicare per ogni socio i metodi di accesso attivi (password, Google). Il direttivo SHALL poter rimuovere il collegamento Google di un socio, chiudendone le sessioni; se il socio non ha una password, la rimozione SHALL generare una password temporanea da consegnare come per un nuovo socio. "Nuova password" SHALL funzionare anche per i soci che hanno solo Google.
+L'elenco soci del direttivo SHALL indicare per ogni socio un solo metodo di accesso ("Mai entrato", "Solo password", "Solo Google", "Google + password", "Google, password temporanea") e, per chi ha Google, l'email Google. Il direttivo SHALL poter rimuovere il collegamento Google di un socio, chiudendone le sessioni; se il socio non ha una password, la rimozione SHALL generare una password temporanea da consegnare. "Nuova password" SHALL funzionare anche per i soci solo Google.
 
 #### Scenario: Telefono perso
 - **WHEN** un socio segnala che il suo account Google è compromesso e il direttivo rimuove il collegamento
 - **THEN** le sessioni del socio vengono chiuse e, se serve, compare una password temporanea da consegnargli
+
+#### Scenario: Password temporanea mai usata
+- **WHEN** un socio ha ricevuto la password temporanea, non l'ha mai cambiata e non ha collegato Google
+- **THEN** l'elenco lo mostra come "Mai entrato" e non come "Solo password"
+
+#### Scenario: Google e password
+- **WHEN** un socio ha collegato Google e ha anche una password scelta da lui
+- **THEN** l'elenco lo mostra come "Google + password" con l'email Google
 
 ### Requirement: Uscite rimandate o annullate
 Il direttivo SHALL poter segnare un'uscita come Rimandata o Annullata e riportarla a normale. Un'uscita rimandata o annullata SHALL restare negli elenchi con l'etichetta dello stato, SHALL NOT accettare nuove iscrizioni e SHALL NOT contare nelle uscite fatte, nei curriculum e nelle statistiche.
@@ -99,12 +111,20 @@ Il direttivo SHALL poter segnare un'uscita come Rimandata o Annullata e riportar
 - **WHEN** il direttivo segna come Annullata un'uscita con 12 iscritti
 - **THEN** l'uscita resta in elenco con l'etichetta "Annullata", il cartello pubblico lo mostra e i 12 iscritti non la vedono contata tra le uscite fatte
 
-### Requirement: Conferma e nota del direttivo sugli iscritti
-Il direttivo SHALL poter segnare ogni iscritto come Confermato e scrivere una nota del direttivo, condivise con tutto il direttivo. La nota del direttivo SHALL NOT essere mostrata al socio.
+### Requirement: Presenze e nota del direttivo sugli iscritti
+Dal giorno dell'uscita in poi ogni iscritto valido (non in coda, non disdetto) SHALL avere un interruttore "Presente", acceso finché il direttivo non lo spegne; un assente resta in elenco con la riga attenuata e l'etichetta "assente". Prima di quel giorno il sistema SHALL rifiutare di segnare presenze. Il direttivo SHALL poter scrivere una nota su ogni iscritto. Presenze e note SHALL essere condivise nel direttivo, finire nel registro con chi e quando e SHALL NOT essere mostrate al socio.
 
 #### Scenario: Conferma condivisa
-- **WHEN** un membro del direttivo spunta Confermato su un iscritto
-- **THEN** gli altri membri del direttivo lo vedono confermato alla prossima apertura dell'elenco, con chi e quando nel registro
+- **WHEN** il giorno dopo l'uscita un membro del direttivo spegne "Presente" su un iscritto
+- **THEN** la riga diventa grigia con l'etichetta "assente", il conteggio scende di uno e gli altri membri del direttivo lo vedono assente alla prossima apertura, con chi e quando nel registro
+
+#### Scenario: Uscita non ancora fatta
+- **WHEN** il direttivo apre gli iscritti di un'uscita di domani
+- **THEN** non vede la colonna Presente né la barra del registro presenze
+
+#### Scenario: Dati salvati prima del registro presenze
+- **WHEN** un'uscita passata aveva 3 iscritti confermati su 10 con la vecchia spunta "Confermato"
+- **THEN** dopo l'aggiornamento risultano 3 presenti e 7 assenti, l'uscita risulta controllata e nessun conteggio di uscite fatte cambia
 
 ### Requirement: Disdetta di un iscritto
 Il direttivo SHALL poter segnare un iscritto come Disdetto e annullare la segnatura. Un iscritto disdetto SHALL restare barrato in fondo all'elenco e SHALL NOT contare nei totali, negli avvisi, nelle email in CCN e nelle uscite fatte; nel CSV compare con stato "disdetto". "Prepara email di disdetta" SHALL aprire la posta con il testo già pronto.
@@ -179,14 +199,18 @@ Nell'elenco iscritti di un'uscita il pannello SHALL segnalare, contando solo gli
 - **THEN** l'avviso dice che è socia ma si è iscritta come ospite
 
 ### Requirement: Uscite fatte di ogni iscritto
-L'elenco iscritti SHALL mostrare accanto a ogni iscritto il numero di uscite fatte: uscite passate, non rimandate né annullate, senza coda né disdetta e, nelle uscite in cui il direttivo ha confermato qualcuno, solo con la conferma. Per gli ospiti il conteggio SHALL usare l'email sulle iscrizioni ancora conservate.
+L'elenco iscritti SHALL mostrare accanto a ogni iscritto il numero di uscite fatte: uscite passate, non rimandate né annullate, senza coda né disdetta e senza essere stato segnato assente. Per gli ospiti il conteggio SHALL usare l'email sulle iscrizioni ancora conservate.
 
 #### Scenario: Doppia iscrizione alla stessa uscita
 - **WHEN** un ospite risulta iscritto due volte alla stessa uscita con la stessa email
 - **THEN** quell'uscita conta una volta sola
 
+#### Scenario: Assente
+- **WHEN** il direttivo segna assente un socio in un'uscita passata
+- **THEN** quell'uscita non conta più tra le sue uscite fatte, né per il direttivo né nella sua area soci
+
 ### Requirement: Comunicazioni ai partecipanti
-L'elenco iscritti SHALL offrire: copia delle email in CCN senza duplicati, apertura del programma di posta con gli indirizzi in CCN, oggetto e testo, condivisione del testo su Telegram e i modelli di testo "Annullamento" e "Informazioni utili", modificabili prima di copiarli. Gli iscritti in coda e disdetti SHALL essere esclusi.
+L'elenco iscritti SHALL offrire: copia delle email in CCN senza duplicati, apertura del programma di posta con gli indirizzi in CCN, oggetto e testo, invio dal sito, condivisione del testo su Telegram e i modelli di testo "Annullamento" e "Informazioni utili", modificabili prima di copiarli o inviarli. Gli iscritti in coda e disdetti SHALL essere esclusi.
 
 #### Scenario: Copia email in CCN
 - **WHEN** il direttivo preme "Copia email in CCN" su un'uscita con 20 iscritti di cui 2 con la stessa email
@@ -250,3 +274,287 @@ Il sito MUST inviare al massimo 90 email di primo accesso in 24 ore. Le email ol
 #### Scenario: Più soci del limite
 - **WHEN** il direttivo conferma l'invio a 150 soci
 - **THEN** partono 90 email nelle prime 24 ore, le altre 60 nel giorno seguente, e il pannello mostra la coda che scende
+
+### Requirement: Ultimo accesso nell'elenco soci
+L'elenco soci del direttivo SHALL mostrare per ogni socio la data (ora italiana) e il metodo del suo ultimo accesso, oppure un trattino se non è mai entrato da quando il sito lo registra.
+
+#### Scenario: Socio entrato con Google
+- **WHEN** un socio è entrato l'ultima volta con Google il 12 dicembre 2026
+- **THEN** l'elenco mostra "12/12/2026" e "Google" nella colonna dell'ultimo accesso
+
+### Requirement: Riepilogo dei metodi di accesso
+L'elenco soci del direttivo SHALL mostrare quanti soci attivi hanno ciascun metodo di accesso e SHALL permettere di filtrare per metodo, insieme alla ricerca per nome o email.
+
+#### Scenario: Filtro per metodo
+- **WHEN** il direttivo sceglie "Solo Google" nel filtro
+- **THEN** l'elenco mostra solo i soci che entrano esclusivamente con Google, e i conteggi restano quelli di tutti i soci attivi
+
+### Requirement: Doppioni scartati
+Ogni gruppo dell'avviso Possibili doppioni SHALL avere un pulsante per segnarlo come "non doppione", salvato nel database per ogni coppia di persone del gruppo. Un gruppo in cui tutte le coppie sono scartate MUST NOT comparire. Il direttivo SHALL poter rimettere tutte le coppie scartate.
+
+#### Scenario: Telefono di famiglia
+- **WHEN** due persone diverse hanno lo stesso telefono e il direttivo preme "Non è un doppione"
+- **THEN** il gruppo sparisce dall'avviso, anche ricaricando la pagina o da un altro dispositivo
+
+#### Scenario: Persona nuova con lo stesso telefono
+- **WHEN** un gruppo è stato scartato e arriva una terza persona con lo stesso telefono
+- **THEN** l'avviso mostra di nuovo il gruppo con tutte e tre le righe
+
+#### Scenario: Ripensamento
+- **WHEN** il direttivo preme "Mostrale di nuovo"
+- **THEN** tutte le coppie scartate tornano a comparire tra i possibili doppioni
+
+#### Scenario: Socio semplice
+- **WHEN** un socio con ruolo `socio` chiama `POST /api/admin/doppioni-scartati`
+- **THEN** la risposta è 403 "Riservato al direttivo."
+
+### Requirement: Motivo dei possibili doppioni
+Ogni gruppo dell'avviso Possibili doppioni SHALL dire cosa hanno in comune le righe: stesso nome e cognome, oppure stesso telefono con il numero. Le email MUST essere confrontate così come sono.
+
+#### Scenario: Stesso telefono
+- **WHEN** due righe sono segnalate perché hanno lo stesso telefono
+- **THEN** il gruppo dice "Stesso telefono" con il numero
+
+#### Scenario: Email con il più
+- **WHEN** una persona ha l'email `nome@esempio.it` e un'altra `nome+altro@esempio.it`
+- **THEN** le due email sono considerate diverse e non bastano a segnalarle come doppioni
+
+### Requirement: Elenco soci leggibile
+L'elenco soci del direttivo SHALL stare nella larghezza della pagina da computer, senza testi spezzati lettera per lettera: nome e contatti SHALL stare nella stessa colonna con un contatto per riga, e la colonna Accesso SHALL mostrare etichetta, ultimo accesso, invito e pulsante su righe separate. Su telefono ogni socio SHALL restare una scheda.
+
+#### Scenario: Socio mai entrato
+- **WHEN** un socio non è mai entrato nel sito
+- **THEN** la colonna Accesso mostra "Mai entrato" senza la riga "Ultimo accesso: —"
+
+### Requirement: Menu Azioni nell'elenco soci
+Le azioni meno frequenti di una riga dell'elenco soci (Altre email, Unisci, Nuova password, Rimuovi Google, Disattiva o Riattiva) SHALL stare in un menu "Azioni" che si chiude dopo la scelta, con Esc o con un clic fuori.
+
+#### Scenario: Azioni dal menu
+- **WHEN** il direttivo preme "Azioni" sulla riga di un socio
+- **THEN** vede i pulsanti Altre email, Unisci, Nuova password e Disattiva, e premendo Esc il menu si chiude
+
+### Requirement: Nuova uscita a passi
+Il pannello SHALL creare una nuova uscita con un percorso di 4 passi (Da dove parti, Quando e dove, Iscrizioni,
+Pagina e anteprima) con barra di avanzamento, pulsanti Indietro e Avanti ed errori mostrati sotto il campo.
+*Modifica dati* SHALL usare gli stessi passi.
+
+#### Scenario: Data passata
+- **WHEN** nel secondo passo si sceglie una data già passata
+- **THEN** sotto il campo compare "La data è già passata" e Avanti non porta al passo successivo
+
+### Requirement: Punto di partenza della nuova uscita
+Il primo passo SHALL permettere di partire da una scheda tecnica del foglio (se configurato), da un'uscita già fatta
+o da zero. Partendo da un'uscita già fatta SHALL essere copiati titolo, tipo, ritrovo, dati tecnici, posti e pagina,
+ma non data, scadenza e iscrizioni.
+
+#### Scenario: Partenza da una scheda tecnica
+- **WHEN** il direttivo sceglie la scheda "Il Giro del Diavolo" nel primo passo
+- **THEN** nel secondo passo titolo, difficoltà, dislivello e ritrovo sono già compilati con i dati della scheda
+
+#### Scenario: Rifare un'uscita
+- **WHEN** il direttivo sceglie "Rifai" su un'uscita dell'anno scorso
+- **THEN** il nuovo percorso ha i suoi dati e la sua pagina, con la data vuota e nessun iscritto
+
+### Requirement: Uscita in bozza
+Un'uscita SHALL poter essere salvata come bozza (`eventi.bozza = 1`). Una bozza SHALL essere visibile solo nel
+pannello del direttivo con l'etichetta "Bozza" e MUST NOT comparire in home, calendario, archivio, pagina pubblica,
+calendario ICS, numeri della comunità, statistiche e assistente, né accettare iscrizioni. Un'uscita pubblicata con
+iscritti MUST NOT tornare bozza.
+
+#### Scenario: Bozza nascosta
+- **WHEN** il direttivo salva un'uscita come bozza
+- **THEN** `GET /api/eventi` e il calendario ICS non la contengono e il pannello la mostra con l'etichetta "Bozza"
+
+#### Scenario: Iscrizione a una bozza
+- **WHEN** qualcuno invia un'iscrizione all'id di un'uscita in bozza
+- **THEN** la risposta è 404 come per un'uscita inesistente
+
+#### Scenario: Pubblicazione della bozza
+- **WHEN** il direttivo preme "Pubblica" su una bozza
+- **THEN** l'uscita compare nel calendario e accetta iscrizioni
+
+### Requirement: Ripresa del lavoro interrotto
+Il percorso SHALL salvare i campi sul dispositivo a ogni passo e, se viene chiuso prima della fine, SHALL proporre
+alla riapertura di riprendere o ricominciare. I dati salvati sul dispositivo SHALL essere cancellati alla
+pubblicazione, al salvataggio come bozza e all'uscita dall'account.
+
+#### Scenario: Finestra chiusa per sbaglio
+- **WHEN** il direttivo chiude il browser al terzo passo e poi riapre "Nuova uscita"
+- **THEN** il sito chiede "Riprendi l'uscita che stavi preparando?" e riparte dal terzo passo con i campi compilati
+
+### Requirement: Interruttore del pulsante Quiz nella scheda Pagine del sito
+L'interruttore "Mostra il pulsante Quiz nel sito" SHALL stare in cima alla scheda "Pagine del sito" del pannello del direttivo, perché decide cosa compare nel menu e nella home del sito, e SHALL NOT comparire nella scheda "Bacheca e documenti".
+
+#### Scenario: Spegnere il pulsante Quiz
+- **WHEN** un membro del direttivo apre "Pagine del sito" e spegne l'interruttore del pulsante Quiz
+- **THEN** l'interruttore resta spento, anche ricaricando la pagina, e il pulsante Quiz sparisce dal sito
+
+### Requirement: Avvisi email nella finestra degli iscritti
+Scegliendo Annullata o Rimandata il pannello SHALL chiedere conferma dicendo che iscritti e lista d'attesa
+riceveranno un'email. La finestra degli iscritti SHALL mostrare quanti avvisi email dell'uscita sono stati inviati,
+quanti sono in coda e quanti hanno dato errore, e dire se l'invio delle email non è configurato. Dopo il salvataggio
+di una modifica di data, ora o ritrovo il messaggio SHALL dire quante persone riceveranno l'email.
+
+#### Scenario: Annullamento con conferma
+- **WHEN** il direttivo sceglie Annullata e poi Annulla nella conferma
+- **THEN** l'uscita resta in programma e non parte nessuna email
+
+#### Scenario: Riepilogo
+- **WHEN** il direttivo apre gli iscritti di un'uscita annullata da poco
+- **THEN** vede per esempio "Avvisi email: 12 inviati, 2 in coda"
+
+### Requirement: Interruttori delle funzioni del sito
+Le funzioni non essenziali del sito SHALL essere elencate in un unico registro con chiave, nome, descrizione e valore predefinito. Il direttivo SHALL poterle accendere e spegnere dalla card "Funzioni del sito" della scheda Pagine del sito (`PUT /api/admin/impostazioni/funzioni`); `GET /api/impostazioni` SHALL restituire per ognuna se è accesa, con il predefinito finché il direttivo non la cambia.
+
+#### Scenario: Funzione mai toccata
+- **WHEN** il direttivo non ha mai cambiato l'interruttore di una funzione
+- **THEN** `/api/impostazioni` la riporta con il suo valore predefinito
+
+#### Scenario: Il direttivo spegne una funzione
+- **WHEN** il direttivo spegne "Calendario, Maps e Condividi nella pagina dell'evento"
+- **THEN** entro un minuto le pagine degli eventi non mostrano più quei pulsanti
+
+#### Scenario: Socio senza permessi
+- **WHEN** un socio che non è del direttivo prova a cambiare un interruttore
+- **THEN** riceve 403
+
+#### Scenario: Funzione sconosciuta
+- **WHEN** arriva una chiave che non è nel registro
+- **THEN** la richiesta è rifiutata con 400 e nulla viene salvato
+
+### Requirement: Rinnovi da controllare
+La scheda Richieste del pannello SHALL mostrare la sezione "Rinnovi da controllare" con i rinnovi inviati dai soci:
+nome e cognome, numero di tessera, scadenza attuale, tessera scelta, modo di pagamento, data e link "Ricevuta" che
+apre il file solo per il direttivo. Ogni rinnovo da controllare SHALL avere i pulsanti "Registrato", che chiede
+conferma di aver aggiornato la scadenza nel Libro Soci, e "Scarta". I rinnovi decisi negli ultimi 60 giorni SHALL
+restare visibili con il loro stato.
+
+#### Scenario: Rinnovo registrato
+- **WHEN** un membro del direttivo apre la ricevuta di un rinnovo, aggiorna la scadenza nel Libro Soci e preme "Registrato"
+- **THEN** dopo la conferma il rinnovo risulta registrato e il socio lo vede nel suo Profilo
+
+#### Scenario: Ricevuta per un socio
+- **WHEN** un socio prova ad aprire l'indirizzo della ricevuta di un rinnovo
+- **THEN** la risposta è un errore 403
+
+### Requirement: Registro e notifiche dei rinnovi
+Ogni decisione su un rinnovo SHALL finire nel registro del direttivo e la campanella SHALL contare anche i rinnovi
+arrivati dall'ultimo controllo.
+
+#### Scenario: Notifica di un rinnovo
+- **WHEN** un socio invia la ricevuta di rinnovo e un membro del direttivo ha le notifiche attive
+- **THEN** la notifica successiva conta il rinnovo arrivato
+
+### Requirement: Interruttore del rinnovo dal sito
+Tra le funzioni del sito SHALL esserci l'interruttore "Rinnovo della tessera dal sito con ricevuta", acceso di default. Da spento il
+Profilo e la Bacheca dei soci SHALL NOT mostrare la sezione di rinnovo e il server SHALL rifiutare nuovi rinnovi; i
+rinnovi già arrivati SHALL restare nella sezione "Rinnovi da controllare".
+
+#### Scenario: Rinnovo spento
+- **WHEN** il direttivo spegne "Rinnovo della tessera dal sito con ricevuta" e un socio con tessera scaduta apre il Profilo
+- **THEN** la sezione "Quota e rinnovo" non c'è e un invio diretto al server riceve un errore
+
+### Requirement: Interruttore del pagamento con PayPal
+Tra le funzioni del sito SHALL esserci l'interruttore "Pagamento con PayPal" e la scheda Richieste SHALL avere il
+campo per il nome paypal.me dell'associazione, che accetta anche il link incollato. Il nome SHALL essere fatto di lettere e numeri, da 1 a 20
+caratteri. Il pagamento con PayPal SHALL partire spento e SHALL comparire a soci e visitatori solo da acceso e con un
+nome valido.
+
+#### Scenario: Link incollato
+- **WHEN** il direttivo incolla `https://www.paypal.com/paypalme/TreQuintiProva` e accende l'interruttore
+- **THEN** il sito salva il nome `TreQuintiProva` e modulo di adesione e rinnovo mostrano "Paga con PayPal"
+
+#### Scenario: Nome non valido
+- **WHEN** il direttivo scrive un nome con spazi o simboli
+- **THEN** il sito mostra un errore e non salva
+
+### Requirement: Interruttori delle email di conferma
+Il direttivo SHALL poter accendere e spegnere separatamente le email di conferma (iscrizione, modifica, disdetta,
+ricevuta dell'adesione), il promemoria della sera prima e il file per il calendario allegato. All'inizio SHALL essere
+tutti accesi. Con un interruttore spento il sito SHALL NOT accodare nuove email di quel tipo.
+
+#### Scenario: Promemoria spento
+- **WHEN** il direttivo spegne "Promemoria la sera prima"
+- **THEN** il giorno prima delle uscite nessun iscritto riceve il promemoria, e le conferme continuano a partire
+
+#### Scenario: Calendario spento
+- **WHEN** il direttivo spegne "File per il calendario"
+- **THEN** le email di conferma partono senza allegato
+
+### Requirement: Interruttori del registro errori e del riepilogo
+La card "Funzioni del sito" SHALL avere gli interruttori "Registro e avviso degli errori" e "Riepilogo settimanale per email", accesi finché il direttivo non li spegne.
+
+#### Scenario: Riepilogo spento
+- **WHEN** il direttivo spegne "Riepilogo settimanale per email"
+- **THEN** il lunedì non parte nessun riepilogo, mentre registro e avviso degli errori continuano
+
+### Requirement: Invio dal sito delle comunicazioni
+La sezione Comunicazioni SHALL spiegare la differenza tra "Apri in posta" (parte dal programma di posta di chi lo usa) e "Invia dal sito" (un'email a ciascuno da "3/5 Trekking Team", risposte alla casella dell'associazione). "Invia dal sito" SHALL chiedere conferma con la finestra di livello forte, con numero e nomi dei destinatari, oggetto, testo e quando partono le email, e SHALL esserci solo con la funzione omonima accesa.
+
+#### Scenario: Invio dal sito
+- **WHEN** il direttivo sceglie "Informazioni utili", preme "Invia dal sito" su un'uscita con 12 iscritti e 3 in lista d'attesa, mette la spunta e conferma
+- **THEN** partono 12 email con l'oggetto e il testo scritti, da "3/5 Trekking Team", e la comunicazione compare nell'elenco delle inviate
+
+#### Scenario: Ripensamento
+- **WHEN** il direttivo preme "Invia dal sito" e poi Annulla
+- **THEN** non parte nessuna email e non viene salvato niente
+
+#### Scenario: Doppio clic
+- **WHEN** la stessa comunicazione per la stessa uscita viene inviata di nuovo entro 10 minuti
+- **THEN** il sito non la rispedisce e dice che è appena partita
+
+#### Scenario: Limite delle 24 ore
+- **WHEN** restano 10 email nel limite di oggi e gli iscritti sono 25
+- **THEN** la conferma dice che 10 email partono adesso e le altre 15 appena il limite lo permette
+
+#### Scenario: Annullamento già automatico
+- **WHEN** il direttivo sceglie il modello Annullamento
+- **THEN** la sezione ricorda che segnando l'uscita come Annullata il sito manda già l'email di annullamento
+
+#### Scenario: Funzione spenta
+- **WHEN** il direttivo spegne "Invio dal sito delle comunicazioni ai partecipanti"
+- **THEN** il pulsante "Invia dal sito" non c'è e il Worker rifiuta l'invio
+
+### Requirement: Storico delle comunicazioni inviate
+La sezione SHALL elencare le comunicazioni inviate dal sito per l'uscita con data, oggetto, chi le ha inviate e quante email sono partite, in coda o non riuscite.
+
+#### Scenario: Elenco
+- **WHEN** il direttivo riapre gli iscritti di un'uscita a cui ha mandato "Informazioni utili" a 12 persone
+- **THEN** vede la comunicazione con data, oggetto, il suo nome e "12 inviate"
+
+### Requirement: Barra del registro presenze
+Dal giorno dell'uscita, sopra l'elenco iscritti SHALL esserci il numero di presenti sugli iscritti validi, il pulsante "Tutti presenti", che dopo conferma riporta presenti tutti gli assenti, e il pulsante "Presenze a posto", che registra chi ha controllato e quando e lo mostra al suo posto. Le presenze SHALL restare modificabili anche dopo.
+
+#### Scenario: C'erano tutti
+- **WHEN** il direttivo apre il registro di un'uscita di ieri e preme "Presenze a posto" senza spegnere nulla
+- **THEN** tutti gli iscritti validi risultano presenti e la barra dice chi ha segnato le presenze e quando
+
+#### Scenario: Tutti presenti dopo un errore
+- **WHEN** il direttivo ha segnato per sbaglio tre assenti e preme "Tutti presenti" confermando
+- **THEN** i tre tornano presenti
+
+### Requirement: Promemoria delle presenze al direttivo
+Con la funzione `promemoria_presenze` accesa e l'email configurata, dalle 9 (ora italiana) del giorno dopo un'uscita pubblicata, non rimandata né annullata, con almeno un iscritto valido e presenze non ancora a posto, il sistema SHALL mandare a ogni membro attivo del direttivo una sola email con titolo, data e numero di iscritti delle uscite da controllare e il link al registro presenze. L'email SHALL NOT contenere nomi di soci o ospiti. Ogni uscita SHALL avere il promemoria una volta sola.
+
+#### Scenario: Mattina dopo l'uscita
+- **WHEN** domenica c'è stata un'uscita con 14 iscritti e lunedì alle 9 nessuno ha ancora premuto "Presenze a posto"
+- **THEN** ogni membro attivo del direttivo riceve un'email "Chi c'era?" con il link al registro di quell'uscita, e alle 10 non ne parte un'altra
+
+#### Scenario: Già controllata
+- **WHEN** un membro del direttivo ha premuto "Presenze a posto" la sera stessa dell'uscita
+- **THEN** la mattina dopo non parte nessun promemoria e l'uscita non compare in "Presenze da segnare"
+
+#### Scenario: Link dall'email
+- **WHEN** un membro del direttivo apre il link dell'email
+- **THEN** dopo l'accesso vede la scheda Uscite con la finestra degli iscritti di quell'uscita già aperta
+
+### Requirement: Presenze da segnare
+Con la funzione `promemoria_presenze` accesa, la scheda Uscite del direttivo SHALL mostrare la card "Presenze da segnare" con le uscite degli ultimi 14 giorni nelle condizioni del promemoria, ciascuna con il pulsante "Segna le presenze" che apre il registro. Con la funzione spenta non partono promemoria e la card SHALL NOT comparire; il registro presenze resta.
+
+#### Scenario: Uscita in attesa
+- **WHEN** un'uscita di tre giorni fa non ha ancora le presenze a posto
+- **THEN** compare nella card e "Segna le presenze" apre la sua finestra iscritti
+
+#### Scenario: Funzione spenta
+- **WHEN** il direttivo spegne "Promemoria presenze dopo l'uscita" nelle Funzioni del sito
+- **THEN** non partono email e la card "Presenze da segnare" non compare, mentre il registro presenze resta

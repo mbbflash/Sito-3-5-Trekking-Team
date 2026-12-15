@@ -30,5 +30,5 @@
 ## 5. Verifica e documenti
 
 - [x] 5.1 Test e2e: modifica di una FAQ, anteprima, pubblicazione; pagina nuova nel menu; modifica da telefono
-- [ ] 5.2 `npm run check` e `npm run test:e2e`
+- [x] 5.2 `npm run check` e `npm run test:e2e` (verdi in CI prima del merge)
 - [x] 5.3 README.md (contenuti non più nel codice), DESIGN.md (blocchi del sito), guida del direttivo (in `LEGGIMI.md`, sezioni "Pagine del sito" e "Pagine delle uscite")

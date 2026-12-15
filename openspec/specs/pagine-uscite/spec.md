@@ -35,7 +35,10 @@ Il testo dei blocchi SHALL essere salvato come testo semplice con una sintassi l
 - **THEN** viene mostrato come testo e non eseguito
 
 ### Requirement: Editor grafico
-L'editor SHALL permettere di modificare la pagina direttamente nel suo aspetto finale: testo con barra di formattazione, scelta icone, aggiunta tra blocchi, trascinamento, duplicazione ed eliminazione. Una nuova pagina SHALL partire da un modello fisso (foto, dati tecnici, difficoltà, necessario, percorso, auto e ritrovi, com'è andata) e SHALL poter riusare testi e foto di una pagina di un'altra uscita.
+L'editor SHALL modificare la pagina nel suo aspetto finale: testo con barra di formattazione, icone, aggiunta di
+blocchi da un pannello con miniature, trascinamento (da telefono su e giù), duplicazione ed eliminazione. Una nuova
+pagina SHALL partire da un modello fisso (foto, dati tecnici, difficoltà, necessario, percorso, auto e ritrovi,
+com'è andata) e SHALL poter riusare i blocchi di un'altra uscita. Lo stesso editor SHALL servire le pagine del sito.
 
 #### Scenario: Riuso
 - **WHEN** il direttivo sceglie "Riusa una pagina già fatta"
@@ -49,8 +52,131 @@ L'editor SHALL permettere di modificare la pagina direttamente nel suo aspetto f
 - **THEN** la risposta è "Formato non supportato"
 
 ### Requirement: Pubblicazione
-Una pagina SHALL essere visibile al pubblico (`GET /api/eventi/:id/pagina`) solo se `pagina_pubblicata = 1`; una bozza SHALL essere visibile solo al direttivo e restituire 404 agli altri.
+Una pagina SHALL essere visibile al pubblico (`GET /api/eventi/:id/pagina`) solo se `pagina_pubblicata = 1`; una bozza
+SHALL essere visibile solo al direttivo e restituire 404 agli altri. Le modifiche a una pagina già pubblicata SHALL
+essere salvate in `eventi.pagina_bozza` e SHALL diventare visibili solo con "Pubblica", con gli stessi riepilogo e
+controlli delle pagine del sito.
 
 #### Scenario: Bozza
 - **WHEN** un visitatore apre `/uscite/<id>` di una pagina non pubblicata
 - **THEN** vede "Pagina non trovata"
+
+#### Scenario: Modifica di una pagina già online
+- **WHEN** il direttivo cambia il ritrovo nella pagina di un'uscita già pubblicata senza premere "Pubblica"
+- **THEN** i visitatori vedono ancora il ritrovo precedente
+
+### Requirement: Strumenti dell'editor
+L'editor SHALL avere Annulla e Ripeti (anche con Ctrl+Z e Ctrl+Y), la vista Telefono e Computer e le impostazioni
+del blocco in un pannello laterale (da telefono un foglio dal basso). La bozza SHALL essere salvata da sola pochi
+secondi dopo ogni modifica.
+
+#### Scenario: Annulla
+- **WHEN** il direttivo elimina un blocco per sbaglio e preme Annulla
+- **THEN** il blocco torna al suo posto con il suo contenuto
+
+#### Scenario: Salvataggio automatico
+- **WHEN** il direttivo modifica un testo e aspetta qualche secondo
+- **THEN** la barra mostra "Salvato" con l'ora e la modifica è nella bozza
+
+### Requirement: Pagina compilata dai dati dell'uscita
+Al quarto passo della nuova uscita la pagina SHALL essere già compilata con i dati dei passi precedenti: dati tecnici
+(difficoltà, lunghezza, dislivello, durata, quote), descrizione del percorso dalla scheda tecnica, ritrovo e ora. I
+testi rimasti come esempio SHALL essere evidenziati e contati ("3 testi da completare") senza impedire il salvataggio.
+Il passo SHALL mostrare l'anteprima della pagina come al telefono e come al computer.
+
+#### Scenario: Descrizione dalla scheda
+- **WHEN** l'uscita parte da una scheda tecnica con una descrizione
+- **THEN** il blocco "Descrizione del percorso" della pagina contiene quella descrizione
+
+#### Scenario: Testi da completare
+- **WHEN** la pagina ha ancora due testi di esempio
+- **THEN** il passo mostra "2 testi da completare" e permette comunque di pubblicare
+
+### Requirement: Testi da completare scrivibili nella nuova uscita
+Al quarto passo della nuova uscita ogni testo di esempio ancora da completare (un testo o riquadro con "…") SHALL
+avere un campo con il nome del blocco, già riempito con il testo del modello, che modifica la pagina e la sua
+anteprima mentre si scrive. Nell'anteprima i blocchi da completare SHALL avere l'etichetta "Da completare".
+La pubblicazione SHALL restare possibile con testi da completare.
+
+#### Scenario: Descrizione scritta nel passo 4
+- **WHEN** al quarto passo il direttivo scrive la descrizione del percorso nel campo "Descrizione del percorso"
+  togliendo i puntini
+- **THEN** l'anteprima mostra il nuovo testo, la voce risulta fatta e il conteggio dei testi da completare scende
+
+#### Scenario: Anteprima evidenziata
+- **WHEN** la pagina ha il blocco "Auto e punti di ritrovo" con "…"
+- **THEN** nell'anteprima quel blocco ha l'etichetta "Da completare"
+
+### Requirement: Testi da completare segnati nell'editor
+Per un'uscita già salvata ogni voce dell'avviso dei testi da completare SHALL aprire l'editor della pagina con quel
+blocco scelto. Nell'editor i blocchi da completare SHALL essere segnati "Da completare" e il messaggio iniziale SHALL
+dire quanti sono.
+
+#### Scenario: Voce che apre l'editor
+- **WHEN** si modifica un'uscita salvata la cui pagina ha "Descrizione del percorso" da completare
+- **THEN** la voce "Descrizione del percorso" è un link all'editor della pagina con quel blocco scelto
+
+#### Scenario: Editor che segna i blocchi
+- **WHEN** si apre l'editor di una pagina con due testi da completare
+- **THEN** i due blocchi sono segnati "Da completare" e il messaggio iniziale dice che sono 2
+
+### Requirement: Blocco Traccia GPX
+Le pagine delle uscite SHALL ammettere il blocco `traccia` con il file GPX caricato dal direttivo (`/tracce/<nome>.gpx`), distanza, salita, discesa, quota massima e minima e un profilo di al massimo 300 punti calcolati dall'editor al caricamento. Con la funzione `traccia_gpx` accesa, la pagina SHALL mostrare i numeri, il profilo altimetrico e "Scarica la traccia GPX"; con la funzione spenta il blocco SHALL NOT comparire.
+
+#### Scenario: Il direttivo carica un GPX
+- **WHEN** il direttivo sceglie un file GPX con quote nel blocco Traccia GPX
+- **THEN** il blocco mostra distanza, salita e profilo, e il file si scarica da `/tracce/<nome>.gpx`
+
+#### Scenario: GPX senza quote
+- **WHEN** il file non ha le quote dei punti
+- **THEN** il blocco mostra la distanza e il file, e al posto del profilo una frase che lo spiega
+
+#### Scenario: Blocco senza file
+- **WHEN** il direttivo prova a pubblicare una pagina con un blocco Traccia GPX senza file
+- **THEN** la pubblicazione si ferma con l'errore "Traccia GPX senza file"
+
+### Requirement: File delle tracce
+`POST /api/admin/tracce` SHALL accettare dal direttivo solo file fino a 5 MB che contengono `<gpx` nei primi 4 KB e salvarli con un nome casuale; `GET /tracce/<nome>.gpx` SHALL servirli come `application/gpx+xml` con `content-disposition: attachment`.
+
+#### Scenario: File che non è un GPX
+- **WHEN** il direttivo carica un file che non è un GPX
+- **THEN** riceve l'errore "Il file non è un GPX valido." e nulla viene salvato
+
+### Requirement: Foto dalla cache
+`GET /foto/<nome>` SHALL rispondere dalla cache di Cloudflare quando la foto c'è, e alla prima lettura SHALL copiarla
+in cache, così le visite successive non leggono R2.
+
+#### Scenario: Seconda lettura
+- **WHEN** la stessa foto viene chiesta due volte
+- **THEN** la seconda risposta arriva dalla cache con lo stesso contenuto
+
+### Requirement: Foto non usate
+Il direttivo SHALL vedere, nella scheda "Pagine del sito", le foto in R2 caricate da più di 7 giorni che nessuna
+pagina del sito, pagina o descrizione di un'uscita, versione salvata, avviso o impostazione usa, con anteprima, peso
+e data. Il sito SHALL NOT cancellare foto da solo. Con la funzione "Foto non usate" spenta il riquadro SHALL NOT
+comparire.
+
+#### Scenario: Foto tolta da una pagina
+- **WHEN** una foto caricata 10 giorni fa non è più in nessuna pagina né versione salvata
+- **THEN** compare tra le foto non usate e il direttivo la può eliminare
+
+#### Scenario: Foto in una versione salvata
+- **WHEN** una foto non è più nella pagina ma c'è in una versione salvata dello storico
+- **THEN** non compare tra le foto non usate
+
+### Requirement: Eliminazione delle foto non usate
+Il direttivo SHALL poter eliminare le foto non usate una per una o tutte insieme dopo una conferma. Prima di
+eliminare il sito SHALL controllare di nuovo che la foto non sia usata né recente, SHALL toglierla anche dalla cache
+e SHALL lasciare una voce nel registro.
+
+#### Scenario: Eliminazione
+- **WHEN** il direttivo conferma l'eliminazione di una foto non usata
+- **THEN** la foto sparisce da R2 e dall'elenco e nel registro compare la voce con il nome del file
+
+#### Scenario: Foto recente
+- **WHEN** una foto non usata è stata caricata ieri
+- **THEN** non compare e il sito rifiuta di eliminarla
+
+#### Scenario: Foto tornata in uso
+- **WHEN** il direttivo prova a eliminare una foto che nel frattempo è stata rimessa in una pagina
+- **THEN** il sito rifiuta e la foto resta

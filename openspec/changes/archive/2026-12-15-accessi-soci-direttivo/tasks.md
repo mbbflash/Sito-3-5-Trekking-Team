@@ -19,4 +19,4 @@
 
 - [x] 4.1 README e `docs/` (API, schema) allineati
 - [x] 4.2 `npm run check` e `npm run test:e2e`
-- [ ] 4.3 Dopo il merge: `ALTER TABLE` su produzione e anteprima (Matteo), pubblicazione, controllo sulla beta, archiviazione
+- [x] 4.3 Dopo il merge: `ALTER TABLE` su produzione e anteprima (Matteo), pubblicazione, controllo sulla beta, archiviazione (pubblicato il 12 dic 2026; colonne poi coperte dalle migrazioni)

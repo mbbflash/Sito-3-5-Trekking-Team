@@ -35,11 +35,11 @@ Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nom
 - **THEN** l'iscrizione dell'ospite non esiste più
 
 ### Requirement: Le mie uscite
-`GET /api/mie` SHALL restituire tutte le iscrizioni del socio con dati dell'uscita, e l'interfaccia SHALL mostrare un riepilogo delle uscite fatte e di quelle in programma.
+`GET /api/mie` SHALL restituire tutte le iscrizioni del socio con dati dell'evento, e l'interfaccia SHALL mostrare, nella scheda "I miei eventi", un riepilogo degli eventi fatti e di quelli in programma.
 
 #### Scenario: Storico
-- **WHEN** il socio apre "Le mie uscite"
-- **THEN** vede quante uscite ha fatto e a quante è iscritto
+- **WHEN** il socio apre "I miei eventi"
+- **THEN** vede quanti eventi ha fatto e a quanti è iscritto
 
 ### Requirement: Scelta del ritrovo
 Nel modulo di iscrizione a un'escursione il socio e l'ospite SHALL poter scegliere tra "Al punto di ritrovo" (predefinito) e "Vado direttamente alla partenza". La scelta SHALL essere modificabile finché l'iscrizione è aperta e SHALL comparire nell'elenco iscritti del direttivo. Il socio SHALL NOT vedere conferme, note del direttivo o composizione delle auto decise dal direttivo.
@@ -75,3 +75,215 @@ L'iscrizione di un ospite SHALL essere rifiutata con "Uscita già passata." se l
 #### Scenario: Uscita di ieri
 - **WHEN** un ospite prova a iscriversi a un'uscita aperta di ieri
 - **THEN** la risposta è "Uscita già passata." e nessuna iscrizione viene salvata
+
+### Requirement: Disdetta vista dal socio
+Se il direttivo ha segnato un'iscrizione come disdetta, `GET /api/mie` SHALL indicarlo e la scheda Uscite SHALL mostrarlo al socio al posto di "sei iscritto", con il pulsante "Iscriviti di nuovo". Una nuova iscrizione SHALL rendere di nuovo valida l'iscrizione alle stesse condizioni di un nuovo iscritto: posti, lista d'attesa (in fondo alla coda) e iscrizioni aperte.
+
+#### Scenario: Iscrizione di nuovo dopo la disdetta
+- **WHEN** il socio segnato come disdetto si iscrive di nuovo e c'è posto
+- **THEN** torna iscritto e non è più segnato come disdetto
+
+#### Scenario: Posto già occupato
+- **WHEN** il socio segnato come disdetto si iscrive di nuovo e l'uscita nel frattempo è piena senza lista d'attesa
+- **THEN** riceve "Posti esauriti." e resta disdetto
+
+### Requirement: Coda con la lista d'attesa spenta
+Spegnere la lista d'attesa di un'uscita SHALL fermare solo i nuovi ingressi in coda: chi era già in coda SHALL subentrare quando si libera un posto, come con la lista accesa.
+
+#### Scenario: Posto libero dopo lo spegnimento
+- **WHEN** il direttivo spegne la lista d'attesa e poi un iscritto annulla
+- **THEN** il primo in coda subentra nel posto libero
+
+### Requirement: Iscrizione mostrata nelle pagine pubbliche
+A chi ha fatto l'accesso ed è già iscritto, l'elenco delle uscite SHALL mostrare "sei iscritto" (o la posizione in lista d'attesa) con il pulsante "Modifica", e la pagina dell'uscita SHALL mostrare "Modifica iscrizione"; entrambi aprono il modulo dell'area soci.
+
+#### Scenario: Socio già iscritto sull'elenco
+- **WHEN** un socio iscritto a un'uscita apre l'elenco delle uscite
+- **THEN** vede "sei iscritto" e "Modifica" su quell'uscita
+
+### Requirement: Email a chi subentra dalla lista d'attesa
+Quando una persona passa dalla lista d'attesa agli iscritti il sito SHALL mandarle un'email con titolo e data
+dell'uscita e, se l'uscita chiede la conferma, la scadenza per confermare e il link alle uscite dell'area soci.
+
+#### Scenario: Posto liberato con conferma
+- **WHEN** un iscritto si toglie da un'uscita piena con conferma del subentro e il primo in coda è un socio
+- **THEN** il socio riceve un'email "si è liberato un posto" con la scadenza della conferma e il link per confermare
+
+#### Scenario: Ospite che subentra
+- **WHEN** il primo in coda è un ospite
+- **THEN** riceve un'email che gli dice che ora è iscritto, senza conferma da dare
+
+### Requirement: Email per uscite annullate, rimandate o cambiate
+Quando il direttivo segna un'uscita futura come Annullata o Rimandata, o ne cambia data, ora o ritrovo, il sito
+SHALL mandare un'email agli iscritti non disdetti e a chi è in lista d'attesa, soci e ospiti. Quando l'uscita torna
+in programma SHALL avvisare solo chi aveva ricevuto l'email di annullamento o rinvio. Le uscite in bozza o passate
+SHALL NOT generare email.
+
+#### Scenario: Uscita annullata
+- **WHEN** il direttivo annulla un'uscita con 12 iscritti e 2 in coda
+- **THEN** 14 persone ricevono un'email che dice che l'uscita è annullata
+
+#### Scenario: Cambio dell'ora
+- **WHEN** il direttivo sposta la partenza dalle 8:00 alle 7:30
+- **THEN** gli iscritti ricevono un'email con la nuova ora, la data e il ritrovo aggiornati
+
+#### Scenario: Ripensamento
+- **WHEN** il direttivo annulla un'uscita e la rimette in programma prima che gli avvisi siano partiti
+- **THEN** l'avviso di annullamento non parte e nessuno riceve email
+
+### Requirement: Invio degli avvisi entro i limiti
+Gli avvisi SHALL partire subito dopo l'azione che li crea, al massimo 20 per volta, e i restanti a ogni giro orario,
+rispettando il limite di 400 email in 24 ore condiviso con le email di primo accesso. Il testo SHALL usare i dati
+dell'uscita al momento dell'invio e due avvisi uguali in coda per la stessa persona SHALL diventare uno.
+
+#### Scenario: Due modifiche ravvicinate
+- **WHEN** il direttivo cambia l'ora e poco dopo il ritrovo, prima dell'invio
+- **THEN** ogni iscritto riceve una sola email con ora e ritrovo nuovi
+
+### Requirement: Il tuo anno con 3/5
+In "I miei eventi" il sito SHALL mostrare, dal 1° dicembre al 31 gennaio (ora italiana), una scheda "Il tuo anno con
+3/5": a dicembre per l'anno in corso, a gennaio per l'anno precedente. La scheda SHALL comparire solo se il socio ha
+almeno un evento fatto in quell'anno, contato con la stessa regola delle uscite fatte, e solo se la funzione "Il tuo
+anno con 3/5" è accesa nelle funzioni del sito del direttivo (accesa di partenza).
+
+#### Scenario: Dicembre
+- **WHEN** a dicembre un socio con eventi fatti nell'anno apre "I miei eventi"
+- **THEN** vede la scheda dell'anno in corso con i suoi numeri
+
+#### Scenario: Funzione spenta
+- **WHEN** il direttivo spegne "Il tuo anno con 3/5" nelle funzioni del sito
+- **THEN** a dicembre la scheda non compare a nessun socio
+
+#### Scenario: Gennaio
+- **WHEN** a gennaio lo stesso socio apre "I miei eventi"
+- **THEN** vede la scheda dell'anno appena chiuso
+
+#### Scenario: Resto dell'anno
+- **WHEN** un socio apre "I miei eventi" tra febbraio e novembre
+- **THEN** la scheda dell'anno non compare
+
+#### Scenario: Nessun evento nell'anno
+- **WHEN** a dicembre un socio senza eventi fatti nell'anno apre "I miei eventi"
+- **THEN** la scheda dell'anno non compare
+
+### Requirement: Contenuto del proprio anno
+La scheda dell'anno SHALL mostrare eventi fatti, km a piedi e metri di salita delle escursioni dell'anno,
+l'escursione con più metri di salita, il mese con più eventi fatti (solo se quel mese ne ha almeno due), i traguardi
+raggiunti in quell'anno e i compagni di viaggio più frequenti dell'anno. La scheda SHALL NOT confrontare il socio con
+altri soci.
+
+#### Scenario: Numeri dell'anno
+- **WHEN** il socio ha fatto tre escursioni nell'anno e due l'anno prima
+- **THEN** la scheda conta solo le tre dell'anno, con i loro km e metri di salita
+
+#### Scenario: Traguardo raggiunto nell'anno
+- **WHEN** il socio ha superato i 100 km totali con le escursioni dell'anno
+- **THEN** il traguardo "100 km" compare tra quelli dell'anno, mentre un traguardo raggiunto in un anno precedente no
+
+### Requirement: Compagni di viaggio di un anno
+`GET /api/mie/compagni` SHALL accettare il parametro facoltativo `anno` (quattro cifre) e, se presente, SHALL contare
+solo le uscite di quell'anno, con le stesse regole di riservatezza dei compagni di viaggio.
+
+#### Scenario: Compagni dell'anno
+- **WHEN** un socio ha viaggiato con un compagno sia l'anno scorso sia quest'anno e chiede i compagni di quest'anno
+- **THEN** il compagno è contato solo per le uscite di quest'anno
+
+### Requirement: Immagine del proprio anno
+Dalla scheda "Il tuo anno con 3/5" il socio SHALL poter preparare un'immagine verticale 1080 × 1920, disegnata nel
+browser con caratteri e logo del sito, da scaricare o condividere. L'immagine SHALL contenere solo il nome del socio,
+l'anno e i suoi numeri, e SHALL NOT contenere nomi di altri soci.
+
+#### Scenario: Scarica l'immagine
+- **WHEN** il socio preme "Crea l'immagine" nella scheda dell'anno
+- **THEN** vede l'anteprima dell'immagine e può scaricarla, senza che nulla venga inviato al sito
+
+### Requirement: Iscrizione nel cartello della home
+Il cartello "Prossimo evento" della home SHALL mostrare a chi ha fatto l'accesso ed è iscritto a quell'uscita (iscrizione non disdetta) la riga "Tu" con "sei iscritto" o la posizione in lista d'attesa e il pulsante "Modifica iscrizione"; a chi ha fatto l'accesso e non è iscritto il pulsante "Iscriviti". Entrambi SHALL aprire il modulo dell'area soci per quell'uscita. A chi non ha fatto l'accesso il pulsante SHALL portare al calendario degli eventi.
+
+#### Scenario: Socio già iscritto
+- **WHEN** un socio iscritto alla prossima uscita apre la home
+- **THEN** il cartello dice "sei iscritto" e il pulsante è "Modifica iscrizione"
+
+#### Scenario: Visitatore
+- **WHEN** chi non ha fatto l'accesso apre la home
+- **THEN** il pulsante del cartello porta a `/eventi`
+
+### Requirement: Email di conferma dell'iscrizione
+Quando un socio o un ospite si iscrive a un'uscita il sito SHALL mandargli un'email con titolo, data, ora, ritrovo e
+le scelte fatte. Se è iscritto l'email SHALL avere in allegato un file `.ics` dell'uscita; se è in lista d'attesa
+SHALL indicare la posizione in coda e nessun allegato. Se la persona disdice prima che l'email parta, l'email
+SHALL NOT partire.
+
+#### Scenario: Socio iscritto
+- **WHEN** un socio si iscrive a un'uscita con posti liberi
+- **THEN** riceve un'email "Sei iscritto" con data, ritrovo, il file `.ics` e il link alle sue uscite
+
+#### Scenario: Ospite in lista d'attesa
+- **WHEN** un ospite si iscrive a un'uscita piena con lista d'attesa aperta a tutti
+- **THEN** riceve un'email con la sua posizione in coda e il link per togliere l'iscrizione
+
+### Requirement: Email di conferma della modifica
+Quando un socio già iscritto cambia auto, posti, ritrovo o note il sito SHALL mandargli un'email con le scelte
+aggiornate. Più modifiche ravvicinate SHALL produrre una sola email, e nessuna se la conferma dell'iscrizione non è
+ancora partita.
+
+#### Scenario: Offre posti in auto
+- **WHEN** un socio iscritto modifica l'iscrizione dicendo che viene in auto con 3 posti
+- **THEN** riceve un'email che riporta auto e 3 posti offerti
+
+### Requirement: Email di conferma della disdetta
+Quando un socio o un ospite toglie la sua iscrizione il sito SHALL mandargli un'email che conferma la disdetta.
+
+#### Scenario: Socio che disdice
+- **WHEN** un socio toglie la sua iscrizione dall'area soci
+- **THEN** riceve un'email che conferma che non è più iscritto a quell'uscita
+
+### Requirement: Disdetta dell'ospite con il link
+Le email all'ospite su un'uscita futura SHALL contenere un link personale per togliere l'iscrizione. Il link SHALL
+aprire una pagina che mostra l'uscita e chiede conferma con un pulsante; aprire il link SHALL NOT cancellare nulla.
+Il link SHALL valere solo per quella iscrizione e SHALL scadere il giorno dopo l'uscita. Se il posto era valido
+SHALL passare al primo in lista d'attesa.
+
+#### Scenario: Ospite che non può più venire
+- **WHEN** un ospite apre il link della sua email e preme "Togli l'iscrizione"
+- **THEN** la sua iscrizione sparisce, il primo in coda subentra e l'ospite riceve l'email di disdetta
+
+#### Scenario: Link manomesso
+- **WHEN** qualcuno cambia il link o lo usa dopo l'uscita
+- **THEN** la pagina dice che il link non è valido e nessuna iscrizione cambia
+
+### Requirement: Promemoria la sera prima
+Dalle 17 (ora italiana) del giorno prima di un'uscita pubblicata e in programma il sito SHALL mandare a ogni
+iscritto, socio od ospite, non in lista d'attesa e non disdetto, un promemoria con ora, ritrovo e link all'uscita.
+Ognuno SHALL riceverne al massimo uno per uscita, e nessuno se l'uscita viene annullata o rimandata.
+
+#### Scenario: Uscita di domani
+- **WHEN** alle 17 di sabato c'è un'uscita domenica con 10 iscritti e 2 in coda
+- **THEN** i 10 iscritti ricevono il promemoria e i 2 in coda no
+
+### Requirement: Gradimento dopo l'uscita
+Dal giorno dopo un'uscita e per 14 giorni (date in ora italiana), il socio per cui quell'uscita conta come fatta
+SHALL trovare nell'area soci la domanda "Com'è andata?" con un voto da 1 a 5 e una nota facoltativa di al massimo
+500 caratteri. Il socio SHALL poter cambiare il voto finché la domanda è aperta. Chi non ha fatto l'uscita SHALL NOT
+poter votare. Con la funzione "Gradimento dopo le uscite" spenta dal direttivo la domanda SHALL NOT comparire e il
+voto SHALL essere rifiutato.
+
+#### Scenario: Voto il giorno dopo
+- **WHEN** il giorno dopo un'uscita fatta il socio sceglie 4 e scrive una nota
+- **THEN** il voto viene salvato e la domanda per quell'uscita non compare più
+
+#### Scenario: Chi non c'era
+- **WHEN** un socio rimasto in lista d'attesa prova a votare quell'uscita
+- **THEN** il sito rifiuta il voto
+
+#### Scenario: Finestra chiusa
+- **WHEN** un socio prova a votare un'uscita di 20 giorni fa
+- **THEN** il sito rifiuta il voto e la domanda non compare
+
+#### Scenario: Cambio del voto
+- **WHEN** il socio vota di nuovo la stessa uscita entro 14 giorni
+- **THEN** resta un solo voto, quello nuovo
+
+#### Scenario: Funzione spenta
+- **WHEN** il direttivo spegne "Gradimento dopo le uscite"
+- **THEN** la domanda non compare e un voto inviato viene rifiutato

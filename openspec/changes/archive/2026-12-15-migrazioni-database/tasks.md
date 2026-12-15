@@ -17,6 +17,6 @@
 
 ## 4. Rilascio
 
-- [ ] 4.1 `npm run check`, PR, merge a CI verde
-- [ ] 4.2 Dopo il merge: controllare nel log del workflow Anteprima su `main` che `0000` e `0001` siano applicate
-- [ ] 4.3 Prima pubblicazione su richiesta di Matteo: controllare nel log le migrazioni su produzione, poi archiviare
+- [x] 4.1 `npm run check`, PR, merge a CI verde (fatto: migrazioni applicate in anteprima e in produzione alle pubblicazioni del 14-15 dic 2026)
+- [x] 4.2 Dopo il merge: controllare nel log del workflow Anteprima su `main` che `0000` e `0001` siano applicate (fatto: migrazioni applicate in anteprima e in produzione alle pubblicazioni del 14-15 dic 2026)
+- [x] 4.3 Prima pubblicazione su richiesta di Matteo: controllare nel log le migrazioni su produzione, poi archiviare (fatto: migrazioni applicate in anteprima e in produzione alle pubblicazioni del 14-15 dic 2026)

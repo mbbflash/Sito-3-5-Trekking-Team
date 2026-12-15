@@ -9,7 +9,6 @@
 @source not '../quiz';
 @import './stili-storici.css';
 @import './tema-scuro.css';
-@import './stili-editor.css';
 
 @theme {
   --color-primario: #730b2d;
@@ -540,6 +539,11 @@ tr.assente .nome-iscritto img {
   list-style: none;
   margin: var(--sp-3) 0 0;
   padding: 0;
+}
+.presenze-da-segnare .tag.oggi {
+  background: var(--accento-bg);
+  color: var(--accento);
+  font-weight: 600;
 }
 .presenze-da-segnare li {
   display: flex;

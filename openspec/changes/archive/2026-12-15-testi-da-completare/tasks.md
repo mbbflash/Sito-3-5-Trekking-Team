@@ -13,4 +13,4 @@
 
 - [x] 3.1 Test e2e: scrivere la descrizione al passo 4 fa scendere il conteggio; l'editor segna i blocchi
 - [x] 3.2 Revisione Impeccable (critique + audit) a 390 e 1440 px, tema chiaro e scuro
-- [ ] 3.3 `npm run check`, README se serve, PR e merge
+- [x] 3.3 `npm run check`, README se serve, PR e merge (PR unita)

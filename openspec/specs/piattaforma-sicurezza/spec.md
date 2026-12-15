@@ -57,11 +57,15 @@ Un errore non gestito SHALL essere registrato nei log del Worker e restituito al
 - **THEN** il client riceve un messaggio generico
 
 ### Requirement: Freno sui file in R2
-Prima di salvare un file nel bucket R2 (ricevuta del modulo di adesione o foto dell'editor) il Worker SHALL controllare i consumi dell'account e SHALL NOT salvare il file se lo spazio R2 o le operazioni di classe A del mese superano il 90% della quota gratuita. Se i consumi non sono disponibili il salvataggio SHALL procedere. Con il freno attivo la richiesta di adesione SHALL essere registrata comunque, senza ricevuta.
+Prima di salvare un file nel bucket R2 (ricevuta del modulo di adesione, ricevuta di rinnovo o foto dell'editor) il Worker SHALL controllare i consumi dell'account e SHALL NOT salvare il file se lo spazio R2 o le operazioni di classe A del mese superano il 90% della quota gratuita. Se i consumi non sono disponibili il salvataggio SHALL procedere. Con il freno attivo la richiesta di adesione e il rinnovo SHALL essere registrati comunque, senza ricevuta.
 
 #### Scenario: Ricevuta con freno attivo
 - **WHEN** lo spazio R2 dell'account è oltre il 90% di 10 GB e un visitatore invia il modulo di adesione con la ricevuta
 - **THEN** la richiesta è registrata senza ricevuta e la risposta contiene `ricevuta_caricata: false`, così il modulo chiede di mandare la ricevuta per email
+
+#### Scenario: Rinnovo con freno attivo
+- **WHEN** il freno R2 è attivo e un socio invia la ricevuta di rinnovo
+- **THEN** il rinnovo è registrato senza ricevuta e il Profilo chiede di mandarla per email
 
 #### Scenario: Foto con freno attivo
 - **WHEN** le operazioni R2 di classe A del mese sono oltre il 90% di 1 milione e il direttivo carica una foto
@@ -73,9 +77,8 @@ Prima di salvare un file nel bucket R2 (ricevuta del modulo di adesione o foto d
 
 ### Requirement: Pubblicazione in produzione
 Il Worker di produzione SHALL essere pubblicato solo dal workflow manuale **Pubblica in produzione**, lanciato da chi
-gestisce il sito scrivendo `PUBBLICA` come conferma, e SHALL rispondere sui custom domain `trequintitrekking.it`
-(dominio principale), `www.trequintitrekking.it`, `beta.trequintitrekking.it` e `quiz.trequintitrekking.it`.
-Il workflow SHALL applicare `schema.sql` al database di produzione e SHALL NOT caricarvi `seed.sql` o altri dati finti.
+gestisce il sito scrivendo `PUBBLICA` come conferma, e SHALL rispondere sul custom domain `beta.trequintitrekking.it`.
+Il workflow SHALL aggiornare il database con le migrazioni e SHALL NOT caricarvi `seed.sql` o altri dati finti.
 
 #### Scenario: Conferma mancante
 - **WHEN** qualcuno lancia il workflow senza scrivere `PUBBLICA`
@@ -87,7 +90,7 @@ Il workflow SHALL applicare `schema.sql` al database di produzione e SHALL NOT c
 
 #### Scenario: Anteprima separata
 - **WHEN** il workflow dell'anteprima pubblica il Worker `tre-quinti-trekking-anteprima`
-- **THEN** l'anteprima resta solo sul suo indirizzo `workers.dev` e non prende nessun dominio di `trequintitrekking.it`
+- **THEN** l'anteprima resta solo sul suo indirizzo `workers.dev` e non prende `beta.trequintitrekking.it`
 
 ### Requirement: Lancio della pubblicazione
 La pubblicazione in produzione SHALL partire solo da un lancio manuale del workflow **Pubblica in produzione** con la
@@ -185,3 +188,90 @@ MUST essere il dominio principale fisso, mai un host preso dalla richiesta. Gli 
 #### Scenario: Dominio principale e quiz
 - **WHEN** qualcuno apre `https://trequintitrekking.it/` o `https://quiz.trequintitrekking.it/`
 - **THEN** il Worker risponde senza rimando
+
+### Requirement: Controlli prima della pubblicazione
+Prima di toccare database e Worker di produzione, il workflow **Pubblica in produzione** SHALL eseguire
+`npm run check`, salvo quando il commit di `main` da pubblicare arriva da una PR unita il cui ultimo commit ha il
+controllo "Esito CI" verde: in quel caso SHALL saltarlo e scriverlo nel riepilogo della run.
+
+#### Scenario: Commit da una PR verde
+- **WHEN** si pubblica un commit di `main` prodotto da una PR con "Esito CI" verde
+- **THEN** il workflow non rilancia `npm run check` e passa a migrazioni e pubblicazione
+
+#### Scenario: Commit senza PR verde
+- **WHEN** il commit di `main` non arriva da una PR, oppure la sua CI non è verde o non si trova
+- **THEN** il workflow esegue `npm run check` e si ferma se fallisce
+
+### Requirement: Migrazioni alla pubblicazione
+Prima del deploy il workflow **Pubblica in produzione** SHALL applicare le migrazioni di `migrations/` non ancora
+applicate, prima al database di anteprima e poi a quello di produzione, e SHALL fermarsi senza pubblicare se una
+migrazione fallisce.
+
+#### Scenario: Migrazione nuova
+- **WHEN** su `main` c'è una migrazione mai applicata e qualcuno lancia la pubblicazione
+- **THEN** il workflow la applica una volta al database di anteprima, poi a quello di produzione, e solo dopo pubblica il Worker
+
+#### Scenario: Migrazione che fallisce
+- **WHEN** una migrazione dà errore sul database di anteprima o di produzione
+- **THEN** il workflow si ferma, la migrazione non risulta applicata e il Worker di produzione resta quello di prima
+
+#### Scenario: Nessuna migrazione nuova
+- **WHEN** tutte le migrazioni sono già state applicate
+- **THEN** il workflow non esegue SQL sui database e prosegue con il deploy
+
+### Requirement: Contenuto delle ricevute controllato
+Il Worker SHALL accettare una ricevuta (adesione o rinnovo) solo se il tipo dichiarato è PDF, JPEG, PNG o WebP, se
+non supera 5 MB e se i primi byte del file corrispondono a quel tipo. Una ricevuta SHALL essere servita solo al
+direttivo, con `cache-control: private, no-store`.
+
+#### Scenario: File travestito
+- **WHEN** un socio carica un file HTML dichiarato come `image/png`
+- **THEN** la risposta è un errore 400 "La ricevuta deve essere un PDF, JPG, PNG o WebP fino a 5 MB." e nulla viene salvato
+
+### Requirement: Registro degli errori del sito
+Con l'interruttore "Registro e avviso degli errori" acceso, il Worker SHALL registrare gli errori JavaScript segnalati dal browser a `POST /api/errori` e le proprie risposte 500, una riga per giorno, origine, messaggio e pagina con il numero di volte. Messaggio e pagina MUST passare da un filtro che toglie indirizzi email, numeri di 6 o più cifre e la parte degli indirizzi dopo `?` o `#`. Le righe SHALL essere cancellate dopo 90 giorni.
+
+#### Scenario: Errore nel browser
+- **WHEN** nella pagina `/eventi` si verifica due volte lo stesso errore JavaScript
+- **THEN** il registro ha una riga di origine `browser` con pagina `/eventi` e 2 volte
+
+#### Scenario: Dati personali nel messaggio
+- **WHEN** un messaggio d'errore contiene `mario@esempio.it` e il numero `3331234567`
+- **THEN** la riga salvata contiene `<email>` e `<numero>` al loro posto
+
+#### Scenario: Errore del Worker
+- **WHEN** una rotta del Worker risponde 500 per un'eccezione
+- **THEN** il registro ha una riga di origine `server` con il messaggio dell'eccezione e il percorso
+
+### Requirement: Segnalazioni degli errori limitate
+`POST /api/errori` SHALL rispondere sempre 204, anche quando non registra nulla. Il Worker SHALL registrare al massimo 30 segnalazioni all'ora dallo stesso indirizzo IP e 300 righe nuove al giorno, e SHALL NOT registrare nulla con l'interruttore spento.
+
+#### Scenario: Troppe segnalazioni
+- **WHEN** dallo stesso indirizzo arrivano 31 segnalazioni nella stessa ora
+- **THEN** la trentunesima riceve 204 e non viene registrata
+
+#### Scenario: Interruttore spento
+- **WHEN** il direttivo ha spento "Registro e avviso degli errori" e arriva una segnalazione
+- **THEN** riceve 204 e il registro resta com'era
+
+### Requirement: Avviso degli errori nuovi
+Con l'interruttore acceso, il giro orario SHALL mandare un'email alla casella del riepilogo quando nell'ultima ora è comparso un errore il cui messaggio non era nel registro nei 7 giorni precedenti, al massimo un avviso ogni 6 ore e con al massimo 10 errori elencati.
+
+#### Scenario: Errore mai visto
+- **WHEN** nell'ultima ora compare un errore del Worker mai visto nella settimana e l'ultimo avviso è di ieri
+- **THEN** parte un'email "Errori nuovi sul sito" con il messaggio, l'origine e la pagina
+
+#### Scenario: Errore già noto
+- **WHEN** nell'ultima ora si ripete un errore già registrato tre giorni fa
+- **THEN** non parte nessun avviso
+
+### Requirement: Riepilogo settimanale
+Con l'interruttore "Riepilogo settimanale per email" acceso, il lunedì alle 8 ora italiana il Worker SHALL mandare una volta sola un'email alla casella del riepilogo con lo stato tecnico del sito: errori, email non partite, fogli e sincronizzazioni non riusciti, richieste in attesa, copie del database, consumi e change OpenSpec aperte. Il riepilogo MUST NOT contenere nomi o contatti dei soci.
+
+#### Scenario: Lunedì mattina
+- **WHEN** il giro orario gira lunedì alle 8:00 ora italiana
+- **THEN** parte un'email "Riepilogo settimanale del sito" e un secondo giro nella stessa giornata non ne manda un'altra
+
+#### Scenario: Destinatario
+- **WHEN** il secret `EMAIL_RIEPILOGO` non è impostato
+- **THEN** il riepilogo va alla casella dell'associazione che riceve le risposte dei soci

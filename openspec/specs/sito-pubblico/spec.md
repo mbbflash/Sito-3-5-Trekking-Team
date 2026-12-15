@@ -6,7 +6,7 @@ Parte del sito visibile a chiunque senza login: home, calendario delle uscite, a
 ## Requirements
 
 ### Requirement: Applicazione a pagina singola
-Il sito SHALL essere un'applicazione a pagina singola con indirizzi a percorso: `/`, `/uscite` (con le viste scelte da `?vista=`, compreso l'archivio), `/uscite/<id>`, `/associazione`, `/convenzioni`, `/faq`, `/contatti`, `/privacy`, `/statuto` e `/area` con le sue sottosezioni. Ogni percorso sconosciuto che non sia un'API o un file SHALL mostrare "Pagina non trovata" con il link alla home.
+Il sito SHALL essere un'applicazione a pagina singola con indirizzi a percorso: `/`, `/eventi` (con le viste scelte da `?vista=`, compreso l'archivio), `/eventi/<id>`, `/associazione`, `/convenzioni`, `/faq`, `/contatti`, `/privacy`, `/statuto` e `/area` con le sue sottosezioni. Ogni percorso sconosciuto che non sia un'API o un file SHALL mostrare "Pagina non trovata" con il link alla home.
 
 #### Scenario: Hash sconosciuto
 - **WHEN** un visitatore apre `/#qualcosa` oppure un vecchio link come `/#uscite`
@@ -17,7 +17,7 @@ Il sito SHALL essere un'applicazione a pagina singola con indirizzi a percorso: 
 - **THEN** vede "Pagina non trovata" con il link alla home
 
 #### Scenario: Ricarica su una sottopagina
-- **WHEN** un utente ricarica il browser su `/uscite`
+- **WHEN** un utente ricarica il browser su `/eventi`
 - **THEN** il server restituisce l'applicazione e viene mostrato il calendario
 
 ### Requirement: Home con prossima uscita
@@ -35,18 +35,22 @@ L'endpoint pubblico `GET /api/numeri` SHALL restituire il numero di soci attivi,
 - **THEN** i tre valori vengono letti da `/api/numeri` e mostrati in home
 
 ### Requirement: Calendario e archivio uscite
-La pagina Uscite SHALL elencare le uscite da oggi in poi (`GET /api/eventi`) con data, titolo, tipo, dati tecnici, posti e iscritti, e SHALL offrire una vista archivio delle uscite passate (`GET /api/archivio`, massimo 300) con link alla pagina dell'uscita quando pubblicata.
+La pagina Eventi SHALL elencare gli eventi da oggi in poi (`GET /api/eventi`) con data, titolo, tipo, dati tecnici, posti e iscritti, e SHALL offrire una vista archivio degli eventi passati (`GET /api/archivio`, massimo 300) con link alla pagina dell'evento quando pubblicata. Il titolo della pagina SHALL essere "I nostri eventi" e l'elenco SHALL chiamarsi "Prossimi eventi".
 
 #### Scenario: Uscita con pagina pubblicata
-- **WHEN** un'uscita in archivio ha la pagina pubblicata
-- **THEN** il suo titolo è un link a `/uscite/<id>`
+- **WHEN** un evento in archivio ha la pagina pubblicata
+- **THEN** il suo titolo è un link a `/eventi/<id>`
 
 ### Requirement: Contenuti informativi fissi
-Le pagine Associazione, Convenzioni, FAQ, Contatti, Privacy e Statuto SHALL usare contenuti definiti come costanti nel codice (`DIRETTIVO`, `CONVENZIONI`, `FAQ`, testo dell'informativa e sintesi dello statuto) e SHALL richiedere un nuovo deploy per essere modificate. Ogni membro del direttivo SHALL avere nome, ruolo e, se disponibile, una foto in `public/img/direttivo/`; la pagina Associazione SHALL mostrare la foto e, se manca o non si carica, le iniziali del nome.
+Le pagine Privacy e Statuto SHALL usare contenuti costanti nel codice e SHALL richiedere un nuovo deploy per
+essere modificate. Home, Associazione, Convenzioni, FAQ e Contatti SHALL essere pagine a blocchi modificabili dal
+direttivo (spec `pagine-sito`), che partono dal contenuto oggi nel codice. La pagina Associazione SHALL mostrare
+nome, ruolo e foto di ogni membro del direttivo e, se la foto manca o non si carica, le iniziali del nome.
 
 #### Scenario: Cambio del direttivo
 - **WHEN** cambia la composizione del direttivo
-- **THEN** si aggiorna la costante `DIRETTIVO` in `src/app/dati.ts`, si aggiunge l'eventuale foto in `public/img/direttivo/` e si ripubblica
+- **THEN** un membro del direttivo aggiorna il blocco "Persone" della pagina Associazione, carica l'eventuale foto e
+  pubblica, senza nuovo deploy
 
 #### Scenario: Membro senza foto
 - **WHEN** un membro del direttivo non ha una foto, o il file non si carica
@@ -64,11 +68,15 @@ Se le foto facoltative (`home.jpg`, `associazione.jpg`, `ultima.jpg`) non sono p
 - **THEN** il blocco in alto della home usa la grafica di riserva
 
 ### Requirement: Menu principale
-Il menu del sito SHALL contenere le voci Uscite, Associazione, Convenzioni, FAQ, Contatti, il pulsante "Installa l'app" quando il dispositivo lo permette, il pulsante "Diventa socio" e, ultima a destra, la voce Area soci. Il logo SHALL portare alla home; il menu SHALL NOT contenere una voce Home separata.
+Il menu del sito SHALL contenere le voci Eventi, Associazione, Convenzioni, FAQ, Contatti, il pulsante "Installa l'app" quando il dispositivo lo permette, il pulsante "Diventa socio" e, ultima a destra, la voce Area soci. Il logo SHALL portare alla home; il menu SHALL NOT contenere una voce Home separata.
 
 #### Scenario: Ritorno alla home
 - **WHEN** un visitatore clicca il logo
 - **THEN** viene mostrata la home
+
+#### Scenario: Voce Eventi
+- **WHEN** un visitatore clicca la voce Eventi del menu
+- **THEN** arriva su `/eventi`
 
 ### Requirement: Nessuna conversione dei vecchi indirizzi
 I vecchi indirizzi con hash (`/#uscite`, `/#uscita-<id>`, ...) e quelli provvisori della beta (`/nuovo/...`) SHALL NOT essere convertiti nei nuovi percorsi: il sito non era ancora pubblico quando li ha cambiati.
@@ -169,12 +177,15 @@ presenze da 10 in su) oltre agli anni di attività.
 - **THEN** la home non mostra il blocco dei numeri, nemmeno con i soli anni
 
 ### Requirement: Invito a diventare socio
-La voce "Diventa socio" del menu e la fascia "Cammina con noi tutto l'anno" SHALL NOT comparire a chi è entrato ed è in
-regola con la quota dell'anno in corso.
+La voce "Diventa socio" del menu, la fascia "Cammina con noi tutto l'anno" e l'invito "Non sei ancora socio?" della pagina di un'uscita SHALL NOT comparire a chi ha fatto l'accesso, anche se la quota dell'anno in corso non è pagata: la quota da rinnovare è segnalata in area soci e nel menu del profilo.
 
 #### Scenario: Socio in regola
 - **WHEN** un socio con la quota dell'anno pagata è entrato e apre la home
 - **THEN** il menu non mostra "Diventa socio" e in fondo alla pagina non c'è la fascia con l'invito
+
+#### Scenario: Direttivo senza quota dell'anno
+- **WHEN** un membro del direttivo senza quota dell'anno è entrato e apre la pagina di un'uscita
+- **THEN** non vede "Diventa socio", la fascia con l'invito né "Non sei ancora socio?"
 
 ### Requirement: Vecchi indirizzi di Google Sites
 Gli indirizzi del vecchio sito su Google Sites che non esistono nel sito nuovo SHALL rimandare con 301 alla pagina
@@ -203,12 +214,12 @@ NOT applicarli e l'editor SHALL NOT accettarli come indirizzo di una pagina nuov
 - **THEN** l'indirizzo non è accettato
 
 ### Requirement: Indicazioni per i motori di ricerca
-Il sito SHALL pubblicare `/robots.txt` che permette tutte le pagine pubbliche e SHALL escludere `/area`, `/api/` e
-`/primo-accesso`.
+Il sito SHALL pubblicare `/robots.txt` che permette tutte le pagine pubbliche, SHALL escludere `/area`, `/api/` e
+`/primo-accesso` e SHALL indicare la mappa del sito con `Sitemap: https://trequintitrekking.it/sitemap.xml`.
 
 #### Scenario: Lettura di robots.txt
 - **WHEN** un motore di ricerca chiede `/robots.txt`
-- **THEN** riceve un testo con `Disallow: /area`, `Disallow: /api/` e `Disallow: /primo-accesso`
+- **THEN** riceve un testo con `Disallow: /area`, `Disallow: /api/`, `Disallow: /primo-accesso` e la riga `Sitemap:`
 
 ### Requirement: Link delle pagine verso il server
 Nelle pagine del sito i link verso altre pagine dell'app SHALL aprirsi senza ricaricare il sito. I link verso
@@ -223,3 +234,131 @@ invece fare una navigazione completa, così il server risponde come se l'indiriz
 #### Scenario: Link di testo verso un'altra pagina
 - **WHEN** un visitatore tocca in una pagina un link di testo verso `/faq`
 - **THEN** la pagina FAQ si apre senza ricaricare il sito
+
+### Requirement: Pagine nuove nel sito
+Il sito SHALL mostrare su `/<indirizzo>` le pagine nuove pubblicate dal direttivo e SHALL aggiungere al menu
+principale, dopo le voci fisse, quelle con "Mostra nel menu", nell'ordine scelto. Un indirizzo che non è una pagina
+nota né una pagina nuova pubblicata SHALL mostrare "Pagina non trovata".
+
+#### Scenario: Pagina nuova pubblicata
+- **WHEN** un visitatore apre `/corso-base` dopo la pubblicazione della pagina
+- **THEN** vede la pagina con menu e piè di pagina del sito
+
+#### Scenario: Pagina nuova in bozza
+- **WHEN** un visitatore apre l'indirizzo di una pagina mai pubblicata
+- **THEN** vede "Pagina non trovata"
+
+### Requirement: Rimando dai vecchi indirizzi delle uscite
+Il server SHALL rispondere alle richieste `GET` e `HEAD` su `/uscite` e su ogni percorso sotto `/uscite/` con un rimando permanente (301) allo stesso percorso sotto `/eventi`, mantenendo la query. Il frontend SHALL portare a `/eventi` anche chi apre `/uscite` senza passare dal server. `eventi` SHALL essere un indirizzo riservato che le pagine nuove dell'editor non possono usare.
+
+#### Scenario: Vecchio link al calendario
+- **WHEN** qualcuno apre `/uscite?vista=archivio`
+- **THEN** riceve 301 verso `/eventi?vista=archivio`
+
+#### Scenario: Vecchio link a un'uscita
+- **WHEN** qualcuno apre `/uscite/12`
+- **THEN** riceve 301 verso `/eventi/12`
+
+#### Scenario: Pagina nuova con indirizzo eventi
+- **WHEN** il direttivo prova a creare una pagina con indirizzo `eventi`
+- **THEN** l'editor lo rifiuta perché l'indirizzo è già del sito
+
+### Requirement: Area soci scaricata a parte
+Le pagine pubbliche SHALL NOT scaricare al primo caricamento il codice dell'area soci, del pannello del direttivo,
+della pagina di primo accesso e del modulo "Diventa socio": questi pezzi SHALL essere scaricati solo quando servono.
+Il primo caricamento del frontend SHALL restare sotto i 200 KB gzip (`npm run bundle:check`). Dopo la prima visita
+i pezzi scaricati a parte SHALL restare disponibili senza rete come il resto dell'app.
+
+#### Scenario: Visitatore sulla home
+- **WHEN** un visitatore apre la home senza essere entrato nell'area soci
+- **THEN** il browser non scarica i file dell'area soci né del pannello del direttivo
+
+#### Scenario: Socio che entra nell'area
+- **WHEN** un socio apre "Area soci"
+- **THEN** l'area si scarica e funziona come prima, anche aprendo direttamente un indirizzo come `/area/profilo`
+
+#### Scenario: Pagina con il modulo Diventa socio
+- **WHEN** un visitatore apre la pagina che contiene il modulo "Diventa socio"
+- **THEN** il modulo compare dopo un breve caricamento e funziona come prima
+
+### Requirement: Titolo e anteprima dei link per ogni pagina
+Il Worker SHALL scrivere in `index.html`, per ogni indirizzo pubblico, titolo e descrizione della pagina, l'indirizzo
+canonico su `https://trequintitrekking.it` e i dati per l'anteprima dei link (`og:title`, `og:description`,
+`og:image`, `og:url`, `twitter:card`). La foto SHALL essere la prima della pagina o dell'evento, altrimenti quella
+della home. Area soci e primo accesso SHALL avere `noindex`.
+
+#### Scenario: Evento condiviso su WhatsApp
+- **WHEN** qualcuno incolla il link di un evento con pagina pubblicata
+- **THEN** l'anteprima mostra titolo e data dell'evento, una descrizione con difficoltà e chilometri e la foto della sua intestazione
+
+#### Scenario: Pagina del sito
+- **WHEN** un motore di ricerca apre `/associazione`
+- **THEN** il titolo è "Associazione | Tre Quinti Trekking" e il canonico è `https://trequintitrekking.it/associazione`
+
+#### Scenario: Area soci
+- **WHEN** un motore di ricerca apre `/area`
+- **THEN** la pagina ha `<meta name="robots" content="noindex">`
+
+#### Scenario: Anteprima di una PR
+- **WHEN** la pagina è aperta da un indirizzo diverso da `trequintitrekking.it`
+- **THEN** canonico e anteprima usano l'indirizzo da cui è stata aperta
+
+### Requirement: Pagine che non esistono
+Un indirizzo del frontend che non corrisponde a nessuna pagina (pagina sconosciuta, evento inesistente, in bozza o
+senza pagina pubblicata) SHALL rispondere con stato 404, sempre con l'applicazione che mostra "Pagina non trovata".
+Se il database non risponde il Worker SHALL mandare l'applicazione senza metadati con stato 200.
+
+#### Scenario: Indirizzo inesistente
+- **WHEN** qualcuno apre `/pagina-che-non-esiste`
+- **THEN** riceve stato 404 e vede "Pagina non trovata" con il link alla home
+
+#### Scenario: Evento in bozza
+- **WHEN** qualcuno apre `/eventi/<id>` di un evento in bozza o senza pagina pubblicata
+- **THEN** riceve stato 404
+
+### Requirement: Dati strutturati per i motori di ricerca
+La pagina di un evento SHALL contenere i dati schema.org `Event` (nome, inizio con il fuso di Roma, stato, luogo di
+ritrovo, foto, quota in euro, posti esauriti) e la home i dati `SportsOrganization` dell'associazione, in un blocco
+`application/ld+json` dove `<` è scritto `<`.
+
+#### Scenario: Evento annullato
+- **WHEN** un motore di ricerca apre la pagina di un evento annullato
+- **THEN** i dati strutturati hanno `eventStatus` `https://schema.org/EventCancelled`
+
+#### Scenario: Ora d'estate
+- **WHEN** un evento è il 12 luglio 2027 alle 08:00
+- **THEN** l'inizio nei dati strutturati è `2027-07-12T08:00:00+02:00`
+
+### Requirement: Mappa del sito
+Il sito SHALL pubblicare `/sitemap.xml` con home, eventi, archivio, pagine del sito pubblicate, privacy, statuto e le
+pagine pubblicate degli eventi non in bozza, con gli indirizzi su `https://trequintitrekking.it`.
+
+#### Scenario: Lettura della mappa
+- **WHEN** un motore di ricerca chiede `/sitemap.xml`
+- **THEN** riceve un XML con `https://trequintitrekking.it/eventi` e le pagine pubblicate, senza pagine in bozza né l'area soci
+
+### Requirement: Condividere la pagina dell'evento
+Se la funzione `evento_strumenti` è accesa (change `funzioni-attivabili`), la pagina di un evento (`/eventi/<id>`) SHALL offrire un pulsante "Condividi" che usa la condivisione del dispositivo (`navigator.share`) oppure, dove non esiste, copia il link della pagina e lo conferma con "Link copiato".
+
+#### Scenario: Condivisione senza condivisione di sistema
+- **WHEN** il browser non ha `navigator.share` e il visitatore preme "Condividi"
+- **THEN** il link della pagina finisce negli appunti e il pulsante dice "Link copiato"
+
+### Requirement: Calendario e ritrovo nella pagina dell'evento
+Con la stessa funzione accesa, per un evento futuro non annullato la pagina SHALL offrire "Aggiungi al calendario", con la scelta tra Google Calendar (link precompilato, fuso `Europe/Rome`) e il file `.ics` del solo evento, e, se il ritrovo è scritto, "Ritrovo su Maps", che apre Google Maps sulla ricerca del ritrovo. I link esterni SHALL aprirsi in una scheda nuova.
+
+#### Scenario: Evento futuro con ritrovo
+- **WHEN** un visitatore apre la pagina di un evento futuro con ritrovo "Piazzale Don Baroni"
+- **THEN** vede "Aggiungi al calendario", "Ritrovo su Maps" con link a `https://www.google.com/maps/search/?api=1&query=Piazzale%20Don%20Baroni` e "Condividi"
+
+#### Scenario: Scelta del calendario
+- **WHEN** il visitatore preme "Aggiungi al calendario"
+- **THEN** sceglie tra "Google Calendar" e "Apple, Outlook e altri (.ics)", che scarica `/eventi/<id>.ics`
+
+#### Scenario: Evento passato o annullato
+- **WHEN** l'evento è passato o annullato
+- **THEN** la pagina mostra solo "Condividi"
+
+#### Scenario: Funzione spenta
+- **WHEN** il direttivo spegne la funzione `evento_strumenti`
+- **THEN** la pagina dell'evento non mostra nessuno dei tre pulsanti

@@ -1941,7 +1941,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
           (e) =>
             !e.bozza &&
             !e.stato &&
-            e.data < oggiS() &&
+            e.data <= oggiS() &&
             e.data >= da &&
             !presenzeControllate.has(e.id) &&
             nIsc(e.id) > 0,

@@ -166,6 +166,14 @@ export const FUNZIONI = [
       'Nella scheda del giorno di un’escursione la lista di cose da portare della stagione, da spuntare. Le liste si scrivono qui sotto in "Lista dello zaino".',
     predefinita: true,
   },
+  {
+    // change tema-stagionale
+    chiave: 'stagioni',
+    nome: 'Decorazioni di stagione',
+    descrizione:
+      'Nella fascia bordeaux in alto lucine a Natale, neve d’inverno, foglie d’autunno e le altre ricorrenze del calendario qui sotto. Ognuno può spegnerle dal suo menu.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

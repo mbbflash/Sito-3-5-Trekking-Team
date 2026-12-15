@@ -1,0 +1,32 @@
+.stagione-festone .st-filo {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1.25;
+}
+.stagione-festone .bandierina {
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  animation: sventola 1.8s ease-in-out var(--r) 4 alternate;
+}
+.stagione-festone .oro {
+  background: #f2b632;
+}
+.stagione-festone .bianco {
+  background: #fff;
+}
+.stagione-festone .rosa {
+  background: #f6a9c0;
+}
+.stagione-festone .verde {
+  background: #8fc4a0;
+}
+@keyframes sventola {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}

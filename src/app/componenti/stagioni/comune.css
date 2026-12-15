@@ -1,0 +1,56 @@
+/* Decorazioni di stagione nella testata (change tema-stagionale). Stanno sopra il profilo delle montagne e sotto il
+   testo; muovono solo posizione e trasparenza. Lo stato senza animazione è il disegno completo. */
+.stagione {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.stagione > * {
+  position: absolute;
+}
+.stagione .st {
+  position: absolute;
+  display: block;
+  animation-delay: var(--r, 0s);
+}
+.stagione .st-monti {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 120px;
+  overflow: visible;
+}
+.stagione .st-monti path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+/* dopo 30 secondi tutto si ferma dov'è */
+.stagione.ferma .st,
+.stagione.ferma .st * {
+  animation-play-state: paused !important;
+}
+/* nel cielo l'altezza arriva come variabile: da telefono il testo occupa tutta la larghezza, quindi la fascia si
+   stringe verso le montagne e gli elementi segnati "solo-largo" spariscono, per restare radi */
+.stagione .cielo {
+  bottom: var(--y);
+}
+@media (max-width: 640px) {
+  .stagione .cielo {
+    bottom: calc(var(--y) * 0.32);
+  }
+  .stagione .solo-largo {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stagione .st,
+  .stagione .st * {
+    animation: none !important;
+  }
+}
+[data-animazioni='no'] .stagione .st,
+[data-animazioni='no'] .stagione .st * {
+  animation: none !important;
+}

@@ -2,6 +2,7 @@ import { img, inquadratura } from '../img';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useHref } from 'react-router';
 import { useBloccaScorrimento } from './bloccaScorrimento';
+import { Stagione } from './Stagione';
 
 /** Blocco in alto con titolo, testo, pulsanti e foto facoltativa (grafica di riserva se la foto manca). */
 export function Hero({
@@ -64,6 +65,8 @@ export function Hero({
         <path d="M0 120V70l120-50 90 40 130-55 110 60 90-35 140 55 120-45 200 80v0z" opacity=".3" />
         <path d="M0 120V95l150-40 120 35 160-50 140 50 130-25 300 55z" />
       </svg>
+      {/* decorazione di stagione sopra il profilo delle montagne e sotto il testo (change tema-stagionale) */}
+      <Stagione />
     </section>
   );
 }

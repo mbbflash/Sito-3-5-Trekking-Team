@@ -1,0 +1,20 @@
+.stagione-estate .sole {
+  width: 120px;
+  height: 120px;
+  margin-left: -60px;
+  fill: #f2b632;
+  stroke: #f2b632;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.stagione-estate .raggi {
+  animation: raggi 40s linear infinite;
+}
+.stagione-estate .st-monti .st-davanti {
+  fill: var(--sfondo);
+}
+@keyframes raggi {
+  to {
+    transform: rotate(360deg);
+  }
+}

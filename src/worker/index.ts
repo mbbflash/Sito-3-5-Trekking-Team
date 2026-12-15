@@ -2,6 +2,7 @@ import { rotteGiocoDirettivo, rotteGiocoPubbliche, rotteGiocoSoci } from './gioc
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-personale';
 import { rotteFunzioni } from './funzioni';
+import { rotteStagioni } from './stagioni';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { rotteRinnoviDirettivo, rotteRinnoviSoci } from './rinnovi';
@@ -178,6 +179,7 @@ rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
 rotteFunzioni(app);
+rotteStagioni(app);
 rotteGiocoDirettivo(app);
 
 // Il calendario si chiama Eventi: i vecchi indirizzi /uscite e /uscite/<id> rimandano lì con la stessa query

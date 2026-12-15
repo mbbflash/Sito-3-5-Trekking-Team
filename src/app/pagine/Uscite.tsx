@@ -119,9 +119,9 @@ export function Uscite() {
             <a
               className="btn sec pic"
               href="/calendario.ics"
-              title="Aggiungi al tuo calendario (Google, Apple, Outlook)"
+              title="Scarica un file con tutte le uscite da importare nel tuo calendario (Google, Apple, Outlook)"
             >
-              <Icona nome="calendario" /> Aggiungi al calendario
+              <Icona nome="calendario" /> Importa in Google, Apple, Outlook
             </a>
           </div>
         </div>

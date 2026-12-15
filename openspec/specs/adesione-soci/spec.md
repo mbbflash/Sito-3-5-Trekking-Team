@@ -35,7 +35,7 @@ Nella pagina Associazione il modulo d'iscrizione SHALL essere la prima sezione d
 - **THEN** la prima sezione sotto il blocco in alto è il modulo d'iscrizione, prima di storia e direttivo
 
 ### Requirement: Caricamento della ricevuta
-Il modulo d'iscrizione SHALL offrire un riquadro per caricare la ricevuta del bonifico toccandolo o trascinandoci un file, SHALL mostrare nome e dimensione del file scelto con la possibilità di toglierlo e SHALL avvisare prima dell'invio se il file non è un PDF, JPG o PNG fino a 5 MB. La ricevuta SHALL restare facoltativa.
+Il modulo d'iscrizione SHALL offrire un riquadro per caricare la ricevuta del pagamento toccandolo o trascinandoci un file, SHALL mostrare nome e dimensione del file scelto con la possibilità di toglierlo e SHALL avvisare prima dell'invio se il file non è un PDF, JPG, PNG o WebP fino a 5 MB. La ricevuta SHALL restare facoltativa.
 
 #### Scenario: File troppo grande
 - **WHEN** il visitatore sceglie una ricevuta di più di 5 MB
@@ -44,6 +44,10 @@ Il modulo d'iscrizione SHALL offrire un riquadro per caricare la ricevuta del bo
 #### Scenario: Ricevuta scelta
 - **WHEN** il visitatore sceglie un PDF valido
 - **THEN** il riquadro mostra nome e dimensione del file e il pulsante "Togli"
+
+#### Scenario: Screenshot WebP
+- **WHEN** il visitatore sceglie uno screenshot in formato WebP di 300 KB
+- **THEN** il file viene accettato e salvato con la richiesta
 
 ### Requirement: Adesione con Google
 Il modulo di adesione SHALL offrire "Continua con Google", che dopo la conferma su Google SHALL precompilare nome, cognome ed email (non modificabile) e SHALL associare alla richiesta l'account Google. Tutti gli altri campi e il consenso privacy SHALL restare obbligatori come nel modulo normale. Una persona entrata con Google che non è socia SHALL NOT accedere all'area soci finché la richiesta non è approvata.
@@ -83,3 +87,27 @@ Dopo l'approvazione di una richiesta senza account Google, il pannello SHALL off
 #### Scenario: Invio dall'approvazione
 - **WHEN** il direttivo approva una richiesta e preme "Invia email primo accesso"
 - **THEN** il nuovo socio riceve il link per scegliere password o Google, senza password in chiaro nell'email
+
+### Requirement: Pagamento con PayPal nel modulo di adesione
+Quando il direttivo ha attivato il pagamento con PayPal, il modulo di adesione SHALL chiedere "Come paghi?" con le
+scelte Bonifico e PayPal; con PayPal SHALL mostrare il pulsante "Paga con PayPal" che apre il link paypal.me
+dell'associazione con l'importo della tessera scelta e l'invito a scegliere "Amici e familiari" e a scrivere la
+causale nella nota. La richiesta SHALL salvare il modo di pagamento scelto. Con PayPal non attivo il modulo SHALL
+mostrare solo il bonifico e salvare `bonifico`.
+
+#### Scenario: PayPal attivo
+- **WHEN** PayPal è attivo con il nome `TreQuintiProva` e il visitatore sceglie tessera sostenitore e PayPal
+- **THEN** il pulsante "Paga con PayPal" apre `https://paypal.me/TreQuintiProva/10EUR`
+
+#### Scenario: PayPal spento
+- **WHEN** il direttivo ha spento il pagamento con PayPal
+- **THEN** il modulo non mostra né la domanda "Come paghi?" né il pulsante PayPal
+
+### Requirement: Email di ricevuta della richiesta di adesione
+Quando arriva una richiesta di adesione nuova il sito SHALL mandare a chi l'ha compilata un'email con tessera
+scelta, intestatario, IBAN e causale del bonifico, se la ricevuta è arrivata e cosa succede dopo. Una richiesta
+ripetuta mentre la prima è in attesa SHALL NOT generare una seconda email.
+
+#### Scenario: Richiesta con ricevuta
+- **WHEN** una persona manda la richiesta di adesione con la ricevuta del bonifico
+- **THEN** riceve un'email che conferma la richiesta, la tessera scelta e che la ricevuta è arrivata

@@ -128,7 +128,7 @@ export function rottePresenze(app: App): void {
   });
 
   // card "Presenze da segnare" della scheda Uscite: anche le uscite di oggi, da segnare al punto di ritrovo (il
-  // promemoria email invece parte dal giorno dopo); vuota con la funzione spenta
+  // promemoria email invece parte dal giorno dopo, change presenze-al-ritrovo); vuota con la funzione spenta
   app.get('/api/admin/presenze-da-segnare', async (c) => {
     if (!(await funzioneAccesa(c.env.DB, 'promemoria_presenze'))) return json([]);
     const oggi = oggiRoma();

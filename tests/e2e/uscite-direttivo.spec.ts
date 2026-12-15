@@ -109,7 +109,7 @@ test("registro presenze: dal link dell'email, tutti presenti di base, assente in
     ).ok(),
   ).toBe(true);
 
-  // la mattina stessa, al punto di ritrovo: l'uscita di oggi è in cima alla card con "Oggi"
+  // la mattina stessa, al punto di ritrovo: l'uscita di oggi è in cima alla card con "Oggi" (change presenze-al-ritrovo)
   await page.goto('/area/direttivo/uscite');
   const voce = page.getByTestId('presenze-da-segnare').locator('li', { hasText: titolo });
   await expect(voce.locator('.tag.oggi')).toHaveText('Oggi');

@@ -20,4 +20,4 @@
 
 - [x] 3.1 Test e2e: nuova uscita da zero fino alla pubblicazione; bozza non visibile nel calendario
 - [x] 3.2 `npm run check` e `npm run test:e2e`
-- [ ] 3.3 Aggiornare README.md e la guida del direttivo in `docs/` se descrivono la creazione delle uscite
+- [x] 3.3 Aggiornare README.md e la guida del direttivo in `docs/` se descrivono la creazione delle uscite (README descrive la nuova uscita guidata in 4 passi)

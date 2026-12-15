@@ -1333,7 +1333,8 @@ export function GestioneUscite() {
     queryFn: () => api<EventoPubblico[]>(passate ? '/api/admin/eventi?passate=1' : '/api/admin/eventi'),
   });
   const [iscritti, setIscritti] = useState<EventoPubblico | null>(null);
-  // uscite di oggi e passate con le presenze ancora da segnare (change registro-presenze): vuota con la funzione spenta
+  // uscite di oggi e passate con le presenze ancora da segnare (change registro-presenze e presenze-al-ritrovo): vuota
+  // con la funzione spenta
   const oggi = oggiRoma();
   const daSegnare = useQuery({
     queryKey: ['admin', 'presenze-da-segnare'],

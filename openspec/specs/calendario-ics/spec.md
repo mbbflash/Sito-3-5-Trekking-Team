@@ -6,7 +6,7 @@ Feed iCalendar delle uscite da sottoscrivere in Google Calendar, Apple Calendari
 ## Requirements
 
 ### Requirement: Feed pubblico
-`GET /calendario.ics` SHALL restituire un `VCALENDAR` con fuso `Europe/Rome` contenente le uscite dagli ultimi 60 giorni in poi, una `VEVENT` per uscita con UID stabile `evento-<id>@trequinti`, titolo, luogo di ritrovo e descrizione (difficoltà, km, dislivello, testo, indirizzo del sito).
+`GET /calendario.ics` SHALL restituire un `VCALENDAR` con fuso `Europe/Rome` contenente le uscite dagli ultimi 60 giorni in poi, una `VEVENT` per uscita con UID stabile `evento-<id>@trequinti`, titolo, luogo di ritrovo e descrizione (difficoltà, km, dislivello, testo, link alla pagina dell'evento `/eventi/<id>`). Un'uscita annullata SHALL avere `STATUS:CANCELLED`.
 
 #### Scenario: Uscita con orario
 - **WHEN** un'uscita ha ora di ritrovo 08:30
@@ -15,3 +15,33 @@ Feed iCalendar delle uscite da sottoscrivere in Google Calendar, Apple Calendari
 #### Scenario: Uscita senza orario
 - **WHEN** un'uscita non ha ora
 - **THEN** l'evento è di un giorno intero
+
+#### Scenario: Uscita annullata
+- **WHEN** il direttivo annulla un'uscita
+- **THEN** alla successiva lettura del feed il calendario la mostra come annullata
+
+### Requirement: File di un singolo evento
+`GET /eventi/<id>.ics` SHALL restituire un `VCALENDAR` con la sola `VEVENT` di quell'evento, nello stesso formato del feed, con `content-disposition: attachment` e nome file `evento-<id>.ics`. Un evento inesistente o in bozza SHALL dare 404.
+
+#### Scenario: Evento pubblicato
+- **WHEN** un visitatore scarica `/eventi/7.ics`
+- **THEN** riceve un file `text/calendar` con `UID:evento-7@trequinti` e nessun altro evento
+
+#### Scenario: Evento in bozza
+- **WHEN** qualcuno chiede il file di un evento in bozza
+- **THEN** riceve 404
+
+### Requirement: Calendario personale del socio
+Un socio attivo SHALL poter creare un link personale `GET /calendario/<codice>.ics` (codice casuale di 32 byte) con le uscite pubblicate a cui è iscritto dagli ultimi 60 giorni in poi, escluse le iscrizioni disdette, nello stesso formato del feed. Codice sconosciuto, socio disattivato o funzione `calendario_personale` spenta SHALL dare 404.
+
+#### Scenario: Socio iscritto a due uscite
+- **WHEN** un socio iscritto a due uscite e in lista d'attesa per una terza apre il suo link
+- **THEN** il calendario ha tre eventi e il terzo ha il titolo che comincia con "In lista d'attesa: "
+
+#### Scenario: Iscrizione disdetta
+- **WHEN** il socio disdice un'iscrizione
+- **THEN** quell'uscita sparisce dal suo calendario alla lettura successiva
+
+#### Scenario: Link cambiato
+- **WHEN** il socio cambia il link
+- **THEN** il vecchio indirizzo risponde 404 e il nuovo funziona

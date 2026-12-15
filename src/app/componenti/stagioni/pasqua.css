@@ -6,25 +6,25 @@
   animation: dondola 1.6s ease-in-out var(--r) 2 alternate;
 }
 .stagione-pasqua .guscio {
-  fill: #fff;
-  stroke: #c9b3ba;
+  fill: var(--bianco);
+  stroke: color-mix(in srgb, var(--rosa-festa) 45%, var(--bianco));
   stroke-width: 1;
 }
 /* segnavia CAI: rosso tra due fasce bianche */
 .stagione-pasqua .segno {
-  fill: #b3261e;
+  fill: var(--pericolo);
 }
 .stagione-pasqua .ulivo {
   width: 120px;
   height: 30px;
 }
 .stagione-pasqua .ramo {
-  stroke: #e9dfd2;
+  stroke: var(--crema-festa);
   stroke-width: 1.6;
   fill: none;
 }
 .stagione-pasqua .foglia {
-  fill: #b9c9a5;
+  fill: var(--verde-festa);
 }
 @keyframes dondola {
   from {

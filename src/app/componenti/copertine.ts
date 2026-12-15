@@ -8,13 +8,14 @@ import { etichette, MESI, riga, dataLunga, type DatiCopertina, type Formato } fr
 
 export { nomeFile, type DatiCopertina, type Formato } from './copertine-dati';
 import { img as percorsoImg } from '../img';
+import { COLORI, conAlfa, mescola } from '../../shared/colori';
 
 // colori e aiuti condivisi con l'immagine del proprio anno (change anno-con-tre-quinti)
-export const BORDEAUX = '#730B2D';
-export const SCURO = '#28060F';
-export const ROSA = '#F2A7BE';
-export const GIALLO = '#FAD25A';
-export const CHIARO = '#F5E9ED';
+export const BORDEAUX = COLORI.marchio;
+export const SCURO = COLORI.profondo;
+export const ROSA = COLORI.rosaFesta;
+export const GIALLO = COLORI.sole;
+export const CHIARO = COLORI.suMarchio;
 
 export const MISURE: Record<Formato, { w: number; h: number }> = {
   post: { w: 1280, h: 720 },
@@ -76,14 +77,14 @@ export function sfondo(ctx: CanvasRenderingContext2D, w: number, h: number, foto
     return;
   }
   const cielo = ctx.createLinearGradient(0, 0, 0, h);
-  cielo.addColorStop(0, '#5b1a2e');
-  cielo.addColorStop(1, '#1e0a10');
+  cielo.addColorStop(0, mescola(COLORI.marchio, COLORI.profondo, 0.35));
+  cielo.addColorStop(1, mescola(COLORI.profondo, COLORI.inchiostro, 0.5));
   ctx.fillStyle = cielo;
   ctx.fillRect(0, 0, w, h);
   const creste: [number, string][] = [
-    [0.52, '#4a1526'],
-    [0.62, '#3a0f1d'],
-    [0.74, '#2a0a15'],
+    [0.52, mescola(COLORI.marchio, COLORI.profondo, 0.55)],
+    [0.62, mescola(COLORI.marchio, COLORI.profondo, 0.75)],
+    [0.74, mescola(COLORI.profondo, COLORI.inchiostro, 0.3)],
   ];
   creste.forEach(([b, c], i) => {
     ctx.fillStyle = c;
@@ -106,17 +107,17 @@ function velo(ctx: CanvasRenderingContext2D, w: number, h: number, f: Formato) {
   // come l'esempio scelto dal direttivo: foto libera fino a metà circa, poi velo che sale fino a quasi pieno
   const g = ctx.createLinearGradient(0, 0, 0, h);
   const [libera, scura] = f === 'post' ? [0.42, 0.72] : [0.36, 0.6];
-  g.addColorStop(0, 'rgba(40,6,15,.55)');
-  g.addColorStop(0.16, 'rgba(40,6,15,0)');
-  g.addColorStop(libera, 'rgba(40,6,15,0)');
-  g.addColorStop(scura, 'rgba(40,6,15,.84)');
-  g.addColorStop(1, 'rgba(40,6,15,.96)');
+  g.addColorStop(0, conAlfa(COLORI.profondo, 0.55));
+  g.addColorStop(0.16, conAlfa(COLORI.profondo, 0));
+  g.addColorStop(libera, conAlfa(COLORI.profondo, 0));
+  g.addColorStop(scura, conAlfa(COLORI.profondo, 0.84));
+  g.addColorStop(1, conAlfa(COLORI.profondo, 0.96));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   if (f === 'post') {
     const l = ctx.createLinearGradient(0, 0, w, 0);
-    l.addColorStop(0, 'rgba(40,6,15,.5)');
-    l.addColorStop(0.55, 'rgba(40,6,15,0)');
+    l.addColorStop(0, conAlfa(COLORI.profondo, 0.5));
+    l.addColorStop(0.55, conAlfa(COLORI.profondo, 0));
     ctx.fillStyle = l;
     ctx.fillRect(0, 0, w, h);
   }
@@ -177,7 +178,7 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
   ctx.roundRect(bx, by, bw, bw, storia ? 32 : 22);
   ctx.fill();
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = COLORI.bianco;
   ctx.font = TITOLO(storia ? 128 : 88);
   ctx.fillText(String(d.getDate()), bx + bw / 2, by + bw * 0.6);
   ctx.fillStyle = ROSA;
@@ -191,14 +192,14 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
   let y = storia ? 785 : 260;
   ctx.fillStyle = GIALLO;
   ctx.font = TESTO(storia ? 40 : 27, 600);
-  ctx.shadowColor = 'rgba(20,0,8,.85)';
+  ctx.shadowColor = conAlfa(COLORI.profondo, 0.85);
   ctx.shadowBlur = 10;
   ctx.fillText(riga(e), m, y);
   ctx.shadowBlur = 0;
   y += storia ? 30 : 18;
   ctx.font = TITOLO(t.px);
-  ctx.fillStyle = '#fff';
-  ctx.shadowColor = 'rgba(20,0,8,.6)';
+  ctx.fillStyle = COLORI.bianco;
+  ctx.shadowColor = conAlfa(COLORI.profondo, 0.6);
   ctx.shadowBlur = 14;
   for (const r of t.righe) {
     y += t.px * 0.95;
@@ -220,7 +221,8 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
       x = m;
       y += hRiga + 16;
     }
-    const [sf, col] = et.tipo === 'grado' ? [ROSA, SCURO] : et.tipo === 'soci' ? [GIALLO, SCURO] : ['#fff', BORDEAUX];
+    const [sf, col] =
+      et.tipo === 'grado' ? [ROSA, SCURO] : et.tipo === 'soci' ? [GIALLO, SCURO] : [COLORI.bianco, BORDEAUX];
     const p = pillola(ctx, x, y, et.testo, px, sf, col);
     x += p.w + 14;
     hRiga = p.h;
@@ -255,7 +257,7 @@ export async function disegna(e: DatiCopertina, f: Formato, foto: ImageBitmap | 
     ctx.lineTo(fx, zy - 40);
     ctx.lineTo(fx + 11, zy - 51);
     ctx.stroke();
-    ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = COLORI.bianco;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.roundRect(140, zy, w - 280, 130, 32);

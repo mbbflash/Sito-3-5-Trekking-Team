@@ -4,12 +4,12 @@
   margin-left: -3px;
 }
 .stagione-montagna .asta {
-  stroke: #fff;
+  stroke: var(--bianco);
   stroke-width: 2;
 }
 .stagione-montagna .rosso {
-  fill: #d8323c;
+  fill: var(--rosso-segnavia);
 }
 .stagione-montagna .bianco {
-  fill: #fff;
+  fill: var(--bianco);
 }

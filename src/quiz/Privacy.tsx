@@ -9,7 +9,7 @@ import { INFORMATIVA_QUIZ, INFORMATIVA_QUIZ_AGGIORNATA } from './informativa';
 export function PiedeLegale() {
   const [aperta, setAperta] = useState(false);
   return (
-    <footer className="px-5 pb-6 text-center text-xs text-stone-500">
+    <footer className="px-5 pb-6 text-center text-xs text-grigio">
       Tre Quinti Trekking APS · C.F. 92073950468 ·{' '}
       <button type="button" onClick={() => setAperta(true)} className="font-semibold text-bordeaux underline">
         Privacy
@@ -39,7 +39,7 @@ function Informativa({ chiudi }: { chiudi: () => void }) {
             <h2 id="titolo-privacy" className="font-display text-2xl font-bold">
               Informativa privacy del quiz
             </h2>
-            <p className="text-sm text-stone-500">Ultimo aggiornamento: {INFORMATIVA_QUIZ_AGGIORNATA}</p>
+            <p className="text-sm text-grigio">Ultimo aggiornamento: {INFORMATIVA_QUIZ_AGGIORNATA}</p>
           </div>
           <button
             type="button"

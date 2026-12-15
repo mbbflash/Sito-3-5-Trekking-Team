@@ -1,0 +1,102 @@
+/* Palette unica del sito, del quiz e dell'anteprima (change palette-bordeaux-bosco, spec colori).
+   Ogni colore si scrive solo qui, con il suo gemello per il tema scuro; email, canvas e pagine del Worker leggono
+   gli stessi valori da src/shared/colori.ts (il test tests/unit/colori.test.ts controlla che coincidano).
+   Le trasparenze si fanno con color-mix() a partire da queste variabili. */
+
+:root {
+  /* marchio */
+  --marchio: #730b2d;
+  --primario: #730b2d;
+  --primario2: #8f1a3f;
+  --tenue: #f8edf1;
+  --tenue-forte: #f1dce4;
+  --profondo: #3d0618;
+  --su-marchio: #f3dde4;
+  --bianco: #ffffff;
+  /* supporto */
+  --bosco: #2f6b45;
+  --bosco-tenue: #e6f0e9;
+  /* neutri caldi */
+  --sfondo: #ffffff;
+  --superficie: #ffffff;
+  --pietra: #f3efed;
+  --riflesso: #f8f6f5;
+  --bordo: #e3dcdc;
+  --segnaposto: #a99ca1;
+  --grigio: #6b5f63;
+  --testo: #33292c;
+  --inchiostro: #2b1d22;
+  --su-inchiostro: #cdbfc4;
+  /* stato */
+  --ok: #2f6b45;
+  --ok-bg: #e6f0e9;
+  --attenzione: #8a5a00;
+  --attenzione-bg: #fbf0d9;
+  --errore: #b42318;
+  --errore-bg: #fdeceb;
+  /* pulsante rosso pieno delle cancellazioni, testo bianco: uguale nei due temi */
+  --pericolo: #b42318;
+  --pericolo-hover: #8f1c13;
+  --info: #1f5f7a;
+  --info-bg: #e4f0f5;
+  /* sfide dell'anno ed etichette informative: l'ocra dell'attenzione */
+  --accento: var(--attenzione);
+  --accento-bg: var(--attenzione-bg);
+  /* evidenziatore del testo nelle pagine */
+  --evidenzia: #fbe7a6;
+  /* decorazioni di stagione: sempre sulla testata bordeaux, uguali nei due temi */
+  --sole: #f2b632;
+  --rosa-festa: #f6a9c0;
+  --verde-festa: #8fc4a0;
+  --lilla-festa: #b79ad6;
+  --crema-festa: #f6ecd9;
+  --rosso-segnavia: #d8323c;
+  /* illustrazioni e avatar: uguali nei due temi */
+  --ill-bordeaux: #730b2d;
+  --ill-bosco: #2f6b45;
+  --ill-lago: #1f5f7a;
+  --ill-ocra: #c98a1b;
+  --ill-ruggine: #b5472a;
+  --ill-genziana: #6e5a8a;
+  --ill-pietra: #4a4245;
+  --ill-neve: #e9e4e2;
+  --ill-abete: #1f4d31;
+  --ill-terra: #5a4632;
+  --cielo: #9fd0ee;
+  --cielo-chiaro: #e8f4fb;
+  --tramonto: #f9d9a8;
+  --tramonto-pesca: #f3b9a0;
+  --tramonto-rosa: #b4476a;
+  /* pulsante "Accedi con Google": colori ufficiali di Google, non della palette */
+  --google-testo: #1f1f1f;
+  --google-bordo: #747775;
+  --google-hover: #f8f9fa;
+}
+
+:root[data-tema='scuro'] {
+  --marchio: #7d1535;
+  --primario: #e889a6;
+  --primario2: #f0a3ba;
+  --tenue: #3b2229;
+  --tenue-forte: #4a2a33;
+  --profondo: #000000;
+  --bosco: #8fc4a0;
+  --bosco-tenue: #1c2e22;
+  --sfondo: #1b1416;
+  --superficie: #271d20;
+  --pietra: #2c2225;
+  --riflesso: #3a2d31;
+  --bordo: #463539;
+  --segnaposto: #7d6d72;
+  --grigio: #bfb0b5;
+  --testo: #f1e7ea;
+  --inchiostro: #120d0f;
+  --ok: #8fc4a0;
+  --ok-bg: #1c2e22;
+  --attenzione: #e8b86a;
+  --attenzione-bg: #3a2c14;
+  --errore: #ff8a80;
+  --errore-bg: #3d1c1a;
+  --info: #8cc3e0;
+  --info-bg: #16303c;
+}

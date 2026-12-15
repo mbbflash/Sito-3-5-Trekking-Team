@@ -20,18 +20,6 @@
   --fs-xl: 1.375rem;
   --fs-2xl: 1.75rem;
   --fs-3xl: 2.25rem;
-  --primario: #730b2d;
-  --primario2: #8f1a3f;
-  --tenue: #f6e7ec;
-  --sfondo: #ffffff;
-  --pietra: #efebe9;
-  --lichene: #5e6b4f;
-  --accento: #7a4f0c;
-  --accento-bg: #f6ecd9;
-  --testo: #33292c;
-  --grigio: #6b5f63;
-  --bordo: #e3dcdc;
-  --rosso: #b3261e;
 }
 :root {
   color-scheme: light;
@@ -74,7 +62,7 @@ a {
 }
 header :focus-visible,
 .hero :focus-visible {
-  outline-color: #fff;
+  outline-color: var(--bianco);
 }
 p,
 li,
@@ -84,7 +72,7 @@ td,
 }
 header {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -120,7 +108,7 @@ nav {
 nav button {
   background: none;
   border: 0;
-  color: #f3dde4;
+  color: var(--su-marchio);
   font: inherit;
   font-weight: 500;
   padding: 0.45rem 0.7rem;
@@ -129,12 +117,12 @@ nav button {
 }
 nav button.attivo,
 nav button:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: color-mix(in srgb, var(--bianco) 14%, transparent);
+  color: var(--bianco);
 }
 .hero {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
   padding: 3rem 1rem 7.5rem;
   position: relative;
   overflow: hidden;
@@ -153,7 +141,7 @@ nav button:hover {
 }
 .hero p {
   max-width: 34rem;
-  color: #f3dde4;
+  color: var(--su-marchio);
   font-size: 1.08rem;
 }
 .hero svg.monti {
@@ -173,7 +161,7 @@ main {
   padding: 1.5rem 1rem 4rem;
 }
 .card {
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: var(--r-m);
   padding: 1.2rem;
@@ -231,7 +219,7 @@ button.btn,
 a.btn {
   display: inline-block;
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
   border: 0;
   /* pillola come .btn più sotto (DESIGN.md): questa regola è più specifica e vincerebbe */
   border-radius: var(--r-pill);
@@ -242,7 +230,7 @@ a.btn {
   text-decoration: none;
 }
 .btn.sec {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
   border: 1px solid var(--primario);
 }
@@ -251,7 +239,7 @@ a.btn {
   font-size: 0.88rem;
 }
 .btn.rosso {
-  background: var(--rosso);
+  background: var(--errore);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -271,7 +259,7 @@ textarea {
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
-  background: #fff;
+  background: var(--bianco);
 }
 textarea {
   min-height: 90px;
@@ -298,12 +286,12 @@ textarea {
   font-size: 0.95rem;
 }
 .msg.ok {
-  background: var(--tenue);
-  color: var(--primario);
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 .msg.err {
-  background: #f7e0dc;
-  color: var(--rosso);
+  background: var(--errore-bg);
+  color: var(--errore);
 }
 .schede {
   display: flex;
@@ -313,7 +301,7 @@ textarea {
 }
 .schede button {
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--bianco);
   border-radius: var(--r-pill);
   padding: 0.4rem 0.9rem;
   font: inherit;
@@ -322,7 +310,7 @@ textarea {
 .schede button.attivo {
   background: var(--primario);
   border-color: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .schede button .ico {
   width: 1em;
@@ -331,7 +319,7 @@ textarea {
   margin-right: 0.15em;
 }
 .schede button.attivo .ico {
-  stroke: #fff;
+  stroke: var(--bianco);
 }
 table {
   width: 100%;
@@ -359,7 +347,7 @@ th {
 }
 .mese .g {
   min-height: 64px;
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
   padding: 4px;
@@ -376,7 +364,7 @@ th {
 .mese .g .ev {
   display: block;
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
   border-radius: 5px;
   padding: 1px 4px;
   margin-top: 2px;
@@ -400,7 +388,7 @@ th {
 .velo {
   position: fixed;
   inset: 0;
-  background: rgba(20, 30, 22, 0.5);
+  background: color-mix(in srgb, var(--profondo) 50%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -408,7 +396,7 @@ th {
   z-index: 20;
 }
 .modale {
-  background: #fff;
+  background: var(--bianco);
   border-radius: var(--r-m);
   max-width: 520px;
   width: 100%;
@@ -461,7 +449,11 @@ th {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(60, 6, 24, 0.85), rgba(60, 6, 24, 0.3));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--profondo) 85%, transparent),
+    color-mix(in srgb, var(--profondo) 30%, transparent)
+  );
 }
 .pulsanti {
   display: flex;
@@ -471,15 +463,15 @@ th {
 }
 .hero .btn.sec {
   background: transparent;
-  color: #fff;
-  border: 1px solid #fff;
+  color: var(--bianco);
+  border: 1px solid var(--bianco);
 }
 .hero .btn:not(.sec) {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
 }
 header {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--bianco) 12%, transparent);
 }
 .sezione {
   margin: var(--sp-7) 0;
@@ -495,7 +487,7 @@ header {
   top: 18px;
   bottom: 18px;
   width: 8px;
-  background: linear-gradient(var(--primario) 0 33%, #fff 33% 66%, var(--primario) 66%);
+  background: linear-gradient(var(--primario) 0 33%, var(--bianco) 33% 66%, var(--primario) 66%);
   border: 1px solid var(--primario);
   border-left: 0;
   border-radius: 0 3px 3px 0;
@@ -514,17 +506,17 @@ header {
   align-items: center;
 }
 .cartello {
-  background: #fff;
+  background: var(--bianco);
   color: var(--testo);
   border-radius: var(--r-s);
   overflow: hidden;
-  box-shadow: 0 18px 40px rgba(40, 4, 16, 0.35);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--profondo) 35%, transparent);
   max-width: 380px;
   width: 100%;
 }
 .cartello .bande {
   height: 42px;
-  background: linear-gradient(#fff 0 33%, var(--primario) 33% 66%, #fff 66%);
+  background: linear-gradient(var(--bianco) 0 33%, var(--primario) 33% 66%, var(--bianco) 66%);
   border-bottom: 1px solid var(--bordo);
 }
 .cartello .corpo {
@@ -554,7 +546,7 @@ header {
   width: 100%;
   text-align: center;
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .hero .cartello .btn:hover {
   background: var(--primario2);
@@ -570,7 +562,7 @@ header {
   flex-wrap: wrap;
 }
 .liberi {
-  color: var(--lichene);
+  color: var(--ok);
   font-weight: 600;
 }
 .ico {
@@ -641,7 +633,7 @@ header {
   border-right: 1px solid var(--bordo);
   border-bottom: 1px solid var(--bordo);
   margin: 0 -1px -1px 0;
-  background: #fff;
+  background: var(--bianco);
 }
 .scheda-dati dt {
   font-size: var(--fs-s);
@@ -700,12 +692,13 @@ header {
   border: 0;
   height: 18px;
   margin: var(--sp-6) 0;
-  background: linear-gradient(var(--primario) 0 33%, #fff 33% 66%, var(--primario) 66%) center/48px 100% no-repeat;
+  background: linear-gradient(var(--primario) 0 33%, var(--bianco) 33% 66%, var(--primario) 66%) center/48px 100%
+    no-repeat;
 }
 .luce {
   position: fixed;
   inset: 0;
-  background: rgba(20, 8, 12, 0.92);
+  background: color-mix(in srgb, var(--profondo) 92%, transparent);
   z-index: 30;
   display: flex;
   align-items: center;
@@ -736,7 +729,7 @@ header {
   position: sticky;
   top: 72px;
   z-index: 8;
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: var(--r-m);
   padding: 0.5rem 0.7rem;
@@ -744,7 +737,7 @@ header {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-  box-shadow: 0 6px 18px rgba(40, 4, 16, 0.08);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--profondo) 8%, transparent);
 }
 .ve-barra select {
   width: auto;
@@ -761,7 +754,7 @@ header {
 .ve-f {
   border: 0;
   border-right: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--bianco);
   min-width: 40px;
   height: 36px;
   padding: 0 0.6rem;
@@ -790,11 +783,11 @@ header {
   border-radius: var(--r-m);
   overflow: hidden;
   margin-top: var(--sp-4);
-  background: #fff;
+  background: var(--bianco);
 }
 .ve-hero {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
   padding: var(--sp-6) var(--sp-5) var(--sp-5);
 }
 .ve-hero h1 {
@@ -803,7 +796,7 @@ header {
 }
 .ve-hero p {
   margin: 0;
-  color: #f3dde4;
+  color: var(--su-marchio);
 }
 .ve-nota {
   font-size: var(--fs-xs);
@@ -823,11 +816,11 @@ header {
   cursor: text;
 }
 .ve-b:hover {
-  border-color: #f0e4e8;
+  border-color: var(--tenue-forte);
 }
 .ve-b.scelto {
   border-color: var(--primario);
-  background: #fffafb;
+  background: var(--tenue);
 }
 .ve-b:not(.scelto) .ve-scelte,
 .ve-b:not(.scelto) .ve-url,
@@ -867,12 +860,12 @@ header {
   flex-wrap: wrap;
   gap: 2px;
   align-items: center;
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
   padding: 3px;
   margin: 0 0 0.5rem;
-  box-shadow: 0 4px 12px rgba(40, 4, 16, 0.08);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--profondo) 8%, transparent);
   width: max-content;
   max-width: 100%;
 }
@@ -956,7 +949,7 @@ header {
   top: -18px;
   display: none;
   gap: 2px;
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--primario);
   border-radius: 6px;
   padding: 2px;
@@ -968,7 +961,7 @@ header {
 .ve-strumenti button,
 .ve-maniglia {
   border: 0;
-  background: #fff;
+  background: var(--bianco);
   width: 30px;
   height: 28px;
   border-radius: 4px;
@@ -989,12 +982,12 @@ header {
   border-radius: 4px;
 }
 [contenteditable]:focus {
-  background: #fdf7f9;
+  background: var(--tenue);
   box-shadow: 0 0 0 2px var(--tenue);
 }
 [contenteditable]:empty::before {
   content: attr(data-vuoto);
-  color: #a99ca1;
+  color: var(--segnaposto);
 }
 .ve-testo {
   min-height: 1.6em;
@@ -1034,8 +1027,8 @@ figure {
   top: 4px;
   right: 4px;
   border: 0;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
+  background: color-mix(in srgb, var(--profondo) 60%, transparent);
+  color: var(--bianco);
   width: 26px;
   height: 26px;
   border-radius: 4px;
@@ -1049,7 +1042,7 @@ figure {
   color: var(--primario);
   font-weight: 600;
   cursor: pointer;
-  background: #fff;
+  background: var(--bianco);
 }
 .ve-url {
   display: flex;
@@ -1083,7 +1076,7 @@ figure {
 .ve-piu {
   opacity: 0;
   border: 1px solid var(--primario);
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
   width: 26px;
   height: 26px;
@@ -1112,10 +1105,10 @@ figure {
   position: absolute;
   top: 24px;
   z-index: 6;
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
-  box-shadow: 0 10px 24px rgba(40, 4, 16, 0.15);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--profondo) 15%, transparent);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -1125,7 +1118,7 @@ figure {
 }
 .ve-menu button {
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--bianco);
   border-radius: 6px;
   padding: 0.4rem 0.7rem;
   font: inherit;
@@ -1175,25 +1168,25 @@ figure {
   min-width: 0;
 }
 .riq-info {
-  background: var(--tenue);
-  border-color: #ecd1da;
+  background: var(--info-bg);
+  border-color: color-mix(in srgb, var(--info) 25%, var(--info-bg));
 }
 .riq-info > .ico {
-  color: var(--primario);
+  color: var(--info);
 }
 .riq-attenzione {
-  background: #fdf1e2;
-  border-color: #f0d2a8;
+  background: var(--attenzione-bg);
+  border-color: color-mix(in srgb, var(--attenzione) 30%, var(--attenzione-bg));
 }
 .riq-attenzione > .ico {
-  color: #9a4f00;
+  color: var(--attenzione);
 }
 .riq-consiglio {
-  background: #eef2ea;
-  border-color: #cfdac6;
+  background: var(--ok-bg);
+  border-color: color-mix(in srgb, var(--ok) 25%, var(--ok-bg));
 }
 .riq-consiglio > .ico {
-  color: var(--lichene);
+  color: var(--ok);
 }
 .grafica {
   margin: var(--sp-5) 0;
@@ -1227,7 +1220,7 @@ figure {
   text-align: left;
 }
 .blocchi mark {
-  background: #fbe7a6;
+  background: var(--evidenzia);
   padding: 0 0.15em;
   border-radius: 3px;
   color: inherit;
@@ -1238,7 +1231,7 @@ figure {
 }
 .ve-ico-btn {
   border: 1px dashed var(--bordo);
-  background: #fff;
+  background: var(--bianco);
   border-radius: 6px;
   width: 34px;
   height: 34px;
@@ -1260,10 +1253,10 @@ figure {
 .ve-picker {
   position: absolute;
   z-index: 9;
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
-  box-shadow: 0 10px 24px rgba(40, 4, 16, 0.15);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--profondo) 15%, transparent);
   padding: 8px;
   display: grid;
   grid-template-columns: repeat(7, 36px);
@@ -1273,7 +1266,7 @@ figure {
   width: 36px;
   height: 36px;
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--bianco);
   border-radius: 6px;
   cursor: pointer;
   color: var(--primario);
@@ -1296,7 +1289,7 @@ figure {
 }
 .ve-scelte button {
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--bianco);
   border-radius: 6px;
   padding: 0.25rem 0.6rem;
   font: inherit;
@@ -1314,7 +1307,7 @@ figure {
   border: 2px solid var(--primario2);
   border-radius: var(--r-m);
   padding: 1.2rem;
-  background: #fff;
+  background: var(--bianco);
 }
 .tessera .prezzo {
   font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
@@ -1322,7 +1315,7 @@ figure {
   color: var(--primario);
 }
 .faq details {
-  background: #fff;
+  background: var(--bianco);
   border: 1px solid var(--bordo);
   border-radius: 12px;
   padding: 0.9rem 1.1rem;
@@ -1370,8 +1363,8 @@ img.iniz {
   display: none;
   margin-left: auto;
   background: none;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  color: #fff;
+  border: 1px solid color-mix(in srgb, var(--bianco) 40%, transparent);
+  color: var(--bianco);
   border-radius: var(--r-s);
   padding: 0.3rem 0.6rem;
   font-size: 1.1rem;
@@ -1436,7 +1429,7 @@ footer {
 }
 .attivo-pic {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .interruttore {
   display: inline-flex;
@@ -1458,9 +1451,9 @@ footer {
   align-items: center;
 }
 .interruttore button.on {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
-  box-shadow: 0 1px 4px rgba(40, 4, 16, 0.12);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--profondo) 12%, transparent);
 }
 .interruttore + .schede {
   margin-top: 0.8rem !important;
@@ -1517,10 +1510,10 @@ header {
 }
 header.pieno,
 body:not(.con-hero) header {
-  background: rgba(115, 11, 45, 0.96);
+  background: color-mix(in srgb, var(--marchio) 96%, transparent);
   backdrop-filter: blur(8px);
-  box-shadow: 0 6px 24px rgba(40, 4, 16, 0.18);
-  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--profondo) 18%, transparent);
+  border-color: color-mix(in srgb, var(--bianco) 8%, transparent);
 }
 .barra {
   max-width: 1240px;
@@ -1531,7 +1524,7 @@ nav button {
   padding: 0.5rem 0.9rem;
 }
 nav .cta-nav {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
   font-weight: 600;
   margin-left: 0.4rem;
@@ -1584,7 +1577,7 @@ body:not(.con-hero) main {
 }
 .btn:not(.pic):hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(115, 11, 45, 0.22);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--marchio) 22%, transparent);
 }
 .btn.pic {
   border-radius: var(--r-pill);
@@ -1605,8 +1598,8 @@ h2 {
   border: 0;
   border-radius: 20px;
   box-shadow:
-    0 1px 2px rgba(40, 4, 16, 0.06),
-    0 10px 30px rgba(40, 4, 16, 0.07);
+    0 1px 2px color-mix(in srgb, var(--profondo) 6%, transparent),
+    0 10px 30px color-mix(in srgb, var(--profondo) 7%, transparent);
   padding: 1.5rem;
 }
 .evento {
@@ -1617,8 +1610,8 @@ h2 {
 .evento:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 2px 4px rgba(40, 4, 16, 0.06),
-    0 16px 40px rgba(40, 4, 16, 0.12);
+    0 2px 4px color-mix(in srgb, var(--profondo) 6%, transparent),
+    0 16px 40px color-mix(in srgb, var(--profondo) 12%, transparent);
 }
 .data {
   border-radius: 14px;
@@ -1630,7 +1623,7 @@ h2 {
 }
 .cartello {
   border-radius: 20px;
-  box-shadow: 0 30px 60px rgba(30, 2, 12, 0.4);
+  box-shadow: 0 30px 60px color-mix(in srgb, var(--profondo) 40%, transparent);
 }
 .cartello .meta-c {
   font-size: 1.9rem;
@@ -1663,17 +1656,17 @@ h2 {
   border-radius: 20px;
   border-width: 0;
   box-shadow:
-    0 1px 2px rgba(40, 4, 16, 0.06),
-    0 10px 30px rgba(40, 4, 16, 0.07);
+    0 1px 2px color-mix(in srgb, var(--profondo) 6%, transparent),
+    0 10px 30px color-mix(in srgb, var(--profondo) 7%, transparent);
   padding: 1.6rem;
 }
 .tessera:first-child {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .tessera:first-child h3,
 .tessera:first-child .prezzo {
-  color: #fff;
+  color: var(--bianco);
 }
 .tessera .prezzo {
   font-size: 3rem;
@@ -1683,8 +1676,8 @@ h2 {
   border: 0;
   border-radius: 16px;
   box-shadow:
-    0 1px 2px rgba(40, 4, 16, 0.05),
-    0 6px 18px rgba(40, 4, 16, 0.06);
+    0 1px 2px color-mix(in srgb, var(--profondo) 5%, transparent),
+    0 6px 18px color-mix(in srgb, var(--profondo) 6%, transparent);
   padding: 1.1rem 1.3rem;
 }
 .schede button {
@@ -1692,7 +1685,7 @@ h2 {
 }
 .banda-socio {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
   position: relative;
   overflow: hidden;
 }
@@ -1707,27 +1700,27 @@ h2 {
   flex-wrap: wrap;
 }
 .banda-socio h2 {
-  color: #fff;
+  color: var(--bianco);
   margin: 0 0 0.4rem;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
 }
 .banda-socio p {
   margin: 0;
-  color: #f3dde4;
+  color: var(--su-marchio);
   max-width: 34rem;
 }
 .banda-socio p.banda-guida {
   margin-top: 0.7rem;
-  color: #fff;
+  color: var(--bianco);
 }
 .banda-socio .banda-guida a {
-  color: #fff;
+  color: var(--bianco);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .banda-socio .btn {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
   padding: 0.9rem 1.5rem;
 }
@@ -1744,8 +1737,8 @@ body.pag-associazione .banda-socio {
   display: none;
 }
 footer {
-  background: #2b1d22;
-  color: #cdbfc4;
+  background: var(--inchiostro);
+  color: var(--su-inchiostro);
   margin-top: 0;
   padding: 3.5rem 1.25rem;
 }
@@ -1754,10 +1747,10 @@ footer .dati {
   align-items: flex-start;
 }
 footer a {
-  color: #fff;
+  color: var(--bianco);
 }
 footer b {
-  color: #fff;
+  color: var(--bianco);
 }
 footer .versione {
   font-size: 0.75rem;
@@ -1774,7 +1767,7 @@ footer .logo-piede {
     padding: 7rem 1.1rem 7.5rem;
   }
   header {
-    background: rgba(115, 11, 45, 0.96);
+    background: color-mix(in srgb, var(--marchio) 96%, transparent);
   }
   nav .cta-nav {
     margin: 0.3rem 0 0;
@@ -1801,8 +1794,8 @@ footer .logo-piede {
   pointer-events: auto;
   width: 100%;
   max-width: 560px;
-  background: #2b1d22;
-  color: #fff;
+  background: var(--inchiostro);
+  color: var(--bianco);
   border-radius: 14px;
   padding: 0.75rem 1rem;
   display: flex;
@@ -1810,18 +1803,18 @@ footer .logo-piede {
   align-items: center;
   justify-content: space-between;
   font-size: var(--fs-s);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--profondo) 25%, transparent);
 }
 .avviso-app .btn {
-  background: #fff;
+  background: var(--bianco);
   color: var(--primario);
   padding: 0.45rem 0.9rem;
   white-space: nowrap;
 }
 .avviso-app.offline {
-  background: var(--accento-bg);
-  color: var(--accento);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  background: var(--attenzione-bg);
+  color: var(--attenzione);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--profondo) 12%, transparent);
 }
 .hero.hero-corto {
   padding-top: 7.5rem;
@@ -1854,7 +1847,7 @@ footer .logo-piede {
   border-radius: var(--r-m);
   padding: 1.1rem;
   text-align: center;
-  background: #fff;
+  background: var(--bianco);
   cursor: pointer;
   margin: 0 0 0.5rem;
   font-weight: 400;
@@ -2004,8 +1997,8 @@ footer .logo-piede {
   margin-left: auto;
 }
 [aria-invalid='true'] {
-  border-color: var(--rosso);
-  box-shadow: 0 0 0 2px #f7e0dc;
+  border-color: var(--errore);
+  box-shadow: 0 0 0 2px var(--errore-bg);
 }
 .riepilogo {
   display: grid;
@@ -2043,7 +2036,7 @@ html {
   overflow-x: clip;
 }
 .hero p a {
-  color: #fff;
+  color: var(--bianco);
   text-decoration: underline;
 }
 
@@ -2106,7 +2099,7 @@ html {
 }
 .nu-passi li.on .n {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .nu-domanda {
   font-size: var(--fs-2xl);
@@ -2127,7 +2120,7 @@ html {
   padding: 0.9rem 1rem;
   border-radius: var(--r-m);
   border: 1.5px solid var(--bordo);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   cursor: pointer;
 }
 .nu-scelta b {
@@ -2154,7 +2147,7 @@ html {
 }
 .nu-scelta.on .tondo {
   background: var(--primario);
-  color: #fff;
+  color: var(--bianco);
 }
 .nu-cerca {
   margin: 0.6rem 0;
@@ -2186,7 +2179,7 @@ html {
   font: inherit;
   padding: 0.7rem 1rem;
   border: 0;
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   cursor: pointer;
 }
 .nu-voce.on {
@@ -2217,7 +2210,7 @@ html {
   max-width: 40%;
 }
 .nu-voce .punti b {
-  color: var(--lichene);
+  color: var(--ok);
   font-size: var(--fs-xl);
 }
 .nu-voce .meta {
@@ -2231,11 +2224,11 @@ html {
   font-size: var(--fs-s);
 }
 .nu-errore {
-  color: var(--rosso);
+  color: var(--errore);
   font-weight: 500;
 }
 .nu-campo.con-errore input {
-  border-color: var(--rosso);
+  border-color: var(--errore);
 }
 .nu-chips {
   display: flex;
@@ -2409,17 +2402,17 @@ button.link {
   overflow: auto;
   background: var(--sfondo);
   border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(40, 4, 16, 0.12);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--profondo) 12%, transparent);
 }
 .nu-schermo.telefono {
   max-width: 360px;
-  border: 8px solid #231a1d;
+  border: 8px solid var(--inchiostro);
   border-radius: 28px;
   font-size: 0.9rem;
 }
 .nu-schermo-testa {
-  background: var(--marchio, var(--primario));
-  color: #fff;
+  background: var(--marchio);
+  color: var(--bianco);
   padding: 1rem;
 }
 .nu-schermo-testa b {

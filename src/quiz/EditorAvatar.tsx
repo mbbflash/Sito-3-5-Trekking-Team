@@ -85,7 +85,7 @@ function Scelte<T extends string>(props: { titolo: string; valori: readonly T[];
             type="button"
             aria-pressed={props.valore === v}
             onClick={() => props.cambia(v)}
-            className="min-h-11 rounded-full border-2 px-3 text-sm font-semibold aria-pressed:border-bordeaux aria-pressed:bg-bordeaux aria-pressed:text-white border-stone-200 bg-white"
+            className="min-h-11 rounded-full border-2 px-3 text-sm font-semibold aria-pressed:border-bordeaux aria-pressed:bg-bordeaux aria-pressed:text-white border-bordo bg-white"
           >
             {NOMI[v] ?? v}
           </button>
@@ -107,7 +107,7 @@ function Colori(props: { titolo: string; colori: readonly string[]; valore: numb
             aria-label={`${props.titolo} ${i + 1}`}
             aria-pressed={props.valore === i}
             onClick={() => props.cambia(i)}
-            className="size-11 rounded-full border-4 border-white shadow ring-2 ring-stone-200 aria-pressed:ring-bordeaux"
+            className="size-11 rounded-full border-4 border-white shadow ring-2 ring-bordo aria-pressed:ring-bordeaux"
             style={{ background: c }}
           />
         ))}

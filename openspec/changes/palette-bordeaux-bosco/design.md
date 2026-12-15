@@ -41,11 +41,16 @@ che impedisce di tornare indietro.
 | Errore | `--errore` / `--errore-bg` | #b42318 / #fdeceb | #ff8a80 / #3d1c1a |
 | Info | `--info` / `--info-bg` | #1f5f7a / #e4f0f5 | #8cc3e0 / #16303c |
 | Decorazioni | `--sole`, `--rosa-festa` | #f2b632, #f6a9c0 | uguali |
-| Illustrazioni e avatar | `--ill-1`…`--ill-8` | bordeaux #730b2d, bosco #2f6b45, lago #1f5f7a, ocra #c98a1b, ruggine #b5472a, genziana #6e5a8a, pietra scura #4a4245, neve #e9e4e2 | uguali |
-| Cielo del quiz | `--cielo`, `--cielo-chiaro` | #9fd0ee, #e8f4fb | uguali |
+| Pericolo (pulsante rosso pieno) | `--pericolo` / `--pericolo-hover` | #b42318 / #8f1c13 | uguali |
+| Bianco fisso, testo su inchiostro | `--bianco`, `--su-inchiostro` | #ffffff, #cdbfc4 | uguali |
+| Evidenziatore, riflesso scheletri | `--evidenzia`, `--riflesso` | #fbe7a6, #f8f6f5 | uguale, #3a2d31 |
+| Altre decorazioni | `--verde-festa`, `--lilla-festa`, `--crema-festa`, `--rosso-segnavia` | #8fc4a0, #b79ad6, #f6ecd9, #d8323c | uguali |
+| Illustrazioni e avatar | `--ill-*` | bordeaux #730b2d, bosco #2f6b45, lago #1f5f7a, ocra #c98a1b, ruggine #b5472a, genziana #6e5a8a, pietra scura #4a4245, neve #e9e4e2, abete #1f4d31, terra #5a4632 | uguali |
+| Cielo e tramonto del quiz | `--cielo`, `--cielo-chiaro`, `--tramonto`, `--tramonto-pesca`, `--tramonto-rosa` | #9fd0ee, #e8f4fb, #f9d9a8, #f3b9a0, #b4476a | uguali |
+| Pulsante Google | `--google-testo`, `--google-bordo`, `--google-hover` | colori ufficiali | uguali |
 
-I vecchi nomi `--accento`, `--accento-bg`, `--lichene`, `--rosso` restano per un passaggio come alias dei nuovi
-(`--attenzione`, `--ok`, `--errore`) e si tolgono alla fine della change, quando nessun file li usa più. `--bordo`
+`--lichene` e `--rosso` spariscono (sostituiti da `--ok` ed `--errore`); `--accento` e `--accento-bg` restano come
+nomi delle sfide e delle etichette informative e valgono `--attenzione` e `--attenzione-bg`. `--bordo`
 resta #e3dcdc e `DESIGN.md` viene corretto (oggi dice #e6dcdf). Ogni testo è stato verificato sopra 4,5:1.
 
 ### Una fonte, due forme
@@ -54,9 +59,11 @@ resta #e3dcdc e `DESIGN.md` viene corretto (oggi dice #e6dcdf). Ogni testo è st
 - `src/shared/colori.ts`: gli stessi valori come costanti, per email, pagina beta, canvas (copertine, scudo, gioco),
   segnalibro AICS e avatar.
 - Un test (`tests/unit/colori.test.ts`) legge i due file e controlla che coincidano, come fa già quello delle
-  migrazioni; lo stesso test scorre `src/`, `index.html`, `quiz.html`, `anteprima.html` e il manifest e fallisce su
-  ogni esadecimale o `rgb()` fuori dai due file e dalle eccezioni (`LogoGoogle.tsx`, pelli e capelli in
-  `avatar.ts`). Le trasparenze si scrivono con `color-mix()` o `rgb(from var(--x) r g b / a)`.
+  migrazioni; lo stesso test scorre `src/` e fallisce su ogni esadecimale o `rgb()` fuori dai due file e dalle
+  eccezioni (`LogoGoogle.tsx`, pelli e capelli in `avatar.ts`, `segnalibro.ts` che gira da solo sul sito AICS), e
+  controlla che il theme-color di `index.html`, `anteprima.html`, `quiz.html` e del manifest sia quello della palette.
+  Nei test Vitest un import di un `.css` arriva vuoto: i fogli di stile arrivano al test come binding
+  `TEST_FILE_CSS` da `vitest.config.ts`. Le trasparenze si scrivono con `color-mix()` o `rgb(from var(--x) r g b / a)`.
 - Alternativa scartata: generare il CSS dal TypeScript al build. Richiede un passo in più in Vite (zona sensibile)
   per un vantaggio che il test già dà.
 
@@ -66,8 +73,8 @@ scuro. Il quiz sostituisce `stone-*`, `slate-*`, `red-*` con le classi della pal
 `text-errore`...).
 
 ### Avatar
-Gli array di `avatar.ts` mantengono la stessa lunghezza e lo stesso ordine di significato, quindi gli indici salvati
-restano validi; cambiano solo i valori, presi da `--ill-*`. Pelli e capelli restano come sono, con i grigi freddi dei
+Gli array di `avatar.ts` mantengono la stessa lunghezza, quindi gli indici salvati restano validi; cambiano solo i
+valori, presi da `COLORI.ill*`. Pelli e capelli restano come sono, con i grigi freddi dei
 capelli (#94a3b8, #e2e8f0) portati a grigi caldi.
 
 ## Risks / Trade-offs

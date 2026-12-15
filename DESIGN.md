@@ -1,34 +1,55 @@
 # Tre Quinti Trekking – DESIGN.md
 
-Colori e caratteri presi dal **logo** (bordeaux #730B2D su bianco, lettering squadrato tipo DIN).
+Colori e caratteri presi dal **logo** (bordeaux #730B2D su bianco, lettering squadrato tipo DIN), con il verde bosco come secondo colore.
 Sensazione: **all'aperto, caldo, tra amici**. Un gruppo vero, non un'agenzia di viaggi.
 Le foto delle persone in cammino fanno il lavoro; la grafica resta sobria e non le copre.
 Il tema di base è chiaro (sito di consultazione rapida, soprattutto di giorno e all'aperto); c'è anche un tema scuro,
 scelto dal menu utente o dal dispositivo, descritto più sotto.
 
 ## Dove stanno nel codice
-- Le variabili qui sotto (`--primario`, `--fs-*`, `--sp-*`, `--r-*`) sono in `src/app/stili-storici.css`, il foglio di stile del sito.
-- Gli stessi colori, caratteri e raggi sono anche token di Tailwind 4 (`@theme` in `src/app/stili.css`: `bg-primario`, `text-grigio`, `font-titoli`, `rounded-s`...), da usare nei componenti nuovi.
+- **Colori**: solo in `src/app/colori.css` (tema chiaro e scuro insieme), ripetuti in `src/shared/colori.ts` per email, pagine del Worker e disegni su canvas. Altrove si usa sempre una variabile (`var(--ok)`) o una costante (`COLORI.ok`), mai un esadecimale: `tests/unit/colori.test.ts` fa fallire `npm run check` se ne trova uno (change `palette-bordeaux-bosco`).
+- Le altre variabili (`--fs-*`, `--sp-*`, `--r-*`) sono in `src/app/stili-storici.css`, il foglio di stile del sito.
+- Colori, caratteri e raggi sono anche token di Tailwind 4 (`@theme inline` in `src/app/stili.css`, che punta alle variabili e quindi segue il tema scuro: `bg-primario`, `text-ok`, `font-titoli`, `rounded-s`...), da usare nei componenti nuovi.
 - I componenti React comuni sono in `src/app/componenti/` (layout con menu e piè di pagina, schede delle uscite e cartello, blocchi delle pagine, modulo di adesione, icone).
 - Gli assistenti AI rivedono e rifiniscono la grafica con la skill Impeccable (`.claude/skills/impeccable/`), che prende questo file come riferimento e non lo sostituisce: se un suo consiglio va contro queste regole, vince questo file.
 
 ## Colore
-| Nome | Valore | Ruolo |
-|---|---|---|
-| `--primario` | #730b2d | Bordeaux del logo: intestazione, pulsanti, blocco in alto, titoli in evidenza (10,9:1 su sfondo) |
-| `--primario2` | #8f1a3f | Hover dei pulsanti, link |
-| `--tenue` | #f6e7ec | Sfondi tenui: etichette, riquadri data |
-| `--sfondo` | #ffffff | Sfondo pagina: bianco, come lo sfondo del logo |
-| `--pietra` | #efebe9 | Fondo del piè di pagina e superfici neutre |
-| `--lichene` | #5e6b4f | Solo "posti liberi" |
-| `#ffffff` | bianco | Schede e moduli; il logo sta sempre su bianco o in bianco su bordeaux |
-| `--testo` | #33292c | Testo principale |
-| `--grigio` | #6b5f63 | Testo secondario (5,7:1) |
-| `--bordo` | #e6dcdf | Bordi e divisori |
-| `--accento` / `--accento-bg` | #7a4f0c / #f6ecd9 | Solo etichette informative ("solo soci", "evento", scadenze) – 6,1:1 |
-| `--rosso` | #b3261e | Errori ed eliminazioni |
+Palette **bordeaux e verde bosco** (change `palette-bordeaux-bosco`): si sceglie il ruolo, non il valore.
 
-Regole: il bordeaux è l'unico colore forte. Niente sfumature decorative: l'unica velatura è sopra le foto, per leggere il testo.
+| Ruolo | Variabile | Chiaro | Scuro | Uso |
+|---|---|---|---|---|
+| Marchio pieno | `--marchio` | #730b2d | #7d1535 | Testata, pulsanti principali, fasce, timbri |
+| Marchio come testo | `--primario` | #730b2d | #e889a6 | Titoli in evidenza, bordi, focus, link attivi |
+| Hover e link | `--primario2` | #8f1a3f | #f0a3ba | Hover dei pulsanti, link nel testo |
+| Tenue | `--tenue` / `--tenue-forte` | #f8edf1 / #f1dce4 | #3b2229 / #4a2a33 | Riquadri data, blocco scelto, bordi rosati |
+| Testo sul bordeaux | `--su-marchio` | #f3dde4 | uguale | Sottotitoli su testata e fasce |
+| Bianco | `--bianco` | #ffffff | uguale | Testo su bordeaux, segnavia, logo |
+| Bosco | `--bosco` / `--bosco-tenue` | #2f6b45 / #e6f0e9 | #8fc4a0 / #1c2e22 | Secondo colore: azioni secondarie, natura |
+| Sfondo, superficie | `--sfondo`, `--superficie` | #ffffff | #1b1416, #271d20 | Pagina, schede, moduli |
+| Pietra | `--pietra` | #f3efed | #2c2225 | Superfici neutre, editor |
+| Bordo | `--bordo` | #e3dcdc | #463539 | Bordi e divisori |
+| Segnaposto | `--segnaposto` | #a99ca1 | #7d6d72 | Testo segnaposto, decorazioni grigie |
+| Testo secondario | `--grigio` | #6b5f63 | #bfb0b5 | Date, meta, didascalie |
+| Testo | `--testo` | #33292c | #f1e7ea | Testo principale |
+| Inchiostro | `--inchiostro` / `--su-inchiostro` | #2b1d22 / #cdbfc4 | #120d0f / uguale | Piè di pagina, avvisi scuri |
+| Profondo | `--profondo` | #3d0618 | #000000 | Ombre e velature (con `color-mix`) |
+| Conferma | `--ok` / `--ok-bg` | #2f6b45 / #e6f0e9 | #8fc4a0 / #1c2e22 | Salvataggi riusciti, posti liberi, tessera attiva, consigli |
+| Attenzione | `--attenzione` / `--attenzione-bg` | #8a5a00 / #fbf0d9 | #e8b86a / #3a2c14 | Scadenze, dati mancanti, offline; anche sfide ed etichette informative (`--accento`) |
+| Errore | `--errore` / `--errore-bg` | #b42318 / #fdeceb | #ff8a80 / #3d1c1a | Errori, tessera scaduta, uscita annullata |
+| Pericolo | `--pericolo` / `--pericolo-hover` | #b42318 / #8f1c13 | uguali | Solo il pulsante rosso pieno delle cancellazioni |
+| Info | `--info` / `--info-bg` | #1f5f7a / #e4f0f5 | #8cc3e0 / #16303c | Riquadri informativi, email “info” |
+| Evidenziatore | `--evidenzia` | #fbe7a6 | uguale | Testo evidenziato nelle pagine |
+
+Decorazioni di stagione (sempre sulla testata bordeaux, uguali nei due temi): `--sole` #f2b632, `--rosa-festa` #f6a9c0,
+`--verde-festa` #8fc4a0, `--lilla-festa` #b79ad6, `--crema-festa` #f6ecd9, `--rosso-segnavia` #d8323c.
+Illustrazioni, quiz e avatar: `--ill-bordeaux`, `--ill-bosco`, `--ill-lago`, `--ill-ocra`, `--ill-ruggine`,
+`--ill-genziana`, `--ill-pietra`, `--ill-neve`, `--ill-abete`, `--ill-terra`, più cielo e tramonto del quiz. Pelli e
+capelli degli avatar restano una scala realistica a parte. Il pulsante “Accedi con Google” usa i colori ufficiali di
+Google (`--google-*`).
+
+Regole: il bordeaux è il marchio e il colore forte; il verde bosco lo accompagna, mai al suo posto. I quattro colori di
+stato hanno sempre lo stesso significato in sito, quiz ed email. Ogni testo sta sopra 4,5:1. Niente sfumature
+decorative: l'unica velatura è sopra le foto, per leggere il testo.
 Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo-bianco.png` e `marchio-bianco.png` (su bordeaux), `logo.png` (icona quadrata).
 
 ## Tipografia
@@ -47,7 +68,7 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 ## Componenti
 - **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: opacità 50%.
 - **Pulsante secondario**: bianco con bordo bordeaux. **Discreto**: solo testo bordeaux sottolineato.
-- **Elimina**: discreto in rosso (`.btn.elimina`), in fondo alla riga dei pulsanti, sempre con conferma; mai pulsante rosso pieno accanto alle altre azioni.
+- **Elimina**: discreto in rosso (`.btn.elimina`, `--errore`), in fondo alla riga dei pulsanti, sempre con conferma; mai pulsante rosso pieno accanto alle altre azioni.
 - **Finestra di conferma** (`useConferma()` di `componenti/Conferma.tsx`): per ogni azione che non si può annullare,
   mai `confirm()` del browser. Titolo a domanda, una frase su cosa succede, "Annulla" secondario a sinistra con il
   focus, a destra il pulsante con il verbo dell'azione ("Elimina l'uscita", "Invia 12 email"); rosso pieno solo qui e
@@ -55,7 +76,7 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
   la spunta "Ho controllato e so che non si può annullare" accende il pulsante.
 - **Schede di navigazione dell'area**: una sola riga; da telefono scorre di lato con la scheda attiva in vista.
 - **Link**: `--primario2`, sottolineati nel testo.
-- **Campi**: bordo `--bordo`, raggio 8, altezza ≥44 px, etichetta sopra; errore sotto il campo in `--rosso`.
+- **Campi**: bordo `--bordo`, raggio 8, altezza ≥44 px, etichetta sopra; errore sotto il campo in `--errore`.
 - **Scheda uscita**: blocco data (tenue) a sinistra + titolo, meta, etichette, azione.
 - **Navigazione**: barra bordeaux con il marchio bianco fissa; da telefono menu ☰.
 - **Piè di pagina**: dati legali APS, contatti, social; link a statuto e privacy.
@@ -97,7 +118,7 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - **Decorazioni di stagione** (change `tema-stagionale`): l'unica decorazione ammessa oltre a questo. Vivono solo
   nella testata bordeaux, attorno al profilo delle montagne (sul crinale o nella fascia di cielo sopra, a destra del
   titolo), mai sopra testi, foto o pulsanti; piccole, nei colori del sito (giallo sole #F2B632, rosa #F6A9C0,
-  bianco, verde #8FC4A0, foglie ocra e ruggine), niente emoji. Muovono solo posizione e trasparenza, si fermano dopo
+  bianco, verde #8FC4A0, foglie ocra e ruggine: variabili `--sole`, `--rosa-festa`, `--*-festa`, `--ill-*`), niente emoji. Muovono solo posizione e trasparenza, si fermano dopo
   30 secondi e sono ferme con "riduci movimento" o "Animazioni: no"; il disegno fermo deve essere completo.
 
 ## Aggiornamento "moderno" (dic 2026)
@@ -117,9 +138,10 @@ Il quiz su `quiz.trequintitrekking.it` è un mondo a parte, giocoso e in movimen
 Tre Quinti. Le regole sopra su animazioni e decorazioni valgono per il sito, non per il quiz.
 - **Dove sta**: `src/quiz/` (Tailwind 4 in `src/quiz/quiz.css`), componenti del mondo in `src/quiz/Mondo.tsx`,
   avatar in `src/quiz/Avatar.tsx`. Prototipo approvato: https://claude.ai/artifact/KDQ3Wqi2Zahws4SL7KAmWt
-- **Colori**: bordeaux #730B2D (montagne, pulsanti principali), verde bosco #2F6B45 (prati, scelte attive,
-  "collegato"), giallo sole #F2B632 (sole, evidenza del proprio avatar, "A caso"), azzurro cielo #9FD0EE/#BFE0F4,
-  inchiostro #2B1D22. Stessi caratteri del sito (Barlow e Barlow Semi Condensed, locali).
+- **Colori**: dalla palette del sito (`src/quiz/quiz.css` importa `src/app/colori.css`): bordeaux `--ill-bordeaux`
+  (montagne, pulsanti principali), verde bosco `--ill-bosco` (prati, scelte attive, "collegato"), giallo `--sole` (sole,
+  evidenza del proprio avatar, "A caso"), `--cielo`/`--cielo-chiaro`, `--inchiostro`; grigi caldi della palette, mai
+  quelli freddi di Tailwind. Stessi caratteri del sito (Barlow e Barlow Semi Condensed, locali).
 - **Paesaggio**: strati di montagne in SVG con cime innevate che seguono i versanti, nuvole e parallasse lenta.
   Il sole scende durante la domanda e fa da timer; l'avatar del giocatore cammina lungo il sentiero del tempo.
 - **Contatore**: "Tappa N di M" con il segnavia bianco-rosso-bianco.
@@ -134,6 +156,6 @@ Tre Quinti. Le regole sopra su animazioni e decorazioni valgono per il sito, non
 - **Dispositivi**: tutto deve stare bene sul telefono di ognuno (alla serata non c'è schermo comune) e allargarsi
   sul pc; la vista `/schermo` per un eventuale proiettore è facoltativa.
 - **Avvisi**: conferme ed errori dell'area amministrativa compaiono fissi in basso, nella parte di schermo che si
-  sta guardando (verde bosco le conferme, che spariscono dopo 5 secondi; rosso gli errori, che restano finché si chiudono).
+  sta guardando (verde bosco le conferme, che spariscono dopo 5 secondi; `--pericolo` gli errori, che restano finché si chiudono).
 - **Movimento**: solo CSS, mai bloccante; tutto spento con "riduci movimento". Suoni generati al momento,
   disattivabili, mai prima di un tocco. Anche qui niente emoji come icone.

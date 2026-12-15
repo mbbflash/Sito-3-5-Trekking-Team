@@ -5,26 +5,6 @@
 
 :root[data-tema='scuro'] {
   color-scheme: dark;
-  --sfondo: #1b1416;
-  --superficie: #271d20;
-  --testo: #f1e7ea;
-  --grigio: #bfb0b5;
-  --bordo: #463539;
-  --tenue: #3b2229;
-  --pietra: #2c2225;
-  --sp-riflesso: #3a2d31;
-  --primario: #e889a6;
-  --primario2: #f0a3ba;
-  --lichene: #a9b896;
-  --accento: #e8b86a;
-  --accento-bg: #3a2c14;
-  --rosso: #ff8a80;
-  --marchio: #7d1535;
-  --color-primario: #e889a6;
-  --color-sfondo: #1b1416;
-  --color-testo: #f1e7ea;
-  --color-grigio: #bfb0b5;
-  --color-bordo: #463539;
 }
 
 /* superfici che nel tema chiaro sono bianche */
@@ -65,25 +45,15 @@
 [data-tema='scuro'] .mese .g .ev,
 [data-tema='scuro'] .tessera:first-child {
   background: var(--marchio);
-  color: #fff;
+  color: var(--bianco);
 }
 /* pulsanti bianchi dentro le fasce bordeaux */
 [data-tema='scuro'] .hero .btn:not(.sec),
 [data-tema='scuro'] .banda-socio .btn,
 [data-tema='scuro'] nav a.cta-nav,
 [data-tema='scuro'] nav .cta-nav {
-  background: #fff;
-  color: #7d1535;
-}
-[data-tema='scuro'] .msg.err,
-[data-tema='scuro'] .tag.stato-scaduta,
-[data-tema='scuro'] .tag.stato-uscita {
-  background: #3d1c1a;
-  color: var(--rosso);
-}
-[data-tema='scuro'] .tag.stato-attiva {
-  background: #26301f;
-  color: var(--lichene);
+  background: var(--bianco);
+  color: var(--marchio);
 }
 /* avatar di chi è entrato: fondo bianco, iniziali nel bordeaux del marchio (il rosa del tema scuro non si legge) */
 [data-tema='scuro'] .avatar.entrato {
@@ -93,33 +63,14 @@
 [data-tema='scuro'] .avatar-iniziali {
   background: var(--marchio);
 }
-/* riquadro "consiglio" e fascia "invito" dei blocchi (change guida-prima-uscita): nel tema scuro il fondo chiaro
-   del consiglio e il rosa dell'invito lasciavano il testo bianco o scuro quasi illeggibile */
-[data-tema='scuro'] .riq-consiglio {
-  background: #26301f;
-  border-color: #45543a;
-}
-[data-tema='scuro'] .riq-consiglio > .ico {
-  color: #a9bb95;
-}
+/* fascia "invito" dei blocchi (change guida-prima-uscita): nel tema scuro il rosa dell'invito lasciava il testo quasi illeggibile */
 [data-tema='scuro'] .invito {
   background: var(--marchio);
 }
 [data-tema='scuro'] .invito a.btn:not(.sec),
 [data-tema='scuro'] .invito button.btn:not(.sec) {
-  background: #fff;
-  color: #7d1535;
-}
-[data-tema='scuro'] .riq-attenzione {
-  background: #33261a;
-  border-color: #6b4b22;
-}
-/* il bordo rosa chiaro dei riquadri informativi abbaglia sul fondo scuro (change sessioni-protette) */
-[data-tema='scuro'] .riq-info {
-  border-color: var(--bordo);
-}
-[data-tema='scuro'] footer {
-  background: #120d0f;
+  background: var(--bianco);
+  color: var(--marchio);
 }
 [data-tema='scuro'] img {
   filter: brightness(0.92);
@@ -128,7 +79,7 @@
 /* pulsante di cancellazione della finestra di conferma: rosso pieno anche nel tema scuro
    (change conferme-azioni-irreversibili) */
 [data-tema='scuro'] button.btn.conferma-pericolo {
-  background: #b3261e;
-  border-color: #b3261e;
-  color: #fff;
+  background: var(--pericolo);
+  border-color: var(--pericolo);
+  color: var(--bianco);
 }

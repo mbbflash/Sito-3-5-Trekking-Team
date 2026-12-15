@@ -1,5 +1,5 @@
 .stagione-natale .st-filo {
-  stroke: rgba(255, 255, 255, 0.45);
+  stroke: color-mix(in srgb, var(--bianco) 45%, transparent);
   stroke-width: 1.25;
 }
 .stagione-natale .lucina {
@@ -10,23 +10,23 @@
   animation: lucina 2.4s ease-in-out var(--r) infinite alternate;
 }
 .stagione-natale .lucina.oro {
-  background: #f2b632;
-  box-shadow: 0 0 6px 1px rgba(242, 182, 50, 0.7);
+  background: var(--sole);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--sole) 70%, transparent);
 }
 .stagione-natale .lucina.rosa {
-  background: #f6a9c0;
-  box-shadow: 0 0 6px 1px rgba(246, 169, 192, 0.7);
+  background: var(--rosa-festa);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--rosa-festa) 70%, transparent);
 }
 .stagione-natale .lucina.bianca {
-  background: #fff;
-  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.7);
+  background: var(--bianco);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--bianco) 70%, transparent);
 }
 .stagione-natale .stella {
   width: 32px;
   height: 32px;
   margin-left: -16px;
-  fill: #f2b632;
-  filter: drop-shadow(0 0 6px rgba(242, 182, 50, 0.6));
+  fill: var(--sole);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sole) 60%, transparent));
   animation: stella 3s ease-in-out infinite alternate;
 }
 @keyframes lucina {

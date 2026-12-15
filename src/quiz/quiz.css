@@ -3,14 +3,31 @@
 @source '../../quiz.html';
 @source './';
 
-@theme {
+@import '../app/colori.css';
+
+@theme inline {
   --font-sans: Barlow, system-ui, sans-serif;
   --font-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --color-bordeaux: #730b2d;
-  --color-bosco: #2f6b45;
-  --color-sole: #f2b632;
-  --color-cielo: #9fd0ee;
-  --color-inchiostro: #2b1d22;
+  /* colori dalla palette unica del sito (change palette-bordeaux-bosco) */
+  --color-bordeaux: var(--ill-bordeaux);
+  --color-bosco: var(--ill-bosco);
+  --color-sole: var(--sole);
+  --color-cielo: var(--cielo);
+  --color-inchiostro: var(--inchiostro);
+  --color-bianco: var(--bianco);
+  --color-pietra: var(--pietra);
+  --color-bordo: var(--bordo);
+  --color-segnaposto: var(--segnaposto);
+  --color-grigio: var(--grigio);
+  --color-tenue: var(--tenue);
+  --color-ok: var(--ok);
+  --color-errore: var(--errore);
+  --color-errore-bg: var(--errore-bg);
+  --color-pericolo: var(--pericolo);
+  --color-profondo: var(--profondo);
+  --color-google-testo: var(--google-testo);
+  --color-google-bordo: var(--google-bordo);
+  --color-google-hover: var(--google-hover);
 }
 
 /* Movimento del mondo del quiz: niente librerie, tutto spento con "riduci movimento". */
@@ -280,7 +297,7 @@
 }
 .conferma-quiz .conferma-testo {
   margin-bottom: 0.8rem;
-  color: #5b4a50;
+  color: var(--grigio);
 }
 .conferma-quiz .conferma-spunta {
   display: flex;
@@ -289,7 +306,7 @@
   margin-top: 0.8rem;
   padding: 0.7rem;
   border-radius: 0.75rem;
-  background: #f6e7ec;
+  background: var(--tenue);
   font-weight: 600;
 }
 .conferma-quiz .conferma-spunta input {

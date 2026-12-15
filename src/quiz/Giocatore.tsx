@@ -136,7 +136,7 @@ function Ingresso({ manda, titolo }: { manda: (m: unknown) => void; titolo: stri
         required
         maxLength={40}
         autoComplete="nickname"
-        className="min-h-12 rounded-2xl border-2 border-stone-300 px-4 text-lg focus:border-bordeaux focus:outline-none"
+        className="min-h-12 rounded-2xl border-2 border-bordo px-4 text-lg focus:border-bordeaux focus:outline-none"
       />
       <EditorAvatar valore={avatar} cambia={setAvatar} />
       <button className="min-h-14 rounded-2xl bg-bordeaux font-display text-2xl font-bold text-white shadow-lg">
@@ -278,10 +278,10 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
             const colore = esatta
               ? 'border-bosco bg-bosco text-white'
               : svelata && scelta
-                ? 'border-red-700 bg-red-700 text-white'
+                ? 'border-errore bg-pericolo text-white'
                 : scelta
                   ? 'border-bordeaux bg-bordeaux text-white'
-                  : 'border-stone-200 bg-white';
+                  : 'border-bordo bg-white';
             return (
               <button
                 key={i}
@@ -311,7 +311,7 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
           })}
         </div>
         {svelata ? (
-          <div className="entra grid gap-2 rounded-2xl bg-stone-50 p-4">
+          <div className="entra grid gap-2 rounded-2xl bg-pietra p-4">
             <p className="font-display text-2xl font-bold">
               {mia?.giusta ? `Bravo! +${mia.punti} punti` : mia ? 'Sentiero sbagliato!' : 'Tempo scaduto!'}
             </p>
@@ -320,7 +320,7 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
                 <strong>Lo sapevi?</strong> {d.nota}
               </p>
             )}
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-grigio">
               Totale {v.io.punti} punti, sei {v.io.posizione}°
             </p>
             {libera && (
@@ -333,7 +333,7 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
             )}
           </div>
         ) : (
-          mia && <p className="text-center text-stone-700">Risposta inviata! Aspetta la rivelazione in cima.</p>
+          mia && <p className="text-center text-grigio">Risposta inviata! Aspetta la rivelazione in cima.</p>
         )}
       </div>
     </div>
@@ -379,7 +379,7 @@ function Fine({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) 
             setMeta(e.currentTarget.value);
             setSalvata(false);
           }}
-          className="min-h-20 rounded-2xl border-2 border-stone-300 p-3 focus:border-bordeaux focus:outline-none"
+          className="min-h-20 rounded-2xl border-2 border-bordo p-3 focus:border-bordeaux focus:outline-none"
         />
         <button className="min-h-12 rounded-2xl bg-bosco font-display text-xl font-bold text-white">
           {salvata ? 'Meta salvata' : 'Salva la meta'}

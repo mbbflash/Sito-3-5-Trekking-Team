@@ -46,7 +46,8 @@ colori di stato sul loro fondo e sulle superfici.
 ### Requirement: Nessun colore fuori dalla palette
 Fogli di stile, componenti, disegni su canvas ed email SHALL usare solo i ruoli della palette. Un controllo
 automatico SHALL fallire se un colore esadecimale o `rgb()` compare fuori dai file della palette, salvo le
-eccezioni elencate nel controllo: colori ufficiali del logo Google, pelli e capelli degli avatar.
+eccezioni elencate nel controllo: colori ufficiali del logo Google, pelli e capelli degli avatar, segnalibro AICS
+(gira da solo su un sito esterno e non può leggere la palette).
 
 #### Scenario: Colore scritto a mano in una schermata nuova
 - **WHEN** chi sviluppa scrive `color: #555` in un foglio di stile del sito

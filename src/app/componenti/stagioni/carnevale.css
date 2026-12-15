@@ -5,16 +5,16 @@
   animation: coriandolo 2.2s cubic-bezier(0.3, 0.6, 0.4, 1) var(--r) both;
 }
 .stagione-carnevale .oro {
-  background: #f2b632;
+  background: var(--sole);
 }
 .stagione-carnevale .rosa {
-  background: #f6a9c0;
+  background: var(--rosa-festa);
 }
 .stagione-carnevale .bianco {
-  background: #fff;
+  background: var(--bianco);
 }
 .stagione-carnevale .verde {
-  background: #8fc4a0;
+  background: var(--verde-festa);
 }
 @keyframes coriandolo {
   from {

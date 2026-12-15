@@ -56,5 +56,5 @@ export const GRAFICHE: Record<string, string> = {
       .join('') +
     '</g><path d="M0 68h800" stroke="var(--bordo)" stroke-width="2"/></svg>',
   segnavia:
-    '<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="20" y="10" width="80" height="40" rx="4" fill="#fff" stroke="var(--bordo)"/><rect x="20" y="10" width="80" height="13" fill="var(--primario)"/><rect x="20" y="37" width="80" height="13" fill="var(--primario)"/></svg>',
+    '<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="20" y="10" width="80" height="40" rx="4" fill="var(--bianco)" stroke="var(--bordo)"/><rect x="20" y="10" width="80" height="13" fill="var(--primario)"/><rect x="20" y="37" width="80" height="13" fill="var(--primario)"/></svg>',
 };

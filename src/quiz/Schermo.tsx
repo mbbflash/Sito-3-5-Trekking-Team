@@ -82,12 +82,12 @@ function Proiettore({ partita }: { partita: PartitaAperta }) {
                   <div
                     key={i}
                     className={`relative overflow-hidden rounded-3xl border-4 p-5 text-3xl font-semibold ${
-                      esatta ? 'border-bosco' : 'border-stone-200'
+                      esatta ? 'border-bosco' : 'border-bordo'
                     } ${d.corretta !== undefined && !esatta ? 'opacity-60' : ''}`}
                   >
                     {d.distribuzione && (
                       <div
-                        className={`absolute inset-y-0 left-0 ${esatta ? 'bg-bosco/25' : 'bg-stone-200/60'}`}
+                        className={`absolute inset-y-0 left-0 ${esatta ? 'bg-bosco/25' : 'bg-pietra'}`}
                         style={{ width: `${(quanti / totale) * 100}%`, transition: 'width 1s ease' }}
                       />
                     )}

@@ -4,6 +4,7 @@ import { api, ErroreApi } from './api';
 import { Escursionista } from './Escursionista';
 import { Paesaggio } from './Mondo';
 import { PiedeLegale } from './Privacy';
+import { COLORI as T } from '../shared/colori';
 
 // Codice della serata (spec quiz-serata, "Codice della serata"): la partita aperta, il codice dato in sala,
 // il link del QR con #accesso=<codice> che entra da solo e sparisce dalla barra degli indirizzi.
@@ -115,10 +116,10 @@ export function Codice({ partita, entrato }: { partita: PartitaAperta; entrato: 
           required
           minLength={4}
           maxLength={40}
-          className="min-h-14 rounded-2xl border-2 border-stone-300 px-4 text-center font-display text-2xl font-bold tracking-widest focus:border-bordeaux focus:outline-none"
+          className="min-h-14 rounded-2xl border-2 border-bordo px-4 text-center font-display text-2xl font-bold tracking-widest focus:border-bordeaux focus:outline-none"
         />
         {errore && (
-          <p role="alert" className="rounded-xl bg-red-50 p-3 font-semibold text-red-800">
+          <p role="alert" className="rounded-xl bg-errore-bg p-3 font-semibold text-errore">
             {errore}
           </p>
         )}
@@ -151,18 +152,18 @@ function Sbarra({ aperta }: { aperta: boolean }) {
         <Escursionista valore={ESCURSIONISTA_DI_ATTESA} posa={aperta ? 'cammina' : 'fermo'} altezza={92} />
       </div>
       <svg viewBox="0 0 120 80" width="120" height="80" className="overflow-visible">
-        <rect x="6" y="20" width="8" height="60" fill="#475569" />
+        <rect x="6" y="20" width="8" height="60" fill={T.illPietra} />
         <g
           style={{ transformOrigin: '10px 30px', transform: aperta ? 'rotate(-80deg)' : 'rotate(0deg)' }}
           className="transition-transform duration-700"
         >
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <rect key={i} x={10 + i * 18} y="26" width="18" height="8" fill={i % 2 ? '#FFFFFF' : '#C8102E'} />
+            <rect key={i} x={10 + i * 18} y="26" width="18" height="8" fill={i % 2 ? T.bianco : T.rossoSegnavia} />
           ))}
         </g>
-        <rect x="104" y="44" width="10" height="36" fill="#475569" />
-        <rect x="100" y="34" width="18" height="12" fill="#FFFFFF" />
-        <rect x="100" y="38" width="18" height="4" fill="#C8102E" />
+        <rect x="104" y="44" width="10" height="36" fill={T.illPietra} />
+        <rect x="100" y="34" width="18" height="12" fill={T.bianco} />
+        <rect x="100" y="38" width="18" height="4" fill={T.rossoSegnavia} />
       </svg>
     </div>
   );

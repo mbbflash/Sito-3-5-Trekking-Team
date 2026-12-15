@@ -12,6 +12,13 @@ const MIGRAZIONI = readdirSync('migrations')
   .sort()
   .map((nome) => ({ nome, sql: readFileSync(join('migrations', nome), 'utf8') }));
 
+// I fogli di stile di src/ (change palette-bordeaux-bosco): nei test Vitest un import di un .css arriva vuoto, quindi
+// tests/unit/colori.test.ts li riceve come binding per controllare la palette e i colori scritti a mano.
+const FILE_CSS = (readdirSync('src', { recursive: true }) as string[])
+  .filter((f) => f.endsWith('.css'))
+  .sort()
+  .map((f) => ({ nome: join('src', f).replaceAll('\\', '/'), testo: readFileSync(join('src', f), 'utf8') }));
+
 // Gli assets dei test: public/ più la pagina d'ingresso index.html, che nel sito vero arriva dal build.
 // Così i test vedono il Worker rispondere con index.html agli indirizzi del frontend.
 const ASSETS = mkdtempSync(join(tmpdir(), 'tq-assets-'));
@@ -25,7 +32,12 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
-        bindings: { TEST_SCHEMA: SCHEMA, TEST_MIGRAZIONI: MIGRAZIONI, SETUP_CODE: 'codice-test' },
+        bindings: {
+          TEST_SCHEMA: SCHEMA,
+          TEST_MIGRAZIONI: MIGRAZIONI,
+          TEST_FILE_CSS: FILE_CSS,
+          SETUP_CODE: 'codice-test',
+        },
         // secondo database, vuoto, su cui il test applica le migrazioni
         d1Databases: ['DB_MIGRAZIONI'],
         assets: { directory: ASSETS, binding: 'ASSETS' },

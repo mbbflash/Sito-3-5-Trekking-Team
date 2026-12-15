@@ -57,6 +57,11 @@ const rotte: RouteObject[] = [
       { path: 'privacy', element: <Privacy /> },
       { path: 'statuto', element: <Statuto /> },
       {
+        // link delle email per cancellare l'iscrizione di un ospite (change email-conferme-iscrizioni)
+        path: 'disdici',
+        lazy: () => import('./pagine/Disdici').then((m) => ({ Component: m.Disdici })),
+      },
+      {
         path: 'primo-accesso',
         lazy: () => import('./pagine/PrimoAccesso').then((m) => ({ Component: m.PrimoAccesso })),
       },

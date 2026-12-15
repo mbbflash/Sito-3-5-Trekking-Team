@@ -266,7 +266,7 @@ Il server SHALL rispondere alle richieste `GET` e `HEAD` su `/uscite` e su ogni 
 ### Requirement: Area soci scaricata a parte
 Le pagine pubbliche SHALL NOT scaricare al primo caricamento il codice dell'area soci, del pannello del direttivo,
 della pagina di primo accesso e del modulo "Diventa socio": questi pezzi SHALL essere scaricati solo quando servono.
-Il primo caricamento del frontend SHALL restare sotto i 200 KB gzip (`npm run bundle:check`). Dopo la prima visita
+Il primo caricamento del frontend SHALL restare sotto i 170 KB gzip (`npm run bundle:check`). Dopo la prima visita
 i pezzi scaricati a parte SHALL restare disponibili senza rete come il resto dell'app.
 
 #### Scenario: Visitatore sulla home
@@ -362,3 +362,16 @@ Con la stessa funzione accesa, per un evento futuro non annullato la pagina SHAL
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne la funzione `evento_strumenti`
 - **THEN** la pagina dell'evento non mostra nessuno dei tre pulsanti
+
+### Requirement: Pezzi di singole pagine scaricati a parte
+Gli stili dell'editor, il catalogo di livelli e badge, il blocco Traccia GPX, il disegno dell'avatar e i testi di
+informativa privacy e statuto SHALL NOT far parte del primo caricamento e SHALL essere scaricati solo nelle pagine
+che li usano.
+
+#### Scenario: Socio con avatar
+- **WHEN** un socio con avatar apre il sito
+- **THEN** nel menu utente compaiono per un attimo le sue iniziali e poi l'avatar, senza che il disegno sia nel primo caricamento
+
+#### Scenario: Pagina con traccia GPX
+- **WHEN** un visitatore apre un evento la cui pagina contiene il blocco Traccia GPX
+- **THEN** numeri del percorso e profilo altimetrico compaiono come prima, scaricati solo in quella pagina

@@ -93,6 +93,19 @@ jobs:
         if: steps.pr.outputs.verde != 'si'
         run: npm run check
 
+      - name: Versione
+        run: |
+          echo "VITE_VERSIONE_SITO=$(TZ=Europe/Rome date +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "VITE_DATA_SITO=$(TZ=Europe/Rome date +%F)" >> "$GITHUB_ENV"
+
+      - name: Costruisci
+        run: npx vite build
+
+      # Peso del primo caricamento (change peso-sorvegliato): sopra 200 KB gzip la pubblicazione si ferma qui, prima di
+      # toccare i database; sopra 180 KB passa con un avviso nel riepilogo della run.
+      - name: Peso del primo caricamento (limite 200 KB gzip)
+        run: npm run bundle:check
+
       # Migrazioni D1 (change migrazioni-database): solo quelle non ancora applicate, prima sull'anteprima e poi sulla
       # produzione. Se una fallisce il workflow si ferma qui e il sito pubblicato resta quello di prima.
       - name: Migrazioni del database di anteprima
@@ -106,14 +119,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler d1 migrations apply tre-quinti-db --remote --force
-
-      - name: Versione
-        run: |
-          echo "VITE_VERSIONE_SITO=$(TZ=Europe/Rome date +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-          echo "VITE_DATA_SITO=$(TZ=Europe/Rome date +%F)" >> "$GITHUB_ENV"
-
-      - name: Costruisci
-        run: npx vite build
 
       - name: Pubblica
         env:

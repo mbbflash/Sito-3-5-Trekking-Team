@@ -192,6 +192,21 @@ Altre regole:
   `wrangler.jsonc`) aggiorna `README.md` nella stessa PR, insieme a `docs/` se pertinente. Il controllo "README
   allineato" della CI lascia un avviso nella PR quando questi file cambiano e il README no.
 
+## Peso del sito
+
+Il primo caricamento del frontend (JS e CSS che la home scarica subito, compressi gzip) è sorvegliato in automatico
+da `npm run bundle:check` (`scripts/peso-bundle.mjs`), change `peso-sorvegliato`:
+
+- **sotto 180 KB**: tutto a posto;
+- **sopra 180 KB** (soglia di attenzione): la CI lascia nella PR un commento "Peso del sito" con il peso e quello di
+  `main`. Non blocca, ma chi apre la PR (persona o assistente AI) apre una change OpenSpec di alleggerimento nella
+  stessa PR o in quella subito dopo, spostando in un caricamento a parte ciò che non serve alla prima pagina
+  (`lazy`, import dinamici, stili importati dalle pagine che li usano), finché il peso torna sotto 180 KB;
+- **sopra 200 KB** (limite): la CI è rossa e la PR non si unisce; il workflow **Pubblica in produzione** controlla lo
+  stesso limite prima di toccare i database e si ferma.
+
+Le soglie si cambiano solo con una change OpenSpec.
+
 ## Comandi utili
 
 ```bash

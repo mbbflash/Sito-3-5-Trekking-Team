@@ -50,9 +50,10 @@ export type { AppEnv } from './app';
 // Origini esterne: Cloudflare Web Analytics, che Cloudflare aggiunge da solo alle pagine e che manda i dati
 // anonimi di visita a /cdn-cgi/rum del sito o a cloudflareinsights.com (change statistiche-cloudflare), e il controllo
 // anti-robot Turnstile dei moduli pubblici, con script e riquadro da challenges.cloudflare.com (change moduli-anti-robot).
+// base-uri, form-action, object-src e frame-ancestors chiudono gli ultimi spiragli (change sessioni-protette).
 const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com${
   import.meta.env.DEV ? " 'unsafe-inline'" : ''
-}; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:`;
+}; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'`;
 
 const app = nuovaApp();
 

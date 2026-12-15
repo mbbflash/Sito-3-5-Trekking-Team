@@ -16,6 +16,7 @@ import type { Avviso, DatiProfilo, Documento, EventoPubblico, MiaIscrizione } fr
 import { NOME_TIPO, TIPI_RICHIESTA } from '../../../shared/richieste-dati';
 import { CambioPassword, useIo } from './Area';
 import { CalendarioPersonale } from './CalendarioPersonale';
+import { DispositiviCollegati } from './Dispositivi';
 import { Storico, useCompagni } from './Storico';
 import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
@@ -541,6 +542,7 @@ export function Profilo() {
       </div>
       <div className="profilo-colonna">
         <MetodiAccesso />
+        <DispositiviCollegati />
         <div className="card">
           <CambioPassword
             livello={3}

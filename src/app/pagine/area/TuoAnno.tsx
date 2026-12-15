@@ -13,12 +13,42 @@ import { useFunzione } from '../../query';
 import type { MieiCompagni } from '../../tipi';
 import { useIo } from './Area';
 import { ICONA_TRAGUARDO } from './Storico';
+import { Scudo } from '../../componenti/Scudo';
+import { sfideAnno } from '../../../shared/gioco';
+
+/** Sfide completate e timbri dell'anno (change livelli-badge-sfide). */
+function SfideDellAnno({ iscrizioni, anno }: { iscrizioni: UscitaAnno[]; anno: number }) {
+  const fatte = iscrizioni.filter((x) => x.fatta === 1).sort((a, b) => a.data.localeCompare(b.data));
+  const sfide = sfideAnno(fatte, anno);
+  const prese = sfide.filter((s) => s.preso);
+  const timbri = sfide.find((s) => s.id === 'passaporto')?.valore ?? 0;
+  return (
+    <>
+      <h4 className="sotto-titolo">Sfide {anno}</h4>
+      <p className="meta">
+        {timbri} {timbri === 1 ? 'timbro' : 'timbri'} su 12 nel passaporto
+        {prese.length ? '' : ', nessuna sfida completata'}
+      </p>
+      {prese.length > 0 && (
+        <ul className="traguardi">
+          {prese.map((s) => (
+            <li key={s.id} className="preso" title={s.regola}>
+              <Scudo icona={s.icona} grado={1} gradi={1} anno={anno} classe="scudo-piccolo" />
+              <b>{s.nome}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
 
 const volte = (n: number) => `${n} ${n === 1 ? 'volta' : 'volte'}`;
 
 export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaAnno[]; oggi?: string }) {
   // il direttivo può spegnerla dalla card "Funzioni del sito" (change funzioni-attivabili)
   const accesa = useFunzione('anno_socio');
+  const gioco = useFunzione('gioco');
   const anno = accesa ? annoDaMostrare(oggi) : null;
   const r = anno ? riepilogoAnno(iscrizioni, anno) : null;
   const compagni = useQuery({
@@ -96,6 +126,7 @@ export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaA
           </ul>
         </>
       )}
+      {gioco && <SfideDellAnno iscrizioni={iscrizioni} anno={r.anno} />}
       <button type="button" className="btn anno-crea" onClick={() => setImmagine(true)}>
         Crea l&apos;immagine da condividere
       </button>

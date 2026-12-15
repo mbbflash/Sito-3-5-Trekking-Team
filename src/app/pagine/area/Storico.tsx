@@ -26,7 +26,16 @@ export const ICONA_TRAGUARDO: Record<IdTraguardo, string> = {
   auto: 'auto',
 };
 
-export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; future: number }) {
+export function Storico({
+  iscrizioni,
+  future,
+  traguardi = true,
+}: {
+  iscrizioni: UscitaStorico[];
+  future: number;
+  /** false con livelli e badge accesi (change livelli-badge-sfide): i traguardi diventano badge */
+  traguardi?: boolean;
+}) {
   const s = calcolaStorico(iscrizioni);
   const piuAnno = Math.max(1, ...s.perAnno.map((x) => x.uscite));
   const a = s.auto;
@@ -124,20 +133,22 @@ export function Storico({ iscrizioni, future }: { iscrizioni: UscitaStorico[]; f
         </div>
       )}
 
-      <div className="card">
-        <h3>Traguardi</h3>
-        <ul className="traguardi" data-testid="traguardi">
-          {s.traguardi.map((t) => (
-            <li key={t.id} className={t.raggiunto ? 'preso' : ''} data-traguardo={t.id} title={t.regola}>
-              <span className="traguardo-segno">
-                <Icona nome={ICONA_TRAGUARDO[t.id]} />
-              </span>
-              <b>{t.nome}</b>
-              <span className="meta">{t.raggiunto ? 'raggiunto' : (t.manca ?? 'da raggiungere')}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {traguardi && (
+        <div className="card">
+          <h3>Traguardi</h3>
+          <ul className="traguardi" data-testid="traguardi">
+            {s.traguardi.map((t) => (
+              <li key={t.id} className={t.raggiunto ? 'preso' : ''} data-traguardo={t.id} title={t.regola}>
+                <span className="traguardo-segno">
+                  <Icona nome={ICONA_TRAGUARDO[t.id]} />
+                </span>
+                <b>{t.nome}</b>
+                <span className="meta">{t.raggiunto ? 'raggiunto' : (t.manca ?? 'da raggiungere')}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   );
 }

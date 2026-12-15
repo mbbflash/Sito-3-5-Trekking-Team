@@ -1,7 +1,9 @@
 // Strumenti del direttivo sull'elenco soci (change strumenti-direttivo, gruppo 2): stato della tessera, cruscotto,
+import { useFunzione } from '../../query';
 // filtri e ordinamento, CSV, sollecito di gruppo e scheda del socio con contatti, curriculum, tessera cartacea,
 // nota interna, abituali e solleciti. Nessun dato resta sul dispositivo: tutto arriva dalle API /api/admin/.
 
+import { RiconoscimentiSocio } from './GiocoDirettivo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useConferma } from '../../componenti/Conferma';
@@ -286,6 +288,8 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
   const qc = useQueryClient();
   const oggi = oggiRoma();
   const t = tesseraDi(x, oggi);
+  // badge speciali e punti (change livelli-badge-sfide)
+  const gioco = useFunzione('gioco');
   const curriculum = useQuery({
     queryKey: ['admin', 'curriculum', x.id],
     queryFn: () =>
@@ -453,6 +457,7 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
             </button>
           </div>
         </details>
+        {gioco && <RiconoscimentiSocio id={x.id} nome={x.nome} />}
         <h3>Tessera cartacea</h3>
         <label className="spunta">
           <input type="checkbox" checked={carta.preparata} onChange={(e) => spunta('preparata', e.target.checked)} />{' '}

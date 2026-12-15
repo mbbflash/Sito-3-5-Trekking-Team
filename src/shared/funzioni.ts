@@ -49,6 +49,21 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    // change livelli-badge-sfide
+    chiave: 'gioco',
+    nome: 'Livelli, badge e sfide',
+    descrizione:
+      'In "I miei eventi" e in Bacheca livelli, badge, sfide dell’anno e obiettivo di gruppo. Spento, tornano i Traguardi di prima; badge speciali e punti dati dal direttivo restano salvati.',
+    predefinita: true,
+  },
+  {
+    chiave: 'gioco_home',
+    nome: 'Obiettivo di gruppo in home',
+    descrizione:
+      'Nella home pubblica la barra dei metri di salita fatti insieme nell’anno, solo totali e senza nomi. Serve anche "Livelli, badge e sfide" acceso e l’obiettivo dell’anno impostato.',
+    predefinita: true,
+  },
+  {
     chiave: 'calendario_personale',
     nome: 'Calendario personale dei soci',
     descrizione:

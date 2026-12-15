@@ -1,3 +1,4 @@
+import { rotteGiocoDirettivo, rotteGiocoPubbliche, rotteGiocoSoci } from './gioco';
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-personale';
 import { rotteFunzioni } from './funzioni';
@@ -148,6 +149,7 @@ rotteQuiz(app);
 app.route('/', iscrizione);
 
 rottePubbliche(app);
+rotteGiocoPubbliche(app);
 // segnalazioni degli errori dal browser, prima del login (change errori-e-riepilogo)
 rotteErrori(app);
 rotteCalendarioPubblico(app);
@@ -161,6 +163,8 @@ richiediLogin(app);
 rotteCalendarioPersonale(app);
 // rinnovo della tessera con ricevuta (change rinnovo-con-ricevuta): prima del blocco del direttivo in rotteSoci
 rotteRinnoviSoci(app);
+// badge speciali e punti del socio (change livelli-badge-sfide): prima della chiusura delle API dei soci
+rotteGiocoSoci(app);
 rotteSoci(app);
 rotteDirettivo(app);
 rotteRinnoviDirettivo(app);
@@ -173,6 +177,7 @@ rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);
 rotteFunzioni(app);
+rotteGiocoDirettivo(app);
 
 // Il calendario si chiama Eventi: i vecchi indirizzi /uscite e /uscite/<id> rimandano lì con la stessa query
 // (change uscite-diventano-eventi). Le schede dell'area soci restano su /area/uscite.

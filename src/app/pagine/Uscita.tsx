@@ -6,7 +6,8 @@ import { StrumentiEvento } from '../componenti/StrumentiEvento';
 import { linkIscrizione } from '../componenti/Uscite';
 import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
-import { useMie, usePagina } from '../query';
+import { useFunzione, useMie, usePagina } from '../query';
+import { notaEvento } from '../../shared/gioco';
 import type { PaginaUscita } from '../tipi';
 import { titoloEvento, titoloPagina } from '../../shared/titoli';
 import { useTitolo } from '../titolo';
@@ -54,7 +55,11 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
   // chi non è entrato passa dall'accesso, oppure dal modulo per gli ospiti se l'uscita è aperta a tutti
   const entrato = !!useMe().data?.utente;
   // chi è già iscritto (non in coda, non disdetto) vede "Modifica iscrizione" al posto di "Iscriviti"
-  const mia = useMie(entrato).data?.find((x) => x.id === e.id && !x.disdetto);
+  const mie = useMie(entrato).data;
+  const mia = mie?.find((x) => x.id === e.id && !x.disdetto);
+  // nota del gioco (change livelli-badge-sfide): se questa uscita, fatta, fa prendere un badge di presenze
+  const gioco = useFunzione('gioco');
+  const nota = gioco && futura && mia && !mia.in_attesa && mie ? notaEvento(mie) : null;
   const etichetta = mia ? 'Modifica iscrizione' : 'Iscriviti';
   const ospite = !!e.aperto_non_soci && !entrato;
   const dove = ospite ? '/eventi' : linkIscrizione(e.id);
@@ -91,6 +96,11 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
           <div className="msg attenzione">
             Uscita {e.stato === 'annullata' ? 'annullata' : 'rimandata'}: le iscrizioni sono chiuse.
           </div>
+        )}
+        {nota && (
+          <p className="avviso gioco-nota" data-testid="nota-gioco">
+            {nota}
+          </p>
         )}
         {futura && (
           <div className="avviso">

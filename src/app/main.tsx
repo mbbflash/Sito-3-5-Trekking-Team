@@ -87,7 +87,7 @@ const rotte: RouteObject[] = [
           // statistiche e assistente si scaricano a parte, solo quando il direttivo li apre (change strumenti-direttivo)
           {
             path: 'direttivo/statistiche',
-            lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.Statistiche })),
+            lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.SchedaStatistiche })),
           },
           {
             path: 'direttivo/prossima-uscita',

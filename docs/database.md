@@ -35,6 +35,8 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `viaggi_auto` | Auto delle uscite passate, salvate dalla pulizia notturna una volta per uscita (change area-socio-arricchita): solo coppie di soci, mai ospiti; servono ai compagni di viaggio di "I miei eventi" e non vanno nei fogli Google | evento_id, autista_id, passeggero_id (chiave evento_id + passeggero_id); spariscono con l'uscita o con la persona |
 | `fogli_uscite` | Foglio Google degli iscritti di ogni uscita, creato dal sito nel Drive condiviso (change fogli-iscritti-uscite) | evento_id (chiave), file_id, nome (per rinominare il file), occupato_fino e da_rifare (un aggiornamento alla volta), errore, aggiornato; sparisce con l'uscita, il file resta su Drive |
 | `doppioni_scartati` | Coppie di persone segnate dal direttivo come "non doppioni" nell'avviso Possibili doppioni (change doppioni-scartati); spariscono con la persona | a, b (id, sempre a < b), autore_id, creato |
+| `badge_speciali` | Badge creati dal direttivo (change livelli-badge-sfide) | nome, descrizione, icona, creato, creato_da |
+| `riconoscimenti` | Badge speciali o punti dati a un socio, sempre con il motivo che il socio vede | utente_id, badge_id oppure punti (1-500), motivo, creato, creato_da; un badge una volta sola per socio; spariscono con il socio o il badge |
 | `gradimenti` | Voto da 1 a 5 e nota dopo le uscite (change gradimento-uscite); il direttivo vede solo medie e note | evento_id, utente_id (cancellato dalla pulizia notturna 30 giorni dopo l'uscita), voto, nota, creato, aggiornato |
 
 ## Dati personali

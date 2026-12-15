@@ -32,7 +32,13 @@ export type AzioneRegistro =
   /** iscritto segnato presente o assente nel registro presenze (change registro-presenze) */
   | 'presenza'
   /** "Tutti presenti" o "Presenze a posto" su un'uscita (change registro-presenze) */
-  | 'presenze';
+  | 'presenze'
+  /** badge speciale creato, modificato o eliminato (change livelli-badge-sfide) */
+  | 'badge'
+  /** badge speciale o punti dati o tolti a un socio: nome del socio, mai il motivo (change livelli-badge-sfide) */
+  | 'riconoscimento'
+  /** obiettivi del gruppo dell'anno o del mese (change livelli-badge-sfide) */
+  | 'obiettivi';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

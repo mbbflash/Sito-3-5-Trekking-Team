@@ -282,7 +282,9 @@ test('statistiche e prossima uscita con i fogli di esempio (change strumenti-dir
   expect(errori).toEqual([]);
 });
 
-test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-arricchita)', async ({ page }) => {
+test('le mie uscite: storico, numeri sulle auto e badge (change area-socio-arricchita, livelli-badge-sfide)', async ({
+  page,
+}) => {
   await page.goto(base + '#/area');
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
@@ -299,13 +301,15 @@ test('le mie uscite: storico, numeri sulle auto e traguardi (change area-socio-a
   await expect(auto.locator('li', { hasText: 'In auto con altri' })).toContainText('2 volte');
   await expect(auto.locator('li', { hasText: 'Direttamente alla partenza' })).toContainText('1 volta');
 
-  const traguardo = (id: string) => page.locator(`[data-traguardo="${id}"]`);
-  await expect(traguardo('prima')).toHaveClass(/preso/);
-  await expect(traguardo('mille')).toHaveClass(/preso/);
-  await expect(traguardo('ee')).toHaveClass(/preso/);
-  await expect(traguardo('dieci')).not.toHaveClass(/preso/);
-  await expect(traguardo('dieci')).toContainText('ancora 4');
-  await expect(traguardo('auto')).toContainText('ancora 3');
+  // con il gioco acceso i traguardi diventano badge della collezione (change livelli-badge-sfide)
+  await expect(page.getByTestId('traguardi')).toHaveCount(0);
+  const badge = (id: string) => page.getByTestId('gioco-badge').locator(`[data-badge="${id}"]`);
+  await expect(badge('primo-passo')).toHaveClass(/preso/);
+  await expect(badge('mille')).toHaveClass(/preso/);
+  await expect(badge('ee')).toHaveClass(/preso/);
+  await expect(badge('habitue')).not.toHaveClass(/preso/);
+  await expect(badge('habitue')).toContainText('ancora 4');
+  await expect(badge('autista')).toContainText('ancora 3');
 
   // compagni di viaggio: chi ha scelto di non comparire resta contato senza nome
   const compagni = page.getByTestId('compagni');

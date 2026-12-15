@@ -1073,6 +1073,420 @@ table.tabella-soci .col-azioni {
   color: var(--grigio);
 }
 
+/* Livelli, badge e sfide (change livelli-badge-sfide, DESIGN.md "Badge"). Scudi disegnati in Scudo.tsx; le sfide
+   dell'anno in --accento; la barra del gruppo è una fascia bordeaux piena come i pulsanti, anche nel tema scuro. */
+.scudo {
+  width: 4.5rem;
+  height: 5rem;
+  display: block;
+}
+.scudo-piccolo {
+  width: 2.75rem;
+  height: 3rem;
+}
+.gioco-scudo-grande {
+  width: 8rem;
+  height: 9rem;
+  margin: 0.75rem auto;
+}
+.gioco-livello-testa {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.gioco-livello-testa h3 {
+  margin: 0;
+  font-size: var(--fs-2, 1.75rem);
+}
+.gioco-livello-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: #730b2d;
+  color: #fff;
+  font-family: var(--font-titoli);
+  font-weight: 700;
+  font-size: 1.6rem;
+  box-shadow: 0 0 0 4px var(--tenue);
+}
+.gioco-stelle {
+  color: var(--accento);
+  font-size: 0.8em;
+}
+.gioco-profilo {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 11rem;
+  margin: var(--sp-3) 0 var(--sp-1);
+}
+.gioco-qui {
+  font-family: var(--font-titoli);
+  font-weight: 700;
+  font-size: 17px;
+}
+.gioco-barra {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--tenue);
+  overflow: hidden;
+  margin: 0.4rem 0;
+}
+.gioco-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--primario);
+}
+.gioco-barra.accento {
+  background: var(--accento-bg);
+}
+.gioco-barra.accento i {
+  background: var(--accento);
+}
+.gioco-prossimo {
+  margin: 0;
+}
+.gioco-prossimo b {
+  color: var(--primario);
+}
+.gioco-regole {
+  margin-top: var(--sp-3);
+}
+.gioco-regole summary {
+  cursor: pointer;
+  color: var(--primario2);
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.gioco-regole ul {
+  padding-left: 1.2rem;
+  margin: 0.3rem 0;
+}
+.gioco-scala {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-2) 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.4rem;
+}
+.gioco-scala li {
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-s);
+  padding: 0.35rem 0.6rem;
+}
+.gioco-scala li.fatto {
+  background: var(--tenue);
+}
+.gioco-scala li.qui {
+  border: 2px solid var(--primario);
+  background: var(--tenue);
+}
+@media (min-width: 48rem) {
+  .gioco-famiglie {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+    column-gap: var(--sp-6);
+  }
+}
+.gioco-famiglia h4 {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-family: var(--font-titoli);
+}
+.gioco-badge {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 1rem 0.6rem;
+  text-align: center;
+}
+.gioco-badge li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  line-height: 1.2;
+}
+.gioco-badge b {
+  font-family: var(--font-titoli);
+  font-weight: 600;
+}
+.gioco-badge .meta {
+  font-size: 0.8125rem;
+}
+.gioco-badge li.da-prendere b {
+  color: var(--grigio);
+}
+.gioco-nuovo {
+  margin: 0;
+}
+.gioco-testa {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.gioco-testa h3 {
+  margin: 0;
+}
+.gioco-griglia {
+  gap: 0 1rem;
+}
+.gioco-pass {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.gioco-pass li {
+  aspect-ratio: 1;
+  border-radius: var(--r-m);
+  border: 1.5px dashed var(--bordo);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.gioco-pass li.ok {
+  border: 0;
+  background: var(--tenue);
+}
+.gioco-timbro {
+  width: 78%;
+  height: 78%;
+}
+.gioco-mese {
+  position: absolute;
+  bottom: 0.2rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--grigio);
+}
+.gioco-ultimi {
+  margin-top: var(--sp-3);
+}
+.gioco-sfide {
+  list-style: none;
+  margin: var(--sp-3) 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.gioco-sfide li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+}
+.gioco-sfide .scudo {
+  width: 3rem;
+  height: 3.35rem;
+}
+.gioco-sfide b {
+  font-family: var(--font-titoli);
+}
+.gioco-gruppo {
+  background: #730b2d;
+  color: #fff;
+  border-radius: 20px;
+  padding: var(--sp-5, 1.5rem);
+  margin: 0 0 var(--sp-4);
+}
+.gioco-gruppo h3 {
+  color: #fff;
+  margin: 0.2rem 0 0;
+}
+.gioco-occhiello {
+  font-size: 0.875rem;
+  color: #f6e7ec;
+}
+.gioco-gruppo-barra {
+  height: 18px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.2);
+  overflow: hidden;
+  margin: var(--sp-4) 0;
+}
+.gioco-gruppo-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: #fff;
+}
+.gioco-gruppo-numeri {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+}
+.gioco-gruppo-numeri b {
+  display: block;
+  font-family: var(--font-titoli);
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.gioco-gruppo-numeri span,
+.gioco-mese-sfida {
+  font-size: 0.875rem;
+  color: #f6e7ec;
+}
+.gioco-mese-sfida {
+  margin: var(--sp-3) 0 0;
+}
+.gioco-finestra {
+  text-align: center;
+}
+.gioco-finestra h2 {
+  margin: 0 0 0.3rem;
+}
+.gioco-finestra .azioni-finestra {
+  justify-content: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gioco-finestra .gioco-scudo-grande {
+    animation: scudo-arriva 0.5s ease-out both;
+  }
+  @keyframes scudo-arriva {
+    from {
+      transform: scale(0.7);
+      opacity: 0;
+    }
+  }
+}
+.gioco-bacheca {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.gioco-bacheca .gioco-livello-n {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.25rem;
+}
+.gioco-nota {
+  font-weight: 600;
+}
+.gioco-icone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  border: 0;
+  padding: 0;
+  margin: 0.4rem 0;
+}
+.gioco-icone label {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.2rem;
+  border-radius: var(--r-s);
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.gioco-icone label.scelta {
+  border-color: var(--primario);
+  background: var(--tenue);
+}
+.gioco-icone input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.gioco-icone label:has(input:focus-visible) {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+.gioco-speciali {
+  list-style: none;
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.gioco-speciali li {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  border-top: 1px solid var(--bordo);
+  padding-top: 0.6rem;
+}
+.gioco-speciali li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.gioco-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
+}
+.gioco-famiglia .storico-auto b {
+  white-space: nowrap;
+}
+.gioco-punti {
+  font-family: var(--font-titoli);
+  font-size: 1.25rem;
+  color: var(--primario);
+  text-align: center;
+}
+.gioco-modulo {
+  max-width: 34rem;
+  margin-top: var(--sp-2);
+}
+.gioco-mesi {
+  border: 0;
+  padding: 0;
+  margin: 0.4rem 0 var(--sp-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.4rem 0.6rem;
+}
+.gioco-mesi legend,
+.gioco-icone legend,
+.gioco-cosa legend {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+.gioco-cosa {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.4rem;
+}
+.gioco-mesi label {
+  font-size: 0.875rem;
+}
+@media (max-width: 480px) {
+  .gioco-pass {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .gioco-speciali li {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+  .gioco-speciali li > :last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
 /* "Il tuo anno con 3/5" (change anno-con-tre-quinti): stessi numeri dello storico, con l'anno in grande */
 .anno-testa {
   margin: 0 0 var(--sp-3);

@@ -14,6 +14,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 |---|---|---|
 | GET | `/` | Pagina del sito (SPA) |
 | GET | `/foto/<uuid>.(jpg\|png\|webp)` | Foto da R2, cache 1 anno nel browser e nella cache di Cloudflare |
+| GET | `/api/gruppo` | Totali del gruppo per l'obiettivo annuale e il badge del mese (change livelli-badge-sfide): `anno`, `obiettivo` (metri o `null`), `salita` (metri saliti sommando le presenze alle escursioni fatte), `presenze`, `mesi` con presenze e obiettivo di ogni mese dall'anno prima; solo numeri, mai nomi; cache 10 minuti |
 | GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni) |
 | GET | `/tracce/<nome>.gpx` | File GPX di un blocco Traccia GPX, sempre come allegato (`application/gpx+xml`) |
 | GET | `/eventi/<id>.ics` | File iCalendar del solo evento pubblicato (404 per bozze e inesistenti) |
@@ -61,6 +62,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/eventi/:id/conferma` | Conferma il posto ottenuto dalla lista d'attesa (uscite con conferma entro 24 ore) |
 | GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma; tipo, difficoltà, km, dislivello e `fatta` (1 se conta come uscita fatta, stessa regola del direttivo) per storico e traguardi |
 | GET | `/api/mie/compagni` | Compagni di viaggio: fino a tre `{ nome, volte }` (nome e iniziale del cognome, `null` per chi non vuole comparire o non è attivo), `diversi` (soci diversi) e `nascondi` (la scelta del socio); solo uscite fatte da entrambi |
+| GET | `/api/mie/riconoscimenti` | Badge speciali e punti che il direttivo ha dato al socio, con motivo, data e chi li ha dati (nome e iniziale) |
 | GET/POST/DELETE | `/api/calendario-personale` | `{ url }` del calendario personale (`null` se non creato); POST lo crea o lo cambia (il vecchio smette di funzionare), DELETE lo disattiva |
 | POST | `/api/proposte` | Invia una proposta di uscita |
 | GET | `/api/documenti` | Documenti per categoria |
@@ -101,6 +103,11 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/soci/:id/solleciti` | Registra un sollecito `{ canale: 'whatsapp' \| 'telegram' \| 'email' \| 'voce' }` |
 | POST | `/api/admin/solleciti/gruppo` | Registra un sollecito `email_gruppo` per ogni id di `{ ids }` (max 500); risponde `{ registrati }` |
 | GET | `/api/admin/soci/:id/curriculum` | Uscite fatte sul sito: passate, non rimandate né annullate, senza coda né disdetta e non segnate assenti nel registro presenze; in `foglio` le presenze del foglio statistiche (per nome) con ore, km e dislivello |
+| GET | `/api/admin/gioco` | `?anno=AAAA`: badge speciali (con quante volte sono stati dati) e obiettivi del gruppo dell'anno |
+| POST/PUT/DELETE | `/api/admin/badge-speciali[/:id]` | Crea, modifica o elimina un badge speciale `{ nome, descrizione, icona }` (icona dall'elenco `ICONE_BADGE`); eliminandolo sparisce anche dai soci che lo avevano |
+| GET/POST | `/api/admin/soci/:id/riconoscimenti` | Badge e punti dati al socio; POST `{ badge, punti, motivo }` con uno solo fra badge e punti (da 1 a 500) e motivo obbligatorio; lo stesso badge non si dà due volte |
+| DELETE | `/api/admin/riconoscimenti/:id` | Toglie un badge o dei punti dati per sbaglio |
+| PUT | `/api/admin/gioco/obiettivi` | `{ anno, obiettivo, mesi }`: metri di salita dell'anno e presenze dei 12 mesi (`null` = nessun obiettivo) |
 | GET | `/api/admin/statistiche` | Righe del foglio "Tre Quinti Wrapped" (schede `DatiEscursioniAAAA`), cache 15 minuti; `?aggiorna=1` le rilegge; senza `FOGLIO_STATISTICHE_ID` risponde `configurato: false` con il messaggio |
 | GET | `/api/admin/statistiche/mancanti` | Escursioni passate del sito senza righe nel foglio con la stessa data, con i presenti proposti (iscritti validi non segnati assenti) nella grafia del foglio |
 | POST | `/api/admin/statistiche/aggiungi` | Scrive `{ evento_id, righe: [{ socio, ore, km, disl }] }` (max 80) in fondo alla scheda dell'anno, nel formato `Socio \| =UPPER(A) \| Data \| NomeEscursione \| Ore \| Km \| Dislivello`; senza la scheda dell'anno non scrive |

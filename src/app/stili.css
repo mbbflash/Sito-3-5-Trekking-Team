@@ -2534,3 +2534,75 @@ html[data-testo='grande'] {
 .ed-pagina .stagione {
   display: none;
 }
+
+/* filtri della pagina Eventi (change filtri-eventi) */
+.filtri-eventi {
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.filtri-eventi summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.filtri-eventi summary::-webkit-details-marker {
+  display: none;
+}
+.filtri-freccia {
+  margin-left: auto;
+  display: inline-flex;
+  transition: transform 0.15s ease;
+}
+.filtri-eventi[open] .filtri-freccia {
+  transform: rotate(180deg);
+}
+.filtri-campi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.filtri-campi > :first-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 720px) {
+  .filtri-campi {
+    grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+  }
+  .filtri-campi > :first-child {
+    grid-column: auto;
+  }
+}
+.filtri-campi label {
+  display: block;
+  margin-bottom: var(--sp-1);
+}
+.filtri-spunte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  margin-top: var(--sp-3);
+}
+.filtri-spunte label.spunta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+}
+.filtri-aiuto {
+  margin: var(--sp-1) 0 0;
+}
+.filtri-esito {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  padding-top: var(--sp-2);
+  border-top: 1px dashed var(--bordo);
+}

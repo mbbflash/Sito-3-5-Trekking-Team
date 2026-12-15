@@ -19,7 +19,7 @@ import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
-import { PER_GIRO, inviaCoda, pulisciInviti } from './inviti';
+import { contaChiamate, emailNelGiro, inviaCoda, pulisciInviti } from './inviti';
 import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
 import { anonimizzaGradimenti } from './gradimento';
@@ -218,6 +218,42 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
 /** Deve coincidere con il secondo cron di triggers.crons in wrangler.jsonc. */
 const CRON_SOCI = '0 * * * *';
 
+/**
+ * Giro orario. Prima i fogli Google (soci, uscite dopo i subentri scaduti dalla lista d'attesa, vecchia app), poi le
+ * email in coda (primo accesso, poi conferme e avvisi agli iscritti) con quello che resta delle 50 sottorichieste
+ * dell'esecuzione: con tante uscite da allineare partono meno email e le altre aspettano il giro dopo.
+ */
+/** Chiamate esterne del riepilogo settimanale oltre alle email (consumi Cloudflare e GitHub, copie, token). */
+const LETTURE_RIEPILOGO = 10;
+
+async function giroOrario(env: Env): Promise<void> {
+  const conta = contaChiamate();
+  const [, , , direttivo] = await Promise.allSettled([
+    sincronizzaSoci(env, conta.f),
+    // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
+    scadiConferme(env.DB).then(() => allineaTutte(env, conta.f)),
+    copiaSuiFogli(env, { subito: true, f: conta.f }),
+    // avviso degli errori nuovi e, il lunedì alle 8, riepilogo settimanale (change errori-e-riepilogo): le loro
+    // chiamate non passano dal contatore, si contano le email partite più le letture del riepilogo
+    avvisaErroriNuovi(env)
+      .then(async (n) => {
+        const r = await riepilogoSettimanale(env);
+        return n + (r > 0 ? r + LETTURE_RIEPILOGO : 0);
+      })
+      .catch((e: unknown) => {
+        console.error('Avviso errori o riepilogo non inviato', e instanceof Error ? e.message : 'errore sconosciuto');
+        return LETTURE_RIEPILOGO;
+      }),
+  ]);
+  const altre = direttivo.status === 'fulfilled' ? direttivo.value : LETTURE_RIEPILOGO;
+  const max = emailNelGiro(conta.usate() + altre);
+  const r = await inviaCoda(env, { max });
+  // promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni), poi conferme e avvisi agli iscritti
+  // rimasti in coda (change avvisi-email-iscritti)
+  await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
+  await inviaEmailInCoda(env, { max: max - r.inviati - r.errori });
+}
+
 export default {
   fetch: app.fetch,
   // pulizia giornaliera dei dati scaduti (triggers.crons in wrangler.jsonc, change privacy-e-statuto)
@@ -225,31 +261,7 @@ export default {
   scheduled(controllo, env, ctx) {
     // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
     // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
-    if (controllo.cron === CRON_SOCI)
-      ctx.waitUntil(
-        Promise.all([
-          sincronizzaSoci(env),
-          // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
-          scadiConferme(env.DB).then(() => allineaTutte(env)),
-          // poi gli avvisi agli iscritti rimasti in coda, con il margine del giro (change avvisi-email-iscritti)
-          // e i promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni)
-          inviaCoda(env).then(async (r) => {
-            await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
-            await inviaEmailInCoda(env, { max: PER_GIRO - r.inviati - r.errori });
-          }),
-          copiaSuiFogli(env, { subito: true }),
-          // avviso degli errori nuovi e, il lunedì alle 8, riepilogo settimanale (change errori-e-riepilogo)
-          avvisaErroriNuovi(env)
-            .then(() => riepilogoSettimanale(env))
-            .catch((e: unknown) => {
-              console.error(
-                'Avviso errori o riepilogo non inviato',
-                e instanceof Error ? e.message : 'errore sconosciuto',
-              );
-              return 0;
-            }),
-        ]),
-      );
+    if (controllo.cron === CRON_SOCI) ctx.waitUntil(giroOrario(env));
     else
       ctx.waitUntil(
         // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)

@@ -127,7 +127,11 @@ export function StagioniSito() {
                     onChange={(e) => cambia(r.chiave, { acceso: e.currentTarget.checked })}
                     aria-describedby={id}
                   />
-                  <span>{r.chiave === 'ricorrenza' ? 'Ricorrenza a scelta' : r.nome}</span>
+                  <span>
+                    {/* "Inverno" c'è anche nella Lista dello zaino: il nome per i lettori di schermo lo distingue */}
+                    <span className="solo-lettori">Decorazione </span>
+                    {r.chiave === 'ricorrenza' ? 'Ricorrenza a scelta' : r.nome}
+                  </span>
                 </label>
                 {r.chiave === q.data.attiva && <span className="tag verde">Oggi</span>}
                 <LinkScheda a={`/?stagione=${r.decorazione}`}>

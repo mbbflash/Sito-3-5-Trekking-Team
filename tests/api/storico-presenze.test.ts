@@ -195,7 +195,9 @@ describe('anteprima e importazione', () => {
     const voce = await env.DB.prepare(
       "SELECT oggetto, dettaglio FROM registro_direttivo WHERE azione = 'importazione'",
     ).first<{ dettaglio: string }>();
-    expect(voce?.dettaglio).toBe('4 presenze salvate, 0 già presenti, 1 eventi nuovi');
+    expect(voce?.dettaglio).toBe(
+      '4 presenze salvate, 0 già presenti, 1 eventi nuovi, 1 eventi completati con km e dislivello',
+    );
     expect(voce?.dettaglio).not.toContain('Rossi');
 
     // import ripetuto: niente doppioni e nessun evento nuovo
@@ -221,6 +223,32 @@ describe('anteprima e importazione', () => {
     await importaStorico(env, LINK, {}, idDir, f);
     const mie = await (await chiama('/api/mie', { cookie: s.cookie })).json<{ fatta: number; km: number }[]>();
     expect(mie.filter((x) => x.fatta === 1)).toHaveLength(2);
+  });
+
+  it('completa km e dislivello degli eventi abbinati che non li hanno, senza toccare quelli già scritti', async () => {
+    const s = await creaSocio(direttivo, 'km@esempio.it');
+    await env.DB.prepare("UPDATE utenti SET nome = 'Sara', cognome = 'Prova' WHERE id = ?").bind(s.id).run();
+    const vuoto = await nuovoEvento({ titolo: 'Il Lago Uno', data: '2025-01-12', tipo: 'escursione' });
+    const pieno = await nuovoEvento({
+      titolo: 'Lago Due',
+      data: '2025-02-16',
+      tipo: 'escursione',
+      km: 7,
+      dislivello: 300,
+    });
+    const f = foglioFinto({
+      DatiEscursioni2025: [
+        INTEST,
+        riga('Sara Prova', '12/01/2025', 'Lago Uno', 9, 480.4),
+        riga('Sara Prova', '16/02/2025', 'Lago Due', 11, 650),
+      ],
+    });
+    await importaStorico(env, LINK, {}, idDir, f);
+    const km = async (id: number) => env.DB.prepare('SELECT km, dislivello FROM eventi WHERE id = ?').bind(id).first();
+    expect(await km(vuoto)).toEqual({ km: 9, dislivello: 480 });
+    expect(await km(pieno)).toEqual({ km: 7, dislivello: 300 });
+    const mie = await (await chiama('/api/mie', { cookie: s.cookie })).json<{ fatta: number; km: number }[]>();
+    expect(mie.filter((x) => x.fatta === 1).reduce((t, x) => t + (x.km ?? 0), 0)).toBe(16);
   });
 
   it('riservato al direttivo; senza link risponde con un errore', async () => {

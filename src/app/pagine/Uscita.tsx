@@ -7,7 +7,7 @@ import { linkIscrizione } from '../componenti/Uscite';
 import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
 import { useFunzione, useMie, usePagina } from '../query';
-import { notaEvento } from '../../shared/gioco';
+import { notaEvento } from '../../shared/nota-evento';
 import type { PaginaUscita } from '../tipi';
 import { titoloEvento, titoloPagina } from '../../shared/titoli';
 import { useTitolo } from '../titolo';

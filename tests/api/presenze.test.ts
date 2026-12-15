@@ -230,21 +230,22 @@ describe('conversione dei dati della vecchia spunta "Confermato"', () => {
 });
 
 describe('presenze da segnare e promemoria', () => {
-  it('la card elenca solo le uscite recenti, passate, normali, con iscritti e non controllate', async () => {
+  it('la card elenca le uscite di oggi e recenti, normali, con iscritti e non controllate', async () => {
+    const oggi = await nuovoEvento({ titolo: 'Oggi', data: giorno(0) });
     const ieri = await nuovoEvento({ titolo: 'Ieri', data: giorno(-1) });
     const vecchia = await nuovoEvento({ titolo: 'Vecchia', data: giorno(-20) });
     const annullata = await nuovoEvento({ titolo: 'Annullata', data: giorno(-2), stato: 'annullata' });
     const vuota = await nuovoEvento({ titolo: 'Vuota', data: giorno(-2) });
     const controllata = await nuovoEvento({ titolo: 'Controllata', data: giorno(-3) });
     const futura = await nuovoEvento({ titolo: 'Futura', data: giorno(2) });
-    for (const e of [ieri, vecchia, annullata, controllata, futura]) await iscrivi(e, socio.id);
+    for (const e of [oggi, ieri, vecchia, annullata, controllata, futura]) await iscrivi(e, socio.id);
     void vuota;
     await azione(controllata, { a_posto: true });
     const elenco = async () =>
       (await (await chiama('/api/admin/presenze-da-segnare', { cookie: direttivo })).json<{ titolo: string }[]>()).map(
         (x) => x.titolo,
       );
-    expect(await elenco()).toEqual(['Ieri']);
+    expect(await elenco()).toEqual(['Oggi', 'Ieri']);
     await funzione(false);
     expect(await elenco()).toEqual([]);
   });

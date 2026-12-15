@@ -22,6 +22,7 @@ import {
   type VersioneGuida,
 } from '../../shared/guida';
 import { oggiRoma, testo } from '../../shared/testo';
+import { CHIAVE_ZAINO, listeDa, type ListeZaino } from '../../shared/zaino';
 import { corpoGrezzo, type App, type Ctx } from '../app';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
@@ -85,6 +86,14 @@ export async function guidaDiOggi(c: Ctx): Promise<{ versione: VersioneGuida; bl
   return { versione, blocchi: pubblicataDi(slug, await leggiRiga(c, slug)) ?? [] };
 }
 
+/** Liste dello zaino salvate dal direttivo, o quelle di partenza (change giorno-uscita-zaino). */
+export async function listeZaino(db: D1Database): Promise<{ liste: ListeZaino; salvate: boolean }> {
+  const r = await db.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(CHIAVE_ZAINO).first<{
+    valore: string;
+  }>();
+  return { liste: listeDa(r?.valore ?? null), salvate: !!r };
+}
+
 export function rottePaginePubbliche(app: App): void {
   app.get(`/api/pagine/${SLUG}`, async (c) => {
     const slug = c.req.param('slug');
@@ -128,6 +137,21 @@ export function rottePagineDirettivo(app: App): void {
       voceRegistro(c.env.DB, c.var.io.id, 'pagina', TITOLO_GUIDA, 'versioni della guida cambiate'),
     ]);
     return json(statoGuida(g));
+  });
+
+  // liste dello zaino per stagione (change giorno-uscita-zaino, spec gestione-direttivo "Liste dello zaino")
+  app.get('/api/admin/zaino', async (c) => json(await listeZaino(c.env.DB)));
+
+  app.put('/api/admin/zaino', async (c) => {
+    const liste = listeDa((await corpoGrezzo(c)).liste ?? {});
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
+         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
+      ).bind(CHIAVE_ZAINO, JSON.stringify(liste)),
+      voceRegistro(c.env.DB, c.var.io.id, 'pagina', 'Lista dello zaino', 'liste per stagione cambiate'),
+    ]);
+    return json({ liste, salvate: true });
   });
 
   app.get('/api/admin/pagine-sito', async (c) => {

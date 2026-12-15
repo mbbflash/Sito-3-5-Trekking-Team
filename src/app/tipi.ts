@@ -35,6 +35,8 @@ export interface EventoPubblico {
   /** foglio Google degli iscritti e ultimo errore, solo nel pannello (change fogli-iscritti-uscite) */
   foglio_id?: string | null;
   foglio_errore?: string | null;
+  /** contatto per il giorno dell'uscita, solo nel pannello (change giorno-uscita-zaino) */
+  contatto_giorno?: string | null;
 }
 
 export interface VoceArchivio {
@@ -133,6 +135,8 @@ export interface MiaIscrizione {
   disdetto?: number;
   /** nota privata del diario (change area-soci-nuove-funzioni) */
   diario?: string | null;
+  /** contatto per il giorno dell'uscita (change giorno-uscita-zaino) */
+  contatto_giorno?: string | null;
 }
 
 export interface Avviso {

@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS eventi (
   promemoria_presenze TEXT,                    -- quando è partito il promemoria delle presenze al direttivo
   ore REAL,                                    -- ore di cammino, per il foglio Wrapped (change wrapped-dal-sito)
   wrapped_scritto TEXT,                        -- ultima scrittura riuscita delle presenze nel foglio Wrapped
+  contatto_giorno TEXT,                        -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
   annunciato TEXT                              -- quando è finito nel riepilogo "Nuovi eventi" (change area-soci-nuove-funzioni)
 );
 

@@ -30,6 +30,7 @@ import type {
 } from '../../shared/tipi';
 import type { Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
+import { ZAINO_PREDEFINITO, listeDa, type ListeZaino } from '../../shared/zaino';
 import { inRegola } from '../../shared/tessera';
 import { passwordMinima } from '../../shared/accesso';
 import { avatarNormale } from '../../shared/quiz/avatar';
@@ -212,6 +213,8 @@ const avvisiEmail = new Map<number, number>();
 const presenzeControllate = new Map<number, { controllate: string; da: string }>();
 const S = {
   io: null as Socio | null,
+  /** liste dello zaino salvate dal direttivo, null = quelle di partenza (change giorno-uscita-zaino) */
+  zaino: null as ListeZaino | null,
   /** pulsante "Quiz" del sito (change quiz-annuale) */
   quizPulsante: true,
   /** guida per la prima uscita (change guida-prima-uscita) */
@@ -425,6 +428,20 @@ const S = {
     ).map(([id, titolo, n, difficolta, km, dislivello]) =>
       evento({ id, titolo, tipo: 'escursione', data: giorno(n), ora: '08:00', difficolta, km, dislivello }),
     ),
+    // escursione di oggi della persona demo, per la scheda "Il giorno dell'uscita" in Bacheca (change
+    // giorno-uscita-zaino): contatto e numero inventati
+    evento({
+      id: 12,
+      titolo: 'Anello del Monte Matanna',
+      tipo: 'escursione',
+      data: giorno(0),
+      ora: '08:00',
+      ritrovo: 'Parcheggio di esempio, Camaiore',
+      difficolta: 'Media',
+      km: 12,
+      dislivello: 750,
+      contatto_giorno: 'Marco 333 000 0000',
+    }),
     // uscita di ieri con le presenze da segnare (change registro-presenze)
     evento({
       id: 11,
@@ -462,6 +479,7 @@ const S = {
       posti_auto: 0,
       note: '',
     },
+    { id: 14, evento_id: 12, utente_id: 1, auto: 1, posti_auto: 2, note: '' },
   ] as Iscrizione[],
   richieste: [
     {
@@ -674,6 +692,8 @@ const pub = (e: Ev) => {
   const r: Omit<Ev, 'pagina' | 'pagina_bozza'> & { pagina?: unknown; pagina_bozza?: unknown } = { ...e };
   delete r.pagina;
   delete r.pagina_bozza;
+  // il contatto del giorno va solo agli iscritti, da /api/mie (change giorno-uscita-zaino)
+  delete r.contatto_giorno;
   return {
     ...r,
     ha_pagina: e.pagina_pubblicata ? 1 : 0,
@@ -871,6 +891,11 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
     if (!valoriFunzioni(S.funzioni).guida_prima_uscita) return err('Pagina non trovata.', 404);
     const versione = versioneDellaGuida(S.guida, oggi());
     return ris({ slug: GUIDA, titolo: TITOLO_GUIDA, versione, blocchi: visibileDi(slugGuida(versione)) ?? [] });
+  }
+  if (p === '/api/admin/zaino') {
+    if (S.io?.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
+    if (m === 'PUT') S.zaino = listeDa((b as { liste?: unknown }).liste ?? {});
+    return ris({ liste: S.zaino ?? ZAINO_PREDEFINITO, salvate: !!S.zaino });
   }
   if (p === '/api/admin/guida') {
     if (S.io?.ruolo !== 'direttivo') return err('Riservato al direttivo.', 403);
@@ -1480,6 +1505,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
                   subentrato: i.subentrato ?? null,
                   conferma_entro: i.conferma_entro ?? null,
                   partenza: i.partenza ?? 0,
+                  contatto_giorno: e.contatto_giorno ?? null,
                   // stessa regola del Worker, semplificata: passata, non annullata, né in coda né disdetta
                   fatta: e.data < giorno(0) && !e.stato && !i.in_attesa && !i.disdetto ? 1 : 0,
                   diario: S.diario.get(`${io.id}:${e.id}`) ?? null,
@@ -1553,6 +1579,13 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       fz.porta_amico
         ? { acceso: true, codice: 'K7M2QX9P', venuti: 2, soci: [giorno(-40)] }
         : { acceso: false, codice: null, venuti: 0, soci: [] },
+    );
+  // lista dello zaino (change giorno-uscita-zaino)
+  if (p === '/api/zaino')
+    return ris(
+      valoriFunzioni(S.funzioni).zaino
+        ? { attivo: true, liste: S.zaino ?? ZAINO_PREDEFINITO }
+        : { attivo: false, liste: { inverno: [], primavera: [], estate: [], autunno: [] } },
     );
   if (p === '/api/proposte') {
     S.proposte.unshift({
@@ -1802,14 +1835,17 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
           pagina_pubblicata: e.pagina_pubblicata ?? 0,
         })),
     );
-  if (p === '/api/admin/eventi-tutti') return ris([...S.eventi].sort((a, c) => c.data.localeCompare(a.data)).map(pub));
+  // il pannello vede anche il contatto del giorno (change giorno-uscita-zaino)
+  const conContatto = (e: Ev) => ({ ...pub(e), contatto_giorno: e.contatto_giorno ?? null });
+  if (p === '/api/admin/eventi-tutti')
+    return ris([...S.eventi].sort((a, c) => c.data.localeCompare(a.data)).map(conContatto));
   // elenco del pannello con le bozze (change uscite-guidate)
   if (p === '/api/admin/eventi' && m === 'GET')
     return ris(
       S.eventi
         .filter((e) => e.data >= oggiS())
         .sort((a, c) => a.data.localeCompare(c.data))
-        .map(pub),
+        .map(conContatto),
     );
   // crea o riprova il foglio degli iscritti (change fogli-iscritti-uscite): nell'anteprima riesce sempre, tranne le bozze
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/foglio$/)) && m === 'POST') {
@@ -1939,6 +1975,8 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       lista_attesa: b.lista_attesa === 'tutti' || b.lista_attesa === 'soci' ? b.lista_attesa : 'no',
       conferma_subentro: b.conferma_subentro ? 1 : 0,
     });
+    // contatto del giorno: cambia solo se la richiesta lo porta (change giorno-uscita-zaino)
+    const contatto = b.contatto_giorno === undefined ? undefined : s(b.contatto_giorno).slice(0, 120) || null;
     const bozza = b.bozza === undefined || b.bozza === null ? undefined : b.bozza ? 1 : 0;
     const vecchio = S.eventi.find((x) => x.id === e.id);
     if (vecchio) {
@@ -1948,10 +1986,17 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
         pagina: vecchio.pagina,
         pagina_pubblicata: vecchio.pagina_pubblicata,
         bozza: bozza ?? vecchio.bozza ?? 0,
+        contatto_giorno: contatto === undefined ? vecchio.contatto_giorno : contatto,
       });
     } else {
       const pagina = Array.isArray(b.pagina) ? (b.pagina as Blocco[]) : [];
-      S.eventi.push({ ...e, bozza: bozza ?? 0, pagina, pagina_pubblicata: pagina.length ? 1 : 0 });
+      S.eventi.push({
+        ...e,
+        bozza: bozza ?? 0,
+        pagina,
+        pagina_pubblicata: pagina.length ? 1 : 0,
+        contatto_giorno: contatto ?? null,
+      });
     }
     promuovi(e.id);
     return ris({ ok: true, id: e.id });
@@ -2053,7 +2098,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
           (e) =>
             !e.bozza &&
             !e.stato &&
-            e.data < oggiS() &&
+            e.data <= oggiS() &&
             e.data >= da &&
             !presenzeControllate.has(e.id) &&
             nIsc(e.id) > 0,

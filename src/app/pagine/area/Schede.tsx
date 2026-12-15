@@ -27,6 +27,7 @@ import { IdeeDeiSoci, LeTueProposte } from './Idee';
 import { NotaDiario } from './Diario';
 import { PortaAmico } from './PortaAmico';
 import { EmailSocio } from './EmailSocio';
+import { GiornoUscita } from './GiornoUscita';
 
 // Schede dei soci, come sAvvisi, sUscite, sMie, sProponi, sDocumenti e sProfilo del sito storico.
 
@@ -49,6 +50,7 @@ export function Bacheca() {
   const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => apiSocio<Avviso[]>('/api/avvisi') });
   return (
     <>
+      <GiornoUscita />
       <InvitoRinnovo />
       <DomandeGradimento />
       <GiocoBacheca />

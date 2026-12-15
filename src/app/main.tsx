@@ -15,7 +15,7 @@ import { Layout } from './componenti/Layout';
 import { registraServiceWorker } from './pwa/registra';
 import { avviaSegnalazioneErrori } from './segnala-errori';
 import { Home } from './pagine/Home';
-import { Associazione, Contatti, Convenzioni, Faq, NonTrovata, Privacy, Statuto } from './pagine/Statiche';
+import { Associazione, Contatti, Convenzioni, Faq, NonTrovata } from './pagine/Statiche';
 import { PaginaNuova } from './componenti/BlocchiSito';
 import { Uscita } from './pagine/Uscita';
 import { Uscite } from './pagine/Uscite';
@@ -57,8 +57,9 @@ const rotte: RouteObject[] = [
       { path: 'convenzioni', element: <Convenzioni /> },
       { path: 'faq', element: <Faq /> },
       { path: 'contatti', element: <Contatti /> },
-      { path: 'privacy', element: <Privacy /> },
-      { path: 'statuto', element: <Statuto /> },
+      // informativa e statuto: testi lunghi scaricati solo quando servono (change primo-caricamento-170)
+      { path: 'privacy', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Privacy })) },
+      { path: 'statuto', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Statuto })) },
       {
         // link delle email per cancellare l'iscrizione di un ospite (change email-conferme-iscrizioni)
         path: 'disdici',

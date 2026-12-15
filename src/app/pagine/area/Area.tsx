@@ -13,6 +13,8 @@ import { useInLinea } from '../../pwa/rete';
 import { titoloPagina } from '../../../shared/titoli';
 import { PASSWORD_MINIMA } from '../../../shared/accesso';
 import { useTitolo } from '../../titolo';
+// Stili dell'editor e delle schede del direttivo: servono solo nell'area soci (change primo-caricamento-170).
+import '../../stili-editor.css';
 
 // Area soci (change migrazione-stack, fase 2), come pagArea del sito storico.
 // Ogni scheda ha il suo indirizzo (/area/uscite, ...) invece di una variabile in memoria.

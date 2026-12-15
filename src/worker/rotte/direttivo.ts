@@ -2,6 +2,7 @@ import { cancellaVersioni, inModifica } from '../versioni';
 import { pulisciBlocchi } from '../../shared/blocchi';
 import {
   azioneAicsZ,
+  comunicazioneZ,
   avvisoZ,
   documentoZ,
   emailPersonaZ,
@@ -22,7 +23,8 @@ import { leggiConsumiGithub } from '../consumi-github';
 import { statoCopie } from '../copie-database';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
-import { accodaUscita, riepilogoAvvisi } from '../avvisi';
+import { accodaUscita, riepilogoAvvisi, segnalaInvio } from '../avvisi';
+import { inCodaComunicazioni, inviaComunicazione, statoComunicazioni } from '../comunicazioni';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
 import { emailLibera, unisci, utentePerEmail } from '../persone';
 import { uscitaFatta } from '../uscite-fatte';
@@ -528,6 +530,20 @@ export function rotteDirettivo(app: App): void {
 
   // avvisi email dell'uscita per la finestra degli iscritti (change avvisi-email-iscritti)
   app.get(`/api/admin/eventi/${ID}/avvisi-email`, async (c) => json(await riepilogoAvvisi(c.env, idDa(c))));
+
+  // comunicazioni ai partecipanti inviate dal sito (change comunicazioni-dal-sito)
+  app.get(`/api/admin/eventi/${ID}/comunicazioni`, async (c) => json(await statoComunicazioni(c.env, idDa(c))));
+  app.post(`/api/admin/eventi/${ID}/comunicazioni`, async (c) => {
+    const b = await leggi(c, comunicazioneZ);
+    const r = await inviaComunicazione(c.env, idDa(c), c.var.io.id, b.oggetto, b.testo);
+    return r.ok ? json(r) : errore(r.errore, r.stato);
+  });
+  // la finestra aperta chiede un altro giro di email finché ce ne sono in coda: ogni richiesta ha le sue sottorichieste
+  app.post(`/api/admin/eventi/${ID}/comunicazioni/continua`, async (c) => {
+    const in_coda = await inCodaComunicazioni(c.env.DB, idDa(c));
+    if (in_coda) segnalaInvio();
+    return json({ in_coda });
+  });
 
   app.get(`/api/admin/eventi/${ID}/iscritti`, async (c) => {
     await scadiConferme(c.env.DB);

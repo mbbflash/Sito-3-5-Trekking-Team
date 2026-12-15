@@ -113,6 +113,14 @@ export const FUNZIONI = [
       'Il lunedì mattina un’email al direttivo con errori, email non partite, fogli, copie del database e consumi della settimana.',
     predefinita: true,
   },
+  {
+    // change comunicazioni-dal-sito
+    chiave: 'comunicazioni_sito',
+    nome: 'Invio dal sito delle comunicazioni ai partecipanti',
+    descrizione:
+      'Nella finestra degli iscritti il pulsante "Invia dal sito", che manda il testo a ogni partecipante da "3/5 Trekking Team". Spento restano copia in CCN, posta e Telegram.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

@@ -307,3 +307,11 @@ export const storicoPresenzeZ = z.object({
       return out;
     }),
 });
+
+/** Comunicazione del direttivo ai partecipanti inviata dal sito (change comunicazioni-dal-sito). */
+export const MAX_OGGETTO_COMUNICAZIONE = 150;
+export const MAX_TESTO_COMUNICAZIONE = 5000;
+export const comunicazioneZ = z.object({
+  oggetto: testoZ(MAX_OGGETTO_COMUNICAZIONE + 1),
+  testo: testoZ(MAX_TESTO_COMUNICAZIONE + 1),
+});

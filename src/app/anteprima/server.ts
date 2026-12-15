@@ -19,7 +19,14 @@ import {
   eBase,
   indirizzoValido,
 } from '../../shared/pagine-predefinite';
-import type { Consumi, ConsumiGithub, SessioneAperta, StatoCopie, VoceConsumo } from '../../shared/tipi';
+import type {
+  Consumi,
+  ConsumiGithub,
+  SessioneAperta,
+  StatoComunicazioni,
+  StatoCopie,
+  VoceConsumo,
+} from '../../shared/tipi';
 import { presenzeDi, type Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
 import { inRegola } from '../../shared/tessera';
@@ -196,6 +203,8 @@ const PAGINA_ESEMPIO: Blocco[] = [
   { tipo: 'galleria', nome: "Foto dell'uscita", foto: [] },
 ];
 
+/** Comunicazioni "inviate" dal sito per uscita nell'anteprima (change comunicazioni-dal-sito). */
+const comunicazioniInviate = new Map<number, StatoComunicazioni['inviate']>();
 /** Avvisi email "spediti" per uscita nell'anteprima (change avvisi-email-iscritti). */
 const avvisiEmail = new Map<number, number>();
 const S = {
@@ -531,6 +540,20 @@ const SCHEDE = PERCORSI.map(([nome, difficolta, km, disl, durata, quota, ritrovo
   Descrizione: 'Percorso di esempio per l’anteprima.',
 }));
 
+/** Iscritti con il posto e un'email, uno per indirizzo, come nel Worker. */
+function destinatariComunicazione(id: number): StatoComunicazioni['destinatari'] {
+  const visti = new Set<string>();
+  const fuori: StatoComunicazioni['destinatari'] = [];
+  for (const i of S.iscrizioni) {
+    if (i.evento_id !== id || i.in_attesa || i.disdetto) continue;
+    const u = S.utenti.find((x) => x.id === i.utente_id);
+    const email = (u ? u.email : (i.email_ospite ?? '')).toLowerCase();
+    if (!email.includes('@') || visti.has(email)) continue;
+    visti.add(email);
+    fuori.push({ nome: u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? ''), ospite: !u });
+  }
+  return fuori.sort((a, z) => a.nome.localeCompare(z.nome));
+}
 const nIsc = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa && !i.disdetto).length;
 const coda = (id: number) => S.iscrizioni.filter((i) => i.evento_id === id && i.in_attesa);
 const pub = (e: Ev) => {
@@ -1687,6 +1710,40 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       e.stato && e.stato !== prima ? S.iscrizioni.filter((i) => i.evento_id === e.id && !i.disdetto).length : 0;
     avvisiEmail.set(e.id, (avvisiEmail.get(e.id) ?? 0) + avvisati);
     return ris({ ok: true, stato: e.stato, avvisati });
+  }
+  // comunicazioni inviate dal sito, "spedite" subito nell'anteprima (change comunicazioni-dal-sito)
+  if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/comunicazioni(\/continua)?$/))) {
+    const id = Number(x[1]);
+    if (x[2]) return ris({ in_coda: 0 });
+    const persone = destinatariComunicazione(id);
+    if (m === 'POST') {
+      if (!valoriFunzioni(S.funzioni).comunicazioni_sito) return err("L'invio dal sito è spento.", 403);
+      const oggetto = s(b.oggetto).trim();
+      const testo = s(b.testo).trim();
+      if (!oggetto || !testo) return err("Scrivi l'oggetto e il testo.", 400);
+      if (!persone.length) return err('Nessun iscritto con un indirizzo email a cui scrivere.', 400);
+      const elenco = comunicazioniInviate.get(id) ?? [];
+      elenco.unshift({
+        id: elenco.length + 1,
+        creato: new Date().toISOString().slice(0, 19).replace('T', ' '),
+        oggetto,
+        autore: nomeIo() ?? '',
+        inviate: persone.length,
+        in_coda: 0,
+        errori: 0,
+        saltate: 0,
+      });
+      comunicazioniInviate.set(id, elenco);
+      return ris({ ok: true, id: elenco.length, destinatari: persone.length });
+    }
+    return ris({
+      attiva: valoriFunzioni(S.funzioni).comunicazioni_sito,
+      configurato: true,
+      margine: 400,
+      per_invio: 15,
+      destinatari: persone,
+      inviate: comunicazioniInviate.get(id) ?? [],
+    } satisfies StatoComunicazioni);
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/avvisi-email$/)))
     return ris({ configurato: true, inviati: avvisiEmail.get(Number(x[1])) ?? 0, in_coda: 0, errori: 0 });

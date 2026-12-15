@@ -418,6 +418,20 @@ CREATE TABLE IF NOT EXISTS rinnovi (
 CREATE INDEX IF NOT EXISTS rinnovi_stato ON rinnovi (stato, creato);
 CREATE INDEX IF NOT EXISTS rinnovi_utente ON rinnovi (utente_id, creato);
 
+-- Gradimento dopo le uscite (change gradimento-uscite): un voto da 1 a 5 e una nota facoltativa per socio e uscita.
+-- Il direttivo vede solo medie e note senza nomi; utente_id serve a evitare il doppio voto e la pulizia notturna lo
+-- cancella 30 giorni dopo l'uscita.
+CREATE TABLE IF NOT EXISTS gradimenti (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
+  utente_id INTEGER REFERENCES utenti(id) ON DELETE SET NULL,
+  voto INTEGER NOT NULL CHECK (voto BETWEEN 1 AND 5),
+  nota TEXT NOT NULL DEFAULT '',
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  aggiornato TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (evento_id, utente_id)
+);
+
 -- Change email-conferme-iscrizioni: email di conferma che non hanno più un'iscrizione a cui appoggiarsi (disdetta) o
 -- che non riguardano un'uscita (ricevuta della richiesta di adesione). Destinatario e dati restano solo finché l'email
 -- non parte, poi diventano NULL; le righe si cancellano dopo 30 giorni.

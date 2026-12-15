@@ -82,6 +82,14 @@ export const FUNZIONI = [
     descrizione: 'L’email di conferma e quella del posto liberato portano l’uscita da aggiungere al calendario.',
     predefinita: true,
   },
+  {
+    // change gradimento-uscite
+    chiave: 'gradimento',
+    nome: 'Gradimento dopo le uscite',
+    descrizione:
+      'Nei 14 giorni dopo un’uscita chi c’era trova "Com’è andata?" con un voto da 1 a 5; il direttivo vede media e note senza nomi.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

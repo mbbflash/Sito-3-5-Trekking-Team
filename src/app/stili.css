@@ -1069,6 +1069,100 @@ table.tabella-soci .col-azioni {
   justify-content: flex-end;
 }
 
+/* "Com'è andata?" dopo le uscite (change gradimento-uscite): cinque scelte grandi da toccare, come pillole */
+.gradimento-uscita {
+  margin-top: 0;
+}
+.gradimento-scelta {
+  border: 0;
+  padding: 0;
+  margin: var(--sp-3) 0;
+}
+.gradimento-scelta legend {
+  font-weight: 600;
+  padding: 0;
+}
+.gradimento-estremi {
+  display: none;
+}
+.gradimento-voti {
+  max-width: 30rem;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.gradimento-voti label {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-1);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m, 14px);
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.15;
+}
+.gradimento-voti input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.gradimento-voti b {
+  font-family: var(--font-titoli);
+  font-size: 1.5rem;
+  color: var(--primario);
+}
+.gradimento-voti span {
+  font-size: 0.75rem;
+  color: var(--grigio);
+}
+.gradimento-voti label:has(input:focus-visible) {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+.gradimento-voti label.scelto {
+  background: #730b2d;
+  border-color: #730b2d;
+}
+.gradimento-voti label.scelto b,
+.gradimento-voti label.scelto span {
+  color: #fff;
+}
+@media (max-width: 480px) {
+  .gradimento-voti span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .gradimento-estremi {
+    display: flex;
+    justify-content: space-between;
+    margin: var(--sp-1) 0 0;
+    font-size: 0.75rem;
+    color: var(--grigio);
+  }
+}
+.gradimento-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: var(--sp-3);
+}
+.gradimento-note {
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.2rem;
+}
+.gradimento-note li {
+  margin-bottom: var(--sp-1);
+}
+
 /* Avatar del socio (change area-socio-arricchita): busto dell'escursionista del quiz o iniziali */
 .avatar-socio {
   display: inline-grid;

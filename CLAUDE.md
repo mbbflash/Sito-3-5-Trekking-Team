@@ -19,6 +19,8 @@ In sintesi:
 - Node 24 con npm 11, installazione con `npm ci`; `package-lock.json` cambia solo se cambiano le dipendenze;
 - `README.md` sempre allineato alla realtà: se la PR cambia comportamento, architettura, comandi o pubblicazione, aggiorna il README nella stessa PR;
 - mai segreti o dati reali dei soci nel codice;
+- peso del primo caricamento: sopra 180 KB gzip si apre una change di alleggerimento, sopra 200 KB CI e pubblicazione
+  si fermano (AGENTS.md, sezione "Peso del sito");
 - la pubblicazione su beta (workflow "Pubblica in produzione") si lancia solo se la persona lo chiede esplicitamente, con
   `main` verde, mai dopo un merge di propria iniziativa (AGENTS.md, sezione "Pubblicazione").
 

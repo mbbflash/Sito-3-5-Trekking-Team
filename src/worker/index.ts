@@ -22,6 +22,7 @@ import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { contaChiamate, emailNelGiro, inviaCoda, pulisciInviti } from './inviti';
 import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
+import { pulisciComunicazioni } from './comunicazioni';
 import { anonimizzaGradimenti } from './gradimento';
 import { avvisaErroriNuovi, pulisciErrori, registraErrore, riepilogoSettimanale, rotteErrori } from './errori';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
@@ -308,8 +309,26 @@ export default {
           anonimizzaGradimenti(env.DB),
           // registro degli errori del sito: 90 giorni (change errori-e-riepilogo)
           pulisciErrori(env.DB),
+          // comunicazioni del direttivo inviate dal sito da più di 30 giorni (change comunicazioni-dal-sito)
+          pulisciComunicazioni(env),
         ]).then(
-          ([n, inviti, q, reg, ver, auto, profili, dati, copie, backupSoci, avvisi, conferme, gradimenti, errori]) =>
+          ([
+            n,
+            inviti,
+            q,
+            reg,
+            ver,
+            auto,
+            profili,
+            dati,
+            copie,
+            backupSoci,
+            avvisi,
+            conferme,
+            gradimenti,
+            errori,
+            comunicazioni,
+          ]) =>
             console.log(
               'Pulizia dati scaduti',
               JSON.stringify({
@@ -327,6 +346,7 @@ export default {
                 conferme,
                 ...gradimenti,
                 errori,
+                comunicazioni,
               }),
             ),
         ),

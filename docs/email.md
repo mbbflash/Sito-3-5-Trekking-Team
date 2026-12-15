@@ -68,6 +68,25 @@ Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione e ad
 cui appoggiarsi: vanno nella tabella `email_conferme`, che tiene indirizzo e testo solo finché l'email non parte e si
 svuota dopo 30 giorni.
 
+## Comunicazioni del direttivo inviate dal sito
+
+Nella finestra degli iscritti di un'uscita, sezione "Comunicazioni ai partecipanti", il direttivo può scegliere tra
+due strade (change `comunicazioni-dal-sito`):
+
+- **Apri in posta**: si apre il programma di posta di chi lo usa, con gli indirizzi in CCN; parte dal suo indirizzo e
+  può aggiungere allegati.
+- **Invia dal sito**: un'email a ciascun iscritto con il posto (niente lista d'attesa né disdetti, una sola per
+  indirizzo), da "3/5 Trekking Team", con l'oggetto e il testo scritti nella sezione e la solita nota che rispondendo
+  si scrive alla casella dell'associazione. Prima di partire chiede conferma con la finestra forte (destinatari,
+  oggetto, testo, tempi, spunta).
+
+Le email usano la coda `avvisi_email` (tipo `comunicazione`) e quindi il limite di 400 al giorno: se il margine non
+basta, la conferma dice quante partono adesso e quante dopo. Con la finestra aperta il sito ne manda 15 ogni 5
+secondi; chiusa, finisce il giro orario. La stessa comunicazione per la stessa uscita non riparte entro 10 minuti.
+Sotto la sezione restano le comunicazioni inviate con data, oggetto, autore e conteggi. Oggetto e testo stanno nella
+tabella `comunicazioni` e si cancellano dopo 30 giorni insieme alle loro righe nella coda. Interruttore "Invio dal
+sito delle comunicazioni ai partecipanti" nella card Funzioni del sito: spento, il pulsante sparisce.
+
 ## Avviso degli errori e riepilogo settimanale
 
 Due email tecniche per il direttivo, ognuna con il suo interruttore in Area soci > Direttivo > Funzioni del sito

@@ -1882,3 +1882,54 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
   flex: none;
   white-space: nowrap;
 }
+
+/* comunicazioni ai partecipanti: differenza tra posta e sito, storico, conferma dell'invio (change comunicazioni-dal-sito) */
+.comunicazioni-differenza {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
+}
+.comunicazioni-differenza p {
+  margin: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-s);
+  color: var(--grigio);
+  font-size: var(--fs-s);
+}
+.comunicazioni-differenza b {
+  color: var(--testo);
+}
+.comunicazioni-inviate {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--bordo);
+}
+.comunicazioni-inviate h4 {
+  margin: 0 0 var(--sp-2);
+}
+.comunicazioni-inviate ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--grigio);
+  font-size: var(--fs-s);
+}
+.conferma-comunicazione .conferma-voce {
+  margin: var(--sp-3) 0 var(--sp-1);
+  font-weight: 600;
+}
+.conferma-comunicazione p {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+.conferma-anteprima {
+  max-height: 14rem;
+  overflow: auto;
+  padding: var(--sp-3);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: var(--sp-3);
+}

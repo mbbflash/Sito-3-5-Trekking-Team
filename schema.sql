@@ -401,15 +401,29 @@ CREATE TABLE IF NOT EXISTS avvisi_email (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   iscrizione_id INTEGER NOT NULL REFERENCES iscrizioni(id) ON DELETE CASCADE,
   evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
-  tipo TEXT NOT NULL,                         -- 'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio' | 'iscrizione' | 'modifica' | 'promemoria'
+  tipo TEXT NOT NULL,                         -- 'subentro' | 'annullata' | 'rimandata' | 'in_programma' | 'cambio' | 'iscrizione' | 'modifica' | 'promemoria' | 'comunicazione'
   stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'saltato' | 'errore'
   tentativi INTEGER NOT NULL DEFAULT 0,
   errore TEXT,                                -- codice tecnico dell'ultimo errore, mai indirizzi o nomi
   creato TEXT NOT NULL DEFAULT (datetime('now')),
-  inviato TEXT
+  inviato TEXT,
+  -- testo scritto dal direttivo, solo per il tipo 'comunicazione' (change comunicazioni-dal-sito)
+  comunicazione_id INTEGER REFERENCES comunicazioni(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS avvisi_email_stato ON avvisi_email (stato, id);
 CREATE INDEX IF NOT EXISTS avvisi_email_evento ON avvisi_email (evento_id, tipo);
+
+-- Comunicazioni del direttivo ai partecipanti di un'uscita inviate dal sito (change comunicazioni-dal-sito):
+-- oggetto e testo finché le email non sono partite, cancellati dopo 30 giorni. Mai indirizzi.
+CREATE TABLE IF NOT EXISTS comunicazioni (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  evento_id INTEGER NOT NULL REFERENCES eventi(id) ON DELETE CASCADE,
+  oggetto TEXT NOT NULL,
+  testo TEXT NOT NULL,
+  autore_id INTEGER REFERENCES utenti(id) ON DELETE SET NULL,
+  creato TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS comunicazioni_evento ON comunicazioni (evento_id, creato);
 
 -- Rinnovi della tessera con la ricevuta caricata dal socio (change rinnovo-con-ricevuta). Un solo rinnovo
 -- 'da_controllare' per socio; la pulizia giornaliera cancella riga e file 12 mesi dopo la decisione.

@@ -211,6 +211,14 @@ export const FUNZIONI = [
       'Nella fascia bordeaux in alto lucine a Natale, neve d’inverno, foglie d’autunno e le altre ricorrenze del calendario qui sotto. Ognuno può spegnerle dal suo menu.',
     predefinita: true,
   },
+  {
+    // change filtri-eventi
+    chiave: 'filtri_eventi',
+    nome: 'Filtri nella pagina Eventi',
+    descrizione:
+      'Sopra i prossimi eventi e l’archivio i filtri per titolo, tipo, difficoltà, dislivello, posti liberi e mete nuove per i soci entrati.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

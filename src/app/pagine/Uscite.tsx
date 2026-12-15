@@ -9,7 +9,9 @@ import { CardEvento, FormOspite, linkIscrizione, puoAttendereOspite, puoIscriver
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
 import { Apertura } from '../componenti/Apertura';
 import { nonAncoraAperte } from '../../shared/apertura';
-import { useArchivio, useEventi, useMie } from '../query';
+import { useArchivio, useEventi, useFunzione, useMie } from '../query';
+import { FiltriEventi, NessunEvento, useFiltri } from '../componenti/FiltriEventi';
+import { filtra, meteVisitate } from '../../shared/filtri-eventi';
 import type { EventoPubblico, MiaIscrizione } from '../tipi';
 import { titoloPagina } from '../../shared/titoli';
 import { useTitolo } from '../titolo';
@@ -35,7 +37,12 @@ export function Uscite() {
   // chi è entrato si iscrive dall'area soci (auto, ritrovo, le mie uscite), mai come ospite
   const entrato = !!useMe().data?.utente;
   // per chi è entrato: iscrizioni valide (non disdette) per dire "sei iscritto" al posto di "Iscriviti"
-  const mie = new Map((useMie(entrato).data ?? []).filter((x) => !x.disdetto).map((x) => [x.id, x]));
+  const mieTutte = useMie(entrato).data;
+  const mie = new Map((mieTutte ?? []).filter((x) => !x.disdetto).map((x) => [x.id, x]));
+  // filtri di elenco e archivio (change filtri-eventi); "mete nuove" solo per chi è entrato
+  const conFiltri = useFunzione('filtri_eventi');
+  const filtri = useFiltri();
+  const visitate = entrato && mieTutte ? meteVisitate(mieTutte, oggiRoma()) : undefined;
   const azioni = (e: EventoPubblico) =>
     chiuso(e) ? (
       <div style={{ marginTop: '.7rem' }} className="meta">
@@ -62,15 +69,22 @@ export function Uscite() {
   if (eventi.isPending) corpo = <Segnaposto testo="Caricamento eventi…" />;
   else if (eventi.isError) corpo = <Messaggio testo={eventi.error.message} />;
   else if (vista === 'mese') corpo = <Mese eventi={eventi.data} iscrivi={setOspite} entrato={entrato} mie={mie} />;
-  else if (vista === 'archivio') corpo = <Archivio />;
-  else
-    corpo = eventi.data.length ? (
-      eventi.data.map((e) => <CardEvento key={e.id} e={e} azioni={azioni(e)} />)
-    ) : (
+  else if (vista === 'archivio') corpo = <Archivio filtri={conFiltri} visitate={visitate} />;
+  else if (!eventi.data.length)
+    corpo = (
       <div className="card vuoto-msg">
         Nessun evento in programma. Il calendario del mese prossimo esce a fine mese.
       </div>
     );
+  else {
+    const restano = conFiltri ? filtra(eventi.data, filtri.f, { visitate }) : eventi.data;
+    corpo = (
+      <>
+        {conFiltri && <FiltriEventi eventi={eventi.data} restano={restano.length} conPosti conNuove={entrato} />}
+        {restano.length ? restano.map((e) => <CardEvento key={e.id} e={e} azioni={azioni(e)} />) : <NessunEvento />}
+      </>
+    );
+  }
 
   return (
     <>
@@ -136,48 +150,59 @@ function PulsanteSocio({ e, mia }: { e: EventoPubblico; mia: MiaIscrizione | und
   );
 }
 
-function Archivio() {
+function Archivio({ filtri: conFiltri, visitate }: { filtri: boolean; visitate: Set<string> | undefined }) {
   const a = useArchivio();
+  const { f } = useFiltri();
   if (a.isPending) return <Segnaposto forma="testo" quante={6} />;
   if (a.isError) return <Messaggio testo={a.error.message} />;
+  const righe = conFiltri ? filtra(a.data, f, { visitate, conPosti: false }) : a.data;
   return (
-    <div className="card scorri">
-      <table>
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th>Uscita</th>
-            <th>Dettagli</th>
-          </tr>
-        </thead>
-        <tbody>
-          {a.data.length ? (
-            a.data.map((x) => (
-              <tr key={x.id}>
-                <td>{dataIt(x.data)}</td>
-                <td>{x.ha_pagina ? <Link to={`/eventi/${x.id}`}>{x.titolo}</Link> : x.titolo}</td>
-                <td className="meta">
-                  {[
-                    x.difficolta,
-                    x.km && x.km + ' km',
-                    x.dislivello && x.dislivello + ' m D+',
-                    x.partecipanti && x.partecipanti + ' partecipanti',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </td>
+    <>
+      {conFiltri && a.data.length > 0 && (
+        <FiltriEventi eventi={a.data} restano={righe.length} conPosti={false} conNuove={!!visitate} />
+      )}
+      {a.data.length > 0 && !righe.length ? (
+        <NessunEvento />
+      ) : (
+        <div className="card scorri">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Uscita</th>
+                <th>Dettagli</th>
               </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan={3} className="vuoto-msg">
-                Archivio vuoto.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+            </thead>
+            <tbody>
+              {righe.length ? (
+                righe.map((x) => (
+                  <tr key={x.id}>
+                    <td>{dataIt(x.data)}</td>
+                    <td>{x.ha_pagina ? <Link to={`/eventi/${x.id}`}>{x.titolo}</Link> : x.titolo}</td>
+                    <td className="meta">
+                      {[
+                        x.difficolta,
+                        x.km && x.km + ' km',
+                        x.dislivello && x.dislivello + ' m D+',
+                        x.partecipanti && x.partecipanti + ' partecipanti',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={3} className="vuoto-msg">
+                    Archivio vuoto.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }
 

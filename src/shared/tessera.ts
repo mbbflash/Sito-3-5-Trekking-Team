@@ -1,6 +1,8 @@
 // Stato della tessera e soci da sollecitare (change strumenti-direttivo, spec solleciti-rinnovo).
 // Funzioni pure: le usano il pannello del direttivo, gli avvisi delle uscite e i test.
 
+import { giornoRomaDi } from './testo';
+
 export type StatoTessera = 'attiva' | 'in_scadenza' | 'scaduta';
 
 export interface DatiTessera {
@@ -61,5 +63,6 @@ export const inRegola = (s: DatiTessera, oggi: string): boolean => statoTessera(
  */
 export function daSollecitare(s: DatiTessera, ultimoSollecito: string | null, oggi: string): boolean {
   if (statoTessera(s, oggi).stato === 'attiva') return false;
-  return !ultimoSollecito || giorniTra(ultimoSollecito, oggi) >= GIORNI_TRA_SOLLECITI;
+  // il sollecito è salvato in UTC: il suo giorno si conta a Roma, come `oggi` (change date-e-orari)
+  return !ultimoSollecito || giorniTra(giornoRomaDi(ultimoSollecito), oggi) >= GIORNI_TRA_SOLLECITI;
 }

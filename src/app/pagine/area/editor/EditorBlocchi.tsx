@@ -113,7 +113,8 @@ export function EditorBlocchi(p: PropsEditor) {
   // ----- salvataggio automatico -----
   // daSalvare: il contenuto iniziale (per esempio il modello) non è ancora sul server, si salva subito
   const ultimiSalvati = useRef(p.daSalvare ? '' : JSON.stringify(p.iniziali));
-  const inCorso = useRef<Promise<boolean> | null>(null);
+  // i salvaggi passano in fila: autosalvataggio e Pubblica insieme non mandano due PUT con la stessa versione
+  const coda = useRef<Promise<unknown>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attuali = useRef(voci);
   attuali.current = voci;
@@ -121,10 +122,7 @@ export function EditorBlocchi(p: PropsEditor) {
   const salvaFn = useRef(p.salva);
   salvaFn.current = p.salva;
 
-  const salvaOra = useCallback(async (): Promise<boolean> => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (inCorso.current) await inCorso.current;
+  const salvaUnaVolta = useCallback(async (): Promise<boolean> => {
     const blocchi = attuali.current.map((v) => v.b);
     const testo = JSON.stringify(blocchi);
     if (testo === ultimiSalvati.current) {
@@ -132,40 +130,42 @@ export function EditorBlocchi(p: PropsEditor) {
       return true;
     }
     setSalvataggio({ stato: 'salvo' });
-    const fatto = (async () => {
-      try {
-        const r = await salvaFn.current(blocchi);
-        ultimiSalvati.current = testo;
-        localStorage.removeItem(chiaveRiserva);
-        setStatoPagina((s) => (s === 'bozza' ? 'bozza' : r.modifiche ? 'modifiche' : 'pubblicata'));
-        const ancora = JSON.stringify(attuali.current.map((v) => v.b)) !== testo;
-        setSalvataggio(ancora ? { stato: 'attesa' } : { stato: 'ok', ora: oraDi() });
-        return true;
-      } catch (e) {
-        if (e instanceof ErroreApi && e.stato === 409) {
-          setSalvataggio({ stato: 'conflitto', testo: e.message });
-          return false;
-        }
-        const offline = !(e instanceof ErroreApi) || e.offline || e.stato === 0;
-        try {
-          localStorage.setItem(chiaveRiserva, JSON.stringify({ blocchi, quando: Date.now() }));
-        } catch {
-          // spazio del browser esaurito: resta l'avviso
-        }
-        setSalvataggio({
-          stato: offline ? 'offline' : 'errore',
-          testo: offline
-            ? 'Senza connessione: la bozza è salvata su questo dispositivo, riprovo tra poco.'
-            : messaggioDi(e),
-        });
+    try {
+      const r = await salvaFn.current(blocchi);
+      ultimiSalvati.current = testo;
+      localStorage.removeItem(chiaveRiserva);
+      setStatoPagina((s) => (s === 'bozza' ? 'bozza' : r.modifiche ? 'modifiche' : 'pubblicata'));
+      const ancora = JSON.stringify(attuali.current.map((v) => v.b)) !== testo;
+      setSalvataggio(ancora ? { stato: 'attesa' } : { stato: 'ok', ora: oraDi() });
+      return true;
+    } catch (e) {
+      if (e instanceof ErroreApi && e.stato === 409) {
+        setSalvataggio({ stato: 'conflitto', testo: e.message });
         return false;
       }
-    })();
-    inCorso.current = fatto;
-    const esito = await fatto;
-    inCorso.current = null;
-    return esito;
+      const offline = !(e instanceof ErroreApi) || e.offline || e.stato === 0;
+      try {
+        localStorage.setItem(chiaveRiserva, JSON.stringify({ blocchi, quando: Date.now() }));
+      } catch {
+        // spazio del browser esaurito: resta l'avviso
+      }
+      setSalvataggio({
+        stato: offline ? 'offline' : 'errore',
+        testo: offline
+          ? 'Senza connessione: la bozza è salvata su questo dispositivo, riprovo tra poco.'
+          : messaggioDi(e),
+      });
+      return false;
+    }
   }, [chiaveRiserva]);
+
+  const salvaOra = useCallback((): Promise<boolean> => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const esito = coda.current.then(salvaUnaVolta);
+    coda.current = esito.catch(() => undefined);
+    return esito;
+  }, [salvaUnaVolta]);
 
   const primo = useRef(true);
   useEffect(() => {
@@ -245,6 +245,10 @@ export function EditorBlocchi(p: PropsEditor) {
   useEffect(() => {
     const tasti = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      // in un campo fuori dalla tela (una finestra, il titolo, la nota) Ctrl+Z annulla il testo, non i blocchi
+      const dove = e.target instanceof Element ? e.target : null;
+      const campo = dove?.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
+      if (campo && !tela.current?.contains(campo)) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) {
         e.preventDefault();

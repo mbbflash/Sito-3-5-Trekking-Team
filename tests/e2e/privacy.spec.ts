@@ -13,7 +13,7 @@ for (const s of SITI) {
     await expect(page.locator('.testo-legale')).toContainText('foglio Google');
     // dati facoltativi del Profilo (change area-socio-arricchita)
     await expect(page.locator('.testo-legale')).toContainText('contatto di emergenza');
-    await expect(page.locator('.testo-legale')).toContainText('quando non sei più socio');
+    await expect(page.locator('.testo-legale')).toContainText('30 giorni dopo che non sei più socio');
     await expect(page.locator('.testo-legale')).toContainText('Scarica i miei dati');
     const piede = page.locator('footer');
     await expect(piede.getByRole('link', { name: 'Privacy' })).toBeVisible();

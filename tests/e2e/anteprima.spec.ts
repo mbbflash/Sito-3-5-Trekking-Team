@@ -747,3 +747,22 @@ test('foto non usate: elenco, eliminazione con conferma e interruttore (change m
   await expect(box).toHaveCount(0);
   expect(errori).toEqual([]);
 });
+
+test('calendario del mese: immagini e testo per Telegram (change calendario-social)', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.goto(base + '#/area/direttivo/uscite');
+  await page.getByRole('button', { name: 'Calendario del mese' }).click();
+  const finestra = page.getByRole('dialog');
+  const oggi = new Date();
+  await finestra.locator('#cal-mese').fill(`${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}`);
+  const storia = finestra.locator('.copertina-storia img');
+  await expect(storia).toBeVisible();
+  expect(await storia.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1080, 1920]);
+  await expect(finestra.getByLabel('Testo per Telegram')).toHaveValue(/^Le uscite di /);
+  expect(errori).toEqual([]);
+});

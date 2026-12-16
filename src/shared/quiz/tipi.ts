@@ -20,6 +20,9 @@ export interface Giocatore {
   id: string;
   /** Segreto del telefono per riprendere il giocatore: non esce mai dal server. */
   gettone: string;
+  /** Identificativo casuale del telefono, dal cookie del codice (change quiz-sicuro): limita i giocatori per
+   * telefono e blocca chi è stato tolto anche se rientra con un altro nome. Non esce mai dal server. */
+  dispositivo?: string;
   nome: string;
   avatar: string;
   entrato: number;
@@ -74,6 +77,8 @@ export interface RigaClassifica {
 }
 
 export const MAX_GIOCATORI = 100;
+/** Giocatori dallo stesso telefono (per esempio due persone che giocano a turno). */
+export const MAX_PER_DISPOSITIVO = 2;
 export const NOME_MAX = 40;
 export const META_MAX = 300;
 export const SECONDI_MIN = 10;

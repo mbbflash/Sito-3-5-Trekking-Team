@@ -33,7 +33,8 @@ export function domandeDaRighe(righe: unknown[][]): Domanda[] {
       categoria: cella(r, 0, 60) || 'Tre Quinti',
       testo,
       opzioni,
-      corretta: corretta < 0 ? 0 : corretta,
+      // lettera vuota o sbagliata ("B)"): -1, e il controllo delle domande lo dice invece di prendere la A
+      corretta,
       nota: cella(r, 7, 400),
     });
   }

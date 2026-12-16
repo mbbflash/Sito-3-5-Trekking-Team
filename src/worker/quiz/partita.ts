@@ -5,6 +5,7 @@ import {
   daGiocatoreZ,
   daRegiaZ,
   leggi,
+  limitaSecondi,
   nuovaPartita,
   riconoscimenti,
   vistaGiocatore,
@@ -27,6 +28,9 @@ import {
 interface Legame {
   ruolo: Ruolo;
   giocatore?: string;
+  /** giocatore: telefono dal cookie del codice; regia: utente del sito (change quiz-sicuro) */
+  dispositivo?: string;
+  utente?: number;
 }
 
 export interface Risultati {
@@ -37,6 +41,14 @@ export interface Risultati {
 
 /** Intestazione interna con il ruolo già verificato dal Worker: il browser non può impostarla. */
 export const INTESTAZIONE_RUOLO = 'x-quiz-ruolo';
+/** Intestazioni interne, impostate dal Worker dopo i controlli: telefono del giocatore e utente della regia. */
+export const INTESTAZIONE_DISPOSITIVO = 'x-quiz-dispositivo';
+export const INTESTAZIONE_UTENTE = 'x-quiz-utente';
+
+/** Messaggi accettati da una connessione in un secondo: oltre si ignorano (change quiz-sicuro). */
+const MESSAGGI_AL_SECONDO = 10;
+/** Dopo la chiusura della partita giocatori, mete e risposte restano solo per salvare i risultati, poi si cancellano. */
+export const GIORNI_DOPO_CHIUSURA = 30;
 
 const esadecimale = (byte: number): string => {
   const b = crypto.getRandomValues(new Uint8Array(byte));
@@ -45,6 +57,8 @@ const esadecimale = (byte: number): string => {
 
 export class PartitaQuiz extends DurableObject<Env> {
   private stato: StatoPartita | null = null;
+  /** Messaggi recenti per connessione, solo in memoria: con l'ibernazione si riparte da zero, va bene così. */
+  private ritmo = new WeakMap<WebSocket, { dal: number; n: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -54,7 +68,9 @@ export class PartitaQuiz extends DurableObject<Env> {
   }
 
   /** Carica titolo, tempo e domande all'apertura. Se la partita era già avviata tiene giocatori e risposte. */
-  async prepara(partitaId: number, titolo: string, secondi: number, domande: Domanda[]): Promise<void> {
+  async prepara(partitaId: number, titolo: string, secondi: number, domande: Domanda[]): Promise<{ avviata: boolean }> {
+    // partita riaperta: niente cancellazione programmata
+    await this.ctx.storage.delete('cancellaDopo');
     const s = this.stato;
     const avviata = s && s.partitaId === partitaId && (s.indice >= 0 || s.fase !== 'attesa');
     if (avviata) this.stato = { ...s, titolo };
@@ -65,14 +81,40 @@ export class PartitaQuiz extends DurableObject<Env> {
     }
     await this.salva();
     this.diffondi();
+    return { avviata: !!avviata };
   }
 
-  /** Partita chiusa dall'area amministrativa: chiude le connessioni, lo stato resta per i risultati. */
+  /**
+   * Partita chiusa dall'area amministrativa: chiude le connessioni; lo stato resta per salvare i risultati e si
+   * cancella da solo dopo GIORNI_DOPO_CHIUSURA giorni (informativa del quiz).
+   */
   async chiudi(): Promise<void> {
-    await this.ctx.storage.deleteAlarm();
+    const quando = Date.now() + GIORNI_DOPO_CHIUSURA * 86_400_000;
+    await this.ctx.storage.put('cancellaDopo', quando);
+    await this.ctx.storage.setAlarm(quando);
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.close(4000, 'Partita chiusa');
+      } catch {
+        // già chiusa
+      }
+    }
+  }
+
+  /** Partita cancellata dall'area amministrativa: via tutto, subito. */
+  async cancella(): Promise<void> {
+    await this.chiudi();
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.stato = null;
+  }
+
+  /** Organizzatore tolto: le sue regie aperte si chiudono. */
+  async chiudiRegia(utente: number): Promise<void> {
+    for (const ws of this.ctx.getWebSockets('regia')) {
+      if ((ws.deserializeAttachment() as Legame).utente !== utente) continue;
+      try {
+        ws.close(4003, 'Non sei più tra gli organizzatori');
       } catch {
         // già chiusa
       }
@@ -98,7 +140,12 @@ export class PartitaQuiz extends DurableObject<Env> {
     if (!this.stato) return new Response('Partita non pronta.', { status: 409 });
     const [cliente, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server, [ruolo]);
-    server.serializeAttachment({ ruolo } satisfies Legame);
+    const legame: Legame = { ruolo };
+    const dispositivo = richiesta.headers.get(INTESTAZIONE_DISPOSITIVO);
+    const utente = Number(richiesta.headers.get(INTESTAZIONE_UTENTE));
+    if (ruolo === 'giocatore' && dispositivo) legame.dispositivo = dispositivo;
+    if (ruolo === 'regia' && utente > 0) legame.utente = utente;
+    server.serializeAttachment(legame);
     this.manda(server, { tipo: 'stato', vista: this.vista({ ruolo }) });
     return new Response(null, { status: 101, webSocket: cliente });
   }
@@ -107,9 +154,16 @@ export class PartitaQuiz extends DurableObject<Env> {
     const legame = ws.deserializeAttachment() as Legame;
     const s = this.stato;
     if (!s) return;
+    if (this.troppi(ws)) return;
     const azione = this.azione(legame, dati);
     if (!azione) return this.manda(ws, { tipo: 'errore', testo: 'Messaggio non valido.' });
-    const esito = applica(s, azione, Date.now());
+    // una connessione, un giocatore: un secondo "entra" non crea altri giocatori
+    if (azione.tipo === 'entra' && legame.giocatore && s.giocatori[legame.giocatore])
+      return this.manda(ws, { tipo: 'errore', testo: 'Sei già in gara.' });
+    let esito = applica(s, azione, Date.now());
+    // Azzera e Svuota ripartono da domande e tempo salvati, anche se sono stati cambiati a partita avviata
+    if (!esito.errore && (azione.tipo === 'azzera' || azione.tipo === 'svuota'))
+      esito = { stato: await this.conDomandeSalvate(esito.stato) };
     if (esito.errore) return this.manda(ws, { tipo: 'errore', testo: esito.errore });
     if (azione.tipo === 'entra' && esito.giocatore) {
       legame.giocatore = esito.giocatore.id;
@@ -139,8 +193,16 @@ export class PartitaQuiz extends DurableObject<Env> {
     }
   }
 
-  /** Scadenza della domanda: passa da sola alla rivelazione. */
+  /** Scadenza della domanda: passa da sola alla rivelazione. Dopo la chiusura, cancellazione dei dati. */
   override async alarm(): Promise<void> {
+    const cancellaDopo = await this.ctx.storage.get<number>('cancellaDopo');
+    if (cancellaDopo !== undefined) {
+      if (Date.now() >= cancellaDopo) {
+        await this.ctx.storage.deleteAll();
+        this.stato = null;
+      } else await this.ctx.storage.setAlarm(cancellaDopo);
+      return;
+    }
     if (!this.stato) return;
     const esito = applica(this.stato, { tipo: 'scadenza' }, Date.now());
     if (esito.stato === this.stato) {
@@ -170,6 +232,7 @@ export class PartitaQuiz extends DurableObject<Env> {
         gettone: m.gettone,
         nuovoId: esadecimale(6),
         nuovoGettone: esadecimale(16),
+        dispositivo: legame.dispositivo,
       };
     }
     // le altre azioni valgono solo per chi è già entrato, e sempre a suo nome
@@ -190,6 +253,38 @@ export class PartitaQuiz extends DurableObject<Env> {
         }
       }
     }
+  }
+
+  /** Troppi messaggi da questa connessione nell'ultimo secondo. */
+  private troppi(ws: WebSocket): boolean {
+    const ora = Date.now();
+    const r = this.ritmo.get(ws);
+    if (!r || ora - r.dal >= 1000) {
+      this.ritmo.set(ws, { dal: ora, n: 1 });
+      return false;
+    }
+    r.n += 1;
+    return r.n > MESSAGGI_AL_SECONDO;
+  }
+
+  /** Domande e tempo come sono ora nel database. */
+  private async conDomandeSalvate(s: StatoPartita): Promise<StatoPartita> {
+    const [p, { results }] = await Promise.all([
+      this.env.DB.prepare('SELECT secondi FROM quiz_partite WHERE id = ?')
+        .bind(s.partitaId)
+        .first<{ secondi: number }>(),
+      this.env.DB.prepare(
+        'SELECT categoria, testo, opzioni, corretta, nota FROM quiz_domande WHERE partita_id = ? ORDER BY ordine',
+      )
+        .bind(s.partitaId)
+        .all<{ categoria: string; testo: string; opzioni: string; corretta: number; nota: string }>(),
+    ]);
+    if (!p || results.length === 0) return s;
+    return {
+      ...s,
+      secondi: limitaSecondi(p.secondi),
+      domande: results.map((d) => ({ ...d, opzioni: JSON.parse(d.opzioni) as string[] })),
+    };
   }
 
   private async salva(): Promise<void> {

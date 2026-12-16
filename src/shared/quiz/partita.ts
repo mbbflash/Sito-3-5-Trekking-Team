@@ -5,6 +5,7 @@ import { avatarNormale } from './avatar';
 import { inTempo, punti } from './punti';
 import {
   MAX_GIOCATORI,
+  MAX_PER_DISPOSITIVO,
   META_MAX,
   NOME_MAX,
   SECONDI_MAX,
@@ -15,7 +16,16 @@ import {
 } from './tipi';
 
 export type Azione =
-  | { tipo: 'entra'; nome: string; avatar: string; gettone?: string | undefined; nuovoId: string; nuovoGettone: string }
+  | {
+      tipo: 'entra';
+      nome: string;
+      avatar: string;
+      gettone?: string | undefined;
+      nuovoId: string;
+      nuovoGettone: string;
+      /** dal cookie del codice, verificato dal Worker */
+      dispositivo?: string | undefined;
+    }
   | { tipo: 'rispondi'; giocatore: string; domanda: number; scelta: number }
   | { tipo: 'prossima'; giocatore: string }
   | { tipo: 'meta'; giocatore: string; testo: string }
@@ -94,15 +104,26 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
         ? Object.values(s.giocatori).find((g) => g.gettone === azione.gettone)
         : undefined;
       if (esistente) return { stato: s, giocatore: { id: esistente.id, gettone: esistente.gettone } };
-      if (azione.gettone && s.bloccati.includes(azione.gettone)) return no(stato, 'Sei stato tolto da questa partita.');
+      const segnoDispositivo = azione.dispositivo ? 'disp:' + azione.dispositivo : null;
+      if (
+        (azione.gettone && s.bloccati.includes(azione.gettone)) ||
+        (segnoDispositivo && s.bloccati.includes(segnoDispositivo))
+      )
+        return no(stato, 'Sei stato tolto da questa partita.');
       const nome = pulisciNome(azione.nome);
       if (!nome) return no(stato, 'Scrivi il tuo nome o un soprannome.');
       if (s.fase === 'podio') return no(stato, 'La partita è finita.');
       if (Object.keys(s.giocatori).length >= MAX_GIOCATORI) return no(stato, 'La partita è al completo.');
       if (nomeUsato(s, nome)) return no(stato, 'Questo nome è già in gara: aggiungi un soprannome.');
+      if (
+        azione.dispositivo &&
+        Object.values(s.giocatori).filter((g) => g.dispositivo === azione.dispositivo).length >= MAX_PER_DISPOSITIVO
+      )
+        return no(stato, `Da questo telefono sono già in gara ${MAX_PER_DISPOSITIVO} giocatori.`);
       s.giocatori[azione.nuovoId] = {
         id: azione.nuovoId,
         gettone: azione.nuovoGettone,
+        ...(azione.dispositivo ? { dispositivo: azione.dispositivo } : {}),
         nome,
         avatar: avatarNormale(azione.avatar),
         entrato: adesso,
@@ -149,7 +170,10 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     case 'meta': {
       const g = s.giocatori[azione.giocatore];
       if (!g) return no(stato, 'Giocatore sconosciuto.');
-      g.meta = azione.testo.trim().slice(0, META_MAX);
+      const meta = azione.testo.trim().slice(0, META_MAX);
+      // stesso testo: niente da salvare (ogni salvataggio è una scrittura nello storage)
+      if (meta === g.meta) return { stato };
+      g.meta = meta;
       return { stato: s };
     }
 
@@ -161,6 +185,8 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     case 'lancia': {
       if (s.modalita !== 'diretta') return no(stato, 'In modalità libera ogni giocatore va avanti da solo.');
       if (!s.domande[azione.indice]) return no(stato, 'Domanda inesistente.');
+      // un doppio "Prossima domanda" non rilancia la domanda cancellando le risposte già date
+      if (s.risposte[azione.indice]) return no(stato, 'Questa domanda è già stata lanciata.');
       apri(s, azione.indice, adesso);
       return { stato: s };
     }
@@ -207,6 +233,8 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
       const tolto = s.giocatori[azione.giocatore];
       if (!tolto) return no(stato, 'Giocatore sconosciuto.');
       s.bloccati.push(tolto.gettone);
+      // anche il telefono: non rientra subito con un altro nome
+      if (tolto.dispositivo) s.bloccati.push('disp:' + tolto.dispositivo);
       const senza = <T>(o: Record<string, T>) =>
         Object.fromEntries(Object.entries(o).filter(([id]) => id !== azione.giocatore));
       s.giocatori = senza(s.giocatori);

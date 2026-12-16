@@ -9,7 +9,7 @@ import { Modale } from '../../componenti/Pagina';
 import { Scudo } from '../../componenti/Scudo';
 import { BarraGruppo, useGruppo } from '../../componenti/BarraGruppo';
 import { ICONE } from '../../componenti/icone-svg';
-import { dataIt, oggiRoma } from '../../date';
+import { dataIt, giornoRoma, oggiRoma } from '../../date';
 import { apiSocio } from '../../pwa/area-offline';
 import { useFunzione, useMie } from '../../query';
 import { calcolaGioco, LIVELLI, type Badge, type Gioco, type Riconoscimento } from '../../../shared/gioco';
@@ -255,7 +255,7 @@ export function CollezioneBadge({ g }: { g: Gioco }) {
                   {r.motivo}
                   <span className="meta">
                     {' '}
-                    · {dataIt(r.creato.slice(0, 10))}
+                    · {dataIt(giornoRoma(r.creato))}
                     {r.da && `, da ${r.da}`}
                   </span>
                 </span>

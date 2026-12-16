@@ -7,7 +7,7 @@ import { api, ErroreApi } from '../../api';
 import { useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { Scudo } from '../../componenti/Scudo';
-import { dataIt, oggiRoma } from '../../date';
+import { dataIt, giornoRoma, oggiRoma } from '../../date';
 import { useFunzione } from '../../query';
 import { ICONE_BADGE, type Riconoscimento } from '../../../shared/gioco';
 import { MESI_ANNO } from '../../../shared/anno';
@@ -303,7 +303,7 @@ export function RiconoscimentiSocio({ id, nome }: { id: number; nome: string }) 
               <div>
                 <b>{r.badge_id ? r.nome : `${r.punti} punti`}</b>
                 <div className="meta">
-                  {r.motivo} · {dataIt(r.creato.slice(0, 10))}
+                  {r.motivo} · {dataIt(giornoRoma(r.creato))}
                   {r.da && `, da ${r.da}`}
                 </div>
               </div>

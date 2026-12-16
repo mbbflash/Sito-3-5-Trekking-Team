@@ -95,14 +95,18 @@ export function ElencoIscritti({
       qc.invalidateQueries({ queryKey: ['admin', 'presenze-da-segnare'] }),
       cambiato(),
     ]);
-  const salva = async (id: number, body: Record<string, unknown>) => {
+  // restituisce l'esito, così la finestra del passaggio resta aperta se il salvataggio non è riuscito
+  const salva = async (id: number, body: Record<string, unknown>): Promise<boolean> => {
+    let ok = true;
     try {
       await api(`/api/admin/iscrizioni/${id}/direttivo`, { method: 'POST', body });
       setMsg(null);
     } catch (err) {
       setMsg({ testo: messaggioDi(err) });
+      ok = false;
     }
     await ricarica();
+    return ok;
   };
   // l'interruttore cambia subito (stato locale), poi si salva e si ricarica l'elenco
   const [inCorso, setInCorso] = useState<Record<number, boolean>>({});
@@ -666,7 +670,7 @@ function PassaggioIscritto({
 }: {
   x: Iscritto;
   autisti: Iscritto[];
-  salva: (id: number, body: Record<string, unknown>) => Promise<void>;
+  salva: (id: number, body: Record<string, unknown>) => Promise<boolean>;
   ricarica: () => Promise<unknown>;
   chiudi: () => void;
 }) {
@@ -683,11 +687,12 @@ function PassaggioIscritto({
           method: 'POST',
           body: { passaggio_abituale: scelto?.utente_id ?? null, ritrovo_abituale: ritrovo },
         });
-        await salva(x.id, { partenza, passaggio_id: null });
+        if (!(await salva(x.id, { partenza, passaggio_id: null }))) return setMsg('Salvataggio non riuscito: riprova.');
       } else {
         if (x.utente_id && ritrovo !== (x.ritrovo_abituale ?? ''))
           await api(`/api/admin/soci/${x.utente_id}/scheda`, { method: 'POST', body: { ritrovo_abituale: ritrovo } });
-        await salva(x.id, { partenza, passaggio_id: autista || null });
+        if (!(await salva(x.id, { partenza, passaggio_id: autista || null })))
+          return setMsg('Salvataggio non riuscito: riprova.');
       }
       await ricarica();
       chiudi();
@@ -778,7 +783,7 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
     }
     window.location.href = posta.href;
   };
-  const pagina = `${location.origin}/uscite${e.ha_pagina ? `/${e.id}` : ''}`;
+  const pagina = `${location.origin}/eventi${e.ha_pagina ? `/${e.id}` : ''}`;
   const annullamento = modelli[scelto]?.nome === 'Annullamento';
   return (
     <section className="card" style={{ marginTop: '1rem' }} data-testid="comunicazioni">

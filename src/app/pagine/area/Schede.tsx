@@ -8,7 +8,7 @@ import { LogoGoogle, PulsanteGoogle, useMe } from '../../componenti/Google';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento, conCoda, SceltaRitrovo, pieno as uscitaPiena } from '../../componenti/Uscite';
-import { chiuso, dataIt, oggiRoma, quandoRoma } from '../../date';
+import { chiuso, dataIt, giornoRoma, oggiRoma, quandoRoma } from '../../date';
 import { TELEGRAM_CHAT } from '../../dati';
 import { useEventi, useFunzione, useMie } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
@@ -75,7 +75,7 @@ export function Bacheca() {
           avvisi.data.map((x) => (
             <div key={x.id} className="card">
               <h3>{x.titolo}</h3>
-              <div className="meta">{dataIt(x.creato.slice(0, 10))}</div>
+              <div className="meta">{dataIt(giornoRoma(x.creato))}</div>
               <p style={{ whiteSpace: 'pre-line', marginBottom: 0 }}>{x.testo}</p>
             </div>
           ))
@@ -123,7 +123,7 @@ export function UsciteSoci() {
   const aggiorna = () =>
     Promise.all([qc.invalidateQueries({ queryKey: ['eventi'] }), qc.invalidateQueries({ queryKey: ['mie'] })]);
   // conferma dopo un'azione, dentro la scheda di quell'uscita (change email-conferme-iscrizioni)
-  const [avviso, setAvviso] = useState<{ id: number; testo: string } | null>(null);
+  const [avviso, setAvviso] = useState<{ id: number; testo: string; ok?: boolean } | null>(null);
   const annulla = async (id: number, coda = false) => {
     const ok = await chiedi(
       coda
@@ -142,9 +142,16 @@ export function UsciteSoci() {
           },
     );
     if (!ok) return;
-    const r = await api<{ email?: boolean }>(`/api/eventi/${id}/iscrivi`, { method: 'DELETE' });
+    try {
+      const r = await api<{ email?: boolean }>(`/api/eventi/${id}/iscrivi`, { method: 'DELETE' });
+      setAvviso(
+        r.email ? { id, testo: "Iscrizione annullata. Ti abbiamo mandato un'email di conferma.", ok: true } : null,
+      );
+    } catch (e) {
+      // per esempio uscita già passata o rete assente: il messaggio resta sulla scheda
+      setAvviso({ id, testo: messaggioDi(e) });
+    }
     await aggiorna();
-    setAvviso(r.email ? { id, testo: "Iscrizione annullata. Ti abbiamo mandato un'email di conferma." } : null);
   };
   const confermaPosto = async (id: number) => {
     await api(`/api/eventi/${id}/conferma`, { method: 'POST' }).catch((e: unknown) => alert(messaggioDi(e)));
@@ -239,7 +246,7 @@ export function UsciteSoci() {
                   )}
                   {avviso?.id === e.id && (
                     <div role="status">
-                      <Messaggio testo={avviso.testo} ok />
+                      <Messaggio testo={avviso.testo} ok={!!avviso.ok} />
                     </div>
                   )}
                   {i?.conferma_entro && (
@@ -323,9 +330,13 @@ function FormIscrizione({
   const inLinea = useInLinea();
   // uscita piena con lista attiva: chi non è ancora iscritto entra in coda (change lista-attesa)
   const attesa = (!i || !!i.disdetto) && uscitaPiena(e) && conCoda(e);
+  const [invio, setInvio] = useState(false);
   const conferma = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
+    if (invio) return;
     const f = new FormData(ev.currentTarget);
+    // un secondo tocco mentre il primo invio è in corso non manda una seconda richiesta
+    setInvio(true);
     try {
       const r = await api<{ email?: boolean }>(`/api/eventi/${e.id}/iscrivi`, {
         method: 'POST',
@@ -335,6 +346,8 @@ function FormIscrizione({
       chiudi();
     } catch (err) {
       setMsg(messaggioDi(err));
+    } finally {
+      setInvio(false);
     }
   };
   return (
@@ -377,7 +390,7 @@ function FormIscrizione({
         {msg && <Messaggio testo={msg} />}
         {!inLinea && <SenzaRete cosa="confermare l'iscrizione" />}
         <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-          <button className="btn" disabled={!inLinea}>
+          <button className="btn" disabled={!inLinea || invio}>
             {attesa ? 'Mettimi in lista d’attesa' : 'Conferma'}
           </button>
           <button type="button" className="btn sec" onClick={chiudi}>
@@ -844,8 +857,7 @@ function ContattoEmergenza() {
 }
 
 /** Giorno di Roma di una data UTC di SQLite, scritto per esteso ("lun 14 dic 2026"). */
-const giornoDi = (utc: string) =>
-  dataIt(new Date(utc.replace(' ', 'T') + 'Z').toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }));
+const giornoDi = (utc: string) => dataIt(giornoRoma(utc));
 
 /**
  * I tuoi dati personali (change area-socio-arricchita, spec privacy): scarico dei propri dati in JSON, mai salvato

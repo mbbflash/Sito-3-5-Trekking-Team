@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS utenti (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_calendario ON utenti(calendario_token);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_codice_amico ON utenti(codice_amico);
+CREATE INDEX IF NOT EXISTS utenti_email_minuscola ON utenti (lower(email)); -- accesso con l'email in minuscolo (change indici-database)
 
 -- Email in più di una persona, oltre alla principale utenti.email (change persone-email-ruoli). Sempre in minuscolo;
 -- un indirizzo appartiene a una sola persona, contando anche le principali (controllo nel codice).
@@ -83,6 +84,7 @@ CREATE TABLE IF NOT EXISTS richieste (
   pagamento TEXT NOT NULL DEFAULT 'bonifico', -- 'bonifico' | 'paypal' (change rinnovo-con-ricevuta)
   amico_di INTEGER REFERENCES utenti(id) ON DELETE SET NULL -- socio che l'ha invitato (change area-soci-nuove-funzioni)
 );
+CREATE INDEX IF NOT EXISTS richieste_email ON richieste (email, stato);
 
 CREATE TABLE IF NOT EXISTS eventi (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -146,6 +148,10 @@ CREATE TABLE IF NOT EXISTS iscrizioni (
   UNIQUE(evento_id, utente_id)
 );
 CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, creato);
+-- change indici-database: iscrizioni di un socio, ospiti cercati per email, cascata del passaggio in auto
+CREATE INDEX IF NOT EXISTS iscrizioni_utente ON iscrizioni (utente_id);
+CREATE INDEX IF NOT EXISTS iscrizioni_email_ospite ON iscrizioni (lower(email_ospite)) WHERE utente_id IS NULL;
+CREATE INDEX IF NOT EXISTS iscrizioni_passaggio ON iscrizioni (passaggio_id) WHERE passaggio_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS sessioni (
   token TEXT PRIMARY KEY,
@@ -157,6 +163,7 @@ CREATE TABLE IF NOT EXISTS sessioni (
   dispositivo TEXT,                           -- etichetta come "Chrome su Android", mai lo User-Agent intero
   metodo TEXT                                 -- 'password' | 'google'
 );
+CREATE INDEX IF NOT EXISTS sessioni_utente ON sessioni (utente_id);
 
 CREATE TABLE IF NOT EXISTS documenti (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -190,6 +197,7 @@ CREATE TABLE IF NOT EXISTS proposte (
   stato TEXT NOT NULL DEFAULT 'nuova',
   deciso TEXT                                -- ultimo cambio di stato (UTC)
 );
+CREATE INDEX IF NOT EXISTS proposte_utente ON proposte (utente_id);
 
 -- Voti dei soci alle idee pubblicate (change area-soci-nuove-funzioni): si mostrano solo i totali, mai chi ha votato.
 CREATE TABLE IF NOT EXISTS voti_idee (
@@ -208,6 +216,7 @@ CREATE TABLE IF NOT EXISTS diario (
   aggiornato TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (utente_id, evento_id)
 );
+CREATE INDEX IF NOT EXISTS diario_evento ON diario (evento_id);
 
 -- metodi di accesso esterni collegati a un socio (change accesso-google); si collega per soggetto, mai per email.
 -- Una persona può avere più account Google (change persone-email-ruoli), ognuno di una sola persona.
@@ -249,6 +258,7 @@ CREATE TABLE IF NOT EXISTS modifiche_foglio (
   creato TEXT NOT NULL DEFAULT (datetime('now')),
   deciso TEXT
 );
+CREATE INDEX IF NOT EXISTS modifiche_foglio_utente ON modifiche_foglio (utente_id);
 CREATE INDEX IF NOT EXISTS modifiche_foglio_stato ON modifiche_foglio (stato);
 
 -- Email di primo accesso chieste dal direttivo (change email-primo-accesso). Del link si salva solo l'impronta
@@ -286,6 +296,8 @@ CREATE TABLE IF NOT EXISTS quiz_partite (
   stato TEXT NOT NULL DEFAULT 'bozza',        -- 'bozza' | 'aperta' | 'chiusa'
   creata TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- una sola partita aperta alla volta (change indici-database)
+CREATE UNIQUE INDEX IF NOT EXISTS quiz_una_aperta ON quiz_partite (stato) WHERE stato = 'aperta';
 CREATE TABLE IF NOT EXISTS quiz_domande (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   partita_id INTEGER NOT NULL REFERENCES quiz_partite(id) ON DELETE CASCADE,
@@ -309,6 +321,8 @@ CREATE TABLE IF NOT EXISTS quiz_risultati (
   meta TEXT NOT NULL DEFAULT '',
   salvato TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS quiz_risultati_partita ON quiz_risultati (partita_id, posizione);
+CREATE INDEX IF NOT EXISTS quiz_risultati_salvato ON quiz_risultati (salvato);
 CREATE TABLE IF NOT EXISTS quiz_organizzatori (
   utente_id INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
   dal TEXT NOT NULL DEFAULT (datetime('now'))
@@ -372,6 +386,7 @@ CREATE TABLE IF NOT EXISTS richieste_dati (
   gestita TEXT,                              -- quando è stata segnata come gestita (UTC)
   gestita_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL
 );
+CREATE INDEX IF NOT EXISTS richieste_dati_utente ON richieste_dati (utente_id, stato);
 CREATE INDEX IF NOT EXISTS richieste_dati_stato ON richieste_dati (stato, creato);
 
 -- Auto delle uscite passate, salvate una volta dalla pulizia notturna (change area-socio-arricchita): solo coppie
@@ -454,6 +469,8 @@ CREATE TABLE IF NOT EXISTS avvisi_email (
 );
 CREATE INDEX IF NOT EXISTS avvisi_email_stato ON avvisi_email (stato, id);
 CREATE INDEX IF NOT EXISTS avvisi_email_evento ON avvisi_email (evento_id, tipo);
+CREATE INDEX IF NOT EXISTS avvisi_email_iscrizione ON avvisi_email (iscrizione_id);
+CREATE INDEX IF NOT EXISTS avvisi_email_comunicazione ON avvisi_email (comunicazione_id) WHERE comunicazione_id IS NOT NULL;
 
 -- Comunicazioni del direttivo ai partecipanti di un'uscita inviate dal sito (change comunicazioni-dal-sito):
 -- oggetto e testo finché le email non sono partite, cancellati dopo 30 giorni. Mai indirizzi.
@@ -496,6 +513,7 @@ CREATE TABLE IF NOT EXISTS gradimenti (
   aggiornato TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (evento_id, utente_id)
 );
+CREATE INDEX IF NOT EXISTS gradimenti_utente ON gradimenti (utente_id);
 
 -- Change email-conferme-iscrizioni: email di conferma che non hanno più un'iscrizione a cui appoggiarsi (disdetta) o
 -- che non riguardano un'uscita (ricevuta della richiesta di adesione). Destinatario e dati restano solo finché l'email
@@ -559,4 +577,5 @@ CREATE TABLE IF NOT EXISTS avvisami (
   inviato TEXT,
   PRIMARY KEY (evento_id, utente_id)
 );
+CREATE INDEX IF NOT EXISTS avvisami_utente ON avvisami (utente_id);
 CREATE INDEX IF NOT EXISTS avvisami_stato ON avvisami (stato);

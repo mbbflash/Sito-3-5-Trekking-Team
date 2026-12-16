@@ -12,6 +12,9 @@ const MIGRAZIONI = readdirSync('migrations')
   .sort()
   .map((nome) => ({ nome, sql: readFileSync(join('migrations', nome), 'utf8') }));
 
+// La configurazione del Worker (change pubblicazione-protetta): l'anteprima non deve puntare ai dati di produzione.
+const WRANGLER = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
+
 // Gli assets dei test: public/ più la pagina d'ingresso index.html, che nel sito vero arriva dal build.
 // Così i test vedono il Worker rispondere con index.html agli indirizzi del frontend.
 const ASSETS = mkdtempSync(join(tmpdir(), 'tq-assets-'));
@@ -25,7 +28,12 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
-        bindings: { TEST_SCHEMA: SCHEMA, TEST_MIGRAZIONI: MIGRAZIONI, SETUP_CODE: 'codice-test' },
+        bindings: {
+          TEST_SCHEMA: SCHEMA,
+          TEST_MIGRAZIONI: MIGRAZIONI,
+          TEST_WRANGLER: WRANGLER,
+          SETUP_CODE: 'codice-test',
+        },
         // secondo database, vuoto, su cui il test applica le migrazioni
         d1Databases: ['DB_MIGRAZIONI'],
         assets: { directory: ASSETS, binding: 'ASSETS' },

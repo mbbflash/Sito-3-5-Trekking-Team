@@ -41,8 +41,10 @@ Tornare indietro: Cloudflare > Workers & Pages > `tre-quinti-trekking` > **Deplo
 precedente e *Rollback*. Il rimando da `beta.` si toglie da Settings > Domains & Routes, togliendo
 `beta.trequintitrekking.it`.
 
-Chi usa il terminale può fare gli stessi passi con `npx wrangler` (`d1 create`, `r2 bucket create`, `secret put`) e
-`npm run deploy`, ma solo con il via di chi gestisce il sito.
+Chi usa il terminale può fare gli stessi passi con `npx wrangler` (`d1 create`, `r2 bucket create`, `secret put`),
+ma solo con il via di chi gestisce il sito. La pubblicazione passa sempre dal workflow **Pubblica in produzione**, che
+applica le migrazioni, controlla il peso e scrive la versione: non c'è più un `npm run deploy` (change
+pubblicazione-protetta).
 
 ## Flusso delle credenziali
 Richiesta dal sito → **⚙ Richieste** → *Approva* (dopo aver incassato la quota) → l'app genera una password temporanea,

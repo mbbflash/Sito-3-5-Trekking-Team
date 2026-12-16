@@ -145,7 +145,8 @@ L'anteprima con dati di esempio si genera con `npm run build:anteprima` e si apr
 
 Il sito vero è su `https://trequintitrekking.it` e si pubblica solo a mano, da GitHub: Actions >
 **Pubblica in produzione** > Run workflow, scrivendo `PUBBLICA` (o chiedendolo esplicitamente a un assistente AI, vedi
-AGENTS.md). Il workflow esegue i controlli (li salta se il commit arriva da una PR con **Esito CI** verde), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
+AGENTS.md). Parte solo da `main` e usa l'ambiente GitHub `produzione`. Il workflow esegue i controlli (li salta solo
+se il commit arriva da una PR con **Esito CI** e **Test API** verdi e con gli stessi file di `main`), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in

@@ -67,7 +67,8 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
 
 ## Deploy e ambienti
 
-Un solo ambiente di produzione, pubblicato a mano con `npm run deploy`. Non c'è staging.
+Un solo ambiente di produzione, pubblicato a mano dal workflow **Pubblica in produzione** (solo da `main`, ambiente
+GitHub `produzione`). Non c'è staging.
 Per lo sviluppo si usa `npm run dev` (Vite) con D1 locale.
 
 GitHub Actions (`.github/workflows/ci.yml`) su ogni PR: typecheck, ESLint e Prettier, test delle API con Vitest

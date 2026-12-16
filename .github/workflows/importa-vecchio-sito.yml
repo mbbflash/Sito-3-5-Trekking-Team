@@ -26,7 +26,16 @@ jobs:
   importa:
     name: Importa vecchio sito
     runs-on: ubuntu-latest
+    # stessi secret della pubblicazione, nell'ambiente "produzione" (change pubblicazione-protetta)
+    environment: produzione
     steps:
+      - name: Solo da main
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error title=Branch sbagliato::Si importa solo da main (scelto: $GITHUB_REF). In Run workflow lascia Branch: main."
+            exit 1
+          fi
+
       - name: Controlla la conferma
         env:
           CONFERMA: ${{ inputs.conferma }}
@@ -36,7 +45,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Foto del vecchio sito
         run: |
@@ -44,7 +53,7 @@ jobs:
           git checkout FETCH_HEAD -- import/vecchio-sito/foto
           ls import/vecchio-sito/foto | wc -l
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm

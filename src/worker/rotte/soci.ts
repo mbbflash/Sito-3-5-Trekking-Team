@@ -15,7 +15,7 @@ import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
 import { errore, json } from '../lib/risposte';
 import { configSoci } from '../soci-foglio';
-import { POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { PIENO_SQL, POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaConfermaIscrizione } from '../avvisi';
 import { accodaConferma } from '../conferme';
 import { emailConfigurata } from '../lib/email';
@@ -84,34 +84,44 @@ export function rotteSoci(app: App): void {
     // lista d'attesa e posizione in coda come una nuova iscrizione (change iscrizioni-rifiniture)
     const diNuovo = !!gia?.disdetto;
     let attesa = gia?.in_attesa === 1 && !diNuovo;
-    if (!gia || diNuovo) {
-      const n = await c.env.DB.prepare(
-        'SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0 AND disdetto IS NULL',
-      )
-        .bind(ev.id)
-        .first<{ n: number }>();
-      if (ev.posti && (n?.n ?? 0) >= ev.posti) {
-        if (!(coda && b.attesa)) return errore('Posti esauriti.');
-        attesa = true;
-      }
-    }
     const auto = b.auto ? 1 : 0;
     const posti = auto ? Math.max(0, Math.min(8, b.posti_auto ?? 0)) : 0;
-    // chi è già in coda aggiorna auto e note senza perdere la posizione
-    await c.env.DB.prepare(
-      `INSERT INTO iscrizioni (evento_id, utente_id, auto, posti_auto, note, in_attesa, partenza) VALUES (?,?,?,?,?,?,?)
-       ON CONFLICT(evento_id, utente_id) DO UPDATE SET auto = excluded.auto, posti_auto = excluded.posti_auto, note = excluded.note,
-         partenza = excluded.partenza`,
-    )
-      .bind(ev.id, io.id, auto, posti, b.note, attesa ? 1 : 0, b.partenza ? 1 : 0)
-      .run();
-    if (diNuovo && gia)
-      await c.env.DB.prepare(
-        `UPDATE iscrizioni SET disdetto = NULL, in_attesa = ?, creato = datetime('now'), subentrato = NULL,
-           conferma_entro = NULL, assente = 0 WHERE id = ?`,
+    // posti contati e iscrizione scritta nella stessa istruzione (change iscrizioni-atomiche): due soci che prendono
+    // insieme l'ultimo posto non entrano entrambi, il secondo va in lista d'attesa o riceve "Posti esauriti"
+    const puoAttendere = coda && b.attesa ? 1 : 0;
+    if (!gia) {
+      const r = await c.env.DB.prepare(
+        `INSERT INTO iscrizioni (evento_id, utente_id, auto, posti_auto, note, in_attesa, partenza)
+         SELECT ?1, ?2, ?3, ?4, ?5, p.pieno, ?7 FROM (SELECT ${PIENO_SQL} AS pieno) p WHERE NOT p.pieno OR ?8
+         ON CONFLICT(evento_id, utente_id) DO NOTHING RETURNING in_attesa`,
       )
-        .bind(attesa ? 1 : 0, gia.id)
+        .bind(ev.id, io.id, auto, posti, b.note, ev.posti ?? 0, b.partenza ? 1 : 0, puoAttendere)
+        .first<{ in_attesa: number }>();
+      if (!r) {
+        // doppio invio arrivato insieme: l'iscrizione c'è già
+        const doppia = await c.env.DB.prepare('SELECT 1 FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
+          .bind(ev.id, io.id)
+          .first();
+        return errore(doppia ? 'Risulti già iscritto a questa uscita.' : 'Posti esauriti.');
+      }
+      attesa = r.in_attesa === 1;
+    } else {
+      // chi è già in coda aggiorna auto e note senza perdere la posizione
+      await c.env.DB.prepare('UPDATE iscrizioni SET auto = ?, posti_auto = ?, note = ?, partenza = ? WHERE id = ?')
+        .bind(auto, posti, b.note, b.partenza ? 1 : 0, gia.id)
         .run();
+      if (diNuovo) {
+        const r = await c.env.DB.prepare(
+          `UPDATE iscrizioni SET disdetto = NULL, in_attesa = ${PIENO_SQL}, creato = datetime('now'), subentrato = NULL,
+             conferma_entro = NULL, assente = 0
+           WHERE id = ?2 AND disdetto IS NOT NULL AND (NOT ${PIENO_SQL} OR ?8) RETURNING in_attesa`,
+        )
+          .bind(ev.id, gia.id, null, null, null, ev.posti ?? 0, null, puoAttendere)
+          .first<{ in_attesa: number }>();
+        if (!r) return errore('Posti esauriti.');
+        attesa = r.in_attesa === 1;
+      }
+    }
     // email di conferma: nuova iscrizione, oppure modifica se è cambiato qualcosa (change email-conferme-iscrizioni)
     const nuova = !gia || diNuovo;
     const cambiata =
@@ -148,12 +158,23 @@ export function rotteSoci(app: App): void {
 
   app.delete('/api/eventi/:id{[0-9]+}/iscrivi', async (c) => {
     const io = c.var.io;
+    // un'uscita già fatta non si cancella: con l'iscrizione sparirebbero presenza, nota del direttivo e statistiche
+    // (change iscrizioni-atomiche, come già per l'ospite che usa il link dell'email)
     const tolta = await c.env.DB.prepare(
-      'DELETE FROM iscrizioni WHERE evento_id = ? AND utente_id = ? RETURNING in_attesa, disdetto',
+      `DELETE FROM iscrizioni WHERE evento_id = ?1 AND utente_id = ?2
+         AND NOT EXISTS (SELECT 1 FROM eventi_pubblicati WHERE id = ?1 AND data < ?3)
+       RETURNING in_attesa, disdetto`,
     )
-      .bind(idDa(c), io.id)
+      .bind(idDa(c), io.id, oggiRoma())
       .first<{ in_attesa: number; disdetto: string | null }>();
-    if (!tolta) return json({ ok: true });
+    if (!tolta) {
+      const resta = await c.env.DB.prepare('SELECT 1 FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
+        .bind(idDa(c), io.id)
+        .first();
+      return resta
+        ? errore("L'uscita è già passata: per cambiare la tua presenza scrivi al direttivo.")
+        : json({ ok: true });
+    }
     // un posto valido che si libera passa al primo della lista d'attesa (change lista-attesa)
     const subentrati = tolta.in_attesa ? 0 : await promuoviDaCoda(c.env.DB, idDa(c));
     // email di conferma della disdetta, solo per uscite future (change email-conferme-iscrizioni)

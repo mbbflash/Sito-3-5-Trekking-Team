@@ -1,7 +1,7 @@
 // "Il tuo anno con 3/5" in cima a "I miei eventi" (change anno-con-tre-quinti, spec iscrizioni-uscite). Si vede a
 // dicembre (anno in corso) e a gennaio (anno appena chiuso); i conti li fa riepilogoAnno dalla risposta di /api/mie.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { annoDaMostrare, riepilogoAnno, type RiepilogoAnno, type UscitaAnno } from '../../../shared/anno';
 import { migliaia } from '../../../shared/traguardi';
@@ -50,7 +50,8 @@ export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaA
   const accesa = useFunzione('anno_socio');
   const gioco = useFunzione('gioco');
   const anno = accesa ? annoDaMostrare(oggi) : null;
-  const r = anno ? riepilogoAnno(iscrizioni, anno) : null;
+  // stesso oggetto tra un render e l'altro: l'immagine "Il tuo anno" non si ridisegna a ogni aggiornamento della pagina
+  const r = useMemo(() => (anno ? riepilogoAnno(iscrizioni, anno) : null), [iscrizioni, anno]);
   const compagni = useQuery({
     queryKey: ['compagni', anno],
     queryFn: () => apiSocio<MieiCompagni>(`/api/mie/compagni?anno=${anno}`),

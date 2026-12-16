@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { StatoFoglioSoci } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
+import { useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { CopiaFogli } from './CopiaFogli';
 import { StoricoPresenze } from './StoricoPresenze';
@@ -33,10 +34,11 @@ function LibroSoci() {
   const q = useQuery({ queryKey: ['foglio-soci'], queryFn: () => api<StatoFoglioSoci>('/api/admin/foglio-soci') });
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const [occupato, setOccupato] = useState(false);
-  const esegui = async (url: string, fatto: string) => {
+  const chiedi = useConferma();
+  const esegui = async (url: string, fatto: string, body?: Record<string, unknown>) => {
     setOccupato(true);
     try {
-      const r = await api<{ errore?: string }>(url, { method: 'POST' });
+      const r = await api<{ errore?: string }>(url, { method: 'POST', ...(body ? { body } : {}) });
       setMsg(r.errore ? { testo: 'Sincronizzazione non riuscita: ' + r.errore } : { testo: fatto, ok: true });
     } catch (e) {
       setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
@@ -61,6 +63,19 @@ function LibroSoci() {
       </div>
     );
   const u = d.ultima;
+  // la soglia di sicurezza ha fermato le disattivazioni (change soglia-foglio-soci): il direttivo, controllato il
+  // foglio, può confermarle
+  const fermate = !!u?.errore && u.errore.includes('Disattiva comunque');
+  const disattivaComunque = async () => {
+    const ok = await chiedi({
+      titolo: 'Disattivare comunque i soci tolti dal foglio?',
+      testo:
+        'Fallo solo se hai controllato il foglio e quei soci vanno davvero tolti: non potranno più entrare e il loro contatto di emergenza si cancella dopo 30 giorni.',
+      conferma: 'Disattiva comunque',
+      pericolo: true,
+    });
+    if (ok) await esegui('/api/admin/foglio-soci/sincronizza', 'Sincronizzazione fatta.', { forza: true });
+  };
   return (
     <>
       <div className="card" style={{ maxWidth: 720 }}>
@@ -131,6 +146,16 @@ function LibroSoci() {
         >
           Sincronizza ora
         </button>
+        {fermate && (
+          <button
+            className="btn sec pic"
+            style={{ marginTop: '.7rem', marginLeft: '.5rem' }}
+            disabled={occupato}
+            onClick={() => void disattivaComunque()}
+          >
+            Disattiva comunque
+          </button>
+        )}
       </div>
       <div className="card" style={{ maxWidth: 720, marginTop: '1rem' }}>
         <h3>Modifiche da approvare</h3>

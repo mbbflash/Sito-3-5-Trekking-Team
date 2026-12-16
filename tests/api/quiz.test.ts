@@ -352,6 +352,103 @@ describe('partita in diretta', () => {
   });
 });
 
+// change quiz-sicuro: tentativi contati senza buchi, un giocatore per connessione e al massimo due per telefono,
+// domande cambiate a partita avviata, dati cancellati con la partita
+describe('quiz sicuro', () => {
+  it('tanti codici sbagliati insieme non superano il limite di 30', async () => {
+    await partitaAperta(direttivo);
+    const stati = await Promise.all(
+      Array.from({ length: 40 }, () => accedi('no', '198.51.100.20').then((r) => r.status)),
+    );
+    expect(stati.filter((s) => s === 401).length).toBeLessThanOrEqual(30);
+    expect(stati.filter((s) => s === 429).length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('un codice giusto non consuma i tentativi', async () => {
+    await partitaAperta(direttivo);
+    for (let i = 0; i < 31; i++) expect((await accedi(CODICE, '198.51.100.21')).status).toBe(200);
+  });
+
+  it('una connessione, un giocatore; dallo stesso telefono al massimo due; chi è tolto non rientra con un altro nome', async () => {
+    const id = await partitaAperta(direttivo);
+    const cookie = cookieQuiz(await accedi(CODICE));
+    const regia = await collega(`${QUIZ}/api/quiz/admin/partite/${id}/ws`, direttivo);
+    const uno = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    uno.manda({ tipo: 'entra', nome: 'Camoscio', avatar: '' });
+    const b = (await uno.aspetta((m) => m.tipo === 'benvenuto')) as { giocatore: string };
+    uno.manda({ tipo: 'entra', nome: 'Altro', avatar: '' });
+    expect(await uno.aspetta((m) => m.tipo === 'errore')).toMatchObject({ testo: 'Sei già in gara.' });
+    const due = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    due.manda({ tipo: 'entra', nome: 'Marmotta', avatar: '' });
+    await due.aspetta((m) => m.tipo === 'benvenuto');
+    const tre = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    tre.manda({ tipo: 'entra', nome: 'Stambecco', avatar: '' });
+    expect(await tre.aspetta((m) => m.tipo === 'errore')).toMatchObject({
+      testo: 'Da questo telefono sono già in gara 2 giocatori.',
+    });
+    regia.manda({ tipo: 'togli', giocatore: b.giocatore });
+    await uno.aspetta((m) => m.tipo === 'errore' && m.testo.startsWith("L'organizzazione"));
+    const quattro = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    quattro.manda({ tipo: 'entra', nome: 'Nome Nuovo', avatar: '' });
+    expect(await quattro.aspetta((m) => m.tipo === 'errore')).toMatchObject({
+      testo: 'Sei stato tolto da questa partita.',
+    });
+    for (const x of [regia, due, tre, quattro]) x.chiudi();
+  });
+
+  it('più di 100 domande: messaggio chiaro invece di un errore 500', async () => {
+    const { id } = await (
+      await apri(QUIZ + '/api/quiz/admin/partite', { method: 'POST', cookie: direttivo, body: { titolo: 'Prova' } })
+    ).json<{ id: number }>();
+    const domande = Array.from({ length: 101 }, () => DOMANDE[0]);
+    const r = await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
+      method: 'PUT',
+      cookie: direttivo,
+      body: { titolo: 'Prova', codice: '', secondi: 20, domande },
+    });
+    expect(r.status).toBe(400);
+    expect((await r.json<{ errore: string }>()).errore).toBe('Al massimo 100 domande per partita.');
+  });
+
+  it('domande cambiate a partita avviata: avviso, e valgono dopo Azzera', async () => {
+    const id = await partitaAperta(direttivo);
+    const regia = await collega(`${QUIZ}/api/quiz/admin/partite/${id}/ws`, direttivo);
+    regia.manda({ tipo: 'lancia', indice: 0 });
+    await regia.aspetta((m) => m.tipo === 'stato' && vista<VistaRegia>(m).fase === 'domanda');
+    const nuove = [{ ...DOMANDE[0], testo: 'Domanda cambiata?' }, DOMANDE[1]];
+    const r = await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
+      method: 'PUT',
+      cookie: direttivo,
+      body: { titolo: 'Cena 2026', codice: CODICE, secondi: 30, domande: nuove },
+    });
+    expect((await r.json<{ avviso?: string }>()).avviso).toContain('Azzera');
+    const n = regia.quanti();
+    regia.manda({ tipo: 'azzera' });
+    const v = vista<VistaRegia>(
+      await regia.aspetta((m) => m.tipo === 'stato' && vista<VistaRegia>(m).fase === 'attesa', n),
+    );
+    expect(v.domande[0]?.testo).toBe('Domanda cambiata?');
+    expect(v.secondi).toBe(30);
+    regia.chiudi();
+  });
+
+  it('cancellando la partita si cancellano anche giocatori e risposte del server di gioco', async () => {
+    const id = await partitaAperta(direttivo);
+    const cookie = cookieQuiz(await accedi(CODICE));
+    const tel = await collega(`${QUIZ}/api/quiz/partite/${id}/ws`, cookie);
+    tel.manda({ tipo: 'entra', nome: 'Camoscio', avatar: '' });
+    await tel.aspetta((m) => m.tipo === 'benvenuto');
+    tel.chiudi();
+    await apri(`${QUIZ}/api/quiz/admin/partite/${id}/chiudi`, { method: 'POST', cookie: direttivo });
+    const stub = env.PARTITE.get(env.PARTITE.idFromName(`partita-${id}`));
+    expect(await stub.risultati()).not.toBeNull();
+    expect((await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, { method: 'DELETE', cookie: direttivo })).status).toBe(
+      200,
+    );
+    expect(await stub.risultati()).toBeNull();
+  });
+});
+
 describe('pulsante Quiz nel sito', () => {
   it('spento di default, lo accende solo il direttivo', async () => {
     const prima = await (

@@ -61,6 +61,9 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   await page.getByLabel('Data *').fill(quando);
   await page.getByLabel('Luogo di ritrovo').fill('Piazza della stazione');
   await page.getByLabel('Durata', { exact: true }).fill('4,30 h');
+  // box del percorso (change uscita-dalle-box): partenza e rientro finiscono nella pagina, senza «…»
+  await page.getByLabel('Località di partenza').fill('Isola Santa');
+  await page.getByLabel('Rientro previsto').fill('17:30');
   await senzaProblemi(page);
   await avanti(page);
 
@@ -83,17 +86,13 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   const anteprima = page.getByLabel('Anteprima della pagina');
   await expect(anteprima).toContainText('Piazza della stazione');
   await expect(anteprima).toContainText('4,30 h');
-  // i testi da completare si scrivono qui e nell'anteprima sono segnati (change testi-da-completare)
-  await expect(page.locator('.nu-completa h4')).toHaveText('2 testi da completare nella pagina');
-  await expect(anteprima.locator('.da-completare')).toHaveCount(2);
+  await expect(anteprima).toContainText('Rientro previsto: ore 17:30');
+  // ritrovo, partenza e rientro vengono dalle box: la pagina non ha testi da completare a mano
+  // (change testi-da-completare, uscita-dalle-box)
+  await expect(anteprima).toContainText('Partenza e arrivo: Isola Santa');
+  await expect(page.locator('.nu-completa')).toHaveCount(0);
+  await expect(anteprima.locator('.da-completare')).toHaveCount(0);
   await senzaProblemi(page);
-  await page
-    .getByLabel(/Descrizione del percorso/)
-    .fill('Dal rifugio saliamo al passo, poi in cresta fino alla vetta.');
-  await expect(page.locator('.nu-completa h4')).toHaveText('1 testo da completare nella pagina');
-  await expect(anteprima).toContainText('in cresta fino alla vetta');
-  await expect(anteprima.locator('.da-completare')).toHaveCount(1);
-  await expect(page.locator('.nu-testo-pagina.fatto')).toContainText('Descrizione del percorso');
   await page.getByRole('button', { name: 'Salva come bozza', exact: true }).click();
 
   // in bozza: nell'elenco con l'etichetta, fuori dal calendario e dall'API pubblica
@@ -122,12 +121,20 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   await expect(page).toHaveURL(/\/modifica\?passo=2/);
   await expect(page.getByLabel('Titolo *')).toHaveValue(titolo);
 
-  // in modifica, la voce da completare apre l'editor proprio su quel blocco
-  await page.goto(page.url().replace(/passo=2/, 'passo=4'));
-  await page.locator('.nu-avviso').getByRole('link', { name: 'Auto e punti di ritrovo' }).click();
-  await expect(page).toHaveURL(/\/pagina\?blocco=\d+/);
-  await expect(page.locator('.ed-b.scelto')).toContainText('Ritrovo principale: Piazza della stazione');
-  await expect(page.locator('.ed-b.da-completare')).toHaveCount(1);
-  await expect(page.locator('body')).toContainText('1 testo da completare, segnato in arancione');
+  // in modifica le box ripartono dai valori salvati e cambiarle aggiorna la pagina (change uscita-dalle-box)
+  await expect(page.getByLabel('Località di partenza')).toHaveValue('Isola Santa');
+  await expect(page.getByLabel('Rientro previsto')).toHaveValue('17:30');
+  await page.getByLabel('Rientro previsto').fill('18:15');
+  await avanti(page);
+  await avanti(page);
+  await page.getByRole('button', { name: /Salva/ }).first().click();
+  await expect(page).toHaveURL(/\/area\/direttivo\/uscite$/);
+  const id = Number(
+    ((await (await page.request.get('/api/admin/eventi')).json()) as { id: number; titolo: string }[]).find(
+      (x) => x.titolo === titolo,
+    )?.id,
+  );
+  await page.goto(`/area/direttivo/uscite/${id}/pagina`);
+  await expect(page.locator('body')).toContainText('Rientro previsto: ore 18:15');
   expect(errori).toEqual([]);
 });

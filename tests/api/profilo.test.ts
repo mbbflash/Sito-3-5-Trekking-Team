@@ -153,6 +153,18 @@ describe('Contatto di emergenza', () => {
 });
 
 describe('Pulizia e unione', () => {
+  it('chi è stato disattivato da meno di 30 giorni tiene il contatto di emergenza', async () => {
+    await emergenza({ nome: 'Anna Familiare', telefono: '333 1234567' });
+    await env.DB.prepare("UPDATE utenti SET attivo = 0, disattivato = datetime('now', '-29 days') WHERE id = ?")
+      .bind(socio.id)
+      .run();
+    expect(await pulisciProfili(env.DB)).toEqual({ emergenze: 0 });
+    await env.DB.prepare("UPDATE utenti SET disattivato = datetime('now', '-31 days') WHERE id = ?")
+      .bind(socio.id)
+      .run();
+    expect(await pulisciProfili(env.DB)).toEqual({ emergenze: 1 });
+  });
+
   it('la pulizia giornaliera cancella il contatto di emergenza di chi non è più attivo', async () => {
     await emergenza({ nome: 'Anna Familiare', telefono: '333 1234567' });
     const altro = await creaSocio(direttivo, 'altro@esempio.it');

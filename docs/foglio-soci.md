@@ -22,6 +22,12 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
   foglio con l'email secondaria aggiorna la sua riga sul sito e non crea un account nuovo. Se due righe del foglio
   portano alla stessa persona vale quella con la quota più recente.
 - Se il foglio risulta vuoto o mancano le colonne obbligatorie, la sincronizzazione si ferma senza toccare nulla.
+- Soglia di sicurezza (change `soglia-foglio-soci`): se una sincronizzazione disattiverebbe più di 5 soci o più del
+  10% dei soci attivi (il valore più alto), non ne disattiva nessuno. Crea e aggiorna gli altri, scrive l'errore nel
+  riepilogo e lo segnala nel registro errori del sito. Controllato il foglio, se è giusto si sincronizza con
+  "Disattiva comunque" (`POST /api/admin/foglio-soci/sincronizza` con `{ "forza": true }`).
+- Il contatto di emergenza di chi viene disattivato si cancella 30 giorni dopo, non subito: se il foglio era
+  sbagliato basta rimetterlo a posto e il socio torna attivo con i suoi dati.
 - Soci creati dal foglio: l'account non ha password. Per il primo accesso il direttivo preme **Nuova password** nella
   scheda Soci e consegna la password temporanea, che il socio cambia al primo accesso.
 

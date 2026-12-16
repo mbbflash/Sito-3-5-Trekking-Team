@@ -257,12 +257,13 @@ export function rotteDirettivo(app: App): void {
 
   app.post(`/api/admin/soci/${ID}/reset`, async (c) => {
     const id = idDa(c);
-    const u = await c.env.DB.prepare('SELECT email, nome FROM utenti WHERE id = ?')
+    const u = await c.env.DB.prepare('SELECT email, nome, cognome FROM utenti WHERE id = ?')
       .bind(id)
-      .first<Pick<RigaUtente, 'email' | 'nome'>>();
+      .first<Pick<RigaUtente, 'email' | 'nome' | 'cognome'>>();
     if (!u) return errore('Socio non trovato.', 404);
     const { password, hash, salt } = await credenzialiNuove();
     await c.env.DB.batch([
+      voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'nuova password temporanea'),
       // vale anche per i soci solo Google: da ora hanno anche una password
       c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1, ha_password = 1 WHERE id = ?').bind(
         hash,
@@ -277,11 +278,12 @@ export function rotteDirettivo(app: App): void {
   // rimozione del collegamento Google (account compromesso): sessioni chiuse e, se manca la password, una temporanea
   app.delete(`/api/admin/soci/${ID}/collegamenti/google`, async (c) => {
     const id = idDa(c);
-    const u = await c.env.DB.prepare('SELECT email, nome, ha_password FROM utenti WHERE id = ?')
+    const u = await c.env.DB.prepare('SELECT email, nome, cognome, ha_password FROM utenti WHERE id = ?')
       .bind(id)
-      .first<Pick<RigaUtente, 'email' | 'nome' | 'ha_password'>>();
+      .first<Pick<RigaUtente, 'email' | 'nome' | 'cognome' | 'ha_password'>>();
     if (!u) return errore('Socio non trovato.', 404);
     const istruzioni = [
+      voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'collegamento Google tolto'),
       c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(id),
       c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(id),
     ];
@@ -303,11 +305,11 @@ export function rotteDirettivo(app: App): void {
 
   app.post(`/api/admin/soci/${ID}`, async (c) => {
     const id = idDa(c);
-    const grezzo = await corpoGrezzo(c);
-    const b = modificaSocioZ.parse(grezzo);
+    const b = modificaSocioZ.parse(await corpoGrezzo(c));
     // caselle dei ruoli (change persone-email-ruoli); il vecchio campo ruolo vale ancora per Direttivo
     const direttivo = b.direttivo ?? (b.ruolo ? b.ruolo === 'direttivo' : undefined);
-    if (id === c.var.io.id && (direttivo === false || grezzo.attivo === 0))
+    // `b.attivo` è già 0 anche per false o "" (change accessi-robusti): prima si guardava solo il valore grezzo 0
+    if (id === c.var.io.id && (direttivo === false || b.attivo === 0))
       return errore('Non puoi togliere a te stesso il ruolo o disattivarti.');
     const u = await c.env.DB.prepare(
       `SELECT u.*, v.origine AS volontario_origine FROM utenti u LEFT JOIN volontari v ON v.utente_id = u.id WHERE u.id = ?`,
@@ -323,6 +325,24 @@ export function rotteDirettivo(app: App): void {
     if (!ruoli.socio && !ruoli.direttivo && !ruoli.volontario) return errore('Serve almeno un ruolo.');
     if (b.volontario === false && u.volontario_origine === 'foglio')
       return errore('È nella scheda dei volontari del foglio soci: toglilo da lì e sincronizza.');
+    const attivo = b.attivo ?? u.attivo;
+    const eraDirettivo = u.ruolo === 'direttivo' && u.attivo === 1;
+    if (eraDirettivo && (!ruoli.direttivo || !attivo)) {
+      const altri = await c.env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM utenti WHERE ruolo = 'direttivo' AND attivo = 1 AND id != ?",
+      )
+        .bind(u.id)
+        .first<{ n: number }>();
+      if (!altri?.n) return errore('Deve restare almeno un membro del direttivo attivo.');
+    }
+    const cambi = [
+      ruoli.direttivo !== (u.ruolo === 'direttivo')
+        ? ruoli.direttivo
+          ? 'ruolo Direttivo dato'
+          : 'ruolo Direttivo tolto'
+        : '',
+      attivo !== u.attivo ? (attivo ? 'riattivato' : 'disattivato') : '',
+    ].filter(Boolean);
     const istruzioni = [
       c.env.DB.prepare(
         'UPDATE utenti SET tessera = ?, quota_anno = ?, ruolo = ?, socio = ?, attivo = ? WHERE id = ?',
@@ -331,16 +351,18 @@ export function rotteDirettivo(app: App): void {
         b.quota_anno === undefined ? u.quota_anno : b.quota_anno,
         ruoli.direttivo ? 'direttivo' : 'socio',
         ruoli.socio ? 1 : 0,
-        b.attivo ?? u.attivo,
+        attivo,
         u.id,
       ),
     ];
+    if (cambi.length)
+      istruzioni.push(voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, cambi.join(', ')));
     if (b.volontario === true && u.volontario_origine === null)
       istruzioni.push(c.env.DB.prepare("INSERT INTO volontari (utente_id, origine) VALUES (?, 'sito')").bind(u.id));
     if (b.volontario === false && u.volontario_origine === 'sito')
       istruzioni.push(c.env.DB.prepare('DELETE FROM volontari WHERE utente_id = ?').bind(u.id));
-    // come il Worker storico, le sessioni si chiudono quando arriva esattamente attivo: 0
-    if (grezzo.attivo === 0) istruzioni.push(c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(u.id));
+    // chi viene disattivato esce da tutti i dispositivi, qualunque valore "falso" sia arrivato
+    if (b.attivo === 0) istruzioni.push(c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(u.id));
     await c.env.DB.batch(istruzioni);
     return json({ ok: true });
   });
@@ -398,7 +420,15 @@ export function rotteDirettivo(app: App): void {
     if (!altro || altro === id) return errore('Scegli due righe diverse.');
     if (altro === c.var.io.id)
       return errore('Questa è la riga con cui sei collegato: tienila come principale e unisci l’altra dentro di lei.');
-    if (!(await unisci(c.env.DB, id, altro))) return errore('Socio non trovato.', 404);
+    const nomi = await c.env.DB.prepare('SELECT id, nome, cognome FROM utenti WHERE id IN (?, ?)')
+      .bind(id, altro)
+      .all<{ id: number; nome: string; cognome: string }>();
+    const nome = (x: number) => {
+      const r = nomi.results.find((n) => n.id === x);
+      return r ? `${r.nome} ${r.cognome}` : '';
+    };
+    const voce = voceRegistro(c.env.DB, c.var.io.id, 'account', nome(id), `unita la riga di ${nome(altro)}`);
+    if (!(await unisci(c.env.DB, id, altro, [voce]))) return errore('Socio non trovato.', 404);
     return json({ ok: true });
   });
 

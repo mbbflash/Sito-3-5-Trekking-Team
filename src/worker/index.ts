@@ -21,6 +21,7 @@ import { pulisciRichiesteDati } from './dati-personali';
 import { protezioneBeta } from './lib/beta';
 import { dominioPrincipale } from './lib/dominio';
 import { errore } from './lib/risposte';
+import { stessaOrigine } from './comuni';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
@@ -110,12 +111,9 @@ app.use('*', dominioQuiz);
 // Poi: avviso "Vetta in costruzione" con il pulsante OK davanti al sito in prova (change beta-avviso-costruzione).
 app.use('*', protezioneBeta);
 
-// protezione CSRF semplice: le richieste che modificano devono venire dallo stesso sito
+// protezione CSRF: le richieste che modificano devono venire dalla stessa origine (vedi stessaOrigine)
 app.use('/api/*', async (c, next) => {
-  if (c.req.method !== 'GET') {
-    const origine = c.req.header('origin');
-    if (origine && origine !== new URL(c.req.url).origin) return errore('Origine non valida', 403);
-  }
+  if (c.req.method !== 'GET' && !stessaOrigine(c)) return errore('Origine non valida', 403);
   await next();
 });
 

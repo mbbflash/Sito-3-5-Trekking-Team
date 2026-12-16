@@ -231,7 +231,9 @@ iscrizione.post('/api/richiesta', async (c) => {
 
   // richiesta avviata con "Continua con Google" (change accesso-google): l'email verificata da Google non si cambia
   const segreto = chiaveFirma(c.env);
-  const google = segreto ? await verifica<DatiAdesione>(segreto, leggiCookie(c.req.raw, COOKIE_ADESIONE)) : null;
+  const google = segreto
+    ? await verifica<DatiAdesione>(segreto, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
+    : null;
   if (google?.email) b.email = google.email;
 
   const ctl = controllaRichiesta(b);

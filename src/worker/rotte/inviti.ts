@@ -80,7 +80,7 @@ export function rottePrimoAccesso(app: App): void {
     if (google && segreto)
       extra['set-cookie'] = cookieTemporaneo(
         COOKIE_INVITO,
-        await firma(segreto, { invito: t.invito }, DURATA_INVITO),
+        await firma(segreto, 'invito', { invito: t.invito }, DURATA_INVITO),
         DURATA_INVITO,
       );
     const risposta: RispostaPrimoAccesso = {

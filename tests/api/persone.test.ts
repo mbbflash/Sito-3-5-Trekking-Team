@@ -197,9 +197,29 @@ describe('Unione di due persone', () => {
       .bind(soc.id)
       .all<{ evento_id: number }>();
     expect(isc.results.map((r) => r.evento_id)).toEqual([ev, ev2]);
-    // la sessione aperta dell'altra riga resta valida sulla persona unita
-    const me = await (await chiama('/api/me', { cookie: dir.cookie })).json<{ utente: { id: number } }>();
-    expect(me.utente.id).toBe(soc.id);
+    // le sessioni dell'altra riga si chiudono: si rientra con i permessi della riga unita (change accessi-robusti)
+    const me = await (await chiama('/api/me', { cookie: dir.cookie })).json<{ utente: unknown }>();
+    expect(me.utente).toBeNull();
+    // e nel registro resta chi ha unito le due righe
+    expect(
+      await env.DB.prepare("SELECT dettaglio FROM registro_direttivo WHERE azione = 'account'").first('dettaglio'),
+    ).toBe('unita la riga di Mario Socio');
+  });
+
+  it('rinnovi, solleciti e diario dell’altra riga passano alla persona unita', async () => {
+    const a = await creaSocio(d, 'anna@esempio.it');
+    const b = await creaSocio(d, 'anna@gmail.com', { cambia: false });
+    const ev = await nuovoEvento({ titolo: 'Giro', data: traGiorni(-3) });
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO rinnovi (utente_id, tessera, pagamento, stato) VALUES (?, 'partecipante', 'bonifico', 'da_controllare')",
+      ).bind(b.id),
+      env.DB.prepare("INSERT INTO solleciti (utente_id, canale) VALUES (?, 'email')").bind(b.id),
+      env.DB.prepare("INSERT INTO diario (utente_id, evento_id, testo) VALUES (?, ?, 'bella giornata')").bind(b.id, ev),
+    ]);
+    expect((await unisci(a.id, b.id)).status).toBe(200);
+    for (const t of ['rinnovi', 'solleciti', 'diario'])
+      expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE utente_id = ?`).bind(a.id).first('n')).toBe(1);
   });
 
   it('non fa sparire la riga con cui si è collegati, né unisce una riga con se stessa', async () => {

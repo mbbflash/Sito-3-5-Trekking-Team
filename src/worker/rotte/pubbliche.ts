@@ -241,7 +241,8 @@ export function rottePubbliche(app: App): void {
     const nascosta = !e.pagina_pubblicata || !!e.bozza;
     if (nascosta) {
       const chi = await utenteCorrente(c.req.raw, c.env);
-      if (!chi || chi.ruolo !== 'direttivo') return errore('Pagina non trovata.', 404);
+      // con la password temporanea il direttivo non vede ancora nulla di riservato (change accessi-robusti)
+      if (!chi || chi.ruolo !== 'direttivo' || chi.cambio_password) return errore('Pagina non trovata.', 404);
     }
     // il contatto del giorno non è tra le colonne lette: va solo agli iscritti, da /api/mie (change giorno-uscita-zaino)
     const { pagina, ...evento } = e;

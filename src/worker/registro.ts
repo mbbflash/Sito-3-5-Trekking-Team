@@ -40,7 +40,12 @@ export type AzioneRegistro =
   /** obiettivi del gruppo dell'anno o del mese (change livelli-badge-sfide) */
   | 'obiettivi'
   /** proposta mostrata ai soci, tolta, chiusa o diventata un evento: titolo, mai l'autore (change area-soci-nuove-funzioni) */
-  | 'proposta';
+  | 'proposta'
+  /**
+   * accesso di un socio cambiato dal direttivo: nuova password, Google tolto, ruolo Direttivo dato o tolto,
+   * disattivazione, unione di due righe; nome del socio e cosa, mai la password (change accessi-robusti)
+   */
+  | 'account';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

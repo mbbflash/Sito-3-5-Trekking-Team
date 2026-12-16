@@ -12,7 +12,7 @@ import {
 import { COOKIE_INVITO, consumaInvito, invitoUsabile, PERCORSO_PRIMO_ACCESSO } from '../inviti';
 import { json } from '../lib/risposte';
 import { emailAltre, utentePerEmail } from '../persone';
-import { cookieSessione, creaSessione, leggiCookie, utenteCorrente } from '../lib/sessione';
+import { cookieSessione, creaSessione, leggiCookie, sessioneCorrente, utenteCorrente } from '../lib/sessione';
 
 // Spec autenticazione e adesione-soci, change accesso-google: avvio del flusso, ritorno da Google e
 // dati per precompilare il modulo di adesione. Ogni esito torna al sito con un codice nell'URL,
@@ -24,6 +24,8 @@ export const COOKIE_RECENTE = 'tq_google_recente';
 const DURATA_OAUTH = 600;
 const DURATA_ADESIONE = 900;
 export const DURATA_RECENTE = 600;
+/** Per collegare Google la sessione deve essere nata da al massimo 15 minuti (change accessi-robusti). */
+export const ACCESSO_RECENTE_COLLEGA = 15 * 60 * 1000;
 
 type Scopo = 'login' | 'adesione' | 'collega' | 'quiz' | 'invito';
 interface StatoOAuth extends Record<string, unknown> {
@@ -81,7 +83,7 @@ export async function metodiAccesso(env: Env, utenteId: number): Promise<MetodiA
 export const MAX_GOOGLE = 5;
 
 async function cookieRecente(segreto: string, uid: number): Promise<string> {
-  return cookieTemporaneo(COOKIE_RECENTE, await firma(segreto, { uid }, DURATA_RECENTE), DURATA_RECENTE);
+  return cookieTemporaneo(COOKIE_RECENTE, await firma(segreto, 'recente', { uid }, DURATA_RECENTE), DURATA_RECENTE);
 }
 
 export function rotteGoogle(app: App): void {
@@ -103,14 +105,17 @@ export function rotteGoogle(app: App): void {
     if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(ritorno, 'non-disponibile'));
     let uid: number | undefined;
     if (scopo === 'collega') {
-      const io = await utenteCorrente(c.req.raw, c.env);
-      if (!io) return vai(c, conEsito(AREA, 'errore'));
-      uid = io.id;
+      // collegare un account Google lascia entrare per sempre: serve un accesso fatto da poco, non una sessione
+      // qualsiasi, e non vale con la password temporanea (change accessi-robusti)
+      const s = await sessioneCorrente(c.req.raw, c.env);
+      if (!s || s.utente.cambio_password) return vai(c, conEsito(AREA, 'errore'));
+      if (Date.now() - (s.creata ?? 0) > ACCESSO_RECENTE_COLLEGA) return vai(c, conEsito(PROFILO, 'riaccedi'));
+      uid = s.utente.id;
     }
     // dal link dell'email: l'invito arriva dal cookie firmato lasciato dalla pagina /primo-accesso
     let invito: number | undefined;
     if (scopo === 'invito') {
-      const v = await verifica<{ invito: number }>(segreto, leggiCookie(c.req.raw, COOKIE_INVITO));
+      const v = await verifica<{ invito: number }>(segreto, 'invito', leggiCookie(c.req.raw, COOKIE_INVITO));
       if (!v || typeof v.invito !== 'number') return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'));
       invito = v.invito;
     }
@@ -122,7 +127,7 @@ export function rotteGoogle(app: App): void {
       uid,
       invito,
     };
-    const valore = await firma(segreto, stato, DURATA_OAUTH);
+    const valore = await firma(segreto, 'oauth', stato, DURATA_OAUTH);
     return vai(c, await urlAutorizzazione(c.env, c.req.url, stato), [
       cookieTemporaneo(COOKIE_OAUTH, valore, DURATA_OAUTH),
     ]);
@@ -131,7 +136,7 @@ export function rotteGoogle(app: App): void {
   app.get('/api/auth/google/callback', async (c) => {
     const segreto = chiaveFirma(c.env);
     const via = cookieVia(COOKIE_OAUTH);
-    const stato = segreto ? await verifica<StatoOAuth>(segreto, leggiCookie(c.req.raw, COOKIE_OAUTH)) : null;
+    const stato = segreto ? await verifica<StatoOAuth>(segreto, 'oauth', leggiCookie(c.req.raw, COOKIE_OAUTH)) : null;
     const base =
       stato?.scopo === 'quiz' ? adminQuiz(c.req.url) : stato?.scopo === 'invito' ? PERCORSO_PRIMO_ACCESSO : AREA;
     if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(base, 'non-disponibile'), [via]);
@@ -152,14 +157,16 @@ export function rotteGoogle(app: App): void {
   // dati Google firmati per precompilare il modulo di adesione (il cookie è HttpOnly)
   app.get('/api/auth/google/adesione', async (c) => {
     const segreto = chiaveFirma(c.env);
-    const d = segreto ? await verifica<DatiAdesione>(segreto, leggiCookie(c.req.raw, COOKIE_ADESIONE)) : null;
+    const d = segreto
+      ? await verifica<DatiAdesione>(segreto, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
+      : null;
     return json({ dati: d ? { nome: d.nome, cognome: d.cognome, email: d.email } : null });
   });
 }
 
 async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaGoogle, via: string) {
   const io = await utenteCorrente(c.req.raw, c.env);
-  if (!io || io.id !== stato.uid) return vai(c, conEsito(AREA, 'errore'), [via]);
+  if (!io || io.id !== stato.uid || io.cambio_password) return vai(c, conEsito(AREA, 'errore'), [via]);
   const gia = await c.env.DB.prepare("SELECT utente_id FROM accessi_esterni WHERE provider = 'google' AND soggetto = ?")
     .bind(id.sub)
     .first<{ utente_id: number }>();
@@ -286,7 +293,7 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     nome: id.nome,
     cognome: id.cognome,
   };
-  const valore = await firma(segreto, dati, DURATA_ADESIONE);
+  const valore = await firma(segreto, 'adesione', dati, DURATA_ADESIONE);
   return vai(c, conEsito(ADESIONE, scopo === 'adesione' ? 'google' : 'non-socio') + '#adesione', [
     via,
     cookieTemporaneo(COOKIE_ADESIONE, valore, DURATA_ADESIONE),

@@ -445,6 +445,20 @@ describe('foglio di ogni uscita', () => {
     await allineaTutte(env, g.f);
     expect(g.file.size).toBe(2);
   });
+
+  it('al massimo poche uscite per giro, a turno: prima le mai allineate, poi le più vecchie', async () => {
+    const ids: number[] = [];
+    for (let i = 1; i <= 5; i++) ids.push(await uscita({ data: traGiorni(i) }));
+    const g = googleFinto();
+    await allineaTutte(env, g.f, 2);
+    expect(g.file.size).toBe(2);
+    await allineaTutte(env, g.f, 2);
+    expect(g.file.size).toBe(4);
+    // la quinta, mai allineata, passa davanti alle altre
+    expect(await usciteDaAllineare(env.DB, oggiRoma(), 1)).toEqual([ids[4]]);
+    await allineaTutte(env, g.f, 2);
+    expect(g.file.size).toBe(5);
+  });
 });
 
 describe('quando parte', () => {

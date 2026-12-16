@@ -9,8 +9,10 @@ circa 10 minuti. Finché non è fatta il sito funziona come prima e non crea nes
   vecchi fogli delle risposte dei moduli Google: nome "Iscrizioni AAAA.MM.GG - Titolo (Risposte)", scheda "Risposte",
   intestazione viola con testo bianco, righe a colori alterni, filtri sulle colonne. Se l'uscita viene annullata o
   rimandata il nome lo dice.
-- Lo aggiorna **subito** dopo ogni iscrizione, modifica o disiscrizione, dopo ogni modifica del direttivo su uscite,
-  iscritti e soci, e comunque **ogni ora**.
+- Lo aggiorna **subito** dopo ogni iscrizione, modifica o disiscrizione dell'uscita. Dopo le modifiche del direttivo
+  che toccano tutte le uscite (uscite, iscritti, soci) e a ogni giro orario aggiorna **al massimo 6 fogli per volta**,
+  a turno: prima quelli mai creati, poi quelli aggiornati da più tempo, così restano chiamate per le email dello stesso
+  giro (change `coda-email-ordinata`).
 - Colonne da A a J, come le domande del vecchio modulo: Informazioni cronologiche, Indirizzo email, tesserato/a con
   tessera attiva (SI per i soci con tessera non scaduta), Nome e Cognome, Città da dove parti (la zona di partenza del
   Profilo; vuota per gli ospiti), automunito/a, mezzo a disposizione (SI se offre almeno un posto), ritrovo con un altro

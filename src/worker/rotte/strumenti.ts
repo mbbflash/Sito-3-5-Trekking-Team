@@ -129,8 +129,9 @@ export function rotteStrumenti(app: App): void {
   app.post('/api/admin/solleciti/gruppo', async (c) => {
     const { ids } = await leggi(c, sollecitoGruppoZ);
     if (!ids.length) return errore('Nessun socio da sollecitare.');
-    const { results } = await c.env.DB.prepare(`SELECT id FROM utenti WHERE id IN (${ids.map(() => '?').join(',')})`)
-      .bind(...ids)
+    // json_each invece di un "?" per id: D1 accetta al massimo 100 parametri per query (change coda-email-ordinata)
+    const { results } = await c.env.DB.prepare('SELECT id FROM utenti WHERE id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(ids))
       .all<{ id: number }>();
     if (!results.length) return errore('Nessun socio da sollecitare.');
     await c.env.DB.batch([

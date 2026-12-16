@@ -27,6 +27,7 @@ import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { contaChiamate, emailNelGiro, inviaCoda, pulisciInviti } from './inviti';
+import { pulisciContatoreEmail } from './lib/email';
 import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
 import { inviaAvvisami, pulisciAvvisami } from './avvisami';
@@ -291,6 +292,64 @@ async function giroOrario(env: Env): Promise<void> {
   await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori - a.inviati - a.errori });
 }
 
+/**
+ * Pulizia giornaliera dei dati scaduti. Ogni compito va per conto suo (change coda-email-ordinata): l'errore di uno
+ * non nasconde gli esiti degli altri e finisce nel registro errori del sito.
+ */
+async function puliziaGiornaliera(env: Env): Promise<void> {
+  const compiti: Record<string, Promise<unknown>> = {
+    dati: pulisciDatiScaduti(env),
+    inviti: pulisciInviti(env),
+    // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)
+    quiz: pulisciRisultatiQuiz(env),
+    // solleciti e registro del direttivo tenuti 24 mesi (change strumenti-direttivo)
+    registro: pulisciRegistro(env.DB),
+    // versioni delle pagine: 24 mesi, sempre le ultime 10 di ogni pagina (change storico-pagine)
+    versioni: pulisciVersioni(env.DB),
+    // auto delle uscite passate salvate per i compagni di viaggio (change area-socio-arricchita)
+    auto: salvaAutoUscite(env.DB),
+    // contatto di emergenza di chi non è più attivo da 30 giorni (change area-socio-arricchita, soglia-foglio-soci)
+    profili: pulisciProfili(env.DB),
+    // richieste sui dati personali gestite da più di 24 mesi (change area-socio-arricchita)
+    richiesteDati: pulisciRichiesteDati(env.DB),
+    // ultime 8 copie settimanali del database in R2 e nel Drive condiviso (change copie-database)
+    copie: sistemaCopie(env),
+    // copie di sicurezza del foglio soci: tutte per 60 giorni, poi una al mese fino a 24 mesi (change libro-soci-dal-sito)
+    backupSoci: pulisciBackupFoglioSoci(env),
+    // avvisi email agli iscritti creati da più di 30 giorni (change avvisi-email-iscritti)
+    avvisi: pulisciAvvisi(env),
+    // richieste di avviso delle uscite passate (change avvisami-iscrizioni)
+    avvisami: pulisciAvvisami(env),
+    // conferme di disdetta e di adesione create da più di 30 giorni (change email-conferme-iscrizioni)
+    conferme: pulisciConferme(env),
+    // ore del contatore delle email più vecchie di due giorni (change coda-email-ordinata)
+    contatoreEmail: pulisciContatoreEmail(env.DB),
+    // voti di gradimento senza più il socio 30 giorni dopo l'uscita (change gradimento-uscite)
+    gradimenti: anonimizzaGradimenti(env.DB),
+    // registro degli errori del sito: 90 giorni (change errori-e-riepilogo)
+    errori: pulisciErrori(env.DB),
+    // comunicazioni del direttivo inviate dal sito da più di 30 giorni (change comunicazioni-dal-sito)
+    comunicazioni: pulisciComunicazioni(env),
+    // differenze del foglio Wrapped per la card della scheda Uscite, ignorate tenute 24 mesi (change wrapped-dal-sito)
+    wrapped: contaDifferenzeWrapped(env),
+    wrappedIgnorate: pulisciIgnorate(env.DB),
+  };
+  const nomi = Object.keys(compiti);
+  const esiti = await Promise.allSettled(Object.values(compiti));
+  const riepilogo: Record<string, unknown> = {};
+  for (const [i, e] of esiti.entries()) {
+    const nome = nomi[i] ?? String(i);
+    if (e.status === 'fulfilled') riepilogo[nome] = e.value;
+    else {
+      const messaggio = e.reason instanceof Error ? e.reason.message : 'errore sconosciuto';
+      riepilogo[nome] = 'errore';
+      console.error(`Pulizia giornaliera: ${nome} non riuscito`, messaggio);
+      await registraErrore(env, 'server', `Pulizia giornaliera, ${nome}: ${messaggio}`, '').catch(() => false);
+    }
+  }
+  console.log('Pulizia dati scaduti', JSON.stringify(riepilogo));
+}
+
 export default {
   fetch: app.fetch,
   // pulizia giornaliera dei dati scaduti (triggers.crons in wrangler.jsonc, change privacy-e-statuto)
@@ -299,95 +358,6 @@ export default {
     // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
     // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
     if (controllo.cron === CRON_SOCI) ctx.waitUntil(giroOrario(env));
-    else
-      ctx.waitUntil(
-        // risultati del quiz tenuti 2 anni nel database (change privacy-senza-terzi)
-        // solleciti e registro del direttivo tenuti 24 mesi (change strumenti-direttivo)
-        Promise.all([
-          pulisciDatiScaduti(env),
-          pulisciInviti(env),
-          pulisciRisultatiQuiz(env),
-          pulisciRegistro(env.DB),
-          // versioni delle pagine: 24 mesi, sempre le ultime 10 di ogni pagina (change storico-pagine)
-          pulisciVersioni(env.DB),
-          // auto delle uscite passate salvate per i compagni di viaggio (change area-socio-arricchita)
-          salvaAutoUscite(env.DB).catch((e: unknown) => {
-            console.error('Salvataggio auto non riuscito', e);
-            return { uscite: 0, coppie: 0 };
-          }),
-          // contatto di emergenza di chi non è più attivo (change area-socio-arricchita)
-          pulisciProfili(env.DB),
-          // richieste sui dati personali gestite da più di 24 mesi (change area-socio-arricchita)
-          pulisciRichiesteDati(env.DB),
-          // ultime 8 copie settimanali del database in R2 e nel Drive condiviso (change copie-database)
-          sistemaCopie(env).catch((e: unknown) => {
-            console.error('Copie del database non sistemate', e);
-            return null;
-          }),
-          // copie di sicurezza del foglio soci: tutte per 60 giorni, poi una al mese fino a 24 mesi (change libro-soci-dal-sito)
-          pulisciBackupFoglioSoci(env).catch((e: unknown) => {
-            console.error('Copie del foglio soci non pulite', e instanceof Error ? e.message : 'errore sconosciuto');
-            return null;
-          }),
-          // avvisi email agli iscritti creati da più di 30 giorni (change avvisi-email-iscritti)
-          pulisciAvvisi(env),
-          // richieste di avviso delle uscite passate (change avvisami-iscrizioni)
-          pulisciAvvisami(env),
-          // conferme di disdetta e di adesione create da più di 30 giorni (change email-conferme-iscrizioni)
-          pulisciConferme(env),
-          // voti di gradimento senza più il socio 30 giorni dopo l'uscita (change gradimento-uscite)
-          anonimizzaGradimenti(env.DB),
-          // registro degli errori del sito: 90 giorni (change errori-e-riepilogo)
-          pulisciErrori(env.DB),
-          // comunicazioni del direttivo inviate dal sito da più di 30 giorni (change comunicazioni-dal-sito)
-          pulisciComunicazioni(env),
-          // differenze del foglio Wrapped per la card della scheda Uscite, ignorate tenute 24 mesi (change wrapped-dal-sito)
-          contaDifferenzeWrapped(env).catch((e: unknown) => {
-            console.error('Foglio Wrapped non controllato', e instanceof Error ? e.message : 'errore sconosciuto');
-            return null;
-          }),
-          pulisciIgnorate(env.DB),
-        ]).then(
-          ([
-            n,
-            inviti,
-            q,
-            reg,
-            ver,
-            auto,
-            profili,
-            dati,
-            copie,
-            backupSoci,
-            avvisi,
-            avvisami,
-            conferme,
-            gradimenti,
-            errori,
-            comunicazioni,
-          ]) =>
-            console.log(
-              'Pulizia dati scaduti',
-              JSON.stringify({
-                ...n,
-                inviti,
-                ...q,
-                ...reg,
-                ...ver,
-                auto,
-                ...profili,
-                ...dati,
-                copie,
-                backupSoci,
-                avvisi,
-                avvisami,
-                conferme,
-                ...gradimenti,
-                errori,
-                comunicazioni,
-              }),
-            ),
-        ),
-      );
+    else ctx.waitUntil(puliziaGiornaliera(env));
   },
 } satisfies ExportedHandler<Env>;

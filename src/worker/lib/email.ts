@@ -75,7 +75,54 @@ async function token(cfg: ConfigGmail): Promise<string> {
   return t;
 }
 
+const PREFISSO_CONTATORE = 'email_inviate:';
+/** Ora UTC "AAAA-MM-GGTHH" di `ore` ore fa, per le chiavi del contatore. */
+const oraContatore = (ore = 0): string => new Date(Date.now() - ore * 3_600_000).toISOString().slice(0, 13);
+
+/**
+ * Conta ogni email partita, di qualunque tipo, in una riga di `impostazioni` per ora (change coda-email-ordinata):
+ * il limite giornaliero di Gmail vale per tutte, comprese quelle che non stanno in una coda (promemoria delle
+ * presenze, avviso degli errori, riepilogo settimanale, email di prova). Un errore qui non ferma l'invio.
+ */
+async function contaEmail(db: D1Database): Promise<void> {
+  try {
+    await db
+      .prepare(
+        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, '1', datetime('now'))
+         ON CONFLICT(chiave) DO UPDATE SET valore = CAST(impostazioni.valore AS INTEGER) + 1, aggiornato = datetime('now')`,
+      )
+      .bind(PREFISSO_CONTATORE + oraContatore())
+      .run();
+  } catch (e) {
+    console.error('Contatore email non aggiornato', e instanceof Error ? e.message : 'errore sconosciuto');
+  }
+}
+
+/** Email partite nelle ultime 24 ore secondo il contatore (l'ora in corso e le 23 prima). */
+export async function emailContate24h(db: D1Database): Promise<number> {
+  const r = await db
+    .prepare('SELECT SUM(CAST(valore AS INTEGER)) AS n FROM impostazioni WHERE chiave >= ? AND chiave <= ?')
+    .bind(PREFISSO_CONTATORE + oraContatore(23), PREFISSO_CONTATORE + oraContatore())
+    .first<{ n: number | null }>();
+  return r?.n ?? 0;
+}
+
+/** Pulizia giornaliera: via le ore del contatore più vecchie di due giorni. */
+export async function pulisciContatoreEmail(db: D1Database): Promise<number> {
+  const r = await db
+    .prepare('DELETE FROM impostazioni WHERE chiave >= ? AND chiave < ?')
+    .bind(PREFISSO_CONTATORE, PREFISSO_CONTATORE + oraContatore(48))
+    .run();
+  return r.meta.changes ?? 0;
+}
+
 export async function inviaEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
+  const r = await spedisciEmail(env, m);
+  if (r.ok) await contaEmail(env.DB);
+  return r;
+}
+
+async function spedisciEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
   const cfg = configGmail(env);
   if (!cfg) return { ok: false, codice: 'non-configurato', riprova: false };
   let accesso: string;

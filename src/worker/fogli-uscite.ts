@@ -193,11 +193,23 @@ async function chiama(f: typeof fetch, token: string, url: string, metodo = 'GET
   return r.status === 204 ? {} : r.json();
 }
 
-/** Uscite della finestra: pubblicate, da GIORNI_DOPO giorni fa in poi (fuso Europe/Rome). */
-export async function usciteDaAllineare(db: D1Database, oggi = oggiRoma()): Promise<number[]> {
+/**
+ * Uscite allineate in un giro: ognuna costa da 2 a 5 chiamate a Google, e nello stesso giro (50 sottorichieste nel
+ * piano gratuito) devono restare chiamate per foglio soci, copia sui Fogli ed email (change coda-email-ordinata).
+ */
+export const USCITE_PER_GIRO = 6;
+
+/**
+ * Uscite della finestra: pubblicate, da GIORNI_DOPO giorni fa in poi (fuso Europe/Rome). Con `max`, le prime `max`
+ * a turno: prima quelle mai allineate, poi quelle aggiornate da più tempo (o finite in errore).
+ */
+export async function usciteDaAllineare(db: D1Database, oggi = oggiRoma(), max = -1): Promise<number[]> {
   const { results } = await db
-    .prepare('SELECT id FROM eventi_pubblicati WHERE data >= date(?, ?) ORDER BY data, id')
-    .bind(oggi, `-${GIORNI_DOPO} days`)
+    .prepare(
+      `SELECT e.id FROM eventi_pubblicati e LEFT JOIN fogli_uscite f ON f.evento_id = e.id
+       WHERE e.data >= date(?, ?) ORDER BY f.aggiornato IS NOT NULL, f.aggiornato, e.data, e.id LIMIT ?`,
+    )
+    .bind(oggi, `-${GIORNI_DOPO} days`, max)
     .all<{ id: number }>();
   return results.map((r) => r.id);
 }
@@ -415,8 +427,11 @@ export async function allineaUscita(
   return esito;
 }
 
-/** Aggiorna i fogli di tutte le uscite della finestra (giro orario, modifiche del direttivo). Non lancia mai. */
-export async function allineaTutte(env: Env, f: typeof fetch = fetch): Promise<void> {
+/**
+ * Aggiorna i fogli delle uscite della finestra (giro orario, modifiche del direttivo), al massimo `max` per volta:
+ * le altre al giro dopo, a turno. Non lancia mai.
+ */
+export async function allineaTutte(env: Env, f: typeof fetch = fetch, max = USCITE_PER_GIRO): Promise<void> {
   const cfg = configFogliUscite(env);
   if (!cfg) return;
   let token: string;
@@ -430,7 +445,7 @@ export async function allineaTutte(env: Env, f: typeof fetch = fetch): Promise<v
     }
     return;
   }
-  for (const id of await usciteDaAllineare(env.DB)) await allineaUscita(env, id, { f, token });
+  for (const id of await usciteDaAllineare(env.DB, oggiRoma(), max)) await allineaUscita(env, id, { f, token });
 }
 
 /** Uscite toccate da una richiesta riuscita: un'uscita sola, tutte, o nessuna. */

@@ -86,7 +86,7 @@ afterEach(() => {
 });
 
 /** Accende il Gmail finto e spedisce le due code. */
-async function spedisci() {
+async function spedisci(max = 50) {
   segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
   segreti.GOOGLE_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
   segreti.GOOGLE_SA_KEY = chiavePrivata;
@@ -100,7 +100,7 @@ async function spedisci() {
       return Response.json({ id: 'email-finta' });
     }),
   );
-  await inviaEmailInCoda(env, { pausaMs: 0, max: 50 });
+  await inviaEmailInCoda(env, { pausaMs: 0, max });
   // spento di nuovo: le richieste successive del test lasciano le email in coda invece di spedirle da sole
   delete segreti.GMAIL_UTENTE;
 }
@@ -114,6 +114,25 @@ const ospite = (id: number, nome: string, email: string) =>
 const spegni = (chiave: string) =>
   env.DB.prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?)').bind(`funzione:${chiave}`, '0').run();
 const linkDi = (m: Inviata | undefined) => /\/disdici\?t=([^\s]+)/.exec(m?.testo ?? '')?.[1] ?? '';
+
+describe('ordine della coda', () => {
+  // change coda-email-ordinata: il riepilogo "Nuovi eventi" a tutti i soci non fa slittare gli avvisi urgenti
+  it('il riepilogo Nuovi eventi parte dopo gli avvisi agli iscritti', async () => {
+    await spegni('email_conferme');
+    await env.DB.prepare(
+      `INSERT INTO email_conferme (tipo, destinatario, dati) VALUES ('novita', 'socio2@esempio.it', ?)`,
+    )
+      .bind(JSON.stringify({ nome: 'Anna', eventi: [{ data: traGiorni(9), titolo: 'Pania', difficolta: 'E' }] }))
+      .run();
+    const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(8) });
+    await iscrivi(0, id);
+    await chiama(`/api/admin/eventi/${id}/stato`, { method: 'POST', cookie: direttivo, body: { stato: 'annullata' } });
+    await spedisci(1);
+    expect(inviate.map((x) => x.a)).toEqual(['socio1@esempio.it']);
+    await spedisci(1);
+    expect(inviate.map((x) => x.a)).toEqual(['socio1@esempio.it', 'socio2@esempio.it']);
+  });
+});
 
 describe("email di conferma dell'iscrizione", () => {
   it('socio iscritto: riepilogo, link alle sue uscite e file per il calendario', async () => {

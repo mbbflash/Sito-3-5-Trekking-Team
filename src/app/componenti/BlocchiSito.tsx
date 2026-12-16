@@ -167,7 +167,7 @@ function Successive({ titolo, salta }: { titolo: string; salta: number }) {
           </div>
           {ev.length > 3 && (
             <Link className="btn sec" to="/eventi">
-              Vedi tutti i {ev.length} eventi in programma
+              Scopri tutti i {ev.length} eventi in programma
             </Link>
           )}
         </>

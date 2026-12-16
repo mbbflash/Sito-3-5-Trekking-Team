@@ -15,4 +15,4 @@
 - [x] 3.1 `npm run check` e `npm run test:e2e` verdi
 - [x] 3.2 Revisione di design con Impeccable della scheda Foglio soci a 390 e 1440 px, chiaro e scuro
 - [x] 3.3 README e docs allineati
-- [ ] 3.4 Dopo la pubblicazione: il direttivo fa l'anteprima con il foglio vero, sceglie i nomi da abbinare e importa
+- [x] 3.4 Dopo la pubblicazione: il direttivo fa l'anteprima con il foglio vero, sceglie i nomi da abbinare e importa

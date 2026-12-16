@@ -101,6 +101,12 @@ describe('Gestione soci', () => {
     expect(u).toEqual({ tessera: 'sostenitore', quota_anno: 2027, ruolo: 'direttivo' });
     await chiama(`/api/admin/soci/${s.id}`, { method: 'POST', cookie: d, body: { attivo: 0 } });
     expect((await chiama('/api/mie', { cookie: s.cookie })).status).toBe(401);
+    // data di disattivazione salvata, tolta alla riattivazione (change soglia-foglio-soci)
+    const disattivato = () =>
+      env.DB.prepare('SELECT disattivato FROM utenti WHERE id = ?').bind(s.id).first<string | null>('disattivato');
+    expect(await disattivato()).not.toBeNull();
+    await chiama(`/api/admin/soci/${s.id}`, { method: 'POST', cookie: d, body: { attivo: 1 } });
+    expect(await disattivato()).toBeNull();
   });
 
   it('non permette di togliersi il ruolo o disattivarsi', async () => {

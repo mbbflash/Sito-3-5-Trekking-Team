@@ -28,12 +28,13 @@ CREATE TABLE IF NOT EXISTS utenti (
   posti_abituali INTEGER,                    -- posti liberi di solito (0-8), NULL = mai indicato
   zona_partenza TEXT,                        -- "Parto da", zona o comune (60 caratteri)
   emergenza_nome TEXT,                       -- persona da avvisare durante un'uscita (80 caratteri)
-  emergenza_telefono TEXT,                   -- suo telefono (30 caratteri); cancellati quando attivo = 0
+  emergenza_telefono TEXT,                   -- suo telefono (30 caratteri); cancellati 30 giorni dopo la disattivazione
   calendario_token TEXT,                     -- codice del link al calendario personale (change calendario-personale)
   -- change area-soci-nuove-funzioni: email non essenziali scelte nel Profilo e codice del link "Porta un amico"
   email_promemoria INTEGER NOT NULL DEFAULT 1, -- 0 = niente promemoria della sera prima
   email_novita INTEGER NOT NULL DEFAULT 0,   -- 1 = riepilogo "Nuovi eventi" del lunedì (solo se chiesto)
-  codice_amico TEXT                          -- 8 caratteri casuali, creato alla prima apertura della card
+  codice_amico TEXT,                         -- 8 caratteri casuali, creato alla prima apertura della card
+  disattivato TEXT                           -- quando attivo è passato a 0, UTC (change soglia-foglio-soci)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_calendario ON utenti(calendario_token);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_codice_amico ON utenti(codice_amico);

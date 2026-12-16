@@ -55,13 +55,20 @@ export async function salvaAvatar(db: D1Database, id: number, valore: string | n
   return avatar;
 }
 
-/** Pulizia giornaliera: il contatto di emergenza di chi non è più attivo si cancella (spec privacy). */
+/** Giorni dalla disattivazione dopo cui si cancella il contatto di emergenza (change soglia-foglio-soci). */
+export const GIORNI_PRIMA_DI_CANCELLARE = 30;
+
+/** Pulizia giornaliera: il contatto di emergenza di chi non è più attivo da 30 giorni si cancella (spec privacy). */
 export async function pulisciProfili(db: D1Database): Promise<{ emergenze: number }> {
   const r = await db
     .prepare(
+      // 30 giorni dopo la disattivazione, non subito: una disattivazione sbagliata (foglio letto male) si corregge
+      // prima di perdere il contatto (change soglia-foglio-soci); chi non ha la data è disattivato da prima
       `UPDATE utenti SET emergenza_nome = NULL, emergenza_telefono = NULL
-       WHERE attivo = 0 AND (emergenza_nome IS NOT NULL OR emergenza_telefono IS NOT NULL)`,
+       WHERE attivo = 0 AND COALESCE(disattivato, '2000-01-01') < datetime('now', ?)
+         AND (emergenza_nome IS NOT NULL OR emergenza_telefono IS NOT NULL)`,
     )
+    .bind(`-${GIORNI_PRIMA_DI_CANCELLARE} days`)
     .run();
   return { emergenze: r.meta.changes ?? 0 };
 }

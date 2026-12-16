@@ -181,7 +181,9 @@ export function rotteDirettivo(app: App): void {
   });
 
   app.post('/api/admin/foglio-soci/sincronizza', async (c) => {
-    const r = await sincronizzaSoci(c.env);
+    // "Disattiva comunque": oltre la soglia di sicurezza solo se il direttivo lo chiede (change soglia-foglio-soci)
+    const { forza } = (await corpoGrezzo(c)) as { forza?: unknown };
+    const r = await sincronizzaSoci(c.env, fetch, { forzaDisattivazioni: forza === true });
     if (!r) return errore('Foglio soci non configurato: mancano i secret.');
     return json(r);
   });
@@ -345,7 +347,8 @@ export function rotteDirettivo(app: App): void {
     ].filter(Boolean);
     const istruzioni = [
       c.env.DB.prepare(
-        'UPDATE utenti SET tessera = ?, quota_anno = ?, ruolo = ?, socio = ?, attivo = ? WHERE id = ?',
+        `UPDATE utenti SET tessera = ?, quota_anno = ?, ruolo = ?, socio = ?, attivo = ?5,
+           disattivato = CASE WHEN ?5 = 0 THEN COALESCE(disattivato, datetime('now')) ELSE NULL END WHERE id = ?`,
       ).bind(
         b.tessera ?? u.tessera,
         b.quota_anno === undefined ? u.quota_anno : b.quota_anno,

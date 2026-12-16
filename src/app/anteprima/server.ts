@@ -1841,7 +1841,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       scartate: 0,
     });
   if (p === '/api/admin/storico-presenze/importa')
-    return ris({ salvate: 8, giaPresenti: 0, nuoviEventi: 1, saltati: 1 });
+    return ris({ salvate: 8, giaPresenti: 0, nuoviEventi: 1, saltati: 1, daControllare: 1 });
   if (p === '/api/admin/vecchia-app/importa')
     return ris({ tessere: 1, note: 0, solleciti: 0, registro: 1, saltate: 3 });
   if (p === '/api/admin/foglio-soci')

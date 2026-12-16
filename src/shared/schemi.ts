@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { romaInUtc } from './apertura';
+import { oraValida } from './orari-evento';
 import { DATA_ISO, testo } from './testo';
 
 // Schemi Zod degli input delle API (in Zod 4 un campo senza .optional() è obbligatorio anche se accetta undefined). Sono volutamente tolleranti come il Worker storico:
@@ -170,6 +171,13 @@ export const azioneAicsZ = z.object({
     .transform((v) => (v === 'copiato' || v === 'fatto' || v === 'annulla' ? v : '')),
 });
 
+/** Numero con la virgola o il punto ("12,5"), null se vuoto o non è un numero (change date-e-orari). */
+const numeroDecimale = (v: unknown): number | null => {
+  if (v === undefined || v === null || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(String(v).trim().replace(',', '.'));
+  return Number.isFinite(n) && n !== 0 ? n : null;
+};
+
 export const eventoZ = z.object({
   id: z.unknown().optional(),
   titolo: testoZ(150),
@@ -181,16 +189,14 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (typeof v === 'string' && DATA_ISO.test(v) ? v : '')),
+  // "8.30" o "8:30" diventano "08:30"; un'ora non valida non si salva (change date-e-orari)
   ora: z
     .unknown()
     .optional()
-    .transform((v) => testo(v, 5) || null),
+    .transform((v) => oraValida(v)),
   ritrovo: testoZ(200),
   difficolta: testoZ(20), // "Medio-Difficile" delle schede tecniche (change uscite-guidate)
-  km: z
-    .unknown()
-    .optional()
-    .transform((v) => (v ? Number(v) : null)),
+  km: z.unknown().optional().transform(numeroDecimale),
   dislivello: z
     .unknown()
     .optional()
@@ -220,10 +226,7 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (v ? 1 : 0)),
-  prezzo: z
-    .unknown()
-    .optional()
-    .transform((v) => (v ? Number(v) : null)),
+  prezzo: z.unknown().optional().transform(numeroDecimale),
   scadenza: z
     .unknown()
     .optional()
@@ -240,6 +243,22 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (v === undefined ? undefined : testo(v, 120) || null)),
+  /** partenza, ore e traccia scritte nelle box (change uscita-dalle-box): assente = invariato */
+  percorso_dati: z
+    .unknown()
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === null || typeof v !== 'object') return undefined;
+      const o = v as Record<string, unknown>;
+      const ora = (x: unknown) => (typeof x === 'string' && /^\d{2}:\d{2}$/.test(x) ? x : '');
+      const traccia = testo(o.traccia, 500);
+      return {
+        partenza: testo(o.partenza, 120),
+        ora_partenza: ora(o.ora_partenza),
+        rientro: ora(o.rientro),
+        traccia: /^https?:\/\/\S+$/i.test(traccia) ? traccia : '',
+      };
+    }),
   /** apertura delle iscrizioni in ora italiana (change avvisami-iscrizioni): assente = invariata, vuota = aperte */
   iscrizioni_dal: z
     .unknown()

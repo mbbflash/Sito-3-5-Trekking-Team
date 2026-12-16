@@ -95,6 +95,8 @@ export interface RigaEvento {
   bozza: number;
   /** apertura delle iscrizioni, istante UTC; null = aperte (change avvisami-iscrizioni) */
   iscrizioni_dal?: string | null;
+  /** box del percorso in JSON, solo nel pannello del direttivo (change uscita-dalle-box) */
+  percorso_dati?: string | null;
 }
 
 export interface RigaRichiesta {
@@ -390,4 +392,6 @@ export interface EsitoStorico {
   giaPresenti: number;
   nuoviEventi: number;
   saltati: number;
+  /** eventi lasciati da controllare nel registro presenze perché qualche nome del foglio non è abbinato */
+  daControllare: number;
 }

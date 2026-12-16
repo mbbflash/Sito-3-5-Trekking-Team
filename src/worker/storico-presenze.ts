@@ -6,6 +6,7 @@
 import { tokenGoogle } from './foglio';
 import { voceRegistro } from './registro';
 import { dataFoglio, normalizza } from './soci-foglio';
+import { testoNumero } from '../shared/statistiche';
 import { oggiRoma } from '../shared/testo';
 import type { AnteprimaStorico, EscursioneStorico, EsitoStorico, NomeDaScegliere } from '../shared/tipi';
 
@@ -42,10 +43,8 @@ export function chiaveNome(s: string): string {
 
 const numero = (v: unknown): number | null => {
   if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
-  const t = String(v ?? '')
-    .replace(/\./g, '')
-    .replace(',', '.')
-    .trim();
+  // "12.5" km resta 12,5: il punto vale come separatore delle migliaia solo in "1.200" (change import-storico-preciso)
+  const t = testoNumero(v);
   const n = Number(t);
   return t && Number.isFinite(n) && n >= 0 ? n : null;
 };
@@ -168,6 +167,13 @@ const comuni = (a: string, b: string) => {
   return [...parole(a)].filter((x) => pb.has(x)).length;
 };
 
+/** Titoli simili: più di metà delle parole significative del titolo più lungo in comune (change
+ * import-storico-preciso: una sola parola in comune, come "Pania", non basta per unire due giorni). */
+const simili = (a: string, b: string) => {
+  const n = Math.max(parole(a).size, parole(b).size);
+  return n > 0 && comuni(a, b) * 2 > n;
+};
+
 /** Titolo senza il giorno di un'uscita di più giorni: "Alta Via (Day 2)" diventa "Alta Via". */
 export const titoloBase = (t: string): string =>
   t
@@ -224,7 +230,7 @@ export function raggruppa(righe: RigaStorico[]): Gruppo[] {
       prima &&
       ultimo &&
       giornoDopo(ultimo) === g.data &&
-      (chiaveNome(titoloBase(prima.titolo)) === chiaveNome(titoloBase(g.titolo)) || comuni(prima.titolo, g.titolo) > 0)
+      (chiaveNome(titoloBase(prima.titolo)) === chiaveNome(titoloBase(g.titolo)) || simili(prima.titolo, g.titolo))
     ) {
       prima.giorni.push(g.data);
       prima.km = somma(prima.km, g.km);
@@ -272,6 +278,8 @@ interface Piano {
   eventoDi: Map<string, number>;
   /** persone diverse del foglio non abbinate a nessun socio (saltate o ancora da scegliere) */
   saltati: number;
+  /** escursioni con tutti i nomi abbinati: solo lì si sa chi mancava */
+  complete: Set<string>;
 }
 
 /** Abbinamenti e conti, senza scrivere. `scelte`: per chiave del nome, l'id del socio scelto o null per saltare. */
@@ -304,6 +312,7 @@ async function prepara(
   const nuove: Piano['nuove'] = [];
   let righeValide = 0;
   const senzaSocio = new Set<string>();
+  const complete = new Set<string>();
   for (const g of raggruppa(righe).filter((x) => x.data < oggi)) {
     const { evento, diverso } = eventoPer(eventi, g);
     // la chiave è data e titolo del gruppo: due escursioni diverse nello stesso giorno restano distinte
@@ -312,6 +321,7 @@ async function prepara(
     else nuove.push({ data: g.data, titolo: g.titolo, km: g.km, dislivello: g.dislivello });
     const visti = new Set<number>();
     let abbinati = 0;
+    let mancanti = 0;
     for (const r of g.righe) {
       righeValide++;
       const kn = chiaveNome(r.nome);
@@ -336,6 +346,7 @@ async function prepara(
       }
       if (utente === null) {
         senzaSocio.add(kn);
+        mancanti++;
         continue;
       }
       // stessa persona in più giorni o due volte nella stessa escursione: una presenza
@@ -344,6 +355,7 @@ async function prepara(
       abbinati++;
       presenze.push({ escursione: ke, utente });
     }
+    if (!mancanti) complete.add(ke);
     escursioni.push({
       data: g.data,
       giorni: g.giorni.length,
@@ -369,6 +381,7 @@ async function prepara(
     presenze,
     eventoDi,
     saltati: senzaSocio.size,
+    complete,
   };
 }
 
@@ -418,18 +431,29 @@ export async function importaStorico(
     piano = await prepara(env.DB, righe, scartate, scelte);
   }
   const daSalvare = piano.presenze
-    .map((p) => ({ e: piano.eventoDi.get(p.escursione), u: p.utente, c: `${p.escursione.slice(0, 10)} 08:00:00` }))
-    .filter((p): p is { e: number; u: number; c: string } => p.e !== undefined);
+    .map((p) => ({
+      e: piano.eventoDi.get(p.escursione),
+      u: p.utente,
+      c: `${p.escursione.slice(0, 10)} 08:00:00`,
+      completa: piano.complete.has(p.escursione),
+    }))
+    .filter((p): p is { e: number; u: number; c: string; completa: boolean } => p.e !== undefined);
   // km e dislivello del foglio negli eventi abbinati che non li hanno (l'archivio del vecchio sito ne è senza):
   // senza, le presenze importate conterebbero 0 km in "I miei eventi" e nei traguardi. I valori già presenti restano.
   const daCompletare = piano.anteprima.escursioni
     .filter((x) => x.evento && (x.km !== null || x.dislivello !== null))
     .map((x) => ({ id: x.evento?.id, km: x.km, d: x.dislivello === null ? null : Math.round(x.dislivello) }));
   // registro presenze (change registro-presenze): negli eventi toccati che il direttivo non ha ancora controllato
-  // contano le presenze del foglio, chi era iscritto sul sito ma non c'è risulta assente; poi gli eventi risultano
-  // controllati, così non finiscono tra le "Presenze da segnare" né nel promemoria
+  // contano le presenze del foglio, il socio iscritto sul sito che nel foglio non c'è risulta assente; poi gli eventi
+  // risultano controllati, così non finiscono tra le "Presenze da segnare" né nel promemoria. Solo dove il foglio ha
+  // tutti i nomi abbinati: con un nome saltato non si sa chi mancava. Gli ospiti non si toccano (change
+  // import-storico-preciso).
   const pres = JSON.stringify(daSalvare);
-  const eventi = JSON.stringify([...new Set(daSalvare.map((p) => p.e))]);
+  const toccati = new Set(daSalvare.map((p) => p.e));
+  const chiusi = new Set(daSalvare.filter((p) => p.completa).map((p) => p.e));
+  // un evento con due escursioni del foglio nello stesso giorno è chiuso solo se lo sono entrambe
+  for (const p of daSalvare) if (!p.completa) chiusi.delete(p.e);
+  const eventi = JSON.stringify([...chiusi]);
   const [ins, compl] = await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO iscrizioni (evento_id, utente_id, confermato, creato)
@@ -444,7 +468,7 @@ export async function importaStorico(
       `UPDATE iscrizioni SET assente = CASE WHEN EXISTS (
            SELECT 1 FROM json_each(?) p WHERE p.value ->> 'e' = iscrizioni.evento_id AND p.value ->> 'u' = iscrizioni.utente_id
          ) THEN 0 ELSE 1 END
-       WHERE in_attesa = 0 AND disdetto IS NULL
+       WHERE in_attesa = 0 AND disdetto IS NULL AND utente_id IS NOT NULL
          AND evento_id IN (SELECT e.id FROM eventi e WHERE e.id IN (SELECT value FROM json_each(?))
                            AND e.presenze_controllate IS NULL)`,
     ).bind(pres, eventi),
@@ -461,6 +485,7 @@ export async function importaStorico(
     giaPresenti: daSalvare.length - salvate,
     nuoviEventi,
     saltati: piano.saltati,
+    daControllare: toccati.size - chiusi.size,
   };
   const completati = compl?.meta.changes ?? 0;
   await voceRegistro(

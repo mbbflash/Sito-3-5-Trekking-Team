@@ -4,6 +4,7 @@
 // lo stesso index.html. Il Worker legge dal database solo quello che serve e riscrive l'intestazione con HTMLRewriter.
 
 import type { Blocco } from '../shared/blocchi';
+import { oraValida } from '../shared/orari-evento';
 import { GUIDA, eStagioneGuida, slugGuida, versioneDellaGuida } from '../shared/guida';
 import { TITOLI_BASE, eBase } from '../shared/pagine-predefinite';
 import { oggiRoma } from '../shared/testo';
@@ -99,7 +100,8 @@ const STATO_EVENTO: Record<string, string> = {
 type RigaPubblica = RigaEvento & { iscritti: number };
 
 function datiEvento(e: RigaPubblica, origine: string, foto: string, descrizione: string): Record<string, unknown> {
-  const inizio = e.ora ? `${e.data}T${e.ora}:00${scartoRoma(e.data)}` : e.data;
+  const ora = oraValida(e.ora);
+  const inizio = ora ? `${e.data}T${ora}:00${scartoRoma(e.data)}` : e.data;
   const pieno = e.posti != null && e.iscritti >= e.posti;
   const indirizzo = `${origine}/eventi/${e.id}`;
   return {

@@ -127,6 +127,40 @@ describe('lettura del foglio', () => {
     ]);
     expect(titoloBase('Prado e Cusna (Day 2)')).toBe('Prado e Cusna');
   });
+
+  it('non unisce giorni consecutivi con una sola parola in comune; legge 12.5 km e 1.200 m', () => {
+    const r = (data: string, titolo: string) => ({ nome: 'X Y', data, titolo, km: 5, dislivello: 100 });
+    const g = raggruppa([r('2025-08-02', 'Pania della Croce'), r('2025-08-03', 'Pania Secca')]);
+    expect(g.map((x) => x.titolo)).toEqual(['Pania della Croce', 'Pania Secca']);
+    const { righe } = leggiSchede([[INTEST, ['Mario Rossi', '', '12/01/2025', 'Monte Prova', 5, '12.5', '1.200']]]);
+    expect(righe[0]).toMatchObject({ km: 12.5, dislivello: 1200 });
+  });
+
+  it('con un nome non abbinato non segna assenti e lascia l’evento da controllare', async () => {
+    const mario = await socio(direttivo, 'm@esempio.it', 'Mario', 'Rossi');
+    const paola = await socio(direttivo, 'p@esempio.it', 'Paola', 'Bianchi');
+    const ev = await nuovoEvento({ titolo: 'Giro del Monte Prova', data: '2025-03-16', tipo: 'escursione' });
+    for (const u of [mario, paola])
+      await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?)').bind(ev, u).run();
+    // "P. Bianchi" non si abbina: potrebbe essere Paola, quindi non risulta assente
+    const f = foglioFinto({
+      DatiEscursioni2025: [
+        INTEST,
+        riga('Rossi Mario', '16/03/2025', 'Monte Prova'),
+        riga('P. Bianchi', '16/03/2025', 'Monte Prova'),
+      ],
+    });
+    const esito = await importaStorico(env, LINK, {}, idDir, f);
+    expect(esito).toMatchObject({ salvate: 0, giaPresenti: 1, daControllare: 1 });
+    expect(
+      await env.DB.prepare('SELECT assente FROM iscrizioni WHERE utente_id = ?').bind(paola).first<number>('assente'),
+    ).toBe(0);
+    expect(
+      await env.DB.prepare('SELECT presenze_controllate FROM eventi WHERE id = ?')
+        .bind(ev)
+        .first('presenze_controllate'),
+    ).toBeNull();
+  });
 });
 
 describe('anteprima e importazione', () => {
@@ -136,15 +170,26 @@ describe('anteprima e importazione', () => {
     const ev = await nuovoEvento({ titolo: 'Giro del Monte Prova', data: '2025-03-16', tipo: 'escursione' });
     for (const u of [mario, paola])
       await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?)').bind(ev, u).run();
+    await env.DB.prepare(
+      "INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite) VALUES (?, 'Ospite Prova', 'ospite@esempio.it')",
+    )
+      .bind(ev)
+      .run();
     const f = foglioFinto({ DatiEscursioni2025: [INTEST, riga('Rossi Mario', '16/03/2025', 'Monte Prova')] });
     await importaStorico(env, LINK, {}, idDir, f);
-    const righe = await env.DB.prepare('SELECT utente_id, assente FROM iscrizioni ORDER BY utente_id').all();
+    const righe = await env.DB.prepare(
+      'SELECT utente_id, assente FROM iscrizioni WHERE utente_id IS NOT NULL ORDER BY utente_id',
+    ).all();
     expect(righe.results).toEqual(
       [
         { utente_id: mario, assente: 0 },
         { utente_id: paola, assente: 1 },
       ].sort((x, y) => x.utente_id - y.utente_id),
     );
+    // l'ospite non è nel foglio dei soci: la sua presenza non si tocca
+    expect(
+      await env.DB.prepare('SELECT assente FROM iscrizioni WHERE utente_id IS NULL').first<number>('assente'),
+    ).toBe(0);
     const e = await env.DB.prepare(
       'SELECT presenze_controllate IS NOT NULL AS a_posto, presenze_da, promemoria_presenze IS NOT NULL AS avvisato FROM eventi WHERE id = ?',
     )
@@ -196,7 +241,16 @@ describe('anteprima e importazione', () => {
     const luca = a.daScegliere[0]?.candidati[1]?.id ?? 0;
     const scelte = { [a.daScegliere[0]?.chiave ?? '']: luca, [a.daScegliere[1]?.chiave ?? '']: null };
     const esito = await importaStorico(env, LINK, scelte, idDir, f);
-    expect(esito).toEqual({ salvate: 4, giaPresenti: 0, nuoviEventi: 1, saltati: 1 });
+    // l'escursione con l'ospite saltato resta da controllare nel registro presenze
+    expect(esito).toEqual({ salvate: 4, giaPresenti: 0, nuoviEventi: 1, saltati: 1, daControllare: 1 });
+    const controllati = await env.DB.prepare(
+      'SELECT titolo, presenze_controllate IS NOT NULL AS a_posto FROM eventi ORDER BY data, titolo',
+    ).all();
+    expect(controllati.results).toEqual([
+      { titolo: 'Giro del Monte Prova', a_posto: 0 },
+      { titolo: 'Monte Altro e Monte Lontano', a_posto: 0 },
+      { titolo: 'Prado e Cusna', a_posto: 1 },
+    ]);
     const iscr = await env.DB.prepare(
       'SELECT e.data, e.titolo, i.utente_id, i.confermato FROM iscrizioni i JOIN eventi e ON e.id = i.evento_id ORDER BY e.data, i.utente_id',
     ).all();
@@ -229,6 +283,7 @@ describe('anteprima e importazione', () => {
       giaPresenti: 4,
       nuoviEventi: 0,
       saltati: 1,
+      daControllare: 1,
     });
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM eventi').first<number>('n')).toBe(3);
   });

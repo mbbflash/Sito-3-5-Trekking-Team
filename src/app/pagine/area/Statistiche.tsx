@@ -339,10 +339,16 @@ function DifferenzeWrapped() {
   if (!q.data || (!q.data.attivo && !q.data.messaggio)) return null;
   const ricontrolla = async () => {
     setMsg(null);
-    await qc.fetchQuery({
-      queryKey: ['admin', 'wrapped', 'differenze'],
-      queryFn: () => api<DifferenzeWrapped>('/api/admin/wrapped/differenze?aggiorna=1'),
-    });
+    try {
+      // staleTime 0: "Ricontrolla adesso" va sempre al server, anche se l'ultima lettura ha meno di un minuto
+      await qc.fetchQuery({
+        queryKey: ['admin', 'wrapped', 'differenze'],
+        queryFn: () => api<DifferenzeWrapped>('/api/admin/wrapped/differenze?aggiorna=1'),
+        staleTime: 0,
+      });
+    } catch (e) {
+      setMsg({ testo: e instanceof Error ? e.message : 'Errore di rete' });
+    }
   };
   if (q.data.messaggio)
     return (

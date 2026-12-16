@@ -1,6 +1,10 @@
 // Punti di una risposta (spec quiz-serata, "Partita in diretta calcolata dal server").
 
-/** Margine per la rete: una risposta arrivata fino a 1 secondo dopo la scadenza vale ancora. */
+/**
+ * Margine per la rete: una risposta arrivata fino a 1 secondo dopo la scadenza vale ancora. In diretta conta poco,
+ * perché la domanda si chiude con l'allarme alla scadenza; in libera la soluzione si mostra solo dopo questo margine
+ * (change quiz-sicuro).
+ */
 export const TOLLERANZA_MS = 1000;
 export const PUNTI_BASE = 1000;
 export const PUNTI_VELOCITA = 500;

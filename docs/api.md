@@ -1,7 +1,7 @@
 # API
 
 Tutte le API rispondono in JSON (`{ errore: "..." }` in caso di errore) con `cache-control: no-store`,
-salvo dove indicato. Le richieste non GET devono arrivare dallo stesso sito (controllo `Origin`).
+salvo dove indicato. Le richieste non GET devono arrivare dallo stesso sito (controllo `Origin`, o `Sec-Fetch-Site` quando manca).
 L'autenticazione usa il cookie `tq_sessione`.
 
 Le risposte pubbliche che il service worker può conservare per l'uso offline hanno l'intestazione

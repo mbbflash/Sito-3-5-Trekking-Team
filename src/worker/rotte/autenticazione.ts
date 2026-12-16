@@ -16,14 +16,20 @@ import {
   cookieSessione,
   creaSessione,
   hashToken,
+  chiaveIp,
+  contaInvio,
+  FINESTRA,
+  FINESTRA_MASSIMA,
   leggiCookie,
-  puoProvare,
-  registraFallimento,
   sessioneCorrente,
   sessioneValida,
   utenteCorrente,
 } from '../lib/sessione';
-import { PASSWORD_MINIMA, passwordMinima } from '../../shared/accesso';
+import { PASSWORD_MASSIMA, PASSWORD_MINIMA, passwordMinima } from '../../shared/accesso';
+
+/** Tentativi di login per IP+email ogni 15 minuti e per sola email ogni ora (change accessi-robusti). */
+export const TENTATIVI_LOGIN = 8;
+export const TENTATIVI_LOGIN_EMAIL = 30;
 
 // Spec autenticazione: primo avvio, login, logout, utente corrente.
 
@@ -35,16 +41,27 @@ export function rotteAccesso(app: App): void {
     const b = await leggi(c, setupZ);
     // SETUP_CODE è un secret facoltativo: non compare nei tipi generati se manca in .dev.vars
     const codice = (c.env as Env & { SETUP_CODE?: string }).SETUP_CODE;
-    if (codice && b.codice !== codice) return errore('Codice di configurazione errato.', 403);
+    // confronto a tempo costante sulle impronte, che hanno sempre la stessa lunghezza (change accessi-robusti)
+    if (codice && !confrontoSicuro(await hashToken(String(b.codice ?? '')), await hashToken(codice)))
+      return errore('Codice di configurazione errato.', 403);
     // il primo account è del direttivo: password di almeno 14 caratteri (change sessioni-protette)
-    if (!emailValida(b.email) || !b.nome || !b.cognome || b.password.length < PASSWORD_MINIMA.direttivo)
+    if (
+      !emailValida(b.email) ||
+      !b.nome ||
+      !b.cognome ||
+      b.password.length < PASSWORD_MINIMA.direttivo ||
+      b.password.length > PASSWORD_MASSIMA
+    )
       return errore(`Servono nome, cognome, email e una password di almeno ${PASSWORD_MINIMA.direttivo} caratteri.`);
     const { hash, salt } = await hashPassword(b.password);
-    await c.env.DB.prepare(
-      "INSERT INTO utenti (email, nome, cognome, hash, salt, ruolo, cambio_password) VALUES (?,?,?,?,?,'direttivo',0)",
+    // l'inserimento controlla di nuovo che non ci sia nessuno: due richieste insieme non creano due direttivi
+    const r = await c.env.DB.prepare(
+      `INSERT INTO utenti (email, nome, cognome, hash, salt, ruolo, cambio_password)
+       SELECT ?, ?, ?, ?, ?, 'direttivo', 0 WHERE NOT EXISTS (SELECT 1 FROM utenti)`,
     )
       .bind(b.email, b.nome, b.cognome, hash, salt)
       .run();
+    if (!r.meta.changes) return errore('Configurazione già fatta.', 403);
     return json({ ok: true });
   });
 
@@ -55,21 +72,28 @@ export function rotteAccesso(app: App): void {
 
   app.post('/api/login', async (c) => {
     const b = await leggi(c, loginZ);
-    const chiave = (c.req.header('cf-connecting-ip') || '') + '|' + b.email;
-    if (!(await puoProvare(c.env, chiave))) return errore('Troppi tentativi. Riprova tra 15 minuti.', 429);
+    // una password lunghissima non arriva nemmeno all'hash: costerebbe solo tempo di calcolo
+    if (b.password.length > PASSWORD_MASSIMA) return errore('Email o password non corretti.', 401);
+    // ogni tentativo si conta prima di provare la password, con un solo comando per contatore: anche richieste in
+    // parallelo restano nel limite; oltre a IP+email c'è un limite per la sola email (change accessi-robusti)
+    const chiave = chiaveIp(c.req.header('cf-connecting-ip')) + '|' + b.email;
+    const chiaveEmail = 'login-email|' + b.email;
+    const [perIp, perEmail] = await Promise.all([
+      contaInvio(c.env, chiave, TENTATIVI_LOGIN, FINESTRA),
+      contaInvio(c.env, chiaveEmail, TENTATIVI_LOGIN_EMAIL, FINESTRA_MASSIMA),
+    ]);
+    if (!perIp || !perEmail) return errore('Troppi tentativi. Riprova tra 15 minuti.', 429);
     // l'email può essere la principale o una secondaria della persona (change persone-email-ruoli)
     const uid = await utentePerEmail(c.env.DB, b.email);
     const u = uid
       ? await c.env.DB.prepare('SELECT * FROM utenti WHERE id = ? AND attivo = 1').bind(uid).first<RigaUtente>()
       : null;
-    // l'hash si calcola anche se l'utente non esiste, così il tempo di risposta non rivela quali email sono registrate
+    // l'hash si calcola anche se l'utente non esiste, così il tempo di risposta rivela il meno possibile
     const prova = await hashPassword(b.password, u ? u.salt : undefined);
     // un socio solo Google (ha_password = 0) non entra con la password, come per credenziali errate
-    if (!u || !u.ha_password || !confrontoSicuro(prova.hash, u.hash)) {
-      await registraFallimento(c.env, chiave);
+    if (!u || !u.ha_password || !confrontoSicuro(prova.hash, u.hash))
       return errore('Email o password non corretti.', 401);
-    }
-    const extra = [c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave = ?').bind(chiave)];
+    const extra = [c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave IN (?, ?)').bind(chiave, chiaveEmail)];
     // chi è nel direttivo con una password più corta del minimo entra, ma deve sceglierne subito una nuova
     // (change sessioni-protette)
     if (b.password.length < passwordMinima(u.ruolo))
@@ -140,6 +164,8 @@ export function richiediLogin(app: App): void {
   app.post('/api/password', async (c) => {
     const io = c.var.io;
     const b = await leggi(c, cambioPasswordZ);
+    if (b.nuova.length > PASSWORD_MASSIMA || b.vecchia.length > PASSWORD_MASSIMA)
+      return errore(`La password può avere al massimo ${PASSWORD_MASSIMA} caratteri.`);
     const u = await c.env.DB.prepare('SELECT hash, salt, ha_password FROM utenti WHERE id = ?')
       .bind(io.id)
       .first<Pick<RigaUtente, 'hash' | 'salt' | 'ha_password'>>();
@@ -150,7 +176,9 @@ export function richiediLogin(app: App): void {
     } else {
       // prima password di un socio solo Google: serve un accesso con Google negli ultimi 10 minuti
       const segreto = chiaveFirma(c.env);
-      const recente = segreto ? await verifica<{ uid: number }>(segreto, leggiCookie(c.req.raw, COOKIE_RECENTE)) : null;
+      const recente = segreto
+        ? await verifica<{ uid: number }>(segreto, 'recente', leggiCookie(c.req.raw, COOKIE_RECENTE))
+        : null;
       if (recente?.uid !== io.id)
         return errore('Per impostare la prima password entra di nuovo con Google e riprova entro 10 minuti.', 403);
     }
@@ -169,7 +197,7 @@ export function richiediLogin(app: App): void {
     return json({ ok: true });
   });
 
-  // con la password temporanea si può solo cambiarla
+  // con la password temporanea si può solo cambiarla: queste rotte e tutte quelle registrate dopo
   app.use('/api/*', async (c, next) => {
     if (c.var.io.cambio_password) return errore('Prima di continuare cambia la password temporanea.', 403);
     await next();

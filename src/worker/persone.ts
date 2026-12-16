@@ -97,10 +97,18 @@ const forzaPassword = (u: RigaUnione) => (u.ha_password ? (u.cambio_password ? 1
 
 /**
  * Unisce la riga `altro` nella riga `id` (design "Unione di due persone"), in un solo batch D1 (transazione):
- * email, Google, iscrizioni, proposte, inviti, modifiche per il foglio, sessioni, volontari, organizzatori del quiz
- * e ruoli passano a `id`, poi `altro` viene cancellata. Restituisce false se una delle due righe non esiste.
+ * email, Google, iscrizioni, proposte, inviti, modifiche per il foglio, volontari, organizzatori del quiz, diario,
+ * voti alle idee, scheda, solleciti, rinnovi, auto, voti di gradimento, riconoscimenti e ruoli passano a `id`; le
+ * sessioni aperte di `altro` si chiudono (si rientra con i permessi della riga unita, change accessi-robusti); poi
+ * `altro` viene cancellata. `extra` va nello stesso batch (la voce del registro). Restituisce false se una delle due
+ * righe non esiste.
  */
-export async function unisci(db: D1Database, id: number, altro: number): Promise<boolean> {
+export async function unisci(
+  db: D1Database,
+  id: number,
+  altro: number,
+  extra: D1PreparedStatement[] = [],
+): Promise<boolean> {
   const sel =
     'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono FROM utenti WHERE id = ?';
   const p = await db.prepare(sel).bind(id).first<RigaUnione>();
@@ -140,12 +148,20 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
       )
       .bind(altro, id),
     db.prepare('UPDATE iscrizioni SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
-    // 4. il resto dello storico e le sessioni aperte (stessa persona: resta collegata)
+    // 4. il resto dello storico; le sessioni dell'altra riga si chiudono invece di passare a questa, così un'unione
+    // sbagliata non regala a nessuno i permessi della riga principale senza un nuovo accesso
     db.prepare('UPDATE proposte SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE inviti SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE modifiche_foglio SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE richieste_dati SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
-    db.prepare('UPDATE sessioni SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    db.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(altro),
+    // diario, voti alle idee, scheda del direttivo, solleciti e rinnovi (con le ricevute su R2) non si perdono
+    // nella cancellazione a cascata; dove la persona ha già la sua riga vince quella della riga principale
+    db.prepare('UPDATE OR IGNORE diario SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    db.prepare('UPDATE OR IGNORE voti_idee SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    db.prepare('UPDATE OR IGNORE schede_soci SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    db.prepare('UPDATE solleciti SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    db.prepare('UPDATE rinnovi SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     // 5. volontari (il foglio vince sul sito) e organizzatori del quiz
     db
       .prepare(
@@ -207,6 +223,7 @@ export async function unisci(db: D1Database, id: number, altro: number): Promise
       ),
     // 7. la riga vuota sparisce (quello che resta di suo va via in cascata)
     db.prepare('DELETE FROM utenti WHERE id = ?').bind(altro),
+    ...extra,
   ];
   await db.batch(istr);
   for (const d of doppie) await promuoviDaCoda(db, d.evento_id);

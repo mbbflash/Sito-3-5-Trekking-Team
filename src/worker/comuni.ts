@@ -15,10 +15,16 @@ export const errore = (
   campo?: string,
 ) => c.json(campo ? { errore: msg, campo } : { errore: msg }, status, { 'cache-control': 'no-store' });
 
-/** Protezione CSRF: le richieste che modificano devono arrivare dallo stesso sito. */
+/**
+ * Protezione CSRF: una richiesta che modifica passa se la sua intestazione Origin è quella del sito. Senza Origin
+ * passa solo se il browser non dice che arriva da un altro sito (Sec-Fetch-Site), così restano possibili i client
+ * senza browser e i browser vecchi, che non mandano nessuna delle due (change accessi-robusti).
+ */
 export function stessaOrigine(c: Context<AppEnv>): boolean {
   const origine = c.req.header('origin');
-  return !origine || origine === new URL(c.req.url).origin;
+  if (origine) return origine === new URL(c.req.url).origin;
+  const sito = c.req.header('sec-fetch-site');
+  return !sito || sito === 'same-origin' || sito === 'none';
 }
 
 /** Utente collegato con ruolo direttivo, oppure null: stesse regole di sessione dell'area (change sessioni-protette). */

@@ -175,7 +175,7 @@ export async function linkCancella(
   const chiave = chiaveFirma(env);
   const secondi = secondiValidita(dataUscita);
   if (!chiave || secondi <= 0) return null;
-  const t = await firma(chiave, { i: iscrizioneId, e: email.toLowerCase() }, secondi);
+  const t = await firma(chiave, 'disdici', { i: iscrizioneId, e: email.toLowerCase() }, secondi);
   return `${DOMINIO_PRINCIPALE}/disdici?t=${encodeURIComponent(t)}`;
 }
 
@@ -183,6 +183,6 @@ export async function linkCancella(
 export async function leggiLinkCancella(env: Env, t: string | undefined): Promise<ContenutoLink | null> {
   const chiave = chiaveFirma(env);
   if (!chiave || !t) return null;
-  const d = await verifica<ContenutoLink>(chiave, t);
+  const d = await verifica<ContenutoLink>(chiave, 'disdici', t, { senzaScopo: true });
   return d && typeof d.i === 'number' && typeof d.e === 'string' ? d : null;
 }

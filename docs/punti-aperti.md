@@ -29,10 +29,11 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 
 ## Sicurezza
 - `SETUP_CODE` è facoltativo nel codice: se non viene impostato, chiunque arrivi per primo sul sito appena pubblicato può creare l'account del direttivo. Mitigato: il workflow di pubblicazione imposta il secret e il database di produzione ha già gli utenti.
-- Il limite tentativi è per IP + email: non frena attacchi distribuiti su una stessa email né password spraying su molte email.
+- Il limite tentativi conta ogni tentativo con un solo comando: 8 ogni 15 minuti per rete + email (IPv6 per /64) e 30 l'ora per la sola email (change `accessi-robusti`). Non frena il password spraying su molte email diverse; il limite per email può bloccare per un'ora il login con password di un socio preso di mira (Google resta possibile).
 - Sessioni con scadenza per inattività (30 giorni, 7 per il direttivo con massimo 30 dall'accesso), elenco dei dispositivi e password di 14 caratteri per il direttivo (change `sessioni-protette`). Restano possibili: accesso solo con Google per il direttivo (scartato per ora), passkey.
 - La CSP permette `'unsafe-inline'` negli stili (negli script no, tranne in `vite dev`): serve a React per gli attributi `style`.
-- Il controllo CSRF accetta richieste senza intestazione `Origin` (mitigato da `SameSite=Lax`).
+- Il controllo CSRF accetta richieste senza intestazione `Origin` solo se il browser non le segna come provenienti da un altro sito (`Sec-Fetch-Site`, change `accessi-robusti`); resta il `SameSite=Lax`.
+- I cookie non hanno il prefisso `__Host-`: un cookie impostato da un sottodominio non fa entrare in un altro account (due cookie con lo stesso nome valgono come nessuno, change `accessi-robusti`), ma fa uscire. Il prefisso farebbe rientrare tutti una volta.
 - I moduli pubblici hanno campo trappola, limite per indirizzo IP e Cloudflare Turnstile (change `moduli-anti-robot`, [anti-robot.md](anti-robot.md)); Turnstile si accende solo con i due secret. Il limite per IP non frena invii distribuiti su molti indirizzi.
 - PBKDF2 a 100.000 iterazioni è il massimo consentito dai Workers ma sotto le raccomandazioni OWASP attuali.
 

@@ -526,7 +526,7 @@ describe('Account senza password', () => {
     });
     expect(r.status).toBe(403);
     // un cookie di un altro utente non vale
-    const altro = await firma('segreto-di-prova', { uid: 999 }, 600);
+    const altro = await firma('segreto-di-prova', 'recente', { uid: 999 }, 600);
     const r2 = await chiama('/api/password', {
       method: 'POST',
       cookie: `${soloSessione}; tq_google_recente=${altro}`,
@@ -655,13 +655,70 @@ describe('Primo accesso con Google dal link dell email (change email-primo-acces
 
 describe('Cookie firmati', () => {
   it('rifiuta firme manomesse e valori scaduti', async () => {
-    const v = await firma('k', { a: 1 }, 60);
-    expect(await verifica('k', v)).toMatchObject({ a: 1 });
-    expect(await verifica('altra', v)).toBeNull();
+    const v = await firma('k', 'oauth', { a: 1 }, 60);
+    expect(await verifica('k', 'oauth', v)).toEqual({ a: 1, scade: expect.any(Number) });
+    expect(await verifica('altra', 'oauth', v)).toBeNull();
     const [corpo, sig] = v.split('.');
-    const finto = b64url(new TextEncoder().encode(JSON.stringify({ a: 2, scade: Date.now() + 6e4 })));
-    expect(await verifica('k', `${finto}.${sig}`)).toBeNull();
-    expect(await verifica('k', `${corpo}`)).toBeNull();
-    expect(await verifica('k', await firma('k', { a: 1 }, -1))).toBeNull();
+    const finto = b64url(new TextEncoder().encode(JSON.stringify({ a: 2, _s: 'oauth', scade: Date.now() + 6e4 })));
+    expect(await verifica('k', 'oauth', `${finto}.${sig}`)).toBeNull();
+    expect(await verifica('k', 'oauth', `${corpo}`)).toBeNull();
+    expect(await verifica('k', 'oauth', await firma('k', 'oauth', { a: 1 }, -1))).toBeNull();
+  });
+
+  // change accessi-robusti: un valore firmato vale solo per il suo scopo
+  it('un valore firmato per uno scopo non vale per un altro', async () => {
+    const v = await firma('k', 'oauth', { uid: 7 }, 60);
+    expect(await verifica('k', 'recente', v)).toBeNull();
+    expect(await verifica('k', 'recente', v, { senzaScopo: true })).toBeNull();
+  });
+
+  it('i valori senza scopo valgono solo dove sono ammessi', async () => {
+    const corpo = b64url(new TextEncoder().encode(JSON.stringify({ i: 1, e: 'a@b.it', scade: Date.now() + 6e4 })));
+    const chiave = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode('k'),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+    const vecchio = `${corpo}.${b64url(await crypto.subtle.sign('HMAC', chiave, new TextEncoder().encode(corpo)))}`;
+    expect(await verifica('k', 'disdici', vecchio)).toBeNull();
+    expect(await verifica('k', 'disdici', vecchio, { senzaScopo: true })).toMatchObject({ i: 1, e: 'a@b.it' });
+  });
+});
+
+describe('Accesso Google recente e collegamento (change accessi-robusti)', () => {
+  it('il cookie per collegare Google non vale come accesso Google recente', async () => {
+    const d = await creaDirettivo();
+    const { cookie } = await socioSoloGoogle(d);
+    const soloSessione = cookie.split('; ')[0] ?? '';
+    const avvio = await chiama('/api/auth/google?scopo=collega', { cookie: soloSessione });
+    const oauth = (cookieDi(avvio, 'tq_oauth') ?? '').replace('tq_oauth=', '');
+    expect(oauth).not.toBe('');
+    const r = await chiama('/api/password', {
+      method: 'POST',
+      cookie: `${soloSessione}; tq_google_recente=${oauth}`,
+      body: { nuova: 'una-password-mia' },
+    });
+    expect(r.status).toBe(403);
+  });
+
+  it('collegare Google chiede un accesso fatto negli ultimi 15 minuti', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d, 'lavoro@esempio.it');
+    await env.DB.prepare('UPDATE sessioni SET creata = ? WHERE utente_id = ?')
+      .bind(Date.now() - 20 * 60 * 1000, s.id)
+      .run();
+    const r = await chiama('/api/auth/google?scopo=collega', { cookie: s.cookie });
+    expect(destinazione(r)).toBe('/area/profilo?accesso=riaccedi');
+    expect(cookieDi(r, 'tq_oauth')).toBeNull();
+  });
+
+  it('con la password temporanea non si collega Google', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d, 'lavoro@esempio.it');
+    await env.DB.prepare('UPDATE utenti SET cambio_password = 1 WHERE id = ?').bind(s.id).run();
+    const r = await chiama('/api/auth/google?scopo=collega', { cookie: s.cookie });
+    expect(destinazione(r)).toBe('/area?accesso=errore');
   });
 });

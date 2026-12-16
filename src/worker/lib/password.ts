@@ -29,13 +29,26 @@ export function confrontoSicuro(a: string, b: string): boolean {
   return r === 0;
 }
 
+/**
+ * `n` caratteri presi a caso dall'alfabeto, tutti con la stessa probabilità: i byte oltre l'ultimo multiplo intero
+ * della lunghezza dell'alfabeto si scartano invece di usare il resto della divisione (change accessi-robusti).
+ */
+export function caratteriCasuali(alfabeto: string, n: number): string {
+  const limite = 256 - (256 % alfabeto.length);
+  let p = '';
+  while (p.length < n)
+    for (const x of casuale(Math.min(n * 2, 4096))) if (x < limite && p.length < n) p += alfabeto[x % alfabeto.length];
+  return p;
+}
+
 /** Password temporanea leggibile, formato xxxx-xxxx-xxxx senza caratteri ambigui. */
 export function passwordTemporanea(): string {
-  const alfabeto = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let p = '';
-  for (const x of casuale(12)) p += alfabeto[x % alfabeto.length];
+  const p = caratteriCasuali('abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', 12);
   return p.slice(0, 4) + '-' + p.slice(4, 8) + '-' + p.slice(8);
 }
 
-/** Token di sessione casuale (32 byte, solo caratteri alfanumerici). */
+/**
+ * Token di sessione casuale: 32 byte in base64 senza `+`, `/` e `=`, quindi solo lettere e cifre, lunghezza
+ * variabile intorno ai 42 caratteri e poco meno di 256 bit di casualità.
+ */
 export const nuovoToken = (): string => b64(casuale(32)).replace(/[+/=]/g, '');

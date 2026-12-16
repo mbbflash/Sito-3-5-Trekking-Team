@@ -113,7 +113,9 @@ const chiaveCookie = (env: Env, p: RigaPartita): string =>
 async function accessoValido(c: Ctx): Promise<RigaPartita | null> {
   const p = await partitaAperta(c.env);
   if (!p?.codice) return null;
-  const dati = await verifica<{ p: number }>(chiaveCookie(c.env, p), leggiCookie(c.req.raw, COOKIE_QUIZ));
+  const dati = await verifica<{ p: number }>(chiaveCookie(c.env, p), 'quiz', leggiCookie(c.req.raw, COOKIE_QUIZ), {
+    senzaScopo: true,
+  });
   return dati?.p === p.id ? p : null;
 }
 
@@ -207,7 +209,7 @@ export function rotteQuiz(app: App): void {
       await registraFallimento(c.env, tentativi);
       return errore('Codice sbagliato: chiedilo agli organizzatori.', 401);
     }
-    const valore = await firma(chiaveCookie(c.env, p), { p: p.id }, DURATA);
+    const valore = await firma(chiaveCookie(c.env, p), 'quiz', { p: p.id }, DURATA);
     return json({ ok: true, id: p.id, titolo: p.titolo }, 200, {
       'set-cookie': cookieTemporaneo(COOKIE_QUIZ, valore, DURATA),
     });

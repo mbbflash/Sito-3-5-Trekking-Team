@@ -5,10 +5,16 @@ import { nuovoToken } from './password';
 export const COOKIE = 'tq_sessione';
 export const SESSIONE_GIORNI = 30;
 
+/**
+ * Valore del cookie `nome`, oppure null se manca o se ne arrivano due con lo stesso nome (change accessi-robusti).
+ * Due cookie uguali vogliono dire che qualcuno ne ha impostato un altro da un sottodominio o su http: meglio nessuna
+ * sessione che quella sbagliata.
+ */
 export function leggiCookie(req: Request, nome: string): string | null {
   const c = req.headers.get('cookie') || '';
-  const m = c.match(new RegExp('(?:^|; )' + nome + '=([^;]+)'));
-  return m?.[1] ?? null;
+  const trovati = [...c.matchAll(new RegExp('(?:^|;\\s*)' + nome + '=([^;]*)', 'g'))];
+  if (trovati.length !== 1) return null;
+  return trovati[0]?.[1] || null;
 }
 
 export const cookieSessione = (token: string): string =>
@@ -59,6 +65,8 @@ export interface Sessione {
   /** rowid della sessione, per l'elenco dei dispositivi */
   id: number;
   metodo: string | null;
+  /** quando è nata la sessione (ms), null per quelle aperte prima della change sessioni-protette */
+  creata: number | null;
 }
 
 /**
@@ -98,7 +106,7 @@ export async function sessioneCorrente(req: Request, env: Env): Promise<Sessione
       .bind(ora, scadenzaRinnovata(utente.ruolo, creata, ora), creata, s_id)
       .run();
   }
-  return { utente, id: s_id, metodo: s_metodo };
+  return { utente, id: s_id, metodo: s_metodo, creata: s_creata };
 }
 
 /** Utente della sessione valida, oppure null. */
@@ -106,7 +114,8 @@ export async function utenteCorrente(req: Request, env: Env): Promise<Utente | n
   return (await sessioneCorrente(req, env))?.utente ?? null;
 }
 
-// Limite tentativi: 8 tentativi falliti ogni 15 minuti per IP+email.
+// Limite dei tentativi con un codice (quiz, inviti): `massimo` errori ogni 15 minuti per chiave. Il login dei soci usa
+// invece contaInvio, che conta ogni tentativo con un solo comando (change accessi-robusti).
 export const FINESTRA = 15 * 60 * 1000;
 const MASSIMO = 8;
 
@@ -123,18 +132,23 @@ export async function puoProvare(env: Env, chiave: string, massimo = MASSIMO): P
   return !(r && Date.now() - r.dal < FINESTRA && r.conteggio >= massimo);
 }
 
+/** Conta un errore per la chiave con un solo comando; il contatore riparte da 1 quando la finestra è passata. */
 export async function registraFallimento(env: Env, chiave: string): Promise<void> {
-  const ora = Date.now();
-  const r = await env.DB.prepare('SELECT conteggio, dal FROM tentativi_login WHERE chiave = ?')
-    .bind(chiave)
-    .first<Tentativi>();
-  if (!r || ora - r.dal >= FINESTRA) {
-    await env.DB.prepare('INSERT OR REPLACE INTO tentativi_login (chiave, conteggio, dal) VALUES (?, 1, ?)')
-      .bind(chiave, ora)
-      .run();
-  } else {
-    await env.DB.prepare('UPDATE tentativi_login SET conteggio = conteggio + 1 WHERE chiave = ?').bind(chiave).run();
-  }
+  await contaInvio(env, chiave, Number.MAX_SAFE_INTEGER, FINESTRA);
+}
+
+/**
+ * Parte dell'IP che identifica una rete: l'indirizzo intero per IPv4, i primi 64 bit per IPv6, perché una sola
+ * connessione ne ha milioni a disposizione (change accessi-robusti).
+ */
+export function chiaveIp(ip: string | null | undefined): string {
+  if (!ip) return '';
+  if (!ip.includes(':')) return ip;
+  const gruppi = ip.toLowerCase().split('::');
+  const testa = (gruppi[0] ?? '').split(':').filter(Boolean);
+  const coda = gruppi.length > 1 ? (gruppi[1] ?? '').split(':').filter(Boolean) : [];
+  const pieno = [...testa, ...Array<string>(Math.max(0, 8 - testa.length - coda.length)).fill('0'), ...coda];
+  return pieno.slice(0, 4).join(':') + '::/64';
 }
 
 /** Finestra più lunga dei contatori in `tentativi_login`: la pulizia giornaliera cancella le righe più vecchie. */

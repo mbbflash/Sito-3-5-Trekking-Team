@@ -14,8 +14,9 @@ export function chiaveTurnstile(env: Env): string | null {
 export type EsitoTurnstile = 'ok' | 'spento' | 'rifiutato' | 'non-raggiungibile';
 
 /**
- * Verifica il token con siteverify. 'rifiutato' se manca o Cloudflare lo respinge; 'non-raggiungibile' se il servizio
- * non risponde (rete o 5xx): in quel caso il chiamante lascia passare l'invio e lo scrive nel log.
+ * Verifica il token con siteverify. 'rifiutato' se manca, se Cloudflare lo respinge o risponde con un errore 4xx;
+ * 'non-raggiungibile' solo se il servizio non risponde (rete o 5xx): in quel caso il chiamante lascia passare
+ * l'invio e lo scrive nel log.
  */
 export async function verificaTurnstile(env: Env, token: unknown, ip: string | undefined): Promise<EsitoTurnstile> {
   const segreto = env.TURNSTILE_SECRET_KEY?.trim();
@@ -28,8 +29,10 @@ export async function verificaTurnstile(env: Env, token: unknown, ip: string | u
   try {
     const r = await fetch(SITEVERIFY, { method: 'POST', body: corpo });
     if (r.status >= 500) return 'non-raggiungibile';
-    const d = await r.json<{ success?: boolean }>();
-    return d.success === true ? 'ok' : 'rifiutato';
+    // un 4xx o 429 (anche non JSON) non deve far passare l'invio come se il servizio fosse giù (change accessi-robusti)
+    if (!r.ok) return 'rifiutato';
+    const d = await r.json<{ success?: boolean }>().catch(() => null);
+    return d?.success === true ? 'ok' : 'rifiutato';
   } catch {
     return 'non-raggiungibile';
   }

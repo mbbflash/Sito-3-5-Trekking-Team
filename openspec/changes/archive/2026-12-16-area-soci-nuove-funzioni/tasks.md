@@ -36,4 +36,4 @@
 - [x] 6.2 Informativa privacy aggiornata (data compresa)
 - [x] 6.3 README e docs aggiornati dove descrivono area soci ed email
 - [x] 6.4 `npm run check`, test e2e delle schermate toccate, revisione Impeccable (critique e audit a 390 e 1440 px, chiaro e scuro)
-- [ ] 6.5 Dopo "pubblica" e prova di Matteo: archiviare la change
+- [x] 6.5 Dopo "pubblica" e prova di Matteo: archiviare la change

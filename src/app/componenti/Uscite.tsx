@@ -147,7 +147,7 @@ export function Cartello({ e }: { e: EventoPubblico }) {
           </Link>
         ) : (
           <Link className="btn" to={entrato ? linkIscrizione(e.id) : '/eventi'}>
-            {mia ? 'Modifica iscrizione' : entrato || e.aperto_non_soci ? 'Iscriviti' : 'Vedi e iscriviti'}
+            {mia ? 'Modifica iscrizione' : entrato || e.aperto_non_soci ? 'Iscriviti' : 'Scopri e iscriviti'}
           </Link>
         )}
       </div>

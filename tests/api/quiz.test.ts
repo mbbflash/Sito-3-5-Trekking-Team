@@ -156,16 +156,27 @@ describe('codice della serata', () => {
   it('se il codice cambia o la partita si chiude l’accesso decade', async () => {
     const id = await partitaAperta(direttivo);
     const cookie = cookieQuiz(await accedi(CODICE));
-    await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
+    const accesso = async (c: string) =>
+      (await (await apri(QUIZ + '/api/quiz/partita', { cookie: c })).json<{ accesso: boolean }>()).accesso;
+    expect(await accesso(cookie)).toBe(true);
+    const cambio = await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
       method: 'PUT',
       cookie: direttivo,
       body: { titolo: 'Cena 2026', codice: 'NuovoCodice', secondi: 20 },
     });
-    expect((await (await apri(QUIZ + '/api/quiz/partita', { cookie })).json<{ accesso: boolean }>()).accesso).toBe(
-      false,
-    );
-    const nuovo = cookieQuiz(await accedi('nuovocodice'));
-    await apri(`${QUIZ}/api/quiz/admin/partite/${id}/chiudi`, { method: 'POST', cookie: direttivo });
+    expect(cambio.status).toBe(200);
+    expect(await accesso(cookie)).toBe(false);
+    // il nuovo codice funziona davvero, così il 401 di dopo viene dalla chiusura e non da un accesso mai riuscito
+    const r = await accedi('nuovocodice');
+    expect(r.status).toBe(200);
+    const nuovo = cookieQuiz(r);
+    expect(await accesso(nuovo)).toBe(true);
+    const prima = await apri(`${QUIZ}/api/quiz/partite/${id}/ws`, { cookie: nuovo, ws: true });
+    expect(prima.status).toBe(101);
+    prima.webSocket?.accept();
+    prima.webSocket?.close();
+    const chiusa = await apri(`${QUIZ}/api/quiz/admin/partite/${id}/chiudi`, { method: 'POST', cookie: direttivo });
+    expect(chiusa.status).toBe(200);
     expect((await apri(`${QUIZ}/api/quiz/partite/${id}/ws`, { cookie: nuovo, ws: true })).status).toBe(401);
   });
 
@@ -219,16 +230,20 @@ describe('area amministrativa', () => {
     const { id } = await (
       await apri(QUIZ + '/api/quiz/admin/partite', { method: 'POST', cookie: direttivo, body: { titolo: 'Prova' } })
     ).json<{ id: number }>();
+    // codice già valido: così l'apertura rifiutata dopo dipende solo dalle domande
+    const base = { titolo: 'Prova', codice: CODICE, secondi: 20 };
+    const ok = await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, { method: 'PUT', cookie: direttivo, body: base });
+    expect(ok.status).toBe(200);
     const r = await apri(`${QUIZ}/api/quiz/admin/partite/${id}`, {
       method: 'PUT',
       cookie: direttivo,
-      body: { titolo: 'Prova', codice: '', secondi: 20, domande: [{ testo: 'Sola?', opzioni: ['Sì'], corretta: 0 }] },
+      body: { ...base, domande: [{ testo: 'Sola?', opzioni: ['Sì'], corretta: 0 }] },
     });
     expect(r.status).toBe(400);
     expect((await r.json<{ errore: string }>()).errore).toContain('Domanda 1');
-    expect(
-      (await apri(`${QUIZ}/api/quiz/admin/partite/${id}/apri`, { method: 'POST', cookie: direttivo })).status,
-    ).toBe(400);
+    const aperta = await apri(`${QUIZ}/api/quiz/admin/partite/${id}/apri`, { method: 'POST', cookie: direttivo });
+    expect(aperta.status).toBe(400);
+    expect((await aperta.json<{ errore: string }>()).errore).toBe('Aggiungi almeno una domanda.');
   });
 
   it('aprendo una partita l’altra aperta passa a chiusa', async () => {

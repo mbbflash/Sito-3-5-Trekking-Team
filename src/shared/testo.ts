@@ -20,3 +20,13 @@ export const fotoDelSito = (u: unknown): u is string =>
 export const oggiRoma = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
 export const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Giorno di Roma (AAAA-MM-GG) di un istante UTC salvato da SQLite ("AAAA-MM-GG HH:MM:SS"): tra mezzanotte e le 2
+ * di Roma il giorno UTC è ancora quello prima (change date-e-orari). Una data senza ora resta com'è.
+ */
+export function giornoRomaDi(utc: string): string {
+  if (DATA_ISO.test(utc)) return utc;
+  const t = new Date(utc.replace(' ', 'T') + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(utc) ? '' : 'Z'));
+  return Number.isNaN(t.getTime()) ? utc.slice(0, 10) : t.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+}

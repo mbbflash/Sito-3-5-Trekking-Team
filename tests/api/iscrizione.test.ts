@@ -1,5 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { codiceFiscaleValido, controllaRichiesta, eta } from '../../src/worker/iscrizione';
 import {
   copiaRichiesta,
@@ -213,7 +213,7 @@ describe('foglio Google delle iscrizioni', () => {
     return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
   }
 
-  function googleFinto(intestazione: string[]) {
+  function googleFinto(intestazione: string[], gia: string[][] = []) {
     const scritte: unknown[] = [];
     const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -221,6 +221,7 @@ describe('foglio Google delle iscrizioni', () => {
       if (url.includes('?fields=sheets'))
         return Response.json({ sheets: [{ properties: { sheetId: 789, title: 'Risposte' } }] });
       if (url.includes('F1%3AW1')) return Response.json({ values: [intestazione] });
+      if (url.includes('F%3AG')) return Response.json({ values: gia });
       if (url.includes(':append')) {
         scritte.push(JSON.parse(String(init?.body)));
         return Response.json({});
@@ -301,6 +302,66 @@ describe('foglio Google delle iscrizioni', () => {
     const g = googleFinto(spostata);
     await expect(scriviNelFoglio(cfg, richiesta, g.f)).rejects.toThrow('intestazione del foglio cambiata');
     expect(g.scritte).toHaveLength(0);
+  });
+
+  // change scritture-fogli-sicure
+  describe('copia senza doppioni', () => {
+    const segreti = env as unknown as Record<string, string | undefined>;
+    beforeEach(async () => {
+      segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
+      segreti.GOOGLE_SA_KEY = await chiaveDiProva();
+      segreti.FOGLIO_ISCRIZIONI_ID = 'ID';
+      segreti.FOGLIO_ISCRIZIONI_GID = '789';
+    });
+    afterEach(() => {
+      delete segreti.GOOGLE_SA_EMAIL;
+      delete segreti.GOOGLE_SA_KEY;
+      delete segreti.FOGLIO_ISCRIZIONI_ID;
+      delete segreti.FOGLIO_ISCRIZIONI_GID;
+    });
+    const nuova = async (stato: string) => {
+      const r = await env.DB.prepare(
+        `INSERT INTO richieste (nome, cognome, email, privacy, creato, foglio_stato, maggiorenne, accetta_condizioni)
+         VALUES ('Mario', 'Rossi', 'a@example.com', 1, '2026-12-09 08:05:03', ?, 1, 1) RETURNING id`,
+      )
+        .bind(stato)
+        .first<{ id: number }>();
+      return r?.id ?? 0;
+    };
+
+    it('una copia già in corso non parte una seconda volta', async () => {
+      const id = await nuova(`in_corso:${Date.now() + 60_000}`);
+      const g = googleFinto(intestazioneVera);
+      expect(await copiaRichiesta(env, id, g.f)).toEqual({ ok: false, errore: 'copia nel foglio già in corso' });
+      expect(g.scritte).toHaveLength(0);
+    });
+
+    it('una copia rimasta a metà da più di due minuti si può ritentare', async () => {
+      const id = await nuova(`in_corso:${Date.now() - 1000}`);
+      const g = googleFinto(intestazioneVera);
+      expect(await copiaRichiesta(env, id, g.f)).toEqual({ ok: true });
+      expect(g.scritte).toHaveLength(1);
+    });
+
+    it('dopo un errore, se la riga è già nel foglio non la riscrive', async () => {
+      const id = await nuova('errore');
+      const g = googleFinto(intestazioneVera, [
+        ['Informazioni cronologiche', 'Indirizzo email'],
+        [dataOraFoglio('2026-12-09 08:05:03'), 'A@example.com'],
+      ]);
+      expect(await copiaRichiesta(env, id, g.f)).toEqual({ ok: true });
+      expect(g.scritte).toHaveLength(0);
+      expect(
+        await env.DB.prepare('SELECT foglio_stato FROM richieste WHERE id = ?').bind(id).first('foglio_stato'),
+      ).toBe('ok');
+    });
+
+    it('dopo un errore, se la riga non c è la scrive', async () => {
+      const id = await nuova('errore');
+      const g = googleFinto(intestazioneVera, [['Informazioni cronologiche', 'Indirizzo email']]);
+      expect(await copiaRichiesta(env, id, g.f)).toEqual({ ok: true });
+      expect(g.scritte).toHaveLength(1);
+    });
   });
 
   it('Richiesta già copiata: nessuna nuova riga', async () => {

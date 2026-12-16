@@ -88,7 +88,7 @@ const dataFoglio = (iso: string | null) =>
   iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '';
 
 /** Testo scritto così com'è: l'apostrofo iniziale impedisce a Fogli di leggerlo come formula o numero. */
-const comeTesto = (s: string | null) => "'" + (s ?? '');
+export const comeTesto = (s: string | null) => "'" + (s ?? '');
 
 /** Riga da scrivere nelle colonne F–W, con gli stessi testi del modulo Google. */
 export function rigaFoglio(r: RichiestaFoglio): string[] {
@@ -231,8 +231,17 @@ export async function tokenGoogle(
   return (await r.json<{ access_token: string }>()).access_token;
 }
 
-/** Scrive la riga nel foglio. Lancia un errore con un messaggio comprensibile se qualcosa non va. */
-export async function scriviNelFoglio(cfg: ConfigFoglio, r: RichiestaFoglio, f: typeof fetch = fetch): Promise<void> {
+/**
+ * Scrive la riga nel foglio. Lancia un errore con un messaggio comprensibile se qualcosa non va. Con `ritenta`
+ * (un tentativo precedente è finito male) prima controlla che la riga non ci sia già: Google può averla scritta e
+ * la risposta essersi persa (change scritture-fogli-sicure).
+ */
+export async function scriviNelFoglio(
+  cfg: ConfigFoglio,
+  r: RichiestaFoglio,
+  f: typeof fetch = fetch,
+  ritenta = false,
+): Promise<void> {
   const token = await tokenGoogle(cfg, f);
   const h = { authorization: 'Bearer ' + token };
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(cfg.foglioId)}`;
@@ -251,6 +260,22 @@ export async function scriviNelFoglio(cfg: ConfigFoglio, r: RichiestaFoglio, f: 
     trovata.length === INTESTAZIONE_ATTESA.length && INTESTAZIONE_ATTESA.every((a, i) => trovata[i]?.startsWith(a));
   if (!uguale) throw new Error('intestazione del foglio cambiata');
 
+  if (ritenta) {
+    const g = await f(`${base}/values/${encodeURIComponent(nome + '!F:G')}`, { headers: h });
+    if (!g.ok) throw new Error('foglio non raggiungibile');
+    const quando = dataOraFoglio(r.creato);
+    const email = r.email.trim().toLowerCase();
+    const gia = ((await g.json<{ values?: string[][] }>()).values ?? []).some(
+      (x) =>
+        String(x[0] ?? '').trim() === quando &&
+        String(x[1] ?? '')
+          .replace(/^'/, '')
+          .trim()
+          .toLowerCase() === email,
+    );
+    if (gia) return;
+  }
+
   const app = await f(
     `${base}/values/${encodeURIComponent(nome + '!F:W')}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     {
@@ -262,9 +287,13 @@ export async function scriviNelFoglio(cfg: ConfigFoglio, r: RichiestaFoglio, f: 
   if (!app.ok) throw new Error('scrittura nel foglio non riuscita');
 }
 
+/** Quanto vale la prenotazione di una copia: oltre, una copia rimasta a metà si può ritentare. */
+const DURATA_COPIA_MS = 120_000;
+
 /**
- * Copia la richiesta `id` nel foglio e ne aggiorna lo stato.
- * Non scrive mai due volte la stessa richiesta (foglio_stato = 'ok').
+ * Copia la richiesta `id` nel foglio e ne aggiorna lo stato. Non la scrive due volte: dopo la copia riuscita
+ * (`foglio_stato = 'ok'`) e mentre un'altra copia è in corso (`in_corso:<scadenza in ms>`, change
+ * scritture-fogli-sicure), per esempio un "Riprova" premuto due volte o insieme alla sincronizzazione.
  */
 export async function copiaRichiesta(
   env: Env,
@@ -278,10 +307,20 @@ export async function copiaRichiesta(
   if (r.foglio_stato === 'ok') return { ok: true };
   const cfg = configDaEnv(env);
   let errore: string | undefined;
+  if (cfg) {
+    const ora = Date.now();
+    const presa = await env.DB.prepare(
+      `UPDATE richieste SET foglio_stato = ? WHERE id = ? AND foglio_stato <> 'ok'
+         AND (foglio_stato NOT LIKE 'in_corso:%' OR CAST(substr(foglio_stato, 10) AS INTEGER) < ?)`,
+    )
+      .bind(`in_corso:${ora + DURATA_COPIA_MS}`, id, ora)
+      .run();
+    if (!presa.meta.changes) return { ok: false, errore: 'copia nel foglio già in corso' };
+  }
   if (!cfg) errore = 'foglio non configurato';
   else {
     try {
-      await scriviNelFoglio(cfg, r, f);
+      await scriviNelFoglio(cfg, r, f, r.foglio_stato !== 'in_attesa');
     } catch (e) {
       errore = e instanceof Error ? e.message : 'errore sconosciuto';
     }

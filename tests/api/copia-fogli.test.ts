@@ -30,7 +30,7 @@ async function chiaveDiProva(): Promise<string> {
 }
 
 /** Foglio della vecchia app finto: schede esistenti, richieste ricevute, valori scritti. */
-function foglioFinto(schede: Record<string, unknown[][]>, opz: { rotto?: boolean } = {}) {
+function foglioFinto(schede: Record<string, unknown[][]>, opz: { rotto?: boolean; righe?: number } = {}) {
   const richieste: { url: string; corpo?: unknown }[] = [];
   const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = decodeURIComponent(String(input));
@@ -38,8 +38,12 @@ function foglioFinto(schede: Record<string, unknown[][]>, opz: { rotto?: boolean
     const corpo: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
     richieste.push({ url, corpo });
     if (opz.rotto) return new Response('errore', { status: 500 });
-    if (url.includes('fields=sheets.properties.title'))
-      return Response.json({ sheets: Object.keys(schede).map((title) => ({ properties: { title } })) });
+    if (url.includes('fields=sheets.properties'))
+      return Response.json({
+        sheets: Object.keys(schede).map((title) => ({
+          properties: { title, gridProperties: { rowCount: opz.righe ?? 1000, columnCount: 26 } },
+        })),
+      });
     if (url.includes('values:batchGet')) {
       const ranges = new URL(String(input)).searchParams.getAll('ranges');
       return Response.json({
@@ -100,8 +104,12 @@ describe('copia sui Fogli', () => {
     expect(titoli).toContain('Sito_Note');
     expect(titoli.every((t) => t.startsWith('Sito_'))).toBe(true);
 
+    // prima si scrive, poi si svuota solo quello che avanza nelle schede che c'erano già
+    const ordine = richieste.map((r) => r.url).filter((u) => /values:batch(Update|Clear)/.test(u));
+    expect(ordine.map((u) => (u.includes('Clear') ? 'svuota' : 'scrivi'))).toEqual(['scrivi', 'svuota']);
     const svuotate = (richieste.find((r) => r.url.includes('values:batchClear'))?.corpo as { ranges: string[] }).ranges;
-    expect(svuotate.every((r) => r.startsWith("'Sito_"))).toBe(true);
+    expect(svuotate.every((r) => r.startsWith("'Sito_Tessere'!"))).toBe(true);
+    expect(svuotate).toContain("'Sito_Tessere'!A3:Z1000");
 
     const scritte = richieste.find((r) => r.url.includes('values:batchUpdate'))?.corpo as {
       valueInputOption: string;

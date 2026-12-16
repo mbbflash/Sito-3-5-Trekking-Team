@@ -5,6 +5,7 @@
 // Per l'importazione si leggono invece Tessere, Note, Solleciti e Log della vecchia app (change registro-vecchia-app).
 
 import { dataOraFoglio, tokenGoogle } from './foglio';
+import { lettera } from './soci-foglio';
 import { MESI_REGISTRO, voceRegistro } from './registro';
 
 const API = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -227,22 +228,48 @@ export async function scriviCopia(env: Env, f: typeof fetch = fetch, adesso = or
   const righe = await righeDaCopiare(env.DB, adesso);
   const token = await tokenGoogle(cfg, f);
   const base = `${API}/${encodeURIComponent(cfg.id)}`;
-  const info = (await chiamaGoogle(f, token, `${base}?fields=sheets.properties.title`)) as {
-    sheets?: { properties?: { title?: string } }[];
+  const info = (await chiamaGoogle(
+    f,
+    token,
+    `${base}?fields=sheets.properties(title,gridProperties(rowCount,columnCount))`,
+  )) as {
+    sheets?: { properties?: { title?: string; gridProperties?: { rowCount?: number; columnCount?: number } } }[];
   };
-  const esistenti = new Set((info.sheets ?? []).map((s) => s.properties?.title));
+  const griglia = new Map((info.sheets ?? []).map((s) => [s.properties?.title, s.properties?.gridProperties ?? {}]));
+  const esistenti = new Set(griglia.keys());
   const mancanti = Object.keys(righe).filter((n) => !esistenti.has(n));
   if (mancanti.length)
     await chiamaGoogle(f, token, `${base}:batchUpdate`, {
       requests: mancanti.map((title) => ({ addSheet: { properties: { title } } })),
     });
-  const schede = Object.keys(righe);
-  await chiamaGoogle(f, token, `${base}/values:batchClear`, { ranges: schede.map((n) => tra(n)) });
+  // prima si scrive e poi si svuota solo quello che avanza (change scritture-fogli-sicure): se Google si ferma a metà
+  // la scheda tiene la copia di prima invece di restare vuota fino al giro successivo
+  const copie = Object.entries(righe).map(([nome, r]) => ({
+    nome,
+    righe: r,
+    larghezza: Math.max(1, ...r.map((x) => x.length)),
+  }));
   await chiamaGoogle(f, token, `${base}/values:batchUpdate`, {
     // RAW: i testi restano testi, nessuna formula
     valueInputOption: 'RAW',
-    data: schede.map((n) => ({ range: `${tra(n)}!A1`, values: righe[n] })),
+    // righe tutte larghe uguali: una cella vuota adesso cancella quella che c'era prima
+    data: copie.map((c) => ({
+      range: `${tra(c.nome)}!A1`,
+      values: c.righe.map((r) => [...r, ...Array<string>(c.larghezza - r.length).fill('')]),
+    })),
   });
+  const avanzi = copie.flatMap((c) => {
+    const { rowCount: righeGriglia = 0, columnCount: colonneGriglia = 0 } = griglia.get(c.nome) ?? {};
+    const usate = c.righe.length;
+    const fuori: string[] = [];
+    // limiti presi dalla griglia di prima: un intervallo fuori dalla griglia farebbe rispondere errore a Google
+    if (colonneGriglia && righeGriglia > usate)
+      fuori.push(`${tra(c.nome)}!A${usate + 1}:${lettera(colonneGriglia - 1)}${righeGriglia}`);
+    if (usate && colonneGriglia > c.larghezza)
+      fuori.push(`${tra(c.nome)}!${lettera(c.larghezza)}1:${lettera(colonneGriglia - 1)}${usate}`);
+    return fuori;
+  });
+  if (avanzi.length) await chiamaGoogle(f, token, `${base}/values:batchClear`, { ranges: avanzi });
 }
 
 export async function leggiEsito(db: D1Database): Promise<EsitoCopia> {

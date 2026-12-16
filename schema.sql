@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS richieste (
   pubblicazione INTEGER,                     -- 1 autorizzo, 0 non autorizzo
   bonifico_confermato INTEGER NOT NULL DEFAULT 0,
   ricevuta TEXT,                             -- chiave R2 (ricevute/...), mai pubblica
-  foglio_stato TEXT NOT NULL DEFAULT 'in_attesa', -- 'ok' | 'errore' | 'in_attesa'
+  foglio_stato TEXT NOT NULL DEFAULT 'in_attesa', -- 'ok' | 'errore' | 'in_attesa' | 'in_corso:<scadenza ms>'
   foglio_errore TEXT,
   deciso TEXT,                               -- quando è stata approvata o rifiutata
   google_sub TEXT,                           -- account Google della richiesta (change accesso-google)

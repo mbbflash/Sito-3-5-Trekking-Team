@@ -392,4 +392,6 @@ export interface EsitoStorico {
   giaPresenti: number;
   nuoviEventi: number;
   saltati: number;
+  /** eventi lasciati da controllare nel registro presenze perché qualche nome del foglio non è abbinato */
+  daControllare: number;
 }

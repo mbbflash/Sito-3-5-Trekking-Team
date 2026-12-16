@@ -26,7 +26,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/eventi/:id/pagina` | Pagina dell'uscita; le bozze solo per il direttivo |
 | GET | `/api/pagine/:slug` | Pagina del sito a blocchi, versione pubblicata (per le pagine di base senza modifiche il contenuto di partenza); 404 per bozze e pagine inesistenti; cache 60 s |
 | GET | `/api/menu` | Pagine nuove pubblicate con "Mostra nel menu", in ordine; cache 60 s |
-| POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa: PDF, JPG, PNG o WebP fino a 5 MB, controllata anche dai primi byte; `pagamento: paypal` vale solo con PayPal acceso); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
+| POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa: PDF, JPG, PNG o WebP fino a 5 MB, controllata anche dai primi byte; `pagamento: paypal` vale solo con PayPal acceso). Se c'è già una domanda nuova con la stessa email la ricevuta va su quella, ma solo se non ne ha già una (`ricevuta_caricata` dice se è stata salvata); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
 | POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
 | GET | `/api/ospite/iscrizione?t=` | Uscita e stato dell'iscrizione dell'ospite dal link firmato delle email (non cambia nulla) |
 | POST | `/api/ospite/disdici` | Cancella l'iscrizione dell'ospite con il link firmato (`t`), fa subentrare il primo in coda e manda la conferma |
@@ -57,8 +57,8 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/profilo/emergenza` | `{ nome, telefono }`: contatto di emergenza (80 e 30 caratteri); entrambi vuoti lo cancella, il nome senza telefono dà errore |
 | POST | `/api/profilo/avatar` | `{ avatar }`: salva l'avatar da escursionista (codice del quiz ricostruito con i soli valori ammessi) oppure `null` per tornare alle iniziali; vale subito, anche con il foglio soci collegato |
 | POST | `/api/profilo/compagni` | `{ nascondi }`: sceglie se comparire per nome tra i compagni di viaggio degli altri soci; vale subito, anche con il foglio soci collegato |
-| POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note, `partenza` per andare direttamente alla partenza); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è attiva |
-| DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione o esce dalla lista d'attesa; un posto liberato passa al primo in coda |
+| POST | `/api/eventi/:id/iscrivi` | Iscrizione o modifica (auto, posti auto, note, `partenza` per andare direttamente alla partenza); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è attiva. Il controllo dei posti e la scrittura sono una sola istruzione SQL, così due iscrizioni insieme non superano i posti |
+| DELETE | `/api/eventi/:id/iscrivi` | Annulla iscrizione o esce dalla lista d'attesa; un posto liberato passa al primo in coda. Rifiutato dal giorno dopo l'uscita (per le presenze si scrive al direttivo) |
 | POST | `/api/eventi/:id/conferma` | Conferma il posto ottenuto dalla lista d'attesa (uscite con conferma entro 24 ore) |
 | GET | `/api/mie` | Le mie iscrizioni, con stato in coda, posizione, subentro e scadenza della conferma; tipo, difficoltà, km, dislivello e `fatta` (1 se conta come uscita fatta, stessa regola del direttivo) per storico e traguardi |
 | GET | `/api/mie/compagni` | Compagni di viaggio: fino a tre `{ nome, volte }` (nome e iniziale del cognome, `null` per chi non vuole comparire o non è attivo), `diversi` (soci diversi) e `nascondi` (la scelta del socio); solo uscite fatte da entrambi |

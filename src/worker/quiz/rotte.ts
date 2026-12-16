@@ -4,6 +4,7 @@ import {
   codiceNormale,
   domandaNonValida,
   limitaSecondi,
+  MAX_DOMANDE,
   partitaQuizZ,
   type Domanda,
 } from '../../shared/quiz';
@@ -14,7 +15,7 @@ import { errore, json } from '../lib/risposte';
 import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
 import { impostazioniPagamenti } from '../rinnovi';
-import { leggiCookie, puoProvare, registraFallimento, utenteCorrente } from '../lib/sessione';
+import { FINESTRA, contaInvio, leggiCookie, utenteCorrente } from '../lib/sessione';
 import {
   SCHEDA_DOMANDE,
   aggiungiRisultati,
@@ -23,7 +24,7 @@ import {
   righeRisultati,
   scriviDomande,
 } from './foglio';
-import { INTESTAZIONE_RUOLO } from './partita';
+import { INTESTAZIONE_DISPOSITIVO, INTESTAZIONE_RUOLO, INTESTAZIONE_UTENTE } from './partita';
 import { decorazioneDiOggi } from '../stagioni';
 
 // Quiz della serata (change quiz-annuale, spec quiz-serata). Sul dominio quiz.trequintitrekking.it il Worker serve
@@ -109,27 +110,43 @@ const partitaAperta = (env: Env) =>
 const chiaveCookie = (env: Env, p: RigaPartita): string =>
   `quiz:${p.id}:${codiceNormale(p.codice)}:${chiaveFirma(env) ?? ''}`;
 
-/** Partita aperta a cui la richiesta ha accesso con il cookie del codice, oppure null. */
-async function accessoValido(c: Ctx): Promise<RigaPartita | null> {
+/**
+ * Partita aperta a cui la richiesta ha accesso con il cookie del codice, oppure null. `dispositivo` è l'identificativo
+ * casuale del telefono messo nel cookie (change quiz-sicuro); i cookie dati prima non l'hanno.
+ */
+async function accessoValido(c: Ctx): Promise<(RigaPartita & { dispositivo: string | null }) | null> {
   const p = await partitaAperta(c.env);
   if (!p?.codice) return null;
-  const dati = await verifica<{ p: number }>(chiaveCookie(c.env, p), 'quiz', leggiCookie(c.req.raw, COOKIE_QUIZ), {
-    senzaScopo: true,
-  });
-  return dati?.p === p.id ? p : null;
+  const dati = await verifica<{ p: number; d?: string }>(
+    chiaveCookie(c.env, p),
+    'quiz',
+    leggiCookie(c.req.raw, COOKIE_QUIZ),
+    { senzaScopo: true },
+  );
+  return dati?.p === p.id ? { ...p, dispositivo: typeof dati.d === 'string' ? dati.d : null } : null;
 }
 
 const sha256 = (t: string): Promise<ArrayBuffer> => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 
 const stub = (env: Env, id: number) => env.PARTITE.get(env.PARTITE.idFromName(`partita-${id}`));
 
-/** Passa il WebSocket al Durable Object con il ruolo già verificato. */
-function versoPartita(c: Ctx, id: number, ruolo: 'giocatore' | 'schermo' | 'regia'): Promise<Response> | Response {
+/** Passa il WebSocket al Durable Object con il ruolo (e telefono o utente) già verificati dal Worker. */
+function versoPartita(
+  c: Ctx,
+  id: number,
+  ruolo: 'giocatore' | 'schermo' | 'regia',
+  chi: { dispositivo?: string | null; utente?: number } = {},
+): Promise<Response> | Response {
   if (c.req.header('upgrade') !== 'websocket') return errore('Serve un WebSocket.', 426);
   const origine = c.req.header('origin');
   if (origine && origine !== new URL(c.req.url).origin) return errore('Origine non valida', 403);
   const headers = new Headers(c.req.raw.headers);
   headers.set(INTESTAZIONE_RUOLO, ruolo);
+  // le intestazioni interne arrivano solo da qui, mai dal browser
+  headers.delete(INTESTAZIONE_DISPOSITIVO);
+  headers.delete(INTESTAZIONE_UTENTE);
+  if (chi.dispositivo) headers.set(INTESTAZIONE_DISPOSITIVO, chi.dispositivo);
+  if (chi.utente) headers.set(INTESTAZIONE_UTENTE, String(chi.utente));
   return stub(c.env, id).fetch(new Request(c.req.url, { headers }));
 }
 
@@ -201,15 +218,20 @@ export function rotteQuiz(app: App): void {
     const p = await partitaAperta(c.env);
     if (!p?.codice) return errore('Nessun quiz in corso.', 503);
     const tentativi = 'quiz:' + (c.req.header('cf-connecting-ip') || '');
-    if (!(await puoProvare(c.env, tentativi, MASSIMO_ERRORI)))
+    // il tentativo si conta prima di confrontare il codice, con un solo comando: tante richieste insieme non
+    // superano il limite; un codice giusto restituisce il tentativo
+    if (!(await contaInvio(c.env, tentativi, MASSIMO_ERRORI, FINESTRA)))
       return errore('Troppi tentativi, riprova tra poco.', 429);
     const scritto = codiceNormale(testo((await corpoGrezzo(c)).codice, 100));
     const [atteso, arrivato] = await Promise.all([sha256(codiceNormale(p.codice)), sha256(scritto)]);
-    if (!scritto || !crypto.subtle.timingSafeEqual(atteso, arrivato)) {
-      await registraFallimento(c.env, tentativi);
+    if (!scritto || !crypto.subtle.timingSafeEqual(atteso, arrivato))
       return errore('Codice sbagliato: chiedilo agli organizzatori.', 401);
-    }
-    const valore = await firma(chiaveCookie(c.env, p), 'quiz', { p: p.id }, DURATA);
+    await c.env.DB.prepare('UPDATE tentativi_login SET conteggio = conteggio - 1 WHERE chiave = ? AND conteggio > 0')
+      .bind(tentativi)
+      .run();
+    // identificativo casuale del telefono: limita i giocatori per telefono (change quiz-sicuro)
+    const d = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, '0')).join('');
+    const valore = await firma(chiaveCookie(c.env, p), 'quiz', { p: p.id, d }, DURATA);
     return json({ ok: true, id: p.id, titolo: p.titolo }, 200, {
       'set-cookie': cookieTemporaneo(COOKIE_QUIZ, valore, DURATA),
     });
@@ -220,7 +242,9 @@ export function rotteQuiz(app: App): void {
   app.get(`/api/quiz/partite/${ID}/ws`, async (c) => {
     const p = await accessoValido(c);
     if (!p || p.id !== idDa(c)) return errore('Serve il codice della serata.', 401);
-    return versoPartita(c, p.id, c.req.query('ruolo') === 'schermo' ? 'schermo' : 'giocatore');
+    return c.req.query('ruolo') === 'schermo'
+      ? versoPartita(c, p.id, 'schermo')
+      : versoPartita(c, p.id, 'giocatore', { dispositivo: p.dispositivo });
   });
 
   // ----- area amministrativa: direttivo e organizzatori nominati -----
@@ -279,6 +303,7 @@ export function rotteQuiz(app: App): void {
     if (!p) return errore('Partita non trovata.', 404);
     const b = await leggi(c, partitaQuizZ);
     if (!b.titolo) return errore('Scrivi il titolo della partita.');
+    if (b.domande && b.domande.length > MAX_DOMANDE) return errore(`Al massimo ${MAX_DOMANDE} domande per partita.`);
     if (b.codice.length < CODICE_MIN && (b.codice || p.stato === 'aperta'))
       return errore(`Il codice deve avere almeno ${CODICE_MIN} caratteri.`);
     if (b.domande) {
@@ -289,8 +314,20 @@ export function rotteQuiz(app: App): void {
     await c.env.DB.prepare('UPDATE quiz_partite SET titolo = ?, codice = ?, secondi = ? WHERE id = ?')
       .bind(b.titolo, b.codice, limitaSecondi(b.secondi), p.id)
       .run();
-    if (p.stato === 'aperta')
-      await stub(c.env, p.id).prepara(p.id, b.titolo, limitaSecondi(b.secondi), await domandeDi(c.env, p.id));
+    if (p.stato === 'aperta') {
+      const { avviata } = await stub(c.env, p.id).prepara(
+        p.id,
+        b.titolo,
+        limitaSecondi(b.secondi),
+        await domandeDi(c.env, p.id),
+      );
+      // a partita iniziata domande e tempo nuovi valgono da "Azzera" (o "Svuota"), che li ricarica
+      if (avviata)
+        return json({
+          ok: true,
+          avviso: 'Partita salvata. È già iniziata: le domande e il tempo nuovi valgono dopo "Azzera" nella regia.',
+        });
+    }
     return json({ ok: true });
   });
 
@@ -298,6 +335,8 @@ export function rotteQuiz(app: App): void {
     const p = await leggiPartita(c.env, idDa(c));
     if (!p) return errore('Partita non trovata.', 404);
     if (p.stato === 'aperta') return errore('Chiudi prima la partita.', 409);
+    // giocatori, mete e risposte nel Durable Object si cancellano con la partita (informativa del quiz)
+    await stub(c.env, p.id).cancella();
     await c.env.DB.batch([
       c.env.DB.prepare('DELETE FROM quiz_domande WHERE partita_id = ?').bind(p.id),
       c.env.DB.prepare('DELETE FROM quiz_risultati WHERE partita_id = ?').bind(p.id),
@@ -337,7 +376,7 @@ export function rotteQuiz(app: App): void {
     const p = await leggiPartita(c.env, idDa(c));
     if (!p) return errore('Partita non trovata.', 404);
     if (p.stato !== 'aperta') return errore('Apri prima la partita.', 409);
-    return versoPartita(c, p.id, 'regia');
+    return versoPartita(c, p.id, 'regia', { utente: c.var.io.id });
   });
 
   app.post(`/api/quiz/admin/partite/${ID}/risultati`, async (c) => {
@@ -356,11 +395,23 @@ export function rotteQuiz(app: App): void {
     ]);
     const cfg = configFoglioQuiz(c.env);
     let foglio = 'non collegato';
-    if (cfg) {
+    // nel foglio le righe si aggiungono: una partita si copia una volta sola, un secondo "Salva" aggiorna solo il
+    // database (in D1 le righe si sostituiscono)
+    const segno = `quiz_foglio_copiato:${p.id}`;
+    const copiata = await c.env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
+      .bind(segno)
+      .first<{ valore: string }>();
+    if (cfg && copiata) foglio = `già copiati nel foglio il ${copiata.valore}`;
+    else if (cfg) {
       const data = new Date().toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
       try {
         await aggiungiRisultati(cfg, righeRisultati(data, p.titolo, r.classifica, r.riconoscimenti, r.mete));
         foglio = 'ok';
+        await c.env.DB.prepare(
+          "INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now')) ON CONFLICT(chiave) DO NOTHING",
+        )
+          .bind(segno, data)
+          .run();
       } catch (e) {
         foglio = e instanceof Error ? e.message : 'errore';
       }
@@ -380,6 +431,8 @@ export function rotteQuiz(app: App): void {
       return errore(e instanceof Error ? e.message : 'Foglio non raggiungibile.', 502);
     }
     if (domande.length === 0) return errore(`Nella scheda ${SCHEDA_DOMANDE} del foglio non ci sono domande.`);
+    if (domande.length > MAX_DOMANDE)
+      return errore(`Nella scheda ${SCHEDA_DOMANDE} ci sono ${domande.length} domande: al massimo ${MAX_DOMANDE}.`);
     const e = controllaDomande(domande);
     if (e) return errore(`${e} (scheda ${SCHEDA_DOMANDE} del foglio)`);
     await sostituisciDomande(c.env, p.id, domande);
@@ -433,6 +486,9 @@ export function rotteQuiz(app: App): void {
 
   app.delete(`/api/quiz/admin/organizzatori/${ID}`, async (c) => {
     await c.env.DB.prepare('DELETE FROM quiz_organizzatori WHERE utente_id = ?').bind(idDa(c)).run();
+    // la regia che aveva aperta si chiude subito
+    const aperta = await partitaAperta(c.env);
+    if (aperta) await stub(c.env, aperta.id).chiudiRegia(idDa(c));
     return json({ ok: true });
   });
 

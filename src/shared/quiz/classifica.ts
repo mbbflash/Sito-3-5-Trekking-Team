@@ -2,7 +2,8 @@
 // Passo Regolare, Spirito Terzo Tempo). Calcolati sempre dal server.
 import type { Riconoscimento, RigaClassifica, StatoPartita } from './tipi';
 
-export function classifica(stato: StatoPartita): RigaClassifica[] {
+/** `conta`: domande da contare (per il giocatore, solo quelle già svelate); senza, tutte. */
+export function classifica(stato: StatoPartita, conta: (indice: number) => boolean = () => true): RigaClassifica[] {
   const righe = Object.values(stato.giocatori).map((g) => {
     let punti = 0;
     let corrette = 0;
@@ -11,7 +12,7 @@ export function classifica(stato: StatoPartita): RigaClassifica[] {
     let corrente = 0;
     let serie = 0;
     for (let i = 0; i < stato.domande.length; i++) {
-      const r = stato.risposte[i]?.[g.id];
+      const r = conta(i) ? stato.risposte[i]?.[g.id] : undefined;
       if (!r) {
         corrente = 0;
         continue;
@@ -83,8 +84,9 @@ export function riconoscimenti(stato: StatoPartita, righe = classifica(stato)): 
       descrizione: `${regolare.corrette}/${stato.domande.length} esatte con calma e precisione`,
     });
 
-  const ultimo = righe[righe.length - 1];
-  if (righe.length >= 4 && ultimo && !usati.has(ultimo.id))
+  // l'ultimo tra chi ha giocato davvero: chi non ha mai risposto non "ha onorato la serata"
+  const ultimo = attivi[attivi.length - 1];
+  if (attivi.length >= 4 && ultimo && !usati.has(ultimo.id))
     aggiungi(ultimo, {
       chiave: 'terzo-tempo',
       titolo: 'Spirito Terzo Tempo',

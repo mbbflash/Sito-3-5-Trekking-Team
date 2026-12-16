@@ -306,3 +306,80 @@ describe('avatar', () => {
     expect(decodificaAvatar(codificaAvatar(a))).toEqual(a);
   });
 });
+
+// change quiz-sicuro: la risposta non trapela prima del tempo, limiti per telefono e messaggi inutili
+describe('quiz sicuro', () => {
+  it('in libera la risposta giusta resta nascosta finché il server accetta ancora risposte', () => {
+    const s = giro(nuovaPartita(1, 'Cena', 20, DOMANDE), [
+      [entra('Camoscio', 1), T0],
+      [{ tipo: 'modalita', modalita: 'libera' }, T0],
+    ]);
+    // tempo finito ma dentro la tolleranza di 1 secondo: niente soluzione, e la risposta vale ancora
+    expect(vistaGiocatore(s, 'g1', T0 + 20_500).domanda?.corretta).toBeUndefined();
+    expect(
+      applica(s, { tipo: 'rispondi', giocatore: 'g1', domanda: 0, scelta: 0 }, T0 + 20_500).errore,
+    ).toBeUndefined();
+    expect(vistaGiocatore(s, 'g1', T0 + 21_001).domanda?.corretta).toBe(0);
+  });
+
+  it('in diretta punti e posizione non contano la domanda ancora aperta', () => {
+    const s = giro(nuovaPartita(1, 'Cena', 20, DOMANDE), [
+      [entra('Camoscio', 1), T0],
+      [entra('Marmotta', 2), T0],
+      [{ tipo: 'lancia', indice: 0 }, T0],
+      [{ tipo: 'rispondi', giocatore: 'g1', domanda: 0, scelta: 0 }, T0 + 1000],
+    ]);
+    expect(vistaGiocatore(s, 'g1', T0 + 2000).io?.punti).toBe(0);
+    const svelata = giro(s, [[{ tipo: 'rivela' }, T0 + 3000]]);
+    expect(vistaGiocatore(svelata, 'g1', T0 + 3000).io?.punti).toBeGreaterThan(1000);
+  });
+
+  it('dallo stesso telefono al massimo due giocatori, e chi è tolto non rientra con un altro nome', () => {
+    const dal = (nome: string, n: number) => ({ ...entra(nome, n), dispositivo: 'tel1' });
+    let s = giro(nuovaPartita(1, 'Cena', 20, DOMANDE), [
+      [dal('Camoscio', 1), T0],
+      [dal('Marmotta', 2), T0],
+    ]);
+    expect(applica(s, dal('Stambecco', 3), T0).errore).toBe('Da questo telefono sono già in gara 2 giocatori.');
+    s = giro(s, [[{ tipo: 'togli', giocatore: 'g1' }, T0]]);
+    expect(applica(s, dal('Lupo', 4), T0).errore).toBe('Sei stato tolto da questa partita.');
+    expect(applica(s, entra('Lupo', 4), T0).errore).toBeUndefined();
+  });
+
+  it('la stessa meta non cambia lo stato, quindi non si salva', () => {
+    const s = giro(nuovaPartita(1, 'Cena', 20, DOMANDE), [
+      [entra('Camoscio', 1), T0],
+      [{ tipo: 'meta', giocatore: 'g1', testo: 'Pania' }, T0],
+    ]);
+    expect(applica(s, { tipo: 'meta', giocatore: 'g1', testo: ' Pania ' }, T0).stato).toBe(s);
+  });
+
+  it('un doppio "Prossima domanda" non rilancia la domanda e non cancella le risposte', () => {
+    const s = giro(nuovaPartita(1, 'Cena', 20, DOMANDE), [
+      [entra('Camoscio', 1), T0],
+      [entra('Marmotta', 2), T0],
+      [{ tipo: 'lancia', indice: 0 }, T0],
+      [{ tipo: 'rispondi', giocatore: 'g1', domanda: 0, scelta: 0 }, T0 + 1000],
+    ]);
+    const e = applica(s, { tipo: 'lancia', indice: 0 }, T0 + 1100);
+    expect(e.errore).toBe('Questa domanda è già stata lanciata.');
+    expect(e.stato.risposte[0]?.g1).toBeDefined();
+  });
+
+  it('"Spirito Terzo Tempo" va solo a chi ha risposto almeno una volta', () => {
+    let s = giro(nuovaPartita(1, 'Cena', 20, DOMANDE), [
+      ...[1, 2, 3, 4, 5].map((n): [Azione, number] => [entra(`G${n}`, n), T0]),
+      [{ tipo: 'lancia', indice: 0 }, T0],
+    ]);
+    s = giro(
+      s,
+      [1, 2, 3, 4].map((n): [Azione, number] => [
+        { tipo: 'rispondi', giocatore: `g${n}`, domanda: 0, scelta: n === 4 ? 1 : 0 },
+        T0 + n * 1000,
+      ]),
+    );
+    s = giro(s, [[{ tipo: 'rivela' }, T0 + 9000]]);
+    const terzo = riconoscimenti(s).find((r) => r.chiave === 'terzo-tempo');
+    expect(terzo?.giocatore).not.toBe('g5');
+  });
+});

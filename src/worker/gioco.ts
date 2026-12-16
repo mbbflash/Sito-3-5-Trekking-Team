@@ -198,13 +198,20 @@ export function rotteGiocoDirettivo(app: App): void {
       const gia = await c.env.DB.prepare('SELECT 1 FROM riconoscimenti WHERE utente_id = ? AND badge_id = ?')
         .bind(id, b.badge)
         .first();
-      if (gia) return errore(`${socio.nome} ha già il badge “${badge.nome}”.`);
-      await c.env.DB.batch([
-        c.env.DB.prepare(
-          'INSERT INTO riconoscimenti (utente_id, badge_id, motivo, creato_da) VALUES (?, ?, ?, ?)',
-        ).bind(id, b.badge, b.motivo, c.var.io.id),
-        voceRegistro(c.env.DB, c.var.io.id, 'riconoscimento', nome, `badge “${badge.nome}” dato`),
-      ]);
+      const doppio = errore(`${socio.nome} ha già il badge “${badge.nome}”.`);
+      if (gia) return doppio;
+      try {
+        await c.env.DB.batch([
+          c.env.DB.prepare(
+            'INSERT INTO riconoscimenti (utente_id, badge_id, motivo, creato_da) VALUES (?, ?, ?, ?)',
+          ).bind(id, b.badge, b.motivo, c.var.io.id),
+          voceRegistro(c.env.DB, c.var.io.id, 'riconoscimento', nome, `badge “${badge.nome}” dato`),
+        ]);
+      } catch (e) {
+        // stesso badge dato due volte insieme: l'indice unico ferma il secondo, che riceve il messaggio e non un 500
+        if (e instanceof Error && /UNIQUE/i.test(e.message)) return doppio;
+        throw e;
+      }
     } else {
       if (b.punti === null || b.punti < 1 || b.punti > 500) return errore('I punti vanno da 1 a 500.');
       await c.env.DB.batch([

@@ -131,6 +131,13 @@ describe('Pubblicazione', () => {
 describe('Foto su R2', () => {
   async function carica(tipo: string, byte: number): Promise<Response> {
     const corpo = new Uint8Array(byte);
+    // primi byte veri del formato: il server li controlla (revisione del 16 dicembre)
+    const firme: Record<string, number[]> = {
+      'image/webp': [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50],
+      'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+      'image/jpeg': [0xff, 0xd8, 0xff],
+    };
+    corpo.set((firme[tipo] ?? []).slice(0, byte));
     return exports.default.fetch(
       new Request(BASE + '/api/admin/foto', {
         method: 'POST',
@@ -161,6 +168,18 @@ describe('Foto su R2', () => {
 
   it('risponde 404 per una foto che non esiste', async () => {
     expect((await chiama('/foto/non-esiste.jpg')).status).toBe(404);
+  });
+
+  it('un file che dice di essere una foto ma non lo è viene rifiutato', async () => {
+    const r = await exports.default.fetch(
+      new Request(BASE + '/api/admin/foto', {
+        method: 'POST',
+        headers: { 'content-type': 'image/jpeg', cookie: d },
+        body: new TextEncoder().encode('<html>non sono una foto</html>'),
+      }),
+    );
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ errore: 'Il file non è una foto JPG, PNG o WebP.' });
   });
 
   it('il caricamento è riservato al direttivo', async () => {

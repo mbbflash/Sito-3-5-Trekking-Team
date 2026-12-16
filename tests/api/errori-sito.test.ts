@@ -26,9 +26,9 @@ const da64 = (s: string): Uint8Array =>
   Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
 const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
 const intestazione = (testa: string, nome: string): string =>
-  (new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa)?.[1] ?? '').replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) =>
-    testo64(b),
-  );
+  (
+    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
+  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
 
 beforeAll(async () => {
   const coppia = (await crypto.subtle.generateKey(
@@ -216,11 +216,19 @@ describe('riepilogo settimanale', () => {
     expect(inviate).toHaveLength(1);
   });
 
-  it('negli altri giorni e nelle altre ore non parte nulla', async () => {
+  it('negli altri giorni e prima delle 8 non parte nulla', async () => {
     gmailFinto();
-    expect(await riepilogoSettimanale(env, new Date('2026-12-14T09:10:00Z'))).toBe(0);
+    expect(await riepilogoSettimanale(env, new Date('2026-12-14T06:10:00Z'))).toBe(0);
     expect(await riepilogoSettimanale(env, new Date('2026-12-15T07:10:00Z'))).toBe(0);
     expect(inviate).toHaveLength(0);
+  });
+
+  it('se il giro delle 8 salta parte con quello dopo, e due giri insieme mandano una sola email', async () => {
+    gmailFinto();
+    const dopo = new Date('2026-12-14T09:10:00Z');
+    const esiti = await Promise.all([riepilogoSettimanale(env, dopo), riepilogoSettimanale(env, dopo)]);
+    expect(esiti.sort()).toEqual([0, 1]);
+    expect(inviate).toHaveLength(1);
   });
 
   it('Riepilogo spento: il lunedì non parte, mentre l avviso degli errori continua', async () => {

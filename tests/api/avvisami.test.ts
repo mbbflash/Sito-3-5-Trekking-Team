@@ -24,9 +24,9 @@ const da64 = (s: string): Uint8Array =>
   Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
 const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
 const intestazione = (testa: string, nome: string): string =>
-  (new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa)?.[1] ?? '').replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) =>
-    testo64(b),
-  );
+  (
+    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
+  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
 function leggi(raw: string): Inviata {
   const [testa = ''] = raw.split('\r\n\r\n');
   // la parte di testo, anche dentro un multipart/mixed con allegati (change email-conferme-iscrizioni)
@@ -170,7 +170,7 @@ describe('Avvisami', () => {
     expect(await spedisci(prima)).toEqual({ inviati: 1, errori: 0 });
     expect(inviate).toHaveLength(1);
     expect(inviate[0]?.a).toBe('socio@esempio.it');
-    expect(inviate[0]?.oggetto).toMatch(/^Alle \d\d:\d\d si aprono le iscrizioni: Monte Prana$/);
+    expect(inviate[0]?.oggetto).toMatch(/^[A-Z]\S+ \d{1,2} \S+ alle \d\d:\d\d si aprono le iscrizioni: Monte Prana$/);
     expect(inviate[0]?.testo).toContain(`/area/uscite?iscrivi=${id}`);
     expect(await spedisci(prima)).toEqual({ inviati: 0, errori: 0 });
     // dopo l'apertura, se il giro era saltato, l'email dice che sono aperte

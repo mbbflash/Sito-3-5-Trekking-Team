@@ -25,7 +25,14 @@ function conLink(s: string, resto: (s: string) => string): string {
     const fuori = u.startsWith('https://') ? ' target="_blank" rel="noopener"' : '';
     return '\uE000' + (fatti.push(`<a href="${u}"${fuori}>${parole}</a>`) - 1) + '\uE000';
   });
-  return resto(via).replace(SEGNAPOSTO, (_, n: string) => fatti[Number(n)] ?? '');
+  // anche i link https automatici diventano segnaposti prima di grassetto, sottolineato e simili: un indirizzo con
+  // "__" o "==" dentro resta intero (revisione del 16 dicembre). I segni di formattazione in fondo restano fuori, così
+  // "**https://esempio.it**" è ancora un link in grassetto.
+  const conAutomatici = via.replace(/https:\/\/[^\s<\uE000]+/g, (trovato: string) => {
+    const u = trovato.replace(/[*_=^]+$/, '');
+    return '\uE000' + (fatti.push(link(u)) - 1) + '\uE000' + trovato.slice(u.length);
+  });
+  return resto(conAutomatici).replace(SEGNAPOSTO, (_, n: string) => fatti[Number(n)] ?? '');
 }
 
 const inLineaSemplice = (s: string): string =>
@@ -34,15 +41,13 @@ const inLineaSemplice = (s: string): string =>
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/__(.+?)__/g, '<u>$1</u>')
     .replace(/==(.+?)==/g, '<mark>$1</mark>')
-    .replace(/\^\^(.+?)\^\^/g, '<span class="rosso">$1</span>')
-    .replace(/https:\/\/[^\s<]+/g, link);
+    .replace(/\^\^(.+?)\^\^/g, '<span class="rosso">$1</span>');
 
 /** Nei paragrafi l'ordine delle sostituzioni è diverso da quello degli elenchi: si conserva com'era. */
 const paragrafoSemplice = (s: string): string =>
   s
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/https:\/\/[^\s<]+/g, link)
     .replace(/__(.+?)__/g, '<u>$1</u>')
     .replace(/==(.+?)==/g, '<mark>$1</mark>')
     .replace(/\^\^(.+?)\^\^/g, '<span class="rosso">$1</span>')

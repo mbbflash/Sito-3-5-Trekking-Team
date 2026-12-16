@@ -182,8 +182,24 @@ const base64url = (s: string): string => base64(s).replace(/\+/g, '-').replace(/
 const corpo64 = (s: string): string => (base64(s).match(/.{1,76}/g) ?? []).join('\r\n');
 /** Niente a capo nelle intestazioni: un valore non può aggiungerne altre. */
 const riga = (s: string): string => s.replace(/[\r\n]+/g, ' ').trim();
-/** Testo di intestazione: ASCII stampabile così com'è, altrimenti codificato RFC 2047. */
-const parola = (s: string): string => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${base64(s)}?=`);
+/**
+ * Testo di intestazione: ASCII stampabile così com'è, altrimenti codificato RFC 2047 in parole di al massimo 75
+ * caratteri (45 byte di testo ciascuna, senza spezzare le lettere accentate), una per riga piegata.
+ */
+export function parola(s: string): string {
+  if (/^[\x20-\x7e]*$/.test(s)) return s;
+  const pezzi: string[] = [];
+  let corrente = '';
+  for (const ch of s) {
+    if (new TextEncoder().encode(corrente + ch).length > 45) {
+      pezzi.push(corrente);
+      corrente = '';
+    }
+    corrente += ch;
+  }
+  pezzi.push(corrente);
+  return pezzi.map((p) => `=?UTF-8?B?${base64(p)}?=`).join('\r\n ');
+}
 
 /** "Nome <indirizzo>" con il nome codificato se serve; un indirizzo da solo resta com'è. */
 function indirizzo(s: string): string {
@@ -665,7 +681,10 @@ export function emailAvvisami(d: DatiAvvisami): Omit<Messaggio, 'a'> {
   }).format(new Date(d.apertura.replace(' ', 'T') + 'Z'));
   const quando = quandoRoma(d.apertura);
   return {
-    oggetto: d.aperte ? `Iscrizioni aperte: ${d.titolo}` : `Alle ${ora} si aprono le iscrizioni: ${d.titolo}`,
+    // nell'oggetto anche il giorno: l'avviso può arrivare giorni prima dell'apertura (revisione del 16 dicembre)
+    oggetto: d.aperte
+      ? `Iscrizioni aperte: ${d.titolo}`
+      : `${quando.charAt(0).toUpperCase()}${quando.slice(1)} si aprono le iscrizioni: ${d.titolo}`,
     ...impagina({
       saluto: salutoA(d.nome),
       etichetta: d.aperte ? { testo: 'Iscrizioni aperte', tono: 'ok' } : { testo: `Aprono alle ${ora}`, tono: 'info' },

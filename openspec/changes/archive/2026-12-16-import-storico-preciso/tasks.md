@@ -7,4 +7,4 @@
 ## 2. Verifica
 
 - [x] 2.1 Test API, e2e dell'anteprima e revisione di design del messaggio
-- [ ] 2.2 Al prossimo import vero controllare l'esito, poi archiviare
+- [x] 2.2 Al prossimo import vero controllare l'esito, poi archiviare

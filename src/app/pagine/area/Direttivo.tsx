@@ -21,6 +21,7 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
 import { CopertineSocial } from '../../componenti/CopertineSocial';
+import { CalendarioSocial } from '../../componenti/CalendarioSocial';
 import { ElencoIscritti } from './IscrittiDirettivo';
 import { CellaAics, SegnalibroAics } from '../../aics/Aics';
 import { NomePaypal, RinnoviDaControllare } from './RinnoviDirettivo';
@@ -1423,6 +1424,7 @@ export function GestioneUscite() {
     };
   }, [daAprire, setParametri]);
   const [copertina, setCopertina] = useState<EventoPubblico | null>(null);
+  const [calendario, setCalendario] = useState(false);
   const aggiorna = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ['admin', 'eventi'] }),
@@ -1454,6 +1456,9 @@ export function GestioneUscite() {
         <Link className="btn" to="/area/direttivo/uscite/nuova">
           + Nuova uscita
         </Link>
+        <button className="btn sec" onClick={() => setCalendario(true)}>
+          Calendario del mese
+        </button>
         <label className="check" style={{ margin: 0 }}>
           <input type="checkbox" role="switch" checked={passate} onChange={(e) => setPassate(e.target.checked)} />{' '}
           Mostra anche le uscite passate (per scrivere il racconto)
@@ -1556,6 +1561,7 @@ export function GestioneUscite() {
         />
       )}
       {copertina && <CopertineSocial e={copertina} chiudi={() => setCopertina(null)} />}
+      {calendario && <CalendarioSocial uscite={ev.data ?? []} chiudi={() => setCalendario(false)} />}
     </>
   );
 }

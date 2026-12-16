@@ -12,11 +12,15 @@ Un socio autenticato SHALL potersi iscrivere a un'uscita futura con iscrizioni a
 - **THEN** l'iscrizione riceve "Le iscrizioni sono chiuse."
 
 ### Requirement: Annullamento
-Un socio SHALL poter annullare la propria iscrizione o uscire dalla lista d'attesa con `DELETE /api/eventi/:id/iscrivi`. Se annulla un'iscrizione valida di un'uscita non ancora passata, il primo in coda SHALL diventare iscritto.
+Un socio SHALL poter annullare la propria iscrizione o uscire dalla lista d'attesa con `DELETE /api/eventi/:id/iscrivi` fino al giorno dell'uscita compreso (ora di Roma). Dal giorno dopo l'annullamento MUST essere rifiutato con un messaggio che invita a scrivere al direttivo, e l'iscrizione resta. Se annulla un'iscrizione valida di un'uscita non ancora passata, il primo in coda SHALL diventare iscritto.
 
 #### Scenario: Annullo
-- **WHEN** il socio annulla
+- **WHEN** il socio annulla un'uscita di oggi o futura
 - **THEN** la sua riga in `iscrizioni` viene eliminata
+
+#### Scenario: Uscita già passata
+- **WHEN** il socio annulla un'uscita di due giorni fa
+- **THEN** riceve "L'uscita è già passata: per cambiare la tua presenza scrivi al direttivo." e la sua iscrizione resta
 
 #### Scenario: Subentro dopo un annullamento
 - **WHEN** un'uscita piena ha due persone in coda e un iscritto annulla

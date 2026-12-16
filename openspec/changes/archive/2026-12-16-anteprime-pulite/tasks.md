@@ -7,5 +7,5 @@
 ## 2. Documentazione e verifica
 
 - [x] 2.1 `docs/contributi-e-segreti.md` e commento del workflow corretti
-- [ ] 2.2 Nel log della prima run controllare quante anteprime sono state cancellate e che l'anteprima della PR sia stata pubblicata
-- [ ] 2.3 Archiviare la change
+- [x] 2.2 Nel log della prima run controllare quante anteprime sono state cancellate e che l'anteprima della PR sia stata pubblicata
+- [x] 2.3 Archiviare la change

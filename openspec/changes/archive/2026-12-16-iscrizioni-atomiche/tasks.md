@@ -9,4 +9,4 @@
 
 - [x] 2.1 Test di iscrizioni contemporanee (coda spenta e accesa), ospite inviato due volte, annullamento dopo l'uscita, ricevuta del secondo invio
 - [x] 2.2 `docs/api.md`
-- [ ] 2.3 Dopo la pubblicazione, archiviare la change
+- [x] 2.3 Dopo la pubblicazione, archiviare la change

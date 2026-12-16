@@ -268,3 +268,21 @@ SHALL restare con tutti i diritti riservati, e la sezione "Licenza" di `README.m
 #### Scenario: Qualcuno riusa il codice
 - **WHEN** una persona copia il codice del sito per un altro progetto
 - **THEN** può farlo mantenendo l'avviso di copyright MIT, ma non può usare foto, logo o testi dell'associazione
+
+### Requirement: Test che provano davvero
+Un test che controlla un rifiuto (401, 400, 403) MUST prima dimostrare che senza il motivo del rifiuto l'azione riesce, o controllare il testo dell'errore atteso. I test SHALL applicare lo schema come fa wrangler, svuotare tutte le tabelle tra un test e l'altro e confrontare migrazioni e `schema.sql` anche su vincoli CHECK, indici e trigger. Ogni rotta del Worker SHALL essere chiamata da almeno un test.
+
+#### Scenario: Indice parziale dimenticato in una migrazione
+- **WHEN** `schema.sql` ha un indice con `WHERE` e la migrazione lo crea senza
+- **THEN** il test delle migrazioni fallisce
+
+#### Scenario: Punto e virgola in un testo dello schema
+- **WHEN** `schema.sql` contiene un valore predefinito con un punto e virgola
+- **THEN** i test applicano l'istruzione intera
+
+### Requirement: Commenti fedeli al codice
+Un commento MUST NOT promettere un controllo, un limite o una garanzia che il codice non dà; chi cambia il comportamento SHALL aggiornare nella stessa PR i commenti che lo descrivono.
+
+#### Scenario: Limite non atomico
+- **WHEN** un limite di tentativi legge e scrive con due comandi separati
+- **THEN** il commento dice che richieste in parallelo possono superarlo

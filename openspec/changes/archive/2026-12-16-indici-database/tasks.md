@@ -6,4 +6,4 @@
 ## 2. Verifica
 
 - [x] 2.1 Test dei piani delle query e del vincolo (`tests/api/indici.test.ts`), test delle migrazioni verde
-- [ ] 2.2 Dopo la pubblicazione controllare che la migrazione sia applicata in produzione, poi archiviare
+- [x] 2.2 Dopo la pubblicazione controllare che la migrazione sia applicata in produzione, poi archiviare

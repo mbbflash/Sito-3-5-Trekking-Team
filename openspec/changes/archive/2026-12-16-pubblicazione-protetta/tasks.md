@@ -17,5 +17,5 @@
 
 ## 4. Dopo il merge
 
-- [ ] 4.1 Matteo configura l'ambiente `produzione` e il token delle anteprime (docs/contributi-e-segreti.md)
-- [ ] 4.2 Verificare un'anteprima e una pubblicazione, poi archiviare la change
+- [x] 4.1 Matteo configura l'ambiente `produzione` e il token delle anteprime (docs/contributi-e-segreti.md)
+- [x] 4.2 Verificare un'anteprima e una pubblicazione, poi archiviare la change

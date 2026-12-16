@@ -181,6 +181,44 @@ describe('sincronizzazione', () => {
     expect((await utente('mario@esempio.it'))?.attivo).toBe(1);
   });
 
+  it('troppi soci spariti dal foglio: nessuno disattivato, errore e avviso al direttivo', async () => {
+    const valori = [INTESTAZIONE];
+    for (let i = 0; i < 20; i++) valori.push(['Socio', `N${i}`, `socio${i}@esempio.it`]);
+    await sincronizzaSoci(env, foglioFinto(valori));
+    // il foglio torna con 12 righe: 8 spariti su 20 attivi, sopra la soglia di 5
+    const r = await sincronizzaSoci(env, foglioFinto(valori.slice(0, 13)));
+    expect(r?.disattivati).toBe(0);
+    expect(r?.errore).toMatch(/farebbe disattivare 8 soci su 20/);
+    expect((await utente('socio19@esempio.it'))?.attivo).toBe(1);
+    const avviso = await env.DB.prepare(
+      "SELECT messaggio FROM errori_sito WHERE messaggio LIKE 'Foglio soci:%'",
+    ).first();
+    expect(avviso).not.toBeNull();
+    // il direttivo ha controllato il foglio e conferma: "Disattiva comunque"
+    const f = await sincronizzaSoci(env, foglioFinto(valori.slice(0, 13)), { forzaDisattivazioni: true });
+    expect(f?.disattivati).toBe(8);
+    expect(f?.errore).toBeUndefined();
+    const u = await env.DB.prepare('SELECT attivo, disattivato FROM utenti WHERE email = ?')
+      .bind('socio19@esempio.it')
+      .first<{ attivo: number; disattivato: string | null }>();
+    expect(u?.attivo).toBe(0);
+    expect(u?.disattivato).not.toBeNull();
+    // torna nel foglio: riattivato e senza data di disattivazione
+    await sincronizzaSoci(env, foglioFinto(valori));
+    expect(
+      await env.DB.prepare('SELECT attivo, disattivato FROM utenti WHERE email = ?').bind('socio19@esempio.it').first(),
+    ).toEqual({ attivo: 1, disattivato: null });
+  });
+
+  it('pochi soci spariti restano sotto la soglia e vengono disattivati', async () => {
+    const valori = [INTESTAZIONE];
+    for (let i = 0; i < 20; i++) valori.push(['Socio', `N${i}`, `socio${i}@esempio.it`]);
+    await sincronizzaSoci(env, foglioFinto(valori));
+    const r = await sincronizzaSoci(env, foglioFinto(valori.slice(0, 16)));
+    expect(r?.disattivati).toBe(5);
+    expect(r?.errore).toBeUndefined();
+  });
+
   it('colonne obbligatorie mancanti: si ferma e lo dice', async () => {
     const r = await sincronizzaSoci(
       env,

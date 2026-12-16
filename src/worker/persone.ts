@@ -221,6 +221,8 @@ export async function unisci(
         emergenza.emergenza_telefono,
         id,
       ),
+    // la persona unita resta attiva se lo era una delle due: niente data di disattivazione (change soglia-foglio-soci)
+    db.prepare('UPDATE utenti SET disattivato = NULL WHERE id = ? AND attivo = 1').bind(id),
     // 7. la riga vuota sparisce (quello che resta di suo va via in cascata)
     db.prepare('DELETE FROM utenti WHERE id = ?').bind(altro),
     ...extra,

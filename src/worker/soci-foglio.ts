@@ -4,6 +4,7 @@
 // Nei log e nel riepilogo finiscono solo conteggi e numeri di riga, mai dati dei soci.
 
 import { backupFoglioSoci } from './backup-foglio-soci';
+import { registraErrore } from './errori';
 import { configDaEnv, copiaRichiesta, dataOraFoglio, tokenGoogle } from './foglio';
 import { azzeraCacheBeta } from './lib/beta';
 import { b64, casuale } from './lib/password';
@@ -539,7 +540,19 @@ interface Modifica {
 /** Opzioni della scrittura: attesa tra le riletture del Libro Soci (le formule con IMPORTRANGE ci mettono un po'). */
 export interface OpzioniScrittura {
   attesaMs?: number;
+  /**
+   * Disattiva anche oltre la soglia di sicurezza (change soglia-foglio-soci): solo quando il direttivo lo chiede
+   * dopo aver controllato il foglio.
+   */
+  forzaDisattivazioni?: boolean;
 }
+
+/**
+ * Soglia di sicurezza: una sincronizzazione che disattiverebbe più di così soci attivi non disattiva nessuno
+ * (change soglia-foglio-soci). Un foglio letto a metà, con righe cancellate per sbaglio o una colonna email spostata,
+ * non deve buttare fuori mezza associazione.
+ */
+export const sogliaDisattivazioni = (attivi: number): number => Math.max(5, Math.ceil(attivi * 0.1));
 
 /** Riga di `impostazioni` usata come blocco: due scritture insieme non devono assegnare lo stesso numero di tessera. */
 const CHIAVE_BLOCCO = 'libro_soci_blocco';
@@ -830,7 +843,7 @@ export async function sincronizzaSoci(
       if (cambia) {
         istr.push(
           env.DB.prepare(
-            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, scadenza = ?, numero_tessera = ?, attivo = 1, socio = 1 WHERE id = ?',
+            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, scadenza = ?, numero_tessera = ?, attivo = 1, disattivato = NULL, socio = 1 WHERE id = ?',
           ).bind(
             nuovo.nome,
             nuovo.cognome,
@@ -850,12 +863,26 @@ export async function sincronizzaSoci(
       "SELECT DISTINCT utente_id FROM modifiche_foglio WHERE campo = 'nuovo' AND stato IN ('in_attesa', 'approvata')",
     ).all<{ utente_id: number }>();
     const inAttesa = new Set(attesa.map((a) => a.utente_id));
-    for (const u of utenti) {
-      if (u.ruolo !== 'socio' || u.attivo !== 1 || perPersona.has(u.id) || inAttesa.has(u.id)) continue;
-      istr.push(env.DB.prepare('UPDATE utenti SET attivo = 0 WHERE id = ?').bind(u.id));
-      rie.disattivati++;
-    }
+    const daDisattivare = utenti.filter(
+      (u) => u.ruolo === 'socio' && u.attivo === 1 && !perPersona.has(u.id) && !inAttesa.has(u.id),
+    );
+    const attivi = utenti.filter((u) => u.ruolo === 'socio' && u.attivo === 1).length;
+    const troppi = daDisattivare.length > sogliaDisattivazioni(attivi) && !opz.forzaDisattivazioni;
+    if (!troppi)
+      for (const u of daDisattivare) {
+        istr.push(
+          env.DB.prepare("UPDATE utenti SET attivo = 0, disattivato = datetime('now') WHERE id = ?").bind(u.id),
+        );
+        rie.disattivati++;
+      }
     if (istr.length) await env.DB.batch(istr);
+    if (troppi) {
+      // creati e aggiornati restano; le disattivazioni aspettano che il direttivo controlli il foglio
+      rie.errore =
+        `il foglio farebbe disattivare ${daDisattivare.length} soci su ${attivi}: nessuno disattivato. ` +
+        'Controlla il foglio; se è giusto, sincronizza con "Disattiva comunque".';
+      await registraErrore(env, 'server', `Foglio soci: ${rie.errore}`, '/area/direttivo/foglio-soci');
+    }
     if (cfg.schedaVolontari) await allineaVolontari(env, { ...fo, nome: traApici(cfg.schedaVolontari) }, rie, f);
   } catch (e) {
     rie.errore = e instanceof Error ? e.message : 'errore sconosciuto';

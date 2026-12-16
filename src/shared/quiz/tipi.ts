@@ -18,7 +18,7 @@ export interface Domanda {
 
 export interface Giocatore {
   id: string;
-  /** Segreto del telefono per riprendere il giocatore: non esce mai dal server. */
+  /** Segreto del telefono per riprendere il giocatore: lo riceve solo il suo telefono nel benvenuto, mai le viste. */
   gettone: string;
   /** Identificativo casuale del telefono, dal cookie del codice (change quiz-sicuro): limita i giocatori per
    * telefono e blocca chi è stato tolto anche se rientra con un altro nome. Non esce mai dal server. */
@@ -53,7 +53,8 @@ export interface StatoPartita {
   giocatori: Record<string, Giocatore>;
   /** Risposte per indice di domanda e poi per giocatore. */
   risposte: Record<number, Record<string, Risposta>>;
-  /** Gettoni dei telefoni tolti dall'organizzazione: non rientrano in questa partita. */
+  /** Gettoni dei giocatori tolti e telefoni da cui sono entrati ('disp:<id>', change quiz-sicuro): non rientrano in
+   * questa partita. */
   bloccati: string[];
 }
 

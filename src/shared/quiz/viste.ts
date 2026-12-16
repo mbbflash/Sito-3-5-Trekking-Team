@@ -1,5 +1,6 @@
-// Cosa vede ogni connessione (design "Vista per ruolo"): giocatori e proiettore non ricevono mai la risposta
-// giusta di una domanda aperta; la regia riceve tutto tranne i gettoni dei telefoni.
+// Cosa vede ogni connessione (design "Vista per ruolo"): giocatori e proiettore non ricevono la risposta giusta di
+// una domanda finché il server accetta risposte, né punti e posizione che la lascino capire (change quiz-sicuro); la
+// regia riceve tutto tranne gettoni e identificativi dei telefoni.
 import { classifica, distribuzione, riconoscimenti } from './classifica';
 import { inTempo } from './punti';
 import type { Fase, Modalita, Riconoscimento, RigaClassifica, StatoPartita } from './tipi';

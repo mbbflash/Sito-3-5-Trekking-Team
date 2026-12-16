@@ -67,7 +67,10 @@ export class PartitaQuiz extends DurableObject<Env> {
     });
   }
 
-  /** Carica titolo, tempo e domande all'apertura. Se la partita era già avviata tiene giocatori e risposte. */
+  /**
+   * Carica titolo, tempo e domande all'apertura. Se la partita era già avviata tiene giocatori, risposte, domande e
+   * tempo di prima (cambia solo il titolo): domande e tempo nuovi valgono dopo "Azzera" o "Svuota" (change quiz-sicuro).
+   */
   async prepara(partitaId: number, titolo: string, secondi: number, domande: Domanda[]): Promise<{ avviata: boolean }> {
     // partita riaperta: niente cancellazione programmata
     await this.ctx.storage.delete('cancellaDopo');

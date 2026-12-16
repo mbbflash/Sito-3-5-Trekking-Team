@@ -239,6 +239,22 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (v === undefined ? undefined : testo(v, 120) || null)),
+  /** partenza, ore e traccia scritte nelle box (change uscita-dalle-box): assente = invariato */
+  percorso_dati: z
+    .unknown()
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === null || typeof v !== 'object') return undefined;
+      const o = v as Record<string, unknown>;
+      const ora = (x: unknown) => (typeof x === 'string' && /^\d{2}:\d{2}$/.test(x) ? x : '');
+      const traccia = testo(o.traccia, 500);
+      return {
+        partenza: testo(o.partenza, 120),
+        ora_partenza: ora(o.ora_partenza),
+        rientro: ora(o.rientro),
+        traccia: /^https?:\/\/\S+$/i.test(traccia) ? traccia : '',
+      };
+    }),
   /** apertura delle iscrizioni in ora italiana (change avvisami-iscrizioni): assente = invariata, vuota = aperte */
   iscrizioni_dal: z
     .unknown()

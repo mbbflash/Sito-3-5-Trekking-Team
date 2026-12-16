@@ -2,13 +2,34 @@
 // lo stesso schema di schema.sql. Se qualcuno cambia uno dei due senza l'altro, questo test fallisce.
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { istruzioniSql } from '../sql';
 
-function istruzioni(sql: string): string[] {
-  return sql
-    .replace(/--.*$/gm, '')
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean);
+const istruzioni = istruzioniSql;
+
+/** SQL confrontabile: senza commenti, IF NOT EXISTS, spazi e maiuscole diversi. */
+const pulito = (sql: unknown): string =>
+  istruzioniSql(String(sql ?? ''))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .replace(/ IF NOT EXISTS/i, '')
+    .replace(/\s*([(),])\s*/g, '$1')
+    .toLowerCase();
+
+/** Vincoli CHECK di una tabella, presi dal suo CREATE TABLE con le parentesi bilanciate. */
+function controlli(sql: unknown): string[] {
+  const testo = istruzioniSql(String(sql ?? '')).join(' ');
+  const trovati: string[] = [];
+  for (const m of testo.matchAll(/CHECK\s*\(/gi)) {
+    let livello = 0;
+    let j = (m.index ?? 0) + m[0].length - 1;
+    const inizio = j;
+    for (; j < testo.length; j++) {
+      if (testo[j] === '(') livello++;
+      else if (testo[j] === ')' && --livello === 0) break;
+    }
+    trovati.push(pulito(testo.slice(inizio, j + 1)));
+  }
+  return trovati.sort();
 }
 
 type Riga = Record<string, unknown>;
@@ -36,14 +57,26 @@ async function schema(db: D1Database): Promise<Record<string, unknown>> {
       const campi = (await righe(db, `PRAGMA index_info("${String(i.name)}")`)).map((c) => c.name);
       // gli indici automatici dei vincoli UNIQUE hanno nomi che dipendono dall'ordine di creazione
       const nome = i.origin === 'c' ? i.name : `${String(i.origin)}:${campi.join(',')}`;
-      indici.push({ nome, unico: i.unique, campi });
+      // per gli indici scritti a mano anche il SQL: espressioni e WHERE degli indici parziali (change test-affidabili)
+      const sql =
+        i.origin === 'c'
+          ? pulito(
+              (await righe(db, `SELECT sql FROM sqlite_master WHERE type = 'index' AND name = '${String(i.name)}'`))[0]
+                ?.sql,
+            )
+          : null;
+      indici.push({ nome, unico: i.unique, campi, parziale: i.partial, sql });
     }
     indici.sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
     const esterne = (await righe(db, `PRAGMA foreign_key_list("${t}")`))
       .map((f) => `${String(f.from)} -> ${String(f.table)}(${String(f.to)}) ${String(f.on_delete)}`)
       .sort();
-    foto[t] = { colonne, indici, esterne };
+    const crea = (await righe(db, `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '${t}'`))[0]?.sql;
+    foto[t] = { colonne, indici, esterne, controlli: controlli(crea) };
   }
+  // trigger (change test-affidabili): stesso nome e stessa definizione
+  for (const g of await righe(db, "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name"))
+    foto[`trigger ${String(g.name)}`] = pulito(g.sql);
   // viste (change uscite-guidate): stesso nome e stessa definizione, spazi a parte
   for (const v of await righe(db, "SELECT name, sql FROM sqlite_master WHERE type = 'view' ORDER BY name"))
     foto[`vista ${String(v.name)}`] = String(v.sql)

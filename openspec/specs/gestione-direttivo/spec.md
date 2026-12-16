@@ -269,11 +269,11 @@ Il direttivo SHALL poter inviare l'email di primo accesso, con un solo pulsante,
 - **THEN** ogni socio riceve una sola email
 
 ### Requirement: Limite giornaliero delle email
-Il sito MUST inviare al massimo 90 email di primo accesso in 24 ore. Le email oltre il limite SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un invio che fallisce SHALL essere ritentato fino a 3 volte, poi segnato come errore.
+Il sito MUST inviare al massimo 400 email di primo accesso in 24 ore. Le email oltre il limite SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un invio che fallisce SHALL essere ritentato fino a 3 volte, poi segnato come errore.
 
 #### Scenario: Più soci del limite
-- **WHEN** il direttivo conferma l'invio a 150 soci
-- **THEN** partono 90 email nelle prime 24 ore, le altre 60 nel giorno seguente, e il pannello mostra la coda che scende
+- **WHEN** il direttivo conferma l'invio a 500 soci
+- **THEN** partono 400 email nelle prime 24 ore, le altre 100 nel giorno seguente, e il pannello mostra la coda che scende
 
 ### Requirement: Ultimo accesso nell'elenco soci
 L'elenco soci del direttivo SHALL mostrare per ogni socio la data (ora italiana) e il metodo del suo ultimo accesso, oppure un trattino se non è mai entrato da quando il sito lo registra.
@@ -558,3 +558,60 @@ Con la funzione `promemoria_presenze` accesa, la scheda Uscite del direttivo SHA
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne "Promemoria presenze dopo l'uscita" nelle Funzioni del sito
 - **THEN** non partono email e la card "Presenze da segnare" non compare, mentre il registro presenze resta
+
+### Requirement: Invio delle email con Gmail
+Il sito SHALL spedire le email con l'API Gmail del Google Workspace dell'associazione, a nome di un utente del dominio indicato nella configurazione, con mittente `3/5 Trekking Team <noreply@trequintitrekking.it>` e risposte alla casella dell'associazione. Il sito SHALL chiedere a Google solo il permesso di invio (`gmail.send`), mai di lettura. Senza l'utente Workspace e l'account di servizio configurati, il sito SHALL NOT tentare invii e il pannello SHALL dire che l'invio non è configurato.
+
+#### Scenario: Email inviata da Gmail
+- **WHEN** il direttivo invia l'email di primo accesso a un socio e la configurazione è completa
+- **THEN** il socio riceve l'email da `noreply@trequintitrekking.it` e, se risponde, la risposta arriva alla casella dell'associazione
+
+#### Scenario: Delega non ancora attiva
+- **WHEN** Google rifiuta il token perché la delega nell'amministrazione Workspace manca
+- **THEN** l'invito torna in coda, viene ritentato fino a 3 volte e poi il pannello lo mostra come non partito
+
+#### Scenario: Invio non configurato
+- **WHEN** manca l'utente Workspace da cui spedire
+- **THEN** il pannello dice che l'invio non è configurato e non parte nessuna email
+
+### Requirement: Email di prova
+Il pannello del direttivo SHALL permettere di mandare una email di prova a un indirizzo scelto da chi la manda, precompilato con l'email di chi è entrato. L'email SHALL partire subito, con lo stesso mittente e la stessa risposta delle email ai soci, fuori dalla coda e dal limite giornaliero delle email di primo accesso. Solo il direttivo SHALL poter usare l'invio di prova, al massimo 10 volte ogni 15 minuti per persona.
+
+#### Scenario: Prova riuscita
+- **WHEN** un membro del direttivo lascia il proprio indirizzo nel campo e preme "Invia email di prova"
+- **THEN** l'email parte subito da `noreply@trequintitrekking.it` e il pannello dice che è stata inviata a quell'indirizzo
+
+#### Scenario: Indirizzo scelto
+- **WHEN** un membro del direttivo scrive un altro indirizzo valido e preme "Invia email di prova"
+- **THEN** l'email parte verso l'indirizzo scritto
+
+#### Scenario: Invio non configurato
+- **WHEN** manca l'utente Workspace da cui spedire
+- **THEN** il pulsante è disattivato e il pannello dice che l'invio non è configurato
+
+#### Scenario: Troppe prove
+- **WHEN** un membro del direttivo ha già mandato 10 email di prova negli ultimi 15 minuti
+- **THEN** l'undicesima non parte e il pannello dice di riprovare più tardi
+
+#### Scenario: Socio senza ruolo direttivo
+- **WHEN** un socio prova a chiamare l'invio di prova
+- **THEN** riceve un rifiuto e nessuna email parte
+
+### Requirement: Errore preciso dell'email di prova
+Se l'email di prova non parte, il pannello SHALL mostrare il passo che ha fallito, il codice e il messaggio di errore restituito da Google, con un suggerimento sulla causa probabile. Una chiave dell'account di servizio che il sito non riesce a leggere SHALL essere segnalata come tale, con il motivo, e mai come errore di rete. Il sito SHALL accettare la chiave sia come sola `private_key` (anche tra virgolette o con i `\n` scritti come testo) sia come intero file JSON dell'account di servizio.
+
+#### Scenario: Delega mancante
+- **WHEN** Google rifiuta il token con `unauthorized_client`
+- **THEN** il pannello mostra che il token non è stato concesso, il codice e il messaggio di Google, e suggerisce di controllare la delega a livello di dominio con lo scope `gmail.send`
+
+#### Scenario: Gmail rifiuta l'invio
+- **WHEN** il token è concesso ma l'API Gmail risponde con un errore
+- **THEN** il pannello mostra il codice HTTP e il messaggio di Gmail, e suggerisce di controllare che l'API Gmail sia attiva e che il mittente sia l'utente o un suo alias
+
+#### Scenario: Chiave non leggibile
+- **WHEN** il secret della chiave è tagliato o contiene testo in più
+- **THEN** il pannello dice che il sito non riesce a leggere la chiave, mostra il motivo e suggerisce di ricreare il secret con `private_key` del file JSON, senza chiamare Google
+
+#### Scenario: File JSON intero
+- **WHEN** nel secret della chiave è incollato l'intero file JSON dell'account di servizio
+- **THEN** il sito ne prende `private_key` e l'email parte

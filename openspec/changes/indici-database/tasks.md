@@ -1,6 +1,6 @@
 ## 1. Indici
 
-- [x] 1.1 Migrazione `0028_indici.sql` e stessi indici in `schema.sql`
+- [x] 1.1 Migrazione `0029_indici.sql` e stessi indici in `schema.sql`
 - [x] 1.2 Indice unico parziale sulla partita del quiz aperta, con chiusura delle aperte in più
 
 ## 2. Verifica

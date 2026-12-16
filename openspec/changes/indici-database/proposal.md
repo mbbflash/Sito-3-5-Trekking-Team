@@ -4,7 +4,7 @@ La revisione del codice del 16 dicembre ha trovato che molte query frequenti leg
 
 ## What Changes
 
-- Nuova migrazione `0028_indici.sql`, con gli stessi indici in `schema.sql`: email in minuscolo degli utenti, richieste per email e stato, iscrizioni per socio, per email dell'ospite e per passaggio in auto, sessioni, proposte, diario, modifiche al foglio, richieste sui dati, avvisi email per iscrizione e per comunicazione, gradimenti, "Avvisami" e risultati del quiz.
+- Nuova migrazione `0029_indici.sql`, con gli stessi indici in `schema.sql`: email in minuscolo degli utenti, richieste per email e stato, iscrizioni per socio, per email dell'ospite e per passaggio in auto, sessioni, proposte, diario, modifiche al foglio, richieste sui dati, avvisi email per iscrizione e per comunicazione, gradimenti, "Avvisami" e risultati del quiz.
 - Indice unico parziale: una sola partita del quiz con stato "aperta". Prima dell'indice la migrazione chiude le eventuali partite aperte in più, tenendo la più recente, cioè quella che il sito usa già.
 
 ## Capabilities
@@ -19,5 +19,5 @@ Nessuna.
 
 ## Impact
 
-- `schema.sql`, `migrations/0028_indici.sql` (zona sensibile: schema del database, prevista da questa change), test `tests/api/indici.test.ts`.
+- `schema.sql`, `migrations/0029_indici.sql` (zona sensibile: schema del database, prevista da questa change), test `tests/api/indici.test.ts`.
 - Nessun cambio di comportamento visibile; più spazio occupato da D1, trascurabile rispetto ai 5 GB del piano gratuito.

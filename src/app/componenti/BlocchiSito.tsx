@@ -14,7 +14,7 @@ import { TIPI_BLOCCO, type Blocco, type Link as LinkBlocco } from '../../shared/
 import { formatta, formattaRiga } from '../../shared/formatta';
 import { TITOLI_BASE, blocchiPredefiniti, type PaginaBase } from '../../shared/pagine-predefinite';
 import { TITOLO_HOME, titoloPagina } from '../../shared/titoli';
-import { api } from '../api';
+import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import { img, inquadratura } from '../img';
 import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } from '../query';
@@ -72,7 +72,8 @@ export function FotoPersona({ nome, foto }: { nome: string; foto?: string }) {
 
 /** Link di un pulsante: pagina del sito, ancora della pagina, sito esterno, email o telefono. */
 export function Collegamento({ l, className }: { l: LinkBlocco; className?: string }) {
-  if (l.url.startsWith('/'))
+  // /foto, /api, /quiz e i file non sono pagine dell'app: navigazione completa, come per i link nel testo
+  if (paginaDellApp(l.url))
     return (
       <Link className={className} to={l.url}>
         {l.testo}
@@ -183,7 +184,8 @@ function Successive({ titolo, salta }: { titolo: string; salta: number }) {
 }
 
 function Ultima({ titolo }: { titolo: string }) {
-  const ultima = useArchivio().data?.find((x) => x.tipo !== 'evento');
+  // un'uscita annullata non è "l'ultima escursione"
+  const ultima = useArchivio().data?.find((x) => x.tipo !== 'evento' && x.stato !== 'annullata');
   return (
     <div className="sezione">
       {titolo && <h2>{titolo}</h2>}
@@ -553,7 +555,20 @@ export function PaginaNuova() {
     enabled: valido,
   });
   useTitolo(q.data ? titoloPagina(q.data.titolo) : null);
-  if (!valido || q.isError) return <NonTrovata />;
+  // solo un 404 è "Pagina non trovata"; senza rete o con un errore del server lo si dice
+  if (!valido || (q.isError && q.error instanceof ErroreApi && q.error.stato === 404)) return <NonTrovata />;
+  if (q.isError)
+    return (
+      <Principale>
+        <Messaggio
+          testo={
+            q.error instanceof ErroreApi && q.error.offline
+              ? 'Questa pagina non è disponibile senza connessione. Riprova quando torni online.'
+              : 'Non è stato possibile caricare la pagina. Riprova tra poco.'
+          }
+        />
+      </Principale>
+    );
   if (!q.data)
     return (
       <Principale>

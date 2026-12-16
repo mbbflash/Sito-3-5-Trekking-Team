@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
 import { immagine } from '../../componenti/Blocchi';
 import { Messaggio } from '../../componenti/Pagina';
-import { dataIt } from '../../date';
+import { dataIt, giornoRoma } from '../../date';
 import { useFunzione } from '../../query';
 
 interface Risposta {
@@ -93,14 +93,14 @@ export function FotoNonUsate() {
                   <li key={f.nome}>
                     <img src={immagine(f.url)} alt="" loading="lazy" />
                     <span className="meta">
-                      <span>{dataIt(f.caricata.slice(0, 10))}</span>
+                      <span>{dataIt(giornoRoma(f.caricata))}</span>
                       <span>{peso(f.dimensione)}</span>
                     </span>
                     <button
                       type="button"
                       className="btn sec pic elimina"
                       disabled={occupato}
-                      aria-label={`Elimina la foto caricata ${dataIt(f.caricata.slice(0, 10))}`}
+                      aria-label={`Elimina la foto caricata ${dataIt(giornoRoma(f.caricata))}`}
                       onClick={() =>
                         void chiedi({
                           titolo: 'Eliminare questa foto?',

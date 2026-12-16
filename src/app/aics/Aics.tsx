@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useConferma } from '../componenti/Conferma';
 import { datiAics, testoAppuntiAics } from '../../shared/aics';
 import { api, ErroreApi } from '../api';
-import { giorno } from '../date';
+import { giorno, giornoRoma } from '../date';
 import type { Richiesta } from '../tipi';
 
 /** La richiesta va su AICS: partecipante approvata, con i dati anagrafici o già segnata. */
 export const vaSuAics = (x: Richiesta): boolean =>
   x.stato === 'approvata' && (x.tessera || 'partecipante') === 'partecipante' && !!(x.codice_fiscale || x.aics);
 
-const dataCorta = (utc: string) => giorno(utc.slice(0, 10)).toLocaleDateString('it-IT');
+const dataCorta = (utc: string) => giorno(giornoRoma(utc)).toLocaleDateString('it-IT');
 const messaggio = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promise<unknown> }) {

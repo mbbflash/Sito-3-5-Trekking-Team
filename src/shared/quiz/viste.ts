@@ -1,6 +1,8 @@
-// Cosa vede ogni connessione (design "Vista per ruolo"): giocatori e proiettore non ricevono mai la risposta
-// giusta di una domanda aperta; la regia riceve tutto tranne i gettoni dei telefoni.
+// Cosa vede ogni connessione (design "Vista per ruolo"): giocatori e proiettore non ricevono la risposta giusta di
+// una domanda finché il server accetta risposte, né punti e posizione che la lascino capire (change quiz-sicuro); la
+// regia riceve tutto tranne gettoni e identificativi dei telefoni.
 import { classifica, distribuzione, riconoscimenti } from './classifica';
+import { inTempo } from './punti';
 import type { Fase, Modalita, Riconoscimento, RigaClassifica, StatoPartita } from './tipi';
 
 export interface DomandaVista {
@@ -121,13 +123,24 @@ export function vistaGiocatore(s: StatoPartita, id: string | null, adesso: numbe
           .map((x) => ({ id: x.id, nome: x.nome, avatar: x.avatar }))
       : [];
   if (!g) return { ...base, ruolo: 'giocatore', compagni, io: null };
-  const riga = classifica(s).find((r) => r.id === g.id);
+  // punti e posizione del giocatore non contano le domande la cui risposta non gli è ancora stata svelata: nel
+  // messaggio direbbero se ha indovinato prima della rivelazione
+  const svelate = (i: number): boolean =>
+    s.modalita === 'diretta'
+      ? !(s.fase === 'domanda' && i === s.indice)
+      : i < g.indiceLibero ||
+        Boolean(s.risposte[i]?.[g.id]) ||
+        (i === g.indiceLibero && g.apertaLibera !== null && !inTempo(adesso - g.apertaLibera, s.secondi)) ||
+        s.fase === 'podio' ||
+        s.fase === 'classifica';
+  const riga = classifica(s, svelate).find((r) => r.id === g.id);
   let domanda = base.domanda;
   let indiceMio = s.indice;
   if (s.modalita === 'libera' && s.fase === 'domanda') {
     indiceMio = g.indiceLibero;
     const mia = s.risposte[indiceMio]?.[g.id];
-    const scaduta = g.apertaLibera !== null && resta(s, g.apertaLibera, adesso) === 0;
+    // svelata solo quando il server non accetta più risposte (con la stessa tolleranza), non appena il tempo segna 0
+    const scaduta = g.apertaLibera !== null && !inTempo(adesso - g.apertaLibera, s.secondi);
     domanda = domandaVista(s, indiceMio, g.apertaLibera, adesso, Boolean(mia) || scaduta);
     if (domanda && (mia || scaduta)) domanda.restaMs = null;
   }

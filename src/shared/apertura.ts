@@ -51,10 +51,15 @@ export function romaInUtc(v: unknown): string | null {
   const [, giorno, hh, mm] = m;
   const prova = new Date(`${giorno}T${hh}:${mm}:00Z`);
   if (Number.isNaN(prova.getTime())) return null;
-  // differenza tra l'ora scritta e quella che Roma mostra per lo stesso istante UTC (1 o 2 ore)
-  const r = partiRoma(prova);
-  const scarto = Date.UTC(r.a, r.m - 1, r.g, r.h, r.min) - prova.getTime();
-  const d = new Date(prova.getTime() - scarto);
+  // differenza tra l'ora scritta e quella che Roma mostra per lo stesso istante UTC (1 o 2 ore); la seconda
+  // prova sull'istante trovato corregge l'ora sbagliata nelle notti del cambio d'ora (change date-e-orari)
+  const scartoA = (t: Date) => {
+    const r = partiRoma(t);
+    return Date.UTC(r.a, r.m - 1, r.g, r.h, r.min) - t.getTime();
+  };
+  const primo = scartoA(prova);
+  const secondo = scartoA(new Date(prova.getTime() - primo));
+  const d = new Date(prova.getTime() - secondo);
   return d.toISOString().slice(0, 19).replace('T', ' ');
 }
 

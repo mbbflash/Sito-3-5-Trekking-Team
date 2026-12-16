@@ -4,6 +4,7 @@
 // Le schede della vecchia app non si toccano mai e la copia non viene mai riletta.
 // Per l'importazione si leggono invece Tessere, Note, Solleciti e Log della vecchia app (change registro-vecchia-app).
 
+import { giornoRomaDi } from '../shared/testo';
 import { dataOraFoglio, tokenGoogle } from './foglio';
 import { lettera } from './soci-foglio';
 import { MESI_REGISTRO, voceRegistro } from './registro';
@@ -375,6 +376,13 @@ export function romaInUtc(anno: number, mese: number, giorno: number, ore: numbe
   return estiva >= inizio && estiva < fine ? estiva : locale - 3600e3;
 }
 
+/** Inizio e fine (esclusa) di un giorno di Roma "AAAA-MM-GG" in UTC "AAAA-MM-GG HH:MM:SS". */
+export function giornataRomaUtc(giorno: string): [string, string] {
+  const [a = 0, m = 1, g = 1] = giorno.split('-').map(Number);
+  const sql = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+  return [sql(romaInUtc(a, m, g, 0, 0, 0)), sql(romaInUtc(a, m, g + 1, 0, 0, 0))];
+}
+
 const ISTANTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/;
 const ORA_ROMA = '(?:[ ,T]+(\\d{1,2})[:.](\\d{2})(?:[:.](\\d{2}))?)?';
 const DATA_IT = new RegExp(`^(\\d{1,2})/(\\d{1,2})/(\\d{4})${ORA_ROMA}$`);
@@ -477,10 +485,13 @@ export async function anteprimaVecchiaApp(env: Env, f: typeof fetch = fetch): Pr
     tessera_consegnata: number | null;
     nota: string | null;
   }>();
-  const { results: giaSollecitati } = await env.DB.prepare(
-    'SELECT utente_id, canale, date(creato) AS giorno FROM solleciti',
-  ).all<{ utente_id: number; canale: string; giorno: string }>();
-  const sollecitati = new Set(giaSollecitati.map((s) => `${s.utente_id}|${s.canale}|${s.giorno}`));
+  const { results: giaSollecitati } = await env.DB.prepare('SELECT utente_id, canale, creato FROM solleciti').all<{
+    utente_id: number;
+    canale: string;
+    creato: string;
+  }>();
+  // giorno di Roma, come le date della vecchia app (change date-e-orari)
+  const sollecitati = new Set(giaSollecitati.map((s) => `${s.utente_id}|${s.canale}|${giornoRomaDi(s.creato)}`));
   const { results: giaImportate } = await env.DB.prepare(
     "SELECT creato, oggetto, COALESCE(dettaglio, '') AS dettaglio FROM registro_direttivo WHERE azione = 'vecchia_app'",
   ).all<{ creato: string; oggetto: string; dettaglio: string }>();
@@ -676,7 +687,7 @@ export async function importaVecchiaApp(
           .prepare(
             `INSERT INTO solleciti (utente_id, canale, autore_id, creato)
              SELECT ?, ?, NULL, ? WHERE NOT EXISTS
-               (SELECT 1 FROM solleciti WHERE utente_id = ? AND canale = ? AND date(creato) = ?)`,
+               (SELECT 1 FROM solleciti WHERE utente_id = ? AND canale = ? AND creato >= ? AND creato < ?)`,
           )
           .bind(
             r.utente_id,
@@ -684,7 +695,7 @@ export async function importaVecchiaApp(
             `${r.data ?? ''} 12:00:00`,
             r.utente_id,
             r.canale ?? 'voce',
-            r.data ?? '',
+            ...giornataRomaUtc(r.data ?? ''),
           ),
       );
     }

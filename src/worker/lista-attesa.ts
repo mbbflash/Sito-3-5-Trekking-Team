@@ -1,3 +1,4 @@
+import { romaInUtc } from '../shared/apertura';
 import { oggiRoma } from '../shared/testo';
 import { accodaSubentri } from './avvisi';
 
@@ -20,11 +21,9 @@ export function sqlUtc(d: Date): string {
 
 /** L'istante UTC che corrisponde a `ora`:00 di `giorno` (YYYY-MM-DD) a Roma, ora legale compresa. */
 export function oraRomaInUtc(giorno: string, ora: number): Date {
-  const prova = new Date(`${giorno}T${String(ora).padStart(2, '0')}:00:00Z`);
-  const aRoma = Number(
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' }).format(prova),
-  );
-  return new Date(prova.getTime() - (aRoma - ora) * 3600_000);
+  const utc = romaInUtc(`${giorno}T${String(ora).padStart(2, '0')}:00`);
+  if (!utc) throw new Error(`Giorno non valido: ${giorno}`);
+  return new Date(utc.replace(' ', 'T') + 'Z');
 }
 
 /**
@@ -90,18 +89,13 @@ export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<
 
 /** Cancella i subentri non confermati in tempo e passa il posto al successivo. Restituisce quanti ne ha tolti. */
 export async function scadiConferme(db: D1Database): Promise<number> {
+  // un solo comando: le uscite da riempire sono proprio quelle delle iscrizioni tolte (conteggio da RETURNING,
+  // meta.changes conterebbe anche gli avvisi email cancellati a cascata)
   const { results } = await db
     .prepare(
-      "SELECT DISTINCT evento_id FROM iscrizioni WHERE conferma_entro IS NOT NULL AND conferma_entro < datetime('now')",
+      "DELETE FROM iscrizioni WHERE conferma_entro IS NOT NULL AND conferma_entro < datetime('now') RETURNING evento_id",
     )
     .all<{ evento_id: number }>();
-  if (!results.length) return 0;
-  // conteggio da RETURNING: meta.changes conterebbe anche gli avvisi email cancellati a cascata
-  const tolte = await db
-    .prepare(
-      "DELETE FROM iscrizioni WHERE conferma_entro IS NOT NULL AND conferma_entro < datetime('now') RETURNING id",
-    )
-    .all();
-  for (const r of results) await promuoviDaCoda(db, r.evento_id);
-  return tolte.results.length;
+  for (const evento of new Set(results.map((r) => r.evento_id))) await promuoviDaCoda(db, evento);
+  return results.length;
 }

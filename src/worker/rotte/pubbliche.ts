@@ -226,7 +226,12 @@ export function rottePubbliche(app: App): void {
   app.get('/api/eventi/:id{[0-9]+}/pagina', async (c) => {
     await scadiConferme(c.env.DB);
     const e = await c.env.DB.prepare(
-      `SELECT e.*, (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
+      // colonne elencate una per una: la bozza della pagina, chi la sta modificando, il contatto del giorno e i campi
+      // del registro presenze non escono mai da questa rotta pubblica (spec pagine-uscite, "Pubblicazione")
+      `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.descrizione, e.posti,
+              e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina, e.pagina_pubblicata,
+              e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza, e.iscrizioni_dal,
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
        FROM eventi e WHERE e.id = ?`, // anche le uscite in bozza, ma solo per il direttivo (controllo sotto)
     )
@@ -238,9 +243,8 @@ export function rottePubbliche(app: App): void {
       const chi = await utenteCorrente(c.req.raw, c.env);
       if (!chi || chi.ruolo !== 'direttivo') return errore('Pagina non trovata.', 404);
     }
-    // il contatto del giorno va solo agli iscritti, da /api/mie (change giorno-uscita-zaino)
-    const { pagina, ...evento } = e as typeof e & { contatto_giorno?: string | null };
-    delete evento.contatto_giorno;
+    // il contatto del giorno non è tra le colonne lette: va solo agli iscritti, da /api/mie (change giorno-uscita-zaino)
+    const { pagina, ...evento } = e;
     return json({ evento, blocchi: leggiBlocchi(pagina) }, 200, nascosta ? {} : OFFLINE);
   });
 }

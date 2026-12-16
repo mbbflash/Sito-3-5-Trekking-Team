@@ -99,3 +99,33 @@ describe('Contatto del giorno fuori dalle pagine pubbliche', () => {
     expect(await r.text()).not.toContain('347 000 0000');
   });
 });
+
+describe('Bozza e campi interni fuori dalla pagina pubblica', () => {
+  // spec pagine-uscite, "Pubblicazione": le modifiche non pubblicate restano al direttivo
+  it('la pagina pubblica non restituisce la bozza né i campi del direttivo', async () => {
+    const id = await nuovoEvento({
+      titolo: 'Pagina con bozza',
+      data: traGiorni(3),
+      pagina: '[]',
+      pagina_pubblicata: 1,
+      pagina_bozza: JSON.stringify([{ tipo: 'testo', testo: 'Ritrovo segreto non pubblicato' }]),
+      in_modifica_dal: '2026-01-01 10:00:00',
+      auto_salvate: '2026-01-01 10:00:00',
+    });
+    const r = await chiama(`/api/eventi/${id}/pagina`);
+    expect(r.status).toBe(200);
+    const testo = await r.text();
+    expect(testo).not.toContain('Ritrovo segreto');
+    const { evento } = JSON.parse(testo) as { evento: Record<string, unknown> };
+    for (const campo of [
+      'pagina_bozza',
+      'in_modifica_da',
+      'in_modifica_dal',
+      'auto_salvate',
+      'presenze_da',
+      'contatto_giorno',
+    ])
+      expect(evento).not.toHaveProperty(campo);
+    expect(evento).toMatchObject({ id, titolo: 'Pagina con bozza', pagina_pubblicata: 1, ha_pagina: 1 });
+  });
+});

@@ -100,7 +100,8 @@ const forzaPassword = (u: RigaUnione) => (u.ha_password ? (u.cambio_password ? 1
  * email, Google, iscrizioni, proposte, inviti, modifiche per il foglio, volontari, organizzatori del quiz, diario,
  * voti alle idee, scheda, solleciti, rinnovi, auto, voti di gradimento, riconoscimenti e ruoli passano a `id`; le
  * sessioni aperte di `altro` si chiudono (si rientra con i permessi della riga unita, change accessi-robusti); poi
- * `altro` viene cancellata. `extra` va nello stesso batch (la voce del registro). Restituisce false se una delle due
+ * `altro` viene cancellata. Dove entrambe le righe hanno la stessa voce (diario della stessa uscita, voto alla stessa
+ * idea, scheda del direttivo, gradimento) resta quella di `id` e l'altra si perde con la riga cancellata. `extra` va nello stesso batch (la voce del registro). Restituisce false se una delle due
  * righe non esiste.
  */
 export async function unisci(

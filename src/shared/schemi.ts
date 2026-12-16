@@ -5,7 +5,8 @@ import { DATA_ISO, testo } from './testo';
 
 // Schemi Zod degli input delle API (in Zod 4 un campo senza .optional() è obbligatorio anche se accetta undefined). Sono volutamente tolleranti come il Worker storico:
 // un campo mancante o del tipo sbagliato diventa vuoto e il messaggio d'errore lo dà la rotta.
-// I limiti di lunghezza sono quelli di docs/api.md.
+// I limiti di lunghezza sono quelli di docs/api.md; le password qui non ne hanno: lo controllano le rotte
+// (PASSWORD_MASSIMA), così il messaggio d'errore è chiaro.
 
 /** Stringa pulita e tagliata a `max` caratteri; qualunque altro valore diventa ''. */
 export const testoZ = (max = 500) =>

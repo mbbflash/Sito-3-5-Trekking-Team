@@ -112,7 +112,8 @@ app.use('*', dominioQuiz);
 // Poi: avviso "Vetta in costruzione" con il pulsante OK davanti al sito in prova (change beta-avviso-costruzione).
 app.use('*', protezioneBeta);
 
-// protezione CSRF: le richieste che modificano devono venire dalla stessa origine (vedi stessaOrigine)
+// protezione CSRF: si rifiutano le richieste che modificano con un Origin diverso o con Sec-Fetch-Site che dice un altro
+// sito; senza nessuna delle due intestazioni (client che non sono browser) passano (vedi stessaOrigine)
 app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET' && !stessaOrigine(c)) return errore('Origine non valida', 403);
   await next();
@@ -238,14 +239,14 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
 /** Deve coincidere con il secondo cron di triggers.crons in wrangler.jsonc. */
 const CRON_SOCI = '0 * * * *';
 
+/** Chiamate esterne del riepilogo settimanale oltre alle email (consumi Cloudflare e GitHub, copie, token). */
+const LETTURE_RIEPILOGO = 10;
+
 /**
  * Giro orario. Prima i fogli Google (soci, uscite dopo i subentri scaduti dalla lista d'attesa, vecchia app), poi le
  * email in coda (primo accesso, poi conferme e avvisi agli iscritti) con quello che resta delle 50 sottorichieste
  * dell'esecuzione: con tante uscite da allineare partono meno email e le altre aspettano il giro dopo.
  */
-/** Chiamate esterne del riepilogo settimanale oltre alle email (consumi Cloudflare e GitHub, copie, token). */
-const LETTURE_RIEPILOGO = 10;
-
 async function giroOrario(env: Env): Promise<void> {
   const conta = contaChiamate();
   const [, , , , direttivo] = await Promise.allSettled([

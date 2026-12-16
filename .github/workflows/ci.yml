@@ -2,8 +2,9 @@
 # - "Cosa cambia" (pochi secondi) capisce se la PR tocca codice o solo documenti (*.md, docs/, openspec/).
 # - Poi in parallelo: "Tipi, lint, spec e build", "Test API" e "Test end-to-end" in 3 parti.
 #   Per i soli documenti girano solo lockfile, lint e spec; i test risultano saltati.
-# - Sul push di main non si rifà nulla: lo squash merge porta file già provati nella PR (AGENTS.md, "Merge in
-#   autonomia"), e la pubblicazione rilancia npm run check se non trova la PR verde.
+# - Sul push di main non si rifà nulla: lo squash merge porta file già provati nella PR, purché il branch sia stato
+#   aggiornato e riprovato quando main ha cambiato codice (AGENTS.md, "Merge in autonomia"); la pubblicazione
+#   rilancia npm run check se non trova la PR verde.
 # - "Esito CI" è verde solo se nessun job è rosso o annullato (saltato conta come ok): è il controllo da guardare
 #   e da richiedere nella protezione di main.
 # Un push nuovo sulla stessa PR annulla la run vecchia.

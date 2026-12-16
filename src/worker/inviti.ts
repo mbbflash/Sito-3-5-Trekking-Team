@@ -5,7 +5,7 @@
 
 import { confermeUltime24h } from './conferme';
 import { b64url } from './lib/firma';
-import { emailConfigurata, emailPrimoAccesso, inviaEmail } from './lib/email';
+import { emailConfigurata, emailContate24h, emailPrimoAccesso, inviaEmail } from './lib/email';
 import { casuale } from './lib/password';
 import { hashToken } from './lib/sessione';
 import { oggiRoma } from '../shared/testo';
@@ -91,18 +91,22 @@ export async function accodaTutti(env: Env, origine: string, da: number): Promis
   return r.meta.changes ?? 0;
 }
 
-/** Email spedite nelle ultime 24 ore dalla casella del sito: inviti e avvisi agli iscritti (change avvisi-email-iscritti). */
+/**
+ * Email spedite nelle ultime 24 ore dalla casella del sito. Vale il contatore di tutte le email partite (change
+ * coda-email-ordinata); la somma delle code (inviti, avvisi, conferme, avvisi di apertura) resta come minimo, così
+ * nel primo giorno dopo la pubblicazione, con il contatore ancora vuoto, il limite non si supera.
+ */
 export async function inviatiUltime24h(env: Env): Promise<number> {
   const r = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM inviti WHERE inviato IS NOT NULL AND inviato > datetime('now', '-1 day')",
   ).first<{ n: number }>();
-  return (
+  const code =
     (r?.n ?? 0) +
     (await avvisiUltime24h(env.DB)) +
     (await confermeUltime24h(env.DB)) +
     // avvisi all'apertura delle iscrizioni (change avvisami-iscrizioni)
-    (await avvisamiUltime24h(env.DB))
-  );
+    (await avvisamiUltime24h(env.DB));
+  return Math.max(code, await emailContate24h(env.DB));
 }
 
 export async function riepilogoInviti(env: Env): Promise<RiepilogoInviti> {

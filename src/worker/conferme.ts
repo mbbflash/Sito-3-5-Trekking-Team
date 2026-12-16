@@ -63,16 +63,18 @@ const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 /** Spedisce le conferme in coda, con le stesse regole degli avvisi contro i doppi invii. */
 export async function inviaConferme(
   env: Env,
-  opz: { max?: number; pausaMs?: number } = {},
+  opz: { max?: number; pausaMs?: number; novita?: boolean } = {},
 ): Promise<{ inviati: number; errori: number; riprova: boolean }> {
   const esito = { inviati: 0, errori: 0, riprova: false };
   if (!emailConfigurata(env)) return esito;
   const margine = Math.min(opz.max ?? PER_INVIO, LIMITE_24H - (await inviatiUltime24h(env)));
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
-    "SELECT id, tipo, destinatario, dati, tentativi FROM email_conferme WHERE stato = 'in_coda' ORDER BY id LIMIT ?",
+    // il riepilogo "Nuovi eventi" va per conto suo, dopo le email che servono subito (change coda-email-ordinata)
+    `SELECT id, tipo, destinatario, dati, tentativi FROM email_conferme
+     WHERE stato = 'in_coda' AND (tipo = 'novita') = ? ORDER BY id LIMIT ?`,
   )
-    .bind(margine)
+    .bind(opz.novita ? 1 : 0, margine)
     .all<{ id: number; tipo: string; destinatario: string | null; dati: string | null; tentativi: number }>();
   let primo = true;
   for (const r of results) {
@@ -120,16 +122,20 @@ export async function inviaConferme(
 }
 
 /**
- * Spedisce prima le conferme e poi gli avvisi agli iscritti, nello stesso budget: dopo una richiesta (middleware) e
- * al giro orario con il margine rimasto dopo le email di primo accesso.
+ * Spedisce prima le conferme, poi gli avvisi agli iscritti (subentri, cambi, promemoria) e per ultimo il riepilogo
+ * "Nuovi eventi" del lunedì, nello stesso budget: un riepilogo a tutti i soci non deve far slittare di ore un subentro
+ * (change coda-email-ordinata). Dopo una richiesta (middleware) e al giro orario con il margine rimasto.
  */
 export async function inviaEmailInCoda(env: Env, opz: { max?: number; pausaMs?: number } = {}): Promise<void> {
   const max = opz.max ?? PER_INVIO;
   if (max <= 0) return;
   const c = await inviaConferme(env, { ...opz, max });
   if (c.riprova) return;
-  const resto = max - c.inviati - c.errori;
-  if (resto > 0) await inviaAvvisi(env, { ...opz, max: resto });
+  let resto = max - c.inviati - c.errori;
+  if (resto <= 0) return;
+  const a = await inviaAvvisi(env, { ...opz, max: resto });
+  resto -= a.inviati + a.errori;
+  if (resto > 0) await inviaConferme(env, { ...opz, max: resto, novita: true });
 }
 
 /** Pulizia giornaliera: via le righe con più di 30 giorni (e i dati rimasti di quelle mai partite). */

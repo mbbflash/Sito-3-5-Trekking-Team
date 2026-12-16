@@ -226,7 +226,9 @@ function ancoraValido(r: RigaInvio, oggi: string): boolean {
   // comunicazione del direttivo: a chi ha ancora il posto, anche dopo la data (per esempio le foto dell'uscita)
   if (r.tipo === 'comunicazione') return !!r.email && !!r.com_testo && !r.bozza && !r.disdetto && !r.in_attesa;
   if (!r.email || r.bozza || r.data < oggi || r.disdetto) return false;
-  if (r.tipo === 'subentro') return !r.in_attesa;
+  // subentro e cambio di orario o ritrovo: solo se l'uscita è ancora in programma (change coda-email-ordinata)
+  if (r.tipo === 'subentro') return !r.in_attesa && r.stato_uscita === '';
+  if (r.tipo === 'cambio') return r.stato_uscita === '';
   if (r.tipo === 'annullata' || r.tipo === 'rimandata') return r.stato_uscita === r.tipo;
   if (r.tipo === 'in_programma') return r.stato_uscita === '';
   // conferme e promemoria: solo per uscite in programma; il promemoria non va a chi è ancora in coda

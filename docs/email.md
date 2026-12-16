@@ -128,11 +128,13 @@ chiave dell'account di servizio, Google gli dà un token valido un'ora per spedi
 ## Limiti
 
 Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita). Il sito ne manda al
-massimo **400 in 24 ore**, inviti, avvisi e conferme insieme, e **30 per volta** (15 per avvisi e conferme che partono subito dopo
+massimo **400 in 24 ore**, contando ogni email partita (inviti, avvisi, conferme, promemoria delle presenze, avviso
+degli errori, riepilogo settimanale ed email di prova, change `coda-email-ordinata`), e **30 per volta** (15 per avvisi e conferme che partono subito dopo
 un'azione del direttivo o di un socio), con una breve pausa tra una e l'altra; le altre restano in coda e
 partono da sole con il cron orario, nelle ore e nei giorni seguenti. Il cron orario aggiorna prima i fogli Google
 (soci, uscite, vecchia app) e poi manda le email con le sottorichieste rimaste delle 50 del piano gratuito: se i
-fogli ne hanno usate molte, in quel giro partono meno email. Un invio fallito si ritenta fino a 3 volte,
+fogli ne hanno usate molte, in quel giro partono meno email. Nello stesso invio partono prima le conferme, poi gli
+avvisi agli iscritti e per ultimo il riepilogo "Nuovi eventi" del lunedì. Un invio fallito si ritenta fino a 3 volte,
 poi compare come "non partita". L'API Gmail è gratuita.
 
 ## Configurazione (una volta)

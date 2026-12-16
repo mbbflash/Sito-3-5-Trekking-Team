@@ -2,7 +2,8 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inviaAvvisi, pulisciAvvisi } from '../../src/worker/avvisi';
 import { scadiConferme } from '../../src/worker/lista-attesa';
-import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
+import { GMAIL_URL, emailContate24h, svuotaCacheToken } from '../../src/worker/lib/email';
+import { LIMITE_24H } from '../../src/worker/inviti';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
 
@@ -237,6 +238,24 @@ describe('email per uscite annullate, rimandate o cambiate', () => {
     expect(inviate[0]?.testo).toContain('Ritrovo: Stazione');
   });
 
+  it('cambio di orario seguito da annullamento: parte solo l annullamento', async () => {
+    const data = traGiorni(10);
+    const id = await nuovoEvento({ titolo: 'Procinto', data, ora: '08:00', ritrovo: 'Piazzale Est' });
+    await iscrivi(0, id);
+    await chiama('/api/admin/eventi', {
+      method: 'POST',
+      cookie: direttivo,
+      body: { id, titolo: 'Procinto', data, ora: '07:30', ritrovo: 'Piazzale Est' },
+    });
+    await cambiaStato(id, 'annullata');
+    await spedisci();
+    expect(inviate.map((x) => x.oggetto)).toEqual([expect.stringMatching(/è annullata$/)]);
+    expect(await coda()).toEqual([
+      { tipo: 'cambio', stato: 'saltato' },
+      { tipo: 'annullata', stato: 'inviato' },
+    ]);
+  });
+
   it('uscite passate o in bozza non mandano email', async () => {
     const passata = await nuovoEvento({ titolo: 'Vecchia', data: traGiorni(-3) });
     await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?)')
@@ -250,6 +269,22 @@ describe('email per uscite annullate, rimandate o cambiate', () => {
 });
 
 describe('limiti e privacy', () => {
+  it('ogni email partita entra nel contatore delle 24 ore, anche quelle fuori dalle code', async () => {
+    const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(8) });
+    for (const k of [0, 1]) await iscrivi(k, id);
+    await cambiaStato(id, 'rimandata');
+    await spedisci();
+    expect(await emailContate24h(env.DB)).toBe(2);
+    // altre email partite nell'ora (riepiloghi, promemoria al direttivo): il limite giornaliero è raggiunto
+    const ora = new Date().toISOString().slice(0, 13);
+    await env.DB.prepare('UPDATE impostazioni SET valore = ? WHERE chiave = ?')
+      .bind(String(LIMITE_24H), `email_inviate:${ora}`)
+      .run();
+    await iscrivi(2, id);
+    await cambiaStato(id, 'annullata');
+    expect(await spedisci()).toMatchObject({ inviati: 0 });
+  });
+
   it('al massimo `max` email per giro, il resto resta in coda', async () => {
     const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(8) });
     for (const k of [0, 1, 2]) await iscrivi(k, id);

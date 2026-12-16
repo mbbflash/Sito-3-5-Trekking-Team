@@ -134,6 +134,23 @@ describe('solleciti', () => {
     ]);
   });
 
+  it('sollecito di gruppo con più di 100 soci (limite dei parametri di D1)', async () => {
+    const d = await creaDirettivo();
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 150)
+       INSERT INTO utenti (email, nome, cognome, hash, salt) SELECT 'g' || i || '@esempio.it', 'Socio', 'N' || i, 'x', 'x' FROM n`,
+    ).run();
+    const { results } = await env.DB.prepare("SELECT id FROM utenti WHERE email LIKE 'g%@esempio.it'").all<{
+      id: number;
+    }>();
+    const r = await chiama('/api/admin/solleciti/gruppo', {
+      method: 'POST',
+      cookie: d,
+      body: { ids: results.map((x) => x.id) },
+    });
+    expect(await r.json()).toEqual({ ok: true, registrati: 150 });
+  });
+
   it('riservato al direttivo', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);

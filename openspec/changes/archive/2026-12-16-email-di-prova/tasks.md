@@ -19,4 +19,4 @@
 ## 4. Dopo la prima prova sulla beta
 
 - [x] 4.1 "Codice: rete" anche con una chiave non leggibile: nuovo passo `chiave` con il motivo; chiave accettata anche tra virgolette o come file JSON intero
-- [ ] 4.2 Prova di Matteo sulla beta, poi archiviazione insieme a `email-con-gmail`
+- [x] 4.2 Prova di Matteo sulla beta, poi archiviazione insieme a `email-con-gmail`

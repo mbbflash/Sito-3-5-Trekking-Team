@@ -706,6 +706,7 @@ test('storico delle presenze: anteprima, nomi da abbinare e importazione (change
   await anteprima.getByLabel('Socio per Luca Prova').selectOption({ label: 'Luca Prova' });
   await anteprima.getByRole('button', { name: 'Importa le presenze' }).click();
   await expect(box).toContainText('Salvate 8 presenze');
+  await expect(box).toContainText('1 evento resta da controllare nel registro presenze');
   await expect(anteprima).toHaveCount(0);
   expect(errori).toEqual([]);
 });

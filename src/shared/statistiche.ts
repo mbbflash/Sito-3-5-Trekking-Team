@@ -24,14 +24,21 @@ export interface FoglioStatistiche {
 /** "5,2", "8.5", "1.300" o 5.2 diventano un numero; il resto 0 (come looseNumber della vecchia app). */
 export function numeroLibero(v: unknown): number {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-  let s = String(v ?? '')
-    .trim()
-    .replace(/\s+/g, '');
+  const s = testoNumero(v);
   if (!s) return 0;
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
-  else s = s.replace(',', '.');
   const n = parseFloat(s);
   return Number.isNaN(n) ? 0 : n;
+}
+
+/**
+ * Numero scritto a mano pronto per Number(): "1.234,5" → "1234.5", "12,5" → "12.5", "12.5" resta "12.5" (il punto
+ * è delle migliaia solo se separa gruppi di tre cifre, change import-storico-preciso).
+ */
+export function testoNumero(v: unknown): string {
+  const s = String(v ?? '')
+    .trim()
+    .replace(/\s+/g, '');
+  return /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.');
 }
 
 /** "rimandata" o "annullata" se il nome dell'escursione lo dice ("Pania [ANNULLATA]"), altrimenti null. */

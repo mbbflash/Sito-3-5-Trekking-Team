@@ -25,10 +25,12 @@ async function chiaveDiProva(): Promise<string> {
 }
 
 const INTESTAZIONE = ['Socio', '', 'Data', 'NomeEscursione', 'Ore', 'Km', 'Dislivello'];
+/** Colonna B delle righe scritte dal sito: il nome in maiuscolo della propria riga. */
+const UPPER = '=UPPER(INDIRECT("A"&ROW()))';
 
 /** Foglio Wrapped finto: legge e scrive davvero nelle schede in memoria; `guasto` fa rispondere 500 a Google. */
 function wrappedFinto(schede: Record<string, unknown[][]>) {
-  const stato = { guasto: false, chiamate: 0 };
+  const stato = { guasto: false, chiamate: 0, aggiunte: [] as unknown[][][] };
   const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = decodeURIComponent(String(input));
     if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
@@ -54,9 +56,15 @@ function wrappedFinto(schede: Record<string, unknown[][]>) {
       corpo.values.forEach((v, i) => (righe[Number(da) - 1 + i] = v));
       return Response.json({});
     }
-    if (url.includes('!A1:A')) {
-      const t = /'(.+)'!A1:A/.exec(url)?.[1] ?? '';
-      return Response.json({ values: (schede[t] ?? []).map((r) => [r[0]]) });
+    if (url.includes(':append')) {
+      // come Fogli: aggiunge in fondo e l'apostrofo iniziale rende testo il valore senza comparire
+      const corpo = JSON.parse(String(init?.body)) as { values: unknown[][] };
+      const t = /'(.+)'!A:G:append/.exec(url)?.[1] ?? '';
+      (schede[t] ??= []).push(
+        ...corpo.values.map((r) => r.map((v) => (typeof v === 'string' ? v.replace(/^'/, '') : v))),
+      );
+      stato.aggiunte.push(corpo.values);
+      return Response.json({});
     }
     return new Response('?', { status: 404 });
   });
@@ -148,15 +156,7 @@ describe('scrittura automatica nel foglio Wrapped', () => {
     await env.DB.prepare("INSERT INTO iscrizioni (evento_id, nome_ospite) VALUES (?, 'Ospite Prova')").bind(ev).run();
     const s = await aPosto(d, ev, { ore: '5,5' });
     expect(s.foglio).toEqual({ scritte: 1 });
-    expect(schede[scheda(data)]?.[3]).toEqual([
-      'socio mario',
-      '=UPPER(A4)',
-      delFoglio(data),
-      'Monte Prova',
-      5.5,
-      12.5,
-      850,
-    ]);
+    expect(schede[scheda(data)]?.[3]).toEqual(['socio mario', UPPER, delFoglio(data), 'Monte Prova', 5.5, 12.5, 850]);
     expect(schede[scheda(data)]).toHaveLength(4);
     expect(await scritto(ev)).toMatchObject({ ore: 5.5 });
     expect((await scritto(ev)).wrapped_scritto).not.toBeNull();
@@ -179,10 +179,21 @@ describe('scrittura automatica nel foglio Wrapped', () => {
     const ev = await nuovoEvento({ titolo: 'Pania', data });
     await iscrivi(ev, await socio(d, 'a@esempio.it', 'Anna', 'Prova'));
     expect((await aPosto(d, ev)).foglio).toEqual({ scritte: 1 });
-    expect(schede[scheda(data)]).toEqual([
-      INTESTAZIONE,
-      ['Anna Prova', '=UPPER(A2)', delFoglio(data), 'Pania', '', '', ''],
-    ]);
+    expect(schede[scheda(data)]).toEqual([INTESTAZIONE, ['Anna Prova', UPPER, delFoglio(data), 'Pania', '', '', '']]);
+  });
+
+  it('nome e titolo scritti come testo: niente formule dal modulo pubblico', async () => {
+    const data = traGiorni(-2);
+    const { stato } = wrappedFinto({ [scheda(data)]: [INTESTAZIONE] });
+    const d = await creaDirettivo();
+    await accendi(d);
+    const ev = await nuovoEvento({ titolo: '=HYPERLINK("x")', data });
+    await iscrivi(ev, await socio(d, 'a@esempio.it', '=IMPORTRANGE("y"', '+Prova'));
+    expect((await aPosto(d, ev)).foglio).toEqual({ scritte: 1 });
+    const riga = stato.aggiunte[0]?.[0] ?? [];
+    expect(riga[0]).toMatch(/^'/);
+    expect(riga[3]).toBe('\'=HYPERLINK("x")');
+    expect(riga[1]).toBe(UPPER);
   });
 
   it('Google non risponde: rimandato, poi il giro orario riprova una volta', async () => {
@@ -290,6 +301,35 @@ describe('controllo del foglio Wrapped', () => {
     expect(nuova).toMatchObject({ titolo: 'Uscita a mano', ore: 3, km: 6, dislivello: 300 });
     expect(nuova?.presenze_controllate).not.toBeNull();
     expect(nuova?.wrapped_scritto).not.toBeNull();
+  });
+
+  it('due escursioni solo nel foglio nello stesso giorno diventano due eventi', async () => {
+    const data = traGiorni(-15);
+    wrappedFinto({
+      [scheda(data)]: [
+        INTESTAZIONE,
+        ['Anna Prova', '', delFoglio(data), 'Giro corto', 2, 5, 200],
+        ['Luca Nuovo', '', delFoglio(data), 'Giro lungo', 6, 18, 1100],
+      ],
+    });
+    const d = await creaDirettivo();
+    await socio(d, 'a@esempio.it', 'Anna', 'Prova');
+    await socio(d, 'l@esempio.it', 'Luca', 'Nuovo');
+    await accendi(d);
+    const dd = await (
+      await chiama('/api/admin/wrapped/differenze?aggiorna=1', { cookie: d })
+    ).json<DifferenzeWrapped>();
+    const scelte = dd.differenze.map((x) => ({ chiave: x.chiave, azione: 'porta_sul_sito' }));
+    expect(scelte).toHaveLength(2);
+    const p = await chiama('/api/admin/wrapped/differenze', { method: 'POST', cookie: d, body: { scelte } });
+    expect(await p.json()).toMatchObject({ applicate: 2 });
+    const eventi = await env.DB.prepare('SELECT titolo, km FROM eventi WHERE data = ? ORDER BY titolo')
+      .bind(data)
+      .all();
+    expect(eventi.results).toEqual([
+      { titolo: 'Giro corto', km: 5 },
+      { titolo: 'Giro lungo', km: 18 },
+    ]);
   });
 
   it('scrive nel foglio le presenze che mancano e non mostra più le differenze ignorate', async () => {

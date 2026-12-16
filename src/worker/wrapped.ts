@@ -7,7 +7,7 @@
 import { statoNelNome, type FoglioStatistiche, type Presenza } from '../shared/statistiche';
 import { oggiRoma } from '../shared/testo';
 import type { DifferenzaWrapped, DifferenzeWrapped } from '../shared/tipi';
-import { tokenGoogle } from './foglio';
+import { comeTesto, tokenGoogle } from './foglio';
 import { funzioneAccesa } from './funzioni';
 import { voceRegistro } from './registro';
 import { leggiStatistiche, PREFISSO_SCHEDA, svuotaCacheStatistiche } from './statistiche';
@@ -151,25 +151,25 @@ async function scriviRighe(
   const h = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
   const scheda = `${PREFISSO_SCHEDA}${u.data.slice(0, 4)}`;
   await assicuraScheda(cfg, scheda, h, f);
-  const col = await f(`${API}/${cfg.id}/values/${encodeURIComponent(`${tra(scheda)}!A1:A`)}`, { headers: h });
-  if (!col.ok) throw new Error(`lettura del foglio non riuscita (${col.status})`);
-  const inizio = Math.max(2, ((await col.json<{ values?: unknown[][] }>()).values ?? []).length + 1);
   const data = `${u.data.slice(8, 10)}/${u.data.slice(5, 7)}/${u.data.slice(0, 4)}`;
-  const valori = nomi.map((n, i) => [
-    n,
-    `=UPPER(A${inizio + i})`,
+  // nome e titolo come testo (l'apostrofo non si vede): un "=..." o un "+..." scritto nel modulo non diventa una
+  // formula; la data e i numeri restano interpretati da Fogli. La colonna B si riferisce alla propria riga, che si
+  // conosce solo dopo l'aggiunta (change scritture-fogli-sicure)
+  const valori = nomi.map((n) => [
+    comeTesto(n),
+    '=UPPER(INDIRECT("A"&ROW()))',
     data,
-    u.titolo,
+    comeTesto(u.titolo),
     u.ore ?? '',
     u.km ?? '',
     u.dislivello ?? '',
   ]);
-  const intervallo = `${tra(scheda)}!A${inizio}:G${inizio + nomi.length - 1}`;
-  const w = await f(`${API}/${cfg.id}/values/${encodeURIComponent(intervallo)}?valueInputOption=USER_ENTERED`, {
-    method: 'PUT',
-    headers: h,
-    body: JSON.stringify({ range: intervallo, values: valori }),
-  });
+  // append invece di "leggi l'ultima riga e scrivi lì": due scritture vicine non si sovrascrivono
+  const intervallo = `${tra(scheda)}!A:G`;
+  const w = await f(
+    `${API}/${cfg.id}/values/${encodeURIComponent(intervallo)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    { method: 'POST', headers: h, body: JSON.stringify({ majorDimension: 'ROWS', values: valori }) },
+  );
   if (!w.ok) throw new Error(`scrittura nel foglio non riuscita (${w.status})`);
   await svuotaCacheStatistiche();
 }
@@ -509,7 +509,9 @@ export async function applicaDifferenze(
         saltate++;
         continue;
       }
-      let evento = x.evento_id ?? nuoviEventi.get(x.data);
+      // due escursioni nuove nello stesso giorno restano due eventi: la chiave è data e nome
+      const chiaveEvento = `${x.data}|${x.titolo}`;
+      let evento = x.evento_id ?? nuoviEventi.get(chiaveEvento);
       if (!evento) {
         // escursione che sul sito non c'è: la si crea passata e già a posto, come nell'importazione dello storico
         const r = await db
@@ -522,7 +524,7 @@ export async function applicaDifferenze(
           .bind(x.titolo, x.data, x.numeri?.ore ?? null, x.numeri?.km ?? null, x.numeri?.dislivello ?? null, autoreId)
           .first<{ id: number }>();
         evento = r?.id;
-        if (evento) nuoviEventi.set(x.data, evento);
+        if (evento) nuoviEventi.set(chiaveEvento, evento);
       }
       if (!evento) {
         saltate++;

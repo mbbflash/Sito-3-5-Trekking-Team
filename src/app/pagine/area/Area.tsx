@@ -190,8 +190,8 @@ const AVVISO_GOOGLE_CHIUSO = 'tq_avviso_google_chiuso';
 
 /**
  * Consiglio a chi è nel direttivo ed è entrato con la password: usare Google, così vale la verifica in due passaggi
- * del suo account (change sessioni-protette). La password resta valida; "Non ora" lo nasconde fino alla chiusura del
- * browser.
+ * del suo account (change sessioni-protette). La password resta valida; "Non ora" lo nasconde in questa scheda
+ * finché resta aperta (sessionStorage).
  */
 function AvvisoGoogle({
   google,

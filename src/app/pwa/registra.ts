@@ -1,6 +1,7 @@
 // Registrazione del service worker /sw.js (change migrazione-stack, fase 3).
 // Stesso comportamento del sito storico: la versione nuova resta in attesa, la pagina mostra
-// "Nuova versione disponibile" e al clic su Aggiorna la attiva e ricarica.
+// "Nuova versione disponibile" e al clic su Aggiorna la attiva e ricarica. Le altre schede aperte non si ricaricano da
+// sole: tengono l'avviso e il loro Aggiorna ricarica la pagina (change interfaccia-affidabile).
 
 type Ascoltatore = (pronta: boolean) => void;
 const ascoltatori = new Set<Ascoltatore>();

@@ -14,7 +14,7 @@ export { MESSAGGI_ACCESSO } from '../../shared/esitiGoogle';
 /** Stessa query di Area: utente, metodi di accesso e se Google è configurato sul sito. */
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => apiMe<RispostaMe>(), retry: false });
 
-/** Dove portare il socio dopo l'accesso con Google, che torna sempre su /area (sessionStorage del dispositivo). */
+/** Dove portare il socio dopo l'accesso con Google, che torna sempre su /area (sessionStorage di questa scheda). */
 const CHIAVE_DOPO_ACCESSO = 'tq_dopo_accesso';
 /** Dieci minuti, come il cookie del flusso con Google. */
 const DURATA_RICORDO = 10 * 60 * 1000;

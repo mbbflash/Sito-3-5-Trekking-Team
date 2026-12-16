@@ -26,7 +26,8 @@ import { POSIZIONE_SQL, oraRomaInUtc } from './lista-attesa';
 export type { TipoAvviso };
 /**
  * Email per ogni invio subito dopo una richiesta. La stessa richiesta può aggiornare anche il foglio dell'uscita e i
- * Fogli della vecchia app: 15 email più il token lasciano margine nelle 50 sottorichieste del piano gratuito.
+ * Fogli della vecchia app: 15 email più il token lasciano margine nelle 50 sottorichieste del piano gratuito. Il giro
+ * orario non usa questo numero: manda quante email permettono le sottorichieste rimaste (contaChiamate).
  */
 export const PER_INVIO = 15;
 /** Pausa tra due email: l'API Gmail accetta circa 2 invii al secondo per utente. */

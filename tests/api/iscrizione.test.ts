@@ -130,6 +130,31 @@ describe('POST /api/richiesta', () => {
     expect((await chiama('/' + chiave)).status).not.toBe(200);
   });
 
+  // change iscrizioni-atomiche: chi rimanda la domanda per allegare la ricevuta non la perde
+  it('seconda domanda con la ricevuta: la ricevuta va sulla prima domanda', async () => {
+    // rete diversa dagli altri test, per non consumare il loro limite di invii all'ora
+    const rete = { 'cf-connecting-ip': '203.0.113.77' };
+    await chiama('/api/richiesta', { method: 'POST', body: valida(), headers: rete });
+    const invia = async (contenuto: string) => {
+      const fd = new FormData();
+      for (const [k, v] of Object.entries(valida())) fd.set(k, String(v));
+      fd.set('ricevuta', new File([contenuto], 'ricevuta.pdf', { type: 'application/pdf' }));
+      const r = await exports.default.fetch(
+        new Request(BASE + '/api/richiesta', { method: 'POST', body: fd, headers: rete }),
+      );
+      return r.json<{ ricevuta_caricata: boolean }>();
+    };
+    expect(await invia('%PDF-1.4 prima')).toMatchObject({ ricevuta_caricata: true });
+    expect(await conta()).toBe(1);
+    const riga = await env.DB.prepare('SELECT ricevuta FROM richieste').first<{ ricevuta: string | null }>();
+    expect(riga?.ricevuta).toMatch(/^ricevute\/.+\.pdf$/);
+    // ne ha già una: la nuova non si salva e il modulo lo dice
+    expect(await invia('%PDF-1.4 seconda')).toMatchObject({ ricevuta_caricata: false });
+    expect((await env.DB.prepare('SELECT ricevuta FROM richieste').first<{ ricevuta: string }>())?.ricevuta).toBe(
+      riga?.ricevuta,
+    );
+  });
+
   it('rifiuta richieste da un altro sito', async () => {
     const r = await chiama('/api/richiesta', { method: 'POST', body: valida(), origin: 'https://altro.example' });
     expect(r.status).toBe(403);

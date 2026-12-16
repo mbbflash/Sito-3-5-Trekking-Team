@@ -1,3 +1,4 @@
+import { linkTraccia, testoDescrizione, testoRitrovo } from '../../../shared/percorso';
 import { pulisciBlocchi, type Blocco } from '../../../shared/blocchi';
 import { riassumi } from '../../../shared/traccia';
 import { leggiGpx } from '../../gpx';
@@ -57,6 +58,10 @@ export interface DatiModello {
   partenza?: string;
   ritrovo?: string;
   ora?: string;
+  /** box del percorso (change uscita-dalle-box) */
+  ora_partenza?: string;
+  rientro?: string;
+  traccia?: string;
 }
 
 /** Testo di esempio ancora da riscrivere: i modelli segnano con "…" i punti da completare. */
@@ -79,12 +84,17 @@ export function modello(tipo: string, d: DatiModello = {}): Blocco[] {
       b.quota_max = d.quota_max ?? b.quota_max;
       b.quota_min = d.quota_min ?? b.quota_min;
     }
-  if (d.percorso) testo('Descrizione del percorso', `Partenza e arrivo: ${d.partenza || '…'}\n\n${d.percorso}`);
-  if (d.ritrovo)
-    testo(
-      'Auto e punti di ritrovo',
-      `- Ritrovo principale: ${d.ritrovo}${d.ora ? `, ore ${d.ora}` : ' alle ore …'}\n- Partenza dell'escursione: ${d.partenza || '…'} alle ore …\n- Rientro previsto: ore …\n- Punti di ritrovo secondari per chi non ha l'auto: da concordare nelle chat`,
-    );
+  // testi dalle box: nessun «…» da completare a mano (change uscita-dalle-box)
+  const p = {
+    partenza: d.partenza ?? '',
+    ora_partenza: d.ora_partenza ?? '',
+    rientro: d.rientro ?? '',
+    traccia: d.traccia ?? '',
+  };
+  if (d.percorso || d.partenza) testo('Descrizione del percorso', testoDescrizione(d.percorso ?? '', p));
+  if (d.ritrovo) testo('Auto e punti di ritrovo', testoRitrovo(d.ritrovo, d.ora ?? '', p));
+  for (const b of blocchi)
+    if (b.tipo === 'pulsante' && b.nome === 'Pulsante traccia (facoltativo)') b.url = linkTraccia(p.traccia);
   return blocchi;
 }
 

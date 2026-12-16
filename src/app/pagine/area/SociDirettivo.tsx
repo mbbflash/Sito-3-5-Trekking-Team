@@ -23,6 +23,7 @@ import { oggiRoma } from '../../../shared/testo';
 import { api, ErroreApi } from '../../api';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import type { Socio } from '../../tipi';
+import { giornoRoma } from '../../date';
 
 export type FiltroStato = 'non_scadute' | 'attiva' | 'in_scadenza' | 'scaduta' | 'da_sollecitare' | 'tutti';
 export type FiltroCartacea = '' | 'da_preparare' | 'da_consegnare' | 'consegnata';
@@ -139,7 +140,7 @@ export function csvSoci(lista: Socio[], oggi = oggiRoma()): string {
       x.tessera_consegnata ? 'sì' : 'no',
       (x.nota ?? '').replace(/\n/g, ' '),
       x.sollecito_data
-        ? `${dataIt(x.sollecito_data.slice(0, 10))} ${NOME_CANALE[x.sollecito_canale as CanaleSollecito] ?? ''}`.trim()
+        ? `${dataIt(giornoRoma(x.sollecito_data))} ${NOME_CANALE[x.sollecito_canale as CanaleSollecito] ?? ''}`.trim()
         : '',
     ]
       .map(cellaCsv)
@@ -348,7 +349,7 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
   const testoUrl = encodeURIComponent(messaggio);
   const autisti = tutti.filter((a) => a.attivo && a.id !== x.id);
   const ultimo = x.sollecito_data
-    ? `Ultimo sollecito: ${dataIt(x.sollecito_data.slice(0, 10))} via ${
+    ? `Ultimo sollecito: ${dataIt(giornoRoma(x.sollecito_data))} via ${
         NOME_CANALE[x.sollecito_canale as CanaleSollecito] ?? x.sollecito_canale ?? ''
       }${x.sollecito_autore ? ` da ${x.sollecito_autore}` : ''}`
     : 'Nessun sollecito registrato.';

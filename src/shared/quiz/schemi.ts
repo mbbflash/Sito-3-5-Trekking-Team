@@ -29,13 +29,15 @@ export const partitaQuizZ = z.object({
   titolo: testoZ(80),
   codice: testoZ(CODICE_MAX),
   secondi: z.number().int().catch(25),
-  domande: z.array(domandaZ).max(MAX_DOMANDE).optional(),
+  // il limite di MAX_DOMANDE lo controlla la rotta, con un messaggio invece di un errore 500
+  domande: z.array(domandaZ).optional(),
 });
 
 /** Messaggio d'errore per una domanda non valida, oppure null. */
 export function domandaNonValida(d: Domanda, n: number): string | null {
   if (!d.testo) return `Domanda ${n}: manca il testo.`;
   if (d.opzioni.length < 2 || d.opzioni.some((o) => !o)) return `Domanda ${n}: servono da 2 a 4 risposte, senza buchi.`;
+  if (d.corretta < 0) return `Domanda ${n}: la lettera della risposta giusta non è valida (A, B, C o D).`;
   if (d.corretta >= d.opzioni.length) return `Domanda ${n}: la risposta giusta non è tra quelle scritte.`;
   return null;
 }

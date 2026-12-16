@@ -128,7 +128,8 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
     }
     case 'galleria': {
       const lista = (b.foto || []).filter((f) => immagine(f.url));
-      if (!(b.foto || []).length) return null;
+      // nessuna foto valida: niente riquadro vuoto
+      if (!lista.length) return null;
       return (
         <div key={i} className="galleria">
           {lista.map((f, k) => {

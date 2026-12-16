@@ -266,3 +266,42 @@ describe('Numeri e archivio', () => {
     expect((await (await chiama('/api/archivio')).json<unknown[]>())[0]).toMatchObject({ partecipanti: 1 });
   });
 });
+
+describe('Iscrizioni contemporanee (change iscrizioni-atomiche)', () => {
+  it('con un posto solo e la lista d\'attesa spenta entra uno solo, gli altri ricevono "Posti esauriti."', async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 1, lista_attesa: 'no' });
+    const risposte = await Promise.all([0, 1, 2, 3].map(async (k) => (await iscrivi(k, id, false)).json()));
+    const errori = risposte.filter((r) => (r as { errore?: string }).errore === 'Posti esauriti.');
+    expect(errori).toHaveLength(3);
+    const righe = await stato(id);
+    expect(righe).toHaveLength(1);
+    expect(righe[0]).toMatchObject({ in_attesa: 0 });
+  });
+
+  it('con un posto solo e la coda accesa uno entra e gli altri vanno in coda', async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 1, lista_attesa: 'tutti' });
+    await Promise.all([0, 1, 2, 3].map((k) => iscrivi(k, id)));
+    const righe = (await stato(id)) as { in_attesa: number }[];
+    expect(righe).toHaveLength(4);
+    expect(righe.filter((r) => r.in_attesa === 0)).toHaveLength(1);
+  });
+
+  it('lo stesso ospite inviato due volte insieme viene iscritto una volta sola', async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 10, aperto_non_soci: 1 });
+    const ospite = { nome: 'Ospite', email: 'o@esempio.it', telefono: '1', privacy: true };
+    await Promise.all([1, 2].map(() => chiama(`/api/eventi/${id}/ospite`, { method: 'POST', body: ospite })));
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ?')
+      .bind(id)
+      .first<{ n: number }>();
+    expect(n?.n).toBe(1);
+  });
+
+  it("dopo la data dell'uscita il socio non può più togliere la sua iscrizione", async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 10 });
+    await iscrivi(0, id);
+    await env.DB.prepare('UPDATE eventi SET data = ? WHERE id = ?').bind(traGiorni(-2), id).run();
+    const r = await annulla(0, id);
+    expect(((await r.json()) as { errore?: string }).errore).toContain('già passata');
+    expect(await stato(id)).toHaveLength(1);
+  });
+});

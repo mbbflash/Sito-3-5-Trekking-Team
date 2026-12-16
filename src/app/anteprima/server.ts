@@ -1,3 +1,4 @@
+import { aggiornaBlocchiPercorso, leggiPercorso } from '../../shared/percorso';
 import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi';
 import { controllaPagina } from '../../shared/controlli-pagina';
 import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
@@ -1841,7 +1842,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       scartate: 0,
     });
   if (p === '/api/admin/storico-presenze/importa')
-    return ris({ salvate: 8, giaPresenti: 0, nuoviEventi: 1, saltati: 1 });
+    return ris({ salvate: 8, giaPresenti: 0, nuoviEventi: 1, saltati: 1, daControllare: 1 });
   if (p === '/api/admin/vecchia-app/importa')
     return ris({ tessere: 1, note: 0, solleciti: 0, registro: 1, saltate: 3 });
   if (p === '/api/admin/foglio-soci')
@@ -2021,12 +2022,24 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     // contatto del giorno: cambia solo se la richiesta lo porta (change giorno-uscita-zaino)
     const contatto = b.contatto_giorno === undefined ? undefined : s(b.contatto_giorno).slice(0, 120) || null;
     const bozza = b.bozza === undefined || b.bozza === null ? undefined : b.bozza ? 1 : 0;
+    // box del percorso (change uscita-dalle-box): salvate e riportate nella pagina
+    const percorso =
+      b.percorso_dati && typeof b.percorso_dati === 'object' ? leggiPercorso(b.percorso_dati) : undefined;
     const vecchio = S.eventi.find((x) => x.id === e.id);
     if (vecchio) {
       if (bozza && nIsc(vecchio.id)) return err("L'uscita ha già degli iscritti: non può tornare bozza.");
       Object.assign(vecchio, {
         ...e,
-        pagina: vecchio.pagina,
+        pagina:
+          percorso && vecchio.pagina
+            ? aggiornaBlocchiPercorso(vecchio.pagina, {
+                descrizione: e.descrizione ?? '',
+                ritrovo: e.ritrovo ?? '',
+                ora: e.ora ?? '',
+                percorso,
+              })
+            : vecchio.pagina,
+        percorso_dati: percorso ? JSON.stringify(percorso) : vecchio.percorso_dati,
         pagina_pubblicata: vecchio.pagina_pubblicata,
         bozza: bozza ?? vecchio.bozza ?? 0,
         contatto_giorno: contatto === undefined ? vecchio.contatto_giorno : contatto,
@@ -2036,6 +2049,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       const pagina = Array.isArray(b.pagina) ? (b.pagina as Blocco[]) : [];
       S.eventi.push({
         ...e,
+        percorso_dati: percorso ? JSON.stringify(percorso) : null,
         bozza: bozza ?? 0,
         pagina,
         pagina_pubblicata: pagina.length ? 1 : 0,

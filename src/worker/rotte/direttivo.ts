@@ -1,5 +1,6 @@
 import { cancellaVersioni, inModifica } from '../versioni';
 import { pulisciBlocchi } from '../../shared/blocchi';
+import { aggiornaBlocchiPercorso, type DatiPercorso } from '../../shared/percorso';
 import {
   azioneAicsZ,
   comunicazioneZ,
@@ -50,11 +51,39 @@ function scriviSubito(c: Ctx): void {
   c.executionCtx.waitUntil(sincronizzaSoci(c.env).catch(() => undefined));
 }
 
+/**
+ * Salva le box del percorso e riscrive nella pagina (pubblicata e bozza) solo le sezioni che ne nascono:
+ * Descrizione del percorso, Auto e punti di ritrovo e il link della traccia (change uscita-dalle-box).
+ */
+async function salvaPercorso(
+  db: D1Database,
+  id: number,
+  b: { descrizione: string | null; ritrovo: string | null; ora: string | null; percorso_dati?: DatiPercorso },
+): Promise<void> {
+  if (!b.percorso_dati) return;
+  const e = await db
+    .prepare('SELECT pagina, pagina_bozza FROM eventi WHERE id = ?')
+    .bind(id)
+    .first<{ pagina: string | null; pagina_bozza: string | null }>();
+  const dati = {
+    descrizione: b.descrizione ?? '',
+    ritrovo: b.ritrovo ?? '',
+    ora: b.ora ?? '',
+    percorso: b.percorso_dati,
+  };
+  const nuova = (t: string | null) =>
+    t === null ? null : JSON.stringify(aggiornaBlocchiPercorso(leggiBlocchi(t) as { tipo: string }[], dati));
+  await db
+    .prepare('UPDATE eventi SET percorso_dati = ?, pagina = ?, pagina_bozza = ? WHERE id = ?')
+    .bind(JSON.stringify(b.percorso_dati), nuova(e?.pagina ?? null), nuova(e?.pagina_bozza ?? null), id)
+    .run();
+}
+
 /** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
 export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.ritrovo, e.difficolta, e.km, e.dislivello, e.ore, e.descrizione, e.posti,
         e.aperto_non_soci, e.prezzo, e.scadenza, e.lista_attesa, e.conferma_subentro, e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza,
         e.contatto_giorno,
-        e.iscrizioni_dal,
+        e.iscrizioni_dal, e.percorso_dati,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
         -- foglio Google degli iscritti (change fogli-iscritti-uscite)
@@ -520,6 +549,8 @@ export function rotteDirettivo(app: App): void {
       // contatto del giorno solo se la richiesta lo porta (change giorno-uscita-zaino)
       if (b.contatto_giorno !== undefined)
         await c.env.DB.prepare('UPDATE eventi SET contatto_giorno = ? WHERE id = ?').bind(b.contatto_giorno, id).run();
+      // box del percorso (change uscita-dalle-box): si salvano e la pagina dell'uscita si riallinea da sola
+      if (b.percorso_dati !== undefined) await salvaPercorso(c.env.DB, id, b);
       // apertura delle iscrizioni solo se la richiesta la porta; spostata più avanti, chi aveva chiesto l'avviso lo
       // riceve di nuovo (change avvisami-iscrizioni)
       if (b.iscrizioni_dal !== undefined) {
@@ -546,6 +577,10 @@ export function rotteDirettivo(app: App): void {
     if (nuova && b.contatto_giorno)
       await c.env.DB.prepare('UPDATE eventi SET contatto_giorno = ? WHERE id = ?')
         .bind(b.contatto_giorno, nuova.id)
+        .run();
+    if (nuova && b.percorso_dati)
+      await c.env.DB.prepare('UPDATE eventi SET percorso_dati = ? WHERE id = ?')
+        .bind(JSON.stringify(b.percorso_dati), nuova.id)
         .run();
     if (nuova && b.iscrizioni_dal)
       await c.env.DB.prepare('UPDATE eventi SET iscrizioni_dal = ? WHERE id = ?')

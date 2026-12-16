@@ -118,7 +118,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   wrapped_scritto TEXT,                        -- ultima scrittura riuscita delle presenze nel foglio Wrapped
   contatto_giorno TEXT,                        -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
   annunciato TEXT,                             -- quando è finito nel riepilogo "Nuovi eventi" (change area-soci-nuove-funzioni)
-  iscrizioni_dal TEXT                          -- apertura delle iscrizioni, istante UTC; NULL = aperte (change avvisami-iscrizioni)
+  iscrizioni_dal TEXT,                         -- apertura delle iscrizioni, istante UTC; NULL = aperte (change avvisami-iscrizioni)
+  percorso_dati TEXT                           -- partenza, ore e traccia scritte nelle box, JSON (change uscita-dalle-box)
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.

@@ -4,7 +4,7 @@
 - **Numerino**: stesse query `['admin','richieste']` e `['admin','proposte']` delle pagine (cache condivisa).
 - **Prossima uscita**: ricavata dalla query `['admin','eventi']` già caricata (prima uscita pubblicata con data ≥ oggi); nessuna API nuova.
 - **"Altro"**: `<details>` nativo con i pulsanti dentro, accessibile da tastiera, chiuso cliccando fuori.
-- **Impostazioni**: i componenti esistenti (`FunzioniSito`, `InterruttoreQuiz`, `GuidaVersioni`, `ListaZaino`, email di primo accesso) si spostano senza cambiarne la logica, ognuno in un `<details>`; pagina caricata con `lazy` come le altre di Gestione.
+- **Impostazioni**: i componenti esistenti (`FunzioniSito`, `InterruttoreQuiz`, `GuidaVersioni`, `StagioniSito`, `ListaZaino`) si spostano senza cambiarne la logica, ognuno in un `<details>`; pagina caricata con `lazy` come le altre di Gestione.
 
 ## Risks / Trade-offs
 

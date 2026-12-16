@@ -41,7 +41,7 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   await page.goto('/area/direttivo/uscite');
   await page.getByRole('link', { name: '+ Nuova uscita' }).click();
   await expect(page).toHaveURL(/\/area\/direttivo\/uscite\/nuova/);
-  await expect(page.locator('.schede a', { hasText: 'Uscite e pagine' })).toHaveClass(/attivo/);
+  await expect(page.locator('.schede a', { hasText: 'Uscite' })).toHaveClass(/attivo/);
 
   // passo 1: senza scelta non si va avanti
   await avanti(page);
@@ -116,7 +116,9 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
 
   // "Modifica dati" riapre gli stessi passi, dal secondo
   await page.goto('/area/direttivo/uscite');
-  await page.locator('.card.evento', { hasText: titolo }).getByRole('link', { name: 'Modifica dati' }).click();
+  const card = page.locator('.card.evento', { hasText: titolo });
+  await card.locator('details.altro summary').click();
+  await card.getByRole('link', { name: 'Modifica dati' }).click();
   await expect(page).toHaveURL(/\/modifica\?passo=2/);
   await expect(page.getByLabel('Titolo *')).toHaveValue(titolo);
 

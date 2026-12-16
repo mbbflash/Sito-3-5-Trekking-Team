@@ -7,8 +7,8 @@ Il pannello del direttivo è cresciuto per accumulo: dieci voci in fila, imposta
 - **Menu a due livelli** con le voci più usate davanti: **Uscite** (Uscite) · **Soci** (Richieste con il numero di richieste e proposte in attesa, Soci) · **Sito** (Pagine, Bacheca e documenti) · **Gestione** (Statistiche, Impostazioni, Registro, Foglio soci, Consumi). Entrando nel direttivo si apre **Uscite**.
 - **Prossima uscita in evidenza** in cima a Uscite: titolo, data, iscritti e posti, giorni alla chiusura delle iscrizioni, con i pulsanti Iscritti, Pagina e Copertina social. L'assistente che proponeva il percorso diventa il pulsante "Proponi il percorso" accanto a "+ Nuova uscita" (stesso indirizzo di prima).
 - **Elenco uscite più fitto**: schede più basse, descrizione su due righe, in vista solo Iscritti e Pagina; Modifica dati, Copertina social ed Elimina in un menu "Altro".
-- **Una pagina Impostazioni** in Gestione con, ognuna in una riga compatta che si apre al tocco: Funzioni del sito, Quiz della serata, Guida per la prima uscita, Lista dello zaino, Email di primo accesso. Escono da "Pagine del sito" e da "Soci".
-- **Soci più pulito**: Aggiungi socio a mano e Unisci due righe in fondo, in un riquadro "Strumenti" chiuso.
+- **Una pagina Impostazioni** in Gestione con, ognuna in una riga compatta che si apre al tocco: Funzioni del sito, Quiz della serata, Decorazioni di stagione, Guida per la prima uscita, Lista dello zaino. Escono da "Pagine del sito".
+- **Soci più pulito**: Aggiungi socio a mano ed Email di primo accesso in fondo, in un riquadro "Strumenti" chiuso.
 - Gli indirizzi esistenti restano validi (Prossima uscita compresa); nessuna API nuova, nessun cambio a database o permessi.
 
 ## Capabilities

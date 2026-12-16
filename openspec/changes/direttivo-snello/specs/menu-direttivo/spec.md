@@ -33,14 +33,14 @@ Ogni uscita dell'elenco SHALL mostrare in vista solo i pulsanti Iscritti e Pagin
 - **THEN** compaiono Modifica dati, Copertina social ed Elimina
 
 ### Requirement: Pagina Impostazioni
-Gestione SHALL avere una pagina Impostazioni con Funzioni del sito, Quiz della serata, Guida per la prima uscita, Lista dello zaino ed Email di primo accesso, ognuna in una riga chiusa che si apre al tocco. Queste sezioni MUST NOT comparire più in Pagine del sito e in Soci.
+Gestione SHALL avere una pagina Impostazioni con Funzioni del sito, Quiz della serata, Decorazioni di stagione, Guida per la prima uscita e Lista dello zaino, ognuna in una riga chiusa che si apre al tocco. Queste sezioni MUST NOT comparire più in Pagine del sito.
 
 #### Scenario: Aprire un'impostazione
 - **WHEN** si tocca "Quiz della serata" in Impostazioni
 - **THEN** si apre l'interruttore del quiz, con lo stesso comportamento di prima
 
 ### Requirement: Strumenti dei soci chiusi
-Nella pagina Soci, Aggiungi socio a mano e Unisci due righe SHALL stare in fondo in un riquadro "Strumenti" chiuso.
+Nella pagina Soci, Aggiungi socio a mano ed Email di primo accesso SHALL stare in fondo in un riquadro "Strumenti" chiuso.
 
 #### Scenario: Pagina Soci
 - **WHEN** si apre Soci

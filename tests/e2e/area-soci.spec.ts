@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { apriVoceDirettivo } from './menu-direttivo';
 import { accettaConferme } from './conferma';
 
 // Area soci del frontend React su /area (change migrazione-stack). Solo dati finti.
@@ -51,22 +52,19 @@ test(
       .locator('.interruttore')
       .getByRole('tab', { name: /Direttivo/ })
       .click();
-    await expect(schede).toHaveText([
-      'Richieste',
-      'Soci',
-      'Uscite e pagine',
-      'Pagine del sito',
-      'Bacheca e documenti',
-      'Statistiche',
-      'Prossima uscita',
-      'Registro',
-      'Foglio soci',
-      'Consumi',
+    await expect(page.getByRole('navigation', { name: 'Gruppi del direttivo' }).getByRole('link')).toHaveText([
+      'Uscite',
+      /Soci/,
+      'Sito',
+      'Gestione',
     ]);
+    // si entra sulle uscite (change direttivo-snello)
+    await expect(schede).toHaveText(['Uscite']);
+    await apriVoceDirettivo(page, 'Richieste');
     await expect(page.locator('#corpo')).toContainText('Richieste di iscrizione');
 
     // in locale i secret delle analitiche non ci sono: la scheda spiega come collegarla (change controllo-consumi)
-    await schede.filter({ hasText: 'Consumi' }).click();
+    await apriVoceDirettivo(page, 'Consumi');
     await expect(page).toHaveURL(/\/area\/direttivo\/consumi$/);
     await expect(page.locator('#corpo')).toContainText('non è ancora collegata a Cloudflare');
     await expect(page.locator('#corpo')).toContainText('non è ancora collegata a GitHub');
@@ -138,6 +136,7 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
+  await apriVoceDirettivo(page, 'Richieste');
   const riga = page.locator('tr', { hasText: email });
   await riga.getByRole('button', { name: 'Approva' }).click();
   await expect(page.getByRole('heading', { name: 'Credenziali create' })).toBeVisible();
@@ -147,11 +146,11 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
   await page.getByRole('button', { name: 'Chiudi' }).click();
   await expect(riga).toContainText('approvata');
 
-  await page.locator('.schede').getByRole('link', { name: 'Soci', exact: true }).click();
+  await apriVoceDirettivo(page, 'Soci');
   await page.getByLabel('Cerca socio').fill(email);
   await expect(page.locator('tbody tr')).toHaveCount(1);
 
-  await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
+  await apriVoceDirettivo(page, 'Uscite e pagine');
   await page.getByRole('link', { name: '+ Nuova uscita' }).click();
   await page.getByRole('radio', { name: /Da zero/ }).click();
   await page.getByRole('button', { name: /^Avanti/ }).click();
@@ -249,6 +248,7 @@ test(
       .locator('.interruttore')
       .getByRole('tab', { name: /Direttivo/ })
       .click();
+    await apriVoceDirettivo(page, 'Richieste');
     const riga = page.locator('tr', { hasText: email });
     await expect(riga.locator('td[data-etichetta="Contatti"]')).toContainText(email);
     // la riga sta nello schermo e il pulsante non va a capo lettera per lettera

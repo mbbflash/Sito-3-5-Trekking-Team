@@ -6,6 +6,8 @@ type Ascoltatore = (pronta: boolean) => void;
 const ascoltatori = new Set<Ascoltatore>();
 let inAttesa: ServiceWorker | null = null;
 let aggiornando = false;
+// la versione nuova ha preso il controllo da un'altra scheda: questa ha ancora il codice vecchio
+let attivataAltrove = false;
 
 const avvisa = () => ascoltatori.forEach((f) => f(inAttesa !== null));
 
@@ -18,6 +20,10 @@ export function suNuovaVersione(f: Ascoltatore): () => void {
 
 /** Attiva la versione in attesa; la pagina si ricarica quando il nuovo service worker prende il controllo. */
 export function aggiorna(): void {
+  if (attivataAltrove) {
+    location.reload();
+    return;
+  }
   if (!inAttesa) return;
   aggiornando = true;
   inAttesa.postMessage({ type: 'SKIP_WAITING' });
@@ -29,8 +35,17 @@ export function registraServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
   const sw = navigator.serviceWorker;
+  // senza controllo all'avvio è la prima installazione, non un aggiornamento
+  let avevaControllo = !!sw.controller;
   sw.addEventListener('controllerchange', () => {
     if (aggiornando) location.reload();
+    else if (avevaControllo) {
+      // "Aggiorna" premuto in un'altra scheda: qui resta l'avviso, e il pulsante ricarica la pagina
+      attivataAltrove = true;
+      inAttesa = sw.controller;
+      avvisa();
+    }
+    avevaControllo = true;
   });
   sw.register('/sw.js', { scope: '/' })
     .then((reg) => {

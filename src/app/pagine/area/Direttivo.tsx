@@ -43,7 +43,7 @@ import {
   type Filtri,
   type Ordine,
 } from './SociDirettivo';
-import { dataIt, quandoRoma } from '../../date';
+import { dataIt, giornoRoma, quandoRoma } from '../../date';
 import { NOME_TIPO } from '../../../shared/richieste-dati';
 import type {
   Avviso,
@@ -182,7 +182,8 @@ export function Richieste() {
       return;
     try {
       setCred(await api<Credenziali>(`/api/admin/richieste/${id}/approva`, { method: 'POST' }));
-      await aggiorna();
+      // il nuovo socio compare subito anche nell'elenco Soci
+      await Promise.all([aggiorna(), qc.invalidateQueries({ queryKey: ['admin', 'soci'] })]);
     } catch (e) {
       avvisaErrore(e);
     }
@@ -235,7 +236,7 @@ export function Richieste() {
               {lista.length ? (
                 lista.map((x) => (
                   <tr key={x.id}>
-                    <td data-etichetta="Data">{dataIt(x.creato.slice(0, 10))}</td>
+                    <td data-etichetta="Data">{dataIt(giornoRoma(x.creato))}</td>
                     <td data-etichetta="Nome">
                       {x.nome} {x.cognome}
                       {doppie.has(x.email) && (
@@ -295,7 +296,12 @@ export function Richieste() {
                       {x.ricevuta && (
                         <>
                           <br />
-                          <a href={`/api/admin/richieste/${x.id}/ricevuta`} target="_blank" rel="noopener">
+                          {/* nell'anteprima con dati finti la ricevuta resta nel browser (indirizzo blob:) */}
+                          <a
+                            href={x.ricevuta.startsWith('blob:') ? x.ricevuta : `/api/admin/richieste/${x.id}/ricevuta`}
+                            target="_blank"
+                            rel="noopener"
+                          >
                             Ricevuta
                           </a>
                         </>
@@ -497,7 +503,7 @@ function Proposte() {
             </div>
             <div className="meta">
               {x.autore} · {x.email}
-              {x.telefono ? ' · ' + x.telefono : ''} · {x.creato.slice(0, 10)}
+              {x.telefono ? ' · ' + x.telefono : ''} · {dataIt(giornoRoma(x.creato))}
               {x.periodo ? ' · periodo: ' + x.periodo : ''}
             </div>
             <p style={{ whiteSpace: 'pre-line' }}>{x.descrizione}</p>
@@ -780,6 +786,17 @@ export function Soci() {
       return false;
     }
   };
+  // L'anno della quota si salva quando si esce dal campo (o con Invio), non a ogni cifra: quattro invii con 2, 20,
+  // 202 e 2026 potevano arrivare in disordine e lasciare salvato un anno sbagliato.
+  const salvaAnno = (id: number, prima: number | null, valore: string) => {
+    const v = valore.trim();
+    if (v !== '' && !/^\d{4}$/.test(v)) {
+      avvisaErrore(new Error('Scrivi l’anno della quota con quattro cifre, per esempio 2026.'));
+      return;
+    }
+    if (v === String(prima ?? '')) return;
+    void cambia(id, { quota_anno: v }, true);
+  };
   const reset = async (id: number) => {
     const ok = await chiedi({
       titolo: 'Generare una nuova password temporanea?',
@@ -840,8 +857,9 @@ export function Soci() {
   const tipi = [...new Set(lista.map((x) => x.tessera))].sort();
   const daSollecitareGruppo = ['in_scadenza', 'scaduta', 'da_sollecitare'].includes(filtri.stato);
   const scheda = lista.find((x) => x.id === aperto);
-  /** Pulsante che ordina l'elenco: un secondo clic inverte. */
-  const Ordina = ({ o, children }: { o: Ordine; children: string }) => (
+  /** Pulsante che ordina l'elenco: un secondo clic inverte. Funzione e non componente definito qui dentro, che a ogni
+   * render sarebbe un tipo nuovo: il pulsante verrebbe ricreato e perderebbe il focus. */
+  const ordina = (o: Ordine, children: string) => (
     <button
       type="button"
       className="ordina"
@@ -982,17 +1000,12 @@ export function Soci() {
           <table className="tabella-schede tabella-soci">
             <thead>
               <tr>
+                <th>{ordina('nome', 'Socio')}</th>
                 <th>
-                  <Ordina o="nome">Socio</Ordina>
-                </th>
-                <th>
-                  Tessera: <Ordina o="numero">N°</Ordina> · <Ordina o="scadenza">Scadenza</Ordina> ·{' '}
-                  <Ordina o="stato">Stato</Ordina>
+                  Tessera: {ordina('numero', 'N°')} · {ordina('scadenza', 'Scadenza')} · {ordina('stato', 'Stato')}
                 </th>
                 <th>Tipo e quota</th>
-                <th>
-                  <Ordina o="sollecito">Sollecito</Ordina>
-                </th>
+                <th>{ordina('sollecito', 'Sollecito')}</th>
                 <th>Accesso</th>
                 <th>Ruoli</th>
                 <th>
@@ -1056,13 +1069,16 @@ export function Soci() {
                         aria-label="Quota (anno)"
                         title="Anno della quota"
                         defaultValue={x.quota_anno ?? ''}
-                        onChange={(e) => void cambia(x.id, { quota_anno: e.target.value })}
+                        onBlur={(e) => salvaAnno(x.id, x.quota_anno, e.currentTarget.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') e.currentTarget.blur();
+                        }}
                       />
                     </td>
                     <td data-etichetta="Sollecito" className="col-sollecito">
                       {x.sollecito_data ? (
                         <small>
-                          {dataItIso(x.sollecito_data.slice(0, 10))}
+                          {dataItIso(giornoRoma(x.sollecito_data))}
                           <br />
                           {NOME_CANALE[x.sollecito_canale as CanaleSollecito] ?? x.sollecito_canale}
                         </small>

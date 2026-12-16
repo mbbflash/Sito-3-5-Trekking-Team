@@ -95,7 +95,9 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
           <Link to="/eventi">← Tutti gli eventi</Link>
         </p>
         <StrumentiEvento e={e} />
-        {!e.pagina_pubblicata && <div className="msg err">Bozza: questa pagina è visibile solo al direttivo.</div>}
+        {(!e.pagina_pubblicata || !!e.bozza) && (
+          <div className="msg err">Bozza: questa pagina è visibile solo al direttivo.</div>
+        )}
         {e.stato && (
           <div className="msg attenzione">
             Uscita {e.stato === 'annullata' ? 'annullata' : 'rimandata'}: le iscrizioni sono chiuse.

@@ -1,10 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useOutletContext } from 'react-router';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MESSAGGI_ACCESSO, paginaDopoAccesso, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
+import { annullaUscitaSospesa } from '../../componenti/MenuUtente';
 import { BolloQuota } from '../../componenti/BolloQuota';
 import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
@@ -58,7 +59,24 @@ export function Area() {
   const avviso = esito ? MESSAGGI_ACCESSO[esito] : undefined;
   const { pathname } = useLocation();
   // dopo l'accesso con Google, che torna sempre su /area, si riapre la pagina chiesta (per esempio un'iscrizione)
-  const [dopo] = useState(() => (pathname === '/area' ? paginaDopoAccesso() : null));
+  // Il rimando si fa una volta sola: Area resta montata e altrimenti "Bacheca" riporterebbe sempre lì.
+  const [dopo, setDopo] = useState(() => (pathname === '/area' ? paginaDopoAccesso() : null));
+  const navigate = useNavigate();
+  const entrato = !!me.data?.utente && !me.data.utente.cambio_password;
+  useEffect(() => {
+    if (!dopo || !entrato) return;
+    setDopo(null);
+    if (pathname === '/area') void navigate(dopo, { replace: true });
+  }, [dopo, entrato, pathname, navigate]);
+  // nella fila che scorre di lato porta in vista la scheda attiva, senza muovere la pagina; il ref resta lo stesso
+  // solo quando cambia pagina, così un nuovo render non riporta indietro lo scorrimento fatto con il dito
+  const schedeRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      const a = el?.querySelector<HTMLElement>('a.attivo');
+      if (el && a) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2;
+    },
+    [pathname],
+  );
 
   if (me.isPending)
     return (
@@ -79,8 +97,8 @@ export function Area() {
           ) : (
             <Messaggio testo={me.error.message} />
           )}
-          <Link className="btn sec" to="/uscite">
-            Vai alle uscite
+          <Link className="btn sec" to="/eventi">
+            Vai agli eventi
           </Link>
         </Riquadro>
       </Principale>
@@ -103,7 +121,12 @@ export function Area() {
       </Principale>
     );
 
-  if (dopo && pathname === '/area') return <Navigate to={dopo} replace />;
+  if (dopo && pathname === '/area')
+    return (
+      <Principale classe="area">
+        <p className="meta">Caricamento…</p>
+      </Principale>
+    );
 
   const dir = io.ruolo === 'direttivo';
   const inDirettivo = pathname.startsWith('/area/direttivo');
@@ -140,15 +163,7 @@ export function Area() {
           </Link>
         </div>
       )}
-      <div
-        className="schede"
-        style={{ marginTop: '1rem' }}
-        ref={(el) => {
-          // nella fila che scorre di lato porta in vista la scheda attiva, senza muovere la pagina
-          const a = el?.querySelector<HTMLElement>('a.attivo');
-          if (el && a) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2;
-        }}
-      >
+      <div className="schede" style={{ marginTop: '1rem' }} ref={schedeRef}>
         {gruppo.map(([a, n]) => (
           <NavLink key={a} to={a} end className={() => (attiva === a ? 'attivo' : '')}>
             {n}
@@ -241,12 +256,16 @@ function Accesso({
     queryFn: () => api<{ serve?: boolean }>('/api/setup').catch(() => ({ serve: false })),
   });
   const [msg, setMsg] = useState('');
+  const qc = useQueryClient();
   if (setup.isPending) return <p className="meta">Caricamento…</p>;
   if (setup.data?.serve) return <PrimoAvvio fatto={fatto} />;
   const entra = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     try {
+      annullaUscitaSospesa();
       await api('/api/login', { method: 'POST', body: valori(ev.currentTarget) });
+      // dopo una sessione scaduta in memoria possono restare i dati di chi era entrato prima
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'setup' });
       fatto();
     } catch (e) {
       setMsg(messaggioDi(e));

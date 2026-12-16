@@ -14,8 +14,8 @@ on:
         type: string
 
 permissions:
-  # write: serve solo a creare la release della versione pubblicata
-  contents: write
+  # sola lettura: la release, che deve scrivere, ha un job suo (change pubblicazione-protetta)
+  contents: read
   # lettura della PR del commit e del suo "Esito CI", per non rifare controlli già verdi
   pull-requests: read
   checks: read
@@ -31,7 +31,19 @@ jobs:
   pubblica:
     name: Pubblica in produzione
     runs-on: ubuntu-latest
+    # Ambiente GitHub "produzione" (change pubblicazione-protetta): i secret di Cloudflare per la produzione vanno lì,
+    # con la regola "solo dal branch main", così le anteprime delle PR non li vedono mai
+    environment: produzione
+    outputs:
+      versione: ${{ steps.versione.outputs.versione }}
     steps:
+      - name: Solo da main
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error title=Branch sbagliato::Si pubblica solo da main (scelto: $GITHUB_REF). In Run workflow lascia Branch: main."
+            exit 1
+          fi
+
       - name: Controlla la conferma
         env:
           CONFERMA: ${{ inputs.conferma }}
@@ -41,10 +53,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
-        with:
-          # storia completa: la sezione "Quiz" della release elenca i commit del quiz dall'ultima pubblicazione
-          fetch-depth: 0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Controlla la configurazione
         env:
@@ -60,7 +69,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -68,8 +77,10 @@ jobs:
       - name: Installa
         run: npm ci
 
-      # Change ci-veloce-pubblica: se il commit da pubblicare arriva da una PR con "Esito CI" verde sul suo ultimo
-      # commit, i controlli sono già stati fatti lì e non si rifanno; altrimenti si eseguono come sempre.
+      # Change ci-veloce-pubblica e pubblicazione-protetta: i controlli si saltano solo se il commit da pubblicare
+      # arriva da una PR con "Esito CI" e "Test API" verdi sul suo ultimo commit (una PR di soli documenti salta i
+      # test e quindi non basta) e se quel commit ha esattamente gli stessi file di main. Se main contiene codice di
+      # altre PR mai provato insieme, si esegue npm run check.
       - name: Controlli già verdi nella PR?
         id: pr
         env:
@@ -78,15 +89,23 @@ jobs:
           REPO="$GITHUB_REPOSITORY"
           TESTA=$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].head.sha // empty' || true)
           ESITO=""
+          TEST=""
+          STESSI=no
+          esito() {
+            gh api "repos/$REPO/commits/$TESTA/check-runs?check_name=$1&per_page=100" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.completed_at) | last | .conclusion // empty' || true
+          }
           if [ -n "$TESTA" ]; then
-            ESITO=$(gh api "repos/$REPO/commits/$TESTA/check-runs?check_name=Esito%20CI&per_page=100" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.completed_at) | last | .conclusion // empty' || true)
+            ESITO=$(esito 'Esito%20CI')
+            TEST=$(esito 'Test%20API')
+            ALBERO_PR=$(gh api "repos/$REPO/git/commits/$TESTA" --jq '.tree.sha' || true)
+            if [ -n "$ALBERO_PR" ] && [ "$ALBERO_PR" = "$(git rev-parse "$GITHUB_SHA^{tree}")" ]; then STESSI=si; fi
           fi
-          if [ "$ESITO" = success ]; then
+          if [ "$ESITO" = success ] && [ "$TEST" = success ] && [ "$STESSI" = si ]; then
             echo "verde=si" >> "$GITHUB_OUTPUT"
             echo "Controlli saltati: la PR di ${GITHUB_SHA::7} ha Esito CI verde sul commit ${TESTA::7}." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "verde=no" >> "$GITHUB_OUTPUT"
-            echo "PR verde non trovata per ${GITHUB_SHA::7} (esito: ${ESITO:-nessuno}): eseguo npm run check." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Controlli da rifare per ${GITHUB_SHA::7} (Esito CI: ${ESITO:-nessuno}, Test API: ${TEST:-nessuno}, stessi file della PR: $STESSI): eseguo npm run check." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Controlli
@@ -94,8 +113,11 @@ jobs:
         run: npm run check
 
       - name: Versione
+        id: versione
         run: |
-          echo "VITE_VERSIONE_SITO=$(TZ=Europe/Rome date +%Y.%m.%d)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          VERSIONE="$(TZ=Europe/Rome date +%Y.%m.%d)-${GITHUB_SHA::7}"
+          echo "versione=$VERSIONE" >> "$GITHUB_OUTPUT"
+          echo "VITE_VERSIONE_SITO=$VERSIONE" >> "$GITHUB_ENV"
           echo "VITE_DATA_SITO=$(TZ=Europe/Rome date +%F)" >> "$GITHUB_ENV"
 
       - name: Costruisci
@@ -139,10 +161,24 @@ jobs:
           fi
           printf '%s' "$SETUP" | npx wrangler secret put SETUP_CODE --name tre-quinti-trekking
 
-      # Release con le note generate dai commit: chi ha Watch > Custom > Releases sulla repo riceve l'avviso.
+  # Release con le note generate dai commit: chi ha Watch > Custom > Releases sulla repo riceve l'avviso.
+  # Job a parte, l'unico con il permesso di scrittura (change pubblicazione-protetta), solo dopo una pubblicazione riuscita.
+  release:
+    name: Release della versione pubblicata
+    needs: pubblica
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # storia completa: la sezione "Quiz" della release elenca i commit del quiz dall'ultima pubblicazione
+          fetch-depth: 0
+
       - name: Release della versione pubblicata
         env:
           GH_TOKEN: ${{ github.token }}
+          VITE_VERSIONE_SITO: ${{ needs.pubblica.outputs.versione }}
         run: |
           # sezione "Quiz" (change quiz-annuale): commit che toccano il quiz dall'ultima release
           PRIMA=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)

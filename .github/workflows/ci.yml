@@ -33,7 +33,7 @@ jobs:
     outputs:
       codice: ${{ steps.cambiamenti.outputs.codice }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # storia completa, per confrontare il branch della PR con main
           fetch-depth: 0
@@ -61,8 +61,8 @@ jobs:
       peso: ${{ steps.peso.outputs.peso }}
       stato: ${{ steps.peso.outputs.stato }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -102,11 +102,11 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: needs.controlli.outputs.stato != 'ok'
         with:
           ref: ${{ github.event.pull_request.base.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: needs.controlli.outputs.stato != 'ok'
         with:
           node-version-file: .nvmrc
@@ -116,7 +116,7 @@ jobs:
         if: needs.controlli.outputs.stato != 'ok'
         run: npm ci && npm run build && npm run bundle:check || true
       - name: Commento nella PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           PESO: ${{ needs.controlli.outputs.peso }}
           STATO: ${{ needs.controlli.outputs.stato }}
@@ -155,8 +155,8 @@ jobs:
     if: needs.cambiamenti.outputs.codice == 'si'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -174,8 +174,8 @@ jobs:
       matrix:
         parte: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -185,7 +185,7 @@ jobs:
         run: echo "versione=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Browser in cache
         id: cache-browser
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.versione }}

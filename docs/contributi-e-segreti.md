@@ -107,6 +107,25 @@ allora l'anteprima della PR gira sullo schema vecchio.
    *Add*, tipo **Secret**, nome `SETUP_CODE`.
    Poi aprire l'anteprima, Area soci > Primo avvio, e creare un account di prova.
 
+### Token separati per anteprime e produzione (change pubblicazione-protetta)
+
+Le anteprime girano con il codice della PR, che si unisce senza revisione: non devono avere in mano il token che
+pubblica la produzione. I workflow sono già pronti; restano due passi da fare una volta su GitHub.
+
+1. Settings > Environments: aprire **produzione** (lo crea da solo la prima pubblicazione; altrimenti *New
+   environment* con quel nome). In *Deployment branches and tags* scegliere *Selected branches and tags* e aggiungere
+   `main`. In *Environment secrets* aggiungere `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` e
+   `SETUP_CODE_PRODUZIONE`. Li usano Pubblica in produzione, Copia del database e Importa vecchio sito.
+2. Creare un secondo token Cloudflare come al punto 4, da usare solo per le anteprime, e salvarlo come repository
+   secret `CLOUDFLARE_API_TOKEN_ANTEPRIMA`. Poi cancellare il repository secret `CLOUDFLARE_API_TOKEN` (resta solo
+   nell'ambiente). Finché `CLOUDFLARE_API_TOKEN_ANTEPRIMA` non c'è, le anteprime usano ancora il token di sempre.
+
+Un limite da sapere: i permessi dei token Cloudflare valgono per tutto l'account, quindi anche il token delle
+anteprime potrebbe toccare il database di produzione se qualcuno lo usasse apposta. Separarli serve a poterlo
+revocare da solo e a non dare mai il token della produzione alle PR; l'isolamento completo si ottiene solo spostando
+le anteprime su un secondo account Cloudflare (gratuito). In più il test `tests/unit/anteprima-separata.test.ts`
+ferma in CI una PR che, anche per sbaglio, fa puntare l'anteprima al database o al bucket di produzione.
+
 ## Registro dei cambiamenti
 
 Il workflow `.github/workflows/registro.yml` rigenera
@@ -125,7 +144,7 @@ anche se un giorno `main` verrà protetto. Non va modificato a mano: viene riscr
 | Dove | Cosa | Come |
 |---|---|---|
 | Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_PAROLA` o la vecchia `BETA_PASSWORD` (ora accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare, solo produzione, dalla dashboard), `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` e `FOGLIO_VOLONTARI_SCHEDA` (foglio soci, docs/foglio-soci.md), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), `GH_BILLING_TOKEN` e `GH_BILLING_UTENTE` della sezione GitHub Actions della scheda Consumi ([costi-github.md](costi-github.md)), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e il facoltativo `SESSION_SECRET` dell'accesso con Google ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)), `GMAIL_UTENTE` e i facoltativi `GMAIL_SA_EMAIL`, `GMAIL_SA_KEY` (account di servizio dedicato con delega a livello di dominio), `EMAIL_MITTENTE` ed `EMAIL_RISPONDI_A` delle email di primo accesso con Gmail e il facoltativo `EMAIL_RIEPILOGO` (destinatari dell'avviso degli errori e del riepilogo settimanale) ([email.md](email.md)), i facoltativi `FOGLIO_STATISTICHE_ID` (foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio) e `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso in sola lettura) delle schede Statistiche e Prossima uscita, il facoltativo `FOGLIO_DIRETTIVO_ID` (foglio "NON TOCCARE - DATABASE APP DI GESTIONE" della vecchia app direttivo, condiviso in modifica con l'account di servizio: copia nelle schede `Sito_*` e importazione una tantum), il facoltativo `FOGLI_USCITE_CARTELLA` (Drive condiviso in cui il sito crea un foglio degli iscritti per ogni uscita, [fogli-uscite.md](fogli-uscite.md)), il facoltativo `BACKUP_CARTELLA` (cartella "Backup" del Drive condiviso in cui il sito crea le sottocartelle delle sue copie, per esempio "Copie database" con le copie settimanali del database, [database.md](database.md#copie-settimanali-del-database), e "Foglio soci" con le copie del foglio soci prima di ogni scrittura, [foglio-soci.md](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci), i facoltativi `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` del controllo anti-robot dei moduli pubblici ([anti-robot.md](anti-robot.md)) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
-| GitHub Actions (repository secrets) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione) | Settings > Secrets and variables > Actions |
+| GitHub Actions | Ambiente `produzione`: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione). Repository secrets: `CLOUDFLARE_API_TOKEN_ANTEPRIMA` e `CLOUDFLARE_ACCOUNT_ID` per le anteprime ([token separati](#token-separati-per-anteprime-e-produzione-change-pubblicazione-protetta)) | Settings > Environments e Settings > Secrets and variables > Actions |
 
 In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in codice, `wrangler.jsonc`,
 devcontainer, commit, issue, PR o chat con l'AI.
@@ -146,4 +165,4 @@ devcontainer, commit, issue, PR o chat con l'AI.
 2. Aggiornare il secret su GitHub o Cloudflare.
 3. Chiudere la PR o togliere il valore con un nuovo commit; la storia di git lo conserva comunque, per questo il punto 1 è obbligatorio.
 
-**Quando qualcuno lascia il progetto**: togliergli l'accesso alla repo e a Cloudflare e ruotare `CLOUDFLARE_API_TOKEN`.
+**Quando qualcuno lascia il progetto**: togliergli l'accesso alla repo e a Cloudflare e ruotare `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_API_TOKEN_ANTEPRIMA`.

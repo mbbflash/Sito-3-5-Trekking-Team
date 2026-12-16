@@ -220,5 +220,4 @@ npm run build:anteprima  # anteprima del frontend React con dati di esempio (fil
 npm run spec:list        # change aperte
 npm run spec:validate    # valida spec e change (strict)
 npx openspec show <nome> # mostra una change o una spec
-npm run deploy           # pubblica in produzione dal terminale (di norma si usa il workflow "Pubblica in produzione")
 ```

@@ -5,9 +5,10 @@
 name: Anteprima
 
 # Niente anteprima per i soli documenti (change ci-risparmio-minuti): il sito non cambia e si risparmiano minuti.
+# Alla chiusura di una PR la sua anteprima si cancella (change anteprime-pulite).
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, closed]
     paths-ignore: ['**.md', 'docs/**', 'openspec/**']
   push:
     branches: [main]
@@ -29,7 +30,9 @@ jobs:
   anteprima:
     name: Anteprima su Cloudflare
     # Le PR da fork non ricevono i segreti: niente anteprima.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -87,10 +90,23 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --message "main ${GITHUB_SHA::7}"
 
+      # Ogni anteprima occupa un namespace di Durable Object e il piano gratuito ne ammette 100 per account; Cloudflare
+      # non cancella da solo le Preview vecchie. Prima di pubblicare si tolgono quelle delle PR chiuse
+      # (change anteprime-pulite); un errore qui non ferma l'anteprima.
+      - name: Libera le anteprime delle PR chiuse
+        if: steps.config.outputs.pronto == 'si' && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TENERE: ${{ github.event.pull_request.number }}
+        run: node scripts/pulisci-anteprime.mjs
+
       # Worker Previews di Cloudflare (change anteprima-worker-previews): le "preview URL" di `wrangler versions upload`
       # non vengono più create da quando il Worker contiene il Durable Object del quiz. Ogni PR è una Preview chiamata
       # pr-<numero> (blocco "previews" di env.anteprima in wrangler.jsonc), con lo stesso indirizzo di prima e il suo
-      # Durable Object separato. Le Preview più vecchie le cancella Cloudflare oltre il limite (100 nel piano gratuito).
+      # Durable Object separato.
       - name: Pubblica l'anteprima della PR
         id: pubblica
         if: steps.config.outputs.pronto == 'si' && github.event_name == 'pull_request'
@@ -149,3 +165,22 @@ jobs:
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
+
+  # PR chiusa (unita o no): via la sua anteprima e quelle di altre PR chiuse rimaste (change anteprime-pulite).
+  chiudi:
+    name: Cancella l'anteprima della PR chiusa
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Cancella
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/pulisci-anteprime.mjs

@@ -134,6 +134,19 @@ export function ModuloAdesione() {
       .then((r) => setGoogle(r.dati))
       .catch(() => undefined);
   }, [esito]);
+  // i dati di Google riempiono solo i campi ancora vuoti (l'email è sempre quella di Google): il modulo non si
+  // rimonta e non perde quello che si è già scritto
+  useEffect(() => {
+    const f = form.current;
+    if (!google || !f) return;
+    const metti = (nome: string, valore: string | null | undefined, sempre = false) => {
+      const el = f.elements.namedItem(nome);
+      if (valore && el instanceof HTMLInputElement && (sempre || !el.value.trim())) el.value = valore;
+    };
+    metti('email', google.email, true);
+    metti('nome', google.nome);
+    metti('cognome', google.cognome);
+  }, [google]);
 
   const vai = (n: number, scorri = true) => {
     const f = form.current;
@@ -245,7 +258,7 @@ export function ModuloAdesione() {
           </li>
         ))}
       </ol>
-      <form ref={form} onSubmit={invia} noValidate key={google ? 'google' : 'mano'}>
+      <form ref={form} onSubmit={invia} noValidate>
         <fieldset className={passo === 1 ? '' : 'nascosto'}>
           <legend className="nascosto">Tessera</legend>
           <label htmlFor="i-email">Email *</label>

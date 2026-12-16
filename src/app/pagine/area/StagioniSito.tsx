@@ -64,8 +64,9 @@ export function StagioniSito() {
   const [bozza, setBozza] = useState<Ricorrenza[] | null>(null);
   const [esito, setEsito] = useState<{ testo: string; ok?: boolean } | null>(null);
   const [salvo, setSalvo] = useState(false);
+  // la bozza si riempie una volta sola: un nuovo caricamento non cancella quello che si sta scrivendo
   useEffect(() => {
-    if (q.data) setBozza(q.data.calendario);
+    if (q.data) setBozza((b) => b ?? q.data.calendario);
   }, [q.data]);
 
   if (q.isError) return <Messaggio testo={q.error.message} />;
@@ -91,6 +92,7 @@ export function StagioniSito() {
     try {
       const r = await api<StatoStagioni>('/api/admin/impostazioni/stagioni', { method: 'PUT', body: { calendario } });
       qc.setQueryData(['stagioni'], r);
+      setBozza(r.calendario);
       await qc.invalidateQueries({ queryKey: ['impostazioni'] });
       setEsito({ testo: 'Calendario salvato: vale per tutti entro un minuto.', ok: true });
     } catch (e) {

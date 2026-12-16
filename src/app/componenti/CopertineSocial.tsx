@@ -39,10 +39,14 @@ export function CopertineSocial({
     let vivo = true;
     const fatte: Immagine[] = [];
     void (async () => {
-      for (const formato of ['post', 'storia'] as const) {
-        const c = await disegna(e, formato, foto);
-        const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'));
-        if (blob) fatte.push({ formato, blob, url: URL.createObjectURL(blob) });
+      try {
+        for (const formato of ['post', 'storia'] as const) {
+          const c = await disegna(e, formato, foto);
+          const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'));
+          if (blob) fatte.push({ formato, blob, url: URL.createObjectURL(blob) });
+        }
+      } catch {
+        if (vivo) setErrore('Non è stato possibile disegnare le copertine. Prova con un’altra foto.');
       }
       if (vivo) setImmagini(fatte);
       else fatte.forEach((i) => URL.revokeObjectURL(i.url));
@@ -52,6 +56,8 @@ export function CopertineSocial({
     };
   }, [e, foto]);
   useEffect(() => () => immagini.forEach((i) => URL.revokeObjectURL(i.url)), [immagini]);
+  // la foto decodificata occupa memoria finché non si chiude: quando se ne sceglie un'altra o si esce
+  useEffect(() => () => foto?.close(), [foto]);
 
   const scegli = async (file: File | undefined) => {
     setErrore('');

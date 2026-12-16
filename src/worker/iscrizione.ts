@@ -254,10 +254,23 @@ iscrizione.post('/api/richiesta', async (c) => {
   const causale = `${d.tessera === 'sostenitore' ? 'Sostenitore' : 'Partecipante'} - ${d.nome} ${d.cognome}`;
   const risposta = { ok: true, causale, ...PAGAMENTO, ricevuta_caricata: !!file };
 
-  const gia = await c.env.DB.prepare("SELECT id FROM richieste WHERE email = ? AND stato = 'nuova'")
+  const gia = await c.env.DB.prepare("SELECT id, ricevuta FROM richieste WHERE email = ? AND stato = 'nuova'")
     .bind(d.email)
-    .first();
-  if (gia) return c.json(risposta);
+    .first<{ id: number; ricevuta: string | null }>();
+  if (gia) {
+    // domanda già arrivata: la ricevuta mandata adesso si aggiunge a quella domanda, se non ne ha già una; altrimenti
+    // si dice che non è stata caricata, così il modulo invita a mandarla per email (change iscrizioni-atomiche)
+    if (!file || !contenuto || gia.ricevuta) return c.json({ ...risposta, ricevuta_caricata: false });
+    const chiave = await salvaRicevuta(c.env.FOTO, 'ricevute/', file.type, contenuto);
+    const r = await c.env.DB.prepare('UPDATE richieste SET ricevuta = ? WHERE id = ? AND ricevuta IS NULL')
+      .bind(chiave, gia.id)
+      .run();
+    if (!r.meta.changes) {
+      await c.env.FOTO.delete(chiave);
+      return c.json({ ...risposta, ricevuta_caricata: false });
+    }
+    return c.json(risposta);
+  }
 
   const chiaveRicevuta = file && contenuto ? await salvaRicevuta(c.env.FOTO, 'ricevute/', file.type, contenuto) : null;
   const ins = await c.env.DB.prepare(

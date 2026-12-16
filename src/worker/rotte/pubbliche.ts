@@ -8,7 +8,7 @@ import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { contaInvio, utenteCorrente } from '../lib/sessione';
 import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from '../lib/turnstile';
-import { lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { PIENO_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaConfermaIscrizione } from '../avvisi';
 import { accodaConferma, leggiLinkCancella } from '../conferme';
 import { emailConfigurata } from '../lib/email';
@@ -124,27 +124,39 @@ export function rottePubbliche(app: App): void {
     if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(ERRORE_TURNSTILE, 403);
     const coda = ev.lista_attesa === 'tutti';
     await promuoviDaCoda(c.env.DB, ev.id);
-    const n = await c.env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 0 AND disdetto IS NULL',
-    )
-      .bind(ev.id)
-      .first<{ n: number }>();
-    const piena = !!ev.posti && (n?.n ?? 0) >= ev.posti;
-    if (piena && !(coda && b.attesa)) return errore('Posti esauriti.');
-    const doppia = await c.env.DB.prepare('SELECT id FROM iscrizioni WHERE evento_id = ? AND email_ospite = ?')
-      .bind(ev.id, b.email)
-      .first();
-    if (doppia) return errore('Risulti già iscritto a questa uscita.');
     // ospite arrivato dal link "Porta un amico" di un socio (change area-soci-nuove-funzioni)
     const amico = await socioDelCodice(c.env.DB, b.amico, b.email);
+    // posti, lista d'attesa e doppioni controllati nella stessa istruzione che scrive (change iscrizioni-atomiche)
     const ins = await c.env.DB.prepare(
-      'INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza, amico_di) VALUES (?,?,?,?,?,?,?,?)',
+      `INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza, amico_di)
+       SELECT ?1, ?2, ?3, ?4, ?5, p.pieno, ?7, ?8 FROM (SELECT ${PIENO_SQL} AS pieno) p
+       WHERE (NOT p.pieno OR ?9)
+         AND NOT EXISTS (SELECT 1 FROM iscrizioni WHERE evento_id = ?1 AND lower(email_ospite) = lower(?3))
+       RETURNING id, in_attesa`,
     )
-      .bind(ev.id, b.nome, b.email, b.telefono, b.note, piena ? 1 : 0, b.partenza ? 1 : 0, amico)
-      .run();
+      .bind(
+        ev.id,
+        b.nome,
+        b.email,
+        b.telefono,
+        b.note,
+        ev.posti ?? 0,
+        b.partenza ? 1 : 0,
+        amico,
+        coda && b.attesa ? 1 : 0,
+      )
+      .first<{ id: number; in_attesa: number }>();
+    if (!ins) {
+      const doppia = await c.env.DB.prepare(
+        'SELECT 1 FROM iscrizioni WHERE evento_id = ? AND lower(email_ospite) = lower(?)',
+      )
+        .bind(ev.id, b.email)
+        .first();
+      return errore(doppia ? 'Risulti già iscritto a questa uscita.' : 'Posti esauriti.');
+    }
+    const piena = ins.in_attesa === 1;
     // email di conferma con il link per cancellare l'iscrizione (change email-conferme-iscrizioni)
-    const email =
-      (await accodaConfermaIscrizione(c.env.DB, Number(ins.meta.last_row_id), 'iscrizione')) && emailConfigurata(c.env);
+    const email = (await accodaConfermaIscrizione(c.env.DB, ins.id, 'iscrizione')) && emailConfigurata(c.env);
     if (piena)
       return json({
         ok: true,

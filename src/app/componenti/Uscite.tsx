@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { linkifica } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
 import { amicoSalvato } from '../amico';
-import { MESI, dataIt, giorno } from '../date';
+import { MESI, chiuso, dataIt, giorno } from '../date';
 import { NOME_STATO_USCITA } from '../../shared/uscite';
 import { nonAncoraAperte, quandoApre } from '../../shared/apertura';
 import type { EventoPubblico } from '../tipi';
@@ -183,8 +183,10 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
   // controllo anti-robot (change moduli-anti-robot); giro cambia dopo un invio non riuscito
   const chiaveTurnstile = useChiaveTurnstile();
   const [giro, setGiro] = useState(0);
+  const [invio, setInvio] = useState(false);
   const invia = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
+    if (invio) return;
     if (!tokenPronto(chiaveTurnstile, ev.currentTarget)) return setErrore(ATTENDI_TURNSTILE);
     const f = Object.fromEntries(new FormData(ev.currentTarget)) as Record<string, unknown>;
     f.privacy = !!f.privacy;
@@ -192,6 +194,8 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
     f.partenza = partenza;
     // arrivato dal link "Porta un amico" di un socio (change area-soci-nuove-funzioni)
     f.amico = amicoSalvato();
+    // un secondo tocco mentre il primo invio è in corso non manda un doppione
+    setInvio(true);
     try {
       const r = await api<{ in_attesa?: boolean; posizione?: number; email?: boolean }>(`/api/eventi/${e.id}/ospite`, {
         method: 'POST',
@@ -204,6 +208,8 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
     } catch (err) {
       setGiro((g) => g + 1);
       setErrore(err instanceof ErroreApi ? err.message : 'Errore di rete');
+    } finally {
+      setInvio(false);
     }
   };
   return (
@@ -274,7 +280,9 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
             </label>
             {errore && <Messaggio testo={errore} />}
             <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>
-              <button className="btn">{attesa ? 'Mettimi in lista d’attesa' : 'Invia iscrizione'}</button>
+              <button className="btn" disabled={invio}>
+                {attesa ? 'Mettimi in lista d’attesa' : 'Invia iscrizione'}
+              </button>
               <button type="button" className="btn sec" onClick={chiudi}>
                 Annulla
               </button>
@@ -286,7 +294,9 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
   );
 }
 
-export const puoIscriversiOspite = (e: EventoPubblico): boolean => !!e.aperto_non_soci && !e.stato && !pieno(e);
+// iscrizioni scadute o non ancora aperte: niente modulo ospite (il server lo rifiuterebbe comunque)
+const ospiteAmmesso = (e: EventoPubblico): boolean => !!e.aperto_non_soci && !chiuso(e) && !nonAncoraAperte(e);
+export const puoIscriversiOspite = (e: EventoPubblico): boolean => ospiteAmmesso(e) && !pieno(e);
 /** Uscita aperta, piena, con la lista d'attesa "Per tutti": l'ospite può mettersi in coda. */
 export const puoAttendereOspite = (e: EventoPubblico): boolean =>
-  !!e.aperto_non_soci && !e.stato && pieno(e) && e.lista_attesa === 'tutti';
+  ospiteAmmesso(e) && pieno(e) && e.lista_attesa === 'tutti';

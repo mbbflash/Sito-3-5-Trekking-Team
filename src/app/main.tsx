@@ -11,8 +11,10 @@ import {
   type RouteObject,
 } from 'react-router';
 import { ConfermaProvider } from './componenti/Conferma';
+import { ErrorePagina } from './componenti/ErrorePagina';
 import { Layout } from './componenti/Layout';
 import { registraServiceWorker } from './pwa/registra';
+import { ErroreApi } from './api';
 import { avviaSegnalazioneErrori } from './segnala-errori';
 import { Home } from './pagine/Home';
 import { Associazione, Contatti, Convenzioni, Faq, NonTrovata } from './pagine/Statiche';
@@ -35,7 +37,16 @@ function VersoEventi() {
 // networkMode 'always': le query partono anche senza rete, perché le risposte salvate arrivano dal service worker
 // o dalla copia dell'area soci; altrimenti TanStack Query le metterebbe in pausa.
 const client = new QueryClient({
-  defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, networkMode: 'always' } },
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+      networkMode: 'always',
+      // si riprova solo dove ha senso: errori del server (5xx) con la rete presente, al massimo due volte. Un 401,
+      // 403 o 404 non cambia riprovando, e senza rete risponde già la copia salvata.
+      retry: (volte, e) => volte < 2 && e instanceof ErroreApi && e.stato >= 500 && !e.offline,
+    },
+  },
 });
 
 // Area soci, pannello del direttivo e primo accesso si scaricano a parte, solo quando qualcuno li apre, così la home
@@ -47,89 +58,95 @@ const rotte: RouteObject[] = [
   {
     element: <Layout />,
     children: [
-      { index: true, element: <Home /> },
-      { path: 'eventi', element: <Uscite /> },
-      { path: 'eventi/:id', element: <Uscita /> },
-      // vecchi indirizzi: sul sito vero li rimanda già il Worker con un 301 (change uscite-diventano-eventi)
-      { path: 'uscite', element: <VersoEventi /> },
-      { path: 'uscite/:id', element: <VersoEventi /> },
-      { path: 'associazione', element: <Associazione /> },
-      { path: 'convenzioni', element: <Convenzioni /> },
-      { path: 'faq', element: <Faq /> },
-      { path: 'contatti', element: <Contatti /> },
-      // informativa e statuto: testi lunghi scaricati solo quando servono (change primo-caricamento-170)
-      { path: 'privacy', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Privacy })) },
-      { path: 'statuto', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Statuto })) },
       {
-        // link delle email per cancellare l'iscrizione di un ospite (change email-conferme-iscrizioni)
-        path: 'disdici',
-        lazy: () => import('./pagine/Disdici').then((m) => ({ Component: m.Disdici })),
-      },
-      {
-        path: 'primo-accesso',
-        lazy: () => import('./pagine/PrimoAccesso').then((m) => ({ Component: m.PrimoAccesso })),
-      },
-      {
-        path: 'area',
-        lazy: () => import('./pagine/area/Area').then((m) => ({ Component: m.Area })),
+        // errore di una schermata: messaggio in italiano dentro il layout del sito (change interfaccia-affidabile)
+        errorElement: <ErrorePagina />,
         children: [
-          { index: true, lazy: () => schede().then((m) => ({ Component: m.Bacheca })) },
-          { path: 'uscite', lazy: () => schede().then((m) => ({ Component: m.UsciteSoci })) },
-          { path: 'mie', lazy: () => schede().then((m) => ({ Component: m.MieUscite })) },
-          { path: 'proponi', lazy: () => schede().then((m) => ({ Component: m.Proponi })) },
-          { path: 'profilo', lazy: () => schede().then((m) => ({ Component: m.Profilo })) },
-          { path: 'direttivo', lazy: () => direttivo().then((m) => ({ Component: m.Richieste })) },
-          { path: 'direttivo/soci', lazy: () => direttivo().then((m) => ({ Component: m.Soci })) },
-          { path: 'direttivo/uscite', lazy: () => direttivo().then((m) => ({ Component: m.GestioneUscite })) },
-          { path: 'direttivo/contenuti', lazy: () => direttivo().then((m) => ({ Component: m.Contenuti })) },
+          { index: true, element: <Home /> },
+          { path: 'eventi', element: <Uscite /> },
+          { path: 'eventi/:id', element: <Uscita /> },
+          // vecchi indirizzi: sul sito vero li rimanda già il Worker con un 301 (change uscite-diventano-eventi)
+          { path: 'uscite', element: <VersoEventi /> },
+          { path: 'uscite/:id', element: <VersoEventi /> },
+          { path: 'associazione', element: <Associazione /> },
+          { path: 'convenzioni', element: <Convenzioni /> },
+          { path: 'faq', element: <Faq /> },
+          { path: 'contatti', element: <Contatti /> },
+          // informativa e statuto: testi lunghi scaricati solo quando servono (change primo-caricamento-170)
+          { path: 'privacy', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Privacy })) },
+          { path: 'statuto', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Statuto })) },
           {
-            path: 'direttivo/pagine',
-            lazy: () => import('./pagine/area/PagineSito').then((m) => ({ Component: m.PagineSito })),
-          },
-          // statistiche e assistente si scaricano a parte, solo quando il direttivo li apre (change strumenti-direttivo)
-          {
-            path: 'direttivo/statistiche',
-            lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.SchedaStatistiche })),
-          },
-          {
-            path: 'direttivo/prossima-uscita',
-            lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.ProssimaUscita })),
+            // link delle email per cancellare l'iscrizione di un ospite (change email-conferme-iscrizioni)
+            path: 'disdici',
+            lazy: () => import('./pagine/Disdici').then((m) => ({ Component: m.Disdici })),
           },
           {
-            path: 'direttivo/registro',
-            lazy: () => import('./pagine/area/Registro').then((m) => ({ Component: m.Registro })),
+            path: 'primo-accesso',
+            lazy: () => import('./pagine/PrimoAccesso').then((m) => ({ Component: m.PrimoAccesso })),
           },
           {
-            path: 'direttivo/foglio-soci',
-            lazy: () => import('./pagine/area/FoglioSoci').then((m) => ({ Component: m.FoglioSoci })),
+            path: 'area',
+            lazy: () => import('./pagine/area/Area').then((m) => ({ Component: m.Area })),
+            children: [
+              { index: true, lazy: () => schede().then((m) => ({ Component: m.Bacheca })) },
+              { path: 'uscite', lazy: () => schede().then((m) => ({ Component: m.UsciteSoci })) },
+              { path: 'mie', lazy: () => schede().then((m) => ({ Component: m.MieUscite })) },
+              { path: 'proponi', lazy: () => schede().then((m) => ({ Component: m.Proponi })) },
+              { path: 'profilo', lazy: () => schede().then((m) => ({ Component: m.Profilo })) },
+              { path: 'direttivo', lazy: () => direttivo().then((m) => ({ Component: m.Richieste })) },
+              { path: 'direttivo/soci', lazy: () => direttivo().then((m) => ({ Component: m.Soci })) },
+              { path: 'direttivo/uscite', lazy: () => direttivo().then((m) => ({ Component: m.GestioneUscite })) },
+              { path: 'direttivo/contenuti', lazy: () => direttivo().then((m) => ({ Component: m.Contenuti })) },
+              {
+                path: 'direttivo/pagine',
+                lazy: () => import('./pagine/area/PagineSito').then((m) => ({ Component: m.PagineSito })),
+              },
+              // statistiche e assistente si scaricano a parte, solo quando il direttivo li apre (change strumenti-direttivo)
+              {
+                path: 'direttivo/statistiche',
+                lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.SchedaStatistiche })),
+              },
+              {
+                path: 'direttivo/prossima-uscita',
+                lazy: () => import('./pagine/area/Statistiche').then((m) => ({ Component: m.ProssimaUscita })),
+              },
+              {
+                path: 'direttivo/registro',
+                lazy: () => import('./pagine/area/Registro').then((m) => ({ Component: m.Registro })),
+              },
+              {
+                path: 'direttivo/foglio-soci',
+                lazy: () => import('./pagine/area/FoglioSoci').then((m) => ({ Component: m.FoglioSoci })),
+              },
+              {
+                path: 'direttivo/consumi',
+                lazy: () => import('./pagine/area/Consumi').then((m) => ({ Component: m.Consumi })),
+              },
+              // percorso "Nuova uscita" a passi, anche per modificare i dati (change uscite-guidate)
+              {
+                path: 'direttivo/uscite/nuova',
+                lazy: () => import('./pagine/area/NuovaUscita').then((m) => ({ Component: m.NuovaUscita })),
+              },
+              {
+                path: 'direttivo/uscite/:id/modifica',
+                lazy: () => import('./pagine/area/NuovaUscita').then((m) => ({ Component: m.NuovaUscita })),
+              },
+              {
+                // l'editor delle pagine si scarica a parte, solo quando il direttivo lo apre
+                path: 'direttivo/uscite/:id/pagina',
+                lazy: () => import('./pagine/area/Editor').then((m) => ({ Component: m.Editor })),
+              },
+              {
+                path: 'direttivo/pagine/:slug',
+                lazy: () => import('./pagine/area/EditorPagina').then((m) => ({ Component: m.EditorPagina })),
+              },
+            ],
           },
-          {
-            path: 'direttivo/consumi',
-            lazy: () => import('./pagine/area/Consumi').then((m) => ({ Component: m.Consumi })),
-          },
-          // percorso "Nuova uscita" a passi, anche per modificare i dati (change uscite-guidate)
-          {
-            path: 'direttivo/uscite/nuova',
-            lazy: () => import('./pagine/area/NuovaUscita').then((m) => ({ Component: m.NuovaUscita })),
-          },
-          {
-            path: 'direttivo/uscite/:id/modifica',
-            lazy: () => import('./pagine/area/NuovaUscita').then((m) => ({ Component: m.NuovaUscita })),
-          },
-          {
-            // l'editor delle pagine si scarica a parte, solo quando il direttivo lo apre
-            path: 'direttivo/uscite/:id/pagina',
-            lazy: () => import('./pagine/area/Editor').then((m) => ({ Component: m.Editor })),
-          },
-          {
-            path: 'direttivo/pagine/:slug',
-            lazy: () => import('./pagine/area/EditorPagina').then((m) => ({ Component: m.EditorPagina })),
-          },
+          // pagine nuove create dal direttivo (change pagine-modificabili): le rotte fisse qui sopra vengono prima
+          { path: ':indirizzo', element: <PaginaNuova /> },
+          { path: '*', element: <NonTrovata /> },
         ],
       },
-      // pagine nuove create dal direttivo (change pagine-modificabili): le rotte fisse qui sopra vengono prima
-      { path: ':indirizzo', element: <PaginaNuova /> },
-      { path: '*', element: <NonTrovata /> },
     ],
   },
 ];

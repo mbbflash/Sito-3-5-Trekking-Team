@@ -40,6 +40,8 @@ export interface EventoPubblico {
   iscrizioni_dal?: string | null;
   /** contatto per il giorno dell'uscita, solo nel pannello (change giorno-uscita-zaino) */
   contatto_giorno?: string | null;
+  /** box del percorso in JSON, solo nel pannello del direttivo (change uscita-dalle-box) */
+  percorso_dati?: string | null;
 }
 
 export interface VoceArchivio {

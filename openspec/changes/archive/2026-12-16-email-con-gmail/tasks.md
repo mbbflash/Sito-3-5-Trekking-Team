@@ -18,5 +18,5 @@
 
 ## 4. Dopo il merge (Matteo)
 
-- [ ] 4.1 Account `noreply@trequintitrekking.it` sul Workspace, API Gmail attiva, delega a livello di dominio con lo scope `gmail.send`, secret su Cloudflare (guida in `docs/email.md`)
-- [ ] 4.2 Pubblicazione, prova di un invito sulla beta, archiviazione della change
+- [x] 4.1 Account `noreply@trequintitrekking.it` sul Workspace, API Gmail attiva, delega a livello di dominio con lo scope `gmail.send`, secret su Cloudflare (guida in `docs/email.md`)
+- [x] 4.2 Pubblicazione, prova di un invito sulla beta, archiviazione della change

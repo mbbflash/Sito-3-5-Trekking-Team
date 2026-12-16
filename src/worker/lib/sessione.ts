@@ -124,7 +124,10 @@ interface Tentativi {
   dal: number;
 }
 
-/** false se la chiave ha già `massimo` errori nella finestra (8 per il login dei soci, di più per il quiz). */
+/**
+ * false se la chiave ha già `massimo` errori nella finestra. Lettura e scrittura sono due comandi separati: richieste
+ * in parallelo possono superare il limite di poco; dove conta si usa contaInvio.
+ */
 export async function puoProvare(env: Env, chiave: string, massimo = MASSIMO): Promise<boolean> {
   const r = await env.DB.prepare('SELECT conteggio, dal FROM tentativi_login WHERE chiave = ?')
     .bind(chiave)
@@ -180,7 +183,8 @@ export async function contaInvio(
 export type MetodoLogin = 'password' | 'google';
 
 /**
- * Crea una sessione di 30 giorni per l'utente (login con password o con Google) e restituisce il token.
+ * Crea una sessione per l'utente (login con password o con Google) e restituisce il token. Scade dopo 30 giorni di
+ * inattività per i soci, 7 per il direttivo (vedi scadenzaRinnovata).
  * Poi registra data e metodo dell'ultimo accesso (change accessi-soci-direttivo): a parte e senza bloccare il
  * login, così una colonna mancante (ALTER TABLE non ancora eseguito) non impedisce a nessuno di entrare.
  */

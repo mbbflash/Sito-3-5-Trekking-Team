@@ -98,11 +98,11 @@ L'informativa SHALL indicare i dati che il direttivo registra per gestire l'asso
 - **THEN** trova che il direttivo può registrare note interne, solleciti, conferme di presenza e la consegna della tessera, visibili solo al direttivo, e per quanto tempo restano
 
 ### Requirement: Fornitore delle email
-L'informativa privacy SHALL indicare Resend tra i fornitori, come servizio che riceve nome ed email del socio solo per recapitare l'email di primo accesso. Una volta al giorno il Worker SHALL cancellare gli inviti usati, annullati, in errore o scaduti creati da più di 12 mesi.
+L'informativa privacy SHALL indicare Google tra i fornitori anche come servizio (Gmail di Google Workspace) che riceve nome ed email del socio per recapitare l'email di primo accesso. Una volta al giorno il Worker SHALL cancellare gli inviti usati, annullati, in errore o scaduti creati da più di 12 mesi.
 
 #### Scenario: Lettura dei fornitori
 - **WHEN** un visitatore legge la sezione sui fornitori dell'informativa
-- **THEN** trova Resend e a cosa serve
+- **THEN** trova che Google recapita l'email di primo accesso e a cosa serve
 
 #### Scenario: Invito vecchio
 - **WHEN** un invito è stato creato 13 mesi fa

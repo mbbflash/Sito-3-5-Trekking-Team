@@ -1,5 +1,7 @@
 // Registro delle modifiche del direttivo (change strumenti-direttivo, spec registro-direttivo).
-// Ogni rotta che modifica aggiunge la voce nella stessa batch della modifica: o entrambe o nessuna.
+// Le rotte che modificano aggiungono la voce nella stessa batch della modifica: o entrambe o nessuna. Gli import
+// lunghi (storico presenze, vecchia app, Wrapped) scrivono la voce subito dopo: se la richiesta si interrompe a
+// metà la modifica può restare senza voce.
 // Mai il testo delle note: solo chi, quando, cosa e su chi o quale uscita.
 
 /** Mesi dopo cui solleciti e voci del registro vengono cancellati dalla pulizia giornaliera. */

@@ -328,7 +328,6 @@ CREATE TABLE IF NOT EXISTS quiz_organizzatori (
   dal TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Impostazioni del sito decise dal direttivo (change quiz-annuale): oggi solo 'quiz_pulsante' = '1' o '0'.
 -- Differenze tra foglio Wrapped e sito che il direttivo ha scelto di ignorare (change wrapped-dal-sito).
 -- La chiave contiene la data e il nome senza maiuscole e accenti; si cancella dopo 24 mesi.
 CREATE TABLE IF NOT EXISTS wrapped_ignorate (
@@ -337,6 +336,8 @@ CREATE TABLE IF NOT EXISTS wrapped_ignorate (
   autore_id INTEGER REFERENCES utenti(id) ON DELETE SET NULL
 );
 
+-- Impostazioni del sito decise dal direttivo, una riga per chiave (change quiz-annuale): pulsante del quiz,
+-- parola e protezione della beta, interruttori e altri valori salvati dal pannello.
 CREATE TABLE IF NOT EXISTS impostazioni (
   chiave TEXT PRIMARY KEY,
   valore TEXT NOT NULL,

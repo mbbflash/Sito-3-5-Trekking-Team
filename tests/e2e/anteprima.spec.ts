@@ -299,7 +299,7 @@ test('foglio Wrapped modificato a mano: avviso nelle Uscite e differenze applica
   await page.locator('.schede').getByRole('link', { name: 'Uscite e pagine' }).click();
   const avviso = page.getByTestId('avviso-wrapped');
   await expect(avviso).toContainText('4 differenze');
-  await avviso.getByRole('link', { name: 'Vedi le differenze' }).click();
+  await avviso.getByRole('link', { name: 'Controlla le differenze' }).click();
   const card = page.getByTestId('differenze-wrapped');
   await expect(card).toContainText('Ci sono 4 differenze');
   const applica = card.getByRole('button', { name: /^Applica/ });

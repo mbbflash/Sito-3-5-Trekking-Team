@@ -143,7 +143,7 @@ export function Cartello({ e }: { e: EventoPubblico }) {
         </dl>
         {prima ? (
           <Link className="btn" to={e.ha_pagina ? `/eventi/${e.id}` : entrato ? '/area/uscite' : '/eventi'}>
-            {entrato ? 'Vedi e fatti avvisare' : 'Vedi l’evento'}
+            {entrato ? 'Vedi e fatti avvisare' : 'Scopri l’evento'}
           </Link>
         ) : (
           <Link className="btn" to={entrato ? linkIscrizione(e.id) : '/eventi'}>

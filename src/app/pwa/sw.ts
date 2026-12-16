@@ -83,8 +83,14 @@ self.addEventListener('notificationclick', (ev) => {
     (async () => {
       const aperte = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const scheda = aperte.find((c) => new URL(c.url).origin === self.location.origin);
-      if (scheda) await scheda.focus();
-      else await self.clients.openWindow(dove);
+      if (!scheda) {
+        await self.clients.openWindow(dove);
+        return;
+      }
+      // la scheda già aperta va alla pagina della notifica, non resta dov'era
+      const vista = await scheda.focus();
+      if (new URL(vista.url).pathname !== new URL(dove, self.location.origin).pathname)
+        await vista.navigate(dove).catch(() => undefined);
     })(),
   );
 });
@@ -135,8 +141,8 @@ async function apiConCopia(req: Request): Promise<Response> {
       const h = new Headers(r.headers);
       h.set('x-tq-salvato', new Date().toISOString());
       await cache.put(req, new Response(await r.clone().blob(), { status: r.status, headers: h }));
-    } else {
-      await cache.delete(req); // per esempio una pagina tornata bozza
+    } else if (r.ok || r.status === 404) {
+      await cache.delete(req); // per esempio una pagina tornata bozza o tolta; un 5xx passeggero non tocca la copia
     }
     return r;
   } catch {

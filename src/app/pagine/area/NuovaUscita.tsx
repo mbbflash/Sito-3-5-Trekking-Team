@@ -1,5 +1,6 @@
 import { quandoApre, romaInUtc, utcInRoma } from '../../../shared/apertura';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { leggiPercorso } from '../../../shared/percorso';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -61,6 +62,10 @@ export interface Lavoro {
   contatto_giorno: string;
   /** apertura delle iscrizioni in ora italiana, "AAAA-MM-GGTHH:MM" (change avvisami-iscrizioni) */
   iscrizioni_dal: string;
+  /** box del percorso (change uscita-dalle-box); la località di partenza è `inizio` */
+  ora_partenza: string;
+  rientro: string;
+  traccia: string;
   pagina: Blocco[] | null;
   /** passo a cui si era arrivati, per riprendere da lì */
   passo?: number;
@@ -91,6 +96,9 @@ const VUOTO: Lavoro = {
   scadenza: '',
   contatto_giorno: '',
   iscrizioni_dal: '',
+  ora_partenza: '',
+  rientro: '',
+  traccia: '',
   pagina: null,
 };
 
@@ -138,6 +146,10 @@ function daEvento(e: EventoPubblico): Lavoro {
     scadenza: testoDi(e.scadenza),
     contatto_giorno: testoDi(e.contatto_giorno),
     iscrizioni_dal: utcInRoma(e.iscrizioni_dal),
+    ...(() => {
+      const p = leggiPercorso(e.percorso_dati);
+      return { inizio: p.partenza, ora_partenza: p.ora_partenza, rientro: p.rientro, traccia: p.traccia };
+    })(),
   };
 }
 
@@ -175,9 +187,14 @@ export function NuovaUscita() {
     queryFn: () => api<EventoPubblico[]>('/api/admin/eventi?passate=1'),
   });
   const esistente = modifica ? tutte.data?.find((e) => e.id === modifica) : undefined;
+  // il modulo si riempie con i dati del server una volta sola: svuotare il titolo per riscriverlo non deve
+  // riportare indietro le altre modifiche
+  const riempito = useRef(false);
   useEffect(() => {
-    if (esistente && !lavoro.titolo) setLavoro(daEvento(esistente));
-  }, [esistente, lavoro.titolo]);
+    if (!esistente || riempito.current) return;
+    riempito.current = true;
+    setLavoro(daEvento(esistente));
+  }, [esistente]);
 
   // senza un lavoro da riprendere si parte subito
   useEffect(() => {
@@ -186,7 +203,14 @@ export function NuovaUscita() {
 
   const minimo = modifica ? 2 : 1;
   const richiesto = Number(cerca.get('passo')) || minimo;
-  const passo = Math.min(4, Math.max(minimo, !modifica && !lavoro.partenza ? 1 : richiesto));
+  const voluto = Math.min(4, Math.max(minimo, !modifica && !lavoro.partenza ? 1 : richiesto));
+  // un indirizzo con ?passo=4 non salta i passi con dati mancanti: si apre il primo da completare
+  let passo = voluto;
+  for (let n = minimo; n < voluto; n++)
+    if (erroriDel(n, lavoro, !modifica).length) {
+      passo = n;
+      break;
+    }
 
   // il lavoro resta sul dispositivo a ogni modifica, finché non viene salvato
   useEffect(() => {
@@ -214,10 +238,14 @@ export function NuovaUscita() {
           durata: lavoro.durata || undefined,
           quota_max: lavoro.quota_max || undefined,
           quota_min: lavoro.quota_min || undefined,
-          percorso: lavoro.percorso || undefined,
+          // la descrizione del percorso è quella della scheda o, da zero, la descrizione scritta nelle box
+          percorso: lavoro.percorso || lavoro.descrizione || undefined,
           partenza: lavoro.inizio || undefined,
           ritrovo: lavoro.ritrovo || undefined,
           ora: lavoro.ora || undefined,
+          ora_partenza: lavoro.ora_partenza || undefined,
+          rientro: lavoro.rientro || undefined,
+          traccia: lavoro.traccia || undefined,
         }),
       });
     setCerca({ passo: String(n) });
@@ -272,6 +300,10 @@ export function NuovaUscita() {
           scadenza: l.scadenza,
           contatto_giorno: l.contatto_giorno,
           iscrizioni_dal: l.iscrizioni_dal,
+          percorso_dati:
+            l.tipo === 'escursione'
+              ? { partenza: l.inizio, ora_partenza: l.ora_partenza, rientro: l.rientro, traccia: l.traccia }
+              : undefined,
           bozza,
           pagina: modifica ? undefined : (l.pagina ?? undefined),
         },
@@ -280,6 +312,7 @@ export function NuovaUscita() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['admin', 'eventi'] }),
         qc.invalidateQueries({ queryKey: ['eventi'] }),
+        qc.invalidateQueries({ queryKey: ['bozza'] }),
       ]);
       const nuovoId = r.id || modifica;
       if (poiEditor && nuovoId) void navigate(`/area/direttivo/uscite/${nuovoId}/pagina`);
@@ -492,6 +525,7 @@ function Campo({
 function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>) => void; uscite: EventoPubblico[] }) {
   const [testo, setTesto] = useState('');
   const [errore, setErrore] = useState('');
+  const ultimaScelta = useRef(0);
   const assistente = useQuery({
     queryKey: ['admin', 'assistente'],
     queryFn: () => api<DatiAssistente>('/api/admin/assistente'),
@@ -544,8 +578,11 @@ function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>)
     });
   const scegliUscita = async (e: EventoPubblico) => {
     setErrore('');
+    // con due clic rapidi vale l'ultima uscita scelta, anche se la sua risposta arriva prima dell'altra
+    const mio = ++ultimaScelta.current;
     try {
       const { blocchi } = await api<{ blocchi: Blocco[] }>(`/api/admin/eventi/${e.id}/bozza`);
+      if (mio !== ultimaScelta.current) return;
       const dati = blocchi.find((b) => b.tipo === 'dati');
       cambia({
         ...daEvento(e),
@@ -561,7 +598,7 @@ function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>)
         pagina: blocchi.length ? paginaDaRifare(blocchi) : null,
       });
     } catch (err) {
-      setErrore(messaggioDi(err));
+      if (mio === ultimaScelta.current) setErrore(messaggioDi(err));
     }
   };
   const scegli = (p: Partenza) => {
@@ -875,10 +912,57 @@ function Passo2({
           </Campo>
         </div>
       )}
+      {escursione && (
+        <>
+          {/* box del percorso: la pagina esce già completa, senza testi da scrivere a mano (change uscita-dalle-box) */}
+          <div className="riga">
+            <Campo id="nu-inizio" etichetta="Località di partenza" aiuto="Da dove si parte a piedi.">
+              <input
+                id="nu-inizio"
+                value={l.inizio}
+                maxLength={120}
+                placeholder="Piglionico"
+                onChange={(x) => cambia({ inizio: x.target.value })}
+              />
+            </Campo>
+            <Campo id="nu-ora-partenza" etichetta="Partenza a piedi">
+              <input
+                id="nu-ora-partenza"
+                type="time"
+                value={l.ora_partenza}
+                onChange={(x) => cambia({ ora_partenza: x.target.value })}
+              />
+            </Campo>
+            <Campo id="nu-rientro" etichetta="Rientro previsto">
+              <input
+                id="nu-rientro"
+                type="time"
+                value={l.rientro}
+                onChange={(x) => cambia({ rientro: x.target.value })}
+              />
+            </Campo>
+          </div>
+          <Campo
+            id="nu-traccia"
+            etichetta="Link della traccia"
+            aiuto="Facoltativo: Wikiloc, Komoot o simili. Diventa il pulsante Apri la traccia nella pagina."
+          >
+            <input
+              id="nu-traccia"
+              type="url"
+              inputMode="url"
+              value={l.traccia}
+              maxLength={500}
+              placeholder="https://"
+              onChange={(x) => cambia({ traccia: x.target.value })}
+            />
+          </Campo>
+        </>
+      )}
       <Campo
         id="nu-desc"
         etichetta="Descrizione breve"
-        aiuto="Una o due frasi: compaiono nel calendario sotto il titolo."
+        aiuto="Compare nel calendario sotto il titolo e, per le escursioni, nella pagina come descrizione del percorso."
       >
         <textarea
           id="nu-desc"

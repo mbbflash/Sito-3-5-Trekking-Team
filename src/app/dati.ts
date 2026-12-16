@@ -6,7 +6,7 @@
 export { TELEGRAM_CHAT } from '../shared/pagine-predefinite';
 
 // Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni.
-export const INFORMATIVA_AGGIORNATA = '15 dicembre 2026';
+export const INFORMATIVA_AGGIORNATA = '16 dicembre 2026';
 export const INFORMATIVA: [string, string[]][] = [
   [
     'Chi tratta i tuoi dati',
@@ -42,7 +42,7 @@ export const INFORMATIVA: [string, string[]][] = [
     [
       'Per l\'area soci usiamo email, nome, cognome, telefono, tipo di tessera e anno della quota, le iscrizioni alle uscite con gli eventuali posti in auto e le note, e le proposte di escursione che invii. La password è salvata solo in forma cifrata e non leggibile. Se scegli di entrare con Google, Google ci comunica nome, cognome, email e un identificativo dell\'account, che usiamo solo per riconoscerti; non riceviamo la tua password Google e non conserviamo altri dati del tuo account. Registriamo la data e il modo (password o Google) del tuo ultimo accesso, che vede solo il direttivo per aiutarti se hai problemi a entrare. Le iscrizioni dei soci restano per lo storico di "I miei eventi".',
       "Nel Profilo puoi aggiungere, se vuoi, alcuni dati facoltativi: un <b>avatar</b> disegnato (un escursionista, mai una foto), le <b>preferenze per le auto</b> (se di solito porti l'auto e quanti posti hai), la <b>zona da cui parti</b> e un <b>contatto di emergenza</b>. Servono a precompilare le iscrizioni e ad aiutare il direttivo a formare le auto e a gestire un imprevisto durante un'uscita (art. 6.1.a e 6.1.f). Avatar, zona e contatto li vedono solo il direttivo e tu (la zona compare anche nel foglio degli iscritti delle uscite a cui ti iscrivi, che apre solo il direttivo); si cambiano o si tolgono dal Profilo in ogni momento.",
-      "Il contatto di emergenza è il nome e il telefono di un'altra persona: indicalo solo se quella persona è d'accordo e avvisala che l'hai lasciato. Lo vede il direttivo negli elenchi delle uscite a cui sei iscritto. Viene cancellato in automatico quando non sei più socio.",
+      "Il contatto di emergenza è il nome e il telefono di un'altra persona: indicalo solo se quella persona è d'accordo e avvisala che l'hai lasciato. Lo vede il direttivo negli elenchi delle uscite a cui sei iscritto. Viene cancellato in automatico 30 giorni dopo che non sei più socio.",
       // change gradimento-uscite
       "Nei 14 giorni dopo un'uscita a cui hai partecipato puoi dire com'è andata con un <b>voto da 1 a 5</b> e una nota facoltativa. Il direttivo vede la media e le note <b>senza il tuo nome</b>, per scegliere i percorsi da ripetere (art. 6.1.f). Il sito tiene il collegamento tra voto e socio solo per evitare che si voti due volte e lo cancella 30 giorni dopo l'uscita; da lì restano solo voto e nota anonimi. Con pochi voti una nota può comunque far capire chi l'ha scritta: scrivi solo quello che diresti di persona.",
       // change area-soci-nuove-funzioni

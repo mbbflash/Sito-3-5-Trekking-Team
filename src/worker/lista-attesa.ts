@@ -44,6 +44,14 @@ export const POSIZIONE_SQL = `CASE WHEN i.in_attesa = 1 THEN (SELECT COUNT(*) FR
   WHERE j.evento_id = i.evento_id AND j.in_attesa = 1 AND (j.creato < i.creato OR (j.creato = i.creato AND j.id <= i.id)))
   END`;
 
+/**
+ * Uscita al completo, da usare dentro l'istruzione che scrive l'iscrizione (change iscrizioni-atomiche): `?1` è l'id
+ * dell'uscita e `?6` i posti (0 = senza limite). Contare e scrivere insieme evita che due iscrizioni simultanee
+ * prendano lo stesso ultimo posto.
+ */
+export const PIENO_SQL = `(?6 > 0 AND (SELECT COUNT(*) FROM iscrizioni WHERE evento_id = ?1 AND in_attesa = 0
+  AND disdetto IS NULL) >= ?6)`;
+
 /** Numero di persone in coda davanti o uguali a chi è appena entrato (l'ultimo arrivato è l'ultimo della fila). */
 export async function lunghezzaCoda(db: D1Database, eventoId: number): Promise<number> {
   const r = await db

@@ -42,6 +42,8 @@ export const NOME_AZIONE: Record<string, string> = {
   riconoscimento: 'badge o punti a un socio',
   obiettivi: 'obiettivi del gruppo',
   proposta: 'idea dei soci',
+  // password, collegamento Google, ruoli, unione dei doppioni (change accessi-robusti)
+  account: 'account del socio',
 };
 
 /** Voce della vecchia app senza account abbinato: chi ha agito è in fondo al dettaglio, dopo " · di ". */

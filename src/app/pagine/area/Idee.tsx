@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio } from '../../componenti/Pagina';
-import { dataIt } from '../../date';
+import { dataIt, giornoRoma } from '../../date';
 import { useInLinea } from '../../pwa/rete';
 import type { Idea, IdeeSoci, MiaProposta, StatoProposta } from '../../tipi';
 
@@ -32,7 +32,7 @@ function CardIdea({ x, cambia }: { x: Idea; cambia: (x: Idea, voto: boolean) => 
     <li className="idea">
       <h4>{x.titolo}</h4>
       <p className="meta">
-        {x.periodo ? `${x.periodo} · ` : ''}proposta il {dataIt(x.creato.slice(0, 10))}
+        {x.periodo ? `${x.periodo} · ` : ''}proposta il {dataIt(giornoRoma(x.creato))}
       </p>
       <p className="idea-descrizione">{x.descrizione}</p>
       <div className="idea-piede">
@@ -135,7 +135,7 @@ export function LeTueProposte() {
             <span>
               <b>{x.titolo}</b>
               <br />
-              <span className="meta">inviata il {dataIt(x.creato.slice(0, 10))}</span>
+              <span className="meta">inviata il {dataIt(giornoRoma(x.creato))}</span>
             </span>
             <span className={'tag' + (x.stato === 'realizzata' ? ' stato-attiva' : '')}>
               {STATO_MIA[x.stato]}

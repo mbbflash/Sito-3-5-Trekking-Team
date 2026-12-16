@@ -126,7 +126,7 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
       <div className="pagine-testa">
         <h2 id="guida-titolo">Guida per la prima uscita</h2>
         <a className="btn sec pic" href={`/${GUIDA}`} target="_blank" rel="noopener">
-          Vedi la guida
+          Apri la guida
         </a>
       </div>
       <label className="check guida-accesa">

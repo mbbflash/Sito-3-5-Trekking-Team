@@ -1498,7 +1498,7 @@ export function GestioneUscite() {
             Guardale e scegli cosa tenere.
           </p>
           <Link className="btn pic" to="/area/direttivo/statistiche">
-            Vedi le differenze
+            Controlla le differenze
           </Link>
         </section>
       )}

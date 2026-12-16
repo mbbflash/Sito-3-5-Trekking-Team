@@ -191,16 +191,25 @@ MUST essere il dominio principale fisso, mai un host preso dalla richiesta. Gli 
 
 ### Requirement: Controlli prima della pubblicazione
 Prima di toccare database e Worker di produzione, il workflow **Pubblica in produzione** SHALL eseguire
-`npm run check`, salvo quando il commit di `main` da pubblicare arriva da una PR unita il cui ultimo commit ha il
-controllo "Esito CI" verde: in quel caso SHALL saltarlo e scriverlo nel riepilogo della run.
+`npm run check`, salvo quando il commit da pubblicare arriva da una PR unita il cui ultimo commit ha "Esito CI" e
+"Test API" verdi e gli stessi identici file del commit da pubblicare: solo in quel caso SHALL saltarlo e scriverlo nel
+riepilogo della run.
 
 #### Scenario: Commit da una PR verde
-- **WHEN** si pubblica un commit di `main` prodotto da una PR con "Esito CI" verde
+- **WHEN** si pubblica un commit di `main` prodotto da una PR con "Esito CI" e "Test API" verdi e con gli stessi file
 - **THEN** il workflow non rilancia `npm run check` e passa a migrazioni e pubblicazione
 
 #### Scenario: Commit senza PR verde
 - **WHEN** il commit di `main` non arriva da una PR, oppure la sua CI non è verde o non si trova
 - **THEN** il workflow esegue `npm run check` e si ferma se fallisce
+
+#### Scenario: Main con codice di altre PR
+- **WHEN** la PR era verde ma `main` contiene anche file che il suo ultimo commit non aveva
+- **THEN** il workflow esegue `npm run check`
+
+#### Scenario: PR di soli documenti
+- **WHEN** il commit arriva da una PR di soli documenti, con i test saltati
+- **THEN** il workflow esegue `npm run check`
 
 ### Requirement: Migrazioni alla pubblicazione
 Prima del deploy il workflow **Pubblica in produzione** SHALL applicare le migrazioni di `migrations/` non ancora
@@ -275,3 +284,57 @@ Con l'interruttore "Riepilogo settimanale per email" acceso, il lunedì alle 8 o
 #### Scenario: Destinatario
 - **WHEN** il secret `EMAIL_RIEPILOGO` non è impostato
 - **THEN** il riepilogo va alla casella dell'associazione che riceve le risposte dei soci
+
+### Requirement: Pubblicazione solo da main
+I workflow che usano i dati di produzione e si lanciano a mano MUST fermarsi prima di ogni altro passo se non partono
+dal branch `main`.
+
+#### Scenario: Branch sbagliato
+- **WHEN** qualcuno lancia "Pubblica in produzione" scegliendo un altro branch in *Use workflow from*
+- **THEN** il workflow si ferma con un errore e non tocca né database né Worker
+
+### Requirement: Segreti di produzione separati dalle anteprime
+I job che usano i dati di produzione SHALL usare l'ambiente GitHub `produzione`. Le anteprime delle PR SHALL usare un
+token Cloudflare loro, quando è configurato, e MUST NOT ricevere i secret dell'ambiente `produzione`. Il permesso di
+scrivere nella repo SHALL valere solo per il job che crea la release.
+
+#### Scenario: Anteprima di una PR
+- **WHEN** il workflow dell'anteprima gira su una PR e l'ambiente `produzione` ha la regola "solo main"
+- **THEN** la run non vede il token della produzione
+
+### Requirement: Anteprima mai sui dati di produzione
+La CI SHALL fallire se nella configurazione del Worker l'anteprima, o le anteprime delle PR, usano un database o un
+bucket della produzione, oppure se l'anteprima prende un dominio.
+
+#### Scenario: Id del database copiato
+- **WHEN** una PR mette nell'anteprima l'id del database di produzione
+- **THEN** i test falliscono e la PR non si può unire
+
+### Requirement: Indici per le query frequenti
+Il database SHALL avere un indice per ogni ricerca fatta a ogni accesso o a ogni giro orario (email in minuscolo, iscrizioni di un socio, ospiti per email, sessioni, avvisi email di un'iscrizione, richieste per email) e per le cancellazioni a cascata delle tabelle che crescono, e MUST NOT avere più di una partita del quiz aperta.
+
+#### Scenario: Accesso con l'email
+- **WHEN** il server cerca un utente con `lower(email)`
+- **THEN** il piano della query usa l'indice `utenti_email_minuscola`
+
+#### Scenario: Seconda partita aperta
+- **WHEN** si prova a salvare una seconda partita del quiz con stato "aperta"
+- **THEN** il database la rifiuta
+
+### Requirement: Riepilogo settimanale anche dopo le 8
+Se il giro orario delle 8 del lunedì non manda il riepilogo, il Worker SHALL mandarlo con il primo giro successivo dello stesso lunedì; il giorno MUST essere segnato con un solo comando prima dell'invio, così che due giri contemporanei non mandino due email.
+
+#### Scenario: Due giri insieme
+- **WHEN** due giri orari del lunedì alle 10 partono insieme e il riepilogo non è ancora partito
+- **THEN** parte una sola email
+
+### Requirement: Caricamenti e messaggi d'errore prudenti
+Il server SHALL rifiutare foto e tracce oltre 5 MB già dalla dimensione dichiarata e foto i cui primi byte non corrispondono al formato. I testi degli errori salvati MUST NOT contenere telefoni, anche scritti a gruppi o con prefisso, né codici fiscali. Gli errori tecnici di database, rete o librerie MUST NOT essere mostrati al direttivo: restano nel log.
+
+#### Scenario: Pagina web caricata come foto
+- **WHEN** il direttivo carica un file HTML dichiarato come JPEG
+- **THEN** riceve "Il file non è una foto JPG, PNG o WebP." e nulla viene salvato
+
+#### Scenario: Telefono nel messaggio d'errore
+- **WHEN** un errore contiene "+39 333 123 4567"
+- **THEN** il registro salva "<numero>" al suo posto

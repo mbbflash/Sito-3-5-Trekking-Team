@@ -22,4 +22,4 @@
 ## 5. Verifica
 
 - [x] 5.1 Test e2e e revisione Impeccable sulle schermate toccate
-- [ ] 5.2 Dopo la pubblicazione, archiviare la change
+- [x] 5.2 Dopo la pubblicazione, archiviare la change

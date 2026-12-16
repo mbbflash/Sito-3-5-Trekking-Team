@@ -307,7 +307,11 @@ export function emailRiepilogo(d: DatiRiepilogo): { oggetto: string; testo: stri
   return { oggetto, testo, html };
 }
 
-/** Al giro orario: il lunedì alle 8 ora italiana, una volta sola, se l'interruttore è acceso. */
+/**
+ * Al giro orario: il lunedì dalle 8 ora italiana, una volta sola, se l'interruttore è acceso. Se il giro delle 8 salta
+ * parte con quello dopo; il giorno si segna prima dell'invio con un solo comando, così due giri insieme non mandano
+ * due email (revisione del 16 dicembre).
+ */
 export async function riepilogoSettimanale(env: Env, adesso = new Date()): Promise<number> {
   const parti = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Rome',
@@ -317,13 +321,19 @@ export async function riepilogoSettimanale(env: Env, adesso = new Date()): Promi
   }).formatToParts(adesso);
   const giorno = parti.find((p) => p.type === 'weekday')?.value;
   const ora = Number(parti.find((p) => p.type === 'hour')?.value);
-  if (giorno !== 'Mon' || ora !== 8) return 0;
+  if (giorno !== 'Mon' || ora < 8) return 0;
   if (!(await funzioneAccesa(env.DB, 'riepilogo_settimanale'))) return 0;
   const oggi = giornoRoma(adesso);
-  if ((await leggiImpostazione(env.DB, 'riepilogo:ultimo')) === oggi) return 0;
+  // anche se l'email non parte (Gmail non configurato) il giorno resta segnato: niente tentativi ogni ora
+  const segnato = await env.DB.prepare(
+    `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES ('riepilogo:ultimo', ?, datetime('now'))
+     ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato
+     WHERE impostazioni.valore <> excluded.valore
+     RETURNING chiave`,
+  )
+    .bind(oggi)
+    .first();
+  if (!segnato) return 0;
   const e = emailRiepilogo(await datiRiepilogo(env, adesso));
-  const inviate = await spedisci(env, e.oggetto, e.testo.split('\n'), e.html);
-  // anche se l'email non parte (Gmail non configurato) il giorno si segna: niente tentativi ogni ora
-  await scriviImpostazione(env.DB, 'riepilogo:ultimo', oggi);
-  return inviate;
+  return spedisci(env, e.oggetto, e.testo.split('\n'), e.html);
 }

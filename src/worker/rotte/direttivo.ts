@@ -18,6 +18,7 @@ import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, R
 import { corpoGrezzo, idDa, leggi, type App, type Ctx } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
+import { contenutoCoerente } from '../lib/ricevute';
 import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiConsumiGithub } from '../consumi-github';
 import { statoCopie } from '../copie-database';
@@ -60,6 +61,9 @@ export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.rit
         -- foglio Google degli iscritti (change fogli-iscritti-uscite)
         f.file_id AS foglio_id, f.errore AS foglio_errore
  FROM eventi e LEFT JOIN fogli_uscite f ON f.evento_id = e.id`;
+
+/** Foto e tracce caricate dal direttivo: al massimo 5 MB. */
+const MAX_FILE = 5 * 1024 * 1024;
 
 export function rotteDirettivo(app: App): void {
   // ----- richieste di adesione -----
@@ -694,8 +698,12 @@ export function rotteDirettivo(app: App): void {
     const estensioni: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
     const est = estensioni[tipo];
     if (!est) return errore('Formato non supportato: usa JPG, PNG o WebP.');
+    // dimensione dichiarata controllata prima di leggere il corpo, primi byte coerenti col tipo (revisione del 16 dicembre)
+    if (Number(c.req.header('content-length') ?? 0) > MAX_FILE) return errore('Foto troppo grande (max 5 MB).');
     const dati = await c.req.arrayBuffer();
-    if (dati.byteLength > 5 * 1024 * 1024) return errore('Foto troppo grande (max 5 MB).');
+    if (dati.byteLength > MAX_FILE) return errore('Foto troppo grande (max 5 MB).');
+    if (!contenutoCoerente(tipo, new Uint8Array(dati, 0, Math.min(16, dati.byteLength))))
+      return errore('Il file non è una foto JPG, PNG o WebP.');
     if (await frenoR2(c.env, c.req.url))
       return errore('Caricamento foto sospeso: quota gratuita di Cloudflare quasi esaurita.', 503);
     const nome = crypto.randomUUID() + '.' + est;
@@ -706,8 +714,9 @@ export function rotteDirettivo(app: App): void {
   // traccia GPX del blocco "Traccia GPX" (change traccia-gpx): i numeri e il profilo li calcola l'editor, qui solo il file
   app.post('/api/admin/tracce', async (c) => {
     if (!c.env.FOTO) return errore('Archivio file non configurato: crea il bucket R2 (vedi LEGGIMI).', 500);
+    if (Number(c.req.header('content-length') ?? 0) > MAX_FILE) return errore('Traccia troppo grande (max 5 MB).');
     const dati = await c.req.arrayBuffer();
-    if (dati.byteLength > 5 * 1024 * 1024) return errore('Traccia troppo grande (max 5 MB).');
+    if (dati.byteLength > MAX_FILE) return errore('Traccia troppo grande (max 5 MB).');
     const inizio = new TextDecoder().decode(dati.slice(0, 4096));
     if (!/<gpx[\s>]/.test(inizio)) return errore('Il file non è un GPX valido.');
     if (await frenoR2(c.env, c.req.url))

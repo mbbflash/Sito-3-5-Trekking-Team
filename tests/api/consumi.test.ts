@@ -140,7 +140,7 @@ describe('Freno sui file in R2', () => {
       new Request(BASE + '/api/admin/foto', {
         method: 'POST',
         headers: { cookie: d, 'content-type': 'image/png' },
-        body: new Uint8Array([137, 80, 78, 71]),
+        body: new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
       }),
     );
     expect(r.status).toBe(503);

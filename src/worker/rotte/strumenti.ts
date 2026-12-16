@@ -15,7 +15,7 @@ import { avvisiUscita, type IscrittoAvvisi } from '../../shared/uscite';
 import { idDa, leggi, type App } from '../app';
 import { accodaUscita } from '../avvisi';
 import { promuoviDaCoda } from '../lista-attesa';
-import { errore, json } from '../lib/risposte';
+import { errore, json, testoErrore } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
 import { anteprimaStorico, importaStorico } from '../storico-presenze';
@@ -410,7 +410,7 @@ export function rotteStrumenti(app: App): void {
     try {
       return json(await anteprimaStorico(c.env, b.link));
     } catch (e) {
-      return errore(`Foglio non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+      return errore(`Foglio non leggibile: ${testoErrore(e, 'riprova tra poco')}`, 502);
     }
   });
 
@@ -420,7 +420,7 @@ export function rotteStrumenti(app: App): void {
     try {
       return json(await importaStorico(c.env, b.link, b.scelte, c.var.io.id));
     } catch (e) {
-      return errore(`Foglio non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+      return errore(`Foglio non leggibile: ${testoErrore(e, 'riprova tra poco')}`, 502);
     }
   });
 
@@ -429,7 +429,7 @@ export function rotteStrumenti(app: App): void {
     try {
       return json({ righe: await anteprimaVecchiaApp(c.env) });
     } catch (e) {
-      return errore(`Foglio della vecchia app non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+      return errore(`Foglio della vecchia app non leggibile: ${testoErrore(e, 'riprova tra poco')}`, 502);
     }
   });
 
@@ -438,7 +438,7 @@ export function rotteStrumenti(app: App): void {
     try {
       return json(await importaVecchiaApp(c.env, c.var.io.id));
     } catch (e) {
-      return errore(`Foglio della vecchia app non leggibile: ${e instanceof Error ? e.message : 'errore'}`, 502);
+      return errore(`Foglio della vecchia app non leggibile: ${testoErrore(e, 'riprova tra poco')}`, 502);
     }
   });
 }

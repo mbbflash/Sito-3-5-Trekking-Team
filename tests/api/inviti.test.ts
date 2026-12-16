@@ -39,7 +39,8 @@ const pem = (der: ArrayBuffer): string => {
 
 /** Intestazione decodificata (RFC 2047 in base64, come la scrive il sito). */
 const intestazione = (testa: string, nome: string): string => {
-  const v = new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa)?.[1] ?? '';
+  const v =
+    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? '';
   return v.replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
 };
 

@@ -6,7 +6,7 @@ import { ALFABETO_AMICO, LUNGHEZZA_AMICO, codiceAmico } from '../shared/amici';
 import type { App } from './app';
 import { funzioneAccesa } from './funzioni';
 import { json } from './lib/risposte';
-import { casuale } from './lib/password';
+import { caratteriCasuali } from './lib/password';
 
 export interface MieiAmici {
   acceso: boolean;
@@ -18,7 +18,8 @@ export interface MieiAmici {
 }
 
 const nuovoCodice = () =>
-  Array.from(casuale(LUNGHEZZA_AMICO), (x) => ALFABETO_AMICO[x % ALFABETO_AMICO.length]).join('');
+  // estrazione con rifiuto: ogni carattere ha la stessa probabilità (revisione del 16 dicembre)
+  caratteriCasuali(ALFABETO_AMICO, LUNGHEZZA_AMICO);
 
 /** Codice del socio, creato la prima volta; resta sempre lo stesso. */
 export async function codiceDelSocio(db: D1Database, id: number): Promise<string | null> {

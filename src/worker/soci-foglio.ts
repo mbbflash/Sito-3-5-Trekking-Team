@@ -592,13 +592,27 @@ async function scriviApprovate(
      WHERE m.stato = 'approvata' ORDER BY COALESCE(r.creato, m.creato), m.id`,
   ).all<Modifica>();
   if (!results.length) return 0;
-  const blocco = await prendiBlocco(env.DB);
+  const preso = await prendiBlocco(env.DB);
   // un'altra scrittura è in corso: le modifiche restano approvate e le scrive lei o il giro successivo
-  if (!blocco) return 0;
+  if (!preso) return 0;
+  const blocco = { valore: preso };
+  // il blocco scade dopo DURATA_BLOCCO: prima di ogni modifica si allunga, e se nel frattempo l'ha preso un'altra
+  // scrittura ci si ferma invece di scrivere in due (revisione del 16 dicembre)
+  const rinnova = async (): Promise<boolean> => {
+    const nuovo = String(Date.now() + DURATA_BLOCCO);
+    const r = await env.DB.prepare(
+      "UPDATE impostazioni SET valore = ?, aggiornato = datetime('now') WHERE chiave = ? AND valore = ?",
+    )
+      .bind(nuovo, CHIAVE_BLOCCO, blocco.valore)
+      .run();
+    if (!r.meta.changes) return false;
+    blocco.valore = nuovo;
+    return true;
+  };
   try {
-    return await scriviConBlocco(env, fo, valori, f, results, opz);
+    return await scriviConBlocco(env, fo, valori, f, results, opz, rinnova);
   } finally {
-    await lasciaBlocco(env.DB, blocco);
+    await lasciaBlocco(env.DB, blocco.valore);
   }
 }
 
@@ -609,6 +623,7 @@ async function scriviConBlocco(
   f: typeof fetch,
   results: Modifica[],
   opz: OpzioniScrittura,
+  rinnova: () => Promise<boolean>,
 ): Promise<number> {
   // backup una volta per giro, appena prima della prima scrittura: senza backup non si scrive (spec backup-foglio-soci)
   let backup: Promise<unknown> | null = null;
@@ -635,6 +650,7 @@ async function scriviConBlocco(
   const emailDi = emailPerPersona(await mappaEmail(env.DB));
   let scritti = 0;
   for (const m of results) {
+    if (!(await rinnova())) break;
     let errore: string | null = null;
     const sue = emailDi.get(m.utente_id) ?? new Set([m.email.toLowerCase()]);
     try {

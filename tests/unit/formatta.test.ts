@@ -56,3 +56,17 @@ describe('link con parole', () => {
     expect(formatta('[a"b](/x" onclick="y)')).not.toContain('onclick="');
   });
 });
+
+describe('link automatici', () => {
+  // revisione del 16 dicembre (B8): un indirizzo con __ o == dentro resta un link intero
+  it('non applica sottolineato o evidenziato dentro un indirizzo', () => {
+    const html = formatta('Mappa: https://esempio.it/a__b__c==d==e');
+    expect(html).toContain('href="https://esempio.it/a__b__c==d==e"');
+    expect(html).not.toContain('<u>');
+    expect(html).not.toContain('<mark>');
+  });
+
+  it('un link in grassetto resta un link in grassetto', () => {
+    expect(formatta('**https://esempio.it**')).toContain('<strong><a href="https://esempio.it"');
+  });
+});

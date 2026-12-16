@@ -22,7 +22,7 @@ const GIORNI_CONSERVAZIONE = 30;
 const DESTINATARI_SQL = `
   SELECT MIN(i.id) AS iscrizione_id
   FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
-  WHERE i.evento_id = ? AND i.in_attesa = 0 AND i.disdetto IS NULL
+  WHERE i.evento_id = ?1 AND i.in_attesa = 0 AND i.disdetto IS NULL
     AND COALESCE(u.email, i.email_ospite, '') LIKE '%@%'
   GROUP BY lower(COALESCE(u.email, i.email_ospite))`;
 
@@ -119,7 +119,7 @@ export async function inviaComunicazione(
   if (!com) return { ok: false, stato: 400, errore: 'Comunicazione non salvata.' };
   const r = await env.DB.prepare(
     `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo, comunicazione_id)
-     SELECT iscrizione_id, ?1, 'comunicazione', ?2 FROM (${DESTINATARI_SQL.replace('?', '?1')})`,
+     SELECT iscrizione_id, ?1, 'comunicazione', ?2 FROM (${DESTINATARI_SQL})`,
   )
     .bind(eventoId, com.id)
     .run();

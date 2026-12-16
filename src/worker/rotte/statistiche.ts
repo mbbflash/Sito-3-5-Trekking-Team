@@ -4,7 +4,7 @@ import type { UscitaNota } from '../../shared/assistente';
 import { differenzeWrappedZ } from '../../shared/schemi';
 import { oggiRoma } from '../../shared/testo';
 import { leggi, type App } from '../app';
-import { errore, json } from '../lib/risposte';
+import { errore, json, testoErrore } from '../lib/risposte';
 import { riepilogoGradimento } from '../gradimento';
 import { leggiSchedeTecniche } from '../statistiche';
 import {
@@ -59,7 +59,7 @@ export function rotteStatistiche(app: App): void {
       if (d.attivo && !d.messaggio) await salvaNumeroDifferenze(c.env.DB, d.differenze.length);
       return json({ ...esito, ...d });
     } catch (e) {
-      return errore(e instanceof Error ? e.message : 'Foglio Wrapped non raggiungibile.');
+      return errore(testoErrore(e, 'Foglio Wrapped non raggiungibile.'));
     }
   });
 

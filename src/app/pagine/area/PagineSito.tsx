@@ -133,7 +133,7 @@ export function PagineSito() {
   return (
     <div className="pagine-sito">
       {/* le impostazioni ora stanno in Gestione › Impostazioni (change direttivo-snello) */}
-      <p className="meta">
+      <p className="meta pagine-rimando">
         Quiz, funzioni del sito, decorazioni di stagione, guida per la prima uscita e lista dello zaino ora sono in{' '}
         <Link to="/area/direttivo/impostazioni">Gestione › Impostazioni</Link>.
       </p>

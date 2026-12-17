@@ -12,6 +12,7 @@
 
 - [x] 3.1 Pagina Impostazioni con le sezioni spostate, chiuse di default; riga di rimando in Pagine
 - [x] 3.2 Strumenti dei soci in un riquadro chiuso in fondo
+- [x] 3.3 Riga di rimando in Pagine su tutta la larghezza: nella griglia a due colonne occupava la prima cella e spingeva "Pagine del sito" nella colonna stretta
 
 ## 4. Verifica
 

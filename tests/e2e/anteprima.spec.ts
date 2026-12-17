@@ -737,6 +737,29 @@ test('storico delle presenze: anteprima, nomi da abbinare e importazione (change
   expect(errori).toEqual([]);
 });
 
+test('Pagine del sito da computer: elenco largo a sinistra e menu a destra (change direttivo-snello)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1167, height: 900 });
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page
+    .locator('.interruttore')
+    .getByRole('tab', { name: /Direttivo/ })
+    .click();
+  await apriVoceDirettivo(page, 'Pagine del sito');
+  const elenco = page.locator('.pagine-elenco');
+  const menu = page.locator('.pagine-menu');
+  await expect(elenco).toBeVisible();
+  const e = await elenco.boundingBox();
+  const m = await menu.boundingBox();
+  // la riga di rimando a Impostazioni sta sopra, su tutta la larghezza, e non prende la colonna dell'elenco
+  expect(e && m && e.width > m.width * 1.5).toBe(true);
+  expect(e && m && e.x < m.x && Math.abs(e.y - m.y) < 2).toBe(true);
+});
+
 test('foto non usate: elenco, eliminazione con conferma e interruttore (change manutenzione-codice)', async ({
   page,
 }) => {

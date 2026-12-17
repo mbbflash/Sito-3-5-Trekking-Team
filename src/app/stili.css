@@ -2763,3 +2763,32 @@ details.impostazione > summary::after {
 details.impostazione[open] > summary::after {
   transform: translateY(-30%) rotate(-135deg);
 }
+
+/* Liste corte del direttivo (change direttivo-liste-corte) */
+.accorciata tbody tr:nth-child(n + 11) {
+  display: none;
+}
+.mostra-tutto {
+  margin: 0.8rem 0 0.4rem;
+}
+.apri-socio {
+  display: none;
+  float: right;
+}
+@media (max-width: 700px) {
+  /* da telefono ogni socio è una riga compatta: nome e tessera, il resto si apre con "Dettagli" */
+  .apri-socio {
+    display: inline-flex;
+  }
+  .riga-socio:not(.aperta) .col-socio .contatto,
+  .riga-socio:not(.aperta) td.col-tipo,
+  .riga-socio:not(.aperta) td.col-sollecito,
+  .riga-socio:not(.aperta) td.col-accesso,
+  .riga-socio:not(.aperta) td[data-etichetta='Ruoli'],
+  .riga-socio:not(.aperta) td.col-azioni {
+    display: none;
+  }
+}
+.schede[hidden] {
+  display: none;
+}

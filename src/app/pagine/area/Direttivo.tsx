@@ -22,6 +22,7 @@ import { Messaggio, Modale } from '../../componenti/Pagina';
 import { CardEvento } from '../../componenti/Uscite';
 import { CopertineSocial } from '../../componenti/CopertineSocial';
 import { CalendarioSocial } from '../../componenti/CalendarioSocial';
+import { usePrimeRighe } from '../../componenti/MostraTutto';
 import { ElencoIscritti } from './IscrittiDirettivo';
 import { CellaAics, SegnalibroAics } from '../../aics/Aics';
 import { NomePaypal, RinnoviDaControllare } from './RinnoviDirettivo';
@@ -719,8 +720,11 @@ function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (a: numb
     ) : null;
   if (doppioni.length === 0) return rimettiRiga;
   return (
-    <div className="card" data-testid="doppioni" style={{ marginBottom: '.6rem' }}>
-      <strong>Possibili doppioni</strong>
+    // chiuso di default, con il numero dei gruppi: la pagina Soci parte dall'elenco (change direttivo-liste-corte)
+    <details className="card" data-testid="doppioni" style={{ marginBottom: '.6rem' }}>
+      <summary>
+        <strong>Possibili doppioni ({doppioni.length})</strong>
+      </summary>
       <p>
         <small>
           Righe con lo stesso nome o lo stesso telefono. Se sono la stessa persona, uniscile: resterà una riga sola con
@@ -742,7 +746,7 @@ function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (a: numb
         </p>
       ))}
       {rimettiRiga}
-    </div>
+    </details>
   );
 }
 
@@ -855,6 +859,17 @@ export function Soci() {
     ordine.o,
     ordine.verso,
   );
+  // prime 10 righe e "Mostra tutto" (change direttivo-liste-corte)
+  const { visibili: sociVisibili, pulsante: mostraTuttiSoci } = usePrimeRighe(mostrati, 10, 'soci');
+  // da telefono ogni socio è una riga compatta: i dettagli si aprono al tocco
+  const [espansi, setEspansi] = useState<Set<number>>(new Set());
+  const espandi = (id: number) =>
+    setEspansi((v) => {
+      const n = new Set(v);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
   const tipi = [...new Set(lista.map((x) => x.tessera))].sort();
   const daSollecitareGruppo = ['in_scadenza', 'scaduta', 'da_sollecitare'].includes(filtri.stato);
   const scheda = lista.find((x) => x.id === aperto);
@@ -984,14 +999,26 @@ export function Soci() {
               </tr>
             </thead>
             <tbody>
-              {mostrati.map((x) => {
+              {sociVisibili.map((x) => {
                 const t = tesseraDi(x);
                 const metodo = metodoAccesso(x);
                 const ultimo = dataAccesso(x.ultimo_accesso);
                 const invito = etichettaInvito(x.invito_stato, x.invito_data);
                 return (
-                  <tr key={x.id} style={x.attivo ? undefined : { opacity: 0.5 }}>
+                  <tr
+                    key={x.id}
+                    className={espansi.has(x.id) ? 'riga-socio aperta' : 'riga-socio'}
+                    style={x.attivo ? undefined : { opacity: 0.5 }}
+                  >
                     <td data-etichetta="Socio" className="col-socio">
+                      <button
+                        type="button"
+                        className="btn sec pic apri-socio"
+                        aria-expanded={espansi.has(x.id)}
+                        onClick={() => espandi(x.id)}
+                      >
+                        {espansi.has(x.id) ? 'Meno' : 'Dettagli'}
+                      </button>
                       <button type="button" className="link-socio" onClick={() => setAperto(x.id)}>
                         {x.cognome} {x.nome}
                       </button>
@@ -1124,6 +1151,7 @@ export function Soci() {
               })}
             </tbody>
           </table>
+          {mostraTuttiSoci}
         </div>
       )}
       {/* strumenti usati di rado, chiusi in fondo (change direttivo-snello) */}
@@ -1420,10 +1448,12 @@ function giorniA(d: string, oggi = new Date()): number {
 /** Riquadro della prossima uscita in cima a Uscite, per consultarla al volo (change direttivo-snello). */
 function ProssimaInEvidenza({
   e,
+  presenze,
   iscritti,
   copertina,
 }: {
   e: EventoPubblico;
+  presenze: boolean;
   iscritti: () => void;
   copertina: () => void;
 }) {
@@ -1452,7 +1482,7 @@ function ProssimaInEvidenza({
       </p>
       <div className="prossima-azioni">
         <button className="btn" onClick={iscritti}>
-          Iscritti ({e.iscritti})
+          {presenze ? 'Segna le presenze' : `Iscritti (${e.iscritti})`}
         </button>
         <Link className="btn sec" to={`/area/direttivo/uscite/${e.id}/pagina`}>
           Pagina
@@ -1478,16 +1508,11 @@ export function GestioneUscite() {
   const [iscritti, setIscritti] = useState<EventoPubblico | null>(null);
   // uscite di oggi e passate con le presenze ancora da segnare (change registro-presenze e presenze-al-ritrovo): vuota
   // con la funzione spenta
-  const oggi = oggiRoma();
   const daSegnare = useQuery({
     queryKey: ['admin', 'presenze-da-segnare'],
     queryFn: () => api<EventoPubblico[]>('/api/admin/presenze-da-segnare'),
   });
-  // differenze trovate dal controllo del foglio Wrapped (change wrapped-dal-sito): 0 con la funzione spenta
-  const wrapped = useQuery({
-    queryKey: ['admin', 'wrapped', 'avviso'],
-    queryFn: () => api<{ differenze: number }>('/api/admin/wrapped/avviso'),
-  });
+
   // link del promemoria email: /area/direttivo/uscite?presenze=<id> apre subito il registro di quell'uscita
   const [parametri, setParametri] = useSearchParams();
   const daAprire = Number(parametri.get('presenze')) || 0;
@@ -1509,6 +1534,12 @@ export function GestioneUscite() {
   }, [daAprire, setParametri]);
   const [copertina, setCopertina] = useState<EventoPubblico | null>(null);
   const prossima = prossimaUscita(ev.data);
+  // ogni uscita compare una volta sola (change direttivo-liste-corte): la prossima sta nel riquadro in cima
+  const elenco = (ev.data ?? []).filter((e) => e.id !== prossima?.id);
+  const { visibili: elencoVisibile, pulsante: mostraTutte } = usePrimeRighe(elenco, 10, 'uscite');
+  const daSegnareIds = new Set((daSegnare.data ?? []).map((e) => e.id));
+  // presenze ancora da segnare di uscite che non sono nell'elenco (le passate): una riga compatta ciascuna
+  const daSegnareFuori = (daSegnare.data ?? []).filter((e) => !(ev.data ?? []).some((x) => x.id === e.id));
   const [calendario, setCalendario] = useState(false);
   const aggiorna = () =>
     Promise.all([
@@ -1552,25 +1583,21 @@ export function GestioneUscite() {
           Mostra anche le uscite passate (per scrivere il racconto)
         </label>
       </div>
-      {!!daSegnare.data?.length && (
+      {!!daSegnareFuori.length && (
         <section
           className="card presenze-da-segnare"
           aria-labelledby="titolo-da-segnare"
           data-testid="presenze-da-segnare"
         >
           <h2 id="titolo-da-segnare">Presenze da segnare</h2>
-          <p className="meta">
-            Uscite di oggi e degli ultimi 14 giorni in cui nessuno ha ancora premuto &quot;Presenze a posto&quot;.
-          </p>
           <ul>
-            {daSegnare.data.map((e) => (
+            {daSegnareFuori.map((e) => (
               <li key={e.id}>
                 <span>
-                  {e.data === oggi && <span className="tag oggi">Oggi</span>} <strong>{e.titolo}</strong>
+                  <strong>{e.titolo}</strong>
                   <br />
                   <span className="meta">
-                    {e.data === oggi ? 'Al punto di ritrovo' : dataIt(e.data)} · {e.iscritti}{' '}
-                    {e.iscritti === 1 ? 'iscritto' : 'iscritti'}
+                    {dataIt(e.data)} · {e.iscritti} {e.iscritti === 1 ? 'iscritto' : 'iscritti'}
                   </span>
                 </span>
                 <button className="btn pic" onClick={() => setIscritti(e)}>
@@ -1581,32 +1608,19 @@ export function GestioneUscite() {
           </ul>
         </section>
       )}
-      {!!wrapped.data?.differenze && (
-        <section className="card presenze-da-segnare" aria-labelledby="titolo-wrapped" data-testid="avviso-wrapped">
-          <h2 id="titolo-wrapped">Foglio Wrapped modificato a mano</h2>
-          <p className="meta">
-            {wrapped.data.differenze === 1
-              ? 'Una differenza tra il foglio e le presenze del sito.'
-              : `${wrapped.data.differenze} differenze tra il foglio e le presenze del sito.`}{' '}
-            Guardale e scegli cosa tenere.
-          </p>
-          <Link className="btn pic" to="/area/direttivo/statistiche">
-            Controlla le differenze
-          </Link>
-        </section>
-      )}
       {prossima && (
         <ProssimaInEvidenza
           e={prossima}
+          presenze={daSegnareIds.has(prossima.id)}
           iscritti={() => setIscritti(prossima)}
           copertina={() => setCopertina(prossima)}
         />
       )}
       {!ev.data ? (
         <Stato q={ev} />
-      ) : ev.data.length ? (
+      ) : elenco.length ? (
         <div className="uscite-dir">
-          {ev.data.map((e) => (
+          {elencoVisibile.map((e) => (
             <CardEvento
               key={e.id}
               e={e}
@@ -1624,7 +1638,7 @@ export function GestioneUscite() {
                       </button>
                     ) : (
                       <button className="btn pic" onClick={() => setIscritti(e)}>
-                        Iscritti ({e.iscritti})
+                        {daSegnareIds.has(e.id) ? 'Segna le presenze' : `Iscritti (${e.iscritti})`}
                       </button>
                     )}
                     <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/pagina`}>
@@ -1650,8 +1664,9 @@ export function GestioneUscite() {
               }
             />
           ))}
+          {mostraTutte}
         </div>
-      ) : (
+      ) : prossima ? null : (
         <div className="card vuoto-msg">Nessuna uscita futura.</div>
       )}
       {iscritti && (

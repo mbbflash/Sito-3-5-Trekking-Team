@@ -52,6 +52,9 @@ test('senza Gmail configurato il pannello lo dice e non manda email', async ({ p
   await page.getByRole('button', { name: 'Chiudi' }).click();
 
   const riga = page.locator('tbody tr', { hasText: email });
+  // da telefono la riga è compatta: i dettagli si aprono (change direttivo-liste-corte)
+  const dettagli = riga.getByRole('button', { name: 'Dettagli' });
+  if (await dettagli.isVisible()) await dettagli.click();
   await expect(riga).toContainText('Mai entrato');
   const messaggio = page.waitForEvent('dialog');
   await riga.getByRole('button', { name: 'Invia email' }).click();

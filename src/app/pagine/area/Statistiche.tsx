@@ -1,3 +1,4 @@
+import { Accorcia } from '../../componenti/MostraTutto';
 // Schede Statistiche e Prossima uscita del direttivo (change strumenti-direttivo, gruppo 4), come nella vecchia app
 // direttivo. I fogli li legge il Worker; qui si calcolano riepiloghi e punteggi con le funzioni di src/shared.
 
@@ -54,42 +55,44 @@ function GradimentoUscite() {
       {!q.data.length ? (
         <p className="vuoto-msg">Ancora nessun voto.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Uscita</th>
-              <th>Media</th>
-              <th>Voti</th>
-            </tr>
-          </thead>
-          <tbody>
-            {q.data.map((g) => (
-              <tr key={g.id}>
-                <td>{dataIt(g.data)}</td>
-                <td>
-                  {g.titolo}
-                  {g.note.length > 0 && (
-                    <details>
-                      <summary>
-                        {g.note.length} {g.note.length === 1 ? 'nota' : 'note'}
-                      </summary>
-                      <ul className="gradimento-note">
-                        {g.note.map((n, i) => (
-                          <li key={i}>{n}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                </td>
-                <td>
-                  <b>{num(g.media)}</b> su 5
-                </td>
-                <td>{g.voti}</td>
+        <Accorcia n={q.data.length} cosa="uscite">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Uscita</th>
+                <th>Media</th>
+                <th>Voti</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {q.data.map((g) => (
+                <tr key={g.id}>
+                  <td>{dataIt(g.data)}</td>
+                  <td>
+                    {g.titolo}
+                    {g.note.length > 0 && (
+                      <details>
+                        <summary>
+                          {g.note.length} {g.note.length === 1 ? 'nota' : 'note'}
+                        </summary>
+                        <ul className="gradimento-note">
+                          {g.note.map((n, i) => (
+                            <li key={i}>{n}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </td>
+                  <td>
+                    <b>{num(g.media)}</b> su 5
+                  </td>
+                  <td>{g.voti}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Accorcia>
       )}
     </div>
   );
@@ -159,68 +162,72 @@ export function Statistiche() {
       </div>
       <div className="card scorri">
         <h3>Escursionisti</h3>
-        <table className="tabella-schede">
-          <thead>
-            <tr>
-              <th>#</th>
-              {(
-                [
-                  ['nome', 'Nome'],
-                  ['uscite', 'Uscite'],
-                  ['km', 'Km'],
-                  ['disl', 'Dislivello'],
-                  ['ore', 'Ore'],
-                ] as [Ordine, string][]
-              ).map(([o, t]) => (
-                <th key={o}>
-                  <button type="button" className="ordina" aria-pressed={ordine === o} onClick={() => setOrdine(o)}>
-                    {t}
-                    {ordine === o ? ' ▼' : ''}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {persone.slice(0, 200).map((p, i) => (
-              <tr key={p.chiave}>
-                <td>{i + 1}</td>
-                <td data-etichetta="Nome">{p.nome}</td>
-                <td data-etichetta="Uscite">{p.uscite}</td>
-                <td data-etichetta="Km">{num(p.km)}</td>
-                <td data-etichetta="Dislivello">{num(p.disl)} m</td>
-                <td data-etichetta="Ore">{num(p.ore)}</td>
+        <Accorcia n={Math.min(persone.length, 200)} cosa="escursionisti">
+          <table className="tabella-schede">
+            <thead>
+              <tr>
+                <th>#</th>
+                {(
+                  [
+                    ['nome', 'Nome'],
+                    ['uscite', 'Uscite'],
+                    ['km', 'Km'],
+                    ['disl', 'Dislivello'],
+                    ['ore', 'Ore'],
+                  ] as [Ordine, string][]
+                ).map(([o, t]) => (
+                  <th key={o}>
+                    <button type="button" className="ordina" aria-pressed={ordine === o} onClick={() => setOrdine(o)}>
+                      {t}
+                      {ordine === o ? ' ▼' : ''}
+                    </button>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {persone.slice(0, 200).map((p, i) => (
+                <tr key={p.chiave}>
+                  <td>{i + 1}</td>
+                  <td data-etichetta="Nome">{p.nome}</td>
+                  <td data-etichetta="Uscite">{p.uscite}</td>
+                  <td data-etichetta="Km">{num(p.km)}</td>
+                  <td data-etichetta="Dislivello">{num(p.disl)} m</td>
+                  <td data-etichetta="Ore">{num(p.ore)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Accorcia>
       </div>
       <div className="card scorri">
         <h3>Uscite ({r.uscite.length})</h3>
-        <table className="tabella-schede">
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Uscita</th>
-              <th>Presenti</th>
-              <th>Km</th>
-              <th>Dislivello</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...r.uscite].reverse().map((u) => (
-              <tr key={`${u.data}|${u.nome}`}>
-                <td data-etichetta="Data">{u.data ? dataIt(u.data) : '—'}</td>
-                <td data-etichetta="Uscita">{u.nome}</td>
-                <td data-etichetta="Presenti" title={u.presenti.join(', ')}>
-                  {u.presenti.length}
-                </td>
-                <td data-etichetta="Km">{num(u.km)}</td>
-                <td data-etichetta="Dislivello">{num(u.disl)} m</td>
+        <Accorcia n={r.uscite.length} cosa="uscite">
+          <table className="tabella-schede">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Uscita</th>
+                <th>Presenti</th>
+                <th>Km</th>
+                <th>Dislivello</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {[...r.uscite].reverse().map((u) => (
+                <tr key={`${u.data}|${u.nome}`}>
+                  <td data-etichetta="Data">{u.data ? dataIt(u.data) : '—'}</td>
+                  <td data-etichetta="Uscita">{u.nome}</td>
+                  <td data-etichetta="Presenti" title={u.presenti.join(', ')}>
+                    {u.presenti.length}
+                  </td>
+                  <td data-etichetta="Km">{num(u.km)}</td>
+                  <td data-etichetta="Dislivello">{num(u.disl)} m</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Accorcia>
       </div>
       <GradimentoUscite />
     </>

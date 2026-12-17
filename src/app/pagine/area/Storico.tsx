@@ -70,68 +70,69 @@ export function Storico({
             Sei iscritto a <b>{future}</b> {future === 1 ? 'evento' : 'eventi'} in programma.
           </p>
         )}
-      </div>
 
-      {(s.perAnno.length > 0 || conAuto || conCompagni) && (
-        <div className="storico-griglia">
-          {s.perAnno.length > 0 && (
-            <div className="card">
-              <h3>Eventi per anno</h3>
-              <ul className="storico-anni">
-                {s.perAnno.map((x) => (
-                  <li key={x.anno}>
-                    <span>{x.anno}</span>
-                    <span className="storico-barra" aria-hidden="true">
-                      <i style={{ width: `${(x.uscite / piuAnno) * 100}%` }} />
-                    </span>
-                    <b>{x.uscite}</b>
+        {/* statistiche in una sola scheda (change area-soci-compatta) */}
+        {(s.perAnno.length > 0 || conAuto || conCompagni) && (
+          <div className="storico-blocchi">
+            {s.perAnno.length > 0 && (
+              <section className="storico-blocco">
+                <h4>Eventi per anno</h4>
+                <ul className="storico-anni">
+                  {s.perAnno.map((x) => (
+                    <li key={x.anno}>
+                      <span>{x.anno}</span>
+                      <span className="storico-barra" aria-hidden="true">
+                        <i style={{ width: `${(x.uscite / piuAnno) * 100}%` }} />
+                      </span>
+                      <b>{x.uscite}</b>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {conAuto && (
+              <section className="storico-blocco">
+                <h4>In auto</h4>
+                <ul className="storico-auto">
+                  <li>
+                    <span>Con la tua auto</span>
+                    <b>{volte(a.guidate)}</b>
                   </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {conAuto && (
-            <div className="card">
-              <h3>In auto</h3>
-              <ul className="storico-auto">
-                <li>
-                  <span>Con la tua auto</span>
-                  <b>{volte(a.guidate)}</b>
-                </li>
-                <li>
-                  <span>Posti offerti agli altri</span>
-                  <b>{num(a.posti)}</b>
-                </li>
-                <li>
-                  <span>In auto con altri</span>
-                  <b>{volte(a.passeggero)}</b>
-                </li>
-                <li>
-                  <span>Direttamente alla partenza</span>
-                  <b>{volte(a.partenza)}</b>
-                </li>
-              </ul>
-            </div>
-          )}
-          {c && conCompagni && (
-            <div className="card" data-testid="compagni">
-              <h3>Con chi viaggi più spesso</h3>
-              <ul className="storico-auto">
-                {c.compagni.map((x, i) => (
-                  <li key={i}>
-                    {/* chi ha scelto di non comparire resta contato, senza nome */}
-                    <span>{x.nome ?? <i>Un&apos;altra persona</i>}</span>
-                    <b>{volte(x.volte)}</b>
+                  <li>
+                    <span>Posti offerti agli altri</span>
+                    <b>{num(a.posti)}</b>
                   </li>
-                ))}
-              </ul>
-              <p className="meta storico-diversi">
-                In tutto hai viaggiato in auto con {c.diversi} {c.diversi === 1 ? 'socio' : 'soci diversi'}.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+                  <li>
+                    <span>In auto con altri</span>
+                    <b>{volte(a.passeggero)}</b>
+                  </li>
+                  <li>
+                    <span>Direttamente alla partenza</span>
+                    <b>{volte(a.partenza)}</b>
+                  </li>
+                </ul>
+              </section>
+            )}
+            {c && conCompagni && (
+              <section className="storico-blocco" data-testid="compagni">
+                <h4>Con chi viaggi più spesso</h4>
+                <ul className="storico-auto">
+                  {c.compagni.map((x, i) => (
+                    <li key={i}>
+                      {/* chi ha scelto di non comparire resta contato, senza nome */}
+                      <span>{x.nome ?? <i>Un&apos;altra persona</i>}</span>
+                      <b>{volte(x.volte)}</b>
+                    </li>
+                  ))}
+                </ul>
+                <p className="meta storico-diversi">
+                  In tutto hai viaggiato in auto con {c.diversi} {c.diversi === 1 ? 'socio' : 'soci diversi'}.
+                </p>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
 
       {traguardi && (
         <div className="card">

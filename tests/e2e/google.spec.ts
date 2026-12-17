@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Il profilo è a sezioni chiuse (change area-soci-compatta): nei test si aprono tutte. */
+async function apriProfilo(page: Page) {
+  await page.locator('details.profilo-sezione').first().waitFor();
+  await page.$$eval('details.profilo-sezione', (ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+}
+
 // Accesso con Google sul frontend React (change accesso-google). Google è simulato: le risposte di /api/me e dei
 // dati per il modulo vengono sostituite nel browser, così il test non dipende da un client OAuth reale.
 
@@ -98,6 +104,7 @@ test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"',
   );
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await apriProfilo(page);
   await expect(page.getByRole('heading', { name: 'Metodi di accesso' })).toBeVisible();
   // nel Profilo il consiglio non si ripete: c'è già la card con "Collega Google"
   await expect(consiglio).toHaveCount(0);
@@ -110,6 +117,7 @@ test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"',
   await page.unrouteAll({ behavior: 'wait' });
   await googleAttivo(page, { password: false, google: 'prova@gmail.com' });
   await page.reload();
+  await apriProfilo(page);
   await expect(page.getByRole('heading', { name: 'Imposta una password' })).toBeVisible();
   await expect(page.getByLabel('Password attuale')).toHaveCount(0);
   await expect(page.getByText('prova@gmail.com')).toBeVisible();

@@ -1,6 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { apriVoceDirettivo } from './menu-direttivo';
 import { accettaConferme } from './conferma';
+
+/** Il profilo è a sezioni chiuse (change area-soci-compatta): nei test si aprono tutte. */
+async function apriProfilo(page: Page) {
+  await page.locator('details.profilo-sezione').first().waitFor();
+  await page.$$eval('details.profilo-sezione', (ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+}
 
 // Area soci del frontend React su /area (change migrazione-stack). Solo dati finti.
 const PROVA = {
@@ -30,7 +36,7 @@ test(
     await page.getByRole('button', { name: 'Entra' }).click();
 
     const schede = page.locator('.schede a');
-    await expect(schede).toHaveText(['Bacheca', 'Eventi', 'I miei eventi']);
+    await expect(schede).toHaveText(['Bacheca', 'Eventi', 'I miei eventi', 'Traguardi']);
     await expect(page.locator('#corpo')).toContainText('Documenti');
 
     await schede.filter({ hasText: 'Eventi' }).first().click();
@@ -45,7 +51,7 @@ test(
       await expect(cena).toContainText("porti l'auto (2 posti liberi)");
     }
 
-    await page.getByRole('link', { name: 'I miei eventi' }).click();
+    await page.getByRole('link', { name: 'Traguardi' }).click();
     await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
 
     await page
@@ -77,8 +83,9 @@ test('profilo e proposta raggiungibili dal loro indirizzo', async ({ page }) => 
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(page.locator('.schede a')).toHaveCount(3);
+  await expect(page.locator('.schede a')).toHaveCount(4);
   await page.goto('/area/profilo');
+  await apriProfilo(page);
   await expect(page.getByRole('heading', { name: 'Cambia password' })).toBeVisible();
   // dispositivi collegati (change sessioni-protette): almeno questo, segnato, e il minimo del direttivo
   const dispositivi = page.getByTestId('dispositivi');
@@ -203,6 +210,7 @@ test(
 
     await io.click();
     await page.getByRole('menuitem', { name: 'Profilo' }).click();
+    await apriProfilo(page);
     await expect(page).toHaveURL(/\/area\/profilo$/);
     await io.click();
     await page.getByRole('menuitem', { name: 'Esci' }).click();

@@ -4,9 +4,15 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { apriVoceDirettivo } from './menu-direttivo';
 import { accettaConferme } from './conferma';
+
+/** Il profilo è a sezioni chiuse (change area-soci-compatta): nei test si aprono tutte. */
+async function apriProfilo(page: Page) {
+  await page.locator('details.profilo-sezione').first().waitFor();
+  await page.$$eval('details.profilo-sezione', (ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+}
 
 // Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
 // Il build si fa in una cartella temporanea e si serve da una sottocartella, come su un hosting di file statici.
@@ -329,7 +335,7 @@ test('le mie uscite: storico, numeri sulle auto e badge (change area-socio-arric
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  await page.getByRole('link', { name: 'Traguardi' }).click();
 
   const storico = page.getByTestId('storico');
   await expect(storico).toContainText('6eventi fatti'); // con l'evento di 3 giorni fa (change gradimento-uscite)
@@ -343,6 +349,8 @@ test('le mie uscite: storico, numeri sulle auto e badge (change area-socio-arric
 
   // con il gioco acceso i traguardi diventano badge della collezione (change livelli-badge-sfide)
   await expect(page.getByTestId('traguardi')).toHaveCount(0);
+  // i badge non presi sono dietro "Mostra tutti" (change area-soci-compatta)
+  await page.getByRole('button', { name: /Mostra tutti i badge/ }).click();
   const badge = (id: string) => page.getByTestId('gioco-badge').locator(`[data-badge="${id}"]`);
   await expect(badge('primo-passo')).toHaveClass(/preso/);
   await expect(badge('mille')).toHaveClass(/preso/);
@@ -360,6 +368,7 @@ test('le mie uscite: storico, numeri sulle auto e badge (change area-socio-arric
   // nel Profilo la scelta di non comparire: l'interruttore segue la risposta del server
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await apriProfilo(page);
   const scelta = page.getByRole('switch', {
     name: 'Non mostrare il mio nome tra i compagni di viaggio degli altri soci',
   });
@@ -380,6 +389,7 @@ test('avatar da escursionista: scelta, salvataggio e ritorno alle iniziali (chan
   await expect(pulsante).toHaveText('DD');
   await pulsante.click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await apriProfilo(page);
 
   await page.getByRole('button', { name: 'Scegli avatar' }).click();
   const editor = page.getByRole('dialog');
@@ -410,6 +420,7 @@ test('con una finestra aperta la pagina sotto resta ferma (change pagina-ferma-c
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await apriProfilo(page);
   const html = page.locator('html');
   await expect(html).not.toHaveAttribute('data-pagina-ferma');
 
@@ -443,9 +454,12 @@ test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di eme
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await apriProfilo(page);
 
   // Per le uscite: auto e posti abituali, zona di partenza
-  const uscite = page.locator('.card', { has: page.getByRole('heading', { name: 'Per le uscite' }) });
+  const uscite = page.locator('.impostazione-corpo > .card', {
+    has: page.getByRole('heading', { name: 'Per le uscite' }),
+  });
   await uscite.getByRole('switch', { name: 'Di solito vengo con la mia auto' }).click();
   await uscite.getByLabel(/Posti liberi di solito/).fill('2');
   await uscite.getByLabel(/Parto da/).fill('Capannori');
@@ -453,7 +467,9 @@ test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di eme
   await expect(uscite.getByText('Salvato.')).toBeVisible();
 
   // Contatto di emergenza: il nome da solo non basta
-  const emergenza = page.locator('.card', { has: page.getByRole('heading', { name: 'Contatto di emergenza' }) });
+  const emergenza = page.locator('.impostazione-corpo > .card', {
+    has: page.getByRole('heading', { name: 'Contatto di emergenza' }),
+  });
   await expect(emergenza).toContainText('la vede solo il direttivo');
   await emergenza.getByLabel('Nome').fill('Familiare Inventato');
   await emergenza.getByRole('button', { name: 'Salva' }).click();
@@ -477,6 +493,7 @@ test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di eme
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await apriProfilo(page);
   await expect(page.getByRole('switch', { name: 'Di solito vengo con la mia auto' })).toBeChecked();
 });
 
@@ -489,9 +506,12 @@ test('I tuoi dati personali: scarico, richiesta al direttivo e richiesta gestita
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await apriProfilo(page);
 
   // scarico dei propri dati in un file JSON
-  const dati = page.locator('.card', { has: page.getByRole('heading', { name: 'I tuoi dati personali' }) });
+  const dati = page.locator('.impostazione-corpo > .card', {
+    has: page.getByRole('heading', { name: 'I tuoi dati personali' }),
+  });
   const [file] = await Promise.all([
     page.waitForEvent('download'),
     dati.getByRole('button', { name: 'Scarica i miei dati' }).click(),
@@ -612,7 +632,7 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  await page.getByRole('link', { name: 'Traguardi' }).click();
   const anno = page.getByTestId('tuo-anno');
   await expect(anno.getByRole('heading', { name: /Il tuo anno con 3\/5\s*,\s*2026/ })).toBeVisible();
   await expect(anno).toContainText('eventi fatti');
@@ -638,7 +658,7 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await interruttore.click();
   await expect(interruttore).not.toBeChecked();
   await page.locator('.interruttore').getByRole('tab', { name: 'Area soci' }).click();
-  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  await page.getByRole('link', { name: 'Traguardi' }).click();
   await expect(page.getByTestId('storico')).toBeVisible();
   await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
 
@@ -648,7 +668,7 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await page.getByLabel('Email').fill('demo@trequinti.it');
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
-  await page.getByRole('link', { name: 'I miei eventi' }).click();
+  await page.getByRole('link', { name: 'Traguardi' }).click();
   await expect(page.getByTestId('storico')).toBeVisible();
   await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
 });

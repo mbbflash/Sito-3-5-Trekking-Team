@@ -121,6 +121,10 @@ const rotte: RouteObject[] = [
                 lazy: () => import('./pagine/area/FoglioSoci').then((m) => ({ Component: m.FoglioSoci })),
               },
               {
+                path: 'direttivo/social',
+                lazy: () => import('./pagine/area/Social').then((m) => ({ Component: m.Social })),
+              },
+              {
                 path: 'direttivo/impostazioni',
                 lazy: () => import('./pagine/area/Impostazioni').then((m) => ({ Component: m.Impostazioni })),
               },

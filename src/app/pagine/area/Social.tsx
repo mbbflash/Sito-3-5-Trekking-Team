@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { disegnaPost, type FormatoPost } from '../../componenti/post-social';
 import {
   FIRMA_GUIDA,
+  FIRMABILI,
+  didascaliaConFirma,
+  firmaPredefinita,
   MODELLI,
   NOMI_TIPO,
   RUOLO_GUIDA,
@@ -32,7 +35,10 @@ export function Social() {
   const proposti = MODELLI.filter((m) => m.tipo === tipo);
   const [modello, setModello] = useState(proposti[0]?.id ?? '');
   const [testi, setTesti] = useState<TestoScheda[]>(proposti[0]?.schede ?? [VUOTA]);
-  const [didascalia, setDidascalia] = useState(proposti[0]?.didascalia ?? '');
+  const [didascalia, setDidascalia] = useState(
+    didascaliaConFirma(proposti[0]?.didascalia ?? '', firmaPredefinita(tipo)),
+  );
+  const [conFirma, setConFirma] = useState(firmaPredefinita(tipo));
   const [firma, setFirma] = useState(FIRMA_GUIDA);
   const [ruolo, setRuolo] = useState(RUOLO_GUIDA);
   const [formato, setFormato] = useState<FormatoPost>('post');
@@ -41,12 +47,12 @@ export function Social() {
   const [copiato, setCopiato] = useState(false);
   const campoFoto = useRef<HTMLInputElement>(null);
 
-  const scegliModello = (id: string, t: TipoPost = tipo) => {
+  const scegliModello = (id: string, t: TipoPost = tipo, f: boolean = conFirma) => {
     const m = MODELLI.find((x) => x.id === id && x.tipo === t);
     setModello(id);
     if (m) {
       setTesti(m.schede.map((s) => ({ ...s })));
-      setDidascalia(m.didascalia);
+      setDidascalia(didascaliaConFirma(m.didascalia, f && FIRMABILI.has(t)));
     } else {
       setTesti(t === 'carosello' ? [{ ...VUOTA }, { ...VUOTA }] : [{ ...VUOTA }]);
       setDidascalia('');
@@ -54,14 +60,15 @@ export function Social() {
   };
   const cambiaTipo = (t: TipoPost) => {
     setTipo(t);
-    scegliModello(MODELLI.find((m) => m.tipo === t)?.id ?? '', t);
+    setConFirma(firmaPredefinita(t));
+    scegliModello(MODELLI.find((m) => m.tipo === t)?.id ?? '', t, firmaPredefinita(t));
   };
   const cambiaTesto = (i: number, v: Partial<TestoScheda>) =>
     setTesti((l) => l.map((s, k) => (k === i ? { ...s, ...v } : s)));
 
   const schede = useMemo(
-    () => schedeDaDisegnare(tipo, testi, firma, formato, ruolo),
-    [tipo, testi, firma, formato, ruolo],
+    () => schedeDaDisegnare(tipo, testi, firma, formato, ruolo, conFirma),
+    [tipo, testi, firma, formato, ruolo, conFirma],
   );
   useEffect(() => {
     let vivo = true;
@@ -201,9 +208,22 @@ export function Social() {
           <p className="meta">In fondo si aggiunge da sola la scheda finale “Cammina con noi”.</p>
         )}
 
-        {tipo === 'curiosita' && (
+        {FIRMABILI.has(tipo) && (
+          <label className="spunta">
+            <input
+              type="checkbox"
+              checked={conFirma}
+              onChange={(e) => {
+                setConFirma(e.target.checked);
+                setDidascalia((d) => didascaliaConFirma(d, e.target.checked));
+              }}
+            />{' '}
+            Inserisci la firma della guida
+          </label>
+        )}
+        {FIRMABILI.has(tipo) && conFirma && (
           <>
-            <label htmlFor="ps-firma">Firma della rubrica (solo curiosità)</label>
+            <label htmlFor="ps-firma">Firma</label>
             <input
               id="ps-firma"
               value={firma}
@@ -213,7 +233,9 @@ export function Social() {
             />
             <label htmlFor="ps-ruolo">Seconda riga della firma</label>
             <input id="ps-ruolo" value={ruolo} maxLength={60} onChange={(e) => setRuolo(e.target.value)} />
-            <p className="meta">Con la firma compare il logo della guida. Svuota il campo per toglierli.</p>
+            <p className="meta">
+              Con la firma compaiono il logo della guida sulle schede e la sua menzione nella didascalia.
+            </p>
           </>
         )}
         <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>

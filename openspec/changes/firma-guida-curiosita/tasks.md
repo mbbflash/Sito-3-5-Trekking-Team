@@ -14,3 +14,8 @@
 - [x] 3.1 e2e: scegliendo Curiosità la firma è compilata
 - [x] 3.2 `npm run check`, e2e, Impeccable critique + audit (390/1440, chiaro/scuro)
 - [x] 3.3 README aggiornato
+
+## 4. Firma a scelta
+
+- [x] 4.1 Casella "Inserisci la firma della guida" su curiosità, caroselli e consigli; riga della didascalia aggiunta e tolta con la casella
+- [x] 4.2 Test unitari ed e2e aggiornati

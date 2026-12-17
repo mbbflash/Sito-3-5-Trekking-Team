@@ -4,10 +4,11 @@ Le curiosità social diventano una rubrica fissa curata dalla guida ambientale M
 
 ## What Changes
 
-- Nel generatore di post del direttivo, solo per il tipo "Curiosità", la firma è già compilata con "A cura di @simonettimattiaguida" e la seconda riga "Guida Ambientale Escursionistica" (modificabili o cancellabili). Gli altri tipi di post non mostrano i campi firma.
-- Le schede delle curiosità firmate mostrano in basso il logo della guida (la volpe) su un cerchio bianco, accanto alla firma.
-- La didascalia proposta delle curiosità termina con la riga della rubrica e la menzione del profilo.
-- Nuova immagine `public/img/logo-guida.png` (logo della guida, materiale pubblico del suo profilo).
+- Nel generatore di post del direttivo, su curiosità, caroselli e consigli, una casella "Inserisci la firma della guida" (spuntata di partenza solo sulle curiosità) aggiunge la firma "A cura di @simonettimattiaguida" con la seconda riga "Guida Ambientale Escursionistica", modificabili.
+- Le schede firmate mostrano in basso il logo della guida (la volpe) su un cerchio bianco; nel carosello non la scheda finale dell'associazione.
+- La didascalia riceve o perde la riga della guida insieme alla casella.
+- Annunci, calendario e copertine non richiamano mai la guida.
+- Nuova immagine `public/img/logo-guida.png`.
 
 ## Capabilities
 

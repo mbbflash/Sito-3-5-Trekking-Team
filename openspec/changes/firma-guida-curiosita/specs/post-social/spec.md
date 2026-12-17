@@ -1,22 +1,21 @@
 ## ADDED Requirements
 
-### Requirement: Firma della rubrica curiosità
-Il generatore di post SHALL proporre per il tipo "Curiosità" la firma "A cura di @simonettimattiaguida" e la seconda riga "Guida Ambientale Escursionistica", modificabili, e SHALL disegnare il logo della guida su un cerchio bianco accanto alla firma. Annunci, caroselli, consigli, calendario e copertine MUST NOT contenere firma, logo o menzioni della guida.
+### Requirement: Firma della guida a scelta
+Il generatore di post SHALL offrire su curiosità, caroselli e consigli la casella "Inserisci la firma della guida", spuntata di partenza solo sulle curiosità; con la spunta SHALL disegnare firma modificabile e logo della guida su cerchio bianco e SHALL menzionare la guida in didascalia. Gli annunci MUST NOT richiamare la guida.
 
-#### Scenario: Scelta del tipo curiosità
+#### Scenario: Curiosità
 - **WHEN** chi è del direttivo apre il generatore sul tipo "Curiosità"
-- **THEN** i campi della firma contengono "A cura di @simonettimattiaguida" e "Guida Ambientale Escursionistica"
-- **AND** la scheda mostra il logo della guida in un cerchio bianco accanto alla firma
+- **THEN** la casella è spuntata, le schede mostrano firma e logo della guida e la didascalia la menziona
 
-#### Scenario: Altri tipi di post
-- **WHEN** il tipo è "Annuncio", "Carosello" o "Consiglio"
-- **THEN** i campi della firma non compaiono e le schede non hanno firma né logo della guida
-- **AND** la didascalia proposta non cita la guida
+#### Scenario: Carosello o consiglio
+- **WHEN** il tipo è "Carosello" o "Consiglio"
+- **THEN** la casella compare non spuntata e le schede non hanno la firma
+- **AND** spuntandola, firma e logo compaiono su tutte le schede tranne la finale "Cammina con noi" e la riga della guida entra in didascalia
 
-#### Scenario: Firma cancellata
-- **WHEN** il campo firma è vuoto
-- **THEN** le schede non mostrano né firma né logo della guida
+#### Scenario: Casella tolta
+- **WHEN** si toglie la spunta
+- **THEN** firma, logo e riga della didascalia spariscono
 
-#### Scenario: Didascalia
-- **WHEN** si sceglie un testo proposto del tipo "Curiosità"
-- **THEN** la didascalia proposta termina con "Rubrica a cura di @simonettimattiaguida, in collaborazione con Tre Quinti Trekking."
+#### Scenario: Annunci
+- **WHEN** il tipo è "Annuncio"
+- **THEN** la casella non compare e niente richiama la guida

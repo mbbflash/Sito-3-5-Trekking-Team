@@ -71,7 +71,9 @@ interface DelGiorno<T> {
 export async function apiDelGiorno<T>(url: string): Promise<T> {
   try {
     const d = await api<T>(url);
-    await aggiornaCopiaDelGiorno(url, d);
+    // niente da conservare (nessuna uscita oggi): nessuna copia sul dispositivo
+    if (Array.isArray(d) && !d.length) await togliCopia(url);
+    else await aggiornaCopiaDelGiorno(url, d);
     return d;
   } catch (e) {
     if (!senzaRete(e) || socio === null) throw e;

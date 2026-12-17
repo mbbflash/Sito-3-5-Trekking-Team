@@ -11,6 +11,7 @@ import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
+import { StatoCoda } from './SenzaRete';
 import { titoloPagina } from '../../../shared/titoli';
 import { PASSWORD_MINIMA } from '../../../shared/accesso';
 import { useTitolo } from '../../titolo';
@@ -251,6 +252,7 @@ export function Area() {
           metodo={me.data.sessione?.metodo ?? null}
         />
       )}
+      <StatoCoda />
       <div id="corpo">
         <Outlet context={io} />
       </div>

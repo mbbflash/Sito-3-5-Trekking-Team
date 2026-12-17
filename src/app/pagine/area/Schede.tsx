@@ -29,6 +29,7 @@ import { NotaDiario } from './Diario';
 import { PortaAmico } from './PortaAmico';
 import { EmailSocio } from './EmailSocio';
 import { GiornoUscita } from './GiornoUscita';
+import { PresenzeRitrovo } from './SenzaRete';
 import { Apertura } from '../../componenti/Apertura';
 import { nonAncoraAperte } from '../../../shared/apertura';
 
@@ -50,9 +51,11 @@ function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error 
 }
 
 export function Bacheca() {
+  const io = useIo();
   const avvisi = useQuery({ queryKey: ['avvisi'], queryFn: () => apiSocio<Avviso[]>('/api/avvisi') });
   return (
     <>
+      <PresenzeRitrovo io={io} />
       <GiornoUscita />
       <InvitoRinnovo />
       <DomandeGradimento />

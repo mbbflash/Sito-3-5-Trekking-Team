@@ -219,6 +219,14 @@ export const FUNZIONI = [
       'Sopra i prossimi eventi e l’archivio i filtri per titolo, tipo, difficoltà, dislivello, posti liberi e mete nuove per i soci entrati.',
     predefinita: true,
   },
+  // change uscita-senza-rete
+  {
+    chiave: 'uscita_offline',
+    nome: 'Uscita senza rete',
+    descrizione:
+      'Il telefono dei soci iscritti scarica da solo pagina e traccia delle prossime uscite; nella pagina dell’evento "Dove sono?" con il GPS, nella scheda del giorno "Se serve aiuto" e per il direttivo la card "Presenze al ritrovo" che funziona anche senza segnale.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

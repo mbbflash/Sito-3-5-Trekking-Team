@@ -191,6 +191,15 @@ export interface StatoComunicazioni {
   }[];
 }
 
+/** Uscita di oggi nella card "Presenze al ritrovo" (change uscita-senza-rete): solo nomi, mai contatti o note. */
+export interface PresenzeOggi {
+  id: number;
+  titolo: string;
+  ora: string | null;
+  ritrovo: string | null;
+  iscritti: { id: number; nome: string; presente: boolean }[];
+}
+
 /** Registro presenze di un'uscita nella finestra degli iscritti (change registro-presenze). */
 export interface StatoPresenze {
   /** vero dal giorno dell'uscita: prima le presenze non si segnano */

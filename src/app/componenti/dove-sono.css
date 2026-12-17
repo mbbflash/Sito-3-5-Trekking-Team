@@ -1,0 +1,121 @@
+/* "Dove sono?" sul percorso (change uscita-senza-rete): caricato solo con il componente, fuori dal primo caricamento */
+.dove-sono {
+  margin: var(--sp-3) 0 var(--sp-4);
+  padding: var(--sp-4);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+  background: var(--superficie, var(--sfondo));
+}
+.dove-sono-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.dove-sono-testa h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.dove-sono-mappa {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 0 auto var(--sp-3);
+  background: var(--pietra);
+  border-radius: var(--r-s);
+}
+.dove-sono-linea {
+  fill: none;
+  stroke: var(--color-primario);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dove-sono-fatta {
+  fill: none;
+  stroke: var(--grigio);
+  stroke-width: 7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+.dove-sono-capo circle {
+  fill: var(--superficie, var(--sfondo));
+  stroke: var(--testo);
+  stroke-width: 2;
+}
+.dove-sono-capo text,
+.dove-sono-nord text,
+.dove-sono-scala text {
+  fill: var(--testo);
+  font-family: var(--font-testo);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dove-sono-nord path,
+.dove-sono-scala path {
+  stroke: var(--testo);
+  stroke-width: 2;
+  fill: none;
+}
+.dove-sono-precisione {
+  fill: var(--color-primario);
+  fill-opacity: 0.12;
+  stroke: var(--color-primario);
+  stroke-opacity: 0.4;
+}
+.dove-sono-io {
+  fill: var(--color-primario);
+  stroke: var(--superficie, var(--sfondo));
+  stroke-width: 3;
+}
+.dove-sono-onda {
+  fill: none;
+  stroke: var(--color-primario);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dove-sono-onda {
+    animation: dove-sono-onda 2s ease-out infinite;
+  }
+}
+@keyframes dove-sono-onda {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+.dove-sono-numeri {
+  margin: 0 0 var(--sp-2);
+}
+.dove-sono-avviso {
+  margin: 0 0 var(--sp-2);
+  color: var(--accento);
+  font-weight: 600;
+}
+/* "Sei qui" sul profilo altimetrico */
+.traccia-qui line {
+  stroke: var(--color-primario);
+  stroke-width: 2;
+}
+.traccia-qui circle {
+  fill: var(--color-primario);
+  stroke: var(--superficie, var(--sfondo));
+  stroke-width: 3;
+}
+.traccia-qui text {
+  fill: var(--color-primario);
+  font-family: var(--font-testo);
+  font-size: 12px;
+  font-weight: 700;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import './uscita-senza-rete.css';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Icona } from '../../componenti/Icona';
@@ -6,8 +7,10 @@ import { linkMaps } from '../../componenti/StrumentiEvento';
 import { dataIt } from '../../date';
 import { useFunzione, useMie } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
+import { preparaUscite, statoPronta, type StatoPronta } from '../../pwa/prepara-uscita';
 import type { MiaIscrizione } from '../../tipi';
 import { conIlPosto, quandoScheda, telefonoIn } from '../../../shared/giorno-uscita';
+import { coordinateTesto, linkSms, testoPosizione, type Coordinate } from '../../../shared/posizione';
 import { NOMI_STAGIONE, stagioneDi, type ListeZaino } from '../../../shared/zaino';
 
 // Scheda "Il giorno dell'uscita" in cima alla Bacheca, con la lista dello zaino da spuntare (change
@@ -38,7 +41,20 @@ function pulisciSpunte(tenere: number[]): void {
 
 export function GiornoUscita() {
   const accesa = useFunzione('giorno_uscita');
-  const mie = useMie(accesa);
+  const senzaRete = useFunzione('uscita_offline');
+  const mie = useMie(accesa || senzaRete);
+  // pagina, traccia e foto delle prossime uscite sul telefono, per la montagna senza segnale (change uscita-senza-rete)
+  const [preparate, setPreparate] = useState(0);
+  useEffect(() => {
+    if (!senzaRete || !mie.data) return;
+    let vivo = true;
+    void preparaUscite(mie.data).then(() => {
+      if (vivo) setPreparate((n) => n + 1);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [senzaRete, mie.data]);
   const adesso = new Date();
   const schede = accesa
     ? (mie.data ?? [])
@@ -55,13 +71,23 @@ export function GiornoUscita() {
   return (
     <>
       {schede.map(({ i, quando }) => (
-        <SchedaGiorno key={i.id} i={i} quando={quando} />
+        <SchedaGiorno key={i.id} i={i} quando={quando} aiuto={senzaRete} preparate={preparate} />
       ))}
     </>
   );
 }
 
-function SchedaGiorno({ i, quando }: { i: MiaIscrizione; quando: 'oggi' | 'domani' }) {
+function SchedaGiorno({
+  i,
+  quando,
+  aiuto,
+  preparate,
+}: {
+  i: MiaIscrizione;
+  quando: 'oggi' | 'domani';
+  aiuto: boolean;
+  preparate: number;
+}) {
   const tel = i.contatto_giorno ? telefonoIn(i.contatto_giorno) : null;
   const titolo = `giorno-${i.id}`;
   return (
@@ -69,6 +95,7 @@ function SchedaGiorno({ i, quando }: { i: MiaIscrizione; quando: 'oggi' | 'doman
       <p className="giorno-quando">
         <span className="tag">{quando === 'oggi' ? 'Oggi' : 'Domani'}</span> {dataIt(i.data)}
       </p>
+      {aiuto && <Pronta id={i.id} preparate={preparate} />}
       <h3 id={titolo}>{i.titolo}</h3>
       {i.partenza ? (
         <p className="giorno-ritrovo">
@@ -114,8 +141,111 @@ function SchedaGiorno({ i, quando }: { i: MiaIscrizione; quando: 'oggi' | 'doman
           Pagina dell&apos;evento
         </Link>
       </div>
+      {aiuto && <Aiuto tel={tel} />}
       {i.tipo === 'escursione' && <Zaino id={i.id} data={i.data} />}
     </section>
+  );
+}
+
+/** "Pronta anche senza rete" quando pagina e tracce dell'uscita sono sul telefono (spec pwa "Uscita pronta senza rete"). */
+function Pronta({ id, preparate }: { id: number; preparate: number }) {
+  const [s, setS] = useState<StatoPronta | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    void statoPronta(id).then((x) => {
+      if (vivo) setS(x);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [id, preparate]);
+  if (!s?.pagina || s.tracceSalvate < s.tracce) return null;
+  return (
+    <p className="giorno-pronta" data-testid="uscita-pronta">
+      <Icona nome="salvata" /> Pronta anche senza rete
+      <span className="solo-lettori">
+        : pagina dell&apos;evento{s.tracce ? ' e traccia GPX' : ''} salvate sul telefono
+      </span>
+    </p>
+  );
+}
+
+type Posizione =
+  { stato: 'cerco' } | { stato: 'trovata'; pos: Coordinate; precisione: number } | { stato: 'errore'; testo: string };
+
+const ERRORI_GPS: Record<number, string> = {
+  1: 'La posizione è bloccata: consentila al sito dalle impostazioni del browser e riprova.',
+  2: 'Il GPS non trova la posizione. Spostati all’aperto e riprova.',
+  3: 'Il GPS ci mette troppo. Spostati all’aperto e riprova.',
+};
+
+/** "Se serve aiuto": 112 e SMS con la posizione, che funzionano senza internet (spec area-soci). */
+function Aiuto({ tel }: { tel: string | null }) {
+  const [p, setP] = useState<Posizione | null>(null);
+  const [copiato, setCopiato] = useState(false);
+  const cerca = () => {
+    if (!('geolocation' in navigator)) {
+      setP({ stato: 'errore', testo: 'Questo browser non dà la posizione.' });
+      return;
+    }
+    setP({ stato: 'cerco' });
+    setCopiato(false);
+    navigator.geolocation.getCurrentPosition(
+      (x) =>
+        setP({
+          stato: 'trovata',
+          pos: { lat: x.coords.latitude, lon: x.coords.longitude },
+          precisione: x.coords.accuracy,
+        }),
+      (e) => setP({ stato: 'errore', testo: ERRORI_GPS[e.code] ?? (ERRORI_GPS[2] as string) }),
+      { enableHighAccuracy: true, timeout: 30_000, maximumAge: 60_000 },
+    );
+  };
+  const copia = async (testo: string) => {
+    try {
+      await navigator.clipboard.writeText(testo);
+      setCopiato(true);
+    } catch {
+      setCopiato(false);
+    }
+  };
+  return (
+    <div className="giorno-aiuto" role="group" aria-labelledby="titolo-aiuto">
+      <p className="giorno-aiuto-titolo" id="titolo-aiuto">
+        Se serve aiuto
+      </p>
+      <div className="giorno-azioni">
+        <a className="btn sec" href="tel:112">
+          <Icona nome="telefono" /> Chiama il 112
+        </a>
+        <button type="button" className="btn sec" onClick={cerca} disabled={p?.stato === 'cerco'}>
+          <Icona nome="mirino" /> {p?.stato === 'cerco' ? 'Cerco la posizione…' : 'Manda la mia posizione'}
+        </button>
+      </div>
+      <div aria-live="polite">
+        {p?.stato === 'errore' && <p className="meta giorno-aiuto-esito">{p.testo}</p>}
+        {p?.stato === 'trovata' && (
+          <div className="giorno-aiuto-esito" data-testid="posizione-trovata">
+            <p className="meta" style={{ margin: 0 }}>
+              Sei a <b className="coordinate">{coordinateTesto(p.pos)}</b>, precisione circa {Math.round(p.precisione)}{' '}
+              m.
+              {tel ? ' L’SMS va al contatto del giorno.' : ' Scegli tu a chi mandarlo.'}
+            </p>
+            <div className="giorno-azioni">
+              <a className="btn" href={linkSms(tel, testoPosizione(p.pos, p.precisione))}>
+                Scrivi l&apos;SMS
+              </a>
+              <button type="button" className="btn sec" onClick={() => void copia(testoPosizione(p.pos, p.precisione))}>
+                {copiato ? 'Copiato' : 'Copia'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="meta" style={{ margin: 0 }}>
+        Telefono e SMS funzionano anche senza internet. La posizione resta sul tuo telefono.
+      </p>
+    </div>
   );
 }
 

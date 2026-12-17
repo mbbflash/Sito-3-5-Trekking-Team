@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Blocco } from '../../shared/blocchi';
 import { useFunzione } from '../query';
 import { Icona } from './Icona';
@@ -7,6 +7,9 @@ import { Icona } from './Icona';
 // (change traccia-gpx). Profilo e numeri sono già nel blocco, calcolati dall'editor al caricamento del file.
 
 type BloccoTraccia = Extract<Blocco, { tipo: 'traccia' }>;
+
+// "Dove sono?" (change uscita-senza-rete): il codice di mappa e GPS si scarica solo al primo tocco del pulsante
+const DoveSono = lazy(() => import('./DoveSono'));
 
 // il grafico usa la larghezza vera del contenitore come unità, così le scritte restano di 12 px anche da telefono
 const L_BASE = 640;
@@ -27,7 +30,12 @@ function passi(min: number, max: number, quanti: number): number[] {
 
 export function Traccia({ b }: { b: BloccoTraccia }) {
   const acceso = useFunzione('traccia_gpx');
+  const senzaRete = useFunzione('uscita_offline');
+  const [dove, setDove] = useState(false);
+  const [qui, setQui] = useState<number | null>(null);
+  const suKm = useCallback((k: number | null) => setQui(k), []);
   if (!acceso || !b.file) return null;
+  const gps = senzaRete && typeof navigator !== 'undefined' && 'geolocation' in navigator;
   const numeri = (
     [
       ['Distanza', b.km != null && numIt(b.km, 1) + ' km'],
@@ -52,12 +60,22 @@ export function Traccia({ b }: { b: BloccoTraccia }) {
           ))}
         </dl>
       )}
+      {dove && (
+        <Suspense fallback={<p className="meta">Preparo la mappa…</p>}>
+          <DoveSono file={b.file} profilo={b.profilo} suKm={suKm} chiudi={() => setDove(false)} />
+        </Suspense>
+      )}
       {b.profilo.length >= 2 ? (
-        <Profilo punti={b.profilo} />
+        <Profilo punti={b.profilo} qui={dove ? qui : null} />
       ) : (
         <p className="meta">Il file della traccia non ha le quote: niente profilo altimetrico.</p>
       )}
-      <p>
+      <p className="traccia-azioni">
+        {gps && !dove && (
+          <button type="button" className="btn" onClick={() => setDove(true)}>
+            <Icona nome="mirino" /> Dove sono?
+          </button>
+        )}
         <a className="btn sec" href={b.file} download={b.nome_file || 'traccia.gpx'}>
           Scarica la traccia GPX
         </a>
@@ -66,7 +84,16 @@ export function Traccia({ b }: { b: BloccoTraccia }) {
   );
 }
 
-function Profilo({ punti }: { punti: [number, number][] }) {
+/** Quota del profilo al km indicato, tra i due punti attorno. */
+function quotaAl(punti: [number, number][], km: number): number {
+  const i = punti.findIndex(([k]) => k >= km);
+  if (i <= 0) return (punti[Math.max(0, i)] ?? punti[punti.length - 1] ?? [0, 0])[1];
+  const [k0, q0] = punti[i - 1] as [number, number];
+  const [k1, q1] = punti[i] as [number, number];
+  return q0 + ((km - k0) / (k1 - k0 || 1)) * (q1 - q0);
+}
+
+function Profilo({ punti, qui = null }: { punti: [number, number][]; qui?: number | null }) {
   const rif = useRef<SVGSVGElement>(null);
   const contenitore = useRef<HTMLElement>(null);
   const [sel, setSel] = useState<number | null>(null);
@@ -135,6 +162,15 @@ function Profilo({ punti }: { punti: [number, number][] }) {
         ))}
         <path className="traccia-area" d={area} />
         <path className="traccia-linea" d={linea} />
+        {qui !== null && (
+          <g className="traccia-qui" data-testid="sei-qui">
+            <line x1={x(qui)} x2={x(qui)} y1={M.a} y2={H - M.b} />
+            <circle cx={x(qui)} cy={y(quotaAl(punti, qui))} r={6} />
+            <text x={x(qui) + (x(qui) > L - 70 ? -8 : 8)} y={M.a + 12} textAnchor={x(qui) > L - 70 ? 'end' : 'start'}>
+              Sei qui
+            </text>
+          </g>
+        )}
         {p && (
           <g className="traccia-sel">
             <line x1={x(p[0])} x2={x(p[0])} y1={M.a} y2={H - M.b} />

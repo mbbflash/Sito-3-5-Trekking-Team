@@ -225,7 +225,13 @@ export function Area() {
           ))}
         </nav>
       )}
-      <div className="schede" style={{ marginTop: inDirettivo ? '.6rem' : '1rem' }} ref={schedeRef}>
+      {/* un gruppo con una sola voce non ripete la voce sotto (change direttivo-liste-corte) */}
+      <div
+        className="schede"
+        style={{ marginTop: inDirettivo ? '.6rem' : '1rem' }}
+        ref={schedeRef}
+        hidden={inDirettivo && gruppo.length < 2}
+      >
         {gruppo.map(([a, n]) => (
           <NavLink key={a} to={a} end className={() => (attiva === a ? 'attivo' : '')}>
             {n}

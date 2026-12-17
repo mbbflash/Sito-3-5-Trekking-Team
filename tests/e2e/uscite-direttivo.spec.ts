@@ -109,10 +109,11 @@ test("registro presenze: dal link dell'email, tutti presenti di base, assente in
     ).ok(),
   ).toBe(true);
 
-  // la mattina stessa, al punto di ritrovo: l'uscita di oggi è in cima alla card con "Oggi" (change presenze-al-ritrovo)
+  // la mattina stessa, al punto di ritrovo: l'uscita di oggi è in cima, nel riquadro della prossima uscita, con
+  // "Segna le presenze" (change presenze-al-ritrovo, direttivo-liste-corte)
   await page.goto('/area/direttivo/uscite');
-  const voce = page.getByTestId('presenze-da-segnare').locator('li', { hasText: titolo });
-  await expect(voce.locator('.tag.oggi')).toHaveText('Oggi');
+  const voce = page.locator('.prossima-evidenza', { hasText: titolo });
+  await expect(voce).toContainText('Prossima uscita, oggi');
   await voce.getByRole('button', { name: 'Segna le presenze' }).click();
   await expect(page.getByRole('dialog').getByTestId('registro-presenze')).toContainText('2 presenti su 2');
   await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).last().click();
@@ -141,8 +142,8 @@ test("registro presenze: dal link dell'email, tutti presenti di base, assente in
   await barra.getByRole('button', { name: 'Presenze a posto' }).click();
   await expect(barra).toContainText('Presenze a posto, segnate da Prova Direttivo');
   await expect(barra.getByRole('button', { name: 'Presenze a posto' })).toHaveCount(0);
-  // a posto già al ritrovo: esce dalla card (e il giorno dopo non parte il promemoria)
+  // a posto già al ritrovo: il pulsante torna "Iscritti" (e il giorno dopo non parte il promemoria)
   await finestra.getByRole('button', { name: 'Chiudi' }).last().click();
-  await expect(voce).toHaveCount(0);
+  await expect(voce.getByRole('button', { name: 'Segna le presenze' })).toHaveCount(0);
   expect(errori).toEqual([]);
 });

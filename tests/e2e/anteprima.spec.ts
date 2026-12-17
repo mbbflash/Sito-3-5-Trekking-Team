@@ -184,6 +184,8 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
 
   // possibili doppioni e unione
   const doppioni = page.getByTestId('doppioni');
+  // il riquadro parte chiuso (change direttivo-liste-corte)
+  await doppioni.locator('summary').click();
   const gruppo = (testo: string) => page.getByTestId('gruppo-doppioni').filter({ hasText: testo });
   await expect(gruppo('Doppio Paolo')).toContainText('Stesso nome e cognome');
   await gruppo('Doppio Paolo').getByRole('button', { name: 'Unisci' }).click();
@@ -301,10 +303,10 @@ test('foglio Wrapped modificato a mano: avviso nelle Uscite e differenze applica
     .locator('.interruttore')
     .getByRole('tab', { name: /Direttivo/ })
     .click();
+  // l'avviso non sta più in Uscite: le differenze si guardano in Statistiche (change direttivo-liste-corte)
   await apriVoceDirettivo(page, 'Uscite e pagine');
-  const avviso = page.getByTestId('avviso-wrapped');
-  await expect(avviso).toContainText('4 differenze');
-  await avviso.getByRole('link', { name: 'Controlla le differenze' }).click();
+  await expect(page.getByTestId('avviso-wrapped')).toHaveCount(0);
+  await apriVoceDirettivo(page, 'Statistiche');
   const card = page.getByTestId('differenze-wrapped');
   await expect(card).toContainText('Ci sono 4 differenze');
   const applica = card.getByRole('button', { name: /^Applica/ });
@@ -317,8 +319,6 @@ test('foglio Wrapped modificato a mano: avviso nelle Uscite e differenze applica
   await expect(card).toContainText('Il foglio Wrapped coincide con il sito.');
   await expect(card).toContainText('3 applicate, 1 ignorata.');
   expect(testi.join(' ')).toContain('Applicare 4 scelte?');
-  await apriVoceDirettivo(page, 'Uscite e pagine');
-  await expect(page.getByTestId('avviso-wrapped')).toHaveCount(0);
   expect(errori).toEqual([]);
 });
 

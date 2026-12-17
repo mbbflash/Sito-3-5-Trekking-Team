@@ -1,3 +1,4 @@
+import { Accorcia } from '../../componenti/MostraTutto';
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
@@ -77,31 +78,33 @@ export function Registro() {
         <p className="meta">Ancora nessuna modifica.</p>
       ) : (
         <div className="scorri">
-          <table className="tabella-schede" data-testid="registro">
-            <thead>
-              <tr>
-                <th>Quando</th>
-                <th>Chi</th>
-                <th>Cosa</th>
-                <th>Su</th>
-                <th>Dettaglio</th>
-              </tr>
-            </thead>
-            <tbody>
-              {voci.map((v) => {
-                const { chi, dettaglio } = chiEDettaglio(v);
-                return (
-                  <tr key={v.id}>
-                    <td data-etichetta="Quando">{quandoRoma(v.creato)}</td>
-                    <td data-etichetta="Chi">{chi}</td>
-                    <td data-etichetta="Cosa">{NOME_AZIONE[v.azione] ?? v.azione}</td>
-                    <td data-etichetta="Su">{v.oggetto}</td>
-                    <td data-etichetta="Dettaglio">{dettaglio}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <Accorcia n={voci.length} cosa="modifiche">
+            <table className="tabella-schede" data-testid="registro">
+              <thead>
+                <tr>
+                  <th>Quando</th>
+                  <th>Chi</th>
+                  <th>Cosa</th>
+                  <th>Su</th>
+                  <th>Dettaglio</th>
+                </tr>
+              </thead>
+              <tbody>
+                {voci.map((v) => {
+                  const { chi, dettaglio } = chiEDettaglio(v);
+                  return (
+                    <tr key={v.id}>
+                      <td data-etichetta="Quando">{quandoRoma(v.creato)}</td>
+                      <td data-etichetta="Chi">{chi}</td>
+                      <td data-etichetta="Cosa">{NOME_AZIONE[v.azione] ?? v.azione}</td>
+                      <td data-etichetta="Su">{v.oggetto}</td>
+                      <td data-etichetta="Dettaglio">{dettaglio}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Accorcia>
         </div>
       )}
       {(pagina > 1 || altre) && (

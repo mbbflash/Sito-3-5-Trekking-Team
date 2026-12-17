@@ -23,6 +23,8 @@ export async function apriVoceDirettivo(page: Page, voce: string) {
     .getByRole('navigation', { name: 'Gruppi del direttivo' })
     .getByRole('link', { name: new RegExp(`^${gruppo}`) })
     .click();
+  // un gruppo con una sola voce non la ripete sotto (change direttivo-liste-corte)
+  if (gruppo === 'Uscite') return;
   await page
     .locator('.schede')
     .getByRole('link', { name: new RegExp(`^${nome}`) })

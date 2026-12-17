@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { disegnaPost, type FormatoPost } from '../../componenti/post-social';
-import { MODELLI, NOMI_TIPO, schedeDaDisegnare, type TestoScheda, type TipoPost } from '../../componenti/testi-social';
+import {
+  FIRMA_GUIDA,
+  MODELLI,
+  NOMI_TIPO,
+  RUOLO_GUIDA,
+  schedeDaDisegnare,
+  type TestoScheda,
+  type TipoPost,
+} from '../../componenti/testi-social';
 
 interface Immagine {
   url: string;
@@ -25,7 +33,8 @@ export function Social() {
   const [modello, setModello] = useState(proposti[0]?.id ?? '');
   const [testi, setTesti] = useState<TestoScheda[]>(proposti[0]?.schede ?? [VUOTA]);
   const [didascalia, setDidascalia] = useState(proposti[0]?.didascalia ?? '');
-  const [firma, setFirma] = useState('');
+  const [firma, setFirma] = useState(FIRMA_GUIDA);
+  const [ruolo, setRuolo] = useState(RUOLO_GUIDA);
   const [formato, setFormato] = useState<FormatoPost>('post');
   const [foto, setFoto] = useState<ImageBitmap | null>(null);
   const [immagini, setImmagini] = useState<Immagine[]>([]);
@@ -50,7 +59,10 @@ export function Social() {
   const cambiaTesto = (i: number, v: Partial<TestoScheda>) =>
     setTesti((l) => l.map((s, k) => (k === i ? { ...s, ...v } : s)));
 
-  const schede = useMemo(() => schedeDaDisegnare(tipo, testi, firma, formato), [tipo, testi, firma, formato]);
+  const schede = useMemo(
+    () => schedeDaDisegnare(tipo, testi, firma, formato, ruolo),
+    [tipo, testi, firma, formato, ruolo],
+  );
   useEffect(() => {
     let vivo = true;
     const t = setTimeout(() => {
@@ -189,14 +201,21 @@ export function Social() {
           <p className="meta">In fondo si aggiunge da sola la scheda finale “Cammina con noi”.</p>
         )}
 
-        <label htmlFor="ps-firma">Firma della rubrica (facoltativa)</label>
-        <input
-          id="ps-firma"
-          value={firma}
-          maxLength={70}
-          placeholder="a cura di …"
-          onChange={(e) => setFirma(e.target.value)}
-        />
+        {tipo === 'curiosita' && (
+          <>
+            <label htmlFor="ps-firma">Firma della rubrica (solo curiosità)</label>
+            <input
+              id="ps-firma"
+              value={firma}
+              maxLength={70}
+              placeholder="A cura di …"
+              onChange={(e) => setFirma(e.target.value)}
+            />
+            <label htmlFor="ps-ruolo">Seconda riga della firma</label>
+            <input id="ps-ruolo" value={ruolo} maxLength={60} onChange={(e) => setRuolo(e.target.value)} />
+            <p className="meta">Con la firma compare il logo della guida. Svuota il campo per toglierli.</p>
+          </>
+        )}
         <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
           <button type="button" className="btn" onClick={() => campoFoto.current?.click()}>
             {foto ? 'Cambia foto' : 'Scegli foto'}

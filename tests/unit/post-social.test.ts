@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODELLI, schedeDaDisegnare } from '../../src/app/componenti/testi-social';
+import { FIRMA_GUIDA, MODELLI, RUOLO_GUIDA, schedeDaDisegnare } from '../../src/app/componenti/testi-social';
 
 describe('post social (change post-social)', () => {
   it('ogni tipo ha almeno un testo proposto e i caroselli da 3 a 7 schede', () => {
@@ -30,5 +30,23 @@ describe('post social (change post-social)', () => {
     expect(s?.etichetta).toBe('Lo sapevi?');
     expect(s?.firma).toBe('a cura di Mario');
     expect(s?.link).toBe(false);
+    expect(s?.guida).toBe(true);
+  });
+  it('la firma della guida resta solo nelle curiosità', () => {
+    for (const tipo of ['annuncio', 'carosello', 'consiglio'] as const) {
+      const s = schedeDaDisegnare(tipo, [{ titolo: 'T', testo: 'x' }], FIRMA_GUIDA, 'post', RUOLO_GUIDA);
+      expect(s.every((x) => !x.firma && !x.guida && !x.ruolo)).toBe(true);
+    }
+    const [c] = schedeDaDisegnare('curiosita', [{ titolo: 'T', testo: 'x' }], FIRMA_GUIDA, 'storia', RUOLO_GUIDA);
+    expect(c?.firma).toBe('A cura di @simonettimattiaguida');
+    expect(c?.ruolo).toBe('Guida Ambientale Escursionistica');
+  });
+  it('senza firma niente logo della guida', () => {
+    const [c] = schedeDaDisegnare('curiosita', [{ titolo: 'T', testo: 'x' }], '  ', 'post', RUOLO_GUIDA);
+    expect(c?.firma).toBeUndefined();
+    expect(c?.guida).toBe(false);
+  });
+  it('solo le didascalie delle curiosità citano la guida', () => {
+    for (const m of MODELLI) expect(m.didascalia.includes('@simonettimattiaguida')).toBe(m.tipo === 'curiosita');
   });
 });

@@ -93,7 +93,9 @@ const rotte: RouteObject[] = [
               { path: 'mie', lazy: () => schede().then((m) => ({ Component: m.MieUscite })) },
               { path: 'proponi', lazy: () => schede().then((m) => ({ Component: m.Proponi })) },
               { path: 'profilo', lazy: () => schede().then((m) => ({ Component: m.Profilo })) },
-              { path: 'direttivo', lazy: () => direttivo().then((m) => ({ Component: m.Richieste })) },
+              // ingresso del direttivo sulle uscite, le più usate (change direttivo-snello)
+              { path: 'direttivo', lazy: () => direttivo().then((m) => ({ Component: m.GestioneUscite })) },
+              { path: 'direttivo/richieste', lazy: () => direttivo().then((m) => ({ Component: m.Richieste })) },
               { path: 'direttivo/soci', lazy: () => direttivo().then((m) => ({ Component: m.Soci })) },
               { path: 'direttivo/uscite', lazy: () => direttivo().then((m) => ({ Component: m.GestioneUscite })) },
               { path: 'direttivo/contenuti', lazy: () => direttivo().then((m) => ({ Component: m.Contenuti })) },
@@ -117,6 +119,10 @@ const rotte: RouteObject[] = [
               {
                 path: 'direttivo/foglio-soci',
                 lazy: () => import('./pagine/area/FoglioSoci').then((m) => ({ Component: m.FoglioSoci })),
+              },
+              {
+                path: 'direttivo/impostazioni',
+                lazy: () => import('./pagine/area/Impostazioni').then((m) => ({ Component: m.Impostazioni })),
               },
               {
                 path: 'direttivo/consumi',

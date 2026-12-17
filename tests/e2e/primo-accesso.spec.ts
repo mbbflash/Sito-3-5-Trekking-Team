@@ -33,6 +33,7 @@ test('senza Gmail configurato il pannello lo dice e non manda email', async ({ p
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.goto('/area/direttivo/soci');
+  await page.locator('details.strumenti-soci summary').click();
   const inviti = page.getByTestId('inviti-primo-accesso');
   await expect(inviti).toContainText('Invio email non ancora configurato');
   await expect(inviti.getByRole('button', { name: /Invia a tutti/ })).toBeDisabled();

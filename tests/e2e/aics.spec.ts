@@ -121,7 +121,7 @@ test('dal pannello al modulo AICS compilato, senza Conferma', async ({ page, con
   const id = richieste.find((r) => r.email === email)?.id;
   expect((await page.request.post(`/api/admin/richieste/${id}/approva`)).ok()).toBe(true);
 
-  await page.goto('/area/direttivo');
+  await page.goto('/area/direttivo/richieste');
   const riga = page.locator('tr', { hasText: email });
   await expect(riga).toContainText('AICS: da fare');
   await riga.getByRole('button', { name: 'Compila AICS' }).click();

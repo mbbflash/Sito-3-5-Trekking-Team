@@ -76,6 +76,7 @@ test('Invio ed Esc non confermano e chiudono solo la conferma', async ({ page })
 test("eliminare un'uscita con iscritti chiede la spunta", async ({ page }) => {
   const titolo = await uscitaConIscritto(page);
   const scheda = page.locator('.card.evento', { hasText: titolo });
+  await scheda.locator('details.altro summary').click();
   await scheda.getByRole('button', { name: 'Elimina' }).click();
   const f = finestraConferma(page);
   await expect(f).toContainText("Si cancellano anche l'iscrizione");
@@ -90,6 +91,7 @@ test("eliminare un'uscita con iscritti chiede la spunta", async ({ page }) => {
 test('modificare ora di un’uscita con iscritti avvisa prima di salvare', async ({ page }) => {
   const titolo = await uscitaConIscritto(page);
   const scheda = page.locator('.card.evento', { hasText: titolo });
+  await scheda.locator('details.altro summary').click();
   await scheda.getByRole('link', { name: 'Modifica dati' }).click();
   await page.getByLabel('Ora del ritrovo').fill('07:45');
   await page.getByRole('button', { name: /^Avanti/ }).click();

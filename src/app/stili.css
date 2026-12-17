@@ -37,7 +37,7 @@ nav a {
   font: inherit;
   font-weight: 500;
   padding: 0.5rem 0.9rem;
-  border-radius: var(--r-pill);
+  border-radius: 999px;
   cursor: pointer;
   text-decoration: none;
 }
@@ -48,7 +48,7 @@ nav a:hover {
 }
 nav a.cta-nav {
   background: #fff;
-  color: var(--primario);
+  color: var(--color-primario);
   font-weight: 600;
   margin-left: 0.4rem;
 }
@@ -69,18 +69,18 @@ nav a.cta-nav {
 .schede a {
   border: 1px solid var(--bordo);
   background: #fff;
-  border-radius: var(--r-pill);
+  border-radius: 999px;
   padding: 0.4rem 0.9rem;
   color: inherit;
   text-decoration: none;
 }
 .schede a.attivo {
-  background: var(--primario);
-  border-color: var(--primario);
+  background: var(--color-primario);
+  border-color: var(--color-primario);
   color: #fff;
 }
 .interruttore a {
-  border-radius: var(--r-pill);
+  border-radius: 999px;
   padding: 0.5rem 1.1rem;
   font-weight: 600;
   color: var(--grigio);
@@ -91,7 +91,7 @@ nav a.cta-nav {
 }
 .interruttore a.on {
   background: #fff;
-  color: var(--primario);
+  color: var(--color-primario);
   box-shadow: 0 1px 4px rgba(40, 4, 16, 0.12);
 }
 
@@ -135,7 +135,7 @@ nav a.cta-nav {
   color: #1f1f1f;
 }
 .btn-google:focus-visible {
-  outline: 3px solid var(--primario);
+  outline: 3px solid var(--color-primario);
   outline-offset: 2px;
 }
 .oppure {
@@ -301,7 +301,7 @@ footer .dati a {
 .avatar.entrato {
   background: #fff;
   border-color: #fff;
-  color: var(--primario);
+  color: var(--color-primario);
 }
 .avatar .ico {
   width: 20px;
@@ -347,10 +347,10 @@ footer .dati a {
 .menu-utente a:hover,
 .menu-utente button:hover {
   background: var(--tenue);
-  color: var(--primario);
+  color: var(--color-primario);
 }
 header .menu-utente :focus-visible {
-  outline-color: var(--primario);
+  outline-color: var(--color-primario);
 }
 @media (max-width: 760px) {
   .utente {
@@ -390,8 +390,8 @@ header .menu-utente :focus-visible {
   color: var(--grigio);
 }
 .cruscotto .contatore.scelto {
-  border-color: var(--primario);
-  box-shadow: inset 0 0 0 1px var(--primario);
+  border-color: var(--color-primario);
+  box-shadow: inset 0 0 0 1px var(--color-primario);
 }
 .cruscotto .contatore-in_scadenza b {
   color: var(--accento);
@@ -430,7 +430,7 @@ button.ordina {
   font-weight: 600;
 }
 button.link-socio {
-  color: var(--primario);
+  color: var(--color-primario);
   text-decoration: underline;
   font-weight: 600;
 }
@@ -529,7 +529,7 @@ tr.assente .nome-iscritto img {
 }
 .presenze-da-segnare {
   margin-bottom: var(--sp-4);
-  border-left: 4px solid var(--primario);
+  border-left: 4px solid var(--color-primario);
 }
 .presenze-da-segnare h2 {
   margin: 0 0 var(--sp-1);
@@ -563,7 +563,7 @@ tr.assente .nome-iscritto img {
   margin: 0 0 var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--bordo);
-  border-left: 4px solid var(--primario);
+  border-left: 4px solid var(--color-primario);
   border-radius: var(--radius-s);
 }
 .registro-presenze h3 {
@@ -669,7 +669,7 @@ fieldset.scelta legend {
   height: 2.6rem;
   border-radius: 50%;
   background: var(--tenue);
-  color: var(--primario);
+  color: var(--color-primario);
   font-weight: 700;
 }
 ul.motivi {
@@ -707,8 +707,8 @@ ul.motivi li.contro::marker {
   margin: 0;
 }
 .btn-tondo.attiva {
-  color: var(--primario);
-  border-color: var(--primario);
+  color: var(--color-primario);
+  border-color: var(--color-primario);
 }
 .campanella-testo {
   position: absolute;
@@ -735,7 +735,7 @@ input[type='checkbox'][role='switch'] {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: 999px;
   background: var(--grigio);
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -753,7 +753,7 @@ input[type='checkbox'][role='switch']::before {
   transition: transform 0.15s ease;
 }
 input[type='checkbox'][role='switch']:checked {
-  background: var(--primario);
+  background: var(--color-primario);
 }
 input[type='checkbox'][role='switch']:checked::before {
   transform: translateX(1.15rem);
@@ -874,7 +874,7 @@ table.tabella-soci .col-azioni {
 .menu-azioni li button:hover,
 .menu-azioni li button:focus-visible {
   background: var(--tenue);
-  color: var(--primario);
+  color: var(--color-primario);
 }
 @media (max-width: 760px) {
   table.tabella-soci .col-socio,
@@ -973,7 +973,7 @@ table.tabella-soci .col-azioni {
   gap: var(--sp-4);
   padding: var(--sp-5) var(--sp-6);
   border-radius: var(--r-m, 14px);
-  background: var(--primario);
+  background: var(--color-primario);
   color: #fff;
 }
 .invito h2 {
@@ -985,7 +985,7 @@ table.tabella-soci .col-azioni {
 }
 .invito .btn {
   background: #fff;
-  color: var(--primario);
+  color: var(--color-primario);
 }
 .testo-riquadro ul {
   padding-left: 1.1rem;
@@ -1028,7 +1028,7 @@ table.tabella-soci .col-azioni {
   font-family: var(--font-titoli);
   font-size: var(--fs-1, 2rem);
   line-height: 1.05;
-  color: var(--primario);
+  color: var(--color-primario);
 }
 .storico-numeri span {
   font-size: 0.875rem;
@@ -1071,7 +1071,7 @@ table.tabella-soci .col-azioni {
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: var(--primario);
+  background: var(--color-primario);
 }
 .storico-auto li {
   display: flex;
@@ -1194,7 +1194,7 @@ table.tabella-soci .col-azioni {
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: var(--primario);
+  background: var(--color-primario);
 }
 .gioco-barra.accento {
   background: var(--accento-bg);
@@ -1206,7 +1206,7 @@ table.tabella-soci .col-azioni {
   margin: 0;
 }
 .gioco-prossimo b {
-  color: var(--primario);
+  color: var(--color-primario);
 }
 .gioco-regole {
   margin-top: var(--sp-3);
@@ -1240,7 +1240,7 @@ table.tabella-soci .col-azioni {
   background: var(--tenue);
 }
 .gioco-scala li.qui {
-  border: 2px solid var(--primario);
+  border: 2px solid var(--color-primario);
   background: var(--tenue);
 }
 @media (min-width: 48rem) {
@@ -1456,7 +1456,7 @@ table.tabella-soci .col-azioni {
   cursor: pointer;
 }
 .gioco-icone label.scelta {
-  border-color: var(--primario);
+  border-color: var(--color-primario);
   background: var(--tenue);
 }
 .gioco-icone input {
@@ -1466,7 +1466,7 @@ table.tabella-soci .col-azioni {
   height: 1px;
 }
 .gioco-icone label:has(input:focus-visible) {
-  outline: 2px solid var(--primario);
+  outline: 2px solid var(--color-primario);
   outline-offset: 2px;
 }
 .gioco-speciali {
@@ -1500,7 +1500,7 @@ table.tabella-soci .col-azioni {
 .gioco-punti {
   font-family: var(--font-titoli);
   font-size: 1.25rem;
-  color: var(--primario);
+  color: var(--color-primario);
   text-align: center;
 }
 .gioco-modulo {
@@ -1558,7 +1558,7 @@ table.tabella-soci .col-azioni {
   font-family: var(--font-titoli);
   font-size: clamp(3rem, 12vw, 4.5rem);
   line-height: 1;
-  color: var(--primario);
+  color: var(--color-primario);
 }
 .anno-righe {
   margin: var(--sp-4) 0 0;
@@ -1653,14 +1653,14 @@ table.tabella-soci .col-azioni {
 .gradimento-voti b {
   font-family: var(--font-titoli);
   font-size: 1.5rem;
-  color: var(--primario);
+  color: var(--color-primario);
 }
 .gradimento-voti span {
   font-size: 0.75rem;
   color: var(--grigio);
 }
 .gradimento-voti label:has(input:focus-visible) {
-  outline: 2px solid var(--primario);
+  outline: 2px solid var(--color-primario);
   outline-offset: 2px;
 }
 .gradimento-voti label.scelto {
@@ -1717,7 +1717,7 @@ table.tabella-soci .col-azioni {
 }
 .avatar-iniziali {
   /* bordeaux del marchio anche nel tema scuro, dove --primario diventa rosa e non regge il testo bianco */
-  background: var(--marchio, var(--primario));
+  background: var(--marchio, var(--color-primario));
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1782,8 +1782,8 @@ table.tabella-soci .col-azioni {
   cursor: pointer;
 }
 .avatar-sezioni button[aria-selected='true'] {
-  color: var(--primario);
-  border-bottom-color: var(--primario);
+  color: var(--color-primario);
+  border-bottom-color: var(--color-primario);
 }
 /* Salva e Annulla sempre in vista in fondo alla finestra */
 .editor-avatar .azioni-modale {
@@ -1835,7 +1835,7 @@ table.tabella-soci .col-azioni {
   padding: 0;
 }
 .avatar-colori button[aria-pressed='true'] {
-  box-shadow: 0 0 0 3px var(--primario);
+  box-shadow: 0 0 0 3px var(--color-primario);
 }
 .azioni-modale {
   display: flex;
@@ -1946,7 +1946,7 @@ h1.area-saluto {
   height: 1.375rem;
   flex: none;
   margin-top: 0.1rem;
-  accent-color: var(--primario);
+  accent-color: var(--color-primario);
 }
 @media (max-width: 640px) {
   .passi li {
@@ -2108,7 +2108,7 @@ a.tag:hover {
 }
 .menu-cal summary:focus-visible,
 .strumenti-ev .btn:focus-visible {
-  outline: 2px solid var(--primario);
+  outline: 2px solid var(--color-primario);
   outline-offset: 2px;
 }
 .menu-cal[open] summary {
@@ -2142,7 +2142,7 @@ a.tag:hover {
 .menu-cal-voci a:hover,
 .menu-cal-voci a:focus-visible {
   background: var(--tenue);
-  color: var(--primario);
+  color: var(--color-primario);
 }
 
 /* Pagina "Cancella iscrizione" dal link delle email (change email-conferme-iscrizioni) */
@@ -2240,7 +2240,7 @@ fieldset.domanda legend {
   height: 1.25rem;
   margin: 0.1rem 0 0;
   flex: none;
-  accent-color: var(--primario);
+  accent-color: var(--color-primario);
 }
 .conferma-pulsanti {
   display: flex;
@@ -2314,7 +2314,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 }
 .traccia-linea {
   fill: none;
-  stroke: var(--primario);
+  stroke: var(--color-primario);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -2325,7 +2325,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
   stroke-dasharray: 3 3;
 }
 .traccia-sel circle {
-  fill: var(--primario);
+  fill: var(--color-primario);
   stroke: var(--superficie, var(--sfondo));
   stroke-width: 2;
 }
@@ -2343,7 +2343,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 .etichetta-qui {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--primario);
+  color: var(--color-primario);
   margin-left: 0.4rem;
 }
 /* il pulsante "Esci" della riga non va mai a capo, nemmeno da telefono */
@@ -2435,7 +2435,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
   font-family: var(--font-titoli);
   font-size: var(--fs-3xl);
   line-height: 1;
-  color: var(--primario);
+  color: var(--color-primario);
   flex: none;
 }
 .giorno-contatto a {
@@ -2605,4 +2605,161 @@ html[data-testo='grande'] {
   margin: var(--sp-3) 0 0;
   padding-top: var(--sp-2);
   border-top: 1px dashed var(--bordo);
+}
+
+/* Menu del direttivo a due livelli (change direttivo-snello) */
+.gruppi-direttivo {
+  margin-top: 1rem;
+  display: flex;
+}
+.gruppi-direttivo a {
+  flex: 1 1 0;
+  justify-content: center;
+  white-space: nowrap;
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .gruppi-direttivo a {
+    padding-inline: 0.4rem;
+    font-size: 0.95em;
+  }
+}
+.numerino {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: var(--color-primario);
+  color: #fff;
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1.4em;
+  text-align: center;
+  margin-left: 0.35em;
+}
+.schede a.attivo .numerino {
+  background: #fff;
+  color: var(--color-primario);
+}
+
+/* Impostazioni e strumenti chiusi (change direttivo-snello) */
+.impostazioni {
+  display: grid;
+  gap: 0.6rem;
+}
+details.impostazione > summary,
+details.strumenti-soci > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  font-weight: 600;
+}
+.impostazione-titolo {
+  font-weight: 600;
+}
+.impostazione-corpo {
+  margin-top: 0.8rem;
+}
+.impostazione-corpo > .card {
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+}
+details.strumenti-soci {
+  margin-top: 1.5rem;
+}
+
+/* Uscite del direttivo: prossima in evidenza ed elenco compatto (change direttivo-snello) */
+.prossima-evidenza {
+  border-left: 6px solid var(--color-primario);
+  margin-bottom: 1.2rem;
+}
+.prossima-evidenza h2 {
+  margin: 0.1rem 0 0.4rem;
+}
+.prossima-dati {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0 0 0.8rem;
+}
+.prossima-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+details.altro {
+  position: relative;
+}
+details.altro > summary {
+  list-style: none;
+}
+details.altro > summary::-webkit-details-marker {
+  display: none;
+}
+.altro-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  background: var(--color-sfondo);
+  border: 1px solid var(--color-bordo);
+  border-radius: var(--radius-m);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  min-width: 11rem;
+}
+.uscite-dir .card.evento .dati-ev + p,
+.uscite-dir .card.evento p[style] {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.uscite-dir .card.evento:has(details.altro[open]) {
+  position: relative;
+  z-index: 6;
+}
+details.altro > summary {
+  font-weight: 600;
+}
+.altro-menu {
+  left: 0;
+  right: auto;
+}
+details.impostazione {
+  margin: 0;
+  padding: 0.7rem 1rem;
+}
+details.impostazione > summary {
+  list-style: none;
+  position: relative;
+  padding-right: 1.6rem;
+  align-items: center;
+}
+details.impostazione > summary::-webkit-details-marker {
+  display: none;
+}
+/* freccina disegnata, gira quando la riga è aperta */
+details.impostazione > summary::after {
+  content: '';
+  position: absolute;
+  right: 0.3rem;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.15s;
+}
+details.impostazione[open] > summary::after {
+  transform: translateY(-30%) rotate(-135deg);
 }

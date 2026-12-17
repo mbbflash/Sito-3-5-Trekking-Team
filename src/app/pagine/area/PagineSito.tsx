@@ -8,17 +8,12 @@ import { immagine } from '../../componenti/Blocchi';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { eGuida } from '../../../shared/guida';
-import { GuidaVersioni } from './GuidaVersioni';
-import { FunzioniSito } from './FunzioniSito';
-import { StagioniSito } from './StagioniSito';
 import { FotoNonUsate } from './FotoNonUsate';
-import { ListaZaino } from './ListaZaino';
-import { InterruttoreQuiz } from './InterruttoreQuiz';
 
 // Scheda "Pagine del sito" del pannello direttivo (change pagine-modificabili, spec pagine-sito): elenco delle
 // pagine con stato, chi e quando, pagina nuova, menu del sito.
 
-type VocePagina = {
+export type VocePagina = {
   slug: string;
   titolo: string;
   di_base: boolean;
@@ -65,13 +60,13 @@ export const indirizzoDa = (t: string): string =>
     .slice(0, 40)
     .replace(/-+$/, '');
 
-function Stato({ p }: { p: VocePagina }) {
+export function Stato({ p }: { p: VocePagina }) {
   if (p.stato === 'modifiche') return <span className="tag giallo">Modifiche non pubblicate</span>;
   if (p.stato === 'bozza') return <span className="tag grigio">Bozza</span>;
   return <span className="tag verde">✓ Pubblicata</span>;
 }
 
-function ChiQuando({ p }: { p: VocePagina }) {
+export function ChiQuando({ p }: { p: VocePagina }) {
   if (p.stato === 'originale')
     return (
       <span className="meta">
@@ -125,17 +120,6 @@ export function PagineSito() {
   // le versioni della guida per la prima uscita stanno nel loro riquadro (change guida-prima-uscita)
   const pagine = q.data.filter((p) => !eGuida(p.slug));
   const nuove = pagine.filter((p) => !p.di_base);
-  const statoDi = (slug: string) => {
-    const p = q.data.find((x) => x.slug === slug);
-    // testo di partenza mai toccato: basta dirlo una volta, senza ripetere "Pubblicata" su ogni riga
-    if (!p || p.stato === 'originale') return <span className="meta guida-stato">Testo di partenza</span>;
-    return (
-      <span className="guida-stato">
-        <Stato p={p} />
-        <ChiQuando p={p} />
-      </span>
-    );
-  };
 
   const spostaMenu = (slug: string, d: number) => {
     const ordine = nuove.map((p) => p.slug);
@@ -148,9 +132,11 @@ export function PagineSito() {
 
   return (
     <div className="pagine-sito">
-      <InterruttoreQuiz />
-      <FunzioniSito />
-      <StagioniSito />
+      {/* le impostazioni ora stanno in Gestione › Impostazioni (change direttivo-snello) */}
+      <p className="meta">
+        Quiz, funzioni del sito, decorazioni di stagione, guida per la prima uscita e lista dello zaino ora sono in{' '}
+        <Link to="/area/direttivo/impostazioni">Gestione › Impostazioni</Link>.
+      </p>
       <div className="card pagine-elenco">
         <div className="pagine-testa">
           <h2>Pagine del sito</h2>
@@ -268,8 +254,6 @@ export function PagineSito() {
           </p>
         </div>
       </aside>
-      <GuidaVersioni statoDi={statoDi} />
-      <ListaZaino />
       <FotoNonUsate />
       {nuova && <NuovaPagina chiudi={() => setNuova(false)} fatto={aggiorna} />}
     </div>

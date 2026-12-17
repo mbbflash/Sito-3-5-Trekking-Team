@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { apriImpostazione } from './menu-direttivo';
 
 // Scheda "Il giorno dell'uscita" in Bacheca con la lista dello zaino (change giorno-uscita-zaino). Solo dati finti.
 const PROVA = {
@@ -62,7 +63,7 @@ test(
       await expect(scheda.getByLabel('Giacca impermeabile')).toBeChecked();
 
       // la card del direttivo con le liste per stagione
-      await page.goto('/area/direttivo/pagine');
+      await apriImpostazione(page, 'Lista dello zaino');
       await expect(page.getByRole('heading', { name: 'Lista dello zaino' })).toBeVisible();
       await expect(page.getByLabel('Inverno', { exact: true })).toHaveValue(/Berretto e guanti/);
       expect(errori).toEqual([]);

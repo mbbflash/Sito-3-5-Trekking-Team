@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { apriImpostazione, apriVoceDirettivo } from './menu-direttivo';
 
 // Strumenti del direttivo sull'elenco soci (change strumenti-direttivo, gruppo 2). Solo dati finti.
 const PROVA = {
@@ -20,6 +21,7 @@ test('cruscotto, filtri, scheda socio, nota e sollecito', async ({ page }) => {
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.goto('/area/direttivo/soci');
+  await page.locator('details.strumenti-soci summary').click();
 
   // un socio nuovo, aggiunto a mano: quota dell'anno, scadenza provvisoria
   const email = `strumenti.${Date.now()}@example.com`;
@@ -130,7 +132,7 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
   await expect(page.getByPlaceholder('Cerca nome, tessera, email, telefono…')).toBeFocused();
 
   // registro: la scheda si apre e mostra le voci
-  await page.getByRole('link', { name: 'Registro' }).click();
+  await apriVoceDirettivo(page, 'Registro');
   await expect(page.getByRole('heading', { name: 'Registro delle modifiche' })).toBeVisible();
 
   // all'uscita resta solo il tema; l'ora dell'ultimo controllo sparisce
@@ -146,13 +148,14 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
 test('interruttore del pulsante Quiz: spento resta spento', async ({ page }) => {
   await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
   await page.request.put('/api/admin/impostazioni/quiz', { data: { acceso: true } });
-  // sta in cima alla scheda Pagine del sito (change quiz-in-pagine-sito)
-  await page.goto('/area/direttivo/pagine');
+  // sta in Gestione › Impostazioni (change direttivo-snello)
+  await apriImpostazione(page, 'Quiz della serata');
   const interruttore = page.getByRole('switch', { name: 'Mostra il pulsante Quiz nel sito' });
   await expect(interruttore).toBeChecked();
   await interruttore.click();
   await expect(interruttore).not.toBeChecked();
   await page.reload();
+  await page.locator('details.impostazione summary', { hasText: 'Quiz della serata' }).click();
   await expect(interruttore).not.toBeChecked();
   await interruttore.click();
   await expect(interruttore).toBeChecked();

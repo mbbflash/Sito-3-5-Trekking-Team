@@ -879,37 +879,6 @@ export function Soci() {
   })).filter((c) => c.n > 0);
   return (
     <>
-      <div className="card">
-        <h3>Aggiungi socio a mano</h3>
-        <p className="meta">
-          Serve per chi è già nel Libro Soci e non ha ancora l&apos;account sul sito. Un socio nuovo, anche se si
-          iscrive di persona, passa dal modulo &quot;Diventa socio&quot; (lo può compilare uno di voi per lui): così
-          finisce nel Libro Soci con tutti i dati.
-        </p>
-        <form className="riga" onSubmit={crea}>
-          <div>
-            <label htmlFor="n-nome">Nome</label>
-            <input id="n-nome" name="nome" required />
-          </div>
-          <div>
-            <label htmlFor="n-cognome">Cognome</label>
-            <input id="n-cognome" name="cognome" required />
-          </div>
-          <div>
-            <label htmlFor="n-email">Email</label>
-            <input id="n-email" name="email" type="email" required />
-          </div>
-          <div>
-            <label htmlFor="n-tel">Telefono</label>
-            <input id="n-tel" name="telefono" />
-          </div>
-          <div style={{ alignSelf: 'end' }}>
-            <button className="btn">Crea credenziali</button>
-          </div>
-        </form>
-        {msg && <Messaggio testo={msg} />}
-      </div>
-      <InvitiPrimoAccesso aggiorna={aggiorna} />
       {!s.data ? (
         <Stato q={s} />
       ) : (
@@ -1157,6 +1126,41 @@ export function Soci() {
           </table>
         </div>
       )}
+      {/* strumenti usati di rado, chiusi in fondo (change direttivo-snello) */}
+      <details className="card strumenti-soci">
+        <summary>Strumenti: aggiungi socio a mano, email di primo accesso</summary>
+        <div className="card">
+          <h3>Aggiungi socio a mano</h3>
+          <p className="meta">
+            Serve per chi è già nel Libro Soci e non ha ancora l&apos;account sul sito. Un socio nuovo, anche se si
+            iscrive di persona, passa dal modulo &quot;Diventa socio&quot; (lo può compilare uno di voi per lui): così
+            finisce nel Libro Soci con tutti i dati.
+          </p>
+          <form className="riga" onSubmit={crea}>
+            <div>
+              <label htmlFor="n-nome">Nome</label>
+              <input id="n-nome" name="nome" required />
+            </div>
+            <div>
+              <label htmlFor="n-cognome">Cognome</label>
+              <input id="n-cognome" name="cognome" required />
+            </div>
+            <div>
+              <label htmlFor="n-email">Email</label>
+              <input id="n-email" name="email" type="email" required />
+            </div>
+            <div>
+              <label htmlFor="n-tel">Telefono</label>
+              <input id="n-tel" name="telefono" />
+            </div>
+            <div style={{ alignSelf: 'end' }}>
+              <button className="btn">Crea credenziali</button>
+            </div>
+          </form>
+          {msg && <Messaggio testo={msg} />}
+        </div>
+        <InvitiPrimoAccesso aggiorna={aggiorna} />
+      </details>
       {scheda && <SchedaSocio x={scheda} tutti={lista} chiudi={() => setAperto(null)} />}
       {cred && <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />}
       {persona(emailDi) && (
@@ -1397,6 +1401,70 @@ function UnisciPersone({
 
 // ---------- Uscite ----------
 
+/** La prossima uscita pubblicata da oggi in poi (le date sono AAAA-MM-GG, si confrontano come testo). */
+export function prossimaUscita(lista: EventoPubblico[] | undefined, oggi = new Date()): EventoPubblico | null {
+  const o = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}-${String(oggi.getDate()).padStart(2, '0')}`;
+  return (
+    [...(lista ?? [])].filter((e) => !e.bozza && e.data >= o).sort((a, b) => a.data.localeCompare(b.data))[0] ?? null
+  );
+}
+
+/** Giorni interi tra oggi e una data AAAA-MM-GG. */
+function giorniA(d: string, oggi = new Date()): number {
+  const [a, m, g] = d.split('-').map(Number);
+  const t = new Date(a ?? 0, (m ?? 1) - 1, g ?? 1).getTime();
+  const o = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate()).getTime();
+  return Math.round((t - o) / 86400000);
+}
+
+/** Riquadro della prossima uscita in cima a Uscite, per consultarla al volo (change direttivo-snello). */
+function ProssimaInEvidenza({
+  e,
+  iscritti,
+  copertina,
+}: {
+  e: EventoPubblico;
+  iscritti: () => void;
+  copertina: () => void;
+}) {
+  const tra = giorniA(e.data);
+  const chiude = e.scadenza ? giorniA(e.scadenza) : null;
+  return (
+    <section className="card prossima-evidenza" aria-labelledby="titolo-prossima">
+      <p className="meta">Prossima uscita{tra === 0 ? ', oggi' : tra === 1 ? ', domani' : `, tra ${tra} giorni`}</p>
+      <h2 id="titolo-prossima">{e.titolo}</h2>
+      <p className="prossima-dati">
+        <span>{dataIt(e.data)}</span>
+        <span>
+          <b>{e.iscritti}</b> {e.iscritti === 1 ? 'iscritto' : 'iscritti'}
+          {e.posti ? ` su ${e.posti}` : ''}
+          {e.in_attesa ? `, ${e.in_attesa} in attesa` : ''}
+        </span>
+        {chiude !== null && (
+          <span>
+            {chiude < 0
+              ? 'iscrizioni chiuse'
+              : chiude === 0
+                ? 'iscrizioni chiudono oggi'
+                : `iscrizioni chiudono tra ${chiude} ${chiude === 1 ? 'giorno' : 'giorni'}`}
+          </span>
+        )}
+      </p>
+      <div className="prossima-azioni">
+        <button className="btn" onClick={iscritti}>
+          Iscritti ({e.iscritti})
+        </button>
+        <Link className="btn sec" to={`/area/direttivo/uscite/${e.id}/pagina`}>
+          Pagina
+        </Link>
+        <button className="btn sec" onClick={copertina}>
+          Copertina social
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function GestioneUscite() {
   const qc = useQueryClient();
   const chiedi = useConferma();
@@ -1440,6 +1508,7 @@ export function GestioneUscite() {
     };
   }, [daAprire, setParametri]);
   const [copertina, setCopertina] = useState<EventoPubblico | null>(null);
+  const prossima = prossimaUscita(ev.data);
   const [calendario, setCalendario] = useState(false);
   const aggiorna = () =>
     Promise.all([
@@ -1471,6 +1540,9 @@ export function GestioneUscite() {
       <div style={{ marginBottom: '1rem', display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <Link className="btn" to="/area/direttivo/uscite/nuova">
           + Nuova uscita
+        </Link>
+        <Link className="btn sec" to="/area/direttivo/prossima-uscita">
+          Proponi il percorso
         </Link>
         <button className="btn sec" onClick={() => setCalendario(true)}>
           Calendario del mese
@@ -1523,47 +1595,62 @@ export function GestioneUscite() {
           </Link>
         </section>
       )}
+      {prossima && (
+        <ProssimaInEvidenza
+          e={prossima}
+          iscritti={() => setIscritti(prossima)}
+          copertina={() => setCopertina(prossima)}
+        />
+      )}
       {!ev.data ? (
         <Stato q={ev} />
       ) : ev.data.length ? (
-        ev.data.map((e) => (
-          <CardEvento
-            key={e.id}
-            e={e}
-            azioni={
-              <>
-                {!!e.bozza && (
-                  <p className="avviso-bozza">
-                    <span className="tag terra">Bozza</span> La vedete solo voi del direttivo: non è nel calendario.
-                  </p>
-                )}
-                <div style={{ marginTop: '.7rem', display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
-                  {e.bozza ? (
-                    <button className="btn pic" onClick={() => void pubblica(e.id)}>
-                      Pubblica
-                    </button>
-                  ) : (
-                    <button className="btn pic" onClick={() => setIscritti(e)}>
-                      Iscritti ({e.iscritti})
-                    </button>
+        <div className="uscite-dir">
+          {ev.data.map((e) => (
+            <CardEvento
+              key={e.id}
+              e={e}
+              azioni={
+                <>
+                  {!!e.bozza && (
+                    <p className="avviso-bozza">
+                      <span className="tag terra">Bozza</span> La vedete solo voi del direttivo: non è nel calendario.
+                    </p>
                   )}
-                  <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/pagina`}>
-                    {e.ha_pagina ? 'Modifica pagina' : 'Crea pagina'}
-                  </Link>
-                  <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/modifica?passo=2`}>
-                    Modifica dati
-                  </Link>
-                  <button className="btn sec pic" onClick={() => setCopertina(e)}>
-                    Copertina social
-                  </button>
-                  <button className="btn elimina pic" onClick={() => void elimina(e)}>
-                    Elimina
-                  </button>
-                </div>
-              </>
-            }
-          />
-        ))
+                  <div style={{ marginTop: '.7rem', display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
+                    {e.bozza ? (
+                      <button className="btn pic" onClick={() => void pubblica(e.id)}>
+                        Pubblica
+                      </button>
+                    ) : (
+                      <button className="btn pic" onClick={() => setIscritti(e)}>
+                        Iscritti ({e.iscritti})
+                      </button>
+                    )}
+                    <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/pagina`}>
+                      {e.ha_pagina ? 'Pagina' : 'Crea pagina'}
+                    </Link>
+                    {/* azioni usate di rado in un menu, per tenere le schede basse (change direttivo-snello) */}
+                    <details className="altro">
+                      <summary className="btn sec pic">Altro</summary>
+                      <div className="altro-menu">
+                        <Link className="btn sec pic" to={`/area/direttivo/uscite/${e.id}/modifica?passo=2`}>
+                          Modifica dati
+                        </Link>
+                        <button className="btn sec pic" onClick={() => setCopertina(e)}>
+                          Copertina social
+                        </button>
+                        <button className="btn elimina pic" onClick={() => void elimina(e)}>
+                          Elimina
+                        </button>
+                      </div>
+                    </details>
+                  </div>
+                </>
+              }
+            />
+          ))}
+        </div>
       ) : (
         <div className="card vuoto-msg">Nessuna uscita futura.</div>
       )}

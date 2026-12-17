@@ -48,7 +48,7 @@ test('il socio rinnova dalla Bacheca caricando la ricevuta e il direttivo la reg
   await sezione.getByRole('button', { name: 'Invia la ricevuta' }).click();
   await expect(sezione).toContainText('il direttivo la sta controllando');
 
-  await page.goto('/area/direttivo');
+  await page.goto('/area/direttivo/richieste');
   const rinnovo = page.getByTestId('rinnovo').filter({ hasText: 'Prova Direttivo' });
   await expect(rinnovo).toContainText('Sostenitore 10 €');
   await expect(rinnovo.getByRole('link', { name: 'Apri la ricevuta' })).toHaveAttribute('href', /\/ricevuta$/);

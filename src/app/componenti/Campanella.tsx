@@ -35,7 +35,7 @@ async function mostra(titolo: string, corpo: string): Promise<void> {
     body: corpo,
     icon: '/img/icona-192.png',
     tag: 'tq-novita',
-    data: '/area/direttivo',
+    data: '/area/direttivo/richieste',
   };
   const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
   if (reg) await reg.showNotification(titolo, opzioni);

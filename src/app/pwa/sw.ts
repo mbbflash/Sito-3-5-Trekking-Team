@@ -78,7 +78,7 @@ self.addEventListener('message', (ev) => {
 // clic su una notifica della campanella del direttivo: torna alla scheda del sito già aperta, o ne apre una
 self.addEventListener('notificationclick', (ev) => {
   ev.notification.close();
-  const dove = typeof ev.notification.data === 'string' ? ev.notification.data : '/area/direttivo';
+  const dove = typeof ev.notification.data === 'string' ? ev.notification.data : '/area/direttivo/richieste';
   ev.waitUntil(
     (async () => {
       const aperte = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

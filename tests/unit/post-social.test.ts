@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FIRMA_GUIDA, MODELLI, RUOLO_GUIDA, schedeDaDisegnare } from '../../src/app/componenti/testi-social';
+import {
+  FIRMA_GUIDA,
+  MODELLI,
+  RIGA_GUIDA,
+  RUOLO_GUIDA,
+  didascaliaConFirma,
+  schedeDaDisegnare,
+} from '../../src/app/componenti/testi-social';
 
 describe('post social (change post-social)', () => {
   it('ogni tipo ha almeno un testo proposto e i caroselli da 3 a 7 schede', () => {
@@ -32,21 +39,28 @@ describe('post social (change post-social)', () => {
     expect(s?.link).toBe(false);
     expect(s?.guida).toBe(true);
   });
-  it('la firma della guida resta solo nelle curiosità', () => {
-    for (const tipo of ['annuncio', 'carosello', 'consiglio'] as const) {
-      const s = schedeDaDisegnare(tipo, [{ titolo: 'T', testo: 'x' }], FIRMA_GUIDA, 'post', RUOLO_GUIDA);
-      expect(s.every((x) => !x.firma && !x.guida && !x.ruolo)).toBe(true);
-    }
-    const [c] = schedeDaDisegnare('curiosita', [{ titolo: 'T', testo: 'x' }], FIRMA_GUIDA, 'storia', RUOLO_GUIDA);
-    expect(c?.firma).toBe('A cura di @simonettimattiaguida');
-    expect(c?.ruolo).toBe('Guida Ambientale Escursionistica');
+  it('firma della guida: a scelta su curiosità, caroselli e consigli, mai sugli annunci', () => {
+    const t = [{ titolo: 'T', testo: 'x' }];
+    expect(schedeDaDisegnare('curiosita', t, FIRMA_GUIDA, 'post', RUOLO_GUIDA)[0]?.guida).toBe(true);
+    expect(schedeDaDisegnare('consiglio', t, FIRMA_GUIDA, 'post', RUOLO_GUIDA)[0]?.guida).toBe(false);
+    expect(schedeDaDisegnare('consiglio', t, FIRMA_GUIDA, 'post', RUOLO_GUIDA, true)[0]?.firma).toBe(FIRMA_GUIDA);
+    expect(schedeDaDisegnare('curiosita', t, FIRMA_GUIDA, 'post', RUOLO_GUIDA, false)[0]?.firma).toBeUndefined();
+    const a = schedeDaDisegnare('annuncio', t, FIRMA_GUIDA, 'post', RUOLO_GUIDA, true);
+    expect(a.every((x) => !x.firma && !x.guida)).toBe(true);
+    const c = schedeDaDisegnare('carosello', [...t, ...t], FIRMA_GUIDA, 'post', RUOLO_GUIDA, true);
+    expect(c.map((x) => x.guida)).toEqual([true, true, false]);
   });
-  it('senza firma niente logo della guida', () => {
+  it('senza testo di firma niente logo della guida', () => {
     const [c] = schedeDaDisegnare('curiosita', [{ titolo: 'T', testo: 'x' }], '  ', 'post', RUOLO_GUIDA);
     expect(c?.firma).toBeUndefined();
     expect(c?.guida).toBe(false);
   });
-  it('solo le didascalie delle curiosità citano la guida', () => {
-    for (const m of MODELLI) expect(m.didascalia.includes('@simonettimattiaguida')).toBe(m.tipo === 'curiosita');
+  it('la riga della guida in didascalia si aggiunge prima degli hashtag e si toglie', () => {
+    const d = 'Ciao\n\n#a #b';
+    const con = didascaliaConFirma(d, true);
+    expect(con).toBe(`Ciao\n\n${RIGA_GUIDA}\n\n#a #b`);
+    expect(didascaliaConFirma(con, true)).toBe(con);
+    expect(didascaliaConFirma(con, false)).toBe(d);
+    for (const m of MODELLI) expect(m.didascalia.includes('@simonettimattiaguida')).toBe(false);
   });
 });

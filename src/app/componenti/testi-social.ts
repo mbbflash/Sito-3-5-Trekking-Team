@@ -41,10 +41,28 @@ export const SCHEDA_FINALE: TestoScheda = {
 
 const HASHTAG = '#trequintitrekking #trekking #garfagnana #alpiapuane #toscana';
 
-/** Rubrica delle curiosità curata dalla guida (change firma-guida-curiosita): solo per il tipo "curiosita". */
+/** Firma della guida (change firma-guida-curiosita): a scelta su curiosità, caroselli e consigli, mai sugli annunci. */
 export const FIRMA_GUIDA = 'A cura di @simonettimattiaguida';
 export const RUOLO_GUIDA = 'Guida Ambientale Escursionistica';
-const RUBRICA = 'Rubrica a cura di @simonettimattiaguida, in collaborazione con Tre Quinti Trekking.';
+export const RIGA_GUIDA = 'A cura di @simonettimattiaguida, in collaborazione con Tre Quinti Trekking.';
+/** Tipi di post che possono portare la firma della guida; gli annunci parlano solo per l'associazione. */
+export const FIRMABILI: ReadonlySet<TipoPost> = new Set<TipoPost>(['curiosita', 'carosello', 'consiglio']);
+/** La firma parte già spuntata solo sulle curiosità. */
+export const firmaPredefinita = (t: TipoPost) => t === 'curiosita';
+
+/** Aggiunge o toglie dalla didascalia la riga della guida, prima degli hashtag. */
+export function didascaliaConFirma(testo: string, firma: boolean): string {
+  const senza = testo
+    .split('\n\n')
+    .filter((b) => b.trim() !== RIGA_GUIDA)
+    .join('\n\n');
+  if (!firma) return senza;
+  const blocchi = senza.split('\n\n');
+  const ultimo = blocchi[blocchi.length - 1] ?? '';
+  if (blocchi.length > 1 && ultimo.trim().startsWith('#')) blocchi.splice(blocchi.length - 1, 0, RIGA_GUIDA);
+  else blocchi.push(RIGA_GUIDA);
+  return blocchi.filter((b, i) => b.trim() || i < blocchi.length - 1).join('\n\n');
+}
 
 export const MODELLI: ModelloPost[] = [
   // ---------- curiosità ----------
@@ -59,7 +77,7 @@ export const MODELLI: ModelloPost[] = [
           'Le Alpi Apuane sono famose in tutto il mondo per il marmo, cavato fin dai tempi dei Romani. Quelle macchie bianche che vedi dalla costa non sono neve: sono cave!',
       },
     ],
-    didascalia: `Lo sapevi? Quel bianco sulle cime delle Apuane spesso non è neve, ma marmo: lo si cava da oltre duemila anni. 🏔️\n\n${RUBRICA}\n\n${HASHTAG}`,
+    didascalia: `Lo sapevi? Quel bianco sulle cime delle Apuane spesso non è neve, ma marmo: lo si cava da oltre duemila anni. 🏔️\n\n${HASHTAG}`,
   },
   {
     id: 'cur-pania',
@@ -72,7 +90,7 @@ export const MODELLI: ModelloPost[] = [
           'La Pania della Croce, quasi 1860 metri, è chiamata "la regina delle Apuane": dalla vetta, nelle giornate limpide, lo sguardo va dal mare alla Garfagnana.',
       },
     ],
-    didascalia: `Lo sapevi? La Pania della Croce è soprannominata "la regina delle Apuane". Ci sei mai salito? 👑\n\n${RUBRICA}\n\n${HASHTAG}`,
+    didascalia: `Lo sapevi? La Pania della Croce è soprannominata "la regina delle Apuane". Ci sei mai salito? 👑\n\n${HASHTAG}`,
   },
   {
     id: 'cur-forato',
@@ -85,7 +103,7 @@ export const MODELLI: ModelloPost[] = [
           'Il Monte Forato ha un grande arco naturale di roccia tra le sue due cime. In alcuni giorni dell’anno il sole passa dentro l’arco: sembra tramontare due volte.',
       },
     ],
-    didascalia: `Lo sapevi? Il Monte Forato ha un arco naturale così grande che, in certi giorni, il sole sembra tramontare due volte. ☀️\n\n${RUBRICA}\n\n${HASHTAG}`,
+    didascalia: `Lo sapevi? Il Monte Forato ha un arco naturale così grande che, in certi giorni, il sole sembra tramontare due volte. ☀️\n\n${HASHTAG}`,
   },
   {
     id: 'cur-vagli',
@@ -98,7 +116,7 @@ export const MODELLI: ModelloPost[] = [
           'Sotto il lago di Vagli c’è Fabbrica di Careggine, un paese sommerso quando fu costruita la diga. Riemerge solo quando il lago viene svuotato: l’ultima volta nel 1994.',
       },
     ],
-    didascalia: `Lo sapevi? Sotto il lago di Vagli dorme un intero paese, Fabbrica di Careggine. 🌊\n\n${RUBRICA}\n\n${HASHTAG}`,
+    didascalia: `Lo sapevi? Sotto il lago di Vagli dorme un intero paese, Fabbrica di Careggine. 🌊\n\n${HASHTAG}`,
   },
   {
     id: 'cur-neccio',
@@ -111,7 +129,7 @@ export const MODELLI: ModelloPost[] = [
           'In Garfagnana le castagne sono state per secoli il "pane" delle famiglie. Dalla loro farina, oggi DOP, nascono necci, castagnaccio e polenta dolce.',
       },
     ],
-    didascalia: `Lo sapevi? La farina di neccio della Garfagnana è DOP. Dopo l’escursione… un neccio con la ricotta? 🌰\n\n${RUBRICA}\n\n${HASHTAG}`,
+    didascalia: `Lo sapevi? La farina di neccio della Garfagnana è DOP. Dopo l’escursione… un neccio con la ricotta? 🌰\n\n${HASHTAG}`,
   },
   // ---------- consigli ----------
   {
@@ -286,11 +304,11 @@ export interface SchedaPost {
   numero?: string;
   /** "Scorri" sulla copertina del carosello */
   scorri?: boolean;
-  /** firma della rubrica in basso, solo nelle curiosità (es. "A cura di …") */
+  /** firma della guida in basso (es. "A cura di …"); mai sugli annunci né sulla scheda finale del carosello */
   firma?: string;
   /** seconda riga della firma (es. "Guida Ambientale Escursionistica") */
   ruolo?: string;
-  /** logo della guida accanto alla firma: solo nelle curiosità firmate */
+  /** logo della guida accanto alla firma */
   guida?: boolean;
   /** spazio per lo sticker link nella storia */
   link?: boolean;
@@ -303,9 +321,10 @@ export function schedeDaDisegnare(
   firma: string,
   formato: 'post' | 'storia',
   ruolo = '',
+  conFirma = firmaPredefinita(tipo),
 ): SchedaPost[] {
-  // la firma della guida resta nella sua rubrica: annunci, caroselli e consigli parlano solo per l'associazione
-  const rubrica = tipo === 'curiosita' && !!firma.trim();
+  // firma della guida solo se scelta e solo dove ha senso: gli annunci parlano per l'associazione
+  const firmato = conFirma && FIRMABILI.has(tipo) && !!firma.trim();
   const tutte = tipo === 'carosello' ? [...testi, SCHEDA_FINALE] : testi.slice(0, 1);
   return tutte.map((t, i) => ({
     etichetta: tipo === 'carosello' ? '' : ETICHETTA_TIPO[tipo],
@@ -314,9 +333,14 @@ export function schedeDaDisegnare(
     dettaglio: t.dettaglio ?? '',
     numero: tipo === 'carosello' ? `${i + 1}/${tutte.length}` : undefined,
     scorri: tipo === 'carosello' && i === 0,
-    firma: rubrica ? firma.trim() : undefined,
-    ruolo: rubrica ? ruolo.trim() || undefined : undefined,
-    guida: rubrica,
+    ...firmaScheda(firmato && !(tipo === 'carosello' && i === tutte.length - 1), firma, ruolo),
     link: formato === 'storia' && (tipo === 'annuncio' || i === tutte.length - 1),
   }));
+}
+
+/** La scheda finale "Cammina con noi" del carosello è dell'associazione: lì la firma non va. */
+function firmaScheda(si: boolean, firma: string, ruolo: string) {
+  return si
+    ? { firma: firma.trim(), ruolo: ruolo.trim() || undefined, guida: true }
+    : { firma: undefined, ruolo: undefined, guida: false };
 }

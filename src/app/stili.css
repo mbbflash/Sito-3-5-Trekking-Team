@@ -2792,3 +2792,49 @@ details.impostazione[open] > summary::after {
 .schede[hidden] {
   display: none;
 }
+
+/* Generatore di post social (change post-social) */
+.post-social {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 1000px) {
+  .post-social {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.tipi-post {
+  margin: 0.4rem 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+}
+.scheda-post {
+  border: 1px solid var(--color-bordo);
+  border-radius: var(--radius-m);
+  padding: 0.6rem 0.9rem 0.9rem;
+  margin: 0.8rem 0 0;
+}
+.scheda-post legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+.anteprime-post {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin-top: 0.8rem;
+}
+.anteprime-post figure {
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+.anteprime-post img {
+  width: 100%;
+  border-radius: 8px;
+}
+.anteprime-post:has(figure:only-child) {
+  grid-template-columns: minmax(0, 340px);
+}

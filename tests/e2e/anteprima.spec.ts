@@ -775,3 +775,21 @@ test('calendario del mese: immagini e testo per Telegram (change calendario-soci
   await expect(finestra.getByLabel('Testo per Telegram')).toHaveValue(/^Le uscite di /);
   expect(errori).toEqual([]);
 });
+
+test('post social: testo proposto, carosello e didascalia (change post-social)', async ({ page }) => {
+  const errori: string[] = [];
+  page.on('pageerror', (e) => errori.push(e.message));
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.goto(base + '#/area/direttivo/social');
+  await expect(page.getByLabel('Didascalia per Instagram e Telegram')).toHaveValue(/Lo sapevi\?/);
+  await expect(page.locator('.anteprime-post img')).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Carosello' }).click();
+  await page.getByLabel('Titolo').nth(1).fill('Acqua, tanta acqua');
+  await expect(page.locator('.anteprime-post img')).toHaveCount(7);
+  const img = page.locator('.anteprime-post img').first();
+  expect(await img.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1080, 1350]);
+  expect(errori).toEqual([]);
+});

@@ -47,7 +47,7 @@ export const TITOLO = (px: number) => `700 ${px}px "Barlow Semi Condensed", "Ari
 export const TESTO = (px: number, peso = 600) => `${peso} ${px}px Barlow, system-ui, sans-serif`;
 
 /** Va a capo sulle parole; riduce il corpo finché il titolo sta in `righe` righe. */
-function spezza(ctx: CanvasRenderingContext2D, t: string, larg: number, px: number, righe: number) {
+export function spezza(ctx: CanvasRenderingContext2D, t: string, larg: number, px: number, righe: number) {
   for (let p = px; p >= 40; p -= 4) {
     ctx.font = TITOLO(p);
     const out: string[] = [];

@@ -54,6 +54,7 @@ const DIRETTIVO: { nome: string; voci: [string, string][] }[] = [
     voci: [
       ['/area/direttivo/pagine', 'Pagine'],
       ['/area/direttivo/contenuti', 'Bacheca e documenti'],
+      ['/area/direttivo/social', 'Post social'],
     ],
   },
   {

@@ -10,6 +10,7 @@ import {
   testoTelegramCalendario,
   tutteSoloSoci,
   usciteDelMese,
+  type UscitaCalendario,
 } from './calendario-dati';
 
 interface Immagine {
@@ -22,7 +23,33 @@ const NOMI = { post: 'Post (1080 × 1350)', storia: 'Storia Instagram (1080 × 1
 /** Anteprima del calendario del mese per i social, con testo per Telegram (change calendario-social). */
 export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[]; chiudi: () => void }) {
   const [mese, setMese] = useState(meseProssimo);
-  const lista = useMemo(() => usciteDelMese(uscite, mese), [uscite, mese]);
+  // si sceglie quali uscite mettere e si aggiungono voci a mano (change post-social)
+  const delMese = useMemo(() => usciteDelMese(uscite, mese), [uscite, mese]);
+  const [esclusi, setEsclusi] = useState<Set<number>>(new Set());
+  const [aggiunte, setAggiunte] = useState<UscitaCalendario[]>([]);
+  const [nuova, setNuova] = useState({ data: '', titolo: '', luogo: '', difficolta: '' });
+  const lista = useMemo(
+    () =>
+      [...delMese.filter((e) => !esclusi.has(e.id)), ...aggiunte.filter((e) => e.data.startsWith(`${mese}-`))].sort(
+        (a, b) => a.data.localeCompare(b.data),
+      ),
+    [delMese, esclusi, aggiunte, mese],
+  );
+  const aggiungi = () => {
+    if (!nuova.data.startsWith(`${mese}-`) || !nuova.titolo.trim()) return;
+    setAggiunte((l) => [
+      ...l,
+      {
+        id: -Date.now(),
+        titolo: nuova.titolo.trim(),
+        data: nuova.data,
+        difficolta: nuova.difficolta.trim() || null,
+        aperto_non_soci: 0,
+        percorso_dati: JSON.stringify({ partenza: nuova.luogo.trim() }),
+      },
+    ]);
+    setNuova({ data: '', titolo: '', luogo: '', difficolta: '' });
+  };
   const [immagini, setImmagini] = useState<Immagine[]>([]);
   const [testo, setTesto] = useState('');
   const [copiato, setCopiato] = useState(false);
@@ -81,14 +108,88 @@ export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[];
         Mese
       </label>
       <input id="cal-mese" type="month" value={mese} onChange={(e) => e.target.value && setMese(e.target.value)} />
+      <fieldset className="scheda-post">
+        <legend>Uscite da mettere</legend>
+        {!delMese.length && <p className="meta">Nessuna uscita pubblicata in questo mese.</p>}
+        {delMese.map((e) => (
+          <label key={e.id} className="check">
+            <input
+              type="checkbox"
+              checked={!esclusi.has(e.id)}
+              onChange={() =>
+                setEsclusi((v) => {
+                  const n = new Set(v);
+                  if (n.has(e.id)) n.delete(e.id);
+                  else n.add(e.id);
+                  return n;
+                })
+              }
+            />{' '}
+            {e.data.slice(8)}/{e.data.slice(5, 7)} {e.titolo}
+          </label>
+        ))}
+        {aggiunte
+          .filter((e) => e.data.startsWith(`${mese}-`))
+          .map((e) => (
+            <p key={e.id} style={{ margin: '.3rem 0' }}>
+              {e.data.slice(8)}/{e.data.slice(5, 7)} {e.titolo}{' '}
+              <button
+                type="button"
+                className="btn sec pic"
+                onClick={() => setAggiunte((l) => l.filter((x) => x.id !== e.id))}
+              >
+                Togli
+              </button>
+            </p>
+          ))}
+        <details>
+          <summary>+ Aggiungi a mano</summary>
+          <div className="riga">
+            <input
+              type="date"
+              aria-label="Data"
+              value={nuova.data}
+              min={`${mese}-01`}
+              max={`${mese}-31`}
+              onChange={(e) => setNuova({ ...nuova, data: e.target.value })}
+            />
+            <input
+              aria-label="Titolo"
+              placeholder="Titolo"
+              value={nuova.titolo}
+              maxLength={80}
+              onChange={(e) => setNuova({ ...nuova, titolo: e.target.value })}
+            />
+          </div>
+          <div className="riga">
+            <input
+              aria-label="Località"
+              placeholder="Località (facoltativa)"
+              value={nuova.luogo}
+              maxLength={60}
+              onChange={(e) => setNuova({ ...nuova, luogo: e.target.value })}
+            />
+            <input
+              aria-label="Difficoltà"
+              placeholder="Difficoltà (facoltativa)"
+              value={nuova.difficolta}
+              maxLength={30}
+              onChange={(e) => setNuova({ ...nuova, difficolta: e.target.value })}
+            />
+          </div>
+          <button type="button" className="btn sec pic" onClick={aggiungi}>
+            Aggiungi al calendario
+          </button>
+        </details>
+      </fieldset>
       {!lista.length ? (
         <p role="status" style={{ marginTop: '1rem' }}>
-          Nessuna uscita pubblicata a {nomeMese(mese).toLowerCase()}: pubblica prima le uscite del mese.
+          Nessuna voce scelta per {nomeMese(mese).toLowerCase()}: spunta un'uscita o aggiungine una a mano.
         </p>
       ) : (
         <>
           <p className="meta" style={{ marginTop: '.6rem' }}>
-            {lista.length === 1 ? '1 uscita' : `${lista.length} uscite`} pubblicate
+            {lista.length === 1 ? '1 voce' : `${lista.length} voci`} nel calendario
             {lista.length > MASSIMO_RIGHE ? `: nelle immagini ci stanno le prime ${MASSIMO_RIGHE}.` : '.'} Le bozze non
             compaiono.
           </p>

@@ -899,7 +899,8 @@
 .pagine-sito > .interruttore-quiz,
 .pagine-sito > .foto-non-usate,
 .pagine-sito > .funzioni-sito,
-.pagine-sito > .stagioni-sito {
+.pagine-sito > .stagioni-sito,
+.pagine-sito > .pagine-rimando {
   grid-column: 1 / -1;
 }
 /* calendario delle decorazioni di stagione (change tema-stagionale) */

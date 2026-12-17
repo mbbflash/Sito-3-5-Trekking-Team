@@ -786,7 +786,12 @@ test('post social: testo proposto, carosello e didascalia (change post-social)',
   await page.goto(base + '#/area/direttivo/social');
   await expect(page.getByLabel('Didascalia per Instagram e Telegram')).toHaveValue(/Lo sapevi\?/);
   await expect(page.locator('.anteprime-post img')).toHaveCount(1);
+  // rubrica della guida solo nelle curiosità (change firma-guida-curiosita)
+  await expect(page.getByLabel('Firma della rubrica (solo curiosità)')).toHaveValue('A cura di @simonettimattiaguida');
+  await expect(page.getByLabel('Didascalia per Instagram e Telegram')).toHaveValue(/@simonettimattiaguida/);
   await page.getByRole('tab', { name: 'Carosello' }).click();
+  await expect(page.getByLabel('Firma della rubrica (solo curiosità)')).toHaveCount(0);
+  await expect(page.getByLabel('Didascalia per Instagram e Telegram')).not.toHaveValue(/simonettimattiaguida/);
   await page.getByLabel('Titolo').nth(1).fill('Acqua, tanta acqua');
   await expect(page.locator('.anteprime-post img')).toHaveCount(7);
   const img = page.locator('.anteprime-post img').first();

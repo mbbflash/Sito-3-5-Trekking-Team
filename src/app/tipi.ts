@@ -53,6 +53,8 @@ export interface VoceArchivio {
   km: number | null;
   dislivello: number | null;
   ha_pagina: number;
+  /** '' | 'rimandata' | 'annullata' */
+  stato?: string;
   partecipanti: number;
 }
 

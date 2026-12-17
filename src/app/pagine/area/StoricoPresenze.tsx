@@ -71,7 +71,7 @@ export function StoricoPresenze() {
       });
       setA(null);
       setMsg({
-        testo: `Salvate ${conta(r.salvate, 'presenza', 'presenze')} (${r.giaPresenti} c'erano già), ${conta(r.nuoviEventi, 'evento aggiunto', 'eventi aggiunti')} all'archivio, ${conta(r.saltati, 'persona saltata', 'persone saltate')}.`,
+        testo: `Salvate ${conta(r.salvate, 'presenza', 'presenze')} (${r.giaPresenti} c'erano già), ${conta(r.nuoviEventi, 'evento aggiunto', 'eventi aggiunti')} all'archivio, ${conta(r.saltati, 'persona saltata', 'persone saltate')}.${r.daControllare ? ` ${conta(r.daControllare, 'evento resta', 'eventi restano')} da controllare nel registro presenze, perché qualche nome non è abbinato.` : ''}`,
         ok: true,
       });
       await qc.invalidateQueries();

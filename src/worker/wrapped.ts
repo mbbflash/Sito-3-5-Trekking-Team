@@ -249,7 +249,8 @@ export async function dopoPresenzeAPosto(
 
 /**
  * Giro orario: riprova un'escursione con le presenze a posto non ancora finita nel foglio. Una per giro, perché il
- * giro ha poche sottorichieste a disposizione (piano gratuito) e una scrittura ne usa fino a 9.
+ * giro ha poche sottorichieste a disposizione (piano gratuito) e una scrittura ne usa fino a 9 (di più se nella stessa
+ * scrittura ci sono più uscite).
  */
 export async function riprovaWrapped(env: Env, f: typeof fetch = fetch): Promise<number> {
   if (!(await wrappedAttivo(env))) return 0;

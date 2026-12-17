@@ -269,11 +269,11 @@ Il direttivo SHALL poter inviare l'email di primo accesso, con un solo pulsante,
 - **THEN** ogni socio riceve una sola email
 
 ### Requirement: Limite giornaliero delle email
-Il sito MUST inviare al massimo 90 email di primo accesso in 24 ore. Le email oltre il limite SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un invio che fallisce SHALL essere ritentato fino a 3 volte, poi segnato come errore.
+Il sito MUST inviare al massimo 400 email di primo accesso in 24 ore. Le email oltre il limite SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un invio che fallisce SHALL essere ritentato fino a 3 volte, poi segnato come errore.
 
 #### Scenario: Più soci del limite
-- **WHEN** il direttivo conferma l'invio a 150 soci
-- **THEN** partono 90 email nelle prime 24 ore, le altre 60 nel giorno seguente, e il pannello mostra la coda che scende
+- **WHEN** il direttivo conferma l'invio a 500 soci
+- **THEN** partono 400 email nelle prime 24 ore, le altre 100 nel giorno seguente, e il pannello mostra la coda che scende
 
 ### Requirement: Ultimo accesso nell'elenco soci
 L'elenco soci del direttivo SHALL mostrare per ogni socio la data (ora italiana) e il metodo del suo ultimo accesso, oppure un trattino se non è mai entrato da quando il sito lo registra.
@@ -558,3 +558,158 @@ Con la funzione `promemoria_presenze` accesa, la scheda Uscite del direttivo SHA
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne "Promemoria presenze dopo l'uscita" nelle Funzioni del sito
 - **THEN** non partono email e la card "Presenze da segnare" non compare, mentre il registro presenze resta
+
+### Requirement: Proposte mostrate ai soci
+Nella card Proposte il direttivo SHALL vedere per ogni proposta lo stato e il numero di voti, con le proposte visibili
+ai soci ordinate per voti, e SHALL poter mostrarla ai soci, toglierla dai soci, chiuderla o segnarla "Diventata un
+evento". Ogni cambio di stato SHALL finire nel registro con il titolo della proposta e senza il nome dell'autore.
+Archiviare una proposta SHALL cancellare anche i suoi voti.
+
+#### Scenario: Mostrare una proposta
+- **WHEN** il direttivo preme "Mostra ai soci" su una proposta nuova
+- **THEN** la proposta diventa votabile nell'area soci e il registro annota il cambio
+
+#### Scenario: Idea realizzata
+- **WHEN** il direttivo preme "Diventata un evento"
+- **THEN** la proposta non è più votabile e compare tra le idee diventate eventi
+
+### Requirement: Invio delle email con Gmail
+Il sito SHALL spedire le email con l'API Gmail del Google Workspace dell'associazione, a nome di un utente del dominio indicato nella configurazione, con mittente `3/5 Trekking Team <noreply@trequintitrekking.it>` e risposte alla casella dell'associazione. Il sito SHALL chiedere a Google solo il permesso di invio (`gmail.send`), mai di lettura. Senza l'utente Workspace e l'account di servizio configurati, il sito SHALL NOT tentare invii e il pannello SHALL dire che l'invio non è configurato.
+
+#### Scenario: Email inviata da Gmail
+- **WHEN** il direttivo invia l'email di primo accesso a un socio e la configurazione è completa
+- **THEN** il socio riceve l'email da `noreply@trequintitrekking.it` e, se risponde, la risposta arriva alla casella dell'associazione
+
+#### Scenario: Delega non ancora attiva
+- **WHEN** Google rifiuta il token perché la delega nell'amministrazione Workspace manca
+- **THEN** l'invito torna in coda, viene ritentato fino a 3 volte e poi il pannello lo mostra come non partito
+
+#### Scenario: Invio non configurato
+- **WHEN** manca l'utente Workspace da cui spedire
+- **THEN** il pannello dice che l'invio non è configurato e non parte nessuna email
+
+### Requirement: Email di prova
+Il pannello del direttivo SHALL permettere di mandare una email di prova a un indirizzo scelto da chi la manda, precompilato con l'email di chi è entrato. L'email SHALL partire subito, con lo stesso mittente e la stessa risposta delle email ai soci, fuori dalla coda e dal limite giornaliero delle email di primo accesso. Solo il direttivo SHALL poter usare l'invio di prova, al massimo 10 volte ogni 15 minuti per persona.
+
+#### Scenario: Prova riuscita
+- **WHEN** un membro del direttivo lascia il proprio indirizzo nel campo e preme "Invia email di prova"
+- **THEN** l'email parte subito da `noreply@trequintitrekking.it` e il pannello dice che è stata inviata a quell'indirizzo
+
+#### Scenario: Indirizzo scelto
+- **WHEN** un membro del direttivo scrive un altro indirizzo valido e preme "Invia email di prova"
+- **THEN** l'email parte verso l'indirizzo scritto
+
+#### Scenario: Invio non configurato
+- **WHEN** manca l'utente Workspace da cui spedire
+- **THEN** il pulsante è disattivato e il pannello dice che l'invio non è configurato
+
+#### Scenario: Troppe prove
+- **WHEN** un membro del direttivo ha già mandato 10 email di prova negli ultimi 15 minuti
+- **THEN** l'undicesima non parte e il pannello dice di riprovare più tardi
+
+#### Scenario: Socio senza ruolo direttivo
+- **WHEN** un socio prova a chiamare l'invio di prova
+- **THEN** riceve un rifiuto e nessuna email parte
+
+### Requirement: Errore preciso dell'email di prova
+Se l'email di prova non parte, il pannello SHALL mostrare il passo che ha fallito, il codice e il messaggio di errore restituito da Google, con un suggerimento sulla causa probabile. Una chiave dell'account di servizio che il sito non riesce a leggere SHALL essere segnalata come tale, con il motivo, e mai come errore di rete. Il sito SHALL accettare la chiave sia come sola `private_key` (anche tra virgolette o con i `\n` scritti come testo) sia come intero file JSON dell'account di servizio.
+
+#### Scenario: Delega mancante
+- **WHEN** Google rifiuta il token con `unauthorized_client`
+- **THEN** il pannello mostra che il token non è stato concesso, il codice e il messaggio di Google, e suggerisce di controllare la delega a livello di dominio con lo scope `gmail.send`
+
+#### Scenario: Gmail rifiuta l'invio
+- **WHEN** il token è concesso ma l'API Gmail risponde con un errore
+- **THEN** il pannello mostra il codice HTTP e il messaggio di Gmail, e suggerisce di controllare che l'API Gmail sia attiva e che il mittente sia l'utente o un suo alias
+
+#### Scenario: Chiave non leggibile
+- **WHEN** il secret della chiave è tagliato o contiene testo in più
+- **THEN** il pannello dice che il sito non riesce a leggere la chiave, mostra il motivo e suggerisce di ricreare il secret con `private_key` del file JSON, senza chiamare Google
+
+#### Scenario: File JSON intero
+- **WHEN** nel secret della chiave è incollato l'intero file JSON dell'account di servizio
+- **THEN** il sito ne prende `private_key` e l'email parte
+
+### Requirement: Anno della quota salvato a campo finito
+Nell'elenco Soci l'anno della quota SHALL salvarsi quando si esce dal campo o si preme Invio, solo se è vuoto o di quattro cifre e se è cambiato; un valore diverso MUST essere segnalato senza salvarlo.
+
+#### Scenario: Scrittura di un anno
+- **WHEN** il direttivo scrive 2026 e passa al campo successivo
+- **THEN** parte un solo salvataggio con 2026
+
+### Requirement: Disattivazioni confermate dal direttivo
+Quando la sincronizzazione del foglio soci si è fermata per la soglia di sicurezza, la scheda Foglio soci SHALL mostrare "Disattiva comunque" che, dopo una conferma, sincronizza con `{ forza: true }`.
+
+#### Scenario: Soglia superata
+- **WHEN** l'ultima sincronizzazione dice che il foglio farebbe disattivare troppi soci
+- **THEN** compare "Disattiva comunque" e, confermato, i soci tolti dal foglio vengono disattivati
+
+### Requirement: Esiti veri nel pannello
+Le azioni del pannello SHALL mostrare l'esito reale: la finestra del passaggio di un iscritto MUST restare aperta con un messaggio se il salvataggio non riesce, "Approva" SHALL aggiornare anche l'elenco Soci e "Ricontrolla adesso" del foglio Wrapped SHALL leggere dal server e mostrare l'errore.
+
+#### Scenario: Passaggio non salvato
+- **WHEN** il salvataggio del passaggio fallisce
+- **THEN** la finestra resta aperta con "Salvataggio non riuscito: riprova."
+
+### Requirement: Importazione dello storico prudente
+L'importazione dello storico delle presenze SHALL leggere "12.5" come 12,5 e "1.200" come 1200. Le assenze SHALL essere segnate solo ai soci iscritti sul sito e solo negli eventi in cui tutti i nomi del foglio sono abbinati a un socio; gli ospiti MUST NOT essere toccati e gli altri eventi SHALL restare da controllare, con il loro numero nell'esito. Due giorni consecutivi SHALL essere uniti solo con lo stesso titolo o con più di metà delle parole significative in comune.
+
+#### Scenario: Nome non abbinato
+- **WHEN** nel foglio di un'escursione c'è un nome saltato e un socio iscritto sul sito non compare
+- **THEN** il socio non risulta assente e l'evento resta da controllare nel registro presenze
+
+#### Scenario: Ospite iscritto
+- **WHEN** un evento importato ha un ospite iscritto dal sito
+- **THEN** la sua presenza resta com'era
+
+#### Scenario: Una parola in comune
+- **WHEN** il foglio ha "Pania della Croce" un sabato e "Pania Secca" la domenica
+- **THEN** sono due escursioni distinte
+
+### Requirement: Importazione dello storico delle presenze
+Il direttivo SHALL poter importare una volta, dalla scheda Foglio soci, le presenze passate da un foglio Google condiviso con l'account di servizio, con schede che hanno le colonne Socio, Data e NomeEscursione. Prima di salvare il sito SHALL mostrare un'anteprima senza scrivere nulla. Le presenze SHALL diventare iscrizioni confermate agli eventi passati e MUST NOT essere duplicate se l'import si ripete.
+
+#### Scenario: Anteprima
+- **WHEN** il direttivo incolla il link del foglio e preme Anteprima
+- **THEN** vede per ogni escursione la data, l'evento abbinato o "nuovo in archivio" e quanti partecipanti sono abbinati, e il database non cambia
+
+#### Scenario: Import ripetuto
+- **WHEN** il direttivo importa due volte lo stesso foglio
+- **THEN** ogni socio ha una sola presenza per escursione
+
+### Requirement: Uscite di più giorni nello storico
+Le uscite di più giorni del foglio (giorni consecutivi con lo stesso titolo) SHALL diventare una sola escursione con la data del primo giorno, km e dislivello sommati e ogni socio contato una volta.
+
+#### Scenario: Uscita di due giorni
+- **WHEN** il foglio ha "Alta Via (Day 1)" il 19 luglio 2025 con 10 km e "Alta Via (Day 2)" il 20 luglio con 12 km, e nessun evento in quei giorni
+- **THEN** l'import crea un solo evento "Alta Via" del 19 luglio 2025 con 22 km, e chi c'era in entrambi i giorni ha una presenza
+
+### Requirement: Abbinamento delle escursioni agli eventi
+Ogni escursione SHALL essere abbinata all'evento passato in uno dei suoi giorni con almeno una parola significativa del titolo in comune, archivio del vecchio sito compreso. Se non c'è, l'import SHALL creare un evento passato con nome, data, km e dislivello del foglio, e l'anteprima SHALL segnalare un evento dello stesso giorno con titolo diverso. Se l'evento abbinato non ha km o dislivello, l'import SHALL completarli con i valori del foglio, senza cambiare quelli già scritti.
+
+#### Scenario: Evento già in archivio
+- **WHEN** il foglio ha "Monte Prova" il 16 marzo 2025 e l'archivio ha "Giro del Monte Prova" in quella data
+- **THEN** le presenze vanno su quell'evento e non se ne crea uno nuovo
+
+#### Scenario: Evento d'archivio senza km
+- **WHEN** l'evento abbinato non ha km né dislivello e il foglio dice 9 km e 480 m
+- **THEN** dopo l'import l'evento ha 9 km e 480 m, e un evento che aveva già 7 km resta a 7 km
+
+#### Scenario: Stesso giorno, titolo diverso
+- **WHEN** il foglio ha "Prado e Cusna" in un giorno in cui l'archivio ha "Monte Altro e Monte Lontano"
+- **THEN** l'anteprima mostra l'escursione come nuova in archivio e cita l'evento dello stesso giorno con il titolo diverso
+
+### Requirement: Abbinamento dei nomi ai soci
+Ogni nome del foglio SHALL essere abbinato al socio con lo stesso nome e cognome, in qualunque ordine e senza badare a maiuscole, accenti e apostrofi, anche se oggi non è attivo. Un nome senza socio o con più soci possibili MUST NOT essere abbinato da solo: l'anteprima SHALL elencarlo per una scelta del direttivo (un socio oppure "salta"). Le persone saltate MUST NOT essere salvate e i nomi MUST NOT finire nei log né nel registro, che riporta solo i numeri.
+
+#### Scenario: Omonimi
+- **WHEN** due soci del sito hanno lo stesso nome e cognome di una riga del foglio
+- **THEN** il nome compare tra quelli da scegliere e non viene abbinato a nessuno finché il direttivo non sceglie
+
+#### Scenario: Ospite
+- **WHEN** un nome del foglio non corrisponde a nessun socio e il direttivo lascia "salta"
+- **THEN** l'import non salva nulla per quella persona
+
+#### Scenario: Storico nel profilo
+- **WHEN** l'import ha salvato 12 presenze di un socio
+- **THEN** il socio in "I miei eventi" vede 12 eventi fatti e i traguardi aggiornati

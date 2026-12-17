@@ -209,7 +209,8 @@ export async function inviaPromemoriaPresenze(
     `SELECT email, nome FROM utenti WHERE ruolo = 'direttivo' AND attivo = 1 AND COALESCE(email, '') <> ''`,
   ).all<{ email: string; nome: string | null }>();
   const max = Math.min(opz.max ?? PER_GIRO, LIMITE_24H - (await inviatiUltime24h(env)));
-  // tutti o nessuno: un promemoria a metà direttivo lascerebbe gli altri senza
+  // si parte solo se c'è posto per tutto il direttivo; se un invio fallisce a metà gli altri restano senza e le uscite
+  // restano segnate (si riprova solo quando non è partita nessuna email)
   if (!direttivo.length || direttivo.length > max) return esito;
   // l'uscita si segna prima dell'invio: un altro giro nello stesso momento non manda doppioni
   const segnate = await env.DB.prepare(

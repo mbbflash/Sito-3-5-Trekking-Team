@@ -77,6 +77,13 @@ describe('Badge speciali e punti', () => {
     expect((await r.json<{ errore: string }>()).errore).toMatch(/già/);
   });
 
+  it('lo stesso badge dato due volte insieme: uno passa, l’altro riceve il messaggio e non un errore 500', async () => {
+    const b = await creaBadge();
+    const r = await Promise.all([assegna({ badge: b, motivo: 'Uno' }), assegna({ badge: b, motivo: 'Due' })]);
+    expect(r.map((x) => x.status).sort()).toEqual([200, 400]);
+    expect((await miei()).filter((x) => x.badge_id === b)).toHaveLength(1);
+  });
+
   it("l'icona deve essere del set del sito", async () => {
     const r = await chiama('/api/admin/badge-speciali', {
       method: 'POST',

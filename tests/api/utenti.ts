@@ -6,9 +6,12 @@ export const PW_DIRETTIVO = 'direttivo-segreto-1';
 
 /** Svuota tutte le tabelle tra un test e l'altro. */
 export async function svuota(): Promise<void> {
-  await env.DB.exec(
-    'DELETE FROM voti_idee; DELETE FROM diario; DELETE FROM wrapped_ignorate; DELETE FROM riconoscimenti; DELETE FROM badge_speciali; DELETE FROM gradimenti; DELETE FROM richieste_dati; DELETE FROM rinnovi; DELETE FROM viaggi_auto; DELETE FROM registro_direttivo; DELETE FROM doppioni_scartati; DELETE FROM pagine; DELETE FROM versioni_pagine; DELETE FROM solleciti; DELETE FROM schede_soci; DELETE FROM iscrizioni; DELETE FROM fogli_uscite; DELETE FROM eventi; DELETE FROM sessioni; DELETE FROM proposte; DELETE FROM richieste; DELETE FROM documenti; DELETE FROM avvisi; DELETE FROM avvisi_email; DELETE FROM email_conferme; DELETE FROM tentativi_login; DELETE FROM modifiche_foglio; DELETE FROM sincronizzazioni; DELETE FROM volontari; DELETE FROM accessi_esterni; DELETE FROM email_utenti; DELETE FROM inviti; DELETE FROM quiz_risultati; DELETE FROM quiz_domande; DELETE FROM quiz_partite; DELETE FROM quiz_organizzatori; DELETE FROM impostazioni; DELETE FROM utenti;',
-  );
+  // tutte le tabelle, anche quelle aggiunte dopo: un elenco scritto a mano dimenticava errori_sito, comunicazioni e
+  // avvisami (change test-affidabili)
+  const { results } = await env.DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations'",
+  ).all<{ name: string }>();
+  await env.DB.batch(results.map((r) => env.DB.prepare(`DELETE FROM "${r.name}"`)));
 }
 
 /** Estrae il cookie di sessione dalla risposta del login. */

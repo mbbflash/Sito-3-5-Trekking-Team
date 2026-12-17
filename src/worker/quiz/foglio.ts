@@ -1,5 +1,6 @@
 // Foglio Google del quiz con l'account di servizio (change quiz-annuale, design "Google Sheet").
-// Stesse schede e colonne dello script del quiz originale, così il foglio di oggi resta valido.
+// Stesse colonne dello script del quiz originale, ma nelle schede nuove Domandev2 e Risultativ2: Domande e Risultati
+// restano all'app vecchia (vedi SCHEDA_DOMANDE e SCHEDA_RISULTATI).
 import type { Domanda, Riconoscimento, RigaClassifica } from '../../shared/quiz';
 import { tokenGoogle } from '../foglio';
 
@@ -33,7 +34,8 @@ export function domandeDaRighe(righe: unknown[][]): Domanda[] {
       categoria: cella(r, 0, 60) || 'Tre Quinti',
       testo,
       opzioni,
-      corretta: corretta < 0 ? 0 : corretta,
+      // lettera vuota o sbagliata ("B)"): -1, e il controllo delle domande lo dice invece di prendere la A
+      corretta,
       nota: cella(r, 7, 400),
     });
   }

@@ -111,3 +111,21 @@ ripetuta mentre la prima è in attesa SHALL NOT generare una seconda email.
 #### Scenario: Richiesta con ricevuta
 - **WHEN** una persona manda la richiesta di adesione con la ricevuta del bonifico
 - **THEN** riceve un'email che conferma la richiesta, la tessera scelta e che la ricevuta è arrivata
+
+### Requirement: Ricevuta inviata con una domanda già aperta
+Se arriva una domanda di adesione con la stessa email di una domanda ancora da guardare, il sito SHALL salvare la ricevuta allegata su quella domanda solo se non ne ha già una, e la risposta MUST dire con `ricevuta_caricata` se il file è stato salvato. Un file non salvato MUST NOT restare nello spazio delle ricevute.
+
+#### Scenario: Ricevuta aggiunta dopo
+- **WHEN** chi ha mandato la domanda senza ricevuta la rimanda con la ricevuta
+- **THEN** la ricevuta compare sulla prima domanda e la risposta ha `ricevuta_caricata: true`
+
+#### Scenario: Ricevuta già presente
+- **WHEN** la domanda aperta ha già una ricevuta e ne arriva un'altra
+- **THEN** la prima resta, la seconda non si salva e la risposta ha `ricevuta_caricata: false`
+
+### Requirement: Dati di Google nei campi vuoti
+Quando arrivano i dati dell'account Google, il modulo di adesione SHALL riempire nome e cognome solo se sono ancora vuoti e SHALL impostare l'email di Google, senza perdere quello che si è già scritto negli altri campi.
+
+#### Scenario: Campi già compilati
+- **WHEN** i dati di Google arrivano dopo che il visitatore ha scritto il telefono
+- **THEN** il telefono resta e l'email diventa quella di Google

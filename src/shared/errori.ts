@@ -1,5 +1,6 @@
 // Testi degli errori del sito ripuliti prima di salvarli (change errori-e-riepilogo): li usano il browser e il Worker.
-// Si tolgono indirizzi email, numeri lunghi (telefoni, codici) e la parte degli indirizzi dopo ? o #.
+// Si tolgono indirizzi email, codici fiscali, numeri lunghi (telefoni anche con spazi, punti o +39, codici) e la parte
+// degli indirizzi dopo ? o #.
 
 export const MAX_MESSAGGIO = 300;
 export const MAX_PAGINA = 120;
@@ -13,12 +14,17 @@ export const ERRORI_IGNORATI = [
 ];
 
 function togliDati(s: string): string {
-  return s
-    .replace(/[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}/gi, '<email>')
-    .replace(/(https?:\/\/[^\s?#]*)[?#][^\s]*/gi, '$1')
-    .replace(/\d{6,}/g, '<numero>')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    s
+      .replace(/[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}/gi, '<email>')
+      .replace(/(https?:\/\/[^\s?#]*)[?#][^\s]*/gi, '$1')
+      .replace(/\b[a-z]{6}\d{2}[a-z]\d{2}[a-z]\d{3}[a-z]\b/gi, '<codice>')
+      // telefoni scritti a gruppi ("+39 333 123 4567", "0583.123456"): almeno 8 cifre in tutto
+      .replace(/\+?\d[\d\s./-]{5,}\d/g, (m) => (m.replace(/\D/g, '').length >= 8 ? '<numero>' : m))
+      .replace(/\d{6,}/g, '<numero>')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }
 
 export function pulisciMessaggio(m: unknown): string {

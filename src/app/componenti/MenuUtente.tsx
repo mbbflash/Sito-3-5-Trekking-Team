@@ -25,12 +25,36 @@ function VoceAspetto({ chiave, nome }: { chiave: Scelta; nome: string }) {
 // Pulsante tondo stile immagine di profilo in fondo a destra della barra (change menu-utente):
 // avatar o iniziali del socio se ha fatto l'accesso (change area-socio-arricchita), sagoma di una persona altrimenti.
 
+// "Esci" senza rete: l'accesso sul server si chiude appena torna la connessione, finché la pagina resta aperta
+let uscitaSospesa: (() => void) | null = null;
+
+/** Un nuovo accesso dalla stessa pagina annulla la chiusura rimasta in sospeso, che altrimenti lo chiuderebbe. */
+export function annullaUscitaSospesa(): void {
+  if (uscitaSospesa) removeEventListener('online', uscitaSospesa);
+  uscitaSospesa = null;
+}
+
 /** Esci: chiude la sessione e cancella dal dispositivo i dati salvati del socio, anche senza rete. */
 export function useEsci() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   return async () => {
-    await api('/api/logout', { method: 'POST' }).catch(() => undefined);
+    const chiusa = await api('/api/logout', { method: 'POST' }).then(
+      () => true,
+      () => false,
+    );
+    if (!chiusa) {
+      annullaUscitaSospesa();
+      const riprova = () => {
+        annullaUscitaSospesa();
+        void api('/api/logout', { method: 'POST' }).catch(() => undefined);
+      };
+      uscitaSospesa = riprova;
+      addEventListener('online', riprova);
+      alert(
+        'Sei uscito da questo dispositivo. Senza connessione l’accesso non si è chiuso anche sul sito: lo chiudiamo appena torna la rete, se tieni aperta questa pagina, altrimenti premi di nuovo Esci quando sei online.',
+      );
+    }
     await dimenticaSocio();
     try {
       localStorage.removeItem(CHIAVE_NOVITA);

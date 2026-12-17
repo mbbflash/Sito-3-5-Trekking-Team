@@ -396,8 +396,12 @@ function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => vo
     e.preventDefault();
     setErrore(null);
     try {
-      await api(`/api/quiz/admin/partite/${p.id}`, { method: 'PUT', body: { titolo, codice, secondi, domande } });
-      salvato('Partita salvata.');
+      const r = await api<{ avviso?: string }>(`/api/quiz/admin/partite/${p.id}`, {
+        method: 'PUT',
+        body: { titolo, codice, secondi, domande },
+      });
+      // a partita già iniziata le domande nuove valgono dopo "Azzera" (change quiz-sicuro)
+      salvato(r.avviso ?? 'Partita salvata.');
     } catch (x) {
       setErrore(messaggio(x));
     }

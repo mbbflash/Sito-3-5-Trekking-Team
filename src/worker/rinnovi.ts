@@ -149,14 +149,12 @@ export function rotteRinnoviSoci(app: App): void {
     const chiave = (await frenoR2(c.env, c.req.url))
       ? null
       : await salvaRicevuta(c.env.FOTO, PREFISSO, file.type, dati);
-    // un solo rinnovo da controllare per socio: il nuovo sostituisce il precedente, file compreso
-    const vecchi = await c.env.DB.prepare(
-      "SELECT ricevuta FROM rinnovi WHERE utente_id = ? AND stato = 'da_controllare' AND ricevuta IS NOT NULL",
-    )
-      .bind(io.id)
-      .all<{ ricevuta: string }>();
-    await c.env.DB.batch([
-      c.env.DB.prepare("DELETE FROM rinnovi WHERE utente_id = ? AND stato = 'da_controllare'").bind(io.id),
+    // un solo rinnovo da controllare per socio: il nuovo sostituisce il precedente, file compreso. Le ricevute da
+    // cancellare sono quelle delle righe tolte davvero (RETURNING), così due invii insieme non lasciano file orfani
+    const [tolti] = await c.env.DB.batch<{ ricevuta: string | null }>([
+      c.env.DB.prepare("DELETE FROM rinnovi WHERE utente_id = ? AND stato = 'da_controllare' RETURNING ricevuta").bind(
+        io.id,
+      ),
       c.env.DB.prepare('INSERT INTO rinnovi (utente_id, tessera, pagamento, ricevuta) VALUES (?, ?, ?, ?)').bind(
         io.id,
         tessera,
@@ -164,7 +162,7 @@ export function rotteRinnoviSoci(app: App): void {
         chiave,
       ),
     ]);
-    for (const v of vecchi.results) await c.env.FOTO.delete(v.ricevuta);
+    for (const v of tolti?.results ?? []) if (v.ricevuta) await c.env.FOTO.delete(v.ricevuta);
     return json({ ok: true, ricevuta_caricata: chiave !== null, rinnovo: await ultimoRinnovo(c.env.DB, io.id) });
   });
 }

@@ -27,11 +27,13 @@ const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di
 export function Editor() {
   const { id = '' } = useParams();
   const eventi = useQuery({
-    queryKey: ['admin', 'eventi', true],
+    // chiave diversa da ['admin', 'eventi', true] (altro endpoint), ma sotto lo stesso prefisso per le invalidazioni
+    queryKey: ['admin', 'eventi', 'tutti'],
     queryFn: () => api<EventoPubblico[]>('/api/admin/eventi-tutti'),
   });
   const bozza = useQuery({
-    queryKey: ['bozza', id],
+    // numero, come in NuovaUscita: con una stringa l'invalidazione dell'altra pagina non arrivava
+    queryKey: ['bozza', Number(id)],
     queryFn: () => api<Bozza>(`/api/admin/eventi/${id}/bozza`),
     staleTime: 0,
     gcTime: 0,

@@ -17,11 +17,15 @@ Un socio autenticato SHALL potersi iscrivere a un'uscita futura con iscrizioni a
 - **THEN** l'iscrizione riceve "Le iscrizioni sono chiuse."
 
 ### Requirement: Annullamento
-Un socio SHALL poter annullare la propria iscrizione con `DELETE /api/eventi/:id/iscrivi`.
+Un socio SHALL poter annullare la propria iscrizione con `DELETE /api/eventi/:id/iscrivi` fino al giorno dell'uscita compreso (ora di Roma). Dal giorno dopo l'annullamento MUST essere rifiutato con un messaggio che invita a scrivere al direttivo, e l'iscrizione resta.
 
 #### Scenario: Annullo
-- **WHEN** il socio annulla
+- **WHEN** il socio annulla un'uscita di oggi o futura
 - **THEN** la sua riga in `iscrizioni` viene eliminata
+
+#### Scenario: Uscita già passata
+- **WHEN** il socio annulla un'uscita di due giorni fa
+- **THEN** riceve "L'uscita è già passata: per cambiare la tua presenza scrivi al direttivo." e la sua iscrizione resta
 
 ### Requirement: Iscrizione ospite
 Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nome, email, telefono, note e consenso privacy (`POST /api/eventi/:id/ospite`). La stessa email SHALL NOT potersi iscrivere due volte alla stessa uscita. Valgono scadenza, posti e campo trappola anti-spam. Il consenso SHALL rimandare con un link a `/privacy` e i dati dell'ospite SHALL essere cancellati 12 mesi dopo l'uscita.
@@ -287,3 +291,63 @@ voto SHALL essere rifiutato.
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne "Gradimento dopo le uscite"
 - **THEN** la domanda non compare e un voto inviato viene rifiutato
+
+### Requirement: Promemoria secondo la preferenza del socio
+Il promemoria della sera prima MUST NOT essere accodato per i soci che l'hanno spento nel Profilo. Gli ospiti e i
+soci che non hanno cambiato la preferenza SHALL continuare a riceverlo. Le altre email agli iscritti (conferme,
+modifiche, disdette, subentri, annullamenti, rimandi, cambi e comunicazioni) MUST NOT dipendere da questa preferenza.
+
+#### Scenario: Socio senza promemoria
+- **WHEN** alle 17 del giorno prima si accodano i promemoria e un socio iscritto li ha spenti
+- **THEN** il promemoria parte per gli altri iscritti e non per lui
+
+### Requirement: Riepilogo settimanale Nuovi eventi
+Con la funzione "Riepilogo Nuovi eventi" accesa, il lunedì dalle 9 (ora italiana) il sito SHALL accodare una sola
+volta a settimana un'email "Nuovi eventi" per ogni socio attivo che l'ha chiesta, con data, titolo, difficoltà e link
+degli eventi pubblicati in programma (non annullati né rimandati) non ancora annunciati. Se non ci sono eventi nuovi
+MUST NOT partire nessuna email. Dopo l'invio gli eventi SHALL risultare annunciati.
+
+#### Scenario: Settimana con novità
+- **WHEN** è lunedì dopo le 9, ci sono due eventi nuovi e tre soci hanno chiesto il riepilogo
+- **THEN** si accodano tre email con i due eventi, e il lunedì dopo quei due eventi non ci sono più
+
+#### Scenario: Settimana senza novità
+- **WHEN** è lunedì e non ci sono eventi nuovi
+- **THEN** non parte nessuna email
+
+#### Scenario: Come smettere
+- **WHEN** un socio legge il riepilogo
+- **THEN** in fondo trova il link al Profilo per spegnerlo, e l'email parte con il limite giornaliero condiviso
+
+#### Scenario: Bozza
+- **WHEN** un evento è ancora in bozza il lunedì
+- **THEN** non compare nel riepilogo e comparirà nel primo lunedì dopo la pubblicazione
+
+### Requirement: Posti rispettati con iscrizioni contemporanee
+Il controllo dei posti liberi e la scrittura dell'iscrizione (del socio, del socio che si iscrive di nuovo dopo una disdetta e dell'ospite) MUST avvenire nella stessa istruzione SQL, così che più richieste arrivate insieme non superino i posti dell'uscita. Chi non trova posto SHALL ricevere "Posti esauriti." oppure entrare in lista d'attesa, secondo le regole della lista.
+
+#### Scenario: Ultimo posto conteso
+- **WHEN** quattro soci si iscrivono nello stesso momento a un'uscita con un posto e la lista d'attesa spenta
+- **THEN** uno solo risulta iscritto e gli altri tre ricevono "Posti esauriti."
+
+#### Scenario: Ultimo posto con la coda
+- **WHEN** quattro soci si iscrivono nello stesso momento a un'uscita con un posto e la lista d'attesa aperta a tutti
+- **THEN** uno solo ha il posto e gli altri tre sono in lista d'attesa
+
+### Requirement: Ospite non iscritto due volte
+L'iscrizione dell'ospite MUST controllare nella stessa istruzione SQL che la sua email (senza distinguere maiuscole e minuscole) non sia già iscritta all'uscita.
+
+#### Scenario: Doppio invio
+- **WHEN** lo stesso modulo ospite viene inviato due volte nello stesso momento
+- **THEN** l'uscita ha una sola iscrizione con quell'email
+
+### Requirement: Moduli di iscrizione senza doppio invio
+I moduli di iscrizione del socio e dell'ospite SHALL tenere fermo il pulsante di invio finché la risposta non arriva. Il modulo ospite MUST NOT comparire per un'uscita con le iscrizioni scadute o non ancora aperte. Se l'annullamento di un'iscrizione non riesce, la scheda dell'uscita SHALL mostrare il motivo.
+
+#### Scenario: Doppio tocco
+- **WHEN** il socio tocca due volte di seguito "Conferma"
+- **THEN** parte una sola richiesta
+
+#### Scenario: Scadenza passata
+- **WHEN** un visitatore apre l'elenco eventi dopo la scadenza delle iscrizioni di un'uscita aperta ai non soci
+- **THEN** non vede il pulsante per iscriversi come ospite

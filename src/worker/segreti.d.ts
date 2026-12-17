@@ -26,7 +26,8 @@ declare namespace Cloudflare {
     GOOGLE_CLIENT_ID?: string;
     /** Client secret OAuth di Google. */
     GOOGLE_CLIENT_SECRET?: string;
-    /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
+    /** Chiave HMAC di tutti i valori firmati (cookie dell'accesso Google, invito, quiz, link nelle email); se manca
+     * si usa GOOGLE_CLIENT_SECRET. */
     SESSION_SECRET?: string;
     /** ID del foglio Google dei soci (change sincronizzazione-soci). */
     FOGLIO_SOCI_ID?: string;
@@ -91,7 +92,8 @@ interface Env {
   GOOGLE_CLIENT_ID?: string;
   /** Client secret OAuth di Google. */
   GOOGLE_CLIENT_SECRET?: string;
-  /** Chiave per firmare i cookie temporanei dell'accesso Google; se manca si usa GOOGLE_CLIENT_SECRET. */
+  /** Chiave HMAC di tutti i valori firmati (cookie dell'accesso Google, invito, quiz, link nelle email); se manca
+   * si usa GOOGLE_CLIENT_SECRET. */
   SESSION_SECRET?: string;
   /** ID del foglio Google dei soci (change sincronizzazione-soci). */
   FOGLIO_SOCI_ID?: string;

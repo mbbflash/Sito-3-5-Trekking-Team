@@ -1,6 +1,6 @@
 import { img } from '../img';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { suDatiSalvati } from '../api';
 import { aggiorna, suNuovaVersione } from '../pwa/registra';
 import { MESI } from '../date';
@@ -39,7 +39,8 @@ export function Layout() {
   const [installa, setInstalla] = useState<EventoInstallazione | null>(null);
   const [offline, setOffline] = useState<string | null | undefined>(undefined);
   const [nuovaVersione, setNuovaVersione] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const tipoNavigazione = useNavigationType();
   const impostazioni = useImpostazioni().data;
   const guidaAccesa = useFunzione('guida_prima_uscita');
   const menu = useMenu().data;
@@ -50,9 +51,13 @@ export function Layout() {
   // dopo un cambio di pagina il focus va al contenuto, così tastiera e lettori di schermo ripartono da lì
   // (change anteprima-link-e-ricerca); non alla prima apertura, né quando l'indirizzo punta a un riquadro (#adesione)
   const paginaPrima = useRef(pathname);
+  // in cima a ogni pagina nuova, ma non con Indietro/Avanti (il browser rimette la posizione) né verso un'ancora
+  // (#rinnovo). Prima degli effetti delle pagine, così uno scorrimento verso un'uscita non viene annullato.
+  useLayoutEffect(() => {
+    if (!hash && tipoNavigazione !== 'POP') window.scrollTo(0, 0);
+  }, [pathname]);
   useEffect(() => {
     setAperto(false);
-    window.scrollTo(0, 0);
     if (paginaPrima.current === pathname) return;
     paginaPrima.current = pathname;
     // nell'anteprima con dati finti tutto l'indirizzo sta dopo "#/" (router a hash)

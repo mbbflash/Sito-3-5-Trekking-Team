@@ -68,6 +68,20 @@ describe('rinnovo dal Profilo', () => {
     expect(lista).toHaveLength(1);
   });
 
+  it('due invii insieme: un solo rinnovo e nessuna ricevuta orfana nello spazio privato', async () => {
+    const dir = await creaDirettivo();
+    const { cookie } = await creaSocio(dir);
+    const chiavi = async () => (await env.FOTO.list({ prefix: 'ricevute/rinnovi/' })).objects.map((o) => o.key);
+    const prima = new Set(await chiavi());
+    await Promise.all([
+      inviaRinnovo(cookie, { tessera: 'partecipante', ricevuta: PDF() }),
+      inviaRinnovo(cookie, { tessera: 'sostenitore', ricevuta: WEBP() }),
+    ]);
+    const { results } = await env.DB.prepare('SELECT ricevuta FROM rinnovi').all<{ ricevuta: string }>();
+    expect(results).toHaveLength(1);
+    expect((await chiavi()).filter((k) => !prima.has(k))).toEqual([results[0]?.ricevuta]);
+  });
+
   it('Rinnovo senza ricevuta: errore e nulla salvato', async () => {
     const dir = await creaDirettivo();
     const { cookie } = await creaSocio(dir);

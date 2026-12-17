@@ -28,9 +28,9 @@ const da64 = (s: string): Uint8Array =>
   Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
 const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
 const intestazione = (testa: string, nome: string): string =>
-  (new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa)?.[1] ?? '').replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) =>
-    testo64(b),
-  );
+  (
+    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
+  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
 const parte = (raw: string, tipo: string): string | null => {
   const m = new RegExp(
     `Content-Type: ${tipo}[^\\r]*\\r\\n(?:Content-Disposition[^\\r]*\\r\\n)?Content-Transfer-Encoding: base64\\r\\n\\r\\n([A-Za-z0-9+/=\\r\\n]+?)\\r\\n--`,

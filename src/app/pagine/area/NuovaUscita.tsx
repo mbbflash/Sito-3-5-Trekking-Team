@@ -1,6 +1,6 @@
 import { quandoApre, romaInUtc, utcInRoma } from '../../../shared/apertura';
 import { leggiPercorso } from '../../../shared/percorso';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -187,9 +187,14 @@ export function NuovaUscita() {
     queryFn: () => api<EventoPubblico[]>('/api/admin/eventi?passate=1'),
   });
   const esistente = modifica ? tutte.data?.find((e) => e.id === modifica) : undefined;
+  // il modulo si riempie con i dati del server una volta sola: svuotare il titolo per riscriverlo non deve
+  // riportare indietro le altre modifiche
+  const riempito = useRef(false);
   useEffect(() => {
-    if (esistente && !lavoro.titolo) setLavoro(daEvento(esistente));
-  }, [esistente, lavoro.titolo]);
+    if (!esistente || riempito.current) return;
+    riempito.current = true;
+    setLavoro(daEvento(esistente));
+  }, [esistente]);
 
   // senza un lavoro da riprendere si parte subito
   useEffect(() => {
@@ -198,7 +203,14 @@ export function NuovaUscita() {
 
   const minimo = modifica ? 2 : 1;
   const richiesto = Number(cerca.get('passo')) || minimo;
-  const passo = Math.min(4, Math.max(minimo, !modifica && !lavoro.partenza ? 1 : richiesto));
+  const voluto = Math.min(4, Math.max(minimo, !modifica && !lavoro.partenza ? 1 : richiesto));
+  // un indirizzo con ?passo=4 non salta i passi con dati mancanti: si apre il primo da completare
+  let passo = voluto;
+  for (let n = minimo; n < voluto; n++)
+    if (erroriDel(n, lavoro, !modifica).length) {
+      passo = n;
+      break;
+    }
 
   // il lavoro resta sul dispositivo a ogni modifica, finché non viene salvato
   useEffect(() => {
@@ -300,6 +312,7 @@ export function NuovaUscita() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['admin', 'eventi'] }),
         qc.invalidateQueries({ queryKey: ['eventi'] }),
+        qc.invalidateQueries({ queryKey: ['bozza'] }),
       ]);
       const nuovoId = r.id || modifica;
       if (poiEditor && nuovoId) void navigate(`/area/direttivo/uscite/${nuovoId}/pagina`);
@@ -512,6 +525,7 @@ function Campo({
 function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>) => void; uscite: EventoPubblico[] }) {
   const [testo, setTesto] = useState('');
   const [errore, setErrore] = useState('');
+  const ultimaScelta = useRef(0);
   const assistente = useQuery({
     queryKey: ['admin', 'assistente'],
     queryFn: () => api<DatiAssistente>('/api/admin/assistente'),
@@ -564,8 +578,11 @@ function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>)
     });
   const scegliUscita = async (e: EventoPubblico) => {
     setErrore('');
+    // con due clic rapidi vale l'ultima uscita scelta, anche se la sua risposta arriva prima dell'altra
+    const mio = ++ultimaScelta.current;
     try {
       const { blocchi } = await api<{ blocchi: Blocco[] }>(`/api/admin/eventi/${e.id}/bozza`);
+      if (mio !== ultimaScelta.current) return;
       const dati = blocchi.find((b) => b.tipo === 'dati');
       cambia({
         ...daEvento(e),
@@ -581,7 +598,7 @@ function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>)
         pagina: blocchi.length ? paginaDaRifare(blocchi) : null,
       });
     } catch (err) {
-      setErrore(messaggioDi(err));
+      if (mio === ultimaScelta.current) setErrore(messaggioDi(err));
     }
   };
   const scegli = (p: Partenza) => {

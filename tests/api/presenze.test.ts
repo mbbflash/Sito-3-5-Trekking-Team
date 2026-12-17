@@ -34,9 +34,9 @@ const da64 = (s: string): Uint8Array =>
   Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
 const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
 const intestazione = (testa: string, nome: string): string =>
-  (new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa)?.[1] ?? '').replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) =>
-    testo64(b),
-  );
+  (
+    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
+  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
 function leggiEmail(raw: string): Inviata {
   const [testa = '', ...resto] = raw.split('\r\n\r\n');
   const confine = /boundary="([^"]+)"/.exec(testa)?.[1] ?? '';

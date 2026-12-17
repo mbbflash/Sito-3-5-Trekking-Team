@@ -37,6 +37,8 @@ const SOCI: [string, string][] = [
   ['/area', 'Bacheca'],
   ['/area/uscite', 'Eventi'],
   ['/area/mie', 'I miei eventi'],
+  // anno, livello, badge, sfide e passaporto in una pagina a parte (change area-soci-compatta)
+  ['/area/traguardi', 'Traguardi'],
 ];
 // Menu del direttivo a due livelli, le voci più usate davanti (change direttivo-snello).
 // Il gruppo porta alla sua prima voce; gli indirizzi di prima restano validi.
@@ -228,7 +230,7 @@ export function Area() {
       )}
       {/* un gruppo con una sola voce non ripete la voce sotto (change direttivo-liste-corte) */}
       <div
-        className="schede"
+        className={inDirettivo ? 'schede' : 'schede schede-soci'}
         style={{ marginTop: inDirettivo ? '.6rem' : '1rem' }}
         ref={schedeRef}
         hidden={inDirettivo && gruppo.length < 2}

@@ -127,13 +127,13 @@ test('area soci offline: le mie uscite dalla copia, iscrizione disattivata', asy
   const titolo = `Uscita offline ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   expect((await page.request.post('/api/admin/eventi', { data: { titolo, data: quando } })).ok()).toBe(true);
   await page.goto('/area/mie');
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tutte le tue iscrizioni' })).toBeVisible();
   await page.goto('/area/uscite');
   await expect(page.locator('.card.evento').first()).toBeVisible();
 
   await context.setOffline(true);
   await page.goto('/area/mie');
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tutte le tue iscrizioni' })).toBeVisible();
   await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline');
   await page.getByRole('link', { name: 'Eventi', exact: true }).last().click();
   const pulsante = page.locator('.card.evento', { hasText: titolo }).getByRole('button', { name: 'Iscriviti' });
@@ -146,7 +146,7 @@ test('telefono condiviso: dopo il logout senza rete non resta nulla del socio', 
   await conServiceWorker(page, '/');
   await entra(page);
   await page.goto('/area/mie');
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tutte le tue iscrizioni' })).toBeVisible();
   expect(await ciSonoDatiSoci(page)).toBe(true);
   await page.getByRole('button', { name: /^Account di / }).click();
   await page.getByRole('menuitem', { name: 'Esci' }).click();
@@ -163,7 +163,7 @@ test('sessione scaduta: con la rete i dati offline spariscono e torna il login',
   await conServiceWorker(page, '/');
   await entra(page);
   await page.goto('/area/mie');
-  await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tutte le tue iscrizioni' })).toBeVisible();
   expect(await ciSonoDatiSoci(page)).toBe(true);
   await context.clearCookies();
   await page.goto('/area/mie');

@@ -218,8 +218,11 @@ function TesseraBadge({ b, oggi }: { b: Badge; oggi: string }) {
 export function CollezioneBadge({ g }: { g: Gioco }) {
   const oggi = oggiRoma();
   const presi = g.badge.filter((b) => b.grado > 0).length;
+  // in vista solo i badge presi, gli altri dietro un pulsante (change area-soci-compatta)
+  const [tutti, setTutti] = useState(presi === 0);
+  const mostrati = tutti ? g.badge : g.badge.filter((b) => b.grado > 0);
   const famiglie = new Map<string, Badge[]>();
-  for (const b of g.badge) famiglie.set(b.famiglia, [...(famiglie.get(b.famiglia) ?? []), b]);
+  for (const b of mostrati) famiglie.set(b.famiglia, [...(famiglie.get(b.famiglia) ?? []), b]);
   const ordine = [...famiglie.keys()].sort((a, b) => {
     const ia = ORDINE_FAMIGLIE.indexOf(a);
     const ib = ORDINE_FAMIGLIE.indexOf(b);
@@ -233,18 +236,32 @@ export function CollezioneBadge({ g }: { g: Gioco }) {
       <p className="meta">
         {presi} presi. Quelli da prendere dicono quanto manca; alcuni si scoprono solo prendendoli.
       </p>
-      <div className="gioco-famiglie">
-        {ordine.map((f) => (
-          <div key={f} className="gioco-famiglia">
-            <h4>{f}</h4>
-            <ul className="gioco-badge">
-              {(famiglie.get(f) ?? []).map((b) => (
-                <TesseraBadge key={b.chiave} b={b} oggi={oggi} />
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+      {/* con i soli badge presi niente gruppi: stanno tutti in una griglia sola, più corta */}
+      {!tutti ? (
+        <ul className="gioco-badge">
+          {mostrati.map((b) => (
+            <TesseraBadge key={b.chiave} b={b} oggi={oggi} />
+          ))}
+        </ul>
+      ) : (
+        <div className="gioco-famiglie">
+          {ordine.map((f) => (
+            <div key={f} className="gioco-famiglia">
+              <h4>{f}</h4>
+              <ul className="gioco-badge">
+                {(famiglie.get(f) ?? []).map((b) => (
+                  <TesseraBadge key={b.chiave} b={b} oggi={oggi} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      {presi > 0 && presi < g.badge.length && (
+        <button type="button" className="btn sec pic mostra-tutto" onClick={() => setTutti((v) => !v)}>
+          {tutti ? 'Mostra solo quelli presi' : `Mostra tutti i badge (${g.badge.length})`}
+        </button>
+      )}
       {g.puntiDirettivo.length > 0 && (
         <div className="gioco-famiglia" data-testid="gioco-punti-direttivo">
           <h4>Punti dal direttivo</h4>
@@ -518,7 +535,7 @@ function FinestraBadge({ b, chiudi, nome }: { b: Badge; chiudi: () => void; nome
 
 /** In "I miei eventi": livello, badge, sfide e passaporto, barra del gruppo. */
 export function GiocoMieiEventi({ g }: { g: Gioco }) {
-  const gruppo = useGruppo().data;
+  // l'obiettivo di gruppo resta solo in Bacheca (change area-soci-compatta)
   return (
     <>
       <BadgeNuovi g={g} />
@@ -528,7 +545,6 @@ export function GiocoMieiEventi({ g }: { g: Gioco }) {
         <SfideAnno g={g} />
         <Passaporto g={g} />
       </div>
-      {gruppo?.obiettivo ? <BarraGruppo gruppo={gruppo} contributo={g.contributo} mese={g.meseInCorso} /> : null}
     </>
   );
 }
@@ -541,7 +557,7 @@ export function GiocoBacheca() {
   return (
     <>
       <BadgeNuovi g={g} />
-      <Link className="card gioco-bacheca" to="/area/mie" data-testid="gioco-bacheca">
+      <Link className="card gioco-bacheca" to="/area/traguardi" data-testid="gioco-bacheca">
         <span className="gioco-livello-n" aria-hidden="true">
           {g.livello.indice + 1}
         </span>

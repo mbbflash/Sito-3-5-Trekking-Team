@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useConferma } from '../../componenti/Conferma';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi, SERVE_RETE } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
@@ -22,6 +22,7 @@ import { Storico, useCompagni } from './Storico';
 import { InvitoRinnovo, QuotaERinnovo } from './Rinnovo';
 import { TuoAnno } from './TuoAnno';
 import { DomandeGradimento } from './Gradimento';
+import { usePrimeRighe } from '../../componenti/MostraTutto';
 import { GiocoBacheca, GiocoMieiEventi, useGioco } from './Gioco';
 import { IdeeDeiSoci, LeTueProposte } from './Idee';
 import { NotaDiario } from './Diario';
@@ -404,96 +405,117 @@ function FormIscrizione({
 
 export function MieUscite() {
   const m = useMie();
-  // livelli, badge e sfide (change livelli-badge-sfide): con la funzione spenta tornano i Traguardi di prima
-  const gioco = useGioco();
   // diario privato delle uscite (change area-soci-nuove-funzioni)
   const diario = useFunzione('diario');
   if (!m.data) return <Stato q={m} />;
   const oggi = oggiRoma();
-  // chi è rimasto in coda non è iscritto (change lista-attesa); le uscite fatte le decide il server, con la regola
-  // del direttivo (change area-socio-arricchita)
-  const future = m.data.filter((x) => !x.in_attesa && !x.disdetto && x.data >= oggi && !x.stato).length;
   return (
     <>
       <h2 className="solo-lettori">I miei eventi</h2>
+      <Iscrizioni righe={m.data} diario={diario} oggi={oggi} />
+      <CalendarioPersonale />
+      <PortaAmico />
+      <p>
+        <Link to="/area/traguardi">Il tuo anno, badge e sfide sono in Traguardi →</Link>
+      </p>
+    </>
+  );
+}
+
+/** Traguardi del socio: anno, statistiche, livello, badge, sfide e passaporto (change area-soci-compatta). */
+export function Traguardi() {
+  const m = useMie();
+  // con livelli e badge spenti tornano i Traguardi di prima (change livelli-badge-sfide)
+  const gioco = useGioco();
+  if (!m.data) return <Stato q={m} />;
+  const oggi = oggiRoma();
+  const future = m.data.filter((x) => !x.in_attesa && !x.disdetto && x.data >= oggi && !x.stato).length;
+  return (
+    <>
+      <h2 className="solo-lettori">Traguardi</h2>
       <TuoAnno iscrizioni={m.data} />
-      <DomandeGradimento />
       <Storico iscrizioni={m.data} future={future} traguardi={!gioco} />
       {gioco && <GiocoMieiEventi g={gioco} />}
-      <PortaAmico />
-      <CalendarioPersonale />
-      <div className="card scorri">
-        <h3>Tutte le tue iscrizioni</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Uscita</th>
-              <th>Auto</th>
-            </tr>
-          </thead>
-          <tbody>
-            {m.data.length ? (
-              m.data.map((x) => (
-                <tr key={x.id}>
-                  <td>{dataIt(x.data)}</td>
-                  <td>
-                    {x.titolo}
-                    {diario && <NotaDiario x={x} />}
-                    {!!x.disdetto && (
+    </>
+  );
+}
+
+/** Tabella di tutte le iscrizioni, le prime 10 e poi "Mostra tutto" (change area-soci-compatta). */
+function Iscrizioni({ righe, diario, oggi }: { righe: MiaIscrizione[]; diario: boolean; oggi: string }) {
+  const { visibili, pulsante } = usePrimeRighe(righe, 10, 'iscrizioni');
+  return (
+    <div className="card scorri">
+      <h3>Tutte le tue iscrizioni</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Uscita</th>
+            <th>Auto</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visibili.length ? (
+            visibili.map((x) => (
+              <tr key={x.id}>
+                <td>{dataIt(x.data)}</td>
+                <td>
+                  {x.titolo}
+                  {diario && <NotaDiario x={x} />}
+                  {!!x.disdetto && (
+                    <>
+                      {' '}
+                      <span className="tag terra">disdetta</span>
+                    </>
+                  )}
+                  {x.data >= oggi && !x.in_attesa && !x.disdetto && (
+                    <>
+                      {' '}
+                      <span className="tag">in programma</span>
+                    </>
+                  )}
+                  {!!x.in_attesa && (
+                    <>
+                      {' '}
+                      <span className="tag">in lista d&apos;attesa, posizione {x.posizione ?? '—'}</span>
+                    </>
+                  )}
+                  {x.conferma_entro ? (
+                    <>
+                      {' '}
+                      <span className="tag">da confermare entro {quandoRoma(x.conferma_entro)}</span>
+                    </>
+                  ) : (
+                    x.subentrato && (
                       <>
                         {' '}
-                        <span className="tag terra">disdetta</span>
+                        <span className="tag">posto confermato dalla lista d&apos;attesa</span>
                       </>
-                    )}
-                    {x.data >= oggi && !x.in_attesa && !x.disdetto && (
-                      <>
-                        {' '}
-                        <span className="tag">in programma</span>
-                      </>
-                    )}
-                    {!!x.in_attesa && (
-                      <>
-                        {' '}
-                        <span className="tag">in lista d&apos;attesa, posizione {x.posizione ?? '—'}</span>
-                      </>
-                    )}
-                    {x.conferma_entro ? (
-                      <>
-                        {' '}
-                        <span className="tag">da confermare entro {quandoRoma(x.conferma_entro)}</span>
-                      </>
-                    ) : (
-                      x.subentrato && (
-                        <>
-                          {' '}
-                          <span className="tag">posto confermato dalla lista d&apos;attesa</span>
-                        </>
-                      )
-                    )}
-                  </td>
-                  <td>
-                    {x.auto ? (
-                      <>
-                        <Icona nome="auto" /> {x.posti_auto} posti
-                      </>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={3} className="vuoto-msg">
-                  Ancora nessuna uscita.
+                    )
+                  )}
+                </td>
+                <td>
+                  {x.auto ? (
+                    <>
+                      <Icona nome="auto" /> {x.posti_auto} posti
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </td>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={3} className="vuoto-msg">
+                Ancora nessuna uscita.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {pulsante}
+    </div>
   );
 }
 
@@ -581,12 +603,11 @@ export function Profilo() {
     }
   };
   return (
-    // da computer due colonne: a sinistra chi sei e le uscite, a destra accesso e dati personali
-    <div className="profilo-griglia">
+    // profilo a sezioni che si aprono, come le Impostazioni del direttivo (change area-soci-compatta)
+    <div className="profilo-sezioni">
       <h2 className="solo-lettori">Il tuo profilo</h2>
-      <div className="profilo-colonna">
+      <SezioneProfilo titolo="I tuoi dati" aiuto="nome, email e telefono" aperta>
         <div className="card">
-          <h3>I tuoi dati</h3>
           <p>
             <b>
               {io.nome} {io.cognome}
@@ -608,15 +629,29 @@ export function Profilo() {
             personali&quot;.
           </p>
         </div>
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Quota e rinnovo" aiuto="scadenza della tessera">
         <QuotaERinnovo />
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Avatar" aiuto="l'escursionista nel pulsante in alto">
         <SceltaAvatar />
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Per le uscite" aiuto="auto, partenza, compagni di viaggio">
         <PerLeUscite />
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Contatto di emergenza" aiuto="chi avvisare se serve">
         <ContattoEmergenza />
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Le email che ricevi" aiuto="promemoria e nuovi eventi">
         <EmailSocio />
-      </div>
-      <div className="profilo-colonna">
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Metodi di accesso" aiuto="email e password, Google">
         <MetodiAccesso />
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Dispositivi collegati" aiuto="dove sei entrato">
         <DispositiviCollegati />
+      </SezioneProfilo>
+      <SezioneProfilo titolo="Password" aiuto="cambiala quando vuoi">
         <div className="card">
           <CambioPassword
             livello={3}
@@ -624,9 +659,48 @@ export function Profilo() {
             fatto={() => void qc.invalidateQueries({ queryKey: ['me'] })}
           />
         </div>
+      </SezioneProfilo>
+      <SezioneProfilo titolo="I tuoi dati personali" aiuto="scarica i dati o chiedi una correzione">
         <IMieiDati />
-      </div>
+      </SezioneProfilo>
     </div>
+  );
+}
+
+/**
+ * Una sezione del profilo che si apre al tocco (change area-soci-compatta). Si apre da sola anche quando
+ * l'indirizzo punta a qualcosa che contiene (es. /area/profilo#rinnovo).
+ */
+function SezioneProfilo({
+  titolo,
+  aiuto,
+  aperta = false,
+  children,
+}: {
+  titolo: string;
+  aiuto: string;
+  aperta?: boolean;
+  children: ReactNode;
+}) {
+  const [el, setEl] = useState<HTMLDetailsElement | null>(null);
+  const { hash } = useLocation();
+  useEffect(() => {
+    const id = hash.slice(1).replace(/[^\w-]/g, '');
+    if (!el || !id) return;
+    const dentro = el.querySelector(`#${id}`);
+    if (dentro) {
+      el.open = true;
+      dentro.scrollIntoView({ block: 'start' });
+    }
+  }, [el, hash]);
+  return (
+    <details className="card impostazione profilo-sezione" open={aperta} ref={setEl}>
+      <summary>
+        <span className="impostazione-titolo">{titolo}</span>
+        <span className="meta">{aiuto}</span>
+      </summary>
+      <div className="impostazione-corpo">{children}</div>
+    </details>
   );
 }
 

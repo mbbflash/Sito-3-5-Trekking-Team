@@ -2838,3 +2838,52 @@ details.impostazione[open] > summary::after {
 .anteprime-post:has(figure:only-child) {
   grid-template-columns: minmax(0, 340px);
 }
+
+/* Area soci compatta (change area-soci-compatta) */
+.profilo-sezioni {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 760px;
+}
+/* il titolo della sezione è già nella riga: quello interno resta solo per chi usa un lettore di schermo */
+.profilo-sezione .impostazione-corpo > .card > h3:first-child,
+.profilo-sezione .impostazione-corpo > section > h3:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.profilo-sezione:has(> .impostazione-corpo:empty) {
+  display: none;
+}
+.storico-blocchi {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+  border-top: 1px solid var(--bordo);
+  padding-top: 1.2rem;
+}
+@media (min-width: 760px) {
+  .storico-blocchi {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+.storico-blocco h4 {
+  margin: 0 0 0.5rem;
+}
+/* le 4 voci dei soci stanno in una riga anche su un telefono stretto, senza scorrere */
+@media (max-width: 760px) {
+  .area-testa ~ .schede.schede-soci {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+    gap: 0.3rem;
+  }
+  .area-testa ~ .schede.schede-soci a {
+    padding: 0.45rem 0.6rem;
+    font-size: 0.92rem;
+    text-align: center;
+  }
+}

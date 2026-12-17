@@ -91,6 +91,7 @@ const rotte: RouteObject[] = [
               { index: true, lazy: () => schede().then((m) => ({ Component: m.Bacheca })) },
               { path: 'uscite', lazy: () => schede().then((m) => ({ Component: m.UsciteSoci })) },
               { path: 'mie', lazy: () => schede().then((m) => ({ Component: m.MieUscite })) },
+              { path: 'traguardi', lazy: () => schede().then((m) => ({ Component: m.Traguardi })) },
               { path: 'proponi', lazy: () => schede().then((m) => ({ Component: m.Proponi })) },
               { path: 'profilo', lazy: () => schede().then((m) => ({ Component: m.Profilo })) },
               // ingresso del direttivo sulle uscite, le più usate (change direttivo-snello)

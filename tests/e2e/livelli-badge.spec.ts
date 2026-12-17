@@ -26,7 +26,7 @@ test('il direttivo crea un badge speciale, lo assegna e il socio lo vede nella s
   await entra(page);
 
   // prima visita: livello, collezione e sfide, senza finestra di badge nuovi
-  await page.goto('/area/mie');
+  await page.goto('/area/traguardi');
   await expect(page.getByTestId('gioco-livello')).toBeVisible();
   await expect(page.getByTestId('gioco-badge')).toBeVisible();
   await expect(page.getByTestId('gioco-sfide')).toBeVisible();
@@ -57,7 +57,7 @@ test('il direttivo crea un badge speciale, lo assegna e il socio lo vede nella s
   ).toBe(true);
 
   // il socio trova la finestra del badge nuovo e poi il badge nella collezione, con il motivo
-  await page.goto('/area/mie');
+  await page.goto('/area/traguardi');
   const finestra = page.getByTestId('badge-nuovo');
   await expect(finestra.getByRole('heading', { name: nome })).toBeVisible();
   await finestra.getByRole('button', { name: 'Chiudi' }).click();

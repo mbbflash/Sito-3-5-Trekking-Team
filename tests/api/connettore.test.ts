@@ -75,13 +75,15 @@ describe("Collegamento con l'account del sito", () => {
 
   it('collegamento completo: token, strumenti con le annotazioni giuste, riga in Dispositivi collegati', async () => {
     const { token, clientId } = await collega();
-    const lista = await leggiRpc<{ tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] }>(
-      await mcp(token, 'tools/list'),
-    );
+    const lista = await leggiRpc<{
+      tools: { name: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } }[];
+    }>(await mcp(token, 'tools/list'));
     const nomi = lista.tools.map((t) => t.name);
     expect(nomi).toContain('eventi_elenco');
     expect(nomi).toContain('contatti');
-    expect(nomi).not.toContain('elimina_evento');
+    expect(nomi).toContain('esito_conferma');
+    // le irreversibili risultano distruttive (spec "Livelli delle azioni")
+    expect(lista.tools.find((t) => t.name === 'elimina_evento')?.annotations?.destructiveHint).toBe(true);
     const sola = (n: string) => lista.tools.find((t) => t.name === n)?.annotations?.readOnlyHint;
     expect(sola('eventi_elenco')).toBe(true);
     // le modifiche sono nell'elenco anche in sola lettura: il permesso si cambia dal sito senza ricollegarsi

@@ -1323,6 +1323,20 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     }
     return ris({ vai: '/area/profilo' });
   }
+  // conferma nel sito di un'azione irreversibile preparata dall'assistente: una comunicazione di esempio
+  if (p.startsWith('/api/conferme-connettore/') && m === 'GET')
+    return ris({
+      titolo: 'Invia una comunicazione agli iscritti',
+      riepilogo:
+        'Email a 14 persone che partecipano a "Anello del Monte Prana" del 21/12/2026.\n\nOggetto: Ritrovo spostato\n\n' +
+        'Ciao a tutti,\nil ritrovo di domenica è alle 7:45 al parcheggio di Pedona invece che alle 8.\nPortate i ramponcini: in cima c’è ghiaccio.\n\nA domenica!',
+      client: 'Claude',
+      scade: Date.now() + 9 * 60_000,
+    });
+  if (p.startsWith('/api/conferme-connettore/') && m === 'POST')
+    return ris({
+      messaggio: s(b.azione) === 'annulla' ? 'Annullata: non è partito nulla.' : 'Fatto: 14 email in partenza.',
+    });
   if (p === '/api/collegamenti' && m === 'GET') return ris(ASSISTENTI);
   if (p === '/api/collegamenti' && m === 'PUT') {
     const a = ASSISTENTI.find((x) => x.client_id === s(b.client_id));

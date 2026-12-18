@@ -115,8 +115,8 @@ export function Collega() {
             <span>
               <b>Lettura e modifiche</b>
               <br />
-              Quando il connettore le permetterà, potrà anche modificare: le azioni importanti ti chiedono una conferma,
-              quelle irreversibili si confermano nel sito.
+              Può anche modificare: le modifiche normali si annullano per 10 minuti, quelle importanti ti chiedono un sì
+              in chat, quelle irreversibili le confermi tu nel sito.
             </span>
           </label>
         </div>

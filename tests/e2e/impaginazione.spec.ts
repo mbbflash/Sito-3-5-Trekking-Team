@@ -20,7 +20,16 @@ const PUBBLICHE = [
   'primo-accesso',
   'pagina-che-non-esiste',
 ];
-const AREA = ['area', 'area/uscite', 'area/mie', 'area/traguardi', 'area/proponi', 'area/profilo'];
+const AREA = [
+  'area',
+  'area/uscite',
+  'area/mie',
+  'area/traguardi',
+  'area/proponi',
+  'area/profilo',
+  'area/collega?h=esempio',
+  'area/conferma/codice-di-esempio-0123',
+];
 const DIRETTIVO = [
   'area/direttivo',
   'area/direttivo/richieste',

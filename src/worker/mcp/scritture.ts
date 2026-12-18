@@ -3,6 +3,7 @@ import {
   arrivoZ,
   avvisoZ,
   azioneAicsZ,
+  comunicazioneZ,
   badgeSpecialeZ,
   documentoZ,
   emailPersonaZ,
@@ -18,6 +19,7 @@ import {
   statoPropostaZ,
   statoUscitaZ,
   storicoPresenzeZ,
+  unisciZ,
   differenzeWrappedZ,
 } from '../../shared/schemi';
 import {
@@ -36,18 +38,15 @@ import {
   slug,
   SLUG,
   type Annulla,
-  type Area,
   type Chiamata,
   type Lettore,
-  type Livello,
-  type Rotta,
   type Strumento,
 } from './tipi';
 
 // Scritture del catalogo del connettore (change connettore-mcp-direttivo, design decisione 4).
 // - scrittura: parte subito e si annulla per 10 minuti (`annulla`), oppure dice perché non si può (`annulla.no`);
 // - importante: prima un'anteprima (`riepilogo`) con un codice, poi l'azione con lo stesso codice;
-// - irreversibile: solo con la conferma nel sito (PR 3: per ora nel catalogo, non attive).
+// - irreversibile: l'assistente prepara, la persona conferma nel sito (`riepilogo`, `oggetto`; conferme.ts).
 // Ogni strumento chiama la stessa rotta del pannello, quindi controlli, registro, email e fogli restano quelli.
 
 // ----- letture di supporto (per riepiloghi, annulla e campi da non perdere) -----
@@ -855,6 +854,27 @@ const SOCI: Strumento[] = [
     richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/doppioni-scartati`, corpo: { ids: a.ids } }),
     annulla: { no: 'dal sito si possono solo azzerare tutti insieme' },
   }),
+  s({
+    nome: 'segna_sollecito',
+    area: 'soci',
+    livello: 'scrittura',
+    titolo: 'Segna un sollecito della quota',
+    descrizione:
+      'Segna nel registro che un socio è stato sollecitato per la quota (WhatsApp, Telegram, email o a voce), oppure ' +
+      'che è partita una email di gruppo ai soci indicati. Il sito non manda messaggi: li manda la persona.',
+    input: z.object({
+      id: id.optional().describe('id del socio sollecitato'),
+      canale: z.enum(['whatsapp', 'telegram', 'email', 'voce']).optional(),
+      gruppo: z.array(id).min(1).max(500).optional().describe('id dei soci a cui è partita una email di gruppo'),
+    }),
+    rotte: [post(`/soci/${ID}/solleciti`), post('/solleciti/gruppo')],
+    richiesta: (a) => {
+      if (a.gruppo) return { metodo: 'POST', percorso: `${A}/solleciti/gruppo`, corpo: { ids: a.gruppo } };
+      if (!a.id || !a.canale) throw new ErroreRotta('Servono id e canale del sollecito, oppure gruppo.', 400);
+      return { metodo: 'POST', percorso: `${A}/soci/${a.id}/solleciti`, corpo: { canale: a.canale } };
+    },
+    annulla: { no: 'i solleciti restano nel registro come storia' },
+  }),
 ];
 
 const SITO: Strumento[] = [
@@ -1274,54 +1294,388 @@ const STRUMENTI_DIRETTIVO: Strumento[] = [
   }),
 ];
 
-// ----- irreversibili: nel catalogo con il loro livello, attive con la PR della conferma nel sito -----
+// ----- irreversibili: preparate dall'assistente, eseguite solo dopo "Conferma" nel sito -----
+// Il riepilogo è quello che la persona rilegge nella pagina di conferma; `oggetto` dice su quale uscita o socio, per
+// l'email di avviso agli altri del direttivo (mai contatti né testi delle comunicazioni).
 
-function w(nome: string, area: Area, livello: Exclude<Livello, 'lettura'>, titolo: string, rotte: Rotta[]): Strumento {
-  return { nome, area, livello, titolo, descrizione: titolo, input: nessuno, rotte };
+/** Una riga di un elenco del pannello, cercata per id; se manca, lo stesso errore del pannello. */
+async function trova<T extends { id: number }>(l: Lettore, percorso: string, idCercato: number, cosa: string) {
+  const x = (await l<T[]>(percorso)).find((r) => r.id === idCercato);
+  if (!x) throw new ErroreRotta(`${cosa} non trovato.`, 404);
+  return x;
 }
 
+const persone = (n: number) => `${n} ${n === 1 ? 'persona' : 'persone'}`;
+
 const IRREVERSIBILI: Strumento[] = [
-  w('scarta_bozza_evento', 'eventi', 'irreversibile', "Scarta la bozza della pagina dell'evento", [
-    post(`/eventi/${ID}/pagina/scarta`),
-  ]),
-  w('annulla_evento', 'eventi', 'irreversibile', "Annulla un'uscita", [post(`/eventi/${ID}/stato`)]),
-  w('elimina_evento', 'eventi', 'irreversibile', 'Elimina un evento', [del(`/eventi/${ID}`)]),
-  w('partiamo', 'eventi', 'irreversibile', 'Partiamo: chi non è arrivato risulta assente', [
-    post(`/eventi/${ID}/partiamo`),
-  ]),
-  w('invia_comunicazione', 'eventi', 'irreversibile', 'Invia una comunicazione agli iscritti', [
-    post(`/eventi/${ID}/comunicazioni`),
-    post(`/eventi/${ID}/comunicazioni/continua`),
-  ]),
-  w('togli_email_socio', 'soci', 'irreversibile', "Toglie un'email da un socio", [del(`/soci/${ID}/email`)]),
-  w('unisci_soci', 'soci', 'irreversibile', 'Unisce due persone', [post(`/soci/${ID}/unisci`)]),
-  w('invito_primo_accesso', 'soci', 'irreversibile', "Manda l'email di primo accesso", [
-    post(`/soci/${ID}/invito`),
-    post('/inviti/tutti'),
-  ]),
-  w('sollecito_quota', 'soci', 'irreversibile', 'Manda i solleciti della quota', [
-    post(`/soci/${ID}/solleciti`),
-    post('/solleciti/gruppo'),
-  ]),
-  w('togli_riconoscimento', 'soci', 'irreversibile', 'Toglie un riconoscimento', [del(`/riconoscimenti/${ID}`)]),
-  w('rifiuta_adesione', 'soci', 'irreversibile', "Rifiuta una richiesta d'adesione", [
-    post(`/richieste/${ID}/:azione{approva|rifiuta}`),
-  ]),
-  w('azzera_non_doppioni', 'soci', 'irreversibile', 'Toglie tutti i segni "non è un doppione"', [
-    del('/doppioni-scartati'),
-  ]),
-  w('scarta_bozza_pagina', 'sito', 'irreversibile', 'Scarta la bozza di una pagina', [
-    post(`/pagine-sito/${SLUG}/scarta`),
-  ]),
-  w('elimina_pagina_sito', 'sito', 'irreversibile', 'Elimina una pagina del sito', [del(`/pagine-sito/${SLUG}`)]),
-  w('togli_avviso', 'sito', 'irreversibile', 'Toglie un avviso', [del(`/avvisi/${ID}`)]),
-  w('togli_documento', 'sito', 'irreversibile', 'Toglie un documento', [del(`/documenti/${ID}`)]),
-  w('elimina_proposta', 'sito', 'irreversibile', 'Elimina una proposta', [del(`/proposte/${ID}`)]),
-  w('elimina_foto', 'sito', 'irreversibile', 'Elimina una foto non usata', [del('/foto/:nome')]),
-  w('elimina_badge_speciale', 'statistiche', 'irreversibile', 'Elimina un badge speciale', [
-    del(`/badge-speciali/${ID}`),
-  ]),
+  s({
+    nome: 'scarta_bozza_evento',
+    area: 'eventi',
+    livello: 'irreversibile',
+    titolo: "Scarta la bozza della pagina dell'evento",
+    descrizione:
+      'Butta via le modifiche non pubblicate della pagina di un evento e torna alla versione pubblicata. Va confermata nel sito.',
+    input: z.object({ id: id.describe("id dell'evento") }),
+    rotte: [post(`/eventi/${ID}/pagina/scarta`)],
+    oggetto: async (a, l) => nomeEvento(await evento(l, a.id)),
+    riepilogo: async (a, l) =>
+      `Scarta la bozza della pagina di ${nomeEvento(await evento(l, a.id))}: torna la versione pubblicata e le ` +
+      'modifiche non pubblicate si perdono.',
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/eventi/${a.id}/pagina/scarta` }),
+  }),
+  s({
+    nome: 'annulla_evento',
+    area: 'eventi',
+    livello: 'irreversibile',
+    titolo: "Annulla un'uscita",
+    descrizione:
+      "Segna un evento come annullato: iscritti e lista d'attesa ricevono un'email. Va confermato nel sito. Per " +
+      'rimandarlo usa "stato_evento".',
+    input: z.object({ id: id.describe("id dell'evento") }),
+    rotte: [post(`/eventi/${ID}/stato`)],
+    corpo: statoUscitaZ,
+    gruppo: true,
+    oggetto: async (a, l) => nomeEvento(await evento(l, a.id)),
+    riepilogo: async (a, l) => {
+      const e = await evento(l, a.id);
+      if (e.stato === 'annullata') return `${nomeEvento(e)} è già annullato: non cambia nulla.`;
+      return `Annulla ${nomeEvento(e)}. ${email(e.iscritti + e.in_attesa, "iscritti e lista d'attesa")}`;
+    },
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/eventi/${a.id}/stato`, corpo: { stato: 'annullata' } }),
+  }),
+  s({
+    nome: 'elimina_evento',
+    area: 'eventi',
+    livello: 'irreversibile',
+    titolo: 'Elimina un evento',
+    descrizione:
+      'Cancella un evento con le sue iscrizioni e la sua storia. Va confermato nel sito. Per non farlo vedere basta ' +
+      '"nascondi_pagina_evento"; per un\'uscita che salta usa "annulla_evento".',
+    input: z.object({ id: id.describe("id dell'evento") }),
+    rotte: [del(`/eventi/${ID}`)],
+    oggetto: async (a, l) => nomeEvento(await evento(l, a.id)),
+    riepilogo: async (a, l) => {
+      const e = await evento(l, a.id);
+      const n = e.iscritti + e.in_attesa;
+      return (
+        `Elimina ${nomeEvento(e)}${n ? ` con ${n} ${n === 1 ? 'iscrizione' : 'iscrizioni'}` : ''}. ` +
+        'Pagina, iscrizioni e presenze non si recuperano. Nessuna email in partenza.'
+      );
+    },
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/eventi/${a.id}` }),
+  }),
+  s({
+    nome: 'partiamo',
+    area: 'eventi',
+    livello: 'irreversibile',
+    titolo: 'Partiamo: chi non è arrivato risulta assente',
+    descrizione:
+      "Il giorno dell'uscita chiude gli arrivi al ritrovo: gli arrivati risultano presenti, gli altri assenti. Dopo, " +
+      'le correzioni si fanno dal registro delle presenze. Va confermato nel sito.',
+    input: z.object({ evento_id: id.describe("id dell'evento di oggi") }),
+    rotte: [post(`/eventi/${ID}/partiamo`)],
+    oggetto: async (a, l) => nomeEvento(await evento(l, a.evento_id)),
+    riepilogo: async (a, l) =>
+      `Partiamo per ${nomeEvento(await evento(l, a.evento_id))}: chi è segnato come arrivato risulta presente, ` +
+      'tutti gli altri iscritti risultano assenti. Dopo, gli arrivi non si cambiano più dal telefono.',
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/eventi/${a.evento_id}/partiamo`, corpo: {} }),
+  }),
+  s({
+    nome: 'invia_comunicazione',
+    area: 'eventi',
+    livello: 'irreversibile',
+    titolo: 'Invia una comunicazione agli iscritti',
+    descrizione:
+      "Manda un'email a chi partecipa a un evento, con oggetto e testo scritti qui. Va confermata nel sito, dove la " +
+      'persona rilegge il testo. Prima di prepararla fai vedere alla persona oggetto e testo.',
+    input: z.object({
+      evento_id: id.describe("id dell'evento"),
+      oggetto: z.string().min(1).max(150),
+      testo: z.string().min(1).max(5000).describe('testo semplice, senza HTML'),
+    }),
+    rotte: [post(`/eventi/${ID}/comunicazioni`), post(`/eventi/${ID}/comunicazioni/continua`)],
+    corpo: comunicazioneZ,
+    gruppo: true,
+    oggetto: async (a, l) => nomeEvento(await evento(l, a.evento_id)),
+    riepilogo: async (a, l) => {
+      const e = await evento(l, a.evento_id);
+      const stato = await l<{ attiva: boolean; destinatari: unknown[] }>(`${A}/eventi/${a.evento_id}/comunicazioni`);
+      if (!stato.attiva) throw new ErroreRotta("L'invio dal sito delle comunicazioni è spento.", 403);
+      if (!stato.destinatari.length) throw new ErroreRotta("Nessun partecipante con un'email a cui scrivere.", 400);
+      return (
+        `Email a ${persone(stato.destinatari.length)} che partecipano a ${nomeEvento(e)}.\n\n` +
+        `Oggetto: ${a.oggetto}\n\n${a.testo}`
+      );
+    },
+    richiesta: (a) => ({
+      metodo: 'POST',
+      percorso: `${A}/eventi/${a.evento_id}/comunicazioni`,
+      corpo: { oggetto: a.oggetto, testo: a.testo },
+    }),
+    continua: (a) => `${A}/eventi/${a.evento_id}/comunicazioni/continua`,
+  }),
+  s({
+    nome: 'togli_email_socio',
+    area: 'soci',
+    livello: 'irreversibile',
+    titolo: "Toglie un'email da un socio",
+    descrizione:
+      "Toglie una delle email secondarie di una persona: con quell'indirizzo non potrà più entrare. La principale si " +
+      'toglie dopo averne scelta un\'altra con "email_socio". Va confermato nel sito.',
+    input: z.object({ id: id.describe('id del socio'), email: z.string().email().max(200) }),
+    rotte: [del(`/soci/${ID}/email`)],
+    corpo: emailPersonaZ,
+    oggetto: async (a, l) => nomeSocio(await socio(l, a.id)),
+    riepilogo: async (a, l) => {
+      const u = await socio(l, a.id);
+      const email = a.email.toLowerCase();
+      if (!u.email_altre.map((x) => x.toLowerCase()).includes(email))
+        throw new ErroreRotta(
+          "Email non trovata tra le secondarie: la principale si toglie dopo averne scelta un'altra.",
+          404,
+        );
+      return `Toglie l'email ${email} da ${nomeSocio(u)}: con quell'indirizzo non potrà più entrare nel sito.`;
+    },
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/soci/${a.id}/email`, corpo: { email: a.email } }),
+  }),
+  s({
+    nome: 'unisci_soci',
+    area: 'soci',
+    livello: 'irreversibile',
+    titolo: 'Unisce due persone',
+    descrizione:
+      'Unisce due righe della stessa persona: "id" resta, "altro" sparisce e le sue email, iscrizioni, presenze e ' +
+      'quote passano a "id". Va confermato nel sito.',
+    input: z.object({
+      id: id.describe('id della riga che resta'),
+      altro: id.describe('id della riga da unire dentro la prima'),
+    }),
+    rotte: [post(`/soci/${ID}/unisci`)],
+    corpo: unisciZ,
+    oggetto: async (a, l) => nomeSocio(await socio(l, a.id)),
+    riepilogo: async (a, l) => {
+      if (a.id === a.altro) throw new ErroreRotta('Scegli due righe diverse.', 400);
+      const [resta, va] = await Promise.all([socio(l, a.id), socio(l, a.altro)]);
+      return (
+        `Unisce la riga di ${nomeSocio(va)} (id ${va.id}, tessera ${va.tessera ?? 'nessuna'}) dentro quella di ` +
+        `${nomeSocio(resta)} (id ${resta.id}, tessera ${resta.tessera ?? 'nessuna'}). Email, iscrizioni, presenze e ` +
+        'quote passano alla seconda; la prima sparisce e non si separa più.'
+      );
+    },
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/soci/${a.id}/unisci`, corpo: { altro: a.altro } }),
+  }),
+  s({
+    nome: 'invito_primo_accesso',
+    area: 'soci',
+    livello: 'irreversibile',
+    titolo: "Manda l'email di primo accesso a un socio",
+    descrizione:
+      "Manda a un socio mai entrato l'email con il link per scegliere la password o entrare con Google. Va " +
+      'confermata nel sito.',
+    input: z.object({ id: id.describe('id del socio') }),
+    rotte: [post(`/soci/${ID}/invito`)],
+    oggetto: async (a, l) => nomeSocio(await socio(l, a.id)),
+    riepilogo: async (a, l) =>
+      `Manda a ${nomeSocio(await socio(l, a.id))} l'email di primo accesso, con un link valido 7 giorni.`,
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/soci/${a.id}/invito` }),
+  }),
+  s({
+    nome: 'invito_primo_accesso_a_tutti',
+    area: 'soci',
+    livello: 'irreversibile',
+    titolo: "Manda l'email di primo accesso a tutti i mai entrati",
+    descrizione:
+      "Manda l'email di primo accesso a tutti i soci in regola che non sono mai entrati. Le email partono un po' alla " +
+      'volta, entro il limite giornaliero. Va confermato nel sito.',
+    input: nessuno,
+    rotte: [post('/inviti/tutti')],
+    gruppo: true,
+    oggetto: async () => 'soci in regola mai entrati',
+    riepilogo: async (_a, l) => {
+      const t = await l<{ quanti: number; oggi: number; configurato: boolean }>(`${A}/inviti/tutti`);
+      if (!t.configurato) throw new ErroreRotta("Invio email non configurato: manca l'account Gmail del sito.", 503);
+      if (!t.quanti) throw new ErroreRotta('Nessun socio in regola mai entrato: non c’è nessuno da invitare.', 400);
+      return (
+        `Manda l'email di primo accesso a ${persone(t.quanti)} (soci in regola mai entrati).` +
+        (t.oggi < t.quanti ? ` Oggi ne partono ${t.oggi}, le altre nei giorni seguenti.` : '')
+      );
+    },
+    richiesta: () => ({ metodo: 'POST', percorso: `${A}/inviti/tutti` }),
+  }),
+  s({
+    nome: 'togli_riconoscimento',
+    area: 'soci',
+    livello: 'irreversibile',
+    titolo: 'Toglie un riconoscimento',
+    descrizione:
+      'Toglie a un socio un badge speciale o dei punti dati dal direttivo. Gli id si leggono con socio_dettaglio. ' +
+      'Va confermato nel sito.',
+    input: z.object({ socio_id: id.describe('id del socio'), id: id.describe('id del riconoscimento') }),
+    rotte: [del(`/riconoscimenti/${ID}`)],
+    oggetto: async (a, l) => nomeSocio(await socio(l, a.socio_id)),
+    riepilogo: async (a, l) => {
+      const u = await socio(l, a.socio_id);
+      const r = await trova<{ id: number; nome: string | null; punti: number | null }>(
+        l,
+        `${A}/soci/${a.socio_id}/riconoscimenti`,
+        a.id,
+        'Riconoscimento',
+      );
+      return `Toglie a ${nomeSocio(u)} ${r.punti ? `${r.punti} punti` : `il badge "${r.nome ?? ''}"`}.`;
+    },
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/riconoscimenti/${a.id}` }),
+  }),
+  s({
+    nome: 'rifiuta_adesione',
+    area: 'soci',
+    livello: 'irreversibile',
+    titolo: "Rifiuta una richiesta d'adesione",
+    descrizione: "Segna come rifiutata una richiesta d'adesione arrivata dal modulo del sito. Va confermato nel sito.",
+    input: z.object({ id: id.describe('id della richiesta') }),
+    rotte: [post(`/richieste/${ID}/:azione{approva|rifiuta}`)],
+    oggetto: async (a, l) => {
+      const r = await trova<{ id: number; nome: string; cognome: string }>(l, `${A}/richieste`, a.id, 'Richiesta');
+      return `richiesta d'adesione di ${r.nome} ${r.cognome}`;
+    },
+    riepilogo: async (a, l) => {
+      const r = await trova<{ id: number; nome: string; cognome: string; stato: string; creato: string }>(
+        l,
+        `${A}/richieste`,
+        a.id,
+        'Richiesta',
+      );
+      if (r.stato !== 'nuova') throw new ErroreRotta(`Questa richiesta è già ${r.stato}.`, 409);
+      return `Rifiuta la richiesta d'adesione di ${r.nome} ${r.cognome} arrivata il ${dataIt(r.creato)}. Nessuna email in partenza.`;
+    },
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/richieste/${a.id}/rifiuta` }),
+  }),
+  s({
+    nome: 'azzera_non_doppioni',
+    area: 'soci',
+    livello: 'irreversibile',
+    titolo: 'Toglie tutti i segni "non è un doppione"',
+    descrizione:
+      'Cancella tutte le coppie segnate come "non è un doppione": l\'avviso dei possibili doppioni torna a mostrarle. ' +
+      'Va confermato nel sito.',
+    input: nessuno,
+    rotte: [del('/doppioni-scartati')],
+    oggetto: async () => 'possibili doppioni',
+    riepilogo: async (_a, l) => {
+      const n = (await l<unknown[]>(`${A}/doppioni-scartati`)).length;
+      if (!n) throw new ErroreRotta('Non c’è nessuna coppia segnata come "non è un doppione".', 400);
+      return `Toglie il segno "non è un doppione" da ${n} ${n === 1 ? 'coppia' : 'coppie'}: tornano tra i possibili doppioni.`;
+    },
+    richiesta: () => ({ metodo: 'DELETE', percorso: `${A}/doppioni-scartati` }),
+  }),
+  s({
+    nome: 'scarta_bozza_pagina',
+    area: 'sito',
+    livello: 'irreversibile',
+    titolo: 'Scarta la bozza di una pagina',
+    descrizione:
+      'Butta via le modifiche non pubblicate di una pagina del sito e torna alla versione pubblicata. Va confermato nel sito.',
+    input: z.object({ slug: slug.describe('indirizzo della pagina, per esempio "associazione"') }),
+    rotte: [post(`/pagine-sito/${SLUG}/scarta`)],
+    oggetto: async (a) => `pagina "${a.slug}"`,
+    riepilogo: async (a) =>
+      `Scarta la bozza della pagina "${a.slug}": torna la versione pubblicata e le modifiche non pubblicate si perdono.`,
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/pagine-sito/${a.slug}/scarta` }),
+  }),
+  s({
+    nome: 'elimina_pagina_sito',
+    area: 'sito',
+    livello: 'irreversibile',
+    titolo: 'Elimina una pagina del sito',
+    descrizione:
+      'Cancella una pagina aggiunta al sito, con le sue versioni. Le pagine di base non si eliminano. Va confermato nel sito.',
+    input: z.object({ slug: slug.describe('indirizzo della pagina') }),
+    rotte: [del(`/pagine-sito/${SLUG}`)],
+    oggetto: async (a) => `pagina "${a.slug}"`,
+    riepilogo: async (a, l) => {
+      const p = (await l<{ slug: string; titolo: string }[]>(`${A}/pagine-sito`)).find((x) => x.slug === a.slug);
+      if (!p) throw new ErroreRotta('Pagina non trovata.', 404);
+      return `Elimina la pagina "${p.titolo}" (/${p.slug}) con tutte le sue versioni: non si recupera.`;
+    },
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/pagine-sito/${a.slug}` }),
+  }),
+  s({
+    nome: 'togli_avviso',
+    area: 'sito',
+    livello: 'irreversibile',
+    titolo: 'Toglie un avviso',
+    descrizione: "Toglie un avviso dalla bacheca dell'area soci. Va confermato nel sito.",
+    input: z.object({ id: id.describe("id dell'avviso") }),
+    rotte: [del(`/avvisi/${ID}`)],
+    oggetto: async (a, l) =>
+      `avviso "${(await trova<{ id: number; titolo: string }>(l, '/api/avvisi', a.id, 'Avviso')).titolo}"`,
+    riepilogo: async (a, l) =>
+      `Toglie l'avviso "${(await trova<{ id: number; titolo: string }>(l, '/api/avvisi', a.id, 'Avviso')).titolo}" dalla bacheca dei soci.`,
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/avvisi/${a.id}` }),
+  }),
+  s({
+    nome: 'togli_documento',
+    area: 'sito',
+    livello: 'irreversibile',
+    titolo: 'Toglie un documento',
+    descrizione: "Toglie un documento dall'elenco dell'area soci. Va confermato nel sito.",
+    input: z.object({ id: id.describe('id del documento') }),
+    rotte: [del(`/documenti/${ID}`)],
+    oggetto: async (a, l) =>
+      `documento "${(await trova<{ id: number; titolo: string }>(l, '/api/documenti', a.id, 'Documento')).titolo}"`,
+    riepilogo: async (a, l) =>
+      `Toglie il documento "${(await trova<{ id: number; titolo: string }>(l, '/api/documenti', a.id, 'Documento')).titolo}" dall'area soci.`,
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/documenti/${a.id}` }),
+  }),
+  s({
+    nome: 'elimina_proposta',
+    area: 'sito',
+    livello: 'irreversibile',
+    titolo: 'Elimina una proposta',
+    descrizione: 'Cancella una proposta di un socio con i suoi voti. Va confermato nel sito.',
+    input: z.object({ id: id.describe('id della proposta') }),
+    rotte: [del(`/proposte/${ID}`)],
+    oggetto: async (a, l) =>
+      `proposta "${(await trova<{ id: number; titolo: string }>(l, `${A}/proposte`, a.id, 'Proposta')).titolo}"`,
+    riepilogo: async (a, l) => {
+      const p = await trova<{ id: number; titolo: string; voti: number }>(l, `${A}/proposte`, a.id, 'Proposta');
+      return `Elimina la proposta "${p.titolo}"${p.voti ? ` con ${p.voti} voti` : ''}: non si recupera.`;
+    },
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/proposte/${a.id}` }),
+  }),
+  s({
+    nome: 'elimina_foto',
+    area: 'sito',
+    livello: 'irreversibile',
+    titolo: 'Elimina una foto non usata',
+    descrizione:
+      'Cancella dall\'archivio una foto caricata ma non usata da nessuna pagina (vista "foto_non_usate" di ' +
+      '"impostazioni"). Va confermato nel sito.',
+    input: z.object({ nome: z.string().regex(/^[\w.-]{1,120}$/, 'nome del file come in foto_non_usate') }),
+    rotte: [del('/foto/:nome')],
+    oggetto: async (a) => `foto ${a.nome}`,
+    riepilogo: async (a) => `Elimina dall'archivio la foto non usata ${a.nome}: non si recupera.`,
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/foto/${encodeURIComponent(a.nome)}` }),
+  }),
+  s({
+    nome: 'elimina_badge_speciale',
+    area: 'statistiche',
+    livello: 'irreversibile',
+    titolo: 'Elimina un badge speciale',
+    descrizione: 'Cancella un badge speciale: sparisce anche dai soci che lo avevano ricevuto. Va confermato nel sito.',
+    input: z.object({ id: id.describe('id del badge') }),
+    rotte: [del(`/badge-speciali/${ID}`)],
+    oggetto: async (a, l) => `badge "${(await badge(l, a.id)).nome}"`,
+    riepilogo: async (a, l) =>
+      `Elimina il badge speciale "${(await badge(l, a.id)).nome}": sparisce anche dai soci che lo avevano ricevuto.`,
+    richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/badge-speciali/${a.id}` }),
+  }),
 ];
+
+async function badge(l: Lettore, idBadge: number) {
+  const b = (await l<{ badge: { id: number; nome: string }[] }>(`${A}/gioco`)).badge.find((x) => x.id === idBadge);
+  if (!b) throw new ErroreRotta('Badge non trovato.', 404);
+  return b;
+}
 
 export const SCRITTURE: Strumento[] = [
   ...EVENTI,

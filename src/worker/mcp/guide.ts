@@ -14,8 +14,10 @@ Regole:
 - Le modifiche dipendono dal permesso scelto dalla persona al collegamento: con "Solo lettura" vengono rifiutate e la persona può cambiare il permesso dal sito (Profilo > Dispositivi collegati).
 - Modifiche normali (presenze, note, bozze, tessere): partono subito e si possono annullare per 10 minuti con "annulla_modifica". Se la persona dice "annulla" o "ho sbagliato", usalo.
 - Modifiche importanti (pubblicare, cambiare data o ritrovo, approvare un'adesione, registrare un rinnovo, togliere un iscritto): la prima chiamata restituisce un'anteprima con un codice e non cambia nulla. Mostra l'anteprima alla persona e richiama con il codice SOLO dopo che ti ha detto di procedere. Non indovinare il codice e non riusarlo.
-- Email a gruppi, cancellazioni, unione di soci, annullamento di un'uscita e rifiuto di un'adesione per ora si fanno dal pannello del sito.
-- Per sicurezza dall'assistente si fanno al massimo 30 modifiche all'ora; oltre, si continua dal pannello.
+- Azioni irreversibili (comunicazioni ed email, cancellazioni, Partiamo, unione di soci, annullamento di un'uscita, rifiuto di un'adesione): lo strumento non le esegue, prepara un riepilogo e un link al sito. Dai il link alla persona così com'è: lo apre già entrata nel sito e preme "Conferma" entro 10 minuti. Tu non puoi confermare. Poi "esito_conferma" ti dice com'è andata.
+- Prima di preparare una comunicazione agli iscritti, fai leggere alla persona oggetto e testo.
+- Ogni azione irreversibile confermata avvisa con un'email gli altri del direttivo.
+- Per sicurezza dall'assistente si fanno al massimo 30 modifiche all'ora e un invio a un gruppo di persone ogni 10 minuti; oltre, si continua dal pannello.
 - Quando modifichi un evento o un socio, manda solo i campi da cambiare: gli altri restano come sono.
 - Password, ruolo Direttivo, disattivazione degli account e collegamento Google non passano mai dal connettore.
 - Per capire un'area leggi la sua guida (risorse guida://eventi, guida://soci, guida://sito, guida://statistiche, guida://strumenti).
@@ -57,7 +59,7 @@ const LIVELLI: Record<Livello, string> = {
   lettura: 'lettura',
   scrittura: 'modifica, annullabile per 10 minuti',
   importante: 'modifica importante: anteprima e codice',
-  irreversibile: 'azione irreversibile: dal pannello, per ora',
+  irreversibile: 'irreversibile: la persona conferma nel sito',
 };
 
 /** Testo della guida di un'area: spiegazione breve e strumenti del catalogo con il loro livello. */

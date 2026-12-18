@@ -74,8 +74,21 @@ export interface Strumento<S extends z.ZodObject = z.ZodObject> {
   contatti?: boolean;
   /** scrittura: come si annulla, oppure perché non si può (`{ no: motivo }`) */
   annulla?: Annulla<z.infer<S>> | { no: string };
-  /** importante e irreversibile: cosa succederà, in parole semplici, con chi riceverà un'email */
+  /**
+   * importante e irreversibile: cosa succederà, in parole semplici, con chi riceverà un'email. Per le irreversibili è
+   * il testo che la persona rilegge nella pagina di conferma del sito.
+   */
   riepilogo?: (a: z.infer<S>, l: Lettore) => Promise<string>;
+  /**
+   * irreversibile: su quale uscita, socio o pagina, in poche parole, per l'email di avviso agli altri del direttivo.
+   * Mai contatti né testi scritti dall'assistente.
+   */
+  oggetto?: (a: z.infer<S>, l: Lettore) => Promise<string>;
+  /**
+   * irreversibile con email in coda: rotta POST da richiamare dalla pagina di conferma finché risponde `in_coda` > 0,
+   * come fa la finestra del pannello.
+   */
+  continua?: (a: z.infer<S>) => string;
   /** invio a un gruppo di persone: conta nel tetto di uno ogni 10 minuti */
   gruppo?: boolean;
   /** schema del corpo che la rotta legge (src/shared/schemi.ts): il test controlla che i campi mandati ci siano */

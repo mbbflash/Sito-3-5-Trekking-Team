@@ -57,3 +57,27 @@
   padding: 0;
   margin-bottom: 0.4rem;
 }
+/* pagina di conferma di un'azione irreversibile: riepilogo in alto, a capo come lo scrive l'assistente */
+.conferma-chi {
+  margin: 0 0 0.25rem;
+}
+.conferma-riepilogo {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bordo);
+  background: var(--tenue);
+  border-radius: var(--r-s, 6px);
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.conferma-esito:focus {
+  outline: none;
+}
+/* al telefono riepilogo, avvertenza e pulsanti stanno in una schermata: un testo lungo scorre nel suo riquadro */
+@media (max-width: 600px) {
+  .conferma-riepilogo {
+    max-height: 32vh;
+  }
+}

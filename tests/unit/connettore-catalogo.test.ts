@@ -52,8 +52,19 @@ describe('catalogo del connettore', () => {
       for (const r of s.rotte) expect(r.metodo === 'GET' || r.percorso.endsWith('/anteprima'), s.nome).toBe(true);
   });
 
-  it('per ora non espone le irreversibili (arrivano con la conferma nel sito)', () => {
-    expect(strumentiAttivi().filter((s) => s.livello === 'irreversibile')).toEqual([]);
+  it('attiva ogni irreversibile con il riepilogo per la pagina di conferma e il soggetto per l avviso', () => {
+    const irreversibili = STRUMENTI.filter((s) => s.livello === 'irreversibile');
+    expect(irreversibili.length).toBeGreaterThan(10);
+    for (const s of irreversibili) {
+      expect(typeof s.richiesta, s.nome).toBe('function');
+      expect(typeof s.riepilogo, s.nome).toBe('function');
+      expect(typeof s.oggetto, s.nome).toBe('function');
+    }
+  });
+
+  it('segna come invio di gruppo comunicazioni, annullamenti e inviti a tutti', () => {
+    for (const nome of ['invia_comunicazione', 'annulla_evento', 'invito_primo_accesso_a_tutti'])
+      expect(STRUMENTI.find((s) => s.nome === nome)?.gruppo, nome).toBe(true);
   });
 
   it('ogni scrittura dice come si annulla, o perché non si può', () => {

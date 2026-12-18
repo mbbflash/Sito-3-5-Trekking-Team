@@ -134,6 +134,11 @@ e solo dopo chiama la rotta con la richiesta interna e i parametri salvati. "Ann
 confermare. La riga si cancella un giorno dopo la scadenza, perché i parametri possono contenere il testo di una
 comunicazione. Per l'uso dal telefono la pagina è una schermata sola, con il riepilogo in alto e i due pulsanti.
 
+I solleciti della quota non sono irreversibili: il sito non manda messaggi, segna solo nel registro che la persona
+ha sollecitato un socio (o mandato un'email di gruppo dal suo programma di posta). Sono una scrittura normale
+(`segna_sollecito`) che non si annulla, perché il registro dei solleciti resta come storia. Le email di primo accesso
+sono due strumenti, uno per un socio e uno per tutti i mai entrati, così solo il secondo conta come invio di gruppo.
+
 **Avviso al direttivo.** Dopo una conferma riuscita il Worker accoda con `inviaEmail` un'email agli altri utenti
 attivi con ruolo direttivo: persona, azione, uscita o socio coinvolto, ora. Usa la coda email esistente e il suo
 limite giornaliero.

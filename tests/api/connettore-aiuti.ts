@@ -116,7 +116,10 @@ export async function strumento(token: string, name: string, args: unknown = {})
   const r = await mcp(token, 'tools/call', { name, arguments: args });
   expect(r.status).toBe(200);
   const b = await leggiRpc<{ content: { text: string }[]; isError?: boolean }>(r);
-  return { errore: !!b.isError, testo: b.content[0]?.text ?? '' };
+  const testo = b.content[0]?.text ?? '';
+  // ogni campo restituito dagli strumenti deve essere classificato in src/worker/mcp/filtro.ts
+  expect(testo, `campi non classificati in ${name}`).not.toContain('sono stati omessi');
+  return { errore: !!b.isError, testo, avviso: b.content[1]?.text ?? '' };
 }
 
 /** Risposta JSON-RPC, in JSON o in un evento SSE. */

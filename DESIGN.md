@@ -25,6 +25,7 @@ scelto dal menu utente o dal dispositivo, descritto più sotto.
 | `--testo` | #33292c | Testo principale |
 | `--grigio` | #6b5f63 | Testo secondario (5,7:1) |
 | `--bordo` | #e3dcdc | Bordi e divisori |
+| `--bordo-campo` | #9c8a90 | Bordo di campi e menu a tendina (3:1); nel tema scuro #7d6a70 |
 | `--accento` / `--accento-bg` | #7a4f0c / #f6ecd9 | Famiglia "attenzione" (ocra): scadenze, lista d'attesa, posti finiti, cose da fare, sfide dell'anno – 6,1:1 |
 | `--rosso` / `--rosso-bg` | #b3261e / #fbe9e7 | Errori ed eliminazioni, etichette "rimandata", "annullata", "non riuscita"; nel tema scuro #ff8a80 / #3d1c1a |
 | `--marchio` | #730b2d | Fondi pieni bordeaux con testo bianco (fasce, pulsanti, scelte attive); nel tema scuro #7d1535 |
@@ -66,6 +67,8 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: fondo `--pietra`, testo `--grigio`, mai un bordeaux sbiadito.
 - **Pulsante sulle fasce bordeaux** (blocco in alto, "Cammina con noi", invito): bianco con testo bordeaux, anche nel tema scuro; nel cartello della prossima uscita resta bordeaux pieno.
 - **Pulsante secondario**: bianco con bordo bordeaux. **Discreto**: solo testo bordeaux sottolineato.
+- **Due misure di pulsante**: normale (≥44 px) e piccolo (`.btn.pic`, 36 px col mouse, 44 px al tocco); nelle righe di
+  filtri il piccolo si allinea ai menu a tendina (44 px). Tondi e icone toccabili (profilo, menu ☰) 44 px.
 - **Elimina**: discreto in rosso (`.btn.elimina`), in fondo alla riga dei pulsanti, sempre con conferma; mai pulsante rosso pieno accanto alle altre azioni.
 - **Finestra di conferma** (`useConferma()` di `componenti/Conferma.tsx`): per ogni azione che non si può annullare,
   mai `confirm()` del browser. Titolo a domanda, una frase su cosa succede, "Annulla" secondario a sinistra con il
@@ -74,7 +77,10 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
   la spunta "Ho controllato e so che non si può annullare" accende il pulsante.
 - **Schede di navigazione dell'area**: una sola riga; da telefono scorre di lato con la scheda attiva in vista.
 - **Link**: `--primario2`, sottolineati nel testo.
-- **Campi**: bordo `--bordo`, raggio 8, altezza ≥44 px, etichetta sopra; errore sotto il campo in `--rosso`.
+- **Campi**: bordo `--bordo-campo` (3:1 sul fondo, #9c8a90; nel tema scuro #7d6a70), raggio 8, altezza ≥44 px anche per i
+  menu a tendina, etichetta sopra; errore sotto il campo in `--rosso`. Caselle e radio 22 px.
+- **Righe che si aprono** (`details`): sempre con un segno che si apre, la freccina disegnata che gira; se il segno di
+  sistema è nascosto si mette la freccina.
 - **Scheda uscita**: blocco data (tenue) a sinistra + titolo, meta, etichette, azione.
 - **Navigazione**: barra bordeaux con il marchio bianco fissa; da telefono menu ☰.
 - **Piè di pagina**: dati legali APS, contatti, social; link a statuto e privacy.

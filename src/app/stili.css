@@ -10,6 +10,11 @@
 @import './stili-storici.css';
 @import './tema-scuro.css';
 
+/* radio, caselle e barre native nel colore del sito invece del blu di sistema (change rifiniture-tema-scuro) */
+:root {
+  accent-color: var(--primario);
+}
+
 @theme {
   --color-primario: #730b2d;
   --color-primario2: #8f1a3f;
@@ -258,19 +263,21 @@ footer .dati a {
   max-width: 380px;
   width: 100%;
   padding: 0.9rem 1.2rem;
-  border-radius: var(--r-s);
-  background: #2f6b45;
-  color: #fff;
+  border-radius: var(--r-m);
+  background: var(--superficie, #fff);
+  color: var(--testo);
   text-decoration: none;
   box-shadow: 0 18px 40px rgba(40, 4, 16, 0.35);
 }
 .riquadro-quiz strong {
   font-family: 'Barlow Semi Condensed', sans-serif;
   font-size: 1.3rem;
+  color: var(--primario);
 }
+/* il verde bosco resta nel mondo del quiz: nella home la card è una superficie del sito (change rifiniture-tema-scuro) */
 .riquadro-quiz:hover,
 .riquadro-quiz:focus-visible {
-  background: #255a39;
+  background: var(--tenue);
 }
 
 /* Pulsante profilo in fondo a destra della barra (change menu-utente) */
@@ -748,7 +755,7 @@ input[type='checkbox'][role='switch']::before {
   width: 1.2rem;
   height: 1.2rem;
   border-radius: 50%;
-  background: var(--superficie, #fff);
+  background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transition: transform 0.15s ease;
 }

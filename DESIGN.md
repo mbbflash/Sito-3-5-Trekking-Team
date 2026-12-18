@@ -27,6 +27,9 @@ scelto dal menu utente o dal dispositivo, descritto più sotto.
 | `--bordo` | #e6dcdf | Bordi e divisori |
 | `--accento` / `--accento-bg` | #7a4f0c / #f6ecd9 | Solo etichette informative ("solo soci", "evento", scadenze) – 6,1:1 |
 | `--rosso` | #b3261e | Errori ed eliminazioni |
+| `--marchio` | #730b2d | Fondi pieni bordeaux con testo bianco (fasce, pulsanti, scelte attive); nel tema scuro #7d1535 |
+| `--segnavia` | #730b2d | Segni del marchio: segnavia, scudi dei badge, grafiche dei blocchi; nel tema scuro #b3415f |
+| `--interruttore-spento` | #8f8186 | Binario dell'interruttore sì/no spento (acceso: `--marchio`); nel tema scuro #857278 |
 
 Regole: il bordeaux è l'unico colore forte. Niente sfumature decorative: l'unica velatura è sopra le foto, per leggere il testo.
 Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo-bianco.png` e `marchio-bianco.png` (su bordeaux), `logo.png` (icona quadrata).
@@ -45,7 +48,8 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - Schede senza bordo con un'ombra morbida e leggera (vedi "Aggiornamento moderno"); dentro una scheda i riquadri usano solo il bordo 1 px `--bordo`, senza ombra.
 
 ## Componenti
-- **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: opacità 50%.
+- **Pulsante primario**: bordeaux pieno, testo bianco, 600, altezza ≥44 px. Hover `--primario2`. Focus: contorno 2 px `--primario` (bianco su fondo bordeaux) distanziato 2 px. Disabilitato: fondo `--pietra`, testo `--grigio`, mai un bordeaux sbiadito.
+- **Pulsante sulle fasce bordeaux** (blocco in alto, "Cammina con noi", invito): bianco con testo bordeaux, anche nel tema scuro; nel cartello della prossima uscita resta bordeaux pieno.
 - **Pulsante secondario**: bianco con bordo bordeaux. **Discreto**: solo testo bordeaux sottolineato.
 - **Elimina**: discreto in rosso (`.btn.elimina`), in fondo alla riga dei pulsanti, sempre con conferma; mai pulsante rosso pieno accanto alle altre azioni.
 - **Finestra di conferma** (`useConferma()` di `componenti/Conferma.tsx`): per ogni azione che non si può annullare,
@@ -116,12 +120,14 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 
 ## Tema scuro (spec sito-pubblico, "Tema chiaro e scuro")
 - Si sceglie dal menu utente (Automatico, Chiaro, Scuro); con Automatico segue il dispositivo. Variabili in `src/app/tema-scuro.css`.
-- Fondo `--sfondo` #1b1416, superfici `--superficie` #271d20, testo #f1e7ea. Il bordeaux del marchio (#7d1535) resta su testate, pulsanti e fasce; dove il bordeaux fa da colore del testo diventa rosa chiaro (`--primario` #e889a6) per restare sopra 4,5:1.
+- Fondo `--sfondo` #1b1416, superfici `--superficie` #271d20, testo #f1e7ea. Il bordeaux del marchio (`--marchio` #7d1535) resta su testate, pulsanti, fasce e scelte attive dei selettori; dove il bordeaux fa da colore del testo diventa rosa chiaro (`--primario` #e889a6) per restare sopra 4,5:1.
+- Il rosa è solo per i testi: i segni (segnavia, scudi, grafiche, interruttori accesi) usano `--segnavia` #b3415f, un bordeaux più chiaro che si vede sul fondo scuro. Testo bianco mai su rosa.
 - Niente colori scritti a mano per superfici e fondi: si usano le variabili, così il tema scuro li cambia da solo (per esempio il profilo delle montagne prende `--sfondo`). Dove serve un fondo bianco fisso (logo, avatar), il testo sopra usa il bordeaux del marchio.
 
 ## Quiz della serata (change quiz-annuale)
 Il quiz su `quiz.trequintitrekking.it` è un mondo a parte, giocoso e in movimento, che resta riconoscibile come
-Tre Quinti. Le regole sopra su animazioni e decorazioni valgono per il sito, non per il quiz.
+Tre Quinti. I suoi colori restano nel quiz: nel sito la card "Quiz della serata" della home è una superficie del sito con
+il titolo bordeaux. Le regole sopra su animazioni e decorazioni valgono per il sito, non per il quiz.
 - **Dove sta**: `src/quiz/` (Tailwind 4 in `src/quiz/quiz.css`), componenti del mondo in `src/quiz/Mondo.tsx`,
   avatar in `src/quiz/Avatar.tsx`. Prototipo approvato: https://claude.ai/artifact/KDQ3Wqi2Zahws4SL7KAmWt
 - **Colori**: bordeaux #730B2D (montagne, pulsanti principali), verde bosco #2F6B45 (prati, scelte attive,

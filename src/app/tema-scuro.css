@@ -20,6 +20,9 @@
   --accento-bg: #3a2c14;
   --rosso: #ff8a80;
   --marchio: #7d1535;
+  /* segni del marchio (segnavia, scudi, grafiche, interruttori accesi): bordeaux più chiaro, leggibile sul fondo scuro */
+  --segnavia: #b3415f;
+  --interruttore-spento: #857278;
   --color-primario: #e889a6;
   --color-sfondo: #1b1416;
   --color-testo: #f1e7ea;
@@ -41,8 +44,6 @@
 [data-tema='scuro'] .scheda-dati div,
 [data-tema='scuro'] .tessera,
 [data-tema='scuro'] .faq details,
-[data-tema='scuro'] .interruttore button.on,
-[data-tema='scuro'] .interruttore a.on,
 [data-tema='scuro'] .menu-utente,
 [data-tema='scuro'] .menu-azioni ul,
 [data-tema='scuro'] .drop,
@@ -131,4 +132,53 @@
   background: #b3261e;
   border-color: #b3261e;
   color: #fff;
+}
+
+/* Rifiniture del tema scuro (change rifiniture-tema-scuro) */
+/* scelta attiva dei selettori a segmenti (Area soci/Direttivo, gruppi del direttivo, Post social): bordeaux pieno,
+   come le schede attive; prima era una superficie scura quasi uguale al binario */
+[data-tema='scuro'] .interruttore button.on,
+[data-tema='scuro'] .interruttore a.on {
+  background: var(--marchio);
+  color: #fff;
+}
+/* "Diventa socio" bianco nella fascia bordeaux: la regola dei pulsanti bordeaux (a.btn:not(.sec)) era più specifica */
+[data-tema='scuro'] .banda-socio a.btn:not(.sec),
+[data-tema='scuro'] .banda-socio button.btn:not(.sec) {
+  background: #fff;
+  color: #7d1535;
+}
+/* nel cartello della prossima uscita il pulsante resta bordeaux pieno come nel tema chiaro */
+[data-tema='scuro'] .hero .cartello .btn:not(.sec) {
+  background: var(--marchio);
+  color: #fff;
+}
+/* numero del passo attivo di "Nuova uscita" e contatori: bianco su bordeaux, non su rosa (2,5:1) */
+[data-tema='scuro'] .nu-passi li.on .n,
+[data-tema='scuro'] .numerino {
+  background: var(--marchio);
+  color: #fff;
+}
+[data-tema='scuro'] .schede a.attivo .numerino {
+  background: #fff;
+  color: #7d1535;
+}
+[data-tema='scuro'] .tag.verde {
+  background: #26301f;
+  color: var(--lichene);
+}
+/* pulsanti spenti: grigi e leggibili anche nel tema scuro */
+[data-tema='scuro'] .btn:disabled,
+[data-tema='scuro'] button.btn:disabled:not(.sec),
+[data-tema='scuro'] a.btn:disabled:not(.sec) {
+  background: var(--pietra);
+  color: var(--grigio);
+  border-color: var(--bordo);
+}
+[data-tema='scuro'] input[type='checkbox'][role='switch']:checked {
+  background: var(--segnavia);
+}
+[data-tema='scuro'] .interruttore a.on .numerino {
+  background: #fff;
+  color: #7d1535;
 }

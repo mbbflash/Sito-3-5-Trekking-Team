@@ -81,7 +81,12 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
   focus, a destra il pulsante con il verbo dell'azione ("Elimina l'uscita", "Invia 12 email"); rosso pieno solo qui e
   solo per le cancellazioni. Per invii a gruppi, eliminazione di uscite con iscritti o di pagine e unioni di persone,
   la spunta "Ho controllato e so che non si può annullare" accende il pulsante.
+- **Avvisi** (`avvisa()` di `componenti/Avvisi.tsx`): esiti ed errori che non stanno in un modulo compaiono in basso
+  nella pagina, con il filo del segnavia a sinistra e "Chiudi l'avviso"; restano finché non si chiudono. Mai `alert()`.
 - **Schede di navigazione dell'area**: una sola riga; da telefono scorre di lato con la scheda attiva in vista.
+- **Direttivo**: i gruppi (Uscite, Soci, Sito, Gestione) da computer stanno in una barra di 36rem a sinistra, non
+  larga quanto la pagina; fra le schede e il contenuto 24 px. Le funzioni del sito sono divise in gruppi che si aprono,
+  con quante sono accese. I ruoli che cambiano cosa vede una persona (Direttivo, togliere Socio) chiedono conferma.
 - **Link**: `--primario2`, sottolineati nel testo.
 - **Campi**: bordo `--bordo-campo` (3:1 sul fondo, #9c8a90; nel tema scuro #7d6a70), raggio 8, altezza ≥44 px anche per i
   menu a tendina, etichetta sopra; errore sotto il campo in `--rosso`. Caselle e radio 22 px.

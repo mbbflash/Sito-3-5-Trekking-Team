@@ -1,6 +1,7 @@
+import { avvisa } from '../../componenti/Avvisi';
 import './area-soci-nuove.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { se, useConferma } from '../../componenti/Conferma';
+import { se, useConferma, type RichiestaConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
@@ -64,7 +65,7 @@ import { useFunzione } from '../../query';
 // sGestContenuti del sito storico. Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
-const avvisaErrore = (e: unknown) => alert(messaggioDi(e));
+const avvisaErrore = (e: unknown) => avvisa(messaggioDi(e));
 
 function Stato({ q }: { q: { isPending: boolean; isError: boolean; error: Error | null } }) {
   if (q.isPending) return <p className="meta">Caricamento…</p>;
@@ -205,7 +206,7 @@ export function Richieste() {
     setCopia(id);
     try {
       const d = await api<{ ok: boolean; errore?: string }>(`/api/admin/richieste/${id}/foglio`, { method: 'POST' });
-      if (!d.ok) alert('Non riuscito: ' + d.errore);
+      if (!d.ok) avvisa('Non riuscito: ' + d.errore);
     } catch (e) {
       avvisaErrore(e);
     }
@@ -449,7 +450,7 @@ const COMANDI_PROPOSTA: Record<StatoProposta, { stato: StatoProposta; testo: str
     { stato: 'chiusa', testo: 'Metti da parte' },
   ],
   pubblicata: [
-    { stato: 'realizzata', testo: 'Diventata un evento' },
+    { stato: 'realizzata', testo: 'Segna come realizzata' },
     { stato: 'nuova', testo: 'Togli dai soci' },
     { stato: 'chiusa', testo: 'Metti da parte' },
   ],
@@ -721,7 +722,7 @@ function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (a: numb
   if (doppioni.length === 0) return rimettiRiga;
   return (
     // chiuso di default, con il numero dei gruppi: la pagina Soci parte dall'elenco (change direttivo-liste-corte)
-    <details className="card" data-testid="doppioni" style={{ marginBottom: '.6rem' }}>
+    <details className="riquadro-doppioni" data-testid="doppioni">
       <summary>
         <strong>Possibili doppioni ({doppioni.length})</strong>
       </summary>
@@ -848,7 +849,7 @@ export function Soci() {
           },
     );
     if (!ok) return;
-    alert(await inviaInvito(x.id));
+    avvisa(await inviaInvito(x.id));
     await qc.invalidateQueries({ queryKey: ['admin', 'inviti'] });
     await aggiorna();
   };
@@ -1053,24 +1054,30 @@ export function Soci() {
                       </small>
                     </td>
                     <td data-etichetta="Tipo e quota" className="col-tipo">
-                      <select
-                        aria-label="Tessera"
-                        defaultValue={x.tessera}
-                        onChange={(e) => void cambia(x.id, { tessera: e.target.value })}
-                      >
-                        <option value="partecipante">Partecipante</option>
-                        <option value="sostenitore">Sostenitore</option>
-                      </select>
-                      <input
-                        type="number"
-                        aria-label="Quota (anno)"
-                        title="Anno della quota"
-                        defaultValue={x.quota_anno ?? ''}
-                        onBlur={(e) => salvaAnno(x.id, x.quota_anno, e.currentTarget.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') e.currentTarget.blur();
-                        }}
-                      />
+                      {/* etichette visibili sopra i due campi, non solo per i lettori di schermo (change direttivo-ordinato) */}
+                      <label className="campo-cella">
+                        <span>Tessera</span>
+                        <select
+                          aria-label="Tessera"
+                          defaultValue={x.tessera}
+                          onChange={(e) => void cambia(x.id, { tessera: e.target.value })}
+                        >
+                          <option value="partecipante">Partecipante</option>
+                          <option value="sostenitore">Sostenitore</option>
+                        </select>
+                      </label>
+                      <label className="campo-cella">
+                        <span>Quota (anno)</span>
+                        <input
+                          type="number"
+                          aria-label="Quota (anno)"
+                          defaultValue={x.quota_anno ?? ''}
+                          onBlur={(e) => salvaAnno(x.id, x.quota_anno, e.currentTarget.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') e.currentTarget.blur();
+                          }}
+                        />
+                      </label>
                     </td>
                     <td data-etichetta="Sollecito" className="col-sollecito">
                       {x.sollecito_data ? (
@@ -1115,11 +1122,30 @@ export function Soci() {
                           etichetta="Socio"
                           valore={x.socio !== 0}
                           salva={(v) => cambia(x.id, { socio: v }, true)}
+                          conferma={(v) =>
+                            v
+                              ? null
+                              : {
+                                  titolo: `Togliere ${x.nome} ${x.cognome} dai soci?`,
+                                  testo:
+                                    'Non conterà più tra i soci attivi né per le uscite riservate ai soci. Puoi rimettere la spunta in qualsiasi momento.',
+                                  conferma: 'Togli dai soci',
+                                }
+                          }
                         />
                         <CasellaRuolo
                           etichetta="Direttivo"
                           valore={x.ruolo === 'direttivo'}
                           salva={(v) => cambia(x.id, { direttivo: v }, true)}
+                          conferma={(v) => ({
+                            titolo: v
+                              ? `Dare a ${x.nome} ${x.cognome} l'accesso al direttivo?`
+                              : `Togliere ${x.nome} ${x.cognome} dal direttivo?`,
+                            testo: v
+                              ? 'Vedrà i dati di tutti i soci, le richieste e le impostazioni del sito, e potrà modificarli.'
+                              : "Non vedrà più l'area del direttivo. Puoi ridare l'accesso in qualsiasi momento.",
+                            conferma: v ? "Dai l'accesso" : 'Togli dal direttivo',
+                          })}
                         />
                         <CasellaRuolo
                           etichetta="Volontario"
@@ -1208,13 +1234,17 @@ function CasellaRuolo({
   salva,
   bloccata = false,
   nota,
+  conferma,
 }: {
   etichetta: string;
   valore: boolean;
   salva: (v: boolean) => Promise<boolean>;
   bloccata?: boolean;
   nota?: string;
+  /** finestra di conferma prima di salvare (ruoli che cambiano cosa vede la persona); null = nessuna */
+  conferma?: (nuovo: boolean) => RichiestaConferma | null;
 }) {
+  const chiedi = useConferma();
   const [v, setV] = useState(valore);
   const [prima, setPrima] = useState(valore);
   // il valore del server è cambiato (ricarica dell'elenco): si riparte da quello
@@ -1231,8 +1261,12 @@ function CasellaRuolo({
         disabled={bloccata}
         onChange={(e) => {
           const nuovo = e.currentTarget.checked;
-          setV(nuovo);
-          void salva(nuovo).then((ok) => !ok && setV(!nuovo));
+          const domanda = conferma?.(nuovo);
+          void (async () => {
+            if (domanda && !(await chiedi(domanda))) return;
+            setV(nuovo);
+            if (!(await salva(nuovo))) setV(!nuovo);
+          })();
         }}
       />{' '}
       {etichetta}
@@ -1745,7 +1779,7 @@ export function Contenuti() {
                 aria-label="Elimina avviso"
                 onClick={() => void elimina(`/api/admin/avvisi/${x.id}`, 'avvisi', x.titolo)}
               >
-                ✕
+                Elimina
               </button>
             </div>
           ))
@@ -1790,7 +1824,7 @@ export function Contenuti() {
                 aria-label="Elimina documento"
                 onClick={() => void elimina(`/api/admin/documenti/${x.id}`, 'documenti', x.titolo)}
               >
-                ✕
+                Elimina
               </button>
             </div>
           ))

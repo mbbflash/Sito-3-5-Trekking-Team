@@ -1,3 +1,4 @@
+import { avvisa } from '../../componenti/Avvisi';
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { Link, useLocation, useSearchParams } from 'react-router';
@@ -158,7 +159,7 @@ export function UsciteSoci() {
     await aggiorna();
   };
   const confermaPosto = async (id: number) => {
-    await api(`/api/eventi/${id}/conferma`, { method: 'POST' }).catch((e: unknown) => alert(messaggioDi(e)));
+    await api(`/api/eventi/${id}/conferma`, { method: 'POST' }).catch((e: unknown) => avvisa(messaggioDi(e)));
     await aggiorna();
   };
   const mappa = new Map((mie.data ?? []).map((x) => [x.id, x]));

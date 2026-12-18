@@ -168,7 +168,9 @@ export function Cruscotto({
   const attivi = lista.filter((x) => x.attivo);
   const conta = (s: EsitoTessera['stato']) => attivi.filter((x) => tesseraDi(x, oggi).stato === s).length;
   const voci: [FiltroStato, string, number][] = [
-    ['tutti', 'Soci attivi', attivi.length],
+    // "Tutti" conta le righe che mostra il filtro (anche chi non è attivo o non è socio): con "Soci attivi" il numero
+    // non tornava col titolo della scheda, che conta solo i soci attivi (change direttivo-ordinato)
+    ['tutti', 'Tutti', lista.length],
     ['attiva', 'Attive', conta('attiva')],
     ['in_scadenza', 'In scadenza', conta('in_scadenza')],
     ['scaduta', 'Scadute', conta('scaduta')],

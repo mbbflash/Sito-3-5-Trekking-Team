@@ -1,3 +1,4 @@
+import { avvisa } from '../../componenti/Avvisi';
 import { useEffect, useState } from 'react';
 import { se, useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,7 +35,7 @@ function Card() {
     try {
       qc.setQueryData(CHIAVE, await api<Risposta>('/api/calendario-personale', { method }));
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Errore di rete');
+      avvisa(e instanceof Error ? e.message : 'Errore di rete');
     } finally {
       setLavoro(false);
     }

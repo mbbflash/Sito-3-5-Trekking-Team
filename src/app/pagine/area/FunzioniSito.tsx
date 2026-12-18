@@ -1,5 +1,6 @@
+import { avvisa } from '../../componenti/Avvisi';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FUNZIONI, type ChiaveFunzione } from '../../../shared/funzioni';
+import { FUNZIONI, GRUPPI_FUNZIONI, GRUPPO_DI, type ChiaveFunzione } from '../../../shared/funzioni';
 import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import type { Impostazioni } from '../../tipi';
@@ -24,7 +25,7 @@ export function FunzioniSito() {
       qc.setQueryData<Impostazioni>(['impostazioni', 'direttivo'], aggiorna);
       qc.setQueryData<Impostazioni>(['impostazioni'], aggiorna);
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Errore di rete');
+      avvisa(e instanceof Error ? e.message : 'Errore di rete');
     }
   };
   return (
@@ -36,25 +37,41 @@ export function FunzioniSito() {
       ) : !q.data ? (
         <p className="meta">Caricamento…</p>
       ) : (
-        <ul className="funzioni-elenco">
-          {FUNZIONI.map((f) => (
-            <li key={f.chiave}>
-              <label>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={q.data.funzioni?.[f.chiave] ?? f.predefinita}
-                  onChange={(e) => void cambia(f.chiave, e.currentTarget.checked)}
-                  aria-describedby={`funzione-${f.chiave}`}
-                />
-                <span>{f.nome}</span>
-              </label>
-              <p className="meta" id={`funzione-${f.chiave}`}>
-                {f.descrizione}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <div className="funzioni-gruppi">
+          {GRUPPI_FUNZIONI.map((g) => {
+            const voci = FUNZIONI.filter((f) => GRUPPO_DI[f.chiave] === g);
+            const accese = voci.filter((f) => q.data.funzioni?.[f.chiave] ?? f.predefinita).length;
+            return (
+              <details key={g} className="funzioni-gruppo">
+                <summary>
+                  <span>{g}</span>
+                  <span className="meta">
+                    {accese} accese su {voci.length}
+                  </span>
+                </summary>
+                <ul className="funzioni-elenco">
+                  {voci.map((f) => (
+                    <li key={f.chiave}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          checked={q.data.funzioni?.[f.chiave] ?? f.predefinita}
+                          onChange={(e) => void cambia(f.chiave, e.currentTarget.checked)}
+                          aria-describedby={`funzione-${f.chiave}`}
+                        />
+                        <span>{f.nome}</span>
+                      </label>
+                      <p className="meta" id={`funzione-${f.chiave}`}>
+                        {f.descrizione}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+        </div>
       )}
     </div>
   );

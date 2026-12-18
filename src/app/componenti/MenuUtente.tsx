@@ -1,3 +1,4 @@
+import { avvisa } from './Avvisi';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -72,7 +73,7 @@ export function useEsci() {
       };
       uscitaSospesa = riprova;
       addEventListener('online', riprova);
-      alert(
+      avvisa(
         'Sei uscito da questo dispositivo. Senza connessione l’accesso non si è chiuso anche sul sito: lo chiudiamo appena torna la rete, se tieni aperta questa pagina, altrimenti premi di nuovo Esci quando sei online.',
       );
     }

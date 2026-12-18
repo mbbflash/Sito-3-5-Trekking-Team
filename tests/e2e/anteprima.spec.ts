@@ -607,6 +607,8 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
     .click();
   await apriVoceDirettivo(page, 'Impostazioni');
   await page.locator('details.impostazione summary', { hasText: 'Funzioni del sito' }).click();
+  // le funzioni sono divise in gruppi che si aprono (change direttivo-ordinato)
+  await page.locator('details.funzioni-gruppo summary', { hasText: 'Area soci' }).click();
   const interruttore = page.getByRole('switch', { name: 'Il tuo anno con 3/5' });
   await expect(interruttore).toBeChecked();
   await interruttore.click();
@@ -781,6 +783,7 @@ test('foto non usate: elenco, eliminazione con conferma e interruttore (change m
   // spenta dalle funzioni del sito (in Gestione › Impostazioni), il riquadro sparisce
   await apriVoceDirettivo(page, 'Impostazioni');
   await page.locator('details.impostazione summary', { hasText: 'Funzioni del sito' }).click();
+  await page.locator('details.funzioni-gruppo summary', { hasText: 'Strumenti del direttivo' }).click();
   const interruttore = page.getByRole('switch', { name: 'Foto non usate' });
   await interruttore.click();
   await expect(interruttore).not.toBeChecked();

@@ -339,3 +339,18 @@ Metri e chilometri mostrati nel sito SHALL avere il punto delle migliaia anche s
 
 - **WHEN** un evento ha 1250 metri di dislivello
 - **THEN** la scheda mostra "1.250 m D+"
+
+### Requirement: Avvisi nella pagina
+
+Gli esiti e gli errori che non appartengono a un modulo SHALL comparire come avviso dentro la pagina, con la grafica
+del sito, e SHALL restare finché la persona non lo chiude. Il sito SHALL NOT usare `alert()` del browser.
+
+#### Scenario: Errore di rete nel direttivo
+
+- **WHEN** un'azione del direttivo non riesce
+- **THEN** in basso nella pagina compare un avviso con il motivo e un pulsante "Chiudi l'avviso"
+
+#### Scenario: Chiusura dell'avviso
+
+- **WHEN** la persona preme "Chiudi l'avviso"
+- **THEN** l'avviso sparisce

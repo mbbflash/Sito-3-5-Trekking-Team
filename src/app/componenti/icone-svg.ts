@@ -27,8 +27,9 @@ export const ICONE: Record<string, string> = {
   documento:
     '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h5"/>',
   auto: '<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r=".5"/><circle cx="16.5" cy="13" r=".5"/>',
+  // ruota dentata con otto denti: la versione a raggi si confondeva col sole del tema chiaro (change direttivo-ordinato)
   ingranaggio:
-    '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    '<circle cx="12" cy="12" r="3"/><path d="M19 9.7 21.4 9.9v4.2l-2.4.2-.4 1.1 1.5 1.8-2.9 2.9-1.8-1.5-1.1.4-.2 2.4H9.9l-.2-2.4-1.1-.4-1.8 1.5-2.9-2.9 1.5-1.8-.4-1.1-2.4-.2V9.9l2.4-.2.4-1.1-1.5-1.8 2.9-2.9 1.8 1.5 1.1-.4.2-2.4h4.2l.2 2.4 1.1.4 1.8-1.5 2.9 2.9-1.5 1.8z"/>',
   posta: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   campanella: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   zaino: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4.5V3h6v1.5M7 13h10M10 13v3h4v-3"/>',

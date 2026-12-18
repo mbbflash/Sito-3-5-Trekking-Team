@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RICORRENZE } from '../../shared/stagioni';
 import {
   arrivoZ,
   avvisoZ,
@@ -251,6 +252,27 @@ const blocchi = z
   .array(z.record(z.string(), z.unknown()))
   .max(200)
   .describe('blocchi della pagina, nello stesso formato restituito dalla lettura della bozza');
+
+/**
+ * Il calendario delle stagioni si legge come elenco di ricorrenze ma la rotta lo salva come oggetto per chiave, con
+ * le sole date delle ricorrenze a data fissa (change connettore-piu-stretto: prima lo strumento mandava l'elenco e la
+ * rotta lo rifiutava). Il controllo dei valori resta quello della rotta.
+ */
+export function calendarioDaSalvare(lista: Record<string, unknown>[]): Record<string, Record<string, unknown>> {
+  const fuori: Record<string, Record<string, unknown>> = {};
+  for (const x of lista) {
+    if (typeof x.chiave !== 'string') continue;
+    const m: Record<string, unknown> = {};
+    if ('acceso' in x) m.acceso = x.acceso;
+    const fissa = RICORRENZE.find((r) => r.chiave === x.chiave)?.tipo === 'fissa';
+    if (fissa && ('dal' in x || 'al' in x)) {
+      m.dal = x.dal ?? null;
+      m.al = x.al ?? null;
+    }
+    fuori[x.chiave] = m;
+  }
+  return fuori;
+}
 
 const iscrizione = { evento_id: id.describe("id dell'evento"), iscrizione_id: id.describe("id dell'iscrizione") };
 
@@ -1053,8 +1075,9 @@ const SITO: Strumento[] = [
     livello: 'scrittura',
     titolo: 'Calendario delle stagioni del tema e pulsante del quiz',
     descrizione:
-      'Con "stagioni" salva il calendario delle decorazioni (stesso formato della lettura impostazioni vista ' +
-      'stagioni); con "quiz" mostra o nasconde il pulsante del quiz.',
+      'Con "stagioni" salva il calendario delle decorazioni: lo stesso elenco della lettura impostazioni vista ' +
+      'stagioni, con acceso e, per le ricorrenze a data fissa, dal e al (MM-GG); con "quiz" mostra o nasconde il ' +
+      'pulsante del quiz.',
     input: z.object({
       cosa: z.enum(['stagioni', 'quiz']),
       calendario: z.array(z.record(z.string(), z.unknown())).max(100).optional(),
@@ -1063,7 +1086,11 @@ const SITO: Strumento[] = [
     rotte: [put('/impostazioni/stagioni'), put('/impostazioni/quiz')],
     richiesta: (a) =>
       a.cosa === 'stagioni'
-        ? { metodo: 'PUT', percorso: `${A}/impostazioni/stagioni`, corpo: { calendario: a.calendario ?? [] } }
+        ? {
+            metodo: 'PUT',
+            percorso: `${A}/impostazioni/stagioni`,
+            corpo: { calendario: calendarioDaSalvare(a.calendario ?? []) },
+          }
         : { metodo: 'PUT', percorso: `${A}/impostazioni/quiz`, corpo: { acceso: !!a.acceso } },
     annulla: {
       leggi: async (a, l) =>
@@ -1072,7 +1099,11 @@ const SITO: Strumento[] = [
           : (await l<{ quizPulsante: boolean }>('/api/impostazioni')).quizPulsante,
       inversa: (prima, _dopo, a) => [
         a.cosa === 'stagioni'
-          ? { metodo: 'PUT', percorso: `${A}/impostazioni/stagioni`, corpo: { calendario: prima } }
+          ? {
+              metodo: 'PUT',
+              percorso: `${A}/impostazioni/stagioni`,
+              corpo: { calendario: calendarioDaSalvare(prima as Record<string, unknown>[]) },
+            }
           : { metodo: 'PUT', percorso: `${A}/impostazioni/quiz`, corpo: { acceso: prima } },
       ],
     },

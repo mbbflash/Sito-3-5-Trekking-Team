@@ -98,10 +98,27 @@ export const LETTURE: Strumento[] = [
     titolo: 'Contatti di un socio o degli iscritti',
     descrizione:
       'Email e telefono di un socio (socio_id) oppure di tutti gli iscritti a un evento (evento_id). Usalo solo quando ' +
-      "la persona te li chiede: è l'unico strumento che restituisce contatti.",
+      "la persona te li chiede: è l'unico strumento che restituisce contatti. La prima chiamata dà un'anteprima con " +
+      'un codice: i contatti arrivano solo richiamando con il codice, dopo che la persona ha detto di procedere.',
     input: z.object({ socio_id: id.optional(), evento_id: id.optional() }),
     rotte: [get('/soci'), get(`/eventi/${ID}/iscritti`)],
     contatti: true,
+    conAnteprima: true,
+    riepilogo: async (a, l) => {
+      if (a.evento_id) {
+        const e = (await l<{ id: number; titolo: string; data: string }[]>(`${A}/eventi-tutti`)).find(
+          (x) => x.id === a.evento_id,
+        );
+        const n = (await l<unknown[]>(`${A}/eventi/${a.evento_id}/iscritti`)).length;
+        const quale = e ? `"${e.titolo}" del ${e.data.split('-').reverse().join('/')}` : `l'evento ${a.evento_id}`;
+        return `Email e telefono di ${n === 1 ? 'una persona iscritta' : `${n} persone iscritte`} a ${quale}.`;
+      }
+      if (!a.socio_id) return 'Nessun contatto: indica socio_id oppure evento_id.';
+      const p = (await l<{ id: number; nome: string; cognome: string }[]>(`${A}/soci`)).find(
+        (x) => x.id === a.socio_id,
+      );
+      return p ? `Email e telefono di ${p.nome} ${p.cognome}.` : `Nessun socio con id ${a.socio_id}.`;
+    },
     richiesta: (a) =>
       a.evento_id
         ? { metodo: 'GET', percorso: `${A}/eventi/${a.evento_id}/iscritti` }

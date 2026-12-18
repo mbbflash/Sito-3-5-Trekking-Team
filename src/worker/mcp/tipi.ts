@@ -72,6 +72,11 @@ export interface Strumento<S extends z.ZodObject = z.ZodObject> {
   dopo?: (dati: unknown, a: z.infer<S>) => unknown;
   /** lo strumento restituisce di proposito email e telefoni (solo "contatti") */
   contatti?: boolean;
+  /**
+   * lettura che passa dall'anteprima con codice come le importanti, ma resta una lettura: vale anche con "Solo
+   * lettura" e non conta nei tetti delle modifiche (solo "contatti", change connettore-piu-stretto)
+   */
+  conAnteprima?: boolean;
   /** scrittura: come si annulla, oppure perché non si può (`{ no: motivo }`) */
   annulla?: Annulla<z.infer<S>> | { no: string };
   /**

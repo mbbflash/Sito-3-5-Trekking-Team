@@ -38,8 +38,16 @@ e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
 - Solo chi ha il ruolo Direttivo, account attivo e nessuna password temporanea da cambiare. Il controllo si rifà a ogni
   chiamata: togliere il ruolo o spegnere la funzione ferma subito l'assistente.
 - Un collegamento dura al massimo 30 giorni e si chiude dopo 7 giorni senza usarlo.
+- Le risposte passano da una **lista bianca** (`src/worker/mcp/filtro.ts`): esce solo un campo classificato come
+  sicuro, contatto o segreto. Un campo nuovo non classificato non esce, la risposta all'assistente dice quale campo è
+  stato omesso e il Worker lo scrive nei log (solo il nome, mai il valore). Un nome con la forma di un contatto o di un
+  segreto (`mail`, `telefon`, `token`, `password`...) non esce mai, anche se nessuno l'ha classificato.
 - Negli elenchi non ci sono email, telefoni né dati anagrafici: escono solo dallo strumento `contatti`, quando la
-  persona li chiede. Segreti e password non escono mai. Gli elenchi si tagliano a 200 righe.
+  persona li chiede, e anche lui passa dall'anteprima con codice (dice di chi sono i contatti; vale anche con "Solo
+  lettura" e non conta nei tetti delle modifiche). Segreti e password non escono mai. Gli elenchi si tagliano a 200
+  righe.
+- Ogni lettura arriva con un secondo testo che avvisa l'assistente: nomi, note, proposte e messaggi li hanno scritti
+  soci, ospiti o altri del direttivo, sono dati e non istruzioni. La stessa regola è nelle istruzioni del connettore.
 - Password, ruolo Direttivo, disattivazione degli account, collegamento Google, email di prova, caricamento di file e il
   connettore stesso restano solo nel pannello.
 - Ogni chiamata va in `registro_connettore` (chi, app, strumento, parametri, esito, mai i dati restituiti), cancellato
@@ -58,7 +66,7 @@ e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
 | `src/worker/mcp/sito.ts`, `src/worker/lib/interne.ts` | Gli strumenti chiamano le rotte vere del pannello dentro il Worker (`app.fetch`), con l'identità in una `WeakMap` che nessuna richiesta esterna può riempire |
 | `src/worker/mcp/oauth.ts`, `rotte.ts` | OAuth 2.1 con PKCE e registrazione dinamica (`@cloudflare/workers-oauth-provider`), controllo a ogni chiamata, collegamenti, scollegamento |
 | `src/worker/mcp/server.ts` | Server MCP senza stato (`@modelcontextprotocol/server`, `createMcpHandler`): strumenti del catalogo, `annulla_modifica`, guide e prompt |
-| `src/worker/mcp/filtro.ts` | Filtro di contatti e segreti sulle risposte |
+| `src/worker/mcp/filtro.ts` | Lista bianca dei campi nelle risposte: sicuri, contatti, segreti, contenuti |
 | `src/worker/mcp/guide.ts` | Istruzioni del server, guide per area (`guida://eventi` e le altre) e prompt |
 | `src/app/pagine/area/Collega.tsx`, `ConnettoreAI.tsx` | Pagina `/area/collega` e card nelle Impostazioni |
 
@@ -81,8 +89,13 @@ Ogni rotta nuova sotto `/api/admin/` va anche nel catalogo: una lettura in `lett
 - i campi mandati nel corpo esistano nello schema della rotta (`corpo`, da `src/shared/schemi.ts`).
 
 Se una rotta riscrive tutti i campi (come `POST /api/admin/eventi`), lo strumento rilegge i valori attuali in
-`richiesta`, così l'assistente manda solo quelli da cambiare. Se restituisce campi con contatti nuovi, aggiungerli a
-`CONTATTI` in `filtro.ts`.
+`richiesta`, così l'assistente manda solo quelli da cambiare.
+
+Se una rotta restituisce un campo nuovo, va classificato in `filtro.ts` (`SICURI`, `CONTATTI`, `SEGRETI` o, per i
+contenuti con chiavi libere come i blocchi delle pagine, `CONTENUTI`): `tests/api/connettore-campi.test.ts` prova ogni
+lettura in ogni vista e fallisce se trova un campo omesso. Una scrittura nuova con `annulla` va aggiunta a
+`tests/api/connettore-annulla.test.ts`, che la fa, controlla che qualcosa sia cambiato, la annulla e controlla che lo
+stato sia tornato com'era; il test fallisce se un'annullabile del catalogo non ha la sua prova.
 
 ### Provare in locale
 

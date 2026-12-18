@@ -52,8 +52,37 @@ describe('catalogo del connettore', () => {
       for (const r of s.rotte) expect(r.metodo === 'GET' || r.percorso.endsWith('/anteprima'), s.nome).toBe(true);
   });
 
-  it('per ora espone solo le letture (le scritture arrivano con le PR successive)', () => {
-    expect(strumentiAttivi().every((s) => s.livello === 'lettura')).toBe(true);
+  it('per ora non espone le irreversibili (arrivano con la conferma nel sito)', () => {
+    expect(strumentiAttivi().filter((s) => s.livello === 'irreversibile')).toEqual([]);
+  });
+
+  it('ogni scrittura dice come si annulla, o perché non si può', () => {
+    for (const s of strumentiAttivi().filter((x) => x.livello === 'scrittura')) {
+      expect(s.annulla, s.nome).toBeDefined();
+      if (s.annulla && 'no' in s.annulla) expect(s.annulla.no.length, s.nome).toBeGreaterThan(10);
+    }
+  });
+
+  it("ogni importante ha il riepilogo dell'anteprima", () => {
+    for (const s of strumentiAttivi().filter((x) => x.livello === 'importante'))
+      expect(typeof s.riepilogo, s.nome).toBe('function');
+  });
+
+  it('manda alle rotte solo campi che il loro schema conosce', () => {
+    // i campi che servono solo a trovare la rotta (id nel percorso) non arrivano nel corpo
+    const soloPercorso = new Set(['id', 'evento_id', 'iscrizione_id', 'cosa', 'azione', 'da', 'codice']);
+    for (const s of strumentiAttivi().filter((x) => x.corpo)) {
+      const noti = new Set(Object.keys(s.corpo?.shape ?? {}));
+      const ignoti = Object.keys(s.input.shape).filter((k) => !soloPercorso.has(k) && !noti.has(k));
+      expect(ignoti, s.nome).toEqual([]);
+    }
+  });
+
+  it('non lascia toccare all assistente il ruolo Direttivo né la disattivazione', () => {
+    const socio = STRUMENTI.find((s) => s.nome === 'modifica_socio');
+    expect(Object.keys(socio?.input.shape ?? {})).not.toContain('direttivo');
+    expect(Object.keys(socio?.input.shape ?? {})).not.toContain('attivo');
+    expect(Object.keys(socio?.input.shape ?? {})).not.toContain('ruolo');
   });
 
   it('esclude password, collegamento Google e il proprio interruttore', () => {

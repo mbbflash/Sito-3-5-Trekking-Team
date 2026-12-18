@@ -4,6 +4,7 @@ import { leggi, type App, type AppEnv } from '../app';
 import { errore, json } from '../lib/risposte';
 import { frenoKV } from '../consumi';
 import { STRUMENTI } from './catalogo';
+import { annullaModifica } from './esecuzione';
 import { funzioneAccesa } from '../funzioni';
 import { contaInvio } from '../lib/sessione';
 import {
@@ -208,7 +209,7 @@ export function rotteCollegamento(app: App): void {
 /** Rotte della card del direttivo (dopo il controllo del ruolo su /api/admin/*): escluse dal connettore stesso. */
 export function rotteConnettoreDirettivo(app: App): void {
   app.get('/api/admin/connettore', async (c) => {
-    const [collegamenti, chiamate] = await Promise.all([
+    const [collegamenti, chiamate, annullabili] = await Promise.all([
       c.env.DB.prepare(
         `SELECT c.utente_id, u.nome || ' ' || u.cognome AS persona, c.client_id, c.client, c.permesso, c.creato, c.ultimo_uso
          FROM collegamenti_connettore c JOIN utenti u ON u.id = c.utente_id ORDER BY c.creato DESC`,
@@ -217,6 +218,14 @@ export function rotteConnettoreDirettivo(app: App): void {
         `SELECT r.id, u.nome || ' ' || u.cognome AS persona, r.client, r.strumento, r.livello, r.parametri, r.esito, r.creato
          FROM registro_connettore r LEFT JOIN utenti u ON u.id = r.utente_id ORDER BY r.id DESC LIMIT 30`,
       ).all<{ strumento: string }>(),
+      // scritture del connettore ancora annullabili, di chiunque nel direttivo (spec "Annullare una scrittura normale")
+      c.env.DB.prepare(
+        `SELECT m.id, u.nome || ' ' || u.cognome AS persona, m.strumento, m.scade
+         FROM modifiche_connettore m JOIN utenti u ON u.id = m.utente_id
+         WHERE m.annullata = 0 AND m.scade > ? ORDER BY m.id DESC LIMIT 20`,
+      )
+        .bind(Date.now())
+        .all<{ strumento: string }>(),
     ]);
     const titoli = new Map(STRUMENTI.map((x) => [x.nome, x.titolo]));
     return json({
@@ -224,7 +233,18 @@ export function rotteConnettoreDirettivo(app: App): void {
       indirizzo: origineDi(c) + PERCORSO_MCP,
       collegamenti: collegamenti.results,
       chiamate: chiamate.results.map((x) => ({ ...x, titolo: titoli.get(x.strumento) ?? null })),
+      annullabili: annullabili.results.map((x) => ({ ...x, titolo: titoli.get(x.strumento) ?? x.strumento })),
     });
+  });
+
+  // "Annulla" della card: rimette i dati com'erano, a nome di chi preme il pulsante
+  app.post(`/api/admin/connettore/modifiche/:id{[0-9]+}/annulla`, async (c) => {
+    const r = await annullaModifica(
+      { env: c.env, ctx: ctxDi(c), origine: origineDi(c), chi: { uid: c.var.io.id, client: 'sito' } },
+      Number(c.req.param('id')),
+      null,
+    );
+    return r.ok ? json({ ok: true, messaggio: r.messaggio }) : errore(r.messaggio, r.stato);
   });
 
   app.delete('/api/admin/connettore/collegamenti', async (c) => {

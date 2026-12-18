@@ -45,16 +45,16 @@
 - [x] 6.3 Paragrafo nell'informativa in `src/app/dati.ts`
 - [x] 6.4 `docs/connettore-mcp.md`, `README.md`, riga in AGENTS.md sul catalogo del connettore per ogni rotta nuova
 - [x] 6.5 Revisione Impeccable (critique e audit, 390 e 1440 px, chiaro e scuro) di card, pagina di collegamento e dispositivi
-- [ ] 6.6 `npm run check`, `npm run test:e2e`, peso del primo caricamento invariato, PR e merge a CI verde
+- [x] 6.6 `npm run check`, `npm run test:e2e`, peso del primo caricamento invariato, PR e merge a CI verde
 - [ ] 6.7 Prova sull'anteprima con Claude e ChatGPT, misura della CPU con `wrangler tail`
 
 ## 7. PR 2: scritture normali e importanti
 
-- [ ] 7.1 Strumenti di livello `scrittura` con `annulla.prima` e `annulla.inversa` (o `annulla: false` con motivo), input con gli schemi Zod condivisi di `src/shared/schemi.ts` (spostandoli dove mancano); il test di copertura controlla che ogni scrittura dichiari l'annulla e ogni importante e irreversibile il riepilogo
-- [ ] 7.2 `annulla_modifica` e pulsante "Annulla" nelle ultime chiamate della card, valido 10 minuti, rifiutato se il dato è cambiato
-- [ ] 7.3 Strumenti di livello `importante` con anteprima e codice (impronta dei parametri, 10 minuti, uso singolo)
-- [ ] 7.4 Tetti: 30 modifiche all'ora e un invio di gruppo ogni 10 minuti per persona, con invito a continuare dal sito
-- [ ] 7.5 Test API per area: lo strumento produce lo stesso risultato del pannello (dati, registro delle modifiche, errori); annulla, anteprima, permesso "Solo lettura" e tetti
+- [x] 7.1 Strumenti di livello `scrittura` con `annulla.leggi` e `annulla.inversa` (o `annulla: { no: motivo }`), input con schemi tipati e `corpo` che rimanda allo schema della rotta; il test di copertura controlla che ogni scrittura dichiari l'annulla, ogni importante il riepilogo e che i campi mandati esistano nello schema della rotta
+- [x] 7.2 `annulla_modifica` e pulsante "Annulla" nelle ultime chiamate della card, valido 10 minuti, rifiutato se il dato è cambiato
+- [x] 7.3 Strumenti di livello `importante` con anteprima e codice (impronta dei parametri, 10 minuti, uso singolo)
+- [x] 7.4 Tetti: 30 modifiche all'ora e un invio di gruppo ogni 10 minuti per persona, con invito a continuare dal sito
+- [x] 7.5 Test API per area: lo strumento produce lo stesso risultato del pannello (dati, registro delle modifiche, errori); annulla, anteprima, permesso "Solo lettura" e tetti
 - [ ] 7.6 Guide aggiornate, revisione Impeccable della card con "Annulla", `npm run check`, PR e merge a CI verde, prova sull'anteprima
 
 ## 8. PR 3: azioni irreversibili con conferma nel sito

@@ -71,9 +71,15 @@ una scrittura non dichiara come si annulla (o `annulla: false` con il motivo) o 
 non ha il riepilogo.
 Così chi aggiunge una rotta al pannello deve decidere subito come la vede il connettore. AGENTS.md lo dice in una riga.
 
-Il catalogo riusa gli schemi Zod delle rotte: lo schema JSON che vede l'assistente è lo stesso corpo che la rotta
-accetta. Per le rotte che oggi leggono il corpo senza schema condiviso, la PR sposta lo schema in
-`src/shared/schemi.ts` senza cambiare la validazione.
+Gli schemi Zod delle rotte (`src/shared/schemi.ts`) sono volutamente tolleranti (un campo sbagliato diventa vuoto e il
+messaggio lo dà la rotta), quindi come schema per l'assistente direbbero poco. Ogni strumento ha il suo schema tipato,
+con descrizioni dei campi, e dichiara in `corpo` lo schema della rotta che riceve i dati: il test controlla che ogni
+campo mandato nel corpo esista in quello schema, così un campo rinominato nella rotta fa fallire i controlli. Le rotte
+che riscrivono tutti i campi (per esempio `POST /api/admin/eventi`) rileggono i valori attuali dentro `richiesta`, così
+l'assistente manda solo quelli da cambiare.
+
+Per tenere il catalogo leggibile le voci stanno in tre file: `tipi.ts` (tipi e aiuti), `letture.ts`, `scritture.ts`;
+`catalogo.ts` le mette insieme con le rotte escluse.
 
 Più strumenti vicini possono unirsi in uno con un campo `azione` quando servono a poco da soli (per esempio approva
 e rifiuta una richiesta), per tenere l'elenco sotto i 70 strumenti, che gli assistenti gestiscono bene.

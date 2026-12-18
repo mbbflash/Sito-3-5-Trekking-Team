@@ -1,13 +1,21 @@
-import { env, exports } from 'cloudflare:workers';
+import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BASE, chiama } from './helpers';
+import {
+  accendi as accendiCon,
+  autorizza,
+  leggiRpc,
+  collega as collegaCon,
+  mcp,
+  pkce,
+  registra,
+  strumento,
+} from './connettore-aiuti';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
 
 // Scenari della spec connettore-mcp (change connettore-mcp-direttivo): collegamento con l'account del sito, OAuth con
 // PKCE, controllo a ogni chiamata, letture del pannello, contatti solo su richiesta, registro, scollegamento.
 // Solo dati inventati.
-
-const REDIRECT = 'https://assistente.esempio/callback';
 
 let direttivo = '';
 beforeEach(async () => {
@@ -15,131 +23,8 @@ beforeEach(async () => {
   direttivo = await creaDirettivo();
 });
 
-const accendi = (acceso = true) =>
-  chiama('/api/admin/impostazioni/funzioni', {
-    method: 'PUT',
-    cookie: direttivo,
-    body: { chiave: 'connettore_mcp', acceso },
-  });
-
-const b64url = (b: ArrayBuffer | Uint8Array) =>
-  btoa(String.fromCharCode(...new Uint8Array(b)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-async function pkce() {
-  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
-  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  return { verifier, challenge };
-}
-
-/** Cookie name=valore da una risposta, da aggiungere a quelli della sessione. */
-const cookieDa = (r: Response) =>
-  r.headers
-    .getSetCookie()
-    .map((c) => c.split(';')[0])
-    .join('; ');
-
-async function registra(nome = 'Claude') {
-  const r = await chiama('/oauth/registra', {
-    method: 'POST',
-    body: { client_name: nome, redirect_uris: [REDIRECT], token_endpoint_auth_method: 'none' },
-    headers: { 'cf-connecting-ip': '203.0.113.7' },
-  });
-  return r;
-}
-
-/** Fino alla pagina /area/collega: restituisce handle e cookie che legano la richiesta al browser. */
-async function autorizza(clientId: string, challenge: string) {
-  const q = new URLSearchParams({
-    response_type: 'code',
-    client_id: clientId,
-    redirect_uri: REDIRECT,
-    scope: 'direttivo',
-    state: 'stato-prova',
-    code_challenge: challenge,
-    code_challenge_method: 'S256',
-    resource: `${BASE}/mcp`,
-  });
-  const r = await chiama(`/oauth/autorizza?${q}`);
-  expect(r.status).toBe(302);
-  const dove = new URL(r.headers.get('location') ?? '', BASE);
-  expect(dove.pathname).toBe('/area/collega');
-  return { handle: dove.searchParams.get('h') ?? '', legame: cookieDa(r) };
-}
-
-/** Collegamento completo: registra l'app, la persona sceglie il permesso, l'app ottiene il token. */
-async function collega(cookie = direttivo, permesso: 'lettura' | 'modifiche' = 'lettura') {
-  const app = await (await registra()).json<{ client_id: string }>();
-  const { verifier, challenge } = await pkce();
-  const { handle, legame } = await autorizza(app.client_id, challenge);
-  const r = await chiama('/api/collega', {
-    method: 'POST',
-    cookie: `${cookie}; ${legame}`,
-    body: { h: handle, scelta: permesso },
-  });
-  expect(r.status).toBe(200);
-  const vai = new URL((await r.json<{ vai: string }>()).vai);
-  expect(vai.origin + vai.pathname).toBe(REDIRECT);
-  expect(vai.searchParams.get('state')).toBe('stato-prova');
-  const token = await chiediToken(app.client_id, vai.searchParams.get('code') ?? '', verifier);
-  return { clientId: app.client_id, token };
-}
-
-async function chiediToken(clientId: string, code: string, verifier: string): Promise<string> {
-  const r = await exports.default.fetch(
-    new Request(`${BASE}/oauth/token`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: REDIRECT,
-        client_id: clientId,
-        code_verifier: verifier,
-        resource: `${BASE}/mcp`,
-      }),
-    }),
-  );
-  expect(r.status).toBe(200);
-  return (await r.json<{ access_token: string }>()).access_token;
-}
-
-let idRpc = 0;
-/** Una chiamata JSON-RPC al server MCP con il token. */
-async function mcp(token: string, method: string, params: unknown = {}) {
-  return chiama('/mcp', {
-    method: 'POST',
-    body: { jsonrpc: '2.0', id: ++idRpc, method, params },
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: 'application/json, text/event-stream',
-      'mcp-protocol-version': '2025-06-18',
-    },
-  });
-}
-
-async function strumento(token: string, name: string, args: unknown = {}) {
-  const r = await mcp(token, 'tools/call', { name, arguments: args });
-  expect(r.status).toBe(200);
-  const b = await leggiRpc<{ content: { text: string }[]; isError?: boolean }>(r);
-  return { errore: !!b.isError, testo: b.content[0]?.text ?? '' };
-}
-
-/** Risposta JSON-RPC, in JSON o in un evento SSE. */
-async function leggiRpc<T>(r: Response): Promise<T> {
-  const t = await r.text();
-  const json = t.trimStart().startsWith('{')
-    ? t
-    : (t
-        .split('\n')
-        .find((l) => l.startsWith('data:'))
-        ?.slice(5) ?? '{}');
-  const b = JSON.parse(json) as { result?: T; error?: unknown };
-  if (!b.result) throw new Error(`risposta senza result: ${t}`);
-  return b.result;
-}
+const accendi = (acceso = true) => accendiCon(direttivo, acceso);
+const collega = (cookie = direttivo, permesso: 'lettura' | 'modifiche' = 'lettura') => collegaCon(cookie, permesso);
 
 describe('Interruttore del connettore', () => {
   it('spento di partenza: niente registrazioni e niente pagina di collegamento', async () => {
@@ -188,7 +73,7 @@ describe("Collegamento con l'account del sito", () => {
     expect(r.status).toBe(403);
   });
 
-  it('collegamento completo: token, strumenti di sola lettura, riga in Dispositivi collegati', async () => {
+  it('collegamento completo: token, strumenti con le annotazioni giuste, riga in Dispositivi collegati', async () => {
     const { token, clientId } = await collega();
     const lista = await leggiRpc<{ tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] }>(
       await mcp(token, 'tools/list'),
@@ -197,7 +82,11 @@ describe("Collegamento con l'account del sito", () => {
     expect(nomi).toContain('eventi_elenco');
     expect(nomi).toContain('contatti');
     expect(nomi).not.toContain('elimina_evento');
-    expect(lista.tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+    const sola = (n: string) => lista.tools.find((t) => t.name === n)?.annotations?.readOnlyHint;
+    expect(sola('eventi_elenco')).toBe(true);
+    // le modifiche sono nell'elenco anche in sola lettura: il permesso si cambia dal sito senza ricollegarsi
+    expect(sola('aggiorna_iscritto')).toBe(false);
+    expect(nomi).toContain('annulla_modifica');
     const miei = await (
       await chiama('/api/collegamenti', { cookie: direttivo })
     ).json<{ client_id: string; client: string; permesso: string }[]>();

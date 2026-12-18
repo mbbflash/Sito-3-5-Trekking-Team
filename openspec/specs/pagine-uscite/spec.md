@@ -195,3 +195,47 @@ Un indirizzo https scritto nel testo SHALL diventare un link intero anche se con
 #### Scenario: Indirizzo con trattini bassi doppi
 - **WHEN** il testo contiene `https://esempio.it/a__b__c`
 - **THEN** la pagina mostra un link a quell'indirizzo, senza sottolineato dentro
+
+### Requirement: Dove sono sul percorso
+Con le funzioni "Traccia GPX" e "Uscita senza rete" accese, il blocco Traccia GPX SHALL avere il pulsante "Dove
+sono?" che, letto il file GPX anche dalla copia offline, segue il GPS e mostra la traccia disegnata senza mappe
+esterne con partenza, arrivo, il proprio punto e la precisione, "Sei qui" sul profilo, km fatti, km e salita che
+mancano, e la distanza dalla traccia oltre 200 m. La posizione SHALL NOT lasciare il dispositivo.
+
+#### Scenario: Sul sentiero senza segnale
+- **WHEN** un socio a metà percorso, senza rete, preme "Dove sono?" nella pagina dell'evento salvata
+- **THEN** vede il suo punto sulla traccia, "Sei qui" sul profilo e quanti km e metri di salita mancano
+
+#### Scenario: Fuori traccia
+- **WHEN** il socio è a 350 m dal percorso
+- **THEN** il testo dice che è a 350 m dalla traccia
+
+#### Scenario: Smetti
+- **WHEN** il socio preme "Smetti" o lascia la pagina
+- **THEN** il GPS si ferma
+
+#### Scenario: Posizione negata
+- **WHEN** il socio nega l'accesso alla posizione
+- **THEN** il sito spiega come consentirlo e la traccia resta disegnata
+
+### Requirement: Dove sono caricato a richiesta
+Il codice di "Dove sono?" SHALL essere caricato solo al primo tocco del pulsante, così il primo caricamento del sito
+non cresce.
+
+#### Scenario: Pagina dell'evento aperta
+- **WHEN** un visitatore apre la pagina di un evento con la traccia senza toccare "Dove sono?"
+- **THEN** il browser non scarica il codice della mappa
+
+### Requirement: Box del percorso nella nuova uscita
+Il percorso "Nuova uscita" SHALL avere, per le escursioni, le box Località di partenza, Partenza a piedi, Rientro previsto e Link della traccia, e la pagina SHALL nascere con "Descrizione del percorso", "Auto e punti di ritrovo" e il pulsante della traccia già compilati, senza segnaposto «…». Il link della traccia MUST essere http o https.
+
+#### Scenario: Pagina completa
+- **WHEN** si crea un'escursione con ritrovo, ora, località di partenza, partenza a piedi e rientro
+- **THEN** la pagina non ha testi da completare e "Auto e punti di ritrovo" riporta ritrovo con link alla mappa, partenza e rientro
+
+### Requirement: Pagina allineata alle box
+Salvando le modifiche ai dati di un'uscita, le parti della pagina che nascono dalle box SHALL aggiornarsi e il resto della pagina MUST restare invariato.
+
+#### Scenario: Modifica dei dati
+- **WHEN** si cambia il rientro previsto da Modifica dati
+- **THEN** la sezione "Auto e punti di ritrovo" della pagina riporta il nuovo orario e le altre sezioni non cambiano

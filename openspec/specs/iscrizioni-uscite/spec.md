@@ -193,13 +193,28 @@ solo le uscite di quell'anno, con le stesse regole di riservatezza dei compagni 
 - **THEN** il compagno è contato solo per le uscite di quest'anno
 
 ### Requirement: Immagine del proprio anno
-Dalla scheda "Il tuo anno con 3/5" il socio SHALL poter preparare un'immagine verticale 1080 × 1920, disegnata nel
-browser con caratteri e logo del sito, da scaricare o condividere. L'immagine SHALL contenere solo il nome del socio,
-l'anno e i suoi numeri, e SHALL NOT contenere nomi di altri soci.
+Dalla scheda "Il tuo anno con 3/5" il socio SHALL poter aprire una storia animata a schermo intero del suo anno e
+SHALL poter salvare un video verticale 1080 × 1920 e un'immagine verticale 1080 × 1920, disegnati nel browser con
+caratteri e colori del sito, da scaricare o condividere. Video e immagine SHALL contenere solo il nome del socio,
+l'anno, i suoi numeri e i totali del gruppo, e SHALL NOT contenere nomi di altri soci. Nulla SHALL essere inviato al
+sito durante la preparazione.
 
 #### Scenario: Scarica l'immagine
-- **WHEN** il socio preme "Crea l'immagine" nella scheda dell'anno
+- **WHEN** il socio preme "Salva l'immagine" alla fine della storia
 - **THEN** vede l'anteprima dell'immagine e può scaricarla, senza che nulla venga inviato al sito
+
+#### Scenario: Salva il video
+- **WHEN** il socio preme "Salva il video per le storie" in un browser che sa registrare video
+- **THEN** il sito registra un video di circa 20 secondi con le schermate dell'anno e gli permette di scaricarlo o
+  condividerlo
+
+#### Scenario: Browser senza registrazione video
+- **WHEN** il browser non sa registrare un video da un canvas
+- **THEN** il pulsante del video non compare e resta "Salva l'immagine"
+
+#### Scenario: Compagni solo nella storia
+- **WHEN** il socio ha compagni di viaggio nell'anno
+- **THEN** li vede in una schermata della storia, ma il video e l'immagine non contengono i loro nomi
 
 ### Requirement: Iscrizione nel cartello della home
 Il cartello "Prossimo evento" della home SHALL mostrare a chi ha fatto l'accesso ed è iscritto a quell'uscita (iscrizione non disdetta) la riga "Tu" con "sei iscritto" o la posizione in lista d'attesa e il pulsante "Modifica iscrizione"; a chi ha fatto l'accesso e non è iscritto il pulsante "Iscriviti". Entrambi SHALL aprire il modulo dell'area soci per quell'uscita. A chi non ha fatto l'accesso il pulsante SHALL portare al calendario degli eventi.
@@ -351,3 +366,88 @@ I moduli di iscrizione del socio e dell'ospite SHALL tenere fermo il pulsante di
 #### Scenario: Scadenza passata
 - **WHEN** un visitatore apre l'elenco eventi dopo la scadenza delle iscrizioni di un'uscita aperta ai non soci
 - **THEN** non vede il pulsante per iscriversi come ospite
+
+### Requirement: Storia animata del proprio anno
+La storia SHALL mostrare in ordine, saltando quelle senza dati: copertina con anno e nome, eventi fatti, km e metri
+di salita, paragone dei metri di salita con l'Everest (solo da 1.000 m), la salita più grande, il mese per mese con il
+passaporto dei timbri (solo con almeno due mesi con eventi fatti), traguardi e livello, compagni di viaggio, totali
+del gruppo nell'anno e una schermata finale con i pulsanti per salvare.
+
+#### Scenario: Salita sotto i 1.000 metri
+- **WHEN** il socio ha fatto meno di 1.000 metri di salita nell'anno
+- **THEN** la schermata del paragone con l'Everest non compare
+
+### Requirement: Comandi della storia
+Ogni schermata della storia SHALL durare circa 5 secondi; il socio SHALL poter andare avanti, tornare indietro,
+mettere in pausa e chiudere con tocco, mouse e tastiera. I testi di ogni schermata SHALL essere letti dai lettori di
+schermo.
+
+#### Scenario: Avanti e indietro
+- **WHEN** il socio tocca la parte destra della storia
+- **THEN** passa alla schermata successiva; toccando la parte sinistra torna a quella precedente
+
+### Requirement: Storia con movimento ridotto
+Con la preferenza "riduci movimento" del dispositivo la storia SHALL NOT avanzare da sola e i numeri SHALL comparire
+già completi.
+
+#### Scenario: Movimento ridotto
+- **WHEN** il dispositivo chiede di ridurre il movimento
+- **THEN** la storia resta ferma su ogni schermata finché il socio non va avanti e i numeri sono già completi
+
+### Requirement: Totali del gruppo di un anno
+`GET /api/mie/anno-gruppo?anno=AAAA` SHALL rispondere solo a chi ha fatto l'accesso con i totali dell'anno sulle
+uscite fatte: escursioni, presenze, persone diverse, km e metri di salita sommati per presenza. La risposta SHALL NOT
+contenere dati di singole persone. Un anno mancante, prima del 2020 o successivo a quello in corso SHALL avere
+risposta 400.
+
+#### Scenario: Totali dell'anno
+- **WHEN** un socio chiede i totali del 2026
+- **THEN** riceve solo i numeri sommati delle uscite fatte nel 2026
+
+#### Scenario: Senza accesso
+- **WHEN** chi non ha fatto l'accesso chiede i totali
+- **THEN** riceve 401
+
+### Requirement: Ora di apertura delle iscrizioni
+Un'uscita con l'ora di apertura delle iscrizioni nel futuro SHALL rifiutare le iscrizioni di soci e ospiti con un
+messaggio che dice giorno e ora dell'apertura (ora italiana). Al posto del pulsante per iscriversi il sito SHALL
+mostrare "Iscrizioni dal" con giorno e ora. Un'uscita senza ora di apertura SHALL restare aperta come prima.
+
+#### Scenario: Prima dell'apertura
+- **WHEN** un socio prova a iscriversi alle 19:30 a un'uscita che apre alle 20:00
+- **THEN** il sito rifiuta e dice che le iscrizioni aprono alle 20:00
+
+#### Scenario: Dopo l'apertura
+- **WHEN** alle 20:01 lo stesso socio si iscrive
+- **THEN** l'iscrizione va a buon fine
+
+#### Scenario: Ospite
+- **WHEN** un ospite prova a iscriversi prima dell'apertura a un'uscita aperta ai non soci
+- **THEN** il sito rifiuta l'iscrizione
+
+### Requirement: Avvisami all'apertura delle iscrizioni
+Su un'uscita con l'apertura nel futuro il socio entrato SHALL poter chiedere "Avvisami" e toglierlo. Il sito SHALL
+mandargli una sola email nell'ora prima dell'apertura, con l'ora e il link per iscriversi, oppure appena possibile
+dopo l'apertura se il giro orario non è passato. Le email SHALL rispettare i limiti del giro orario e delle 24 ore.
+Con la funzione "Avvisami all'apertura delle iscrizioni" spenta il pulsante SHALL NOT comparire e nessuna email SHALL
+partire.
+
+#### Scenario: Email l'ora prima
+- **WHEN** l'apertura è alle 20:00 e il giro delle 19:00 trova la richiesta
+- **THEN** parte l'email "aprono oggi alle 20:00" e la richiesta non riceve altre email
+
+#### Scenario: Troppo presto
+- **WHEN** il giro gira tre ore prima dell'apertura
+- **THEN** l'email non parte
+
+#### Scenario: Apertura spostata
+- **WHEN** dopo l'email il direttivo sposta l'apertura al giorno dopo
+- **THEN** il socio riceve una nuova email l'ora prima della nuova apertura
+
+#### Scenario: Uscita già aperta
+- **WHEN** un socio chiede "Avvisami" per un'uscita già aperta alle iscrizioni
+- **THEN** il sito rifiuta la richiesta
+
+#### Scenario: Funzione spenta
+- **WHEN** il direttivo spegne la funzione
+- **THEN** il pulsante sparisce, la richiesta viene rifiutata e il giro orario non manda email

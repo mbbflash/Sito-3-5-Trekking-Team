@@ -198,3 +198,30 @@ insieme ai voti, alle preferenze email e al conteggio degli amici.
 #### Scenario: Direttivo e diario
 - **WHEN** un componente del direttivo apre la scheda di un socio o l'elenco iscritti
 - **THEN** non vede nessuna nota del diario
+
+### Requirement: Richieste di avviso all'apertura
+L'informativa SHALL dire che "Avvisami" salva solo quale socio ha chiesto l'avviso per quale uscita, per mandare
+un'email all'apertura delle iscrizioni. La pulizia giornaliera SHALL cancellare le richieste delle uscite passate e lo
+scarico dei propri dati SHALL elencarle.
+
+#### Scenario: Cancellazione dopo l'uscita
+- **WHEN** la pulizia giornaliera gira il giorno dopo un'uscita
+- **THEN** le richieste di avviso di quell'uscita non ci sono più
+
+### Requirement: Contatto del giorno e zaino nell'informativa
+L'informativa SHALL dire che il direttivo può indicare per un'uscita un contatto per il giorno dell'uscita, visibile
+solo agli iscritti a quell'uscita, e che le spunte della lista dello zaino restano solo sul dispositivo del socio.
+
+#### Scenario: Lettura dell'informativa
+- **WHEN** un visitatore apre `/privacy`
+- **THEN** trova chi vede il contatto del giorno dell'uscita e che le spunte dello zaino non arrivano al sito
+
+### Requirement: Uscita senza rete nell'informativa
+L'informativa SHALL spiegare che la posizione usata da "Dove sono?" e da "Manda la mia posizione" è letta solo sul
+telefono e non arriva al sito, che il sito salva sul telefono del socio le pagine e le tracce delle uscite a cui è
+iscritto e la coda delle modifiche fatte senza rete, e che sul telefono del direttivo restano per il solo giorno
+dell'uscita i nomi degli iscritti per segnare le presenze, tutto cancellato all'uscita dall'account.
+
+#### Scenario: Visitatore legge l'informativa
+- **WHEN** un visitatore apre `/privacy`
+- **THEN** trova come vengono trattate posizione, copie offline delle uscite e presenze del giorno

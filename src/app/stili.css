@@ -2739,6 +2739,16 @@ details.altro > summary {
   left: 0;
   right: auto;
 }
+/* da telefono il menu si apre sotto la riga dei pulsanti, a partire da sinistra: se "Altro" finisce in fondo alla
+   riga (per esempio accanto a "Segna le presenze") non esce più dallo schermo (change impaginazione-sorvegliata) */
+@media (max-width: 600px) {
+  div:has(> details.altro) {
+    position: relative;
+  }
+  details.altro {
+    position: static;
+  }
+}
 details.impostazione {
   margin: 0;
   padding: 0.7rem 1rem;

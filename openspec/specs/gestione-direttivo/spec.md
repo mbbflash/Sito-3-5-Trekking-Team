@@ -549,11 +549,15 @@ Con la funzione `promemoria_presenze` accesa e l'email configurata, dalle 9 (ora
 - **THEN** dopo l'accesso vede la scheda Uscite con la finestra degli iscritti di quell'uscita già aperta
 
 ### Requirement: Presenze da segnare
-Con la funzione `promemoria_presenze` accesa, la scheda Uscite del direttivo SHALL mostrare la card "Presenze da segnare" con le uscite degli ultimi 14 giorni nelle condizioni del promemoria, ciascuna con il pulsante "Segna le presenze" che apre il registro. Con la funzione spenta non partono promemoria e la card SHALL NOT comparire; il registro presenze resta.
+Con la funzione `promemoria_presenze` accesa, la scheda Uscite del direttivo SHALL mostrare la card "Presenze da segnare" con le uscite di oggi, dalla mattina, e degli ultimi 14 giorni nelle condizioni del promemoria, quelle di oggi in cima con "Oggi", ciascuna con il pulsante "Segna le presenze" che apre il registro. Con la funzione spenta non partono promemoria e la card SHALL NOT comparire; il registro presenze resta.
 
 #### Scenario: Uscita in attesa
 - **WHEN** un'uscita di tre giorni fa non ha ancora le presenze a posto
 - **THEN** compare nella card e "Segna le presenze" apre la sua finestra iscritti
+
+#### Scenario: Al punto di ritrovo
+- **WHEN** la mattina dell'uscita un membro del direttivo apre la scheda Uscite dal telefono
+- **THEN** l'uscita del giorno compare in cima alla card con "Oggi" e "Segna le presenze" apre il registro; se preme "Presenze a posto" il giorno dopo non parte il promemoria
 
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne "Promemoria presenze dopo l'uscita" nelle Funzioni del sito
@@ -739,3 +743,89 @@ accese. Ogni funzione SHALL appartenere a un gruppo.
 
 - **WHEN** un membro del direttivo apre "Funzioni del sito"
 - **THEN** vede i gruppi con "N accese su M" e apre solo quello che gli serve
+
+### Requirement: Apertura delle iscrizioni nel percorso dell'uscita
+Nel passo "Iscrizioni" del percorso dell'uscita il direttivo SHALL poter indicare giorno e ora (ora italiana) da cui
+si aprono le iscrizioni, oppure lasciarlo vuoto per aprirle subito. Un salvataggio senza il campo SHALL lasciare
+l'apertura com'era.
+
+#### Scenario: Apertura salvata
+- **WHEN** il direttivo indica giovedì alle 20:00 e salva
+- **THEN** riaprendo l'uscita trova giovedì alle 20:00 e l'elenco pubblico mostra "Iscrizioni dal giovedì … alle 20:00"
+
+#### Scenario: Apertura tolta
+- **WHEN** il direttivo svuota il campo e salva
+- **THEN** le iscrizioni sono aperte subito
+
+### Requirement: Contatto per il giorno dell'uscita
+Nel percorso dell'uscita il direttivo SHALL poter scrivere e cancellare un contatto per il giorno dell'uscita (al
+massimo 120 caratteri, per esempio nome e telefono). Il contatto SHALL arrivare solo agli iscritti, nella scheda del
+giorno, e SHALL NOT comparire in elenco pubblico, calendari, pagine pubbliche o email. Un salvataggio senza il campo
+SHALL lasciarlo com'era.
+
+#### Scenario: Contatto salvato
+- **WHEN** il direttivo scrive il contatto e salva l'uscita
+- **THEN** riaprendo l'uscita il contatto c'è, e `GET /api/eventi` non lo contiene
+
+#### Scenario: Salvataggio senza il campo
+- **WHEN** arriva un salvataggio dell'uscita senza il campo contatto
+- **THEN** il contatto resta quello di prima
+
+### Requirement: Liste dello zaino
+In "Pagine del sito" il direttivo SHALL trovare la card "Lista dello zaino" con quattro liste (inverno, primavera,
+estate, autunno), una voce per riga, al massimo 40 voci da 80 caratteri per stagione. Finché il direttivo non le
+salva SHALL valere una lista di partenza per ogni stagione. Il salvataggio SHALL finire nel registro del direttivo.
+
+#### Scenario: Lista cambiata
+- **WHEN** il direttivo aggiunge "Ciaspole" alla lista dell'inverno e salva
+- **THEN** i soci iscritti a un'escursione di gennaio trovano "Ciaspole" nel loro zaino
+
+#### Scenario: Liste di partenza
+- **WHEN** il direttivo non ha mai salvato le liste
+- **THEN** i soci vedono le liste di partenza e la card le mostra pronte da modificare
+
+### Requirement: Calendario delle decorazioni
+Nella scheda Pagine del sito il direttivo SHALL vedere le ricorrenze delle decorazioni in ordine di priorità, con quella di oggi segnata, e SHALL poter accendere o spegnere ognuna, cambiarne inizio e fine (giorno e mese; se la fine è prima dell'inizio il periodo continua nell'anno dopo), dare nome e date alla ricorrenza a scelta e spostare il compleanno, e aprirne l'anteprima. Pasqua e Carnevale SHALL avere date calcolate, non modificabili.
+
+#### Scenario: Cambiare le date di Natale
+- **WHEN** il direttivo porta l'inizio di Natale al 1 dicembre e salva
+- **THEN** dal 1 dicembre `/api/impostazioni` riporta `stagione: "natale"`
+
+### Requirement: Salvataggio del calendario controllato
+`PUT /api/admin/impostazioni/stagioni` SHALL essere riservato al direttivo e SHALL accettare solo ricorrenze conosciute, date esistenti e nomi fino a 60 caratteri.
+
+#### Scenario: Data non valida
+- **WHEN** arriva una data come "02-30" o una ricorrenza sconosciuta
+- **THEN** la richiesta è rifiutata con 400 e nulla viene salvato
+
+#### Scenario: Socio senza permessi
+- **WHEN** un socio che non è del direttivo prova a salvare il calendario
+- **THEN** riceve 403
+
+### Requirement: Presenze al ritrovo in Bacheca
+Con la funzione "Uscita senza rete" accesa, il giorno dell'uscita la Bacheca del direttivo SHALL mostrare la card
+"Presenze al ritrovo" con, per ogni uscita di oggi non annullata, non rimandata e non in bozza, i nomi degli iscritti
+con il posto e l'interruttore "Presente" (tutti presenti di partenza), il conteggio e il link al registro completo.
+La card SHALL funzionare senza rete: ogni tocco passa dalla coda delle azioni senza rete.
+
+#### Scenario: Al ritrovo senza segnale
+- **WHEN** un membro del direttivo, che ha aperto la Bacheca la mattina con la rete, senza segnale spegne "Presente"
+  per un iscritto
+- **THEN** il conteggio si aggiorna, la modifica resta in attesa e al ritorno della rete il registro segna l'assenza
+
+### Requirement: Nomi delle presenze sul dispositivo
+`GET /api/admin/presenze-oggi` SHALL restituire, solo al direttivo e con `cache-control: no-store`, id, nome e
+presenza degli iscritti, mai contatti o note. Il dispositivo SHALL conservare quei nomi solo per il giorno, SHALL NOT
+usarli dal giorno dopo e SHALL cancellarli al logout.
+
+#### Scenario: Il giorno dopo
+- **WHEN** il giorno dopo lo stesso membro apre la Bacheca senza rete
+- **THEN** la card non mostra i nomi del giorno prima e la copia viene cancellata
+
+#### Scenario: Socio senza ruolo
+- **WHEN** un socio chiede `GET /api/admin/presenze-oggi`
+- **THEN** riceve 403
+
+#### Scenario: Solo nomi
+- **WHEN** il direttivo legge le presenze di oggi
+- **THEN** ogni iscritto ha solo id, nome e presenza, senza email, telefono o nota

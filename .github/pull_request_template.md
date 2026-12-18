@@ -13,7 +13,7 @@ Questo paragrafo finisce nel registro dei cambiamenti (REGISTRO.md). -->
 <!-- Obbligatoria se la PR cambia file in src/app/, src/quiz/, index.html, quiz.html, anteprima.html o public/img/
 (AGENTS.md, sezione "Skill di design"). Altrimenti spunta "Non serve". -->
 
-- [ ] Fatte `critique` e `audit` di Impeccable sulle schermate toccate, telefono e computer, tema chiaro e scuro
+- [ ] Fatte `critique` e `audit` di Impeccable sulle schermate toccate (tutte quelle che mostrano un file cambiato, anche se cambia solo un testo), telefono e computer, tema chiaro e scuro
 - [ ] Problemi P0 e P1 corretti (o scritti qui sotto come da fare, se escono dalla modifica)
 - [ ] Non serve: la PR non tocca l'interfaccia, oppure è un refuso
 

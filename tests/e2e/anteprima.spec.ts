@@ -1,12 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import type { Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { apriVoceDirettivo } from './menu-direttivo';
 import { accettaConferme } from './conferma';
+import { avviaAnteprima } from './anteprima-server';
 
 /** Il profilo è a sezioni chiuse (change area-soci-compatta): nei test si aprono tutte. */
 async function apriProfilo(page: Page) {
@@ -14,55 +10,13 @@ async function apriProfilo(page: Page) {
   await page.$$eval('details.profilo-sezione', (ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
 }
 
-// Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
-// Il build si fa in una cartella temporanea e si serve da una sottocartella, come su un hosting di file statici.
-const TIPI: Record<string, string> = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json',
-};
+// Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima): server comune in
+// anteprima-server.ts (change impaginazione-sorvegliata).
 let server: Server;
 let base = '';
 
-/** Un solo build per esecuzione: i worker di Playwright condividono il processo padre e si aspettano tra loro. */
-async function costruisci(): Promise<string> {
-  const cartella = join(tmpdir(), `anteprima-${process.ppid}`);
-  const pronto = cartella + '.pronto';
-  try {
-    mkdirSync(cartella + '.lock');
-  } catch {
-    for (let i = 0; i < 240 && !existsSync(pronto); i++) await new Promise((r) => setTimeout(r, 500));
-    return cartella;
-  }
-  execFileSync(
-    'npx',
-    ['vite', 'build', '--config', 'vite.anteprima.config.ts', '--outDir', cartella, '--logLevel', 'error'],
-    { stdio: 'inherit' },
-  );
-  writeFileSync(pronto, '');
-  return cartella;
-}
-
 test.beforeAll(async () => {
-  const cartella = await costruisci();
-  server = createServer((req, res) => {
-    const percorso = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/');
-    if (!percorso.startsWith('/sotto/')) {
-      res.writeHead(404).end();
-      return;
-    }
-    const relativo = normalize(percorso.slice('/sotto/'.length) || 'index.html').replace(/^(\.\.[/\\])+/, '');
-    readFile(join(cartella, relativo.endsWith('/') || relativo === '.' ? 'index.html' : relativo))
-      .then((dati) => res.writeHead(200, { 'content-type': TIPI[extname(relativo)] ?? 'text/html' }).end(dati))
-      .catch(() => res.writeHead(404).end());
-  });
-  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
-  const indirizzo = server.address();
-  base = `http://127.0.0.1:${typeof indirizzo === 'object' && indirizzo ? indirizzo.port : 0}/sotto/`;
+  ({ base, server } = await avviaAnteprima());
 });
 
 test.afterAll(() => {
@@ -671,6 +625,41 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await page.getByRole('link', { name: 'Traguardi' }).click();
   await expect(page.getByTestId('storico')).toBeVisible();
   await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
+});
+
+test('il tuo anno con 3/5: storia animata a schermo intero (change anno-storia-animata)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-20T10:00:00'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('link', { name: 'Traguardi' }).click();
+  await page.getByTestId('tuo-anno').getByRole('button', { name: 'Guarda il tuo anno' }).click();
+  const storia = page.getByRole('dialog', { name: 'Il tuo 2026 con 3/5' });
+  await expect(storia).toBeVisible();
+  // con movimento ridotto la storia resta ferma sulla prima schermata (spec "Storia con movimento ridotto")
+  await expect(storia).toContainText('Schermata 1 di');
+  await expect(storia).toContainText('Il tuo anno con 3/5, 2026');
+  const avanti = storia.getByRole('button', { name: 'Schermata successiva' });
+  await avanti.click();
+  await expect(storia).toContainText(/Quest'anno hai fatto \d+ event/);
+  await storia.getByRole('button', { name: 'Schermata precedente' }).click();
+  await expect(storia).toContainText('Schermata 1 di');
+  await page.keyboard.press('ArrowRight');
+  await expect(storia).toContainText('Schermata 2 di');
+  // fino alla fine: i compagni compaiono solo nella storia, il gruppo con i soli totali
+  for (let i = 0; i < 10 && (await avanti.count()); i++) await avanti.click();
+  await expect(storia).toContainText('Il mio 2026 con 3/5');
+  await expect(storia.getByRole('button', { name: "Salva l'immagine" })).toBeVisible();
+  await storia.getByRole('button', { name: "Salva l'immagine" }).click();
+  const img = page.getByRole('dialog', { name: /Il tuo 2026 in un.immagine/ });
+  await expect(img.getByRole('img', { name: /Il mio 2026 con 3\/5/ })).toBeVisible();
+  await img.getByRole('button', { name: 'Chiudi' }).click();
+  await storia.getByRole('button', { name: 'Rivedi' }).click();
+  await expect(storia).toContainText('Schermata 1 di');
+  await page.keyboard.press('Escape');
+  await expect(storia).toHaveCount(0);
 });
 
 test("com'è andata: voto dopo l'uscita e gradimento anonimo per il direttivo (change gradimento-uscite)", async ({

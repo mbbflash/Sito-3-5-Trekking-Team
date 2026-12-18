@@ -2,6 +2,11 @@
 // Sono stringhe costanti scritte nel codice, mai dati degli utenti: per questo si possono inserire come HTML.
 
 export const ICONE: Record<string, string> = {
+  // storia "Il tuo anno con 3/5" (change anno-storia-animata): riprendi, pausa, chiudi, video
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  pausa: '<path d="M8 5v14M16 5v14"/>',
+  chiudi: '<path d="M6 6l12 12M18 6L6 18"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
   // uscita senza rete (change uscita-senza-rete): salvata sul telefono, posizione GPS, senza rete
   salvata: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
   mirino: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
@@ -48,11 +53,11 @@ export const ICONE: Record<string, string> = {
 
 export const GRAFICHE: Record<string, string> = {
   montagne:
-    '<svg viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 120 30l70 35 120-60 110 70 90-40 130 50 160-60v65z" fill="var(--tenue)"/><path d="M0 90 160 55l120 25 150-45 140 45 110-25 120 35v0z" fill="var(--primario)" opacity=".85"/></svg>',
+    '<svg viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 120 30l70 35 120-60 110 70 90-40 130 50 160-60v65z" fill="var(--tenue)"/><path d="M0 90 160 55l120 25 150-45 140 45 110-25 120 35v0z" fill="var(--segnavia)" opacity=".85"/></svg>',
   sentiero:
-    '<svg viewBox="0 0 800 60" aria-hidden="true"><path d="M10 40c90-30 160 20 250 0s150-30 250-5 170 15 280-10" fill="none" stroke="var(--primario)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/><g fill="var(--primario)"><path d="M260 40l9-16 9 16z"/><path d="M540 36l9-16 9 16z"/></g></svg>',
+    '<svg viewBox="0 0 800 60" aria-hidden="true"><path d="M10 40c90-30 160 20 250 0s150-30 250-5 170 15 280-10" fill="none" stroke="var(--segnavia)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/><g fill="var(--segnavia)"><path d="M260 40l9-16 9 16z"/><path d="M540 36l9-16 9 16z"/></g></svg>',
   bosco:
-    '<svg viewBox="0 0 800 70" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="var(--primario)">' +
+    '<svg viewBox="0 0 800 70" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="var(--segnavia)">' +
     [40, 95, 150, 300, 340, 520, 560, 610, 740]
       .map(
         (x, i) =>
@@ -61,5 +66,5 @@ export const GRAFICHE: Record<string, string> = {
       .join('') +
     '</g><path d="M0 68h800" stroke="var(--bordo)" stroke-width="2"/></svg>',
   segnavia:
-    '<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="20" y="10" width="80" height="40" rx="4" fill="#fff" stroke="var(--bordo)"/><rect x="20" y="10" width="80" height="13" fill="var(--primario)"/><rect x="20" y="37" width="80" height="13" fill="var(--primario)"/></svg>',
+    '<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="20" y="10" width="80" height="40" rx="4" fill="#fff" stroke="var(--bordo)"/><rect x="20" y="10" width="80" height="13" fill="var(--segnavia)"/><rect x="20" y="37" width="80" height="13" fill="var(--segnavia)"/></svg>',
 };

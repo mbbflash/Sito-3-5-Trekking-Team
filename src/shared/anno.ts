@@ -34,6 +34,27 @@ export interface RiepilogoAnno {
   mese: { mese: number; nome: string; uscite: number } | null;
   /** traguardi raggiunti proprio in quell'anno */
   traguardi: Traguardo[];
+  /** eventi fatti in ogni mese, da gennaio a dicembre (change anno-storia-animata) */
+  mesi: number[];
+}
+
+/** Altezza dell'Everest sul livello del mare, in metri. */
+export const EVEREST = 8849;
+
+/**
+ * Paragone dei metri di salita con l'Everest (change anno-storia-animata): da 1.000 m in su, altrimenti null.
+ * Sopra l'Everest "1,3 volte l'Everest", sotto "il 40% dell'Everest".
+ */
+export function paragoneEverest(salita: number): { frase: string; rapporto: number } | null {
+  if (!(salita >= 1000)) return null;
+  const rapporto = salita / EVEREST;
+  if (rapporto < 0.95) return { frase: `il ${Math.round(rapporto * 100)}% dell'Everest, partendo dal mare`, rapporto };
+  const volte = Math.round(rapporto * 10) / 10;
+  const n = volte.toLocaleString('it-IT', { maximumFractionDigits: 1 });
+  return {
+    frase: volte === 1 ? "l'Everest intero, partendo dal mare" : `${n} volte l'Everest, partendo dal mare`,
+    rapporto,
+  };
 }
 
 /** Anno da mostrare oggi (AAAA-MM-GG, ora italiana): dicembre l'anno in corso, gennaio quello prima, altrimenti null. */
@@ -87,5 +108,11 @@ export function riepilogoAnno(iscrizioni: UscitaAnno[], anno: number): Riepilogo
   );
   const traguardi = calcolaStorico(fino(anno)).traguardi.filter((t) => t.raggiunto && !prima.has(t.id));
 
-  return { anno, fatte: s.fatte, km: s.km, salita: s.salita, piuSalita, mese, traguardi };
+  const mesi = Array.from({ length: 12 }, () => 0);
+  for (const x of fatte) {
+    const m = Number(x.data.slice(5, 7));
+    if (m >= 1 && m <= 12) mesi[m - 1] = (mesi[m - 1] ?? 0) + 1;
+  }
+
+  return { anno, fatte: s.fatte, km: s.km, salita: s.salita, piuSalita, mese, traguardi, mesi };
 }

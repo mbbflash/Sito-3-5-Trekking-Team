@@ -17,7 +17,7 @@ export interface PropsScudo {
 export function Scudo({ icona, grado, gradi, anno, speciale, classe = '' }: PropsScudo) {
   const pieno = grado > 0 && grado >= gradi;
   const off = grado === 0;
-  const tono = anno ? 'var(--accento)' : 'var(--primario)';
+  const tono = anno ? 'var(--accento)' : 'var(--segnavia)';
   const marchio = anno ? 'var(--accento)' : '#730b2d';
   const fondo = off ? 'none' : pieno ? marchio : anno ? 'var(--accento-bg)' : 'var(--tenue)';
   const tratto = off ? 'var(--grigio)' : pieno ? '#fff' : tono;

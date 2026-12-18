@@ -39,6 +39,19 @@ export interface Gruppo {
   mesi: { mese: string; presenze: number; obiettivo: number | null }[];
 }
 
+/** Totali del gruppo di un anno (GET /api/mie/anno-gruppo, change anno-storia-animata): solo somme. */
+export interface AnnoGruppo {
+  anno: number;
+  /** escursioni fatte (eventi, non presenze) */
+  escursioni: number;
+  presenze: number;
+  /** persone diverse, soci e ospiti */
+  persone: number;
+  /** km e metri di salita sommati per presenza */
+  km: number;
+  salita: number;
+}
+
 export const PUNTI = { escursione: 10, evento: 5, auto: 3, stagione: 5 } as const;
 
 export const LIVELLI = [

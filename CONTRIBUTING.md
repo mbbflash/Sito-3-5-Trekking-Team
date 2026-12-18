@@ -97,7 +97,8 @@ senza disattivare test. Alla fine spiegami cosa hai cambiato.
 **Revisione di design (se la modifica si vede)**
 ```
 Fai la revisione di design con Impeccable come dice AGENTS.md: /impeccable critique e /impeccable audit sulle
-schermate che hai toccato, da telefono e da computer, in tema chiaro e scuro. Correggi i problemi P0 e P1 e
+schermate che hai toccato (tutte quelle che mostrano un file che hai cambiato, anche se hai cambiato solo un testo),
+da telefono e da computer, in tema chiaro e scuro. Correggi i problemi P0 e P1 e
 spiegami in breve cosa hai trovato.
 ```
 

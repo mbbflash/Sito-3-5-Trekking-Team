@@ -239,7 +239,7 @@ export function ElencoIscritti({
           <option value="rimandata">Rimandata</option>
           <option value="annullata">Annullata</option>
         </select>
-        {stato && <span className="tag terra">{NOME_STATO_USCITA[stato]}: iscrizioni chiuse</span>}
+        {stato && <span className="tag errore">{NOME_STATO_USCITA[stato]}: iscrizioni chiuse</span>}
       </div>
       <RigaAvvisiEmail r={email.data} />
       {foglioErrore && (
@@ -328,19 +328,19 @@ export function ElencoIscritti({
                         {!!x.ospite && (
                           <>
                             {' '}
-                            <span className="tag terra">ospite</span>
+                            <span className="tag">ospite</span>
                           </>
                         )}
                         {x.disdetto && (
                           <>
                             {' '}
-                            <span className="tag">disdetto</span>
+                            <span className="tag dato">disdetto</span>
                           </>
                         )}
                         {registro && !x.disdetto && assente(x) && (
                           <>
                             {' '}
-                            <span className="tag">assente</span>
+                            <span className="tag dato">assente</span>
                           </>
                         )}
                         {x.subentrato && (
@@ -1029,7 +1029,7 @@ function Coda({ coda, togli }: { coda: Iscritto[]; togli: (x: Iscritto) => void 
                   {!!x.ospite && (
                     <>
                       {' '}
-                      <span className="tag terra">ospite</span>
+                      <span className="tag">ospite</span>
                     </>
                   )}
                   {x.email && (

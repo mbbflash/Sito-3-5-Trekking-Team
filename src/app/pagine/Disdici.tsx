@@ -114,7 +114,7 @@ export function Disdici() {
                 <div className="disdici-uscita">
                   <b>{stato.i.titolo}</b>
                   <span className="meta">{quando(stato.i)}</span>
-                  {stato.i.stato && <span className="tag terra">{stato.i.stato}</span>}
+                  {stato.i.stato && <span className="tag">{stato.i.stato}</span>}
                 </div>
                 {stato.i.passata ? (
                   <Messaggio testo="L'evento è già passato: non c'è più niente da cancellare." />

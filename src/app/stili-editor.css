@@ -2,19 +2,6 @@
    L'editor occupa tutto lo schermo: barra in alto, "Aggiungi un blocco" a sinistra, la pagina al centro come la
    vedono i visitatori, "Impostazioni del blocco" a destra. Sotto i 900px i pannelli diventano fogli dal basso. */
 
-.tag.verde {
-  background: #e3efe0;
-  color: #2f5a2a;
-}
-.tag.giallo {
-  background: var(--accento-bg);
-  color: var(--accento);
-}
-.tag.grigio {
-  background: var(--pietra);
-  color: var(--grigio);
-}
-
 .ed {
   position: fixed;
   inset: 0;
@@ -1286,10 +1273,6 @@
 }
 
 /* ----- storico delle versioni e confronto (change storico-pagine) ----- */
-.tag.rosso {
-  background: #f9e1df;
-  color: var(--rosso);
-}
 .ed-storico-corpo {
   flex: 1;
   min-height: 0;
@@ -1396,7 +1379,7 @@
   border-radius: var(--r-s);
 }
 .ed-cf-aggiunto {
-  border-left-color: #2f5a2a;
+  border-left-color: var(--lichene);
 }
 .ed-cf-tolto {
   border-left-color: var(--rosso);
@@ -1422,7 +1405,7 @@
   text-decoration: line-through;
 }
 .ed-cf ins {
-  color: #2f5a2a;
+  color: var(--lichene);
   text-decoration: none;
 }
 .ed-cf del,
@@ -1431,10 +1414,10 @@
   padding: 0 2px;
 }
 .ed-cf del {
-  background: #f9e1df;
+  background: var(--rosso-bg);
 }
 .ed-cf ins {
-  background: #e3efe0;
+  background: var(--lichene-bg);
 }
 .ed-pubblica-nota {
   display: grid;

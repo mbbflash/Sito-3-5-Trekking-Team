@@ -32,6 +32,9 @@
   --grigio: #6b5f63;
   --bordo: #e3dcdc;
   --rosso: #b3261e;
+  /* fondi chiari delle famiglie "positivo" ed "errore" (etichette, avvisi, confronti) */
+  --lichene-bg: #e8eee3;
+  --rosso-bg: #fbe9e7;
   /* bordeaux del marchio per i segni (segnavia, scudi, grafiche) e per i fondi pieni: in chiaro coincide con
      --primario, nel tema scuro resta bordeaux mentre --primario diventa il rosa dei testi (change rifiniture-tema-scuro) */
   --marchio: #730b2d;
@@ -225,9 +228,37 @@ main {
   margin: 0.15rem 0.25rem 0.15rem 0;
   font-weight: 600;
 }
-.tag.terra {
+/* Etichette in cinque famiglie (DESIGN.md, "Etichette"): il colore dice che cosa significa l'etichetta.
+   dato = numeri e caratteristiche (km, D+, prezzo, difficoltà), senza fondo; tag semplice = informazione;
+   attenzione = scadenze, lista d'attesa, posti finiti, cose da fare, sfide; ok = posto confermato, posti liberi,
+   pubblicato; errore = rimandata, annullata, non riuscita. terra, giallo, verde, grigio e rosso restano come nomi
+   vecchi delle stesse famiglie. */
+.tag.dato,
+.tag.grigio {
+  background: transparent;
+  color: var(--grigio);
+  box-shadow: inset 0 0 0 1px var(--bordo);
+  font-weight: 500;
+}
+.tag.attenzione,
+.tag.terra,
+.tag.giallo,
+.tag.stato-in_scadenza {
   background: var(--accento-bg);
   color: var(--accento);
+}
+.tag.ok,
+.tag.verde,
+.tag.stato-attiva {
+  background: var(--lichene-bg);
+  color: var(--lichene);
+}
+.tag.errore,
+.tag.rosso,
+.tag.stato-scaduta,
+.tag.stato-uscita {
+  background: var(--rosso-bg);
+  color: var(--rosso);
 }
 .meta {
   color: var(--grigio);
@@ -313,7 +344,7 @@ textarea {
   color: var(--primario);
 }
 .msg.err {
-  background: #f7e0dc;
+  background: var(--rosso-bg);
   color: var(--rosso);
 }
 .schede {
@@ -2016,7 +2047,7 @@ footer .logo-piede {
 }
 [aria-invalid='true'] {
   border-color: var(--rosso);
-  box-shadow: 0 0 0 2px #f7e0dc;
+  box-shadow: 0 0 0 2px var(--rosso-bg);
 }
 .riepilogo {
   display: grid;

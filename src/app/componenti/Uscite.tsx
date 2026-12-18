@@ -65,21 +65,17 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
         </div>
         <div>
           {e.stato && <span className="tag stato-uscita">{NOME_STATO_USCITA[e.stato as 'rimandata'] ?? e.stato}</span>}
-          {e.tipo === 'evento' && <span className="tag terra">evento</span>}
-          {!!e.prezzo && <span className="tag">{e.prezzo} €</span>}
-          {e.difficolta && <span className="tag">{e.difficolta}</span>}
-          {!!e.km && <span className="tag">{e.km} km</span>}
-          {!!e.dislivello && <span className="tag">{e.dislivello} m D+</span>}
-          {e.aperto_non_soci ? (
-            <span className="tag terra">aperta a tutti</span>
-          ) : (
-            <span className="tag terra">solo soci</span>
-          )}
+          {e.tipo === 'evento' && <span className="tag">evento</span>}
+          {!!e.prezzo && <span className="tag dato">{e.prezzo} €</span>}
+          {e.difficolta && <span className="tag dato">{e.difficolta}</span>}
+          {!!e.km && <span className="tag dato">{e.km} km</span>}
+          {!!e.dislivello && <span className="tag dato">{e.dislivello} m D+</span>}
+          {e.aperto_non_soci ? <span className="tag">aperta a tutti</span> : <span className="tag">solo soci</span>}
           {!!e.posti &&
             (pieno(e) ? (
-              <span className="tag">{completo(e)}</span>
+              <span className="tag attenzione">{completo(e)}</span>
             ) : (
-              <span className="tag liberi">{e.posti - e.iscritti} posti liberi</span>
+              <span className="tag ok">{e.posti - e.iscritti} posti liberi</span>
             ))}
         </div>
         {e.descrizione && (

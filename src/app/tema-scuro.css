@@ -23,11 +23,8 @@
   /* segni del marchio (segnavia, scudi, grafiche, interruttori accesi): bordeaux più chiaro, leggibile sul fondo scuro */
   --segnavia: #b3415f;
   --interruttore-spento: #857278;
-  --color-primario: #e889a6;
-  --color-sfondo: #1b1416;
-  --color-testo: #f1e7ea;
-  --color-grigio: #bfb0b5;
-  --color-bordo: #463539;
+  --lichene-bg: #26301f;
+  --rosso-bg: #3d1c1a;
 }
 
 /* superfici che nel tema chiaro sono bianche */
@@ -76,16 +73,6 @@
   background: #fff;
   color: #7d1535;
 }
-[data-tema='scuro'] .msg.err,
-[data-tema='scuro'] .tag.stato-scaduta,
-[data-tema='scuro'] .tag.stato-uscita {
-  background: #3d1c1a;
-  color: var(--rosso);
-}
-[data-tema='scuro'] .tag.stato-attiva {
-  background: #26301f;
-  color: var(--lichene);
-}
 /* avatar di chi è entrato: fondo bianco, iniziali nel bordeaux del marchio (il rosa del tema scuro non si legge) */
 [data-tema='scuro'] .avatar.entrato {
   color: var(--marchio);
@@ -97,7 +84,7 @@
 /* riquadro "consiglio" e fascia "invito" dei blocchi (change guida-prima-uscita): nel tema scuro il fondo chiaro
    del consiglio e il rosa dell'invito lasciavano il testo bianco o scuro quasi illeggibile */
 [data-tema='scuro'] .riq-consiglio {
-  background: #26301f;
+  background: var(--lichene-bg);
   border-color: #45543a;
 }
 [data-tema='scuro'] .riq-consiglio > .ico {
@@ -162,10 +149,6 @@
 [data-tema='scuro'] .schede a.attivo .numerino {
   background: #fff;
   color: #7d1535;
-}
-[data-tema='scuro'] .tag.verde {
-  background: #26301f;
-  color: var(--lichene);
 }
 /* pulsanti spenti: grigi e leggibili anche nel tema scuro */
 [data-tema='scuro'] .btn:disabled,

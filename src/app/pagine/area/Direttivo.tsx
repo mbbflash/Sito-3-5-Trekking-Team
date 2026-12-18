@@ -311,10 +311,10 @@ export function Richieste() {
                     </td>
                     <td data-etichetta="Foglio">
                       {x.foglio_stato === 'ok' ? (
-                        <span className="tag">nel foglio ✓</span>
+                        <span className="tag ok">nel foglio ✓</span>
                       ) : x.codice_fiscale !== undefined && x.foglio_stato ? (
                         <>
-                          <span className="tag terra" title={x.foglio_errore ?? ''}>
+                          <span className="tag errore" title={x.foglio_errore ?? ''}>
                             da copiare
                           </span>{' '}
                           <button
@@ -340,7 +340,7 @@ export function Richieste() {
                           </button>
                         </>
                       ) : (
-                        <span className={'tag' + (x.stato === 'rifiutata' ? ' terra' : '')}>{x.stato}</span>
+                        <span className={'tag' + (x.stato === 'rifiutata' ? ' errore' : '')}>{x.stato}</span>
                       )}
                       <CellaAics x={x} aggiorna={aggiorna} />
                     </td>
@@ -1628,7 +1628,7 @@ export function GestioneUscite() {
                 <>
                   {!!e.bozza && (
                     <p className="avviso-bozza">
-                      <span className="tag terra">Bozza</span> La vedete solo voi del direttivo: non è nel calendario.
+                      <span className="tag grigio">Bozza</span> La vedete solo voi del direttivo: non è nel calendario.
                     </p>
                   )}
                   <div style={{ marginTop: '.7rem', display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>

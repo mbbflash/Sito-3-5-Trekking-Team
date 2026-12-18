@@ -91,7 +91,7 @@ function LibroSoci() {
             {u.errore ? (
               <>
                 <br />
-                <span className="tag terra">non riuscita</span> {u.errore}
+                <span className="tag errore">non riuscita</span> {u.errore}
               </>
             ) : (
               <>

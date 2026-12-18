@@ -19,7 +19,7 @@ export function BolloQuota({ io }: { io: Pick<Utente, 'scadenza' | 'quota_anno' 
       : `Tessera valida fino al ${gma(t.scadenza)}`;
   if (t.stato === 'attiva')
     return (
-      <span className="tag" title={titolo}>
+      <span className="tag ok" title={titolo}>
         quota ✓
       </span>
     );

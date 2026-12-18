@@ -8,6 +8,19 @@ export const NOME_STATO_USCITA: Record<Exclude<StatoUscita, ''>, string> = {
   annullata: 'Annullata',
 };
 
+/** Uscita ferma: annullata o rimandata, quindi da non presentare come in programma (change uscite-annullate-chiare). */
+export const ferma = (e: { stato?: string | null }): boolean => e.stato === 'annullata' || e.stato === 'rimandata';
+
+/**
+ * Eventi da mettere in cima alla home (change uscite-annullate-chiare): `prossima` è il primo evento non fermo,
+ * `ferme` le uscite annullate o rimandate che lo precedono. Se nessun evento è valido `prossima` manca e `ferme`
+ * sono tutti gli eventi. Gli eventi arrivano già in ordine di data.
+ */
+export function inEvidenza<T extends { stato?: string | null }>(eventi: readonly T[]): { prossima?: T; ferme: T[] } {
+  const k = eventi.findIndex((e) => !ferma(e));
+  return k < 0 ? { ferme: [...eventi] } : { prossima: eventi[k], ferme: eventi.slice(0, k) };
+}
+
 const dataIt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** Iscritto come lo vede il calcolo degli avvisi (solo iscritti non in coda e non disdetti). */

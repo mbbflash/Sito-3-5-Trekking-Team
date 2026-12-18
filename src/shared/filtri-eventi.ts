@@ -1,6 +1,8 @@
 // Filtri della pagina Eventi (change filtri-eventi, spec sito-pubblico "Filtri nella pagina Eventi"). Funzioni pure,
 // usate nel browser: i dati arrivano già da /api/eventi, /api/archivio e /api/mie, nessuna richiesta in più.
 
+import { ferma } from './uscite';
+
 export interface Filtri {
   /** testo da cercare nel titolo */
   q: string;
@@ -87,6 +89,8 @@ export interface EventoFiltrabile {
   dislivello: number | null;
   posti?: number | null;
   iscritti?: number;
+  /** '' | 'annullata' | 'rimandata': un'uscita ferma non ha posti liberi (change uscite-annullate-chiare) */
+  stato?: string | null;
 }
 
 function nellaFascia(d: number | null, fascia: Filtri['dsl']): boolean {
@@ -113,7 +117,7 @@ export function filtra<T extends EventoFiltrabile>(
       (!f.tipo || e.tipo === f.tipo) &&
       (!f.diff || (e.difficolta ?? '').trim().toLowerCase() === f.diff.toLowerCase()) &&
       nellaFascia(e.dislivello, f.dsl) &&
-      (!f.posti || opz.conPosti === false || e.posti == null || (e.iscritti ?? 0) < e.posti) &&
+      (!f.posti || opz.conPosti === false || (!ferma(e) && (e.posti == null || (e.iscritti ?? 0) < e.posti))) &&
       (!f.nuove || !opz.visitate || !opz.visitate.has(normalizza(e.titolo))),
   );
 }

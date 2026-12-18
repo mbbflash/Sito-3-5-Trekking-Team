@@ -3,7 +3,8 @@ import { Blocchi } from '../componenti/Blocchi';
 import { useMe } from '../componenti/Google';
 import { Hero, Principale, Segnaposto } from '../componenti/Pagina';
 import { StrumentiEvento } from '../componenti/StrumentiEvento';
-import { linkIscrizione } from '../componenti/Uscite';
+import { linkIscrizione, maiuscola, statoFermo, testoIscrizioneFerma } from '../componenti/Uscite';
+import { NOME_STATO_USCITA } from '../../shared/uscite';
 import { ErroreApi } from '../api';
 import { dataIt, oggiRoma } from '../date';
 import { useFunzione, useMie, usePagina } from '../query';
@@ -54,6 +55,8 @@ export function Uscita() {
 /** La pagina di un'uscita come la vede il visitatore; serve anche all'anteprima dell'editor. */
 export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi: PaginaUscita['blocchi'] }) {
   const futura = e.data >= oggiRoma() && !e.stato;
+  // uscita annullata o rimandata: stato nella testata al posto del ritrovo (change uscite-annullate-chiare)
+  const fermo = statoFermo(e);
   // chi è entrato (socio o direttivo) va dritto al modulo d'iscrizione dell'area soci, con auto e ritrovo;
   // chi non è entrato passa dall'accesso, oppure dal modulo per gli ospiti se l'uscita è aperta a tutti
   const entrato = !!useMe().data?.utente;
@@ -81,7 +84,16 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
     <>
       <Hero
         titolo={e.titolo}
-        testo={dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '') + (e.ritrovo ? ' · ritrovo: ' + e.ritrovo : '')}
+        testo={
+          fermo ? (
+            <>
+              <span className="tag errore">{NOME_STATO_USCITA[fermo]}</span>{' '}
+              {fermo === 'rimandata' ? 'Nuova data da definire' : dataIt(e.data)}
+            </>
+          ) : (
+            dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '') + (e.ritrovo ? ' · ritrovo: ' + e.ritrovo : '')
+          )
+        }
       >
         {futura && !prima && (
           <div className="pulsanti">
@@ -99,9 +111,17 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
         {(!e.pagina_pubblicata || !!e.bozza) && (
           <div className="msg err">Bozza: questa pagina è visibile solo al direttivo.</div>
         )}
-        {e.stato && (
-          <div className="msg attenzione">
-            Uscita {e.stato === 'annullata' ? 'annullata' : 'rimandata'}: le iscrizioni sono chiuse.
+        {fermo && (
+          <div className="msg err">
+            <b>
+              {fermo === 'annullata' ? 'Questa uscita è annullata.' : 'Questa uscita è rimandata a data da definire.'}
+            </b>{' '}
+            {mia
+              ? maiuscola(testoIscrizioneFerma(fermo, !!mia.in_attesa)) + '.'
+              : fermo === 'annullata'
+                ? 'Ti aspettiamo alla prossima.'
+                : 'Le iscrizioni riaprono con la nuova data.'}{' '}
+            <Link to="/eventi">Guarda i prossimi eventi</Link>
           </div>
         )}
         {nota && (

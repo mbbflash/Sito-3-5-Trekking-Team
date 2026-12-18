@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   avvisiUscita,
+  ferma,
+  inEvidenza,
   modelliComunicazione,
   parlaDiAnnullamento,
   testoDisdetta,
@@ -66,5 +68,31 @@ describe('parlaDiAnnullamento', () => {
   it('non scatta per frasi normali', () => {
     expect(parlaDiAnnullamento('Ritrovo alle 8, portate acqua e pranzo al sacco')).toBeNull();
     expect(parlaDiAnnullamento("Chi non può venire può annullare l'iscrizione dal sito")).toBeNull();
+  });
+});
+
+describe('inEvidenza (change uscite-annullate-chiare)', () => {
+  const e = (id: number, stato = '') => ({ id, stato });
+  it('salta le uscite ferme in testa e le restituisce a parte', () => {
+    const r = inEvidenza([e(1, 'annullata'), e(2, 'rimandata'), e(3), e(4, 'annullata')]);
+    expect(r.prossima?.id).toBe(3);
+    expect(r.ferme.map((x) => x.id)).toEqual([1, 2]);
+  });
+  it('senza ferme in testa il primo è la prossima', () => {
+    expect(inEvidenza([e(1), e(2, 'annullata')])).toEqual({ prossima: e(1), ferme: [] });
+  });
+  it('tutte ferme: nessuna prossima', () => {
+    expect(inEvidenza([e(1, 'rimandata'), e(2, 'annullata')])).toEqual({
+      ferme: [e(1, 'rimandata'), e(2, 'annullata')],
+    });
+    expect(inEvidenza([])).toEqual({ ferme: [] });
+  });
+  it('ferma: solo annullata e rimandata', () => {
+    expect([ferma({ stato: 'annullata' }), ferma({ stato: 'rimandata' }), ferma({ stato: '' }), ferma({})]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });

@@ -13,6 +13,7 @@ import { GiocoMieiEventi, useGioco } from '../Gioco';
 import { NotaDiario } from '../Diario';
 import { PortaAmico } from '../PortaAmico';
 import { Stato } from './comuni';
+import { ferma } from '../../../../shared/uscite';
 
 export function MieUscite() {
   const m = useMie();
@@ -79,11 +80,21 @@ function Iscrizioni({ righe, diario, oggi }: { righe: MiaIscrizione[]; diario: b
                       <span className="tag dato">disdetta</span>
                     </>
                   )}
-                  {x.data >= oggi && !x.in_attesa && !x.disdetto && (
+                  {/* un'uscita annullata o rimandata non è "in programma" (change uscite-annullate-chiare) */}
+                  {ferma(x) ? (
                     <>
                       {' '}
-                      <span className="tag">in programma</span>
+                      <span className="tag errore">{x.stato}</span>
                     </>
+                  ) : (
+                    x.data >= oggi &&
+                    !x.in_attesa &&
+                    !x.disdetto && (
+                      <>
+                        {' '}
+                        <span className="tag">in programma</span>
+                      </>
+                    )
                   )}
                   {!!x.in_attesa && (
                     <>
@@ -91,7 +102,7 @@ function Iscrizioni({ righe, diario, oggi }: { righe: MiaIscrizione[]; diario: b
                       <span className="tag attenzione">in lista d&apos;attesa, posizione {x.posizione ?? '—'}</span>
                     </>
                   )}
-                  {x.conferma_entro ? (
+                  {x.conferma_entro && !ferma(x) ? (
                     <>
                       {' '}
                       <span className="tag attenzione">da confermare entro {quandoRoma(x.conferma_entro)}</span>

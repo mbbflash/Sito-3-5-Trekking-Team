@@ -15,11 +15,14 @@ import { dataIt } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
 import { avvisaErrore, Stato } from './comuni';
 
-/** La prossima uscita pubblicata da oggi in poi (le date sono AAAA-MM-GG, si confrontano come testo). */
+/** La prossima uscita pubblicata da oggi in poi, né annullata né rimandata (le date sono AAAA-MM-GG, si confrontano
+ * come testo; change uscite-annullate-chiare). */
 export function prossimaUscita(lista: EventoPubblico[] | undefined, oggi = new Date()): EventoPubblico | null {
   const o = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}-${String(oggi.getDate()).padStart(2, '0')}`;
   return (
-    [...(lista ?? [])].filter((e) => !e.bozza && e.data >= o).sort((a, b) => a.data.localeCompare(b.data))[0] ?? null
+    [...(lista ?? [])]
+      .filter((e) => !e.bozza && !e.stato && e.data >= o)
+      .sort((a, b) => a.data.localeCompare(b.data))[0] ?? null
   );
 }
 

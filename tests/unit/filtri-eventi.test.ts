@@ -41,6 +41,16 @@ describe('filtri della pagina Eventi', () => {
     expect(filtra(eventi, da('posti=1'), { conPosti: false })).toHaveLength(4);
   });
 
+  it('con posti liberi: niente uscite annullate o rimandate (change uscite-annullate-chiare)', () => {
+    const ferme = [
+      ev('Monte Annullato', { posti: 20, iscritti: 3, stato: 'annullata' }),
+      ev('Monte Rimandato', { stato: 'rimandata' }),
+      ev('Monte Valido', { stato: '' }),
+    ];
+    expect(titoli(filtra(ferme, da('posti=1')))).toEqual(['Monte Valido']);
+    expect(filtra(ferme, da(''))).toHaveLength(3);
+  });
+
   it('cerca senza maiuscole né accenti', () => {
     expect(titoli(filtra(eventi, da('q=PANIA')))).toEqual(['Pania della Croce']);
     expect(normalizza('  Città-di   Lucca! ')).toBe('citta di lucca');

@@ -48,6 +48,11 @@ esadecimali scritti a mano nei componenti e niente doppioni come colori Tailwind
 
 `terra` e `giallo` valgono come attenzione, `verde` come positivo, `rosso` come errore, `grigio` (bozze) come dato.
 
+Uscite annullate o rimandate (change `uscite-annullate-chiare`): lo stato va sotto il titolo con l'icona `attenzione` e
+il testo in `--rosso` (`.stato-fermo`), la data e il segnavia si spengono (`--pietra`, `--grigio`), posti liberi e
+"iscrizioni entro" spariscono. In home una striscia `.avviso-ferma` (`--rosso-bg`, icona rossa) sopra il cartello del
+prossimo evento valido. Niente barre colorate di lato: il colore sta nel fondo e nell'icona.
+
 Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo-bianco.png` e `marchio-bianco.png` (su bordeaux), `logo.png` (icona quadrata).
 
 ## Tipografia

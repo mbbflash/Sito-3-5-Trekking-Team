@@ -81,10 +81,13 @@ export function ics(eventi: RigaEvento[], urlBase: string, nome = 'Tre Quinti Tr
     } else {
       righe.push(`DTSTART;VALUE=DATE:${t.inizio}`);
     }
-    righe.push(`SUMMARY:${esc(e.titolo)}`);
+    // stato anche nel titolo, che ogni app di calendario mostra (change uscite-annullate-chiare)
+    const prefisso = e.stato === 'annullata' ? 'Annullata: ' : e.stato === 'rimandata' ? 'Rimandata: ' : '';
+    righe.push(`SUMMARY:${esc(prefisso + e.titolo)}`);
     if (e.ritrovo) righe.push(`LOCATION:${esc(e.ritrovo)}`);
-    // change pagina-evento-strumenti: il calendario mostra barrata l'uscita annullata
+    // change pagina-evento-strumenti: il calendario mostra barrata l'uscita annullata; la rimandata è provvisoria
     if (e.stato === 'annullata') righe.push('STATUS:CANCELLED');
+    else if (e.stato === 'rimandata') righe.push('STATUS:TENTATIVE');
     const desc = [
       e.difficolta && `Difficoltà: ${e.difficolta}`,
       e.km && `${e.km} km`,

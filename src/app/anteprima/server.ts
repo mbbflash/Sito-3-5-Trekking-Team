@@ -476,6 +476,21 @@ const S = {
     ).map(([id, titolo, n, difficolta, km, dislivello]) =>
       evento({ id, titolo, tipo: 'escursione', data: giorno(n), ora: '08:00', difficolta, km, dislivello }),
     ),
+    // uscita di oggi annullata, prima di quella in programma: in home la striscia sopra il cartello, nelle card lo
+    // stato (change uscite-annullate-chiare)
+    evento({
+      id: 13,
+      titolo: 'Monte Prana al tramonto',
+      tipo: 'escursione',
+      data: giorno(0),
+      ora: '15:00',
+      ritrovo: 'Piazza di esempio, Camaiore',
+      difficolta: 'Facile',
+      km: 7,
+      dislivello: 450,
+      posti: 20,
+      stato: 'annullata',
+    }),
     // escursione di oggi della persona demo, per la scheda "Il giorno dell'uscita" in Bacheca (change
     // giorno-uscita-zaino): contatto e numero inventati
     evento({
@@ -532,6 +547,8 @@ const S = {
     { id: 15, evento_id: 12, utente_id: 2, auto: 0, posti_auto: 0, note: '' },
     { id: 16, evento_id: 12, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
     { id: 17, evento_id: 12, utente_id: 4, auto: 0, posti_auto: 0, note: '' },
+    { id: 18, evento_id: 13, utente_id: 1, auto: 0, posti_auto: 0, note: '' },
+    { id: 19, evento_id: 13, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
   ] as Iscrizione[],
   richieste: [
     {

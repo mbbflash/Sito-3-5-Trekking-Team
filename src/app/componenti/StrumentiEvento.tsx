@@ -39,7 +39,8 @@ export function StrumentiEvento({ e }: { e: Evento }) {
 }
 
 function Strumenti({ e }: { e: Evento }) {
-  const futura = e.data >= oggiRoma() && e.stato !== 'annullata';
+  // niente calendario né Maps per un'uscita annullata o rimandata (change uscite-annullate-chiare)
+  const futura = e.data >= oggiRoma() && !e.stato;
   const pagina = `${location.origin}/eventi/${e.id}`;
   return (
     <div className="strumenti-ev">

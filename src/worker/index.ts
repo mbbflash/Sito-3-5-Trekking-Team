@@ -22,6 +22,7 @@ import { protezioneBeta } from './lib/beta';
 import { dominioPrincipale } from './lib/dominio';
 import { errore } from './lib/risposte';
 import { stessaOrigine } from './comuni';
+import { utenteCorrente } from './lib/sessione';
 import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
@@ -124,6 +125,18 @@ app.use('*', protezioneBeta);
 // sito; senza nessuna delle due intestazioni (client che non sono browser) passano (vedi stessaOrigine)
 app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET' && !stessaOrigine(c)) return errore('Origine non valida', 403);
+  await next();
+});
+
+// Pannello del direttivo: un solo controllo per tutte le rotte /api/admin/*, registrato prima di ogni rotta, così vale
+// ovunque la rotta sia registrata più sotto (change permessi-direttivo-in-cima). Copre anche le chiamate interne del
+// connettore per assistenti AI. L'utente resta in c.var.io e il login obbligatorio non rilegge la sessione.
+app.use('/api/admin/*', async (c, next) => {
+  const io = await utenteCorrente(c.req.raw, c.env);
+  if (!io) return errore('Accesso richiesto.', 401);
+  if (io.cambio_password) return errore('Prima di continuare cambia la password temporanea.', 403);
+  if (io.ruolo !== 'direttivo') return errore('Riservato al direttivo.', 403);
+  c.set('io', io);
   await next();
 });
 

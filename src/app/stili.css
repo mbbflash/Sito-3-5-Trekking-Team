@@ -3031,8 +3031,8 @@ body.area main .card > p {
   }
 }
 
-/* Avvisi nella pagina al posto di alert() (change direttivo-ordinato) */
-.avvisi {
+/* Avvisi nella pagina al posto di alert() (change direttivo-ordinato); .avviso è già della pagina evento */
+.avvisi-pagina {
   position: fixed;
   z-index: 60;
   left: 50%;
@@ -3042,7 +3042,7 @@ body.area main .card > p {
   display: grid;
   gap: var(--sp-2);
 }
-.avviso {
+.avviso-pagina {
   display: flex;
   align-items: flex-start;
   gap: var(--sp-2);
@@ -3055,12 +3055,12 @@ body.area main .card > p {
     0 2px 6px rgba(40, 4, 16, 0.12),
     0 12px 32px rgba(40, 4, 16, 0.18);
 }
-.avviso p {
+.avviso-pagina p {
   margin: 0;
   flex: 1;
   align-self: center;
 }
-.avviso button {
+.avviso-pagina button {
   flex: none;
   min-width: 44px;
   min-height: 44px;
@@ -3074,7 +3074,7 @@ body.area main .card > p {
   color: var(--grigio);
   cursor: pointer;
 }
-.avviso button:hover {
+.avviso-pagina button:hover {
   background: var(--pietra);
   color: var(--testo);
 }

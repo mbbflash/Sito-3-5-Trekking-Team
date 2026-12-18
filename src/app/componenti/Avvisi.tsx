@@ -30,9 +30,9 @@ export function Avvisi() {
   }, []);
   if (!lista.length) return null;
   return (
-    <div className="avvisi">
+    <div className="avvisi-pagina">
       {lista.map((x) => (
-        <div key={x.id} className="avviso" role="alert">
+        <div key={x.id} className="avviso-pagina" role="alert">
           <p>{x.testo}</p>
           <button
             type="button"

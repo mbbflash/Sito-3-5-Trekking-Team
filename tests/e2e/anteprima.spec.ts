@@ -1,12 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import type { Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { apriVoceDirettivo } from './menu-direttivo';
 import { accettaConferme } from './conferma';
+import { avviaAnteprima } from './anteprima-server';
 
 /** Il profilo è a sezioni chiuse (change area-soci-compatta): nei test si aprono tutte. */
 async function apriProfilo(page: Page) {
@@ -14,55 +10,13 @@ async function apriProfilo(page: Page) {
   await page.$$eval('details.profilo-sezione', (ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
 }
 
-// Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima).
-// Il build si fa in una cartella temporanea e si serve da una sottocartella, come su un hosting di file statici.
-const TIPI: Record<string, string> = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json',
-};
+// Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima): server comune in
+// anteprima-server.ts (change impaginazione-sorvegliata).
 let server: Server;
 let base = '';
 
-/** Un solo build per esecuzione: i worker di Playwright condividono il processo padre e si aspettano tra loro. */
-async function costruisci(): Promise<string> {
-  const cartella = join(tmpdir(), `anteprima-${process.ppid}`);
-  const pronto = cartella + '.pronto';
-  try {
-    mkdirSync(cartella + '.lock');
-  } catch {
-    for (let i = 0; i < 240 && !existsSync(pronto); i++) await new Promise((r) => setTimeout(r, 500));
-    return cartella;
-  }
-  execFileSync(
-    'npx',
-    ['vite', 'build', '--config', 'vite.anteprima.config.ts', '--outDir', cartella, '--logLevel', 'error'],
-    { stdio: 'inherit' },
-  );
-  writeFileSync(pronto, '');
-  return cartella;
-}
-
 test.beforeAll(async () => {
-  const cartella = await costruisci();
-  server = createServer((req, res) => {
-    const percorso = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/');
-    if (!percorso.startsWith('/sotto/')) {
-      res.writeHead(404).end();
-      return;
-    }
-    const relativo = normalize(percorso.slice('/sotto/'.length) || 'index.html').replace(/^(\.\.[/\\])+/, '');
-    readFile(join(cartella, relativo.endsWith('/') || relativo === '.' ? 'index.html' : relativo))
-      .then((dati) => res.writeHead(200, { 'content-type': TIPI[extname(relativo)] ?? 'text/html' }).end(dati))
-      .catch(() => res.writeHead(404).end());
-  });
-  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
-  const indirizzo = server.address();
-  base = `http://127.0.0.1:${typeof indirizzo === 'object' && indirizzo ? indirizzo.port : 0}/sotto/`;
+  ({ base, server } = await avviaAnteprima());
 });
 
 test.afterAll(() => {

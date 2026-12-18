@@ -68,9 +68,17 @@ function controlla(): string[] {
     return parti.join(' > ');
   };
 
-  // 1. pagina più larga dello schermo
-  if (document.documentElement.scrollWidth > window.innerWidth + 1)
-    out.push(`pagina più larga dello schermo (${document.documentElement.scrollWidth} px)`);
+  // 1. pagina più larga dello schermo: si indica l'elemento più interno che esce a destra
+  if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+    const fuori = [...document.querySelectorAll('body *')].filter(
+      (e) => visibile(e) && e.getBoundingClientRect().right > window.innerWidth + 1,
+    );
+    const ultimo = fuori.find((e) => !fuori.some((f) => f !== e && e.contains(f))) ?? fuori[0];
+    out.push(
+      `pagina più larga dello schermo (${document.documentElement.scrollWidth} px)` +
+        (ultimo ? `: ${percorso(ultimo)} arriva a ${Math.round(ultimo.getBoundingClientRect().right)} px` : ''),
+    );
+  }
 
   // 2. testo a capo lettera per lettera: colonna schiacciata
   const giro = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

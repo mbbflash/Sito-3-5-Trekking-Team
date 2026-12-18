@@ -276,7 +276,20 @@ export interface Errore {
 
 /** Una voce della scheda Consumi (change controllo-consumi). */
 export interface VoceConsumo {
-  chiave: 'workers' | 'd1_lette' | 'd1_scritte' | 'd1_spazio' | 'r2_spazio' | 'r2_classe_a' | 'r2_classe_b';
+  chiave:
+    | 'workers'
+    | 'd1_lette'
+    | 'd1_scritte'
+    | 'd1_spazio'
+    | 'r2_spazio'
+    | 'r2_classe_a'
+    | 'r2_classe_b'
+    // spazio KV del connettore per assistenti AI (change connettore-mcp-direttivo)
+    | 'kv_lette'
+    | 'kv_scritte'
+    | 'kv_cancellate'
+    | 'kv_elenchi'
+    | 'kv_spazio';
   nome: string;
   uso: number;
   limite: number;

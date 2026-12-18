@@ -56,6 +56,14 @@ const QUERY = `query Consumi($account: string!, $giorno: Time!, $oggi: Date!, $i
         sum { requests }
         dimensions { actionType }
       }
+      kv: kvOperationsAdaptiveGroups(limit: 10000, filter: { date_geq: $oggi }) {
+        sum { requests }
+        dimensions { actionType }
+      }
+      kvSpazio: kvStorageAdaptiveGroups(limit: 10000, filter: { date_geq: $ieri }) {
+        max { byteCount }
+        dimensions { namespaceId }
+      }
     }
   }
 }`;
@@ -69,6 +77,8 @@ interface RispostaGraphQL {
         d1Spazio?: { max?: { databaseSizeBytes?: number } }[];
         r2Spazio?: { max?: { payloadSize?: number; metadataSize?: number } }[];
         r2Operazioni?: { sum?: { requests?: number }; dimensions?: { actionType?: string } }[];
+        kv?: { sum?: { requests?: number }; dimensions?: { actionType?: string } }[];
+        kvSpazio?: { max?: { byteCount?: number } }[];
       }[];
     };
   } | null;
@@ -97,6 +107,12 @@ export function vociDa(r: RispostaGraphQL): VoceConsumo[] | null {
   const classe = (insieme: Set<string>) =>
     somma(
       op.filter((x) => insieme.has(x.dimensions?.actionType ?? '')),
+      (x) => x.sum?.requests,
+    );
+  // operazioni KV del giorno per tipo (read, write, delete, list), change connettore-mcp-direttivo
+  const kv = (tipo: string) =>
+    somma(
+      (a.kv ?? []).filter((x) => x.dimensions?.actionType === tipo),
       (x) => x.sum?.requests,
     );
   return [
@@ -139,6 +155,18 @@ export function vociDa(r: RispostaGraphQL): VoceConsumo[] | null {
     ),
     voce('r2_classe_a', 'Caricamenti ed elenchi R2 (classe A)', classe(CLASSE_A), 1_000_000, 'mese'),
     voce('r2_classe_b', 'Letture R2 (classe B)', classe(CLASSE_B), 10_000_000, 'mese'),
+    voce('kv_lette', 'Letture KV (collegamenti degli assistenti)', kv('read'), 100_000, 'oggi'),
+    voce('kv_scritte', 'Scritture KV', kv('write'), 1_000, 'oggi'),
+    voce('kv_cancellate', 'Cancellazioni KV', kv('delete'), 1_000, 'oggi'),
+    voce('kv_elenchi', 'Elenchi KV', kv('list'), 1_000, 'oggi'),
+    voce(
+      'kv_spazio',
+      'Spazio KV',
+      somma(a.kvSpazio, (x) => x.max?.byteCount),
+      GB,
+      'totale',
+      'byte',
+    ),
   ];
 }
 
@@ -206,6 +234,16 @@ export async function leggiConsumi(env: Env, origine: string): Promise<Consumi> 
       )
       .catch(() => undefined);
   return consumi;
+}
+
+/**
+ * true se le scritture KV di oggi superano il 90% del limite gratuito: il connettore per assistenti AI non accetta
+ * nuove registrazioni di app (change connettore-mcp-direttivo). Senza consumi disponibili si procede.
+ */
+export async function frenoKV(env: Env, origine: string): Promise<boolean> {
+  const c = await leggiConsumi(env, origine).catch(() => null);
+  if (!c || !('voci' in c)) return false;
+  return c.voci.some((v) => v.chiave === 'kv_scritte' && v.uso >= v.limite * SOGLIA_FRENO);
 }
 
 /** true se spazio R2 o operazioni di classe A del mese superano il 90%: il Worker non salva nuovi file. */

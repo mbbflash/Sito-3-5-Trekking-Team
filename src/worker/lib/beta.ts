@@ -15,8 +15,12 @@ import { leggiCookie } from './sessione';
 // 1. la scheda "Sito" del foglio soci, copiata nella tabella impostazioni dalla sincronizzazione (chiave beta_protezione);
 // 2. senza quella riga, acceso se sul Worker c'è ancora il secret BETA_PAROLA o BETA_PASSWORD.
 
-/** Percorsi che la pagina dell'avviso usa (logo, caratteri) o che il browser chiede da solo (manifest). */
-export const PERCORSI_LIBERI = ['/img/', '/fonts/', '/manifest.webmanifest'];
+/**
+ * Percorsi che la pagina dell'avviso usa (logo, caratteri) o che il browser chiede da solo (manifest), più quelli del
+ * connettore per assistenti AI (change connettore-mcp-direttivo), che chiamano server e app, non persone: li protegge
+ * OAuth, e la pagina di collegamento sta comunque nell'area soci.
+ */
+export const PERCORSI_LIBERI = ['/img/', '/fonts/', '/manifest.webmanifest', '/mcp', '/.well-known/', '/oauth/'];
 /** Indirizzo del pulsante OK della pagina "Vetta in costruzione". */
 export const PERCORSO_SBLOCCO = '/accesso-beta';
 export const COOKIE_BETA = 'tq_beta';

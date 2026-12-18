@@ -42,6 +42,9 @@
   ],
   // foto caricate dall'editor delle pagine (npx wrangler r2 bucket create tre-quinti-foto)
   "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto" }],
+  // collegamenti degli assistenti AI al connettore del direttivo (change connettore-mcp-direttivo): client registrati,
+  // codici e token OAuth, salvati dalla libreria solo come hash. Namespace "tre-quinti-oauth".
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "9f919897bc144957881eec8b3ff7ba67" }],
   // logo, icone, manifest e service worker da public/, più il frontend React (index.html e assets/) dopo il build.
   // Il binding ASSETS serve al Worker per rispondere con index.html agli indirizzi del frontend (/uscite, /area/...).
   // run_worker_first: anche i file statici passano dal Worker per la protezione della beta (change beta-protetta),
@@ -69,6 +72,8 @@
         },
       ],
       "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto-anteprima" }],
+      // collegamenti del connettore dell'anteprima, separati dalla produzione (namespace "tre-quinti-oauth-anteprima")
+      "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "e380caeb108b41cbb15f75d40d80c6a9" }],
       // i Durable Object non si ereditano dall'ambiente principale
       "durable_objects": {
         "bindings": [
@@ -93,6 +98,7 @@
           },
         ],
         "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto-anteprima" }],
+        "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "e380caeb108b41cbb15f75d40d80c6a9" }],
         "durable_objects": {
           "bindings": [
             { "name": "PARTITE", "class_name": "PartitaQuiz" },

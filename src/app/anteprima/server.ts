@@ -2778,6 +2778,11 @@ function consumiFinti(): Consumi {
       v('r2_spazio', 'Spazio foto e ricevute (R2)', 1_240_000_000, 10e9, 'totale', 'byte'),
       v('r2_classe_a', 'Caricamenti ed elenchi R2 (classe A)', 1830, 1_000_000, 'mese'),
       v('r2_classe_b', 'Letture R2 (classe B)', 52_400, 10_000_000, 'mese'),
+      v('kv_lette', 'Letture KV (collegamenti degli assistenti)', 1_240, 100_000, 'oggi'),
+      v('kv_scritte', 'Scritture KV', 36, 1_000, 'oggi'),
+      v('kv_cancellate', 'Cancellazioni KV', 4, 1_000, 'oggi'),
+      v('kv_elenchi', 'Elenchi KV', 1, 1_000, 'oggi'),
+      v('kv_spazio', 'Spazio KV', 48_000, 1e9, 'totale', 'byte'),
     ],
   };
 }

@@ -50,6 +50,11 @@ import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
 import { conMeta, metaPerIndirizzo } from './meta-pagine';
 import { mappaDelSito } from './sitemap';
+import { impostaApp } from './mcp/sito';
+import { impostaGestoreMcp } from './mcp/oauth';
+import { rotteCollegamento, rotteConnettoreDirettivo, rotteConnettorePubbliche } from './mcp/rotte';
+import { serviMcp } from './mcp/server';
+import { pulisciConnettore } from './mcp/pulizia';
 
 export { PartitaQuiz } from './quiz/partita';
 // arrivi al ritrovo in diretta (change presenze-in-diretta)
@@ -158,6 +163,9 @@ app.use('/api/*', async (c, next) => {
 // Quiz della serata: pagine /quiz, /api/quiz/* con la sua area amministrativa, /api/impostazioni (change quiz-annuale).
 rotteQuiz(app);
 
+// connettore per assistenti AI (change connettore-mcp-direttivo): OAuth e /mcp, pubblici e protetti dal token
+rotteConnettorePubbliche(app);
+
 app.route('/', iscrizione);
 
 rottePubbliche(app);
@@ -181,6 +189,8 @@ rotteGiocoSoci(app);
 rotteIdeeSoci(app);
 rotteDiario(app);
 rotteAmici(app);
+// collegamento degli assistenti AI e "Dispositivi collegati" (change connettore-mcp-direttivo): solo direttivo
+rotteCollegamento(app);
 rotteSoci(app);
 rotteDirettivo(app);
 rotteRinnoviDirettivo(app);
@@ -197,6 +207,7 @@ rotteFunzioni(app);
 rotteStagioni(app);
 rotteGiocoDirettivo(app);
 rotteIdeeDirettivo(app);
+rotteConnettoreDirettivo(app);
 
 // Il calendario si chiama Eventi: i vecchi indirizzi /uscite e /uscite/<id> rimandano lì con la stessa query
 // (change uscite-diventano-eventi). Le schede dell'area soci restano su /area/uscite.
@@ -241,6 +252,10 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
   if (!m) return new Response(r.body, { status: r.status, headers });
   return conMeta(new Response(r.body, { status: m.stato, headers }), m, indirizzo);
 }
+
+// il connettore per assistenti AI chiama le rotte del pannello dentro il Worker (change connettore-mcp-direttivo)
+impostaApp(app);
+impostaGestoreMcp(serviMcp);
 
 /** Deve coincidere con il secondo cron di triggers.crons in wrangler.jsonc. */
 const CRON_SOCI = '0 * * * *';
@@ -340,6 +355,9 @@ async function puliziaGiornaliera(env: Env): Promise<void> {
     // differenze del foglio Wrapped per la card della scheda Uscite, ignorate tenute 24 mesi (change wrapped-dal-sito)
     wrapped: contaDifferenzeWrapped(env),
     wrappedIgnorate: pulisciIgnorate(env.DB),
+    // registro del connettore per assistenti AI 12 mesi, conferme scadute, collegamenti oltre 30 giorni
+    // (change connettore-mcp-direttivo)
+    connettore: pulisciConnettore(env),
   };
   const nomi = Object.keys(compiti);
   const esiti = await Promise.allSettled(Object.values(compiti));

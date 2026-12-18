@@ -235,6 +235,14 @@ export const FUNZIONI = [
       'Nella card "Presenze al ritrovo" (vale con "Uscita senza rete" accesa) si spunta chi arriva e chi del direttivo ha la card aperta vede ogni spunta comparire da sola, con "Ci sono tutti" e "Partiamo", che segna assenti nel registro i non arrivati. Spento, la card torna con tutti presenti di partenza.',
     predefinita: true,
   },
+  // change connettore-mcp-direttivo
+  {
+    chiave: 'connettore_mcp',
+    nome: 'Connettore per assistenti AI',
+    descrizione:
+      'Chi è nel direttivo può collegare Claude, ChatGPT o un altro assistente al pannello con il proprio account, dalla card "Connettore per assistenti AI" in Impostazioni. Spento, gli assistenti già collegati smettono di funzionare finché non si riaccende.',
+    predefinita: false,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

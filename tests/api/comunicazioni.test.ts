@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inviaAvvisi } from '../../src/worker/avvisi';
+import { accodaPromemoria, inviaAvvisi } from '../../src/worker/avvisi';
 import { pulisciComunicazioni } from '../../src/worker/comunicazioni';
 import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
 import type { StatoComunicazioni } from '../../src/shared/tipi';
@@ -204,5 +204,122 @@ describe('invio dal sito delle comunicazioni', () => {
     expect(await pulisciComunicazioni(env)).toBe(1);
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM comunicazioni').first('n')).toBe(0);
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM avvisi_email').first('n')).toBe(0);
+  });
+});
+
+// change annullamento-che-annulla (spec gestione-direttivo "Annullamento inviato dal sito"): il modello Annullamento
+// mandato dal sito annulla anche l'uscita, così il promemoria della sera prima non parte.
+describe('annullamento inviato dal sito', () => {
+  const sera = () => new Date(`${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' })}T17:30:00Z`);
+  const annulla = (id: number) =>
+    chiama(URL_COM(id), {
+      method: 'POST',
+      cookie: direttivo,
+      body: { oggetto: 'Annullata: Monte Forato', testo: "Ciao a tutti,\n\nl'uscita è annullata.", segna: 'annullata' },
+    });
+  const statoUscita = (id: number) => env.DB.prepare('SELECT stato FROM eventi WHERE id = ?').bind(id).first('stato');
+  const avvisi = async (id: number) =>
+    (
+      await env.DB.prepare(
+        `SELECT a.tipo, COALESCE(u.email, i.email_ospite) AS email FROM avvisi_email a
+         JOIN iscrizioni i ON i.id = a.iscrizione_id LEFT JOIN utenti u ON u.id = i.utente_id
+         WHERE a.evento_id = ? ORDER BY a.tipo, email`,
+      )
+        .bind(id)
+        .all<{ tipo: string; email: string }>()
+    ).results.map((r) => `${r.tipo} ${r.email.toLowerCase()}`);
+
+  async function uscitaDomani(): Promise<number> {
+    const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(1), posti: 2, lista_attesa: 'soci' });
+    for (const k of [0, 1, 2]) expect((await iscrivi(k, id)).status).toBe(200);
+    return id;
+  }
+
+  it("segna l'uscita Annullata, scrive il registro e il promemoria non parte", async () => {
+    const id = await uscitaDomani();
+    const r = await annulla(id);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ ok: true, destinatari: 2, stato_uscita: 'annullata' });
+    expect(await statoUscita(id)).toBe('annullata');
+    const voce = await env.DB.prepare(
+      "SELECT oggetto, dettaglio FROM registro_direttivo WHERE azione = 'stato_uscita'",
+    ).first<{ oggetto: string; dettaglio: string }>();
+    expect(voce?.dettaglio).toBe('annullata');
+    expect(voce?.oggetto).toContain('Monte Forato');
+    // il testo del direttivo a chi ha il posto, l'email automatica solo a chi è in lista d'attesa
+    expect(await avvisi(id)).toEqual([
+      'annullata socio3@esempio.it',
+      'comunicazione socio1@esempio.it',
+      'comunicazione socio2@esempio.it',
+    ]);
+    expect(await accodaPromemoria(env, sera())).toBe(0);
+    await spedisci();
+    expect(inviate.map((m) => `${m.a} ${m.oggetto.startsWith('Annullata:') ? 'testo' : 'automatica'}`).sort()).toEqual([
+      'socio1@esempio.it testo',
+      'socio2@esempio.it testo',
+      'socio3@esempio.it automatica',
+    ]);
+  });
+
+  it("rimandata: stato e avviso automatico di rinvio solo alla lista d'attesa", async () => {
+    const id = await uscitaDomani();
+    const r = await chiama(URL_COM(id), {
+      method: 'POST',
+      cookie: direttivo,
+      body: {
+        oggetto: 'Rinviata: Monte Forato',
+        testo: 'Ciao a tutti,\n\nci rivediamo più avanti.',
+        segna: 'rimandata',
+      },
+    });
+    expect(await r.json()).toMatchObject({ ok: true, stato_uscita: 'rimandata' });
+    expect(await statoUscita(id)).toBe('rimandata');
+    expect(await avvisi(id)).toEqual([
+      'comunicazione socio1@esempio.it',
+      'comunicazione socio2@esempio.it',
+      'rimandata socio3@esempio.it',
+    ]);
+    expect(await accodaPromemoria(env, sera())).toBe(0);
+  });
+
+  it('un valore diverso da annullata o rimandata è rifiutato', async () => {
+    const id = await uscitaDomani();
+    const r = await chiama(URL_COM(id), {
+      method: 'POST',
+      cookie: direttivo,
+      body: { oggetto: 'x', testo: 'y', segna: 'cancellata' },
+    });
+    expect(await r.json()).toMatchObject({ ok: true, stato_uscita: null });
+    expect(await statoUscita(id)).toBe('');
+  });
+
+  it("senza segna l'uscita resta in programma (anche col testo di annullamento)", async () => {
+    const id = await uscitaDomani();
+    expect((await invia(id, 'Annullata: Monte Forato', "Ciao a tutti,\n\nl'uscita è annullata.")).status).toBe(200);
+    expect(await statoUscita(id)).toBe('');
+    expect(await accodaPromemoria(env, sera())).toBe(2);
+  });
+
+  it("con l'uscita già annullata parte solo la comunicazione, senza un secondo cambio di stato", async () => {
+    const id = await uscitaDomani();
+    expect(
+      (
+        await chiama(`/api/admin/eventi/${id}/stato`, {
+          method: 'POST',
+          cookie: direttivo,
+          body: { stato: 'annullata' },
+        })
+      ).status,
+    ).toBe(200);
+    const prima = await avvisi(id);
+    const r = await annulla(id);
+    expect(await r.json()).toMatchObject({ ok: true, stato_uscita: null });
+    expect(await statoUscita(id)).toBe('annullata');
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM registro_direttivo WHERE azione = 'stato_uscita'").first('n'),
+    ).toBe(1);
+    const dopo = await avvisi(id);
+    expect(dopo.filter((a) => a.startsWith('annullata'))).toEqual(prima.filter((a) => a.startsWith('annullata')));
+    expect(dopo.filter((a) => a.startsWith('comunicazione'))).toHaveLength(2);
   });
 });

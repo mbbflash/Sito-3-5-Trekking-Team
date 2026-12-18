@@ -12,6 +12,7 @@ import { PER_INVIO, segnalaInvio } from './avvisi';
 import { funzioneAccesa } from './funzioni';
 import { LIMITE_24H, inviatiUltime24h } from './inviti';
 import { emailConfigurata } from './lib/email';
+import { voceRegistro } from './registro';
 
 export const FUNZIONE_COMUNICAZIONI = 'comunicazioni_sito';
 /** La stessa comunicazione (uscita, oggetto e testo) non riparte entro questi minuti: doppio clic o ripensamento. */
@@ -72,11 +73,15 @@ export async function statoComunicazioni(env: Env, eventoId: number): Promise<St
 }
 
 export type EsitoComunicazione =
-  { ok: true; id: number; destinatari: number } | { ok: false; stato: 400 | 403 | 404 | 409; errore: string };
+  | { ok: true; id: number; destinatari: number; stato_uscita: 'annullata' | 'rimandata' | null }
+  | { ok: false; stato: 400 | 403 | 404 | 409; errore: string };
 
 /**
  * Salva la comunicazione e accoda un'email per destinatario; partono subito dopo la risposta (middleware). Senza
  * Gmail configurato restano in coda come gli altri avvisi: la finestra però non lascia inviare in quel caso.
+ * Con `segna` (change annullamento-che-annulla) un'uscita ancora in programma passa ad Annullata o Rimandata nella
+ * stessa batch: così promemoria, pagina e calendario lo sanno. L'email automatica di annullamento o rinvio va solo a
+ * chi non riceve la comunicazione (lista d'attesa).
  */
 export async function inviaComunicazione(
   env: Env,
@@ -84,6 +89,7 @@ export async function inviaComunicazione(
   autoreId: number,
   oggetto: string,
   testo: string,
+  segna?: 'annullata' | 'rimandata',
 ): Promise<EsitoComunicazione> {
   if (!(await funzioneAccesa(env.DB, FUNZIONE_COMUNICAZIONI)))
     return { ok: false, stato: 403, errore: "L'invio dal sito delle comunicazioni è spento." };
@@ -93,7 +99,9 @@ export async function inviaComunicazione(
     return { ok: false, stato: 400, errore: `L'oggetto può avere al massimo ${MAX_OGGETTO_COMUNICAZIONE} caratteri.` };
   if (testo.length > MAX_TESTO_COMUNICAZIONE)
     return { ok: false, stato: 400, errore: `Il testo può avere al massimo ${MAX_TESTO_COMUNICAZIONE} caratteri.` };
-  const ev = await env.DB.prepare('SELECT id FROM eventi WHERE id = ?').bind(eventoId).first();
+  const ev = await env.DB.prepare('SELECT id, titolo, data, stato FROM eventi WHERE id = ?')
+    .bind(eventoId)
+    .first<{ id: number; titolo: string; data: string; stato: string }>();
   if (!ev) return { ok: false, stato: 404, errore: 'Uscita non trovata.' };
   const doppione = await env.DB.prepare(
     `SELECT 1 FROM comunicazioni WHERE evento_id = ? AND oggetto = ? AND testo = ?
@@ -117,15 +125,43 @@ export async function inviaComunicazione(
     .bind(eventoId, oggetto, testo, autoreId)
     .first<{ id: number }>();
   if (!com) return { ok: false, stato: 400, errore: 'Comunicazione non salvata.' };
-  const r = await env.DB.prepare(
-    `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo, comunicazione_id)
-     SELECT iscrizione_id, ?1, 'comunicazione', ?2 FROM (${DESTINATARI_SQL})`,
-  )
-    .bind(eventoId, com.id)
-    .run();
+  const db = env.DB;
+  const accoda = db
+    .prepare(
+      `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo, comunicazione_id)
+       SELECT iscrizione_id, ?1, 'comunicazione', ?2 FROM (${DESTINATARI_SQL})`,
+    )
+    .bind(eventoId, com.id);
+  const nuovoStato = segna && ev.stato === '' ? segna : null;
+  const esiti = await db.batch(
+    nuovoStato
+      ? [
+          accoda,
+          db.prepare('UPDATE eventi SET stato = ? WHERE id = ?').bind(nuovoStato, eventoId),
+          voceRegistro(db, autoreId, 'stato_uscita', nomeUscita(ev), nuovoStato),
+          // come un cambio di stato dal menu: via gli avvisi di stato ancora in coda
+          db
+            .prepare(
+              `DELETE FROM avvisi_email WHERE evento_id = ? AND stato = 'in_coda'
+               AND tipo IN ('annullata', 'rimandata', 'in_programma')`,
+            )
+            .bind(eventoId),
+          // l'avviso automatico solo a chi non riceve la comunicazione: lista d'attesa (e indirizzi ripetuti esclusi)
+          db
+            .prepare(
+              `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo)
+               SELECT i.id, i.evento_id, ?2 FROM iscrizioni i
+               WHERE i.evento_id = ?1 AND i.disdetto IS NULL AND i.in_attesa = 1`,
+            )
+            .bind(eventoId, nuovoStato),
+        ]
+      : [accoda],
+  );
   segnalaInvio();
-  return { ok: true, id: com.id, destinatari: r.meta.changes ?? quanti };
+  return { ok: true, id: com.id, destinatari: esiti[0]?.meta.changes ?? quanti, stato_uscita: nuovoStato };
 }
+
+const nomeUscita = (e: { titolo: string; data: string }) => `${e.titolo} ${e.data.slice(8, 10)}/${e.data.slice(5, 7)}`;
 
 /** Email ancora in coda per le comunicazioni dell'uscita: la finestra aperta chiede un altro giro finché ce ne sono. */
 export async function inCodaComunicazioni(db: D1Database, eventoId: number): Promise<number> {

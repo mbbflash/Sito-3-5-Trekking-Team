@@ -629,7 +629,7 @@ export function rotteDirettivo(app: App): void {
   app.get(`/api/admin/eventi/${ID}/comunicazioni`, async (c) => json(await statoComunicazioni(c.env, idDa(c))));
   app.post(`/api/admin/eventi/${ID}/comunicazioni`, async (c) => {
     const b = await leggi(c, comunicazioneZ);
-    const r = await inviaComunicazione(c.env, idDa(c), c.var.io.id, b.oggetto, b.testo);
+    const r = await inviaComunicazione(c.env, idDa(c), c.var.io.id, b.oggetto, b.testo, b.segna);
     return r.ok ? json(r) : errore(r.errore, r.stato);
   });
   // la finestra aperta chiede un altro giro di email finché ce ne sono in coda: ogni richiesta ha le sue sottorichieste

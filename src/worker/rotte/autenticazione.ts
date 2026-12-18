@@ -3,7 +3,7 @@ import { emailValida } from '../../shared/testo';
 import type { RigaUtente, RispostaMe, SessioneAperta, Utente } from '../../shared/tipi';
 import { idDa, leggi, type App, type Ctx } from '../app';
 import { datiProfilo } from '../profilo';
-import { chiaveFirma, verifica } from '../lib/firma';
+import { chiaviVerifica, verifica } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
 import { chiaveTurnstile } from '../lib/turnstile';
 import { confrontoSicuro, hashPassword } from '../lib/password';
@@ -176,9 +176,9 @@ export function richiediLogin(app: App): void {
       if (!confrontoSicuro(prova.hash, u.hash)) return errore('La password attuale non è corretta.');
     } else {
       // prima password di un socio solo Google: serve un accesso con Google negli ultimi 10 minuti
-      const segreto = chiaveFirma(c.env);
-      const recente = segreto
-        ? await verifica<{ uid: number }>(segreto, 'recente', leggiCookie(c.req.raw, COOKIE_RECENTE))
+      const chiavi = chiaviVerifica(c.env);
+      const recente = chiavi.length
+        ? await verifica<{ uid: number }>(chiavi, 'recente', leggiCookie(c.req.raw, COOKIE_RECENTE))
         : null;
       if (recente?.uid !== io.id)
         return errore('Per impostare la prima password entra di nuovo con Google e riprova entro 10 minuti.', 403);

@@ -10,7 +10,7 @@ import {
 } from '../../shared/quiz';
 import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../app';
 import { testo } from '../comuni';
-import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
+import { chiaveFirma, chiaviVerifica, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
 import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
@@ -107,8 +107,14 @@ const partitaAperta = (env: Env) =>
   env.DB.prepare("SELECT * FROM quiz_partite WHERE stato = 'aperta' ORDER BY id DESC LIMIT 1").first<RigaPartita>();
 
 /** La chiave del cookie contiene partita e codice: se la partita si chiude o il codice cambia, il cookie decade. */
-const chiaveCookie = (env: Env, p: RigaPartita): string =>
-  `quiz:${p.id}:${codiceNormale(p.codice)}:${chiaveFirma(env) ?? ''}`;
+const chiaveCookie = (env: Env, p: RigaPartita, chiave = chiaveFirma(env)): string =>
+  `quiz:${p.id}:${codiceNormale(p.codice)}:${chiave ?? ''}`;
+
+/** Chiavi con cui si verifica il cookie: nel passaggio a SESSION_SECRET anche la vecchia (change firme-con-chiave-propria). */
+const chiaviCookie = (env: Env, p: RigaPartita): string[] => {
+  const chiavi = chiaviVerifica(env);
+  return chiavi.length ? chiavi.map((k) => chiaveCookie(env, p, k)) : [chiaveCookie(env, p)];
+};
 
 /**
  * Partita aperta a cui la richiesta ha accesso con il cookie del codice, oppure null. `dispositivo` è l'identificativo
@@ -118,7 +124,7 @@ async function accessoValido(c: Ctx): Promise<(RigaPartita & { dispositivo: stri
   const p = await partitaAperta(c.env);
   if (!p?.codice) return null;
   const dati = await verifica<{ p: number; d?: string }>(
-    chiaveCookie(c.env, p),
+    chiaviCookie(c.env, p),
     'quiz',
     leggiCookie(c.req.raw, COOKIE_QUIZ),
     { senzaScopo: true },

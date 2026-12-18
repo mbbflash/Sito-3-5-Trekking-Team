@@ -1,7 +1,7 @@
 # Anteprima di ogni PR sul Worker separato "tre-quinti-trekking-anteprima" (database e foto finti).
 # Configurazione una tantum in docs/contributi-e-segreti.md. Finché manca, il job finisce verde con un avviso.
-# Token: CLOUDFLARE_API_TOKEN_ANTEPRIMA, separato da quello della produzione (change pubblicazione-protetta). Finché
-# non c'è si usa CLOUDFLARE_API_TOKEN; quando quello si sposta nell'ambiente "produzione" le PR non lo vedono più.
+# Token: CLOUDFLARE_API_TOKEN_ANTEPRIMA, separato da quello della produzione (change pubblicazione-protetta), senza
+# ripiego sul token della produzione (change firme-con-chiave-propria): se manca, il job finisce verde con un avviso.
 name: Anteprima
 
 # Niente anteprima per i soli documenti (change ci-risparmio-minuti): il sito non cambia e si risparmiano minuti.
@@ -40,7 +40,7 @@ jobs:
       - name: Controlla la configurazione
         id: config
         env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
@@ -68,7 +68,7 @@ jobs:
       - name: Database di anteprima, schema e dati finti
         if: steps.config.outputs.pronto == 'si' && github.event_name != 'pull_request'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler d1 migrations apply tre-quinti-db-anteprima --env anteprima --remote --force
@@ -86,7 +86,7 @@ jobs:
       - name: Pubblica la versione principale (main)
         if: steps.config.outputs.pronto == 'si' && github.event_name != 'pull_request'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --message "main ${GITHUB_SHA::7}"
 
@@ -97,7 +97,7 @@ jobs:
         if: steps.config.outputs.pronto == 'si' && github.event_name == 'pull_request'
         continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
           TENERE: ${{ github.event.pull_request.number }}
@@ -111,7 +111,7 @@ jobs:
         id: pubblica
         if: steps.config.outputs.pronto == 'si' && github.event_name == 'pull_request'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           NUMERO: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
@@ -180,7 +180,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Cancella
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_ANTEPRIMA }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/pulisci-anteprime.mjs

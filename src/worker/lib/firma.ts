@@ -19,9 +19,27 @@ export function daB64url(s: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
 }
 
-/** Chiave di firma: SESSION_SECRET se impostato, altrimenti il client secret di Google. */
+/**
+ * Fino a quando, dopo l'arrivo di SESSION_SECRET, un valore firmato con il client secret di Google resta valido
+ * (change firme-con-chiave-propria): copre link "disdici", inviti e cookie già in giro al momento del cambio.
+ * Passata la data si toglie il ripiego anche dal codice.
+ */
+export const CHIAVE_VECCHIA_FINO = Date.UTC(2027, 0, 31);
+
+/** Chiave con cui si firma: SESSION_SECRET; finché manca, il client secret di Google come prima. */
 export function chiaveFirma(env: Env): string | null {
   return env.SESSION_SECRET || env.GOOGLE_CLIENT_SECRET || null;
+}
+
+/**
+ * Chiavi con cui si verifica, la prima è quella di firma. Con SESSION_SECRET impostato il client secret di Google vale
+ * ancora fino a CHIAVE_VECCHIA_FINO, poi solo la chiave propria (change firme-con-chiave-propria).
+ */
+export function chiaviVerifica(env: Env, ora = Date.now()): string[] {
+  const nuova = env.SESSION_SECRET;
+  const vecchia = env.GOOGLE_CLIENT_SECRET;
+  if (!nuova) return vecchia ? [vecchia] : [];
+  return vecchia && vecchia !== nuova && ora < CHIAVE_VECCHIA_FINO ? [nuova, vecchia] : [nuova];
 }
 
 const chiaveHmac = (segreto: string): Promise<CryptoKey> =>
@@ -48,7 +66,7 @@ export async function firma(
  * solo per quelli che durano a lungo (link di cancellazione già spediti, cookie del quiz di una serata in corso).
  */
 export async function verifica<T extends Record<string, unknown>>(
-  segreto: string,
+  segreto: string | readonly string[],
   scopo: ScopoFirma,
   valore: string | null | undefined,
   opzioni: { senzaScopo?: boolean } = {},
@@ -57,7 +75,13 @@ export async function verifica<T extends Record<string, unknown>>(
   const [corpo, sig, resto] = valore.split('.');
   if (!corpo || !sig || resto !== undefined) return null;
   try {
-    const ok = await crypto.subtle.verify('HMAC', await chiaveHmac(segreto), daB64url(sig), testo.encode(corpo));
+    // più chiavi solo nel periodo di passaggio a SESSION_SECRET: basta che una torni
+    let ok = false;
+    for (const s of typeof segreto === 'string' ? [segreto] : segreto)
+      if (await crypto.subtle.verify('HMAC', await chiaveHmac(s), daB64url(sig), testo.encode(corpo))) {
+        ok = true;
+        break;
+      }
     if (!ok) return null;
     const dati = JSON.parse(new TextDecoder().decode(daB64url(corpo))) as T & { scade?: unknown; _s?: unknown };
     if (typeof dati.scade !== 'number' || dati.scade < Date.now()) return null;

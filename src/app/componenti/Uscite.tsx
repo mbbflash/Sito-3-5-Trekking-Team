@@ -4,7 +4,7 @@ import { linkifica, migliaia, plurale } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
 import { amicoSalvato } from '../amico';
 import { MESI, chiuso, dataIt, giorno } from '../date';
-import { NOME_STATO_USCITA } from '../../shared/uscite';
+import { NOME_STATO_USCITA, ferma } from '../../shared/uscite';
 import { nonAncoraAperte, quandoApre } from '../../shared/apertura';
 import type { EventoPubblico } from '../tipi';
 import { useMie } from '../query';
@@ -26,9 +26,42 @@ export const completo = (e: EventoPubblico): string =>
       ? `completa, ${e.in_attesa} in lista d'attesa`
       : "completa, lista d'attesa aperta";
 
+type StatoFermo = 'annullata' | 'rimandata';
+/** Stato di un'uscita annullata o rimandata, null se è in programma (change uscite-annullate-chiare). */
+export const statoFermo = (e: { stato?: string | null }): StatoFermo | null =>
+  ferma(e) ? (e.stato as StatoFermo) : null;
+
+/** Riga dello stato sotto il titolo di un'uscita ferma: icona e testo, non solo un colore. */
+export function StatoUscita({ stato }: { stato: StatoFermo }) {
+  return (
+    <p className="stato-fermo">
+      <Icona nome="attenzione" />
+      {NOME_STATO_USCITA[stato]}
+    </p>
+  );
+}
+
+/** Data di un'uscita: barrata se è rimandata, perché quel giorno non vale più. */
+export function DataUscita({ e }: { e: EventoPubblico }) {
+  const quando = dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '');
+  return e.stato === 'rimandata' ? (
+    <>
+      <s>
+        <span className="solo-lettori">era il </span>
+        {quando}
+      </s>
+      , nuova data da definire
+    </>
+  ) : (
+    <>{quando}</>
+  );
+}
+
 /** Scheda di un'uscita con segnavia, data, dati e etichette (come cardEvento del sito storico). */
 export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: ReactNode; ancora?: string }) {
   const d = giorno(e.data);
+  // uscita annullata o rimandata: data spenta, stato sotto il titolo, niente posti né scadenza
+  const fermo = statoFermo(e);
   const titolo = e.ha_pagina ? (
     <Link to={`/eventi/${e.id}`} style={{ color: 'inherit' }}>
       {e.titolo}
@@ -37,18 +70,18 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
     e.titolo
   );
   return (
-    <div className="card evento" id={ancora}>
+    <div className={'card evento' + (fermo ? ' fermo' : '')} id={ancora}>
       <div className="data">
         <b>{d.getDate()}</b>
         <span>{MESI[d.getMonth()]}</span>
       </div>
       <div style={{ flex: 1 }}>
         <h3>{titolo}</h3>
+        {fermo && <StatoUscita stato={fermo} />}
         <div className="dati-ev">
           <span>
             <Icona nome="calendario" />
-            {dataIt(e.data)}
-            {e.ora ? ', ore ' + e.ora : ''}
+            <DataUscita e={e} />
           </span>
           {e.ritrovo && (
             <span>
@@ -56,7 +89,7 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
               {e.ritrovo}
             </span>
           )}
-          {e.scadenza && (
+          {e.scadenza && !fermo && (
             <span>
               <Icona nome="orologio" />
               iscrizioni entro {dataIt(e.scadenza)}
@@ -64,7 +97,6 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
           )}
         </div>
         <div>
-          {e.stato && <span className="tag stato-uscita">{NOME_STATO_USCITA[e.stato as 'rimandata'] ?? e.stato}</span>}
           {e.tipo === 'evento' && <span className="tag">evento</span>}
           {!!e.prezzo && <span className="tag dato">{e.prezzo} €</span>}
           {e.difficolta && <span className="tag dato">{e.difficolta}</span>}
@@ -72,6 +104,7 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
           {!!e.dislivello && <span className="tag dato">{migliaia(e.dislivello)} m D+</span>}
           {e.aperto_non_soci ? <span className="tag">aperta a tutti</span> : <span className="tag">solo soci</span>}
           {!!e.posti &&
+            !fermo &&
             (pieno(e) ? (
               <span className="tag attenzione">{completo(e)}</span>
             ) : (
@@ -96,13 +129,23 @@ export function Cartello({ e }: { e: EventoPubblico }) {
   // (change iscritto-in-home); chi è entrato e non è iscritto va dritto al modulo dell'area soci
   const entrato = !!useMe().data?.utente;
   const mia = useMie(entrato).data?.find((x) => x.id === e.id && !x.disdetto);
+  // qui arriva un'uscita ferma solo se nessun evento è in programma (change uscite-annullate-chiare): niente posti,
+  // apertura o iscrizione, e il pulsante porta agli altri eventi
+  const fermo = statoFermo(e);
   const righe: [string, ReactNode][] = [
-    ...(e.stato
-      ? ([['Stato', <b key="s">{NOME_STATO_USCITA[e.stato as 'rimandata'] ?? e.stato}</b>]] as [string, ReactNode][])
+    ...(fermo
+      ? ([
+          [
+            'Stato',
+            <span key="s" className="tag errore">
+              {NOME_STATO_USCITA[fermo]}
+            </span>,
+          ],
+        ] as [string, ReactNode][])
       : []),
-    ['Quando', dataIt(e.data) + (e.ora ? ', ore ' + e.ora : '')],
-    ['Ritrovo', e.ritrovo || '—'],
+    ['Quando', <DataUscita key="q" e={e} />],
   ];
+  if (!fermo || e.ritrovo) righe.push(['Ritrovo', e.ritrovo || '—']);
   if (e.difficolta) righe.push(['Difficoltà', e.difficolta]);
   if (e.km || e.dislivello)
     righe.push([
@@ -110,24 +153,27 @@ export function Cartello({ e }: { e: EventoPubblico }) {
       [e.km && e.km + ' km', e.dislivello && e.dislivello + ' m di dislivello'].filter(Boolean).join(', '),
     ]);
   if (e.prezzo) righe.push(['Costo', e.prezzo + ' €']);
-  if (e.posti)
+  if (e.posti && !fermo)
     righe.push([
       'Posti',
       e.posti - e.iscritti > 0 ? <span className="liberi">{e.posti - e.iscritti} liberi</span> : completo(e),
     ]);
   // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
-  const prima = !mia && nonAncoraAperte(e);
+  const prima = !fermo && !mia && nonAncoraAperte(e);
   if (prima && e.iscrizioni_dal) righe.push(['Iscrizioni', 'da ' + quandoApre(e.iscrizioni_dal)]);
-  if (mia)
+  if (mia && fermo) righe.push(['Tu', <b key="tu">{testoIscrizioneFerma(fermo, !!mia.in_attesa)}</b>]);
+  else if (mia)
     righe.push([
       'Tu',
       <b key="tu">{mia.in_attesa ? `in lista d'attesa, posizione ${mia.posizione ?? '—'}` : 'sei iscritto'}</b>,
     ]);
   return (
-    <div className="cartello">
+    <div className={'cartello' + (fermo ? ' fermo' : '')}>
       <div className="bande" />
       <div className="corpo">
-        <div className="meta">Prossimo evento</div>
+        <div className="meta">
+          {fermo === 'annullata' ? 'Evento annullato' : fermo === 'rimandata' ? 'Evento rimandato' : 'Prossimo evento'}
+        </div>
         <div className="meta-c">{e.titolo}</div>
         <dl>
           {righe.map(([a, b]) => (
@@ -137,7 +183,11 @@ export function Cartello({ e }: { e: EventoPubblico }) {
             </div>
           ))}
         </dl>
-        {prima ? (
+        {fermo ? (
+          <Link className="btn" to="/eventi">
+            Guarda gli altri eventi
+          </Link>
+        ) : prima ? (
           <Link className="btn" to={e.ha_pagina ? `/eventi/${e.id}` : entrato ? '/area/uscite' : '/eventi'}>
             {entrato ? 'Scopri e fatti avvisare' : 'Scopri l’evento'}
           </Link>
@@ -147,6 +197,42 @@ export function Cartello({ e }: { e: EventoPubblico }) {
           </Link>
         )}
       </div>
+    </div>
+  );
+}
+
+export const maiuscola = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Cosa succede all'iscrizione di chi era iscritto (o in coda) a un'uscita ferma; testi neutri nel genere. */
+export const testoIscrizioneFerma = (stato: StatoFermo, inCoda: boolean): string =>
+  stato === 'annullata'
+    ? inCoda
+      ? "eri in lista d'attesa, non devi fare nulla"
+      : 'la tua iscrizione è annullata, non devi fare nulla'
+    : inCoda
+      ? "resti in lista d'attesa per la nuova data"
+      : 'la tua iscrizione resta valida per la nuova data';
+
+/**
+ * Striscia sopra il cartello della home per un'uscita annullata o rimandata che viene prima del prossimo evento
+ * (change uscite-annullate-chiare): chi la cercava capisce subito cosa è successo e, se era iscritto, cosa fare.
+ */
+export function AvvisoFerma({ e }: { e: EventoPubblico }) {
+  const entrato = !!useMe().data?.utente;
+  const mia = useMie(entrato).data?.find((x) => x.id === e.id && !x.disdetto);
+  const fermo = statoFermo(e);
+  if (!fermo) return null;
+  // "sab 19 dic": l'anno è quello corrente o il prossimo, nella striscia non serve
+  const quando = dataIt(e.data).replace(/ \d{4}$/, '');
+  const iscrizione = mia ? testoIscrizioneFerma(fermo, !!mia.in_attesa) : '';
+  return (
+    <div className="avviso-ferma">
+      <Icona nome="attenzione" />
+      <p>
+        <b>{e.titolo}</b> di {quando} {fermo === 'annullata' ? 'è annullata.' : 'è rimandata a data da definire.'}
+        {iscrizione && ' ' + maiuscola(iscrizione) + '.'}{' '}
+        <Link to={e.ha_pagina ? `/eventi/${e.id}` : '/eventi'}>Dettagli</Link>
+      </p>
     </div>
   );
 }

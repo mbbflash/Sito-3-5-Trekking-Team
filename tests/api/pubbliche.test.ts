@@ -146,6 +146,19 @@ describe('Pagina e calendario', () => {
     const testo = await (await chiama('/calendario.ics')).text();
     const blocco = testo.slice(testo.indexOf('UID:evento-11@'));
     expect(blocco.slice(0, blocco.indexOf('END:VEVENT'))).toContain('STATUS:CANCELLED');
+    expect(blocco.slice(0, blocco.indexOf('END:VEVENT'))).toContain('SUMMARY:Annullata: Annullata');
+  });
+
+  it("mette lo stato nel titolo e segna come provvisoria un'uscita rimandata (change uscite-annullate-chiare)", async () => {
+    await env.DB.prepare("INSERT INTO eventi (id, titolo, data, stato) VALUES (12, 'Monte Forato', ?, 'rimandata')")
+      .bind(oggi())
+      .run();
+    const testo = await (await chiama('/calendario.ics')).text();
+    const blocco = testo.slice(testo.indexOf('UID:evento-12@'));
+    const vevent = blocco.slice(0, blocco.indexOf('END:VEVENT'));
+    expect(vevent).toContain('SUMMARY:Rimandata: Monte Forato');
+    expect(vevent).toContain('STATUS:TENTATIVE');
+    expect(vevent).not.toContain('STATUS:CANCELLED');
   });
 });
 

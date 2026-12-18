@@ -19,12 +19,13 @@ import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import { img, inquadratura } from '../img';
 import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } from '../query';
-import type { PaginaSito as PaginaSitoDati } from '../tipi';
+import type { EventoPubblico, PaginaSito as PaginaSitoDati } from '../tipi';
 import { useTitolo } from '../titolo';
 import { Blocchi, immagine } from './Blocchi';
 import { Icona, esisteIcona } from './Icona';
 import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
-import { CardEvento, Cartello } from './Uscite';
+import { AvvisoFerma, CardEvento, Cartello } from './Uscite';
+import { ferma, inEvidenza } from '../../shared/uscite';
 import { GruppoPubblico } from './BarraGruppo';
 
 // Pagine del sito a blocchi (change pagine-modificabili, spec pagine-sito e sito-pubblico): stessa grafica delle
@@ -139,13 +140,41 @@ function Numeri() {
   );
 }
 
+/**
+ * Cartello del prossimo evento in programma, con sopra una striscia per ogni uscita annullata o rimandata che viene
+ * prima (change uscite-annullate-chiare). Se nessun evento è in programma, il cartello mostra il primo, fermo.
+ */
+function CartelloInCima({ eventi }: { eventi: EventoPubblico[] }) {
+  const { cartello, strisce } = inCima(eventi);
+  if (!cartello) return null;
+  return (
+    <>
+      {strisce.map((f) => (
+        <AvvisoFerma key={f.id} e={f} />
+      ))}
+      <Cartello e={cartello} />
+    </>
+  );
+}
+
+/**
+ * Eventi in cima alla home: il cartello e al massimo due strisce, perché la colonna resti un cartello e non un elenco.
+ * Se nessun evento è in programma il cartello mostra il primo, fermo, senza strisce: gli altri sono nella fila sotto.
+ */
+function inCima(eventi: EventoPubblico[]): { cartello?: EventoPubblico; strisce: EventoPubblico[] } {
+  const { prossima, ferme } = inEvidenza(eventi);
+  return prossima ? { cartello: prossima, strisce: ferme.slice(0, 2) } : { cartello: ferme[0], strisce: [] };
+}
+
 function Prossima({ titolo }: { titolo: string }) {
-  const prima = useEventi().data?.[0];
-  if (!prima) return null;
+  const eventi = useEventi().data;
+  if (!eventi?.length) return null;
   return (
     <div className="sezione">
       {titolo && <h2>{titolo}</h2>}
-      <Cartello e={prima} />
+      <div className="colonna-cartello">
+        <CartelloInCima eventi={eventi} />
+      </div>
     </div>
   );
 }
@@ -190,7 +219,15 @@ function FilaScorrevole({ etichetta, children }: { etichetta: string; children: 
 
 function Successive({ titolo, salta }: { titolo: string; salta: number }) {
   const eventi = useEventi();
-  const ev = eventi.data ?? [];
+  const tutti = eventi.data ?? [];
+  // senza gli eventi già in cima (cartello e strisce delle uscite ferme); "in programma" conta solo quelli validi
+  const giaInCima = new Set<number>();
+  if (salta) {
+    const { cartello, strisce } = inCima(tutti);
+    for (const e of [...strisce, ...(cartello ? [cartello] : [])]) giaInCima.add(e.id);
+  }
+  const ev = tutti.filter((e) => !giaInCima.has(e.id));
+  const validi = tutti.filter((e) => !ferma(e)).length;
   return (
     <div className="sezione">
       {titolo && <h2>{titolo}</h2>}
@@ -198,20 +235,20 @@ function Successive({ titolo, salta }: { titolo: string; salta: number }) {
         <Segnaposto quante={2} />
       ) : eventi.isError ? (
         <Messaggio testo={eventi.error.message} />
-      ) : ev.length > salta ? (
+      ) : ev.length ? (
         <>
           <FilaScorrevole etichetta={titolo || 'I prossimi eventi'}>
-            {ev.slice(salta, salta + 6).map((e) => (
+            {ev.slice(0, 6).map((e) => (
               <CardEvento key={e.id} e={e} />
             ))}
           </FilaScorrevole>
-          {ev.length > 3 && (
+          {validi > 3 && (
             <Link className="btn sec" to="/eventi">
-              Scopri tutti i {ev.length} eventi in programma
+              Scopri tutti i {validi} eventi in programma
             </Link>
           )}
         </>
-      ) : ev.length ? (
+      ) : tutti.length ? (
         <div className="card vuoto-msg">Gli altri eventi del mese arrivano a fine mese.</div>
       ) : (
         <div className="card vuoto-msg">
@@ -264,13 +301,14 @@ function Ultima({ titolo }: { titolo: string }) {
 
 /** Intestazione con foto; nella home anche il cartello della prossima uscita e il riquadro del quiz. */
 function Intestazione({ b }: { b: Extract<Blocco, { tipo: 'intestazione' }> }) {
-  const prima = useEventi().data?.[0];
+  const eventi = useEventi().data ?? [];
   const impostazioni = useImpostazioni().data;
   const pulsanti = b.pulsanti.filter((p) => p.testo && p.url);
+  // cartello, strisce delle uscite ferme e quiz in una colonna larga quanto il cartello
   const laterale =
-    b.cartello && (prima || impostazioni?.quizPulsante) ? (
-      <>
-        {prima && <Cartello e={prima} />}
+    b.cartello && (eventi.length || impostazioni?.quizPulsante) ? (
+      <div className="colonna-cartello">
+        <CartelloInCima eventi={eventi} />
         {impostazioni?.quizPulsante && (
           // riquadro del quiz sotto il cartello (change quiz-annuale)
           <a className="riquadro-quiz" href={impostazioni.quizIndirizzo}>
@@ -278,7 +316,7 @@ function Intestazione({ b }: { b: Extract<Blocco, { tipo: 'intestazione' }> }) {
             <span>Il sentiero dei quiz è aperto: entra con il codice che ti danno in sala.</span>
           </a>
         )}
-      </>
+      </div>
     ) : undefined;
   return (
     <Hero

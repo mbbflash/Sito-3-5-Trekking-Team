@@ -5,7 +5,17 @@ import { Icona } from '../componenti/Icona';
 import { Hero, Messaggio, Modale, Principale, Segnaposto } from '../componenti/Pagina';
 import { img } from '../img';
 import { useMe } from '../componenti/Google';
-import { CardEvento, FormOspite, linkIscrizione, puoAttendereOspite, puoIscriversiOspite } from '../componenti/Uscite';
+import {
+  CardEvento,
+  FormOspite,
+  linkIscrizione,
+  puoAttendereOspite,
+  puoIscriversiOspite,
+  maiuscola,
+  statoFermo,
+  testoIscrizioneFerma,
+} from '../componenti/Uscite';
+import { NOME_STATO_USCITA } from '../../shared/uscite';
 import { MESI_L, chiuso, dataIt, oggiRoma } from '../date';
 import { Apertura } from '../componenti/Apertura';
 import { nonAncoraAperte } from '../../shared/apertura';
@@ -44,7 +54,9 @@ export function Uscite() {
   const filtri = useFiltri();
   const visitate = entrato && mieTutte ? meteVisitate(mieTutte, oggiRoma()) : undefined;
   const azioni = (e: EventoPubblico) =>
-    chiuso(e) ? (
+    statoFermo(e) ? (
+      <IscrizioneFerma e={e} mia={mie.get(e.id)} />
+    ) : chiuso(e) ? (
       <div style={{ marginTop: '.7rem' }} className="meta">
         Iscrizioni chiuse.
       </div>
@@ -129,6 +141,22 @@ export function Uscite() {
         {ospite && <FormOspite e={ospite} chiudi={() => setOspite(null)} fatto={fatto} />}
       </Principale>
     </>
+  );
+}
+
+/** Uscita annullata o rimandata: nessuna iscrizione possibile, e a chi era iscritto si dice cosa succede. */
+function IscrizioneFerma({ e, mia }: { e: EventoPubblico; mia: MiaIscrizione | undefined }) {
+  const fermo = statoFermo(e);
+  if (!fermo) return null;
+  const testo = mia
+    ? testoIscrizioneFerma(fermo, !!mia.in_attesa)
+    : fermo === 'annullata'
+      ? 'uscita annullata, ti aspettiamo alla prossima'
+      : 'uscita rimandata, le iscrizioni riaprono con la nuova data';
+  return (
+    <div style={{ marginTop: '.7rem' }} className="meta">
+      {maiuscola(testo)}.
+    </div>
   );
 }
 
@@ -258,16 +286,19 @@ function Mese({
               {i + 1}
               {eventi
                 .filter((e) => e.data === ds)
-                .map((e) => (
+                .map((e) => ({ e, fermo: statoFermo(e) }))
+                .map(({ e, fermo }) => (
                   <span
                     key={e.id}
-                    className="ev"
+                    className={fermo ? 'ev fermo' : 'ev'}
                     role="button"
                     tabIndex={0}
                     onClick={() => setAperto(e)}
                     onKeyDown={(k) => k.key === 'Enter' && setAperto(e)}
                   >
                     {e.titolo}
+                    {/* la riga barrata non arriva agli screen reader: lo stato si legge in testo */}
+                    {fermo && <span className="solo-lettori"> ({NOME_STATO_USCITA[fermo]})</span>}
                   </span>
                 ))}
             </div>
@@ -279,7 +310,9 @@ function Mese({
           <CardEvento
             e={aperto}
             azioni={
-              !chiuso(aperto) && nonAncoraAperte(aperto) && !mie.get(aperto.id) ? (
+              statoFermo(aperto) ? (
+                <IscrizioneFerma e={aperto} mia={mie.get(aperto.id)} />
+              ) : !chiuso(aperto) && nonAncoraAperte(aperto) && !mie.get(aperto.id) ? (
                 <Apertura e={aperto} entrato={entrato} />
               ) : entrato && !chiuso(aperto) ? (
                 <PulsanteSocio e={aperto} mia={mie.get(aperto.id)} />

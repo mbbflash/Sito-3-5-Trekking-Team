@@ -8,7 +8,14 @@ import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../api';
 import { Messaggio, Modale } from '../../../componenti/Pagina';
-import { CardEvento, conCoda, SceltaRitrovo, pieno as uscitaPiena } from '../../../componenti/Uscite';
+import {
+  CardEvento,
+  conCoda,
+  SceltaRitrovo,
+  statoFermo,
+  testoIscrizioneFerma,
+  pieno as uscitaPiena,
+} from '../../../componenti/Uscite';
 import { chiuso, dataIt, quandoRoma } from '../../../date';
 import { useEventi, useFunzione, useMie } from '../../../query';
 import { useInLinea } from '../../../pwa/rete';
@@ -119,6 +126,10 @@ export function UsciteSoci() {
           const disdetta = !!i?.disdetto;
           const valida = !!i && !disdetta;
           const inCoda = valida && !!i?.in_attesa;
+          // uscita annullata: niente da annullare o confermare; rimandata: l'iscrizione resta e si può togliere
+          // (change uscite-annullate-chiare)
+          const fermo = statoFermo(e);
+          const annullata = fermo === 'annullata';
           return (
             <CardEvento
               key={e.id}
@@ -132,13 +143,13 @@ export function UsciteSoci() {
                       <br />
                     </>
                   )}
-                  {i && inCoda && (
+                  {i && inCoda && !annullata && (
                     <>
                       <span className="tag attenzione">in lista d&apos;attesa, posizione {i.posizione ?? '—'}</span>
                       <br />
                     </>
                   )}
-                  {valida && !inCoda && (
+                  {valida && !inCoda && !annullata && (
                     <>
                       {/* l'etichetta dice solo lo stato; auto e partenza vanno accanto come testo (change area-soci-rifinita) */}
                       <span className="tag ok">✓ sei iscritto</span>
@@ -163,7 +174,7 @@ export function UsciteSoci() {
                       <Messaggio testo={avviso.testo} ok={!!avviso.ok} />
                     </div>
                   )}
-                  {i?.conferma_entro && (
+                  {i?.conferma_entro && !fermo && (
                     <div className="msg ok">
                       Si è liberato un posto per te: confermalo entro {quandoRoma(i.conferma_entro)}, altrimenti passa
                       al prossimo in lista.{' '}
@@ -172,7 +183,17 @@ export function UsciteSoci() {
                       </button>
                     </div>
                   )}
-                  {chiuso(e) ? (
+                  {fermo ? (
+                    <span className="meta">
+                      {fermo === 'annullata'
+                        ? valida
+                          ? 'Uscita annullata, non devi fare nulla.'
+                          : 'Uscita annullata.'
+                        : valida
+                          ? `Uscita rimandata, ${testoIscrizioneFerma(fermo, inCoda)}.`
+                          : 'Uscita rimandata, le iscrizioni riaprono con la nuova data.'}
+                    </span>
+                  ) : chiuso(e) ? (
                     <span className="meta">Iscrizioni chiuse.</span>
                   ) : !valida && nonAncoraAperte(e) ? (
                     // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
@@ -193,7 +214,7 @@ export function UsciteSoci() {
                   {!inLinea && !chiuso(e) && (valida || !nonAncoraAperte(e)) && (
                     <SenzaRete cosa="iscriversi o modificare l'iscrizione" />
                   )}
-                  {valida && (
+                  {valida && !annullata && (
                     <>
                       {' '}
                       <button className="btn sec pic" disabled={!inLinea} onClick={() => void annulla(e.id, inCoda)}>

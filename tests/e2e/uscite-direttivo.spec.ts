@@ -75,7 +75,8 @@ test('disdetta, auto e uscita annullata', async ({ page }) => {
   await expect(page.getByRole('dialog').getByTestId('avvisi-email')).toContainText('in coda');
   await expect(page.getByRole('dialog').getByTestId('avvisi-email')).toContainText("L'invio delle email non è attivo");
   await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).last().click();
-  await expect(scheda.locator('.tag.stato-uscita')).toHaveText('Annullata');
+  // la card dice lo stato sotto il titolo, con icona e testo (change uscite-annullate-chiare)
+  await expect(scheda.locator('.stato-fermo')).toHaveText('Annullata');
   expect(errori).toEqual([]);
 });
 

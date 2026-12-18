@@ -314,3 +314,45 @@ che usano le classi cambiate.
 #### Scenario: Modifica che sembra solo testo
 - **WHEN** una PR aggiunge una riga di testo a un componente che compare in una schermata del direttivo
 - **THEN** quella schermata è tra le schermate toccate e si guarda a 390 e 1440 px, in tema chiaro e scuro, come le altre
+
+### Requirement: Permessi provati su tutte le rotte
+La CI SHALL avere un test che chiama ogni rotta `/api/*` del Worker: senza sessione ogni rotta che non sta nell'elenco esplicito delle rotte pubbliche MUST rispondere 401, e da socio ogni rotta `/api/admin/*` e `/api/quiz/admin/*` MUST rispondere 403. Una rotta pubblica nuova si aggiunge all'elenco nella stessa PR.
+
+#### Scenario: Rotta nuova senza protezione
+- **WHEN** una PR aggiunge una rotta `/api/...` che risponde senza sessione e non è nell'elenco delle pubbliche
+- **THEN** il test dei permessi fallisce e la CI è rossa
+
+#### Scenario: Rotta del direttivo aperta ai soci
+- **WHEN** una rotta `/api/admin/...` risponde a un socio senza 403
+- **THEN** il test dei permessi fallisce
+
+### Requirement: File dell'interfaccia di lunghezza gestibile
+Nessun file di `src/app` e `src/quiz` SHALL superare 1.100 righe, escluso il server finto dell'anteprima. Una schermata
+che si avvicina al limite SHALL essere divisa in una cartella con un file per scheda o per passo, invece di alzare il
+limite.
+
+#### Scenario: Schermata troppo lunga
+- **WHEN** una modifica porta un file dell'interfaccia oltre 1.100 righe
+- **THEN** i test falliscono e indicano il file
+
+#### Scenario: Pannello del direttivo diviso
+- **WHEN** si apre il pannello del direttivo dopo la divisione in `direttivo/`
+- **THEN** le schede si vedono e funzionano come prima, e si scaricano ancora in un solo pezzo a parte
+
+### Requirement: Fogli di stile senza regole morte
+La grafica del sito SHALL stare in un solo foglio, `src/app/stili.css`, insieme a Tailwind; il tema scuro, l'editor
+delle pagine e le schermate caricate a parte MAY avere un foglio loro. Ogni classe e ogni id usati nei selettori dei
+fogli di `src/app` e `src/quiz` MUST comparire nel codice, oppure cominciare con un prefisso che il codice compone a
+runtime. I test SHALL fallire indicando foglio, riga e selettore quando trovano una regola morta.
+
+#### Scenario: Classe non più usata
+- **WHEN** una PR toglie da un componente l'ultima `className` che usava una classe e lascia la sua regola nel foglio
+- **THEN** i test falliscono e indicano la regola da togliere
+
+#### Scenario: Classe composta a runtime
+- **WHEN** un componente scrive `` `riq-${stile}` `` e il foglio ha la regola `.riq-attenzione`
+- **THEN** la regola è considerata viva e i test passano
+
+#### Scenario: Unione senza cambiamenti visibili
+- **WHEN** si apre una qualsiasi schermata dell'anteprima dopo l'unione dei fogli
+- **THEN** ogni elemento ha gli stessi stili calcolati di prima, in tema chiaro e scuro, da telefono e da computer

@@ -196,12 +196,14 @@ lascia passare); quelle di collegamento chiedono il ruolo Direttivo e la funzion
 | POST | `/oauth/registra` | Registrazione dinamica di un'app; 10 all'ora per IP, rifiutata a funzione spenta o con le scritture KV oltre il 90% |
 | GET | `/oauth/autorizza` | Controlla la richiesta dell'app, la lega al browser con un cookie e porta a `/area/collega?h=` |
 | POST | `/oauth/token` | Token con PKCE e rinnovo; anche revoca |
-| POST | `/mcp` | Server MCP con il token: strumenti di lettura dal catalogo, guide `guida://<area>`, prompt |
+| POST | `/mcp` | Server MCP con il token: strumenti del catalogo, `annulla_modifica`, `esito_conferma`, guide `guida://<area>`, prompt |
 | GET | `/api/collega?h=` | Nome dell'app e indirizzo di ritorno da mostrare nella pagina di collegamento |
 | POST | `/api/collega` | `{ h, scelta }` con `lettura`, `modifiche` o `annulla`: `{ vai }`, l'indirizzo dell'app con il codice o con `access_denied` |
 | GET | `/api/collegamenti` | I propri assistenti collegati (permesso, creato, ultimo uso) |
 | PUT | `/api/collegamenti` | `{ client_id, permesso }`: cambia il permesso dalla chiamata successiva |
 | DELETE | `/api/collegamenti?client=` | Scollega un proprio assistente |
+| GET | `/api/conferme-connettore/:codice` | Pagina di conferma di un'azione irreversibile preparata dall'assistente: `{ titolo, riepilogo, client, scade }`, solo per la persona che l'ha chiesta (403 per le altre, 410 se scaduta, già usata o annullata) |
+| POST | `/api/conferme-connettore/:codice` | `{ azione }` con `conferma` o `annulla`: esegue l'azione con i parametri salvati, una volta sola, e risponde `{ messaggio, continua? }` (`continua`: rotta da richiamare finché ci sono email in coda) |
 
 ## Quiz della serata (change quiz-annuale)
 

@@ -59,11 +59,11 @@
 
 ## 8. PR 3: azioni irreversibili con conferma nel sito
 
-- [ ] 8.1 Richieste di conferma nel sito: salvataggio di persona, strumento, parametri e riepilogo, codice casuale salvato come hash, scadenza 10 minuti, uso singolo
-- [ ] 8.2 Riepiloghi per comunicazioni ed email, cancellazioni, Partiamo, unione di soci, annullamento di un'uscita, rifiuto di un'adesione
-- [ ] 8.3 `GET/POST /api/conferme-connettore/:codice` (conferma e annulla) e pagina `/area/conferma/:codice` caricata a parte, con ritorno dopo l'accesso
-- [ ] 8.4 Strumento `esito_conferma`; avviso email agli altri del direttivo dopo ogni conferma; rotte finte in `src/app/anteprima/server.ts`
-- [ ] 8.5 Test: niente effetti senza il tocco nel sito, link di un'altra persona, scaduto, già usato, annullato, funzione spenta, chiamata senza sessione
+- [x] 8.1 Richieste di conferma nel sito: salvataggio di persona, strumento, parametri e riepilogo, codice casuale salvato come hash, scadenza 10 minuti, uso singolo
+- [x] 8.2 Riepiloghi per comunicazioni ed email, cancellazioni, Partiamo, unione di soci, annullamento di un'uscita, rifiuto di un'adesione
+- [x] 8.3 `GET/POST /api/conferme-connettore/:codice` (conferma e annulla) e pagina `/area/conferma/:codice` caricata a parte, con ritorno dopo l'accesso
+- [x] 8.4 Strumento `esito_conferma`; avviso email agli altri del direttivo dopo ogni conferma; rotte finte in `src/app/anteprima/server.ts`
+- [x] 8.5 Test: niente effetti senza il tocco nel sito, link di un'altra persona, scaduto, già usato, annullato, funzione spenta, chiamata senza sessione
 - [ ] 8.6 Revisione Impeccable della pagina di conferma, guide aggiornate, `npm run check`, `npm run test:e2e`, PR e merge a CI verde, prova sull'anteprima
 
 ## 9. Chiusura

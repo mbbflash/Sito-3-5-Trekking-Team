@@ -5,6 +5,7 @@ import { errore, json } from '../lib/risposte';
 import { frenoKV } from '../consumi';
 import { STRUMENTI } from './catalogo';
 import { annullaModifica } from './esecuzione';
+import { decidiConferma, leggiConferma } from './conferme';
 import { funzioneAccesa } from '../funzioni';
 import { contaInvio } from '../lib/sessione';
 import {
@@ -111,6 +112,8 @@ const collegaZ = z.object({
   scelta: z.enum(['lettura', 'modifiche', 'annulla']),
 });
 
+const decisioneZ = z.object({ azione: z.enum(['conferma', 'annulla']) });
+
 const permessoZ = z.object({
   client_id: z.string().min(1).max(300),
   permesso: z.enum(['lettura', 'modifiche']),
@@ -172,6 +175,27 @@ export function rotteCollegamento(app: App): void {
     } catch {
       return errore("Richiesta già usata o scaduta: ricomincia il collegamento dall'assistente.", 400);
     }
+  });
+
+  // conferma nel sito di un'azione irreversibile preparata dall'assistente: solo la stessa persona, con la sua sessione
+  const CONFERMA = '/api/conferme-connettore/:codice{[A-Za-z0-9_-]{22}}';
+  app.get(CONFERMA, async (c) => {
+    if (!soloDirettivo(c)) return errore('Il connettore per assistenti AI è riservato al direttivo.', 403);
+    if (!(await funzioneAccesa(c.env.DB, 'connettore_mcp'))) return errore('Il connettore è spento.', 403);
+    const r = await leggiConferma(c.env, c.req.param('codice'), c.var.io.id);
+    return r.ok ? json(r.dati) : errore(r.messaggio, r.stato);
+  });
+
+  app.post(CONFERMA, async (c) => {
+    if (!soloDirettivo(c)) return errore('Il connettore per assistenti AI è riservato al direttivo.', 403);
+    if (!(await funzioneAccesa(c.env.DB, 'connettore_mcp'))) return errore('Il connettore è spento.', 403);
+    const { azione } = await leggi(c, decisioneZ);
+    const r = await decidiConferma(
+      { env: c.env, ctx: ctxDi(c), origine: origineDi(c), chi: { uid: c.var.io.id, client: 'sito' } },
+      c.req.param('codice'),
+      azione,
+    );
+    return r.ok ? json(r.dati) : errore(r.messaggio, r.stato);
   });
 
   // "Dispositivi collegati" del Profilo: i propri assistenti, il permesso e Scollega

@@ -62,9 +62,10 @@ export function lettore(g: Giro): Lettore {
   };
 }
 
-const messaggio = (dati: unknown, stato: number) => (dati as { errore?: string } | null)?.errore ?? `Errore ${stato}`;
+export const messaggio = (dati: unknown, stato: number) =>
+  (dati as { errore?: string } | null)?.errore ?? `Errore ${stato}`;
 
-async function chiama(g: Giro, c: Chiamata) {
+export async function chiama(g: Giro, c: Chiamata) {
   return chiamaRotta(g.env, g.ctx, g.origine, g.chi.uid, c.metodo, c.percorso, c.corpo);
 }
 
@@ -80,9 +81,18 @@ export function stabile(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
-async function sha256(t: string): Promise<string> {
+export async function sha256(t: string): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
   return [...h].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Codice del link di conferma nel sito: 128 bit casuali in base64url (22 caratteri), salvato solo come hash. */
+function codiceLungo(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...b))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 /** Codice breve dell'anteprima, facile da ripetere: niente 0/O e 1/I. */
@@ -92,7 +102,7 @@ function codiceBreve(): string {
 }
 
 /** Tetti sulle modifiche (spec "Tetti di sicurezza sulle modifiche"): null se si può procedere. */
-async function oltreIlTetto(env: Env, chi: Chi, s: Strumento): Promise<string | null> {
+export async function oltreIlTetto(env: Env, chi: Chi, s: Strumento): Promise<string | null> {
   const n = await env.DB.prepare(
     `SELECT COUNT(*) AS n FROM registro_connettore
      WHERE utente_id = ? AND esito = 'ok' AND livello != 'lettura' AND creato > datetime('now', '-1 hour')`,
@@ -171,6 +181,7 @@ export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomen
         return testo(no, true);
       }
     }
+    if (s.livello === 'irreversibile') return await chiediConferma(g, s, a, l);
     if (s.livello === 'importante') {
       if (!codice) return await anteprima(g, s, a, l);
       const valido = await usaCodice(env, chi, s, a, codice);
@@ -228,6 +239,43 @@ async function anteprima(g: Giro, s: Strumento, a: Record<string, unknown>, l: L
     `Anteprima: non è ancora cambiato nulla.\n\n${riepilogo}\n\n` +
       `Mostra questo riepilogo alla persona. Se ti dice di procedere, richiama ${s.nome} con gli stessi argomenti e ` +
       `codice "${codice}" entro 10 minuti.`,
+  );
+}
+
+/**
+ * Chiamata di un'irreversibile: salva la richiesta e restituisce il riepilogo con il link di conferma nel sito; nulla
+ * parte finché la stessa persona non preme "Conferma" (spec "Conferma nel sito per le azioni irreversibili").
+ */
+async function chiediConferma(
+  g: Giro & { chi: Collegato },
+  s: Strumento,
+  a: Record<string, unknown>,
+  l: Lettore,
+): Promise<Risultato> {
+  const riepilogo = s.riepilogo ? await s.riepilogo(a, l) : s.titolo;
+  const oggetto = s.oggetto ? await s.oggetto(a, l) : '';
+  const codice = codiceLungo();
+  await g.env.DB.prepare(
+    `INSERT INTO conferme_connettore (codice, tipo, utente_id, strumento, impronta, parametri, riepilogo, scade)
+     VALUES (?, 'sito', ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      await sha256(codice),
+      g.chi.uid,
+      s.nome,
+      await sha256(stabile(a)),
+      JSON.stringify({ argomenti: a, client: g.chi.client, oggetto }),
+      riepilogo,
+      Date.now() + DURATA,
+    )
+    .run();
+  await registra(g.env, g.chi, s, a, 'attesa conferma', null);
+  return testo(
+    `Non è ancora successo nulla: questa azione non si annulla, quindi la conferma la persona nel sito.\n\n` +
+      `${riepilogo}\n\n` +
+      `Dai alla persona questo link, così com'è: lo apre già entrata nel sito e preme "Conferma" entro 10 minuti.\n` +
+      `${g.origine}/area/conferma/${codice}\n\n` +
+      'Tu non puoi confermare. Dopo, con esito_conferma sai se è partita.',
   );
 }
 

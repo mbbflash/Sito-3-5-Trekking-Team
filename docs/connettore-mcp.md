@@ -4,9 +4,9 @@ Chi è nel direttivo può usare il pannello del sito da Claude, ChatGPT o un alt
 MCP remoti, entrando con il proprio account del sito (Google o password). Change `connettore-mcp-direttivo`, spec in
 `openspec/changes/connettore-mcp-direttivo/specs/connettore-mcp/spec.md` finché la change non è archiviata.
 
-Stato attuale (PR 2): l'assistente legge e, con il permesso **Lettura e modifiche**, fa le modifiche normali e quelle
-importanti. Le azioni irreversibili (email a gruppi, cancellazioni, unione di soci, Partiamo, annullare un'uscita,
-rifiutare un'adesione) arrivano con la PR 3, confermate nel sito; fino ad allora si fanno dal pannello.
+Stato attuale (PR 3): l'assistente legge e, con il permesso **Lettura e modifiche**, fa le modifiche normali e quelle
+importanti e prepara le azioni irreversibili (comunicazioni ed email, cancellazioni, unione di soci, Partiamo, annullare
+un'uscita, rifiutare un'adesione), che partono solo dopo la conferma della persona nel sito.
 
 ## Per il direttivo
 
@@ -27,7 +27,7 @@ mostra quelli di tutto il direttivo, con Scollega, e le ultime 30 chiamate.
 | lettura | elenchi, dettagli, statistiche, registro | risponde subito |
 | scrittura | presenze, note, schede dei soci, bozze delle pagine, documenti, obiettivi | parte subito; si annulla per 10 minuti con `annulla_modifica` o con **Annulla** nella card, se nessuno ha cambiato di nuovo lo stesso dato |
 | importante | modificare o pubblicare un evento, rimandarlo, togliere un iscritto, approvare un'adesione, registrare un rinnovo, funzioni del sito | la prima chiamata restituisce un'anteprima (cosa cambia, chi riceve email) e un codice di 6 caratteri; l'azione parte solo richiamando con lo stesso codice e gli stessi argomenti entro 10 minuti, una volta sola |
-| irreversibile | email a gruppi, cancellazioni, Partiamo | per ora solo dal pannello (PR 3: link di conferma nel sito) |
+| irreversibile | comunicazioni agli iscritti, email di primo accesso, cancellazioni, Partiamo, unione di soci, annullare un'uscita, rifiutare un'adesione | lo strumento non esegue: salva la richiesta e restituisce il riepilogo con un link `/area/conferma/<codice>`; l'azione parte solo quando la stessa persona apre il link con la sua sessione del sito e preme **Conferma**, entro 10 minuti e una volta sola. **Annulla** nella stessa pagina la butta via. `esito_conferma` dice all'assistente com'è andata. Dopo ogni conferma riuscita gli altri del direttivo ricevono un'email breve (chi, quale azione, su quale uscita o socio, quando; mai contatti né testi) |
 
 Con **Solo lettura** ogni modifica è rifiutata con l'indicazione di dove cambiare il permesso (Profilo, Dispositivi
 collegati); il cambio vale dalla chiamata successiva. Dall'assistente si fanno al massimo 30 modifiche all'ora per persona
@@ -52,7 +52,8 @@ e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
 | File | Cosa fa |
 |---|---|
 | `src/worker/mcp/catalogo.ts` | Catalogo unico: ogni rotta `/api/admin/*` sta in uno strumento con il suo livello (lettura, scrittura, importante, irreversibile) oppure tra le escluse con il motivo; le voci sono in `letture.ts` e `scritture.ts`, i tipi in `tipi.ts` |
-| `src/worker/mcp/esecuzione.ts` | Permesso, limiti, tetti, anteprima con codice (`conferme_connettore`), annulla (`modifiche_connettore`), registro |
+| `src/worker/mcp/esecuzione.ts` | Permesso, limiti, tetti, anteprima con codice e richiesta di conferma nel sito (`conferme_connettore`), annulla (`modifiche_connettore`), registro |
+| `src/worker/mcp/conferme.ts`, `src/app/pagine/area/Conferma.tsx` | Conferma nel sito delle irreversibili: `GET/POST /api/conferme-connettore/:codice` (solo la persona che ha chiesto, codice di 128 bit salvato come hash, segnato usato nella stessa istruzione che lo controlla), pagina `/area/conferma/:codice`, avviso email al direttivo, `esito_conferma` |
 | `tests/unit/connettore-catalogo.test.ts` | Test di copertura: una rotta nuova del pannello senza riga nel catalogo fa fallire `npm run check` |
 | `src/worker/mcp/sito.ts`, `src/worker/lib/interne.ts` | Gli strumenti chiamano le rotte vere del pannello dentro il Worker (`app.fetch`), con l'identità in una `WeakMap` che nessuna richiesta esterna può riempire |
 | `src/worker/mcp/oauth.ts`, `rotte.ts` | OAuth 2.1 con PKCE e registrazione dinamica (`@cloudflare/workers-oauth-provider`), controllo a ogni chiamata, collegamenti, scollegamento |
@@ -75,6 +76,8 @@ Ogni rotta nuova sotto `/api/admin/` va anche nel catalogo: una lettura in `lett
 - ogni scrittura dica come si annulla (`annulla: { leggi, inversa }`: lo stato letto prima e dopo, e le chiamate che lo
   rimettono) oppure perché non si può (`annulla: { no: 'motivo' }`);
 - ogni importante abbia il `riepilogo` dell'anteprima, con chi riceverà un'email;
+- ogni irreversibile abbia il `riepilogo` da rileggere nella pagina di conferma e l'`oggetto` (uscita, socio o pagina)
+  per l'email di avviso al direttivo;
 - i campi mandati nel corpo esistano nello schema della rotta (`corpo`, da `src/shared/schemi.ts`).
 
 Se una rotta riscrive tutti i campi (come `POST /api/admin/eventi`), lo strumento rilegge i valori attuali in
@@ -85,4 +88,5 @@ Se una rotta riscrive tutti i campi (come `POST /api/admin/eventi`), lo strument
 
 `npm run dev`, accendere la funzione dal pannello, poi collegare l'indirizzo `http://localhost:5173/mcp` da un client
 MCP che gira sullo stesso computer (per esempio MCP Inspector, `npx @modelcontextprotocol/inspector`). I test sono in
-`tests/api/connettore.test.ts` (collegamento e letture) e `tests/api/connettore-scritture.test.ts` (modifiche).
+`tests/api/connettore.test.ts` (collegamento e letture), `tests/api/connettore-scritture.test.ts` (modifiche) e
+`tests/api/connettore-conferme.test.ts` (irreversibili con conferma nel sito).

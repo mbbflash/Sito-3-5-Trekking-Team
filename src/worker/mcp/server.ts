@@ -1,6 +1,7 @@
 import type { OAuthResourceContext } from '@cloudflare/workers-oauth-provider';
 import { z } from 'zod';
 import { strumentiAttivi, type Area } from './catalogo';
+import { esitoConferma } from './conferme';
 import { annullaModifica, esegui, registra, schemaDi, type Giro } from './esecuzione';
 import { AREE, guida, ISTRUZIONI, PROMPT } from './guide';
 import type { Collegato } from './oauth';
@@ -53,6 +54,24 @@ async function creaServer(env: Env, ctx: ExecutionContext, origine: string, chi:
       }
       const r = await annullaModifica(giro, modifica ?? null, chi.uid);
       return { content: [{ type: 'text', text: r.messaggio }], ...(r.ok ? {} : { isError: true }) };
+    },
+  );
+  server.registerTool(
+    'esito_conferma',
+    {
+      title: "Esito di un'azione da confermare nel sito",
+      description:
+        "Dice se un'azione irreversibile preparata da te è stata confermata ed eseguita, annullata, è scaduta o è " +
+        "ancora in attesa. Senza link dice l'ultima.",
+      inputSchema: z.object({
+        link: z.string().max(300).optional().describe('il link di conferma dato alla persona'),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ link }) => {
+      const t = await esitoConferma(env, chi.uid, link);
+      await registra(env, chi, { nome: 'esito_conferma', livello: 'lettura' }, {}, 'ok', 200);
+      return { content: [{ type: 'text', text: t }] };
     },
   );
   for (const [area, a] of Object.entries(AREE) as [Area, (typeof AREE)[Area]][]) {

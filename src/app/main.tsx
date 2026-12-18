@@ -97,6 +97,11 @@ const rotte: RouteObject[] = [
               { path: 'profilo', lazy: () => schede().then((m) => ({ Component: m.Profilo })) },
               // collegamento di un assistente AI al pannello del direttivo (change connettore-mcp-direttivo)
               { path: 'collega', lazy: () => import('./pagine/area/Collega').then((m) => ({ Component: m.Collega })) },
+              // conferma nel sito di un'azione irreversibile preparata da un assistente AI
+              {
+                path: 'conferma/:codice',
+                lazy: () => import('./pagine/area/Conferma').then((m) => ({ Component: m.Conferma })),
+              },
               // ingresso del direttivo sulle uscite, le più usate (change direttivo-snello)
               { path: 'direttivo', lazy: () => direttivo().then((m) => ({ Component: m.GestioneUscite })) },
               { path: 'direttivo/richieste', lazy: () => direttivo().then((m) => ({ Component: m.Richieste })) },

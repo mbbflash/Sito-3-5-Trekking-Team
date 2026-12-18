@@ -29,7 +29,7 @@ const LONTANO_M = 2000;
 const IMPRECISO_M = 100;
 
 const numIt = (n: number, dec = 0) =>
-  n.toLocaleString('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  n.toLocaleString('it-IT', { useGrouping: 'always', minimumFractionDigits: dec, maximumFractionDigits: dec });
 const metriOKm = (m: number) => (m < 1000 ? `${numIt(Math.round(m / 10) * 10)} m` : `${numIt(m / 1000, 1)} km`);
 
 type Gps =

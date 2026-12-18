@@ -1,3 +1,4 @@
+import { migliaia } from '../../../../shared/formatta';
 import { useState, type ReactNode } from 'react';
 import { AUTOMATICI_OK, ICONE_OK, ICONE_SITO, type Blocco } from '../../../../shared/blocchi';
 import { immagine } from '../../../componenti/Blocchi';
@@ -41,7 +42,7 @@ function CampoTraccia({
         <p className="meta">
           {b.nome_file || 'traccia.gpx'}
           {b.km != null && ` · ${b.km.toLocaleString('it-IT')} km`}
-          {b.salita != null && ` · ${b.salita} m di salita`}
+          {b.salita != null && ` · ${migliaia(b.salita)} m di salita`}
           {!b.profilo.length && ' · senza quote, niente profilo'}
         </p>
       ) : (

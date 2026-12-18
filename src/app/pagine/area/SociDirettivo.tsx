@@ -1,4 +1,5 @@
 // Strumenti del direttivo sull'elenco soci (change strumenti-direttivo, gruppo 2): stato della tessera, cruscotto,
+import { migliaia } from '../../../shared/formatta';
 import { useFunzione } from '../../query';
 // filtri e ordinamento, CSV, sollecito di gruppo e scheda del socio con contatti, curriculum, tessera cartacea,
 // nota interna, abituali e solleciti. Nessun dato resta sul dispositivo: tutto arriva dalle API /api/admin/.
@@ -167,7 +168,9 @@ export function Cruscotto({
   const attivi = lista.filter((x) => x.attivo);
   const conta = (s: EsitoTessera['stato']) => attivi.filter((x) => tesseraDi(x, oggi).stato === s).length;
   const voci: [FiltroStato, string, number][] = [
-    ['tutti', 'Soci attivi', attivi.length],
+    // "Tutti" conta le righe che mostra il filtro (anche chi non è attivo o non è socio): con "Soci attivi" il numero
+    // non tornava col titolo della scheda, che conta solo i soci attivi (change direttivo-ordinato)
+    ['tutti', 'Tutti', lista.length],
     ['attiva', 'Attive', conta('attiva')],
     ['in_scadenza', 'In scadenza', conta('in_scadenza')],
     ['scaduta', 'Scadute', conta('scaduta')],
@@ -520,8 +523,9 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
               {curriculum.data.totali && (
                 <>
                   {' '}
-                  · {Math.round(curriculum.data.totali.km)} km · {Math.round(curriculum.data.totali.disl)} m di
-                  dislivello · {Math.round(curriculum.data.totali.ore)} ore
+                  · {migliaia(Math.round(curriculum.data.totali.km))} km ·{' '}
+                  {migliaia(Math.round(curriculum.data.totali.disl))} m di dislivello ·{' '}
+                  {Math.round(curriculum.data.totali.ore)} ore
                 </>
               )}
             </p>

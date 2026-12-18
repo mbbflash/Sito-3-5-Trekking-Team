@@ -3,7 +3,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { calcolaStorico, migliaia, type IdTraguardo, type UscitaStorico } from '../../../shared/traguardi';
-import { Icona } from '../../componenti/Icona';
+import { Scudo } from '../../componenti/Scudo';
 import { apiSocio } from '../../pwa/area-offline';
 import type { MieiCompagni } from '../../tipi';
 
@@ -45,7 +45,7 @@ export function Storico({
   return (
     <>
       <div className="card storico" data-testid="storico">
-        <h3>Riepilogo</h3>
+        <h3>Riepilogo di tutti gli anni</h3>
         <ul className="storico-numeri">
           <li>
             <b>{num(s.fatte)}</b>
@@ -140,9 +140,8 @@ export function Storico({
           <ul className="traguardi" data-testid="traguardi">
             {s.traguardi.map((t) => (
               <li key={t.id} className={t.raggiunto ? 'preso' : ''} data-traguardo={t.id} title={t.regola}>
-                <span className="traguardo-segno">
-                  <Icona nome={ICONA_TRAGUARDO[t.id]} />
-                </span>
+                {/* stesso scudo dei badge, non un cerchio (change area-soci-rifinita) */}
+                <Scudo icona={ICONA_TRAGUARDO[t.id]} grado={t.raggiunto ? 1 : 0} gradi={1} classe="traguardo-scudo" />
                 <b>{t.nome}</b>
                 <span className="meta">{t.raggiunto ? 'raggiunto' : (t.manca ?? 'da raggiungere')}</span>
               </li>

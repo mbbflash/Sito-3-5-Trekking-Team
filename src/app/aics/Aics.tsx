@@ -1,5 +1,6 @@
 // Stato AICS delle richieste e segnalibro per il portale AICS (change attivazione-assicurazione-aics, spec aics).
 // Il sito non parla mai con AICS: prepara i dati per gli appunti e registra cosa ha fatto il direttivo.
+import { avvisa } from '../componenti/Avvisi';
 import { useEffect, useRef, useState } from 'react';
 import { useConferma } from '../componenti/Conferma';
 import { datiAics, testoAppuntiAics } from '../../shared/aics';
@@ -37,7 +38,7 @@ export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promi
       setNota('');
       await aggiorna();
     } catch (e) {
-      alert(messaggio(e));
+      avvisa(messaggio(e));
     }
     setOccupato(false);
   };
@@ -48,7 +49,7 @@ export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promi
       const { CATASTALI } = await import('./catastali');
       const esito = datiAics(x, CATASTALI);
       if (!esito.ok) {
-        alert(esito.errore);
+        avvisa(esito.errore);
         return;
       }
       const data = esito.avvisi.find((a) => a.startsWith('La data'));
@@ -69,7 +70,7 @@ export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promi
           (altri.length ? ' ' + altri.join(' ') : ''),
       );
     } catch (e) {
-      alert(e instanceof ErroreApi ? e.message : 'Non riesco a copiare negli appunti: riprova da un computer.');
+      avvisa(e instanceof ErroreApi ? e.message : 'Non riesco a copiare negli appunti: riprova da un computer.');
     } finally {
       setOccupato(false);
     }
@@ -122,7 +123,7 @@ export function SegnalibroAics() {
       await navigator.clipboard.writeText(codice);
       setCopiato(true);
     } catch {
-      alert('Non riesco a copiare: tieni premuto sul link e scegli "Copia indirizzo".');
+      avvisa('Non riesco a copiare: tieni premuto sul link e scegli "Copia indirizzo".');
     }
   };
   return (
@@ -142,7 +143,7 @@ export function SegnalibroAics() {
             className="btn pic"
             onClick={(e) => {
               e.preventDefault();
-              alert('Non va premuto qui: trascinalo nella barra dei preferiti e usalo sul portale AICS.');
+              avvisa('Non va premuto qui: trascinalo nella barra dei preferiti e usalo sul portale AICS.');
             }}
           >
             Compila AICS

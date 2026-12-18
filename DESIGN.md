@@ -54,6 +54,12 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - Una sola famiglia: **Barlow Semi Condensed** (600, 700) per titoli e interfaccia, vicino al lettering DIN del logo; **Barlow** (400, 500, 600, corpo 17 px) per il testo. Titoli in maiuscolo/minuscolo normale: il maiuscolo è riservato al nome nel logo. Riserva: Arial Narrow / system-ui.
 - Scala (variabili `--fs-*`): 36 / 28 / 22 / 18 / 16 corpo / 14 meta / 12 etichette; titolo principale fluido 35–58 px.
 - Interlinea: 1.15 titoli, 1.55 corpo. Righe di testo massimo ~68 caratteri (`max-width: 38rem`).
+- Titoli delle schede dell'area sempre 22 px (`--fs-xl`), che siano h2 o h3; testo delle schede al massimo 75
+  caratteri per riga, domande frequenti in una colonna di 46rem, privacy e statuto in 42rem con titoli di sezione a 22 px
+  e, per la privacy, un indice in testa.
+- Numeri sempre col punto delle migliaia anche sotto 10.000 ("3.050 m", `migliaia()` di `src/shared/formatta.ts`):
+  l'italiano di sistema scrive "3050".
+- Testi dentro i disegni SVG che si rimpiccioliscono (profilo dei livelli) mai sotto 12 px da telefono.
 
 ## Spaziatura (variabili `--sp-1`…`--sp-8`)
 - Base 4 px: 4, 8, 12, 16, 24, 32, 48, 64, 96.
@@ -75,13 +81,23 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
   focus, a destra il pulsante con il verbo dell'azione ("Elimina l'uscita", "Invia 12 email"); rosso pieno solo qui e
   solo per le cancellazioni. Per invii a gruppi, eliminazione di uscite con iscritti o di pagine e unioni di persone,
   la spunta "Ho controllato e so che non si può annullare" accende il pulsante.
+- **Avvisi** (`avvisa()` di `componenti/Avvisi.tsx`): esiti ed errori che non stanno in un modulo compaiono in basso
+  nella pagina, con il filo del segnavia a sinistra e "Chiudi l'avviso"; restano finché non si chiudono. Mai `alert()`.
 - **Schede di navigazione dell'area**: una sola riga; da telefono scorre di lato con la scheda attiva in vista.
-- **Link**: `--primario2`, sottolineati nel testo.
+- **Direttivo**: i gruppi (Uscite, Soci, Sito, Gestione) da computer stanno in una barra di 36rem a sinistra, non
+  larga quanto la pagina; fra le schede e il contenuto 24 px. Le funzioni del sito sono divise in gruppi che si aprono,
+  con quante sono accese. I ruoli che cambiano cosa vede una persona (Direttivo, togliere Socio) chiedono conferma.
+- **Link**: `--primario2`, sottolineati nel testo. Un titolo che porta a una pagina (scheda evento, canale nei
+  contatti, documento) non è sottolineato: ha la freccina › a destra e si sottolinea al passaggio del mouse.
 - **Campi**: bordo `--bordo-campo` (3:1 sul fondo, #9c8a90; nel tema scuro #7d6a70), raggio 8, altezza ≥44 px anche per i
   menu a tendina, etichetta sopra; errore sotto il campo in `--rosso`. Caselle e radio 22 px.
 - **Righe che si aprono** (`details`): sempre con un segno che si apre, la freccina disegnata che gira; se il segno di
   sistema è nascosto si mette la freccina.
 - **Scheda uscita**: blocco data (tenue) a sinistra + titolo, meta, etichette, azione.
+- **File di schede che scorrono di lato** (uscite successive): col mouse due frecce tonde da 44 px sopra la fila; al
+  tocco si scorre con il dito e le frecce non ci sono.
+- **Pagina non trovata**: card con il filo del segnavia, "Qui il sentiero finisce" e due strade (prossimi eventi,
+  home), mai solo una riga di testo.
 - **Navigazione**: barra bordeaux con il marchio bianco fissa; da telefono menu ☰.
 - **Piè di pagina**: dati legali APS, contatti, social; link a statuto e privacy.
 

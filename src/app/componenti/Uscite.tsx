@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { linkifica } from '../../shared/formatta';
+import { linkifica, migliaia, plurale } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
 import { amicoSalvato } from '../amico';
 import { MESI, chiuso, dataIt, giorno } from '../date';
@@ -69,13 +69,13 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
           {!!e.prezzo && <span className="tag dato">{e.prezzo} €</span>}
           {e.difficolta && <span className="tag dato">{e.difficolta}</span>}
           {!!e.km && <span className="tag dato">{e.km} km</span>}
-          {!!e.dislivello && <span className="tag dato">{e.dislivello} m D+</span>}
+          {!!e.dislivello && <span className="tag dato">{migliaia(e.dislivello)} m D+</span>}
           {e.aperto_non_soci ? <span className="tag">aperta a tutti</span> : <span className="tag">solo soci</span>}
           {!!e.posti &&
             (pieno(e) ? (
               <span className="tag attenzione">{completo(e)}</span>
             ) : (
-              <span className="tag ok">{e.posti - e.iscritti} posti liberi</span>
+              <span className="tag ok">{plurale(e.posti - e.iscritti, 'posto libero', 'posti liberi')}</span>
             ))}
         </div>
         {e.descrizione && (
@@ -117,7 +117,7 @@ export function Cartello({ e }: { e: EventoPubblico }) {
     ]);
   // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
   const prima = !mia && nonAncoraAperte(e);
-  if (prima && e.iscrizioni_dal) righe.push(['Iscrizioni', 'dal ' + quandoApre(e.iscrizioni_dal)]);
+  if (prima && e.iscrizioni_dal) righe.push(['Iscrizioni', 'da ' + quandoApre(e.iscrizioni_dal)]);
   if (mia)
     righe.push([
       'Tu',

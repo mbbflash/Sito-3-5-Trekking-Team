@@ -35,7 +35,7 @@ test('prima dell’apertura il socio vede la data e chiede l’avviso', { tag: '
       .locator('.apertura')
       .filter({ has: page.getByText('alle 20:00') })
       .first();
-    await expect(riga).toContainText('Iscrizioni dal');
+    await expect(riga).toContainText('Iscrizioni da ');
     await riga.getByRole('button', { name: 'Avvisami per email' }).click();
     await expect(riga).toContainText("ti mandiamo un'email");
     await page.reload();

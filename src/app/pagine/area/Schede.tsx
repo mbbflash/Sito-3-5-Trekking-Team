@@ -1,3 +1,5 @@
+import { plurale } from '../../../shared/formatta';
+import { avvisa } from '../../componenti/Avvisi';
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { Link, useLocation, useSearchParams } from 'react-router';
@@ -105,8 +107,8 @@ function Documenti() {
           <h3>{k}</h3>
           {v.map((x) => (
             <div key={x.id} style={{ padding: '.35rem 0' }}>
-              <a href={x.url} target="_blank" rel="noopener">
-                <Icona nome="documento" /> {x.titolo}
+              <a className="link-documento" href={x.url} target="_blank" rel="noopener">
+                <Icona nome="documento" /> <span>{x.titolo}</span>
               </a>
             </div>
           ))}
@@ -158,7 +160,7 @@ export function UsciteSoci() {
     await aggiorna();
   };
   const confermaPosto = async (id: number) => {
-    await api(`/api/eventi/${id}/conferma`, { method: 'POST' }).catch((e: unknown) => alert(messaggioDi(e)));
+    await api(`/api/eventi/${id}/conferma`, { method: 'POST' }).catch((e: unknown) => avvisa(messaggioDi(e)));
     await aggiorna();
   };
   const mappa = new Map((mie.data ?? []).map((x) => [x.id, x]));
@@ -238,10 +240,18 @@ export function UsciteSoci() {
                   )}
                   {valida && !inCoda && (
                     <>
-                      <span className="tag ok">
-                        ✓ sei iscritto{i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}
-                        {i.partenza ? ' · vai direttamente alla partenza' : ''}
-                      </span>
+                      {/* l'etichetta dice solo lo stato; auto e partenza vanno accanto come testo (change area-soci-rifinita) */}
+                      <span className="tag ok">✓ sei iscritto</span>
+                      {(i.auto || i.partenza) && (
+                        <span className="meta iscrizione-dettagli">
+                          {[
+                            i.auto && `porti l'auto (${plurale(i.posti_auto ?? 0, 'posto libero', 'posti liberi')})`,
+                            i.partenza && 'vai direttamente alla partenza',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
                       {i.subentrato && !i.conferma_entro && (
                         <span className="tag ok">posto confermato dalla lista d&apos;attesa</span>
                       )}

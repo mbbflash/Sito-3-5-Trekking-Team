@@ -48,7 +48,7 @@ export function Apertura({ e, entrato }: { e: { id: number; iscrizioni_dal?: str
       <p className="apertura-quando">
         <Icona nome="orologio" />
         <span>
-          Iscrizioni dal <b>{quandoApre(e.iscrizioni_dal)}</b>
+          Iscrizioni da <b>{quandoApre(e.iscrizioni_dal)}</b>
         </span>
       </p>
       {accesa &&

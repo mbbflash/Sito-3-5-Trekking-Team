@@ -6,6 +6,7 @@ import { useTitolo } from '../titolo';
 
 // Informativa e statuto (change privacy-e-statuto, spec privacy): testi fissi con qualche <b> e link, scritti nel codice.
 const Html = ({ html }: { html: string }) => <p dangerouslySetInnerHTML={{ __html: html }} />;
+const idSezione = (i: number) => `privacy-${i + 1}`;
 
 export function Privacy() {
   useTitolo(titoloPagina('Informativa privacy'));
@@ -14,9 +15,33 @@ export function Privacy() {
       <div className="testo-legale">
         <h2>Informativa privacy</h2>
         <p className="meta">Ultimo aggiornamento: {INFORMATIVA_AGGIORNATA}</p>
-        {INFORMATIVA.map(([titolo, paragrafi]) => (
+        {/* indice: link che scorrono alla sezione senza toccare l'indirizzo (in anteprima il # è del router).
+            div con ruolo e non <nav>: le regole di nav sono quelle della barra in alto */}
+        <div className="indice-legale" role="navigation" aria-label="Indice dell'informativa">
+          <b>In questa pagina</b>
+          <ol>
+            {INFORMATIVA.map(([titolo], i) => (
+              <li key={titolo}>
+                <a
+                  href={`#${idSezione(i)}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const sezione = document.getElementById(idSezione(i));
+                    sezione?.scrollIntoView({ block: 'start' });
+                    sezione?.focus({ preventScroll: true });
+                  }}
+                >
+                  {titolo}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+        {INFORMATIVA.map(([titolo, paragrafi], i) => (
           <section key={titolo}>
-            <h3>{titolo}</h3>
+            <h3 id={idSezione(i)} tabIndex={-1}>
+              {titolo}
+            </h3>
             {paragrafi.map((p) => (
               <Html key={p} html={p} />
             ))}

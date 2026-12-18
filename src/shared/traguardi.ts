@@ -2,6 +2,11 @@
 // "Le mie uscite", "Traguardi personali", "Traguardo delle quattro stagioni"). Funzione pura: si calcola nel
 // browser dalla risposta di /api/mie, anche dalla copia offline. Niente classifiche né confronti tra soci.
 
+import { migliaia } from './formatta';
+
+/** Numero con il punto delle migliaia anche sotto 10.000 ("3.500"), come scrivono i traguardi ("1.000 m"). */
+export { migliaia };
+
 /** Quanto serve di un'iscrizione di /api/mie. */
 export interface UscitaStorico {
   data: string;
@@ -70,8 +75,6 @@ export function stagioneDi(data: string): Stagione {
   return 'autunno';
 }
 
-/** Numero con il punto delle migliaia anche sotto 10.000 ("3.500"), come scrivono i traguardi ("1.000 m"). */
-export const migliaia = (n: number) => n.toLocaleString('it-IT', { useGrouping: 'always' });
 const ancora = (n: number, unita = '') => `ancora ${migliaia(n)}${unita}`;
 
 const NOME_STAGIONE: Record<Stagione, string> = {

@@ -158,7 +158,12 @@ nav a.cta-nav {
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--bordo);
 }
-/* caselle dei ruoli nell'elenco soci (change persone-email-ruoli) */
+/* caselle dei ruoli nell'elenco soci (change persone-email-ruoli): una per riga e distanziate, per non toccare
+   il ruolo accanto (change direttivo-ordinato) */
+.ruoli {
+  display: grid;
+  gap: var(--sp-2);
+}
 .ruoli label {
   display: block;
   white-space: nowrap;
@@ -868,7 +873,7 @@ table.tabella-soci .col-azioni {
   table.tabella-soci .ruoli {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--sp-4, 16px);
+    gap: var(--sp-2) var(--sp-5);
   }
   table.tabella-soci .col-socio .link-socio {
     font-size: 1.05rem;
@@ -1084,23 +1089,9 @@ table.tabella-soci .col-azioni {
   font-family: var(--font-titoli);
   font-weight: 600;
 }
-.traguardo-segno {
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: 50%;
-  border: 2px dashed var(--bordo);
-  color: var(--grigio);
-}
-.traguardo-segno .ico {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-.traguardi li.preso .traguardo-segno {
-  border: 0;
-  background: #730b2d;
-  color: #fff;
+.traguardo-scudo {
+  width: 3rem;
+  height: 3.3rem;
 }
 .traguardi li:not(.preso) b {
   color: var(--grigio);
@@ -1328,10 +1319,11 @@ table.tabella-soci .col-azioni {
   height: 3.35rem;
 }
 .gioco-sfide b {
+  display: block;
   font-family: var(--font-titoli);
 }
 .gioco-gruppo {
-  background: #730b2d;
+  background: var(--marchio);
   color: #fff;
   border-radius: 20px;
   padding: var(--sp-5, 1.5rem);
@@ -3000,4 +2992,337 @@ details.strumenti-soci[open] > summary::after {
 }
 .gioco-regole[open] summary::after {
   transform: translateY(25%) rotate(-135deg);
+}
+
+/* Tipografia e misure (change tipografia-e-misure, DESIGN.md "Tipografia") */
+/* titoli delle schede dell'area: una sola misura (22 px), che siano h2 o h3; il titolo della pagina resta h1 */
+body.area main .card > :is(h2, h3),
+body.area main .card > header > :is(h2, h3),
+body.area main .card > .gioco-testa > :is(h2, h3) {
+  font-size: var(--fs-xl);
+  letter-spacing: 0;
+}
+/* testo delle schede al massimo ~75 caratteri per riga anche quando la scheda è larga 1.200 px */
+body.area main .card > p {
+  max-width: 75ch;
+}
+/* domande frequenti: colonna di lettura, non righe da 150 caratteri */
+.faq {
+  max-width: 46rem;
+}
+/* "sei qui" sul profilo dei livelli: da telefono il disegno si rimpicciolisce, il testo resta intorno ai 12 px */
+@media (max-width: 640px) {
+  .gioco-qui {
+    font-size: 26px;
+  }
+}
+
+/* Avvisi nella pagina al posto di alert() (change direttivo-ordinato); .avviso è già della pagina evento */
+.avvisi-pagina {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(32rem, calc(100% - 2 * var(--sp-4)));
+  display: grid;
+  gap: var(--sp-2);
+}
+.avviso-pagina {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
+  background: var(--superficie, #fff);
+  color: var(--testo);
+  border-left: 4px solid var(--segnavia);
+  border-radius: var(--r-s);
+  box-shadow:
+    0 2px 6px rgba(40, 4, 16, 0.12),
+    0 12px 32px rgba(40, 4, 16, 0.18);
+}
+.avviso-pagina p {
+  margin: 0;
+  flex: 1;
+  align-self: center;
+}
+.avviso-pagina button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(-1 * var(--sp-2)) 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: var(--r-pill);
+  color: var(--grigio);
+  cursor: pointer;
+}
+.avviso-pagina button:hover {
+  background: var(--pietra);
+  color: var(--testo);
+}
+
+/* Area direttivo ordinata (change direttivo-ordinato) */
+/* i gruppi del direttivo da computer non diventano una barra larga quanto la pagina */
+@media (min-width: 720px) {
+  .gruppi-direttivo {
+    max-width: 36rem;
+    /* è un <nav>: senza questo la regola della barra in alto lo spinge a destra */
+    margin-left: 0;
+  }
+}
+/* aria tra le schede di navigazione e il contenuto della pagina */
+#corpo {
+  margin-top: var(--sp-5);
+}
+/* possibili doppioni: riquadro dentro la scheda dei soci, non una seconda scheda con l'ombra */
+.riquadro-doppioni {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+}
+.riquadro-doppioni > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  cursor: pointer;
+  list-style: none;
+}
+.riquadro-doppioni > summary::-webkit-details-marker {
+  display: none;
+}
+.riquadro-doppioni > summary::after {
+  content: '';
+  margin-left: auto;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+}
+.riquadro-doppioni[open] > summary::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+/* campi nell'elenco soci con l'etichetta visibile sopra */
+table.tabella-soci .campo-cella {
+  display: block;
+  margin: 0 0 var(--sp-2);
+  font-weight: 400;
+}
+table.tabella-soci .campo-cella > span {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--grigio);
+  margin-bottom: 2px;
+}
+@media (max-width: 760px) {
+  table.tabella-soci .campo-cella {
+    display: inline-block;
+    vertical-align: top;
+    margin-right: var(--sp-3);
+  }
+}
+/* funzioni del sito in gruppi che si aprono, con quante sono accese */
+.funzioni-gruppi {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.funzioni-gruppo {
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+  padding: var(--sp-1) var(--sp-4);
+}
+.funzioni-gruppo > summary {
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem var(--sp-3);
+  padding-right: 1.6rem;
+  position: relative;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.funzioni-gruppo > summary::-webkit-details-marker {
+  display: none;
+}
+.funzioni-gruppo > summary .meta {
+  font-weight: 400;
+  margin: 0;
+}
+.funzioni-gruppo > summary::after {
+  content: '';
+  position: absolute;
+  right: 0.3rem;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+}
+.funzioni-gruppo[open] > summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+.funzioni-gruppo .funzioni-elenco {
+  margin: var(--sp-2) 0 var(--sp-4);
+}
+
+/* Area soci rifinita (change area-soci-rifinita) */
+.iscrizione-dettagli {
+  margin-left: var(--sp-1);
+}
+/* storia del tuo anno: frecce visibili sulle zone da toccare, così si capisce che si va avanti e indietro */
+.storia-tocco::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: rgba(20, 3, 10, 0.35)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")
+    center / 22px no-repeat;
+  opacity: 0.75;
+}
+.storia-avanti::after {
+  right: 8px;
+}
+.storia-indietro::after {
+  left: 8px;
+  transform: scaleX(-1);
+}
+.storia-indietro:disabled::after {
+  display: none;
+}
+.storia-tocco:hover::after,
+.storia-tocco:focus-visible::after {
+  opacity: 1;
+}
+/* animazioni che segnalano "in diretta": qualche battito e poi ferme (WCAG 2.2.2) */
+.diretta-stato.vivo .pallino,
+.dove-sono-onda {
+  animation-iteration-count: 5 !important;
+}
+
+/* Pagine pubbliche rifinite (change pagine-pubbliche-rifinite) */
+.pagina-persa {
+  max-width: 38rem;
+  border-left: 6px solid var(--segnavia);
+}
+.pagina-persa-occhiello {
+  margin: 0 0 var(--sp-1);
+  font-family: var(--font-titoli);
+  font-weight: 600;
+  color: var(--primario);
+}
+.pagina-persa-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: 0;
+}
+/* contatti: ogni canale è un link, la freccia a destra lo dice (e si sposta un poco al passaggio) */
+.canale::after {
+  content: '';
+  flex: none;
+  margin-left: auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-top: 2px solid var(--primario);
+  border-right: 2px solid var(--primario);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.canale:hover::after,
+.canale:focus-visible::after {
+  transform: translateX(3px) rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .canale::after {
+    transition: none;
+  }
+}
+/* documenti della bacheca: sottolineato solo il titolo, non l'icona e lo spazio prima */
+.link-documento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  text-decoration: none;
+}
+.link-documento span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* titolo della scheda evento: senza sottolineatura fissa (prima solo i titoli con la pagina erano sottolineati e le
+   schede sembravano diverse); il link si riconosce dalla freccina e dalla sottolineatura al passaggio */
+.evento h3 a {
+  text-decoration: none;
+}
+.evento h3 a::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.35em;
+  border-top: 2px solid var(--primario);
+  border-right: 2px solid var(--primario);
+  transform: translateY(-0.1em) rotate(45deg);
+}
+.evento h3 a:hover,
+.evento h3 a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* fila dei prossimi eventi in home: frecce da computer e ombre delle schede non tagliate */
+.fila-scorrevole .fila {
+  padding: 0.75rem 0.5rem 1.75rem;
+  margin: -0.25rem -0.5rem 0;
+  scroll-padding-inline: 0.5rem;
+}
+.fila-frecce {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fila-frecce {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    margin: -0.75rem 0 var(--sp-3);
+  }
+}
+.fila-freccia {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--primario);
+  background: var(--superficie, #fff);
+  cursor: pointer;
+  position: relative;
+}
+.fila-freccia::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-top: 2px solid var(--primario);
+  border-right: 2px solid var(--primario);
+  transform: translateX(-2px) rotate(45deg);
+}
+.fila-freccia.indietro::before {
+  transform: translateX(2px) rotate(-135deg);
+}
+.fila-freccia:hover {
+  background: var(--tenue);
 }

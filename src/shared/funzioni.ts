@@ -247,6 +247,53 @@ export const FUNZIONI = [
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];
 
+/**
+ * Gruppi della card "Funzioni del sito" (change direttivo-ordinato): trenta interruttori in fila non si leggevano.
+ * Ogni funzione nuova va messa in un gruppo, altrimenti il controllo dei tipi si ferma.
+ */
+export const GRUPPI_FUNZIONI = [
+  'Pagine pubbliche ed eventi',
+  'Area soci',
+  'Quote e pagamenti',
+  'Email ai soci',
+  'Strumenti del direttivo',
+] as const;
+export type GruppoFunzione = (typeof GRUPPI_FUNZIONI)[number];
+
+export const GRUPPO_DI: Record<ChiaveFunzione, GruppoFunzione> = {
+  evento_strumenti: 'Pagine pubbliche ed eventi',
+  guida_prima_uscita: 'Pagine pubbliche ed eventi',
+  gioco_home: 'Pagine pubbliche ed eventi',
+  traccia_gpx: 'Pagine pubbliche ed eventi',
+  stagioni: 'Pagine pubbliche ed eventi',
+  filtri_eventi: 'Pagine pubbliche ed eventi',
+  avvisami: 'Pagine pubbliche ed eventi',
+  anno_socio: 'Area soci',
+  gioco: 'Area soci',
+  calendario_personale: 'Area soci',
+  gradimento: 'Area soci',
+  idee_soci: 'Area soci',
+  diario: 'Area soci',
+  porta_amico: 'Area soci',
+  giorno_uscita: 'Area soci',
+  zaino: 'Area soci',
+  uscita_offline: 'Area soci',
+  rinnovo: 'Quote e pagamenti',
+  paypal: 'Quote e pagamenti',
+  email_conferme: 'Email ai soci',
+  email_promemoria: 'Email ai soci',
+  email_calendario: 'Email ai soci',
+  email_novita: 'Email ai soci',
+  comunicazioni_sito: 'Email ai soci',
+  foto_non_usate: 'Strumenti del direttivo',
+  errori_sito: 'Strumenti del direttivo',
+  riepilogo_settimanale: 'Strumenti del direttivo',
+  promemoria_presenze: 'Strumenti del direttivo',
+  wrapped: 'Strumenti del direttivo',
+  presenze_diretta: 'Strumenti del direttivo',
+  connettore_mcp: 'Strumenti del direttivo',
+};
+
 export const PREFISSO_FUNZIONE = 'funzione:';
 
 export const eFunzione = (k: unknown): k is ChiaveFunzione => FUNZIONI.some((f) => f.chiave === k);

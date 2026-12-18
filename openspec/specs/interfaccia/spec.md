@@ -305,3 +305,112 @@ freccina disegnata del sito, che gira quando la riga è aperta.
 
 - **WHEN** un socio guarda "Il tuo zaino" nella bacheca
 - **THEN** a destra c'è la freccina che indica che la riga si apre
+
+### Requirement: Titoli e righe con misure fisse
+
+Nell'area soci e direttivo i titoli delle schede SHALL avere tutti la stessa misura. Il testo lungo (paragrafi delle
+schede, domande frequenti, privacy e statuto) SHALL stare in una colonna di lettura e non superare circa 80 caratteri
+per riga.
+
+#### Scenario: Schede del direttivo
+
+- **WHEN** un membro del direttivo apre Pagine del sito
+- **THEN** "Pagine del sito" e "Menu del sito" hanno la stessa misura dei titoli delle altre schede dell'area
+
+#### Scenario: Domande frequenti da computer
+
+- **WHEN** un visitatore apre le domande frequenti su uno schermo largo
+- **THEN** le risposte stanno in una colonna e non occupano tutta la larghezza
+
+### Requirement: Indice della privacy
+
+L'informativa privacy SHALL avere in testa un indice delle sezioni; ogni voce SHALL portare alla sua sezione.
+
+#### Scenario: Salto a una sezione
+
+- **WHEN** un visitatore tocca "I tuoi diritti" nell'indice
+- **THEN** la pagina scorre fino alla sezione "I tuoi diritti"
+
+### Requirement: Numeri con il punto delle migliaia
+
+Metri e chilometri mostrati nel sito SHALL avere il punto delle migliaia anche sotto 10.000.
+
+#### Scenario: Dislivello di un evento
+
+- **WHEN** un evento ha 1250 metri di dislivello
+- **THEN** la scheda mostra "1.250 m D+"
+
+### Requirement: Avvisi nella pagina
+
+Gli esiti e gli errori che non appartengono a un modulo SHALL comparire come avviso dentro la pagina, con la grafica
+del sito, e SHALL restare finché la persona non lo chiude. Il sito SHALL NOT usare `alert()` del browser.
+
+#### Scenario: Errore di rete nel direttivo
+
+- **WHEN** un'azione del direttivo non riesce
+- **THEN** in basso nella pagina compare un avviso con il motivo e un pulsante "Chiudi l'avviso"
+
+#### Scenario: Chiusura dell'avviso
+
+- **WHEN** la persona preme "Chiudi l'avviso"
+- **THEN** l'avviso sparisce
+
+### Requirement: Conteggi scritti al singolare e al plurale
+
+I conteggi mostrati nel sito SHALL usare il singolare quando il numero è 1 ("1 posto libero", "1 riga del foglio non
+letta") e il plurale negli altri casi.
+
+#### Scenario: Un solo posto
+
+- **WHEN** a un evento resta un posto
+- **THEN** la scheda mostra "1 posto libero"
+
+### Requirement: Storia del tuo anno con frecce
+
+Nella storia animata del tuo anno le zone che portano alla schermata precedente e successiva SHALL mostrare una freccia
+visibile; sulla prima schermata la freccia indietro SHALL NOT comparire.
+
+#### Scenario: Prima schermata
+
+- **WHEN** un socio apre la storia del suo anno
+- **THEN** a destra vede la freccia per andare avanti e a sinistra nessuna freccia
+
+### Requirement: Animazioni che si fermano
+
+Le animazioni che segnalano qualcosa "in diretta" SHALL fermarsi dopo pochi secondi e SHALL NOT partire con "riduci
+movimento" attivo.
+
+#### Scenario: Presenze in diretta
+
+- **WHEN** la card delle presenze è in diretta da più di quindici secondi
+- **THEN** il pallino è fermo
+
+### Requirement: Pagina non trovata con strade per tornare
+
+Un indirizzo che non porta a nessuna pagina SHALL mostrare il titolo "Pagina non trovata", una frase che spiega cosa
+può essere successo e due collegamenti: ai prossimi eventi e alla home.
+
+#### Scenario: Indirizzo sbagliato
+
+- **WHEN** un visitatore apre un indirizzo che non esiste
+- **THEN** vede "Pagina non trovata" con i pulsanti "Vedi i prossimi eventi" e "Torna alla home"
+
+### Requirement: Fila di schede scorrevole anche col mouse
+
+Una fila di schede che scorre di lato SHALL offrire, con un puntatore preciso, due pulsanti "Schede precedenti" e
+"Schede successive" da almeno 44 px che la fanno scorrere di una scheda; al tocco i pulsanti SHALL NOT comparire.
+
+#### Scenario: Uscite successive col mouse
+
+- **WHEN** un visitatore al computer preme "Schede successive" sotto le prossime uscite
+- **THEN** la fila scorre di una scheda
+
+### Requirement: Avviso della pagina evento senza rimandi
+
+L'avviso in cima alla pagina di un evento SHALL dire lo stato dell'iscrizione di chi guarda (iscritto, in lista
+d'attesa con la posizione, data di apertura delle iscrizioni) e SHALL NOT rimandare a un pulsante in fondo alla pagina.
+
+#### Scenario: Iscrizioni non ancora aperte
+
+- **WHEN** un socio apre la pagina di un evento con le iscrizioni che aprono più avanti
+- **THEN** l'avviso dice "Le iscrizioni aprono" seguito da giorno, data e ora

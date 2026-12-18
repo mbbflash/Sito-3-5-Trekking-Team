@@ -12,7 +12,8 @@ import type { PaginaUscita } from '../tipi';
 import { titoloEvento, titoloPagina } from '../../shared/titoli';
 import { useTitolo } from '../titolo';
 import { Apertura } from '../componenti/Apertura';
-import { nonAncoraAperte } from '../../shared/apertura';
+import { nonAncoraAperte, quandoApre } from '../../shared/apertura';
+import { migliaia } from '../../shared/formatta';
 
 /** Pagina di un'uscita, come pagUscita del sito storico. */
 export function Uscita() {
@@ -71,7 +72,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
     [
       e.difficolta && ['Difficoltà', e.difficolta],
       e.km && ['Distanza', e.km + ' km'],
-      e.dislivello && ['Dislivello', e.dislivello + ' m'],
+      e.dislivello && ['Dislivello', migliaia(e.dislivello) + ' m'],
       e.prezzo && ['Costo', e.prezzo + ' €'],
     ] as (false | null | 0 | [string, string])[]
   ).filter((x): x is [string, string] => !!x);
@@ -129,11 +130,14 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
                 Iscrizioni entro <b>{dataIt(e.scadenza)}</b>.
               </>
             )}{' '}
+            {/* il pulsante per iscriversi è già nella testata: qui solo lo stato (change pagine-pubbliche-rifinite) */}
             {mia
-              ? 'In fondo alla pagina trovi la tua iscrizione.'
-              : prima
-                ? 'Le iscrizioni non sono ancora aperte: in fondo alla pagina trovi quando.'
-                : 'In fondo alla pagina trovi il pulsante per iscriverti.'}
+              ? mia.in_attesa
+                ? `Sei in lista d'attesa${mia.posizione ? `, posizione ${mia.posizione}` : ''}.`
+                : 'Sei già iscritto.'
+              : prima && e.iscrizioni_dal
+                ? `Le iscrizioni aprono ${quandoApre(e.iscrizioni_dal)}.`
+                : null}
           </div>
         )}
         {dati.length > 0 && !(blocchi ?? []).some((b) => b.tipo === 'dati') && (

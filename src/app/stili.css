@@ -2363,6 +2363,26 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 .comunicazioni-differenza b {
   color: var(--testo);
 }
+/* testo che parla di annullamento o rinvio su un'uscita in programma (change annullamento-che-annulla) */
+.avviso-annullamento {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+.avviso-annullamento p {
+  margin: 0;
+}
+.avviso-annullamento label.spunta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0;
+  color: inherit;
+  font-weight: 600;
+}
+.avviso-annullamento label.spunta input {
+  margin-top: 0.2rem;
+}
 .comunicazioni-inviate {
   margin-top: var(--sp-4);
   padding-top: var(--sp-3);

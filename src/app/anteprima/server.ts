@@ -2277,7 +2277,11 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
         saltate: 0,
       });
       comunicazioniInviate.set(id, elenco);
-      return ris({ ok: true, id: elenco.length, destinatari: persone.length });
+      // modello Annullamento su un'uscita in programma: l'uscita passa ad Annullata (change annullamento-che-annulla)
+      const e = trova(S.eventi, x[1]);
+      const stato_uscita = (b.segna === 'annullata' || b.segna === 'rimandata') && e && !e.stato ? b.segna : null;
+      if (stato_uscita && e) e.stato = stato_uscita;
+      return ris({ ok: true, id: elenco.length, destinatari: persone.length, stato_uscita });
     }
     return ris({
       attiva: valoriFunzioni(S.funzioni).comunicazioni_sito,

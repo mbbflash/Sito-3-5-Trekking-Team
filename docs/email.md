@@ -84,6 +84,14 @@ due strade (change `comunicazioni-dal-sito`):
   si scrive alla casella dell'associazione. Prima di partire chiede conferma con la finestra forte (destinatari,
   oggetto, testo, tempi, spunta).
 
+Se l'uscita è ancora in programma e oggetto o testo parlano di annullamento o rinvio (annullata, cancellata,
+rimandata, rinviata...), la sezione lo fa notare (change `annullamento-che-annulla`): senza cambiare lo stato la sera
+prima parte comunque il promemoria. Offre la casella "Con Invia dal sito segna anche l'uscita come Annullata" (o
+Rimandata), già spuntata col modello **Annullamento** e vuota col testo libero, e il pulsante del menu dello stato per
+chi scrive con posta, copia o Telegram. Con la casella spuntata il pulsante diventa **Annulla l'uscita e invia**: nella
+stessa operazione cambia lo stato, con la voce nel registro, e chi riceve il testo non riceve anche l'email automatica,
+che parte solo per la lista d'attesa. Con la casella vuota la conferma dell'invio lo ricorda ancora.
+
 Le email usano la coda `avvisi_email` (tipo `comunicazione`) e quindi il limite di 400 al giorno: se il margine non
 basta, la conferma dice quante partono adesso e quante dopo. Con la finestra aperta il sito ne manda 15 ogni 5
 secondi; chiusa, finisce il giro orario. La stessa comunicazione per la stessa uscita non riparte entro 10 minuti.

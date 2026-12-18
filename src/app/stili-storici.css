@@ -35,6 +35,8 @@
   /* fondi chiari delle famiglie "positivo" ed "errore" (etichette, avvisi, confronti) */
   --lichene-bg: #e8eee3;
   --rosso-bg: #fbe9e7;
+  /* bordo di campi, menu a tendina e aree di testo: almeno 3:1 sul bianco (WCAG 1.4.11), i divisori restano --bordo */
+  --bordo-campo: #9c8a90;
   /* bordeaux del marchio per i segni (segnavia, scudi, grafiche) e per i fondi pieni: in chiaro coincide con
      --primario, nel tema scuro resta bordeaux mentre --primario diventa il rosa dei testi (change rifiniture-tema-scuro) */
   --marchio: #730b2d;
@@ -311,7 +313,7 @@ textarea {
   width: 100%;
   font: inherit;
   padding: 0.55rem 0.7rem;
-  border: 1px solid var(--bordo);
+  border: 1px solid var(--bordo-campo);
   border-radius: var(--r-s);
   background: #fff;
 }

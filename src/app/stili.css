@@ -2898,3 +2898,106 @@ details.impostazione[open] > summary::after {
     text-align: center;
   }
 }
+
+/* Campi e pulsanti (change campi-e-pulsanti, DESIGN.md "Campi" e "Pulsanti") */
+/* campi e menu a tendina alti almeno 44 px come i pulsanti accanto */
+select,
+input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])) {
+  min-height: 44px;
+}
+/* caselle e radio sciolti: 22 px, più facili da prendere della misura di sistema (13 px) */
+/* :where tiene la specificità di un semplice "input": vincono le regole dei singoli componenti (voti, caselle nascoste) */
+input:where([type='checkbox']:not([role='switch']), [type='radio']) {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+}
+/* due sole misure di pulsante: normale e piccolo. Il piccolo resta più basso col mouse ma al tocco arriva a 44 px */
+.btn.pic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 36px;
+}
+@media (pointer: coarse) {
+  .btn.pic {
+    min-height: 44px;
+  }
+  .avatar {
+    width: 44px;
+    height: 44px;
+  }
+  .ed-tasto {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+/* nelle righe dei filtri i pulsanti piccoli si allineano ai menu a tendina */
+.filtri-soci .btn.pic {
+  min-height: 44px;
+}
+/* menu ☰ da telefono: tondo come il profilo accanto, 44 px */
+#menuBtn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--r-pill);
+}
+/* intestazioni di tabella che ordinano e nomi cliccabili: bersaglio di almeno 24 px (WCAG 2.5.8) */
+button.ordina,
+button.link-socio {
+  min-height: 24px;
+}
+/* righe che si aprono: stessa freccina disegnata delle Impostazioni, anche dove il segno di sistema era nascosto */
+.giorno-zaino summary,
+details.strumenti-soci > summary {
+  list-style: none;
+  position: relative;
+  padding-right: 1.6rem;
+}
+.giorno-zaino summary::-webkit-details-marker,
+details.strumenti-soci > summary::-webkit-details-marker {
+  display: none;
+}
+.giorno-zaino summary::after,
+details.strumenti-soci > summary::after {
+  content: '';
+  position: absolute;
+  right: 0.3rem;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.15s;
+}
+.giorno-zaino[open] summary::after,
+details.strumenti-soci[open] > summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .giorno-zaino summary::after,
+  details.strumenti-soci > summary::after {
+    transition: none;
+  }
+}
+/* "Come funziona" dei traguardi: è una riga flessibile, il segno di sistema sparisce; freccina subito dopo il testo */
+.gioco-regole summary {
+  list-style: none;
+  gap: 0.6rem;
+}
+.gioco-regole summary::-webkit-details-marker {
+  display: none;
+}
+.gioco-regole summary::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+}
+.gioco-regole[open] summary::after {
+  transform: translateY(25%) rotate(-135deg);
+}

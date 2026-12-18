@@ -3,6 +3,7 @@ import {
   lazy,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type MouseEvent,
@@ -149,6 +150,44 @@ function Prossima({ titolo }: { titolo: string }) {
   );
 }
 
+/**
+ * Fila di schede che scorre di lato, con le frecce ‹ › per chi usa il mouse (change pagine-pubbliche-rifinite): senza,
+ * da computer non si capiva che ci fossero altre schede. Da telefono si scorre col dito e le frecce non servono.
+ */
+function FilaScorrevole({ etichetta, children }: { etichetta: string; children: ReactNode }) {
+  const fila = useRef<HTMLDivElement>(null);
+  const scorri = (verso: 1 | -1) => {
+    const f = fila.current;
+    if (!f) return;
+    const scheda = f.firstElementChild?.getBoundingClientRect().width ?? f.clientWidth;
+    f.scrollBy({
+      left: verso * (scheda + 16),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  };
+  return (
+    <div className="fila-scorrevole">
+      <div className="fila" tabIndex={0} role="region" aria-label={etichetta} ref={fila}>
+        {children}
+      </div>
+      <div className="fila-frecce">
+        <button
+          type="button"
+          className="fila-freccia indietro"
+          aria-label="Schede precedenti"
+          onClick={() => scorri(-1)}
+        />
+        <button
+          type="button"
+          className="fila-freccia avanti"
+          aria-label="Schede successive"
+          onClick={() => scorri(1)}
+        />
+      </div>
+    </div>
+  );
+}
+
 function Successive({ titolo, salta }: { titolo: string; salta: number }) {
   const eventi = useEventi();
   const ev = eventi.data ?? [];
@@ -161,11 +200,11 @@ function Successive({ titolo, salta }: { titolo: string; salta: number }) {
         <Messaggio testo={eventi.error.message} />
       ) : ev.length > salta ? (
         <>
-          <div className="fila" tabIndex={0} role="region" aria-label={titolo || 'I prossimi eventi'}>
+          <FilaScorrevole etichetta={titolo || 'I prossimi eventi'}>
             {ev.slice(salta, salta + 6).map((e) => (
               <CardEvento key={e.id} e={e} />
             ))}
-          </div>
+          </FilaScorrevole>
           {ev.length > 3 && (
             <Link className="btn sec" to="/eventi">
               Scopri tutti i {ev.length} eventi in programma
@@ -582,10 +621,21 @@ export function NonTrovata() {
   useTitolo(titoloPagina('Pagina non trovata'));
   return (
     <Principale>
-      <div className="card">
+      {/* più calda di un errore secco: dove si può andare da qui (change pagine-pubbliche-rifinite) */}
+      <div className="card pagina-persa">
+        <p className="pagina-persa-occhiello">Qui il sentiero finisce</p>
         <h2>Pagina non trovata</h2>
         <p>
-          L&apos;indirizzo non corrisponde a nessuna pagina. <Link to="/">Torna alla home</Link>.
+          L&apos;indirizzo non porta a nessuna pagina: forse è cambiato, oppure c&apos;è un errore di battitura. Da qui
+          puoi tornare su un sentiero segnato.
+        </p>
+        <p className="pagina-persa-azioni">
+          <Link className="btn" to="/eventi">
+            Vedi i prossimi eventi
+          </Link>
+          <Link className="btn sec" to="/">
+            Torna alla home
+          </Link>
         </p>
       </div>
     </Principale>

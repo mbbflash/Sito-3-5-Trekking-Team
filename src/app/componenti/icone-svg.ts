@@ -53,11 +53,11 @@ export const ICONE: Record<string, string> = {
 
 export const GRAFICHE: Record<string, string> = {
   montagne:
-    '<svg viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 120 30l70 35 120-60 110 70 90-40 130 50 160-60v65z" fill="var(--tenue)"/><path d="M0 90 160 55l120 25 150-45 140 45 110-25 120 35v0z" fill="var(--primario)" opacity=".85"/></svg>',
+    '<svg viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 120 30l70 35 120-60 110 70 90-40 130 50 160-60v65z" fill="var(--tenue)"/><path d="M0 90 160 55l120 25 150-45 140 45 110-25 120 35v0z" fill="var(--segnavia)" opacity=".85"/></svg>',
   sentiero:
-    '<svg viewBox="0 0 800 60" aria-hidden="true"><path d="M10 40c90-30 160 20 250 0s150-30 250-5 170 15 280-10" fill="none" stroke="var(--primario)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/><g fill="var(--primario)"><path d="M260 40l9-16 9 16z"/><path d="M540 36l9-16 9 16z"/></g></svg>',
+    '<svg viewBox="0 0 800 60" aria-hidden="true"><path d="M10 40c90-30 160 20 250 0s150-30 250-5 170 15 280-10" fill="none" stroke="var(--segnavia)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/><g fill="var(--segnavia)"><path d="M260 40l9-16 9 16z"/><path d="M540 36l9-16 9 16z"/></g></svg>',
   bosco:
-    '<svg viewBox="0 0 800 70" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="var(--primario)">' +
+    '<svg viewBox="0 0 800 70" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="var(--segnavia)">' +
     [40, 95, 150, 300, 340, 520, 560, 610, 740]
       .map(
         (x, i) =>
@@ -66,5 +66,5 @@ export const GRAFICHE: Record<string, string> = {
       .join('') +
     '</g><path d="M0 68h800" stroke="var(--bordo)" stroke-width="2"/></svg>',
   segnavia:
-    '<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="20" y="10" width="80" height="40" rx="4" fill="#fff" stroke="var(--bordo)"/><rect x="20" y="10" width="80" height="13" fill="var(--primario)"/><rect x="20" y="37" width="80" height="13" fill="var(--primario)"/></svg>',
+    '<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="20" y="10" width="80" height="40" rx="4" fill="#fff" stroke="var(--bordo)"/><rect x="20" y="10" width="80" height="13" fill="var(--segnavia)"/><rect x="20" y="37" width="80" height="13" fill="var(--segnavia)"/></svg>',
 };

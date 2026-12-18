@@ -32,6 +32,12 @@
   --grigio: #6b5f63;
   --bordo: #e3dcdc;
   --rosso: #b3261e;
+  /* bordeaux del marchio per i segni (segnavia, scudi, grafiche) e per i fondi pieni: in chiaro coincide con
+     --primario, nel tema scuro resta bordeaux mentre --primario diventa il rosa dei testi (change rifiniture-tema-scuro) */
+  --marchio: #730b2d;
+  --segnavia: #730b2d;
+  /* interruttore sì/no spento: binario visibile (3:1) ma più leggero dell'acceso */
+  --interruttore-spento: #8f8186;
 }
 :root {
   color-scheme: light;
@@ -253,9 +259,14 @@ a.btn {
 .btn.rosso {
   background: var(--rosso);
 }
-.btn:disabled {
-  opacity: 0.5;
-  cursor: default;
+.btn:disabled,
+.btn:disabled:hover {
+  /* spento: grigio pieno e leggibile, non un bordeaux sbiadito che sembra uno stato (change rifiniture-tema-scuro) */
+  background: var(--pietra);
+  color: var(--grigio);
+  border-color: var(--bordo);
+  box-shadow: none;
+  cursor: not-allowed;
 }
 label {
   display: block;
@@ -495,8 +506,8 @@ header {
   top: 18px;
   bottom: 18px;
   width: 8px;
-  background: linear-gradient(var(--primario) 0 33%, #fff 33% 66%, var(--primario) 66%);
-  border: 1px solid var(--primario);
+  background: linear-gradient(var(--segnavia) 0 33%, #fff 33% 66%, var(--segnavia) 66%);
+  border: 1px solid var(--segnavia);
   border-left: 0;
   border-radius: 0 3px 3px 0;
 }
@@ -524,7 +535,7 @@ header {
 }
 .cartello .bande {
   height: 42px;
-  background: linear-gradient(#fff 0 33%, var(--primario) 33% 66%, #fff 66%);
+  background: linear-gradient(#fff 0 33%, var(--segnavia) 33% 66%, #fff 66%);
   border-bottom: 1px solid var(--bordo);
 }
 .cartello .corpo {
@@ -700,7 +711,7 @@ header {
   border: 0;
   height: 18px;
   margin: var(--sp-6) 0;
-  background: linear-gradient(var(--primario) 0 33%, #fff 33% 66%, var(--primario) 66%) center/48px 100% no-repeat;
+  background: linear-gradient(var(--segnavia) 0 33%, #fff 33% 66%, var(--segnavia) 66%) center/48px 100% no-repeat;
 }
 .luce {
   position: fixed;

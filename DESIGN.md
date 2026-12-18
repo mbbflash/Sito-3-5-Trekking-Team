@@ -87,12 +87,17 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - **Direttivo**: i gruppi (Uscite, Soci, Sito, Gestione) da computer stanno in una barra di 36rem a sinistra, non
   larga quanto la pagina; fra le schede e il contenuto 24 px. Le funzioni del sito sono divise in gruppi che si aprono,
   con quante sono accese. I ruoli che cambiano cosa vede una persona (Direttivo, togliere Socio) chiedono conferma.
-- **Link**: `--primario2`, sottolineati nel testo.
+- **Link**: `--primario2`, sottolineati nel testo. Un titolo che porta a una pagina (scheda evento, canale nei
+  contatti, documento) non è sottolineato: ha la freccina › a destra e si sottolinea al passaggio del mouse.
 - **Campi**: bordo `--bordo-campo` (3:1 sul fondo, #9c8a90; nel tema scuro #7d6a70), raggio 8, altezza ≥44 px anche per i
   menu a tendina, etichetta sopra; errore sotto il campo in `--rosso`. Caselle e radio 22 px.
 - **Righe che si aprono** (`details`): sempre con un segno che si apre, la freccina disegnata che gira; se il segno di
   sistema è nascosto si mette la freccina.
 - **Scheda uscita**: blocco data (tenue) a sinistra + titolo, meta, etichette, azione.
+- **File di schede che scorrono di lato** (uscite successive): col mouse due frecce tonde da 44 px sopra la fila; al
+  tocco si scorre con il dito e le frecce non ci sono.
+- **Pagina non trovata**: card con il filo del segnavia, "Qui il sentiero finisce" e due strade (prossimi eventi,
+  home), mai solo una riga di testo.
 - **Navigazione**: barra bordeaux con il marchio bianco fissa; da telefono menu ☰.
 - **Piè di pagina**: dati legali APS, contatti, social; link a statuto e privacy.
 

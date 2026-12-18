@@ -3212,3 +3212,117 @@ table.tabella-soci .campo-cella > span {
 .dove-sono-onda {
   animation-iteration-count: 5 !important;
 }
+
+/* Pagine pubbliche rifinite (change pagine-pubbliche-rifinite) */
+.pagina-persa {
+  max-width: 38rem;
+  border-left: 6px solid var(--segnavia);
+}
+.pagina-persa-occhiello {
+  margin: 0 0 var(--sp-1);
+  font-family: var(--font-titoli);
+  font-weight: 600;
+  color: var(--primario);
+}
+.pagina-persa-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: 0;
+}
+/* contatti: ogni canale è un link, la freccia a destra lo dice (e si sposta un poco al passaggio) */
+.canale::after {
+  content: '';
+  flex: none;
+  margin-left: auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-top: 2px solid var(--primario);
+  border-right: 2px solid var(--primario);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.canale:hover::after,
+.canale:focus-visible::after {
+  transform: translateX(3px) rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .canale::after {
+    transition: none;
+  }
+}
+/* documenti della bacheca: sottolineato solo il titolo, non l'icona e lo spazio prima */
+.link-documento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  text-decoration: none;
+}
+.link-documento span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* titolo della scheda evento: senza sottolineatura fissa (prima solo i titoli con la pagina erano sottolineati e le
+   schede sembravano diverse); il link si riconosce dalla freccina e dalla sottolineatura al passaggio */
+.evento h3 a {
+  text-decoration: none;
+}
+.evento h3 a::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.35em;
+  border-top: 2px solid var(--primario);
+  border-right: 2px solid var(--primario);
+  transform: translateY(-0.1em) rotate(45deg);
+}
+.evento h3 a:hover,
+.evento h3 a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* fila dei prossimi eventi in home: frecce da computer e ombre delle schede non tagliate */
+.fila-scorrevole .fila {
+  padding: 0.75rem 0.5rem 1.75rem;
+  margin: -0.25rem -0.5rem 0;
+  scroll-padding-inline: 0.5rem;
+}
+.fila-frecce {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fila-frecce {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    margin: -0.75rem 0 var(--sp-3);
+  }
+}
+.fila-freccia {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--primario);
+  background: var(--superficie, #fff);
+  cursor: pointer;
+  position: relative;
+}
+.fila-freccia::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-top: 2px solid var(--primario);
+  border-right: 2px solid var(--primario);
+  transform: translateX(-2px) rotate(45deg);
+}
+.fila-freccia.indietro::before {
+  transform: translateX(2px) rotate(-135deg);
+}
+.fila-freccia:hover {
+  background: var(--tenue);
+}

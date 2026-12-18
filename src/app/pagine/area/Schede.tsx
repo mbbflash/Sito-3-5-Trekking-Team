@@ -107,8 +107,8 @@ function Documenti() {
           <h3>{k}</h3>
           {v.map((x) => (
             <div key={x.id} style={{ padding: '.35rem 0' }}>
-              <a href={x.url} target="_blank" rel="noopener">
-                <Icona nome="documento" /> {x.titolo}
+              <a className="link-documento" href={x.url} target="_blank" rel="noopener">
+                <Icona nome="documento" /> <span>{x.titolo}</span>
               </a>
             </div>
           ))}

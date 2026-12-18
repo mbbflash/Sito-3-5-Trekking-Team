@@ -54,6 +54,12 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
 - Una sola famiglia: **Barlow Semi Condensed** (600, 700) per titoli e interfaccia, vicino al lettering DIN del logo; **Barlow** (400, 500, 600, corpo 17 px) per il testo. Titoli in maiuscolo/minuscolo normale: il maiuscolo è riservato al nome nel logo. Riserva: Arial Narrow / system-ui.
 - Scala (variabili `--fs-*`): 36 / 28 / 22 / 18 / 16 corpo / 14 meta / 12 etichette; titolo principale fluido 35–58 px.
 - Interlinea: 1.15 titoli, 1.55 corpo. Righe di testo massimo ~68 caratteri (`max-width: 38rem`).
+- Titoli delle schede dell'area sempre 22 px (`--fs-xl`), che siano h2 o h3; testo delle schede al massimo 75
+  caratteri per riga, domande frequenti in una colonna di 46rem, privacy e statuto in 42rem con titoli di sezione a 22 px
+  e, per la privacy, un indice in testa.
+- Numeri sempre col punto delle migliaia anche sotto 10.000 ("3.050 m", `migliaia()` di `src/shared/formatta.ts`):
+  l'italiano di sistema scrive "3050".
+- Testi dentro i disegni SVG che si rimpiccioliscono (profilo dei livelli) mai sotto 12 px da telefono.
 
 ## Spaziatura (variabili `--sp-1`…`--sp-8`)
 - Base 4 px: 4, 8, 12, 16, 24, 32, 48, 64, 96.

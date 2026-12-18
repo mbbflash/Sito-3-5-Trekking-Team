@@ -4,6 +4,14 @@
 // ^^rosso^^, righe che iniziano con "- " = elenco, riga vuota = nuovo paragrafo, link https automatici,
 // [parole](indirizzo) = parole collegate a un https, mailto:, tel: o a una pagina del sito (change pagine-modificabili).
 
+/** Numero con il punto delle migliaia anche sotto 10.000 ("3.500 m"): l'italiano di sistema scrive "3500". */
+export const migliaia = (n: number, decimali = 0): string =>
+  n.toLocaleString('it-IT', {
+    useGrouping: 'always',
+    minimumFractionDigits: decimali,
+    maximumFractionDigits: decimali,
+  });
+
 /** Escape HTML di qualsiasi valore. */
 export const esc = (s: unknown): string =>
   String(s ?? '').replace(

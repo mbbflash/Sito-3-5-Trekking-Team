@@ -303,7 +303,7 @@ function Convenzioni({ b }: { b: Extract<Blocco, { tipo: 'convenzioni' }> }) {
           {c.tipo && <div className="meta">{c.tipo}</div>}
           {c.offerta && (
             <p style={{ margin: '.7rem 0' }}>
-              <span className="tag terra">offerta</span> {c.offerta}
+              <span className="tag">offerta</span> {c.offerta}
             </p>
           )}
           {c.come && (

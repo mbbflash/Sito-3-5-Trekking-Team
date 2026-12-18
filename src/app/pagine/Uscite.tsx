@@ -138,7 +138,7 @@ function PulsanteSocio({ e, mia }: { e: EventoPubblico; mia: MiaIscrizione | und
     <div style={{ marginTop: '.7rem' }}>
       {mia && (
         <>
-          <span className="tag">
+          <span className={mia.in_attesa ? 'tag attenzione' : 'tag ok'}>
             {mia.in_attesa ? `in lista d'attesa, posizione ${mia.posizione ?? '—'}` : '✓ sei iscritto'}
           </span>{' '}
         </>

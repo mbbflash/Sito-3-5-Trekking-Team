@@ -177,7 +177,7 @@ function SezioneCopie() {
             ) : !q.data.drive.esito ? (
               <span className="meta">non ancora fatta, arriva la notte dopo la prima copia</span>
             ) : q.data.drive.esito.errore ? (
-              <span className="tag terra">{q.data.drive.esito.errore}</span>
+              <span className="tag errore">{q.data.drive.esito.errore}</span>
             ) : (
               <>{quando(q.data.drive.esito.quando)}</>
             )}

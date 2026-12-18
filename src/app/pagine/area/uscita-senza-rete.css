@@ -165,12 +165,9 @@
   margin: var(--sp-3) 0 0;
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-s);
-  background: #e8eee3;
+  background: var(--lichene-bg);
   color: var(--lichene);
   font-weight: 700;
-}
-:root[data-tema='scuro'] .diretta-tutti {
-  background: rgba(169, 184, 150, 0.14);
 }
 .presenze-ritrovo.diretta ul {
   margin-top: var(--sp-3);

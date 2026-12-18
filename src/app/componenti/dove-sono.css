@@ -30,7 +30,7 @@
 }
 .dove-sono-linea {
   fill: none;
-  stroke: var(--color-primario);
+  stroke: var(--primario);
   stroke-width: 3;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -63,19 +63,19 @@
   fill: none;
 }
 .dove-sono-precisione {
-  fill: var(--color-primario);
+  fill: var(--primario);
   fill-opacity: 0.12;
-  stroke: var(--color-primario);
+  stroke: var(--primario);
   stroke-opacity: 0.4;
 }
 .dove-sono-io {
-  fill: var(--color-primario);
+  fill: var(--primario);
   stroke: var(--superficie, var(--sfondo));
   stroke-width: 3;
 }
 .dove-sono-onda {
   fill: none;
-  stroke: var(--color-primario);
+  stroke: var(--primario);
   stroke-width: 2;
   transform-box: fill-box;
   transform-origin: center;
@@ -105,16 +105,16 @@
 }
 /* "Sei qui" sul profilo altimetrico */
 .traccia-qui line {
-  stroke: var(--color-primario);
+  stroke: var(--primario);
   stroke-width: 2;
 }
 .traccia-qui circle {
-  fill: var(--color-primario);
+  fill: var(--primario);
   stroke: var(--superficie, var(--sfondo));
   stroke-width: 3;
 }
 .traccia-qui text {
-  fill: var(--color-primario);
+  fill: var(--primario);
   font-family: var(--font-testo);
   font-size: 12px;
   font-weight: 700;

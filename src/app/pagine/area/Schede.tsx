@@ -226,24 +226,24 @@ export function UsciteSoci() {
                 <div style={{ marginTop: '.8rem', paddingTop: '.8rem', borderTop: '1px dashed var(--bordo)' }}>
                   {disdetta && (
                     <>
-                      <span className="tag terra">il direttivo ha segnato la tua iscrizione come disdetta</span>
+                      <span className="tag errore">il direttivo ha segnato la tua iscrizione come disdetta</span>
                       <br />
                     </>
                   )}
                   {i && inCoda && (
                     <>
-                      <span className="tag">in lista d&apos;attesa, posizione {i.posizione ?? '—'}</span>
+                      <span className="tag attenzione">in lista d&apos;attesa, posizione {i.posizione ?? '—'}</span>
                       <br />
                     </>
                   )}
                   {valida && !inCoda && (
                     <>
-                      <span className="tag">
+                      <span className="tag ok">
                         ✓ sei iscritto{i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}
                         {i.partenza ? ' · vai direttamente alla partenza' : ''}
                       </span>
                       {i.subentrato && !i.conferma_entro && (
-                        <span className="tag">posto confermato dalla lista d&apos;attesa</span>
+                        <span className="tag ok">posto confermato dalla lista d&apos;attesa</span>
                       )}
                       <br />
                     </>
@@ -468,7 +468,7 @@ function Iscrizioni({ righe, diario, oggi }: { righe: MiaIscrizione[]; diario: b
                   {!!x.disdetto && (
                     <>
                       {' '}
-                      <span className="tag terra">disdetta</span>
+                      <span className="tag dato">disdetta</span>
                     </>
                   )}
                   {x.data >= oggi && !x.in_attesa && !x.disdetto && (
@@ -480,19 +480,19 @@ function Iscrizioni({ righe, diario, oggi }: { righe: MiaIscrizione[]; diario: b
                   {!!x.in_attesa && (
                     <>
                       {' '}
-                      <span className="tag">in lista d&apos;attesa, posizione {x.posizione ?? '—'}</span>
+                      <span className="tag attenzione">in lista d&apos;attesa, posizione {x.posizione ?? '—'}</span>
                     </>
                   )}
                   {x.conferma_entro ? (
                     <>
                       {' '}
-                      <span className="tag">da confermare entro {quandoRoma(x.conferma_entro)}</span>
+                      <span className="tag attenzione">da confermare entro {quandoRoma(x.conferma_entro)}</span>
                     </>
                   ) : (
                     x.subentrato && (
                       <>
                         {' '}
-                        <span className="tag">posto confermato dalla lista d&apos;attesa</span>
+                        <span className="tag ok">posto confermato dalla lista d&apos;attesa</span>
                       </>
                     )
                   )}

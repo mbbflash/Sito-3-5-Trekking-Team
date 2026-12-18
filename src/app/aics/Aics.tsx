@@ -78,7 +78,7 @@ export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promi
   if (x.aics)
     return (
       <div className="aics">
-        <span className="tag">AICS: fatto il {dataCorta(x.aics)}</span>{' '}
+        <span className="tag ok">AICS: fatto il {dataCorta(x.aics)}</span>{' '}
         <button className="btn sec pic" disabled={occupato} onClick={() => void segna('annulla')}>
           Annulla
         </button>

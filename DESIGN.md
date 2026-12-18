@@ -20,18 +20,33 @@ scelto dal menu utente o dal dispositivo, descritto più sotto.
 | `--tenue` | #f6e7ec | Sfondi tenui: etichette, riquadri data |
 | `--sfondo` | #ffffff | Sfondo pagina: bianco, come lo sfondo del logo |
 | `--pietra` | #efebe9 | Fondo del piè di pagina e superfici neutre |
-| `--lichene` | #5e6b4f | Solo "posti liberi" |
+| `--lichene` / `--lichene-bg` | #5e6b4f / #e8eee3 | Famiglia "positivo": posti liberi, posto confermato, pubblicato, fatto (4,8:1); nel tema scuro #a9b896 / #26301f |
 | `#ffffff` | bianco | Schede e moduli; il logo sta sempre su bianco o in bianco su bordeaux |
 | `--testo` | #33292c | Testo principale |
 | `--grigio` | #6b5f63 | Testo secondario (5,7:1) |
-| `--bordo` | #e6dcdf | Bordi e divisori |
-| `--accento` / `--accento-bg` | #7a4f0c / #f6ecd9 | Solo etichette informative ("solo soci", "evento", scadenze) – 6,1:1 |
-| `--rosso` | #b3261e | Errori ed eliminazioni |
+| `--bordo` | #e3dcdc | Bordi e divisori |
+| `--accento` / `--accento-bg` | #7a4f0c / #f6ecd9 | Famiglia "attenzione" (ocra): scadenze, lista d'attesa, posti finiti, cose da fare, sfide dell'anno – 6,1:1 |
+| `--rosso` / `--rosso-bg` | #b3261e / #fbe9e7 | Errori ed eliminazioni, etichette "rimandata", "annullata", "non riuscita"; nel tema scuro #ff8a80 / #3d1c1a |
 | `--marchio` | #730b2d | Fondi pieni bordeaux con testo bianco (fasce, pulsanti, scelte attive); nel tema scuro #7d1535 |
 | `--segnavia` | #730b2d | Segni del marchio: segnavia, scudi dei badge, grafiche dei blocchi; nel tema scuro #b3415f |
 | `--interruttore-spento` | #8f8186 | Binario dell'interruttore sì/no spento (acceso: `--marchio`); nel tema scuro #857278 |
 
 Regole: il bordeaux è l'unico colore forte. Niente sfumature decorative: l'unica velatura è sopra le foto, per leggere il testo.
+I colori stanno solo nelle variabili di `src/app/stili-storici.css` (e nelle sostituzioni di `tema-scuro.css`): niente
+esadecimali scritti a mano nei componenti e niente doppioni come colori Tailwind (`@theme` tiene solo caratteri e raggi).
+
+**Etichette** (`.tag`): cinque famiglie, il colore dice che cosa significa l'etichetta, non da che pagina viene.
+
+| Famiglia | Classe | Aspetto | Esempi |
+|---|---|---|---|
+| Dato | `tag dato` | Senza fondo, filo `--bordo`, testo `--grigio` | km, m D+, prezzo, difficoltà, disdetto, assente |
+| Informazione | `tag` | Fondo `--tenue`, testo `--primario` | evento, solo soci, aperta a tutti, ospite, Oggi |
+| Attenzione | `tag attenzione` | Ocra (`--accento` su `--accento-bg`) | da confermare entro, lista d'attesa, completo, quota in scadenza, AICS da fare, sfide |
+| Positivo | `tag ok` | `--lichene` su `--lichene-bg` | posti liberi, sei iscritto, posto confermato, pubblicata, nel foglio |
+| Errore | `tag errore` | `--rosso` su `--rosso-bg` | rimandata, annullata, non riuscita, disdetta dal direttivo |
+
+`terra` e `giallo` valgono come attenzione, `verde` come positivo, `rosso` come errore, `grigio` (bozze) come dato.
+
 Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo-bianco.png` e `marchio-bianco.png` (su bordeaux), `logo.png` (icona quadrata).
 
 ## Tipografia
@@ -90,8 +105,8 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - **Badge a scudo**: un solo disegno (`src/app/componenti/Scudo.tsx`) con l'icona del set a tratto al centro. I gradi si
   leggono dalle **bande del segnavia** in testa allo scudo: una banda, due bande, scudo pieno bordeaux col segnavia.
   Da prendere: contorno tratteggiato grigio, icona grigia, sotto quanto manca. Speciali del direttivo: stellina in testa.
-- **Sfide dell'anno in ocra** (`--accento`) con l'anno scritto sullo scudo: l'ocra è riservata alle sfide e alle loro
-  barre, così non si confondono con i badge per sempre (bordeaux).
+- **Sfide dell'anno in ocra** (`--accento`) con l'anno scritto sullo scudo: tra i segni del gioco l'ocra è riservata
+  alle sfide e alle loro barre (fuori dal gioco è il colore delle etichette "attenzione"), così non si confondono con i badge per sempre (bordeaux).
 - Livelli come **profilo di montagna** a gradini (Fondovalle → Vetta) con il punto "sei qui": è l'unico altro uso del
   profilo oltre al blocco in alto della home.
 - Passaporto: 12 caselle, timbro bordeaux ruotato di poco nei mesi con un'uscita, mese abbreviato nelle vuote.

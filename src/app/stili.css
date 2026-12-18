@@ -16,18 +16,6 @@
 }
 
 @theme {
-  --color-primario: #730b2d;
-  --color-primario2: #8f1a3f;
-  --color-tenue: #f6e7ec;
-  --color-sfondo: #ffffff;
-  --color-pietra: #efebe9;
-  --color-lichene: #5e6b4f;
-  --color-accento: #7a4f0c;
-  --color-accento-bg: #f6ecd9;
-  --color-testo: #33292c;
-  --color-grigio: #6b5f63;
-  --color-bordo: #e3dcdc;
-  --color-rosso: #b3261e;
   --font-titoli: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --font-testo: Barlow, system-ui, sans-serif;
   --radius-s: 8px;
@@ -53,7 +41,7 @@ nav a:hover {
 }
 nav a.cta-nav {
   background: #fff;
-  color: var(--color-primario);
+  color: var(--primario);
   font-weight: 600;
   margin-left: 0.4rem;
 }
@@ -80,8 +68,8 @@ nav a.cta-nav {
   text-decoration: none;
 }
 .schede a.attivo {
-  background: var(--color-primario);
-  border-color: var(--color-primario);
+  background: var(--primario);
+  border-color: var(--primario);
   color: #fff;
 }
 .interruttore a {
@@ -96,7 +84,7 @@ nav a.cta-nav {
 }
 .interruttore a.on {
   background: #fff;
-  color: var(--color-primario);
+  color: var(--primario);
   box-shadow: 0 1px 4px rgba(40, 4, 16, 0.12);
 }
 
@@ -107,7 +95,7 @@ nav a.cta-nav {
   bottom: 12px;
   z-index: 50;
   max-width: calc(100% - 24px);
-  /* colori fissi: nel tema scuro --color-testo è chiaro e il testo bianco sparirebbe */
+  /* colori fissi: nel tema scuro --testo è chiaro e il testo bianco sparirebbe */
   background: #2a2a2a;
   color: #fff;
   font:
@@ -140,7 +128,7 @@ nav a.cta-nav {
   color: #1f1f1f;
 }
 .btn-google:focus-visible {
-  outline: 3px solid var(--color-primario);
+  outline: 3px solid var(--primario);
   outline-offset: 2px;
 }
 .oppure {
@@ -308,7 +296,7 @@ footer .dati a {
 .avatar.entrato {
   background: #fff;
   border-color: #fff;
-  color: var(--color-primario);
+  color: var(--primario);
 }
 .avatar .ico {
   width: 20px;
@@ -354,10 +342,10 @@ footer .dati a {
 .menu-utente a:hover,
 .menu-utente button:hover {
   background: var(--tenue);
-  color: var(--color-primario);
+  color: var(--primario);
 }
 header .menu-utente :focus-visible {
-  outline-color: var(--color-primario);
+  outline-color: var(--primario);
 }
 @media (max-width: 760px) {
   .utente {
@@ -397,26 +385,14 @@ header .menu-utente :focus-visible {
   color: var(--grigio);
 }
 .cruscotto .contatore.scelto {
-  border-color: var(--color-primario);
-  box-shadow: inset 0 0 0 1px var(--color-primario);
+  border-color: var(--primario);
+  box-shadow: inset 0 0 0 1px var(--primario);
 }
 .cruscotto .contatore-in_scadenza b {
   color: var(--accento);
 }
 .cruscotto .contatore-scaduta b,
 .cruscotto .contatore-da_sollecitare b {
-  color: var(--rosso);
-}
-.tag.stato-attiva {
-  background: #e8eee3;
-  color: var(--lichene);
-}
-.tag.stato-in_scadenza {
-  background: var(--accento-bg);
-  color: var(--accento);
-}
-.tag.stato-scaduta {
-  background: #fbe9e7;
   color: var(--rosso);
 }
 .filtri-soci {
@@ -437,7 +413,7 @@ button.ordina {
   font-weight: 600;
 }
 button.link-socio {
-  color: var(--color-primario);
+  color: var(--primario);
   text-decoration: underline;
   font-weight: 600;
 }
@@ -536,7 +512,7 @@ tr.assente .nome-iscritto img {
 }
 .presenze-da-segnare {
   margin-bottom: var(--sp-4);
-  border-left: 4px solid var(--color-primario);
+  border-left: 4px solid var(--primario);
 }
 .presenze-da-segnare h2 {
   margin: 0 0 var(--sp-1);
@@ -570,7 +546,7 @@ tr.assente .nome-iscritto img {
   margin: 0 0 var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--bordo);
-  border-left: 4px solid var(--color-primario);
+  border-left: 4px solid var(--primario);
   border-radius: var(--radius-s);
 }
 .registro-presenze h3 {
@@ -663,11 +639,6 @@ fieldset.scelta legend {
   font-weight: 600;
   padding: 0;
 }
-.tag.stato-uscita {
-  background: #fbe9e7;
-  color: var(--rosso);
-  font-weight: 600;
-}
 /* statistiche e prossima uscita (change strumenti-direttivo, gruppo 4) */
 .proposta .punteggio {
   display: grid;
@@ -676,7 +647,7 @@ fieldset.scelta legend {
   height: 2.6rem;
   border-radius: 50%;
   background: var(--tenue);
-  color: var(--color-primario);
+  color: var(--primario);
   font-weight: 700;
 }
 ul.motivi {
@@ -714,8 +685,8 @@ ul.motivi li.contro::marker {
   margin: 0;
 }
 .btn-tondo.attiva {
-  color: var(--color-primario);
-  border-color: var(--color-primario);
+  color: var(--primario);
+  border-color: var(--primario);
 }
 .campanella-testo {
   position: absolute;
@@ -760,7 +731,7 @@ input[type='checkbox'][role='switch']::before {
   transition: transform 0.15s ease;
 }
 input[type='checkbox'][role='switch']:checked {
-  background: var(--color-primario);
+  background: var(--primario);
 }
 input[type='checkbox'][role='switch']:checked::before {
   transform: translateX(1.15rem);
@@ -881,7 +852,7 @@ table.tabella-soci .col-azioni {
 .menu-azioni li button:hover,
 .menu-azioni li button:focus-visible {
   background: var(--tenue);
-  color: var(--color-primario);
+  color: var(--primario);
 }
 @media (max-width: 760px) {
   table.tabella-soci .col-socio,
@@ -980,7 +951,7 @@ table.tabella-soci .col-azioni {
   gap: var(--sp-4);
   padding: var(--sp-5) var(--sp-6);
   border-radius: var(--r-m, 14px);
-  background: var(--color-primario);
+  background: var(--primario);
   color: #fff;
 }
 .invito h2 {
@@ -992,7 +963,7 @@ table.tabella-soci .col-azioni {
 }
 .invito .btn {
   background: #fff;
-  color: var(--color-primario);
+  color: var(--primario);
 }
 .testo-riquadro ul {
   padding-left: 1.1rem;
@@ -1035,7 +1006,7 @@ table.tabella-soci .col-azioni {
   font-family: var(--font-titoli);
   font-size: var(--fs-1, 2rem);
   line-height: 1.05;
-  color: var(--color-primario);
+  color: var(--primario);
 }
 .storico-numeri span {
   font-size: 0.875rem;
@@ -1078,7 +1049,7 @@ table.tabella-soci .col-azioni {
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: var(--color-primario);
+  background: var(--primario);
 }
 .storico-auto li {
   display: flex;
@@ -1201,7 +1172,7 @@ table.tabella-soci .col-azioni {
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: var(--color-primario);
+  background: var(--primario);
 }
 .gioco-barra.accento {
   background: var(--accento-bg);
@@ -1213,7 +1184,7 @@ table.tabella-soci .col-azioni {
   margin: 0;
 }
 .gioco-prossimo b {
-  color: var(--color-primario);
+  color: var(--primario);
 }
 .gioco-regole {
   margin-top: var(--sp-3);
@@ -1247,7 +1218,7 @@ table.tabella-soci .col-azioni {
   background: var(--tenue);
 }
 .gioco-scala li.qui {
-  border: 2px solid var(--color-primario);
+  border: 2px solid var(--primario);
   background: var(--tenue);
 }
 @media (min-width: 48rem) {
@@ -1463,7 +1434,7 @@ table.tabella-soci .col-azioni {
   cursor: pointer;
 }
 .gioco-icone label.scelta {
-  border-color: var(--color-primario);
+  border-color: var(--primario);
   background: var(--tenue);
 }
 .gioco-icone input {
@@ -1473,7 +1444,7 @@ table.tabella-soci .col-azioni {
   height: 1px;
 }
 .gioco-icone label:has(input:focus-visible) {
-  outline: 2px solid var(--color-primario);
+  outline: 2px solid var(--primario);
   outline-offset: 2px;
 }
 .gioco-speciali {
@@ -1507,7 +1478,7 @@ table.tabella-soci .col-azioni {
 .gioco-punti {
   font-family: var(--font-titoli);
   font-size: 1.25rem;
-  color: var(--color-primario);
+  color: var(--primario);
   text-align: center;
 }
 .gioco-modulo {
@@ -1565,7 +1536,7 @@ table.tabella-soci .col-azioni {
   font-family: var(--font-titoli);
   font-size: clamp(3rem, 12vw, 4.5rem);
   line-height: 1;
-  color: var(--color-primario);
+  color: var(--primario);
 }
 .anno-righe {
   margin: var(--sp-4) 0 0;
@@ -1678,14 +1649,14 @@ button.btn.anno-crea .ico {
 .gradimento-voti b {
   font-family: var(--font-titoli);
   font-size: 1.5rem;
-  color: var(--color-primario);
+  color: var(--primario);
 }
 .gradimento-voti span {
   font-size: 0.75rem;
   color: var(--grigio);
 }
 .gradimento-voti label:has(input:focus-visible) {
-  outline: 2px solid var(--color-primario);
+  outline: 2px solid var(--primario);
   outline-offset: 2px;
 }
 .gradimento-voti label.scelto {
@@ -1742,7 +1713,7 @@ button.btn.anno-crea .ico {
 }
 .avatar-iniziali {
   /* bordeaux del marchio anche nel tema scuro, dove --primario diventa rosa e non regge il testo bianco */
-  background: var(--marchio, var(--color-primario));
+  background: var(--marchio, var(--primario));
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1807,8 +1778,8 @@ button.btn.anno-crea .ico {
   cursor: pointer;
 }
 .avatar-sezioni button[aria-selected='true'] {
-  color: var(--color-primario);
-  border-bottom-color: var(--color-primario);
+  color: var(--primario);
+  border-bottom-color: var(--primario);
 }
 /* Salva e Annulla sempre in vista in fondo alla finestra */
 .editor-avatar .azioni-modale {
@@ -1860,7 +1831,7 @@ button.btn.anno-crea .ico {
   padding: 0;
 }
 .avatar-colori button[aria-pressed='true'] {
-  box-shadow: 0 0 0 3px var(--color-primario);
+  box-shadow: 0 0 0 3px var(--primario);
 }
 .azioni-modale {
   display: flex;
@@ -1971,7 +1942,7 @@ h1.area-saluto {
   height: 1.375rem;
   flex: none;
   margin-top: 0.1rem;
-  accent-color: var(--color-primario);
+  accent-color: var(--primario);
 }
 @media (max-width: 640px) {
   .passi li {
@@ -2133,7 +2104,7 @@ a.tag:hover {
 }
 .menu-cal summary:focus-visible,
 .strumenti-ev .btn:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: 2px solid var(--primario);
   outline-offset: 2px;
 }
 .menu-cal[open] summary {
@@ -2167,7 +2138,7 @@ a.tag:hover {
 .menu-cal-voci a:hover,
 .menu-cal-voci a:focus-visible {
   background: var(--tenue);
-  color: var(--color-primario);
+  color: var(--primario);
 }
 
 /* Pagina "Cancella iscrizione" dal link delle email (change email-conferme-iscrizioni) */
@@ -2265,7 +2236,7 @@ fieldset.domanda legend {
   height: 1.25rem;
   margin: 0.1rem 0 0;
   flex: none;
-  accent-color: var(--color-primario);
+  accent-color: var(--primario);
 }
 .conferma-pulsanti {
   display: flex;
@@ -2339,7 +2310,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 }
 .traccia-linea {
   fill: none;
-  stroke: var(--color-primario);
+  stroke: var(--primario);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -2350,7 +2321,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
   stroke-dasharray: 3 3;
 }
 .traccia-sel circle {
-  fill: var(--color-primario);
+  fill: var(--primario);
   stroke: var(--superficie, var(--sfondo));
   stroke-width: 2;
 }
@@ -2373,7 +2344,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 .etichetta-qui {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--color-primario);
+  color: var(--primario);
   margin-left: 0.4rem;
 }
 /* il pulsante "Esci" della riga non va mai a capo, nemmeno da telefono */
@@ -2465,7 +2436,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
   font-family: var(--font-titoli);
   font-size: var(--fs-3xl);
   line-height: 1;
-  color: var(--color-primario);
+  color: var(--primario);
   flex: none;
 }
 .giorno-contatto a {
@@ -2659,7 +2630,7 @@ html[data-testo='grande'] {
   min-width: 1.4em;
   padding: 0 0.35em;
   border-radius: 999px;
-  background: var(--color-primario);
+  background: var(--primario);
   color: #fff;
   font-size: 0.78em;
   font-weight: 600;
@@ -2669,7 +2640,7 @@ html[data-testo='grande'] {
 }
 .schede a.attivo .numerino {
   background: #fff;
-  color: var(--color-primario);
+  color: var(--primario);
 }
 
 /* Impostazioni e strumenti chiusi (change direttivo-snello) */
@@ -2706,7 +2677,7 @@ details.strumenti-soci {
 
 /* Uscite del direttivo: prossima in evidenza ed elenco compatto (change direttivo-snello) */
 .prossima-evidenza {
-  border-left: 6px solid var(--color-primario);
+  border-left: 6px solid var(--primario);
   margin-bottom: 1.2rem;
 }
 .prossima-evidenza h2 {
@@ -2740,8 +2711,8 @@ details.altro > summary::-webkit-details-marker {
   display: grid;
   gap: 0.3rem;
   padding: 0.5rem;
-  background: var(--color-sfondo);
-  border: 1px solid var(--color-bordo);
+  background: var(--sfondo);
+  border: 1px solid var(--bordo);
   border-radius: var(--radius-m);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
   min-width: 11rem;
@@ -2850,7 +2821,7 @@ details.impostazione[open] > summary::after {
   flex-wrap: wrap;
 }
 .scheda-post {
-  border: 1px solid var(--color-bordo);
+  border: 1px solid var(--bordo);
   border-radius: var(--radius-m);
   padding: 0.6rem 0.9rem 0.9rem;
   margin: 0.8rem 0 0;

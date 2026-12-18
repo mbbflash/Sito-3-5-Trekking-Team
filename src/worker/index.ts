@@ -14,7 +14,7 @@ import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
 import { sincronizzaSoci } from './soci-foglio';
-import { allineaTutte, allineaUscita, configFogliUscite, usciteToccate } from './fogli-uscite';
+import { allineaCoda, allineaTutte, configFogliUscite, USCITE_PER_GIRO } from './fogli-uscite';
 import { salvaAutoUscite } from './viaggi-auto';
 import { pulisciProfili } from './profilo';
 import { pulisciRichiesteDati } from './dati-personali';
@@ -153,14 +153,12 @@ app.use('/api/admin/*', async (c, next) => {
     c.executionCtx.waitUntil(copiaSuiFogli(c.env).catch(() => undefined));
 });
 
-// dopo ogni cambiamento riuscito degli iscritti aggiorna i fogli Google delle uscite senza far aspettare la risposta
-// (change fogli-iscritti-uscite); senza FOGLI_USCITE_CARTELLA non fa nulla
+// dopo ogni richiesta che scrive aggiorna i fogli Google delle uscite segnate dai trigger del database, senza far
+// aspettare la risposta (change fogli-iscritti-uscite e fogli-da-allineare); senza FOGLI_USCITE_CARTELLA non fa nulla
 app.use('/api/*', async (c, next) => {
   await next();
-  if (!c.res.ok || !configFogliUscite(c.env)) return;
-  const toccate = usciteToccate(c.req.method, c.req.path);
-  if (toccate === 'tutte') c.executionCtx.waitUntil(allineaTutte(c.env).catch(() => undefined));
-  else if (toccate !== null) c.executionCtx.waitUntil(allineaUscita(c.env, toccate).catch(() => undefined));
+  if (c.req.method === 'GET' || c.req.method === 'HEAD' || !configFogliUscite(c.env)) return;
+  c.executionCtx.waitUntil(allineaCoda(c.env).catch(() => 0));
 });
 
 // avvisi e conferme email appena accodati (subentri, uscite annullate o cambiate, iscrizioni, modifiche, disdette,
@@ -285,8 +283,11 @@ async function giroOrario(env: Env): Promise<void> {
   const conta = contaChiamate();
   const [, , , , direttivo] = await Promise.allSettled([
     sincronizzaSoci(env, conta.f),
-    // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite)
-    scadiConferme(env.DB).then(() => allineaTutte(env, conta.f)),
+    // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite): prima la coda
+    // dei cambiamenti, poi a turno le altre con quel che resta delle uscite per giro (change fogli-da-allineare)
+    scadiConferme(env.DB)
+      .then(() => allineaCoda(env, conta.f))
+      .then((n) => allineaTutte(env, conta.f, USCITE_PER_GIRO - n)),
     copiaSuiFogli(env, { subito: true, f: conta.f }),
     // presenze non ancora finite nel foglio Wrapped, una uscita per giro (change wrapped-dal-sito)
     riprovaWrapped(env, conta.f).catch((e: unknown) => {

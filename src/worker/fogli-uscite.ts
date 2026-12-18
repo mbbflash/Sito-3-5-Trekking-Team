@@ -433,7 +433,7 @@ export async function allineaUscita(
  */
 export async function allineaTutte(env: Env, f: typeof fetch = fetch, max = USCITE_PER_GIRO): Promise<void> {
   const cfg = configFogliUscite(env);
-  if (!cfg) return;
+  if (!cfg || max === 0) return;
   let token: string;
   try {
     token = await tokenGoogle(cfg, f, { scope: AMBITI });
@@ -448,16 +448,44 @@ export async function allineaTutte(env: Env, f: typeof fetch = fetch, max = USCI
   for (const id of await usciteDaAllineare(env.DB, oggiRoma(), max)) await allineaUscita(env, id, { f, token });
 }
 
-/** Uscite toccate da una richiesta riuscita: un'uscita sola, tutte, o nessuna. */
-export function usciteToccate(metodo: string, percorso: string): number | 'tutte' | null {
-  if (metodo === 'GET' || metodo === 'HEAD') return null;
-  const socio = /^\/api\/eventi\/(\d+)\/(iscrivi|ospite|conferma)$/.exec(percorso);
-  if (socio) return Number(socio[1]);
-  // il riprova del pannello aggiorna da solo; pagine, bozze e foto non cambiano nulla del foglio
-  // gli arrivi al ritrovo stanno solo nel Durable Object dell'uscita (change presenze-in-diretta)
-  if (/^\/api\/admin\/eventi\/\d+\/(foglio|pagina|arrivi)(\/|$)/.test(percorso)) return null;
-  if (/^\/api\/admin\/(eventi|iscrizioni|soci)(\/|$)/.test(percorso)) return 'tutte';
-  // telefono cambiato dal socio; ospite che cancella l'iscrizione dal link dell'email (change email-conferme-iscrizioni)
-  if (percorso === '/api/profilo' || percorso === '/api/ospite/disdici') return 'tutte';
-  return null;
+/**
+ * Prende dalla coda `fogli_da_allineare` le prime `max` uscite (le riempiono i trigger del database quando cambia un
+ * dato che finisce nel foglio, change fogli-da-allineare) e le toglie in un colpo solo, così due richieste insieme non
+ * prendono la stessa. Restano le pubblicate della finestra (da GIORNI_DOPO giorni fa in poi) e quelle più vecchie che
+ * hanno già un foglio, così un cambiamento dal pannello arriva anche lì.
+ */
+export async function prendiDaAllineare(db: D1Database, max = USCITE_PER_GIRO, oggi = oggiRoma()): Promise<number[]> {
+  if (max <= 0) return [];
+  const { results } = await db
+    .prepare(
+      `DELETE FROM fogli_da_allineare WHERE evento_id IN
+         (SELECT evento_id FROM fogli_da_allineare ORDER BY dal, evento_id LIMIT ?)
+       RETURNING evento_id`,
+    )
+    .bind(max)
+    .all<{ evento_id: number }>();
+  if (!results.length) return [];
+  const { results: valide } = await db
+    .prepare(
+      `SELECT e.id FROM eventi_pubblicati e LEFT JOIN fogli_uscite f ON f.evento_id = e.id
+       WHERE (e.data >= date(?, ?) OR f.file_id IS NOT NULL) AND e.id IN (SELECT value FROM json_each(?))
+       ORDER BY e.data, e.id`,
+    )
+    .bind(oggi, `-${GIORNI_DOPO} days`, JSON.stringify(results.map((r) => r.evento_id)))
+    .all<{ id: number }>();
+  return valide.map((r) => r.id);
+}
+
+/**
+ * Allinea le uscite in coda (dopo ogni richiesta che scrive e al giro orario) e dice quante ne ha prese. Senza
+ * FOGLI_USCITE_CARTELLA svuota la coda e basta.
+ */
+export async function allineaCoda(env: Env, f: typeof fetch = fetch, max = USCITE_PER_GIRO): Promise<number> {
+  if (!configFogliUscite(env)) {
+    await env.DB.prepare('DELETE FROM fogli_da_allineare').run();
+    return 0;
+  }
+  const ids = await prendiDaAllineare(env.DB, max);
+  for (const id of ids) await allineaUscita(env, id, { f });
+  return ids.length;
 }

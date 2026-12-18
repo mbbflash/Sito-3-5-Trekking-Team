@@ -1,7 +1,7 @@
 // "Il tuo anno con 3/5" in cima a "I miei eventi" (change anno-con-tre-quinti, spec iscrizioni-uscite). Si vede a
 // dicembre (anno in corso) e a gennaio (anno appena chiuso); i conti li fa riepilogoAnno dalla risposta di /api/mie.
 
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { annoDaMostrare, riepilogoAnno, type RiepilogoAnno, type UscitaAnno } from '../../../shared/anno';
 import { migliaia } from '../../../shared/traguardi';
@@ -14,7 +14,11 @@ import type { MieiCompagni } from '../../tipi';
 import { useIo } from './Area';
 import { ICONA_TRAGUARDO } from './Storico';
 import { Scudo } from '../../componenti/Scudo';
-import { sfideAnno } from '../../../shared/gioco';
+import { LIVELLI, sfideAnno } from '../../../shared/gioco';
+import { useGioco } from './Gioco';
+
+// la storia animata e il suo disegno si scaricano solo quando il socio la apre (change anno-storia-animata)
+const StoriaAnno = lazy(() => import('./StoriaAnno'));
 
 /** Sfide completate e timbri dell'anno (change livelli-badge-sfide). */
 function SfideDellAnno({ iscrizioni, anno }: { iscrizioni: UscitaAnno[]; anno: number }) {
@@ -58,7 +62,29 @@ export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaA
     enabled: !!r,
   }).data?.compagni;
   const [immagine, setImmagine] = useState(false);
-  if (!r) return null;
+  const [storia, setStoria] = useState(false);
+  const io = useIo();
+  const g = useGioco();
+  const dati = useMemo(() => {
+    if (!r) return null;
+    const l = g?.livello;
+    const p = l?.prossimo;
+    return {
+      r,
+      nome: `${io.nome} ${io.cognome}`.trim(),
+      livello: l
+        ? {
+            nome: l.nome,
+            avanzamento: l.avanzamento,
+            prossimo: p
+              ? `Ancora ${p.escursioni} ${p.escursioni === 1 ? 'escursione' : 'escursioni'} ${l.indice + 1 < LIVELLI.length ? `per arrivare a ${p.nome}` : `per ${p.nome}`}`
+              : null,
+          }
+        : null,
+      compagni: compagni ?? [],
+    };
+  }, [r, g, io.nome, io.cognome, compagni]);
+  if (!r || !dati) return null;
   return (
     <section className="card" data-testid="tuo-anno" aria-labelledby="anno-titolo">
       {/* un solo titolo, letto per intero: "Il tuo anno con 3/5, 2026" */}
@@ -81,6 +107,10 @@ export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaA
           <span>metri di salita</span>
         </li>
       </ul>
+      {/* la storia è l'invito principale: subito sotto i numeri, prima dei dettagli (change anno-storia-animata) */}
+      <button type="button" className="btn anno-crea" onClick={() => setStoria(true)}>
+        <Icona nome="play" /> Guarda il tuo anno
+      </button>
       <dl className="anno-righe">
         {r.piuSalita && (
           <div>
@@ -128,9 +158,16 @@ export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaA
         </>
       )}
       {gioco && <SfideDellAnno iscrizioni={iscrizioni} anno={r.anno} />}
-      <button type="button" className="btn anno-crea" onClick={() => setImmagine(true)}>
-        Crea l&apos;immagine da condividere
-      </button>
+      <div className="anno-azioni">
+        <button type="button" className="btn sec" onClick={() => setImmagine(true)}>
+          Crea l&apos;immagine da condividere
+        </button>
+      </div>
+      {storia && (
+        <Suspense fallback={null}>
+          <StoriaAnno dati={dati} chiudi={() => setStoria(false)} immagine={() => setImmagine(true)} />
+        </Suspense>
+      )}
       {immagine && <ImmagineAnno r={r} chiudi={() => setImmagine(false)} />}
     </section>
   );

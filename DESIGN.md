@@ -92,8 +92,15 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
   profilo oltre al blocco in alto della home.
 - Passaporto: 12 caselle, timbro bordeaux ruotato di poco nei mesi con un'uscita, mese abbreviato nelle vuote.
 - Obiettivo di gruppo: banda bordeaux piena con barra bianca, solo totali, mai classifiche fra soci.
-- **Unica animazione d'ingresso ammessa**: lo scudo della finestra "Badge nuovo" (breve, solo con
-  `prefers-reduced-motion: no-preference`).
+- **Animazioni d'ingresso ammesse**: lo scudo della finestra "Badge nuovo" (breve, solo con
+  `prefers-reduced-motion: no-preference`) e la storia "Il tuo anno con 3/5" (sotto).
+- **Storia "Il tuo anno con 3/5"** (change `anno-storia-animata`): l'unico posto del sito fatto per muoversi, perché
+  diventa un video da condividere. Schermo intero 9:16 disegnato su canvas, fondo bordeaux pieno (finale #28060F),
+  uguale nel tema chiaro e scuro; Barlow Semi Condensed per numeri e titoli, occhielli in rosa #F2A7BE maiuscolo
+  spaziato, etichette dei numeri in giallo #FAD25A, testi secondari #F5E9ED. Movimenti brevi (entro 1,8 s): testi che
+  salgono e compaiono, numeri che contano, barre che crescono, crinale e profilo che si disegnano. Con "riduci
+  movimento" o "Animazioni: no" ogni schermata è ferma e già completa e la storia non va avanti da sola. Pulsanti a
+  pillola bianchi (principale) o con bordo bianco sopra la storia.
 - **Decorazioni di stagione** (change `tema-stagionale`): l'unica decorazione ammessa oltre a questo. Vivono solo
   nella testata bordeaux, attorno al profilo delle montagne (sul crinale o nella fascia di cielo sopra, a destra del
   titolo), mai sopra testi, foto o pulsanti; piccole, nei colori del sito (giallo sole #F2B632, rosa #F6A9C0,

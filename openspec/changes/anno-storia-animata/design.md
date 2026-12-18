@@ -24,7 +24,7 @@ cambiare il calcolo dei numeri dell'anno.
    di schermo, con `aria-live` alla scelta della schermata.
 2. **Video con `MediaRecorder` su `canvas.captureStream(30)`.** Tipo scelto con `MediaRecorder.isTypeSupported`:
    prima `video/mp4;codecs=avc1` (Safari, Chrome recenti), poi `video/mp4`, poi `video/webm;codecs=vp9`, poi
-   `video/webm`. La registrazione dura quanto il video (circa 15 secondi, 2,5 secondi per schermata pubblicabile) e
+   `video/webm`. La registrazione dura quanto il video (circa 20 secondi, 2,4 secondi per schermata pubblicabile) e
    mostra l'avanzamento; il canvas della registrazione è fuori dalla vista. Senza `MediaRecorder` o senza
    `captureStream` il pulsante del video non compare e resta l'immagine. Se il file è WebM la finestra lo dice ("su
    Instagram carica l'immagine": Instagram non accetta WebM). Alternativa scartata: WebCodecs + muxer MP4, libreria

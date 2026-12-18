@@ -15,7 +15,7 @@ Proposta grafica vista da Matteo il 17 dicembre 2026, che ha scelto di preparare
   l'Everest, la salita più grande con un profilo disegnato, il mese per mese con il passaporto dei timbri, traguardi
   e livello, compagni di viaggio, l'anno del gruppo, finale con i pulsanti per salvare.
 - **Video da condividere**: "Salva il video per le storie" registra nel browser un video verticale 1080 × 1920 di
-  circa 15 secondi con le schermate senza nomi di altri soci (MP4 dove il browser lo sa fare, altrimenti WebM),
+  circa 20 secondi con le schermate senza nomi di altri soci (MP4 dove il browser lo sa fare, altrimenti WebM),
   da scaricare o condividere. Nulla viene inviato al sito e non serve nessuna libreria nuova.
 - **Immagine**: resta "Salva l'immagine" (l'immagine 1080 × 1920 di oggi), anche come riserva se il browser non sa
   registrare video.

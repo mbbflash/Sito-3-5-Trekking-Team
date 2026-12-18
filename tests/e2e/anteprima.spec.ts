@@ -673,6 +673,41 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
 });
 
+test('il tuo anno con 3/5: storia animata a schermo intero (change anno-storia-animata)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-20T10:00:00'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('link', { name: 'Traguardi' }).click();
+  await page.getByTestId('tuo-anno').getByRole('button', { name: 'Guarda il tuo anno' }).click();
+  const storia = page.getByRole('dialog', { name: 'Il tuo 2026 con 3/5' });
+  await expect(storia).toBeVisible();
+  // con movimento ridotto la storia resta ferma sulla prima schermata (spec "Storia con movimento ridotto")
+  await expect(storia).toContainText('Schermata 1 di');
+  await expect(storia).toContainText('Il tuo anno con 3/5, 2026');
+  const avanti = storia.getByRole('button', { name: 'Schermata successiva' });
+  await avanti.click();
+  await expect(storia).toContainText(/Quest'anno hai fatto \d+ event/);
+  await storia.getByRole('button', { name: 'Schermata precedente' }).click();
+  await expect(storia).toContainText('Schermata 1 di');
+  await page.keyboard.press('ArrowRight');
+  await expect(storia).toContainText('Schermata 2 di');
+  // fino alla fine: i compagni compaiono solo nella storia, il gruppo con i soli totali
+  for (let i = 0; i < 10 && (await avanti.count()); i++) await avanti.click();
+  await expect(storia).toContainText('Il mio 2026 con 3/5');
+  await expect(storia.getByRole('button', { name: "Salva l'immagine" })).toBeVisible();
+  await storia.getByRole('button', { name: "Salva l'immagine" }).click();
+  const img = page.getByRole('dialog', { name: /Il tuo 2026 in un.immagine/ });
+  await expect(img.getByRole('img', { name: /Il mio 2026 con 3\/5/ })).toBeVisible();
+  await img.getByRole('button', { name: 'Chiudi' }).click();
+  await storia.getByRole('button', { name: 'Rivedi' }).click();
+  await expect(storia).toContainText('Schermata 1 di');
+  await page.keyboard.press('Escape');
+  await expect(storia).toHaveCount(0);
+});
+
 test("com'è andata: voto dopo l'uscita e gradimento anonimo per il direttivo (change gradimento-uscite)", async ({
   page,
 }) => {

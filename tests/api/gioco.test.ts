@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { totaliGruppo } from '../../src/worker/gioco';
+import { annoGruppo, totaliGruppo } from '../../src/worker/gioco';
 import type { Riconoscimento } from '../../src/shared/gioco';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
@@ -186,5 +186,38 @@ describe('Obiettivo di gruppo', () => {
   it('senza obiettivo dell’anno restituisce null', async () => {
     const g = await (await chiama('/api/gruppo')).json<{ obiettivo: number | null }>();
     expect(g.obiettivo).toBeNull();
+  });
+});
+
+// Spec iscrizioni-uscite "Totali del gruppo di un anno" (change anno-storia-animata). Solo dati inventati.
+describe('Totali del gruppo di un anno', () => {
+  it('solo i numeri sommati delle uscite fatte dell’anno', async () => {
+    const ieri = traGiorni(-1);
+    const anno = Number(ieri.slice(0, 4));
+    const ev = await nuovoEvento({ titolo: 'Procinto', data: ieri, tipo: 'escursione', km: 12, dislivello: 700 });
+    const cena = await nuovoEvento({ titolo: 'Cena', data: ieri, tipo: 'evento', km: 3, dislivello: 100 });
+    const vecchia = await nuovoEvento({ titolo: 'Vecchia', data: `${anno - 1}-06-01`, tipo: 'escursione', km: 9 });
+    const altro = await creaSocio(direttivo, 'altro.socio@esempio.it');
+    await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?), (?, ?), (?, ?), (?, ?)')
+      .bind(ev, socio.id, ev, altro.id, cena, socio.id, vecchia, socio.id)
+      .run();
+    await env.DB.prepare("INSERT INTO iscrizioni (evento_id, nome_ospite) VALUES (?, 'Ospite Prova')").bind(ev).run();
+    const g = await annoGruppo(env.DB, anno, traGiorni(0));
+    // tre presenti all'escursione: 36 km e 2.100 m sommati; la cena conta come presenza ma senza km
+    expect(g).toEqual({ anno, escursioni: 1, presenze: 4, persone: 3, km: 36, salita: 2100 });
+
+    const r = await chiama(`/api/mie/anno-gruppo?anno=${anno}`, { cookie: socio.cookie });
+    expect(r.status).toBe(200);
+    const testo = await r.text();
+    expect(testo).not.toMatch(/Procinto|Ospite|esempio|Mario/);
+  });
+
+  it('anno non valido: 400', async () => {
+    for (const a of ['', '2019', '26', String(new Date().getUTCFullYear() + 2), 'abcd'])
+      expect((await chiama(`/api/mie/anno-gruppo?anno=${a}`, { cookie: socio.cookie })).status).toBe(400);
+  });
+
+  it('senza accesso: 401', async () => {
+    expect((await chiama(`/api/mie/anno-gruppo?anno=2026`)).status).toBe(401);
   });
 });

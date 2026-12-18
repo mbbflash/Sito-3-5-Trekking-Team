@@ -13,7 +13,7 @@ sito durante la preparazione.
 
 #### Scenario: Salva il video
 - **WHEN** il socio preme "Salva il video per le storie" in un browser che sa registrare video
-- **THEN** il sito registra un video di circa 15 secondi con le schermate dell'anno e gli permette di scaricarlo o
+- **THEN** il sito registra un video di circa 20 secondi con le schermate dell'anno e gli permette di scaricarlo o
   condividerlo
 
 #### Scenario: Browser senza registrazione video

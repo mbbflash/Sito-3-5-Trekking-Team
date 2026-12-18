@@ -1,3 +1,4 @@
+import { plurale } from '../../../shared/formatta';
 import { avvisa } from '../../componenti/Avvisi';
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useConferma } from '../../componenti/Conferma';
@@ -239,10 +240,18 @@ export function UsciteSoci() {
                   )}
                   {valida && !inCoda && (
                     <>
-                      <span className="tag ok">
-                        ✓ sei iscritto{i.auto ? ` · porti l'auto (${i.posti_auto} posti liberi)` : ''}
-                        {i.partenza ? ' · vai direttamente alla partenza' : ''}
-                      </span>
+                      {/* l'etichetta dice solo lo stato; auto e partenza vanno accanto come testo (change area-soci-rifinita) */}
+                      <span className="tag ok">✓ sei iscritto</span>
+                      {(i.auto || i.partenza) && (
+                        <span className="meta iscrizione-dettagli">
+                          {[
+                            i.auto && `porti l'auto (${plurale(i.posti_auto ?? 0, 'posto libero', 'posti liberi')})`,
+                            i.partenza && 'vai direttamente alla partenza',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
                       {i.subentrato && !i.conferma_entro && (
                         <span className="tag ok">posto confermato dalla lista d&apos;attesa</span>
                       )}

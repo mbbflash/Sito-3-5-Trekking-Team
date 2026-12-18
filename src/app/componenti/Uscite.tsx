@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { linkifica, migliaia } from '../../shared/formatta';
+import { linkifica, migliaia, plurale } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
 import { amicoSalvato } from '../amico';
 import { MESI, chiuso, dataIt, giorno } from '../date';
@@ -75,7 +75,7 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
             (pieno(e) ? (
               <span className="tag attenzione">{completo(e)}</span>
             ) : (
-              <span className="tag ok">{e.posti - e.iscritti} posti liberi</span>
+              <span className="tag ok">{plurale(e.posti - e.iscritti, 'posto libero', 'posti liberi')}</span>
             ))}
         </div>
         {e.descrizione && (
@@ -117,7 +117,7 @@ export function Cartello({ e }: { e: EventoPubblico }) {
     ]);
   // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
   const prima = !mia && nonAncoraAperte(e);
-  if (prima && e.iscrizioni_dal) righe.push(['Iscrizioni', 'dal ' + quandoApre(e.iscrizioni_dal)]);
+  if (prima && e.iscrizioni_dal) righe.push(['Iscrizioni', 'da ' + quandoApre(e.iscrizioni_dal)]);
   if (mia)
     righe.push([
       'Tu',

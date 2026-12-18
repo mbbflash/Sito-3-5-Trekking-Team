@@ -1,3 +1,4 @@
+import { plurale } from '../../../shared/formatta';
 import { avvisa } from '../../componenti/Avvisi';
 import './area-soci-nuove.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -982,7 +983,7 @@ export function Soci() {
             </a>
           </div>
           {daSollecitareGruppo && <SollecitoGruppo soci={mostrati} fatto={aggiorna} />}
-          <p className="meta">{mostrati.length} soci mostrati</p>
+          <p className="meta">{plurale(mostrati.length, 'socio mostrato', 'soci mostrati')}</p>
           <table className="tabella-schede tabella-soci">
             <thead>
               <tr>

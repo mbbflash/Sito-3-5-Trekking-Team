@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
 import { FunzioniSito } from './FunzioniSito';
@@ -8,10 +8,23 @@ import { GuidaVersioni } from './GuidaVersioni';
 import { ListaZaino } from './ListaZaino';
 import { ChiQuando, Stato, type VocePagina } from './PagineSito';
 
+// card del connettore per assistenti AI, scaricata solo quando si apre la sua riga (change connettore-mcp-direttivo)
+const ConnettoreAI = lazy(() => import('./ConnettoreAI'));
+
 /** Una riga chiusa che si apre al tocco: le impostazioni si cambiano di rado (change direttivo-snello). */
-function Riga({ titolo, aiuto, children }: { titolo: string; aiuto: string; children: ReactNode }) {
+function Riga({
+  titolo,
+  aiuto,
+  children,
+  aperta,
+}: {
+  titolo: string;
+  aiuto: string;
+  children: ReactNode;
+  aperta?: (si: boolean) => void;
+}) {
   return (
-    <details className="card impostazione">
+    <details className="card impostazione" onToggle={(e) => aperta?.(e.currentTarget.open)}>
       <summary>
         <span className="impostazione-titolo">{titolo}</span>
         <span className="meta">{aiuto}</span>
@@ -23,6 +36,7 @@ function Riga({ titolo, aiuto, children }: { titolo: string; aiuto: string; chil
 
 /** Gestione › Impostazioni: tutte le impostazioni del sito in un posto solo. */
 export function Impostazioni() {
+  const [connettore, setConnettore] = useState(false);
   const q = useQuery({
     queryKey: ['admin', 'pagine-sito'],
     queryFn: () => api<VocePagina[]>('/api/admin/pagine-sito'),
@@ -53,6 +67,17 @@ export function Impostazioni() {
       </Riga>
       <Riga titolo="Lista dello zaino" aiuto="Cosa portare, per le pagine delle uscite">
         <ListaZaino />
+      </Riga>
+      <Riga
+        titolo="Connettore per assistenti AI"
+        aiuto="Il pannello da Claude o ChatGPT"
+        aperta={(si) => si && setConnettore(true)}
+      >
+        {connettore && (
+          <Suspense fallback={<p className="meta">Caricamento…</p>}>
+            <ConnettoreAI />
+          </Suspense>
+        )}
       </Riga>
     </div>
   );

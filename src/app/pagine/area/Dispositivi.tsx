@@ -4,6 +4,7 @@ import { api, ErroreApi } from '../../api';
 import { se, useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
+import { useMe } from '../../componenti/Google';
 import type { SessioneAperta } from '../../../shared/tipi';
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
@@ -112,6 +113,111 @@ export function DispositiviCollegati() {
           Esci da tutti gli altri dispositivi
         </button>
       )}
+      {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
+      <AssistentiCollegati />
+    </div>
+  );
+}
+
+interface Assistente {
+  client_id: string;
+  client: string;
+  permesso: 'lettura' | 'modifiche';
+  creato: number;
+  ultimo_uso: number | null;
+}
+
+const PERMESSO = { lettura: 'Solo lettura', modifiche: 'Lettura e modifiche' } as const;
+
+/** "18 dic": giorno del collegamento di un assistente. */
+const giornoBreve = (ms: number) => new Date(ms).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+
+/**
+ * Assistenti AI collegati al pannello del direttivo (change connettore-mcp-direttivo, spec connettore-mcp
+ * "Scollegamento" e "Permesso scelto al collegamento"): permesso cambiabile e Scollega, con effetto dalla chiamata dopo.
+ */
+function AssistentiCollegati() {
+  const me = useMe();
+  const dir = me.data?.utente?.ruolo === 'direttivo';
+  const qc = useQueryClient();
+  const inLinea = useInLinea();
+  const chiedi = useConferma();
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
+  const [occupato, setOccupato] = useState(false);
+  const elenco = useQuery({
+    queryKey: ['collegamenti'],
+    queryFn: () => api<Assistente[]>('/api/collegamenti'),
+    enabled: dir,
+  });
+  const assistenti = elenco.data ?? [];
+  if (!dir || assistenti.length === 0) return null;
+  const esegui = async (fai: () => Promise<unknown>, fatto: string) => {
+    setOccupato(true);
+    setMsg(null);
+    try {
+      await fai();
+      await qc.invalidateQueries({ queryKey: ['collegamenti'] });
+      setMsg({ testo: fatto, ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    } finally {
+      setOccupato(false);
+    }
+  };
+  return (
+    <div data-testid="assistenti-collegati">
+      <h4>Assistenti AI collegati</h4>
+      <ul className="metodi-accesso">
+        {assistenti.map((a) => (
+          <li key={a.client_id}>
+            <span>
+              <b>{a.client}</b>, collegato il {giornoBreve(a.creato)}
+              <br />
+              <span className="meta">{a.ultimo_uso ? `ultimo uso ${daQuanto(a.ultimo_uso)}` : 'non ancora usato'}</span>
+              <br />
+              <label className="meta">
+                Permesso{' '}
+                <select
+                  value={a.permesso}
+                  disabled={!inLinea || occupato}
+                  onChange={(e) => {
+                    const permesso = e.target.value as Assistente['permesso'];
+                    void esegui(
+                      () => api('/api/collegamenti', { method: 'PUT', body: { client_id: a.client_id, permesso } }),
+                      `${a.client}: ${PERMESSO[permesso]}.`,
+                    );
+                  }}
+                >
+                  <option value="lettura">{PERMESSO.lettura}</option>
+                  <option value="modifiche">{PERMESSO.modifiche}</option>
+                </select>
+              </label>
+            </span>
+            <button
+              type="button"
+              className="btn sec pic"
+              disabled={!inLinea || occupato}
+              aria-label={`Scollega ${a.client}`}
+              onClick={() =>
+                void chiedi({
+                  titolo: `Scollegare ${a.client}?`,
+                  testo: 'Smette subito di leggere il pannello. Per usarlo di nuovo dovrai collegarlo dall’app.',
+                  conferma: 'Scollega',
+                }).then(
+                  se(() =>
+                    esegui(
+                      () => api(`/api/collegamenti?client=${encodeURIComponent(a.client_id)}`, { method: 'DELETE' }),
+                      `${a.client} scollegato.`,
+                    ),
+                  ),
+                )
+              }
+            >
+              Scollega
+            </button>
+          </li>
+        ))}
+      </ul>
       {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
     </div>
   );

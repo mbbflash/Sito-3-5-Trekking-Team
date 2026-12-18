@@ -1,0 +1,102 @@
+import { STRUMENTI, type Area, type Livello, type Strumento } from './catalogo';
+
+// Documentazione dentro il connettore (change connettore-mcp-direttivo, spec connettore-mcp "Documentazione nel
+// connettore"): istruzioni del server, una guida per area come risorsa e qualche prompt per i compiti ricorrenti.
+// L'elenco degli strumenti di ogni guida si costruisce dal catalogo, così non resta mai indietro.
+
+export const ISTRUZIONI = `Sei collegato al pannello del direttivo di 3/5 Trekking Team, un'associazione di escursionismo.
+Agisci con l'account di chi ti ha collegato e con i suoi stessi permessi: tutto quello che fai finisce nel registro del sito.
+
+Regole:
+- Le letture sono libere. Email, telefoni e dati anagrafici non compaiono negli elenchi: usa lo strumento "contatti" solo quando la persona te li chiede.
+- Gli elenchi lunghi arrivano tagliati a 200 righe: restringi la richiesta (un evento, un socio, una vista).
+- Gli id di eventi e soci li trovi con "eventi_elenco" e "soci_elenco": non inventarli.
+- Per ora il connettore legge soltanto. Modifiche, email e cancellazioni si fanno dal pannello del sito.
+- Password, ruolo Direttivo, disattivazione degli account e collegamento Google non passano mai dal connettore.
+- Per capire un'area leggi la sua guida (risorse guida://eventi, guida://soci, guida://sito, guida://statistiche, guida://strumenti).
+- Scrivi in italiano semplice, con date nel formato del calendario italiano.`;
+
+export const AREE: Record<Area, { titolo: string; testo: string }> = {
+  eventi: {
+    titolo: 'Eventi e uscite',
+    testo:
+      "Ogni evento ha una pagina (bozza e pubblicata), uno stato delle iscrizioni, gli iscritti con eventuale lista d'attesa, " +
+      'le presenze segnate dopo l\'uscita e gli avvisi email agli iscritti. Le uscite di oggi compaiono in "presenze_del_giorno".',
+  },
+  soci: {
+    titolo: 'Soci, adesioni e rinnovi',
+    testo:
+      "Una persona ha un account con una o più email e i ruoli Socio, Direttivo, Volontario. La quota vale per l'anno indicato; " +
+      'le adesioni arrivano dal modulo del sito, i rinnovi con la ricevuta del bonifico o PayPal. I contatti escono solo da "contatti".',
+  },
+  sito: {
+    titolo: 'Pagine e impostazioni del sito',
+    testo:
+      'Le pagine del sito hanno una bozza e una versione pubblicata, con lo storico delle versioni. Menu, guida delle uscite, ' +
+      'liste dello zaino, PayPal, stagioni del tema, documenti, proposte e avvisi si leggono da "impostazioni".',
+  },
+  statistiche: {
+    titolo: 'Statistiche e gioco',
+    testo:
+      'Numeri delle uscite e dei soci, gradimento anonimo, classifica del gioco con livelli e badge, confronto con il foglio Wrapped.',
+  },
+  strumenti: {
+    titolo: 'Strumenti del direttivo',
+    testo:
+      'Consumi di Cloudflare e GitHub rispetto ai limiti gratuiti, copie del database, registro di chi ha fatto cosa, novità ' +
+      'recenti, anteprime delle importazioni da fogli Google.',
+  },
+};
+
+const LIVELLI: Record<Livello, string> = {
+  lettura: 'lettura',
+  scrittura: 'modifica (dal pannello, per ora)',
+  importante: 'modifica importante (dal pannello, per ora)',
+  irreversibile: 'azione irreversibile (dal pannello, per ora)',
+};
+
+/** Testo della guida di un'area: spiegazione breve e strumenti del catalogo con il loro livello. */
+export function guida(area: Area): string {
+  const a = AREE[area];
+  const righe = (STRUMENTI as Strumento[])
+    .filter((s) => s.area === area)
+    .map((s) => `- ${s.nome}: ${s.titolo} (${LIVELLI[s.livello]})`);
+  return `# ${a.titolo}\n\n${a.testo}\n\n## Strumenti\n${righe.join('\n')}\n`;
+}
+
+export interface Prompt {
+  nome: string;
+  titolo: string;
+  descrizione: string;
+  testo: (a: Record<string, string>) => string;
+  argomenti: string[];
+}
+
+export const PROMPT: Prompt[] = [
+  {
+    nome: 'riepilogo_settimana',
+    titolo: 'Riepilogo della settimana',
+    descrizione: 'Uscite dei prossimi giorni, iscritti, adesioni e rinnovi da gestire.',
+    argomenti: [],
+    testo: () =>
+      'Fammi un riepilogo per il direttivo: eventi dei prossimi 7 giorni con il numero di iscritti e i posti liberi, ' +
+      'adesioni e rinnovi ancora da gestire, presenze da segnare. Usa eventi_elenco, adesioni_e_rinnovi e presenze_del_giorno.',
+  },
+  {
+    nome: 'situazione_evento',
+    titolo: 'Situazione di un evento',
+    descrizione: "Iscritti, lista d'attesa, note e avvisi di un evento.",
+    argomenti: ['evento'],
+    testo: (a) =>
+      `Dimmi com'è messo l'evento "${a.evento ?? ''}": trova l'id con eventi_elenco, poi leggi iscritti, avvisi email e ` +
+      'comunicazioni con evento_dettaglio. Non mostrarmi contatti se non te li chiedo.',
+  },
+  {
+    nome: 'quote_da_rinnovare',
+    titolo: 'Quote da rinnovare',
+    descrizione: "Soci con la quota dell'anno non ancora pagata.",
+    argomenti: [],
+    testo: () =>
+      "Elenca i soci attivi che non hanno ancora la quota dell'anno in corso, raggruppati per tipo di tessera, usando soci_elenco.",
+  },
+];

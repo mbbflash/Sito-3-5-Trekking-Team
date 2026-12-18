@@ -1,5 +1,6 @@
 import type { Utente } from '../../shared/tipi';
 import { etichettaDispositivo } from './dispositivo';
+import { utenteInterno } from './interne';
 import { nuovoToken } from './password';
 
 export const COOKIE = 'tq_sessione';
@@ -74,6 +75,17 @@ export interface Sessione {
  * Usandola si rinnova: ultimo uso e scadenza si aggiornano al massimo una volta all'ora (change sessioni-protette).
  */
 export async function sessioneCorrente(req: Request, env: Env): Promise<Sessione | null> {
+  // richiesta interna del connettore per assistenti AI: la persona è già stata verificata dal token OAuth
+  const interno = utenteInterno(req);
+  if (interno !== undefined) {
+    const utente = await env.DB.prepare(
+      `SELECT id, email, nome, cognome, telefono, ruolo, cambio_password, quota_anno, tessera
+       FROM utenti WHERE id = ? AND attivo = 1`,
+    )
+      .bind(interno)
+      .first<Utente>();
+    return utente ? { utente, id: 0, metodo: 'connettore', creata: null } : null;
+  }
   const token = leggiCookie(req, COOKIE);
   if (!token) return null;
   const hash = await hashToken(token);

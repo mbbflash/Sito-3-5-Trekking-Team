@@ -191,6 +191,10 @@ Altre regole:
 - Restare nel piano gratuito di Cloudflare (Workers, D1, R2). Se una feature lo supera, va detto nella proposta.
 - Niente framework o dipendenze nuove senza una change OpenSpec che lo motivi.
 - L'anteprima con dati finti (`npm run build:anteprima`) nasce dallo stesso codice: una schermata nuova che chiama un'API nuova va aggiunta anche al server finto `src/app/anteprima/server.ts`.
+- Ogni rotta nuova sotto `/api/admin/` va anche nel catalogo del connettore per assistenti AI,
+  `src/worker/mcp/catalogo.ts` (strumento con il suo livello, oppure esclusa con il motivo): il test
+  `tests/unit/connettore-catalogo.test.ts` lo controlla. Dettagli in [docs/connettore-mcp.md](docs/connettore-mcp.md)
+  (change `connettore-mcp-direttivo`).
 - Il service worker si genera dal build (`src/app/pwa/sw.ts`, pubblicato come `/sw.js`) con l'impronta dei file: non c'è più una `VERSIONE` da cambiare a mano. Non va rimesso un `public/sw.js`, che prenderebbe il suo posto.
 - Modifiche allo schema: aggiornare `schema.sql` **e** aggiungere un file nuovo in `migrations/` (`NNNN_nome.sql`, numero successivo) con l'SQL per i database esistenti. Il workflow lo applica da solo, una volta, ad anteprima (dal merge su `main`) e produzione (alla pubblicazione): niente SQL a mano. Mai modificare una migrazione già su `main`, se ne scrive una nuova. Il test `tests/unit/migrazioni.test.ts` controlla che migrazioni e `schema.sql` coincidano (change `migrazioni-database`).
 - Grafica: seguire `DESIGN.md` (bordeaux #730B2D, Barlow, niente emoji come icone).

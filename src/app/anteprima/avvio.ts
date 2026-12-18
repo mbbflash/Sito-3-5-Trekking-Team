@@ -26,6 +26,9 @@ export function avviaAnteprima() {
         : url.pathname;
     // il link per cancellare l'iscrizione dell'ospite porta il suo valore nella query (change email-conferme-iscrizioni)
     if (url.pathname === '/api/ospite/iscrizione') b = { t: url.searchParams.get('t') ?? '' };
+    // connettore per assistenti AI (change connettore-mcp-direttivo): handle e collegamento da scollegare nella query
+    if (/^\/api\/(collega|collegamenti|admin\/connettore\/collegamenti)$/.test(url.pathname))
+      b = { ...b, ...Object.fromEntries(url.searchParams) };
     if (url.pathname === '/api/mie/anno-gruppo') b = { anno: url.searchParams.get('anno') ?? '' };
     return rispondi(percorso, m, b, init.body);
   };

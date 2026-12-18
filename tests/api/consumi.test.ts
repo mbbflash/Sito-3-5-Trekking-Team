@@ -11,7 +11,7 @@ import { creaDirettivo, creaSocio, richiestaValida, svuota } from './utenti';
 const GB = 1e9;
 
 /** Risposta GraphQL finta con i valori indicati. */
-function graphql(v: { r2Byte?: number; classeA?: number; righeLette?: number } = {}) {
+function graphql(v: { r2Byte?: number; classeA?: number; righeLette?: number; kvScritte?: number } = {}) {
   return {
     data: {
       viewer: {
@@ -27,6 +27,13 @@ function graphql(v: { r2Byte?: number; classeA?: number; righeLette?: number } =
               { sum: { requests: 9000 }, dimensions: { actionType: 'GetObject' } },
               { sum: { requests: 70 }, dimensions: { actionType: 'DeleteObject' } },
             ],
+            kv: [
+              { sum: { requests: 3000 }, dimensions: { actionType: 'read' } },
+              { sum: { requests: v.kvScritte ?? 40 }, dimensions: { actionType: 'write' } },
+              { sum: { requests: 5 }, dimensions: { actionType: 'delete' } },
+              { sum: { requests: 2 }, dimensions: { actionType: 'list' } },
+            ],
+            kvSpazio: [{ max: { byteCount: 20_000 } }, { max: { byteCount: 1_000 } }],
           },
         ],
       },
@@ -58,6 +65,11 @@ afterEach(() => {
 });
 
 describe('Consumi rispetto ai limiti gratuiti', () => {
+  it("Scritture KV del connettore: 850 su 1.000 è all'85%", () => {
+    const v = vociDa(graphql({ kvScritte: 850 }))?.find((x) => x.chiave === 'kv_scritte');
+    expect(v).toMatchObject({ uso: 850, limite: 1000, percentuale: 85 });
+  });
+
   it('Secret mancanti: configurato false', async () => {
     const r = await chiama('/api/admin/consumi', { cookie: d });
     expect(r.status).toBe(200);
@@ -78,6 +90,12 @@ describe('Consumi rispetto ai limiti gratuiti', () => {
     expect(v.r2_spazio?.uso).toBe(GB + 1000);
     expect(v.r2_classe_a).toMatchObject({ uso: 2050, limite: 1_000_000, periodo: 'mese' });
     expect(v.r2_classe_b).toMatchObject({ uso: 9000, limite: 10_000_000 });
+    // spazio KV del connettore per assistenti AI (change connettore-mcp-direttivo)
+    expect(v.kv_lette).toMatchObject({ uso: 3000, limite: 100_000, periodo: 'oggi' });
+    expect(v.kv_scritte).toMatchObject({ uso: 40, limite: 1000, periodo: 'oggi' });
+    expect(v.kv_cancellate).toMatchObject({ uso: 5, limite: 1000 });
+    expect(v.kv_elenchi).toMatchObject({ uso: 2, limite: 1000 });
+    expect(v.kv_spazio).toMatchObject({ uso: 21_000, limite: GB, unita: 'byte' });
     // la richiesta usa il token come Bearer
     const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect(new Headers(init.headers).get('authorization')).toBe('Bearer token-di-prova');

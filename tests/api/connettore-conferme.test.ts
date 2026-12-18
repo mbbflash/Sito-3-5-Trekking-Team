@@ -213,8 +213,8 @@ describe('Avviso al direttivo sulle azioni irreversibili', () => {
   const segreti = env as unknown as Record<string, string | undefined>;
   afterEach(() => {
     delete segreti.GMAIL_UTENTE;
-    delete segreti.GOOGLE_SA_EMAIL;
-    delete segreti.GOOGLE_SA_KEY;
+    delete segreti.GMAIL_SA_EMAIL;
+    delete segreti.GMAIL_SA_KEY;
     vi.unstubAllGlobals();
   });
 
@@ -246,8 +246,8 @@ describe('Avviso al direttivo sulle azioni irreversibili', () => {
       b += String.fromCharCode(x);
     svuotaCacheToken();
     segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-    segreti.GOOGLE_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-    segreti.GOOGLE_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
+    segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
+    segreti.GMAIL_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
     const a: string[] = [];
     vi.stubGlobal(
       'fetch',

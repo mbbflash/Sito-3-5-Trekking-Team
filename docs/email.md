@@ -156,8 +156,8 @@ vedi [Alias invece di un utente](#alias-invece-di-un-utente) in fondo.
 1. Apri il progetto dell'account di servizio dei fogli. **API e servizi > Libreria**, cerca **Gmail API** e premi
    **Abilita**.
 2. **IAM e amministrazione > Account di servizio > Crea account di servizio**, per esempio `sito-email`. Nessun ruolo
-   da assegnare. Un account dedicato è consigliato: la chiave dei fogli resta senza il potere di spedire posta. Si può
-   anche usare l'account dei fogli, saltando questo passo e il secret `GMAIL_SA_*` più sotto.
+   da assegnare. L'account dedicato è obbligatorio: la chiave dei fogli, che vede Drive e Libro Soci, resta senza il
+   potere di spedire posta, e il sito non la usa per le email (change `firme-con-chiave-propria`).
 3. Apri l'account appena creato: annota l'**ID univoco** (un numero lungo, nella scheda Dettagli). Poi **Chiavi >
    Aggiungi chiave > Crea nuova chiave > JSON**. Il file scaricato contiene `client_email` e `private_key`.
    Se la console dice che la creazione di chiavi è bloccata, è il criterio dell'organizzazione "Disable service

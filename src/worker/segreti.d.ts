@@ -27,7 +27,7 @@ declare namespace Cloudflare {
     /** Client secret OAuth di Google. */
     GOOGLE_CLIENT_SECRET?: string;
     /** Chiave HMAC di tutti i valori firmati (cookie dell'accesso Google, invito, quiz, link nelle email); se manca
-     * si usa GOOGLE_CLIENT_SECRET. */
+     * si usa GOOGLE_CLIENT_SECRET, che con SESSION_SECRET resta valido in verifica fino al 31 gennaio 2027. */
     SESSION_SECRET?: string;
     /** ID del foglio Google dei soci (change sincronizzazione-soci). */
     FOGLIO_SOCI_ID?: string;
@@ -39,9 +39,9 @@ declare namespace Cloudflare {
     QUIZ_FOGLIO_ID?: string;
     /** Utente Google Workspace da cui partono le email, per esempio noreply@trequintitrekking.it (change email-con-gmail). Senza, non parte nessuna email. */
     GMAIL_UTENTE?: string;
-    /** Account di servizio dedicato alle email, con la delega a livello di dominio (facoltativo: se manca si usa GOOGLE_SA_EMAIL). */
+    /** Account di servizio dedicato alle email, con la delega a livello di dominio (senza, non parte nessuna email: niente ripiego su GOOGLE_SA_EMAIL). */
     GMAIL_SA_EMAIL?: string;
-    /** Chiave privata (PEM, PKCS#8) dell'account di servizio dedicato alle email (facoltativa). */
+    /** Chiave privata (PEM, PKCS#8) dell'account di servizio dedicato alle email. */
     GMAIL_SA_KEY?: string;
     /** Mittente delle email (facoltativo; predefinito "Tre Quinti Trekking <GMAIL_UTENTE>", deve essere l'utente o un suo alias). */
     EMAIL_MITTENTE?: string;
@@ -93,7 +93,7 @@ interface Env {
   /** Client secret OAuth di Google. */
   GOOGLE_CLIENT_SECRET?: string;
   /** Chiave HMAC di tutti i valori firmati (cookie dell'accesso Google, invito, quiz, link nelle email); se manca
-   * si usa GOOGLE_CLIENT_SECRET. */
+   * si usa GOOGLE_CLIENT_SECRET, che con SESSION_SECRET resta valido in verifica fino al 31 gennaio 2027. */
   SESSION_SECRET?: string;
   /** ID del foglio Google dei soci (change sincronizzazione-soci). */
   FOGLIO_SOCI_ID?: string;
@@ -105,9 +105,9 @@ interface Env {
   QUIZ_FOGLIO_ID?: string;
   /** Utente Google Workspace da cui partono le email, per esempio noreply@trequintitrekking.it (change email-con-gmail). Senza, non parte nessuna email. */
   GMAIL_UTENTE?: string;
-  /** Account di servizio dedicato alle email, con la delega a livello di dominio (facoltativo: se manca si usa GOOGLE_SA_EMAIL). */
+  /** Account di servizio dedicato alle email, con la delega a livello di dominio (senza, non parte nessuna email: niente ripiego su GOOGLE_SA_EMAIL). */
   GMAIL_SA_EMAIL?: string;
-  /** Chiave privata (PEM, PKCS#8) dell'account di servizio dedicato alle email (facoltativa). */
+  /** Chiave privata (PEM, PKCS#8) dell'account di servizio dedicato alle email. */
   GMAIL_SA_KEY?: string;
   /** Mittente delle email (facoltativo; predefinito "Tre Quinti Trekking <GMAIL_UTENTE>", deve essere l'utente o un suo alias). */
   EMAIL_MITTENTE?: string;

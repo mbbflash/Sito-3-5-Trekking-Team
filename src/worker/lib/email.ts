@@ -18,12 +18,14 @@ interface ConfigGmail {
   chiave: string;
 }
 
-/** Utente Workspace e account di servizio: quello dedicato alle email se c'è, altrimenti quello dei fogli. */
+/**
+ * Utente Workspace e account di servizio dedicato alle email. Niente ripiego sull'account dei fogli: quella chiave ha
+ * già accesso a Drive e Libro Soci e non deve poter mandare email a nome del dominio (change firme-con-chiave-propria).
+ */
 function configGmail(env: Env): ConfigGmail | null {
   const utente = env.GMAIL_UTENTE?.trim();
-  const dedicato = env.GMAIL_SA_EMAIL && env.GMAIL_SA_KEY;
-  const email = dedicato ? env.GMAIL_SA_EMAIL : env.GOOGLE_SA_EMAIL;
-  const chiave = dedicato ? env.GMAIL_SA_KEY : env.GOOGLE_SA_KEY;
+  const email = env.GMAIL_SA_EMAIL;
+  const chiave = env.GMAIL_SA_KEY;
   if (!utente || !email || !chiave) return null;
   return { utente, email, chiave };
 }

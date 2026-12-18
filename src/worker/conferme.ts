@@ -19,7 +19,7 @@ import {
   type DatiNovita,
   type Messaggio,
 } from './lib/email';
-import { chiaveFirma, firma, verifica } from './lib/firma';
+import { chiaveFirma, chiaviVerifica, firma, verifica } from './lib/firma';
 
 /** Email per ogni invio subito dopo una richiesta, conferme e avvisi insieme (vedi PER_INVIO in avvisi.ts). */
 export const PER_INVIO = 15;
@@ -187,8 +187,8 @@ export async function linkCancella(
 
 /** Iscrizione e email del link, se la firma torna e non è scaduto. */
 export async function leggiLinkCancella(env: Env, t: string | undefined): Promise<ContenutoLink | null> {
-  const chiave = chiaveFirma(env);
-  if (!chiave || !t) return null;
-  const d = await verifica<ContenutoLink>(chiave, 'disdici', t, { senzaScopo: true });
+  const chiavi = chiaviVerifica(env);
+  if (!chiavi.length || !t) return null;
+  const d = await verifica<ContenutoLink>(chiavi, 'disdici', t, { senzaScopo: true });
   return d && typeof d.i === 'number' && typeof d.e === 'string' ? d : null;
 }

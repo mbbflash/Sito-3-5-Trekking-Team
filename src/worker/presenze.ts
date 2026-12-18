@@ -15,6 +15,7 @@ import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailConfigurata, inviaEmail } from './lib/email';
 import { giornoUscita, impagina } from './lib/email-layout';
 import { errore, json } from './lib/risposte';
+import { conDiretta } from './presenze-diretta';
 import { voceRegistro } from './registro';
 import { dopoPresenzeAPosto, wrappedAttivo } from './wrapped';
 import { ELENCO_ADMIN } from './rotte/direttivo';
@@ -150,13 +151,14 @@ export function rottePresenze(app: App): void {
       )
       .bind(...uscite.map((u) => u.id))
       .all<{ id: number; evento_id: number; nome: string; assente: number }>();
-    const out: PresenzeOggi[] = uscite.map((u) => ({
+    const elenco: PresenzeOggi[] = uscite.map((u) => ({
       ...u,
       iscritti: righe
         .filter((r) => r.evento_id === u.id)
         .map((r) => ({ id: r.id, nome: r.nome || 'Iscritto senza nome', presente: !r.assente })),
     }));
-    return json(out, 200, { 'cache-control': 'no-store' });
+    // arrivi in diretta del giorno, se accesa (change presenze-in-diretta)
+    return json(await conDiretta(c.env, elenco), 200, { 'cache-control': 'no-store' });
   });
 
   // card "Presenze da segnare" della scheda Uscite: anche le uscite di oggi, da segnare al punto di ritrovo (il

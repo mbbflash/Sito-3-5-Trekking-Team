@@ -1,5 +1,5 @@
 // Cancella le anteprime (Worker Previews "pr-<numero>") delle PR non più aperte (change anteprime-pulite).
-// Ogni anteprima crea un namespace di Durable Object e il piano gratuito ne ammette 100 per account: senza pulizia,
+// Ogni anteprima crea due namespace di Durable Object (quiz e presenze in diretta) e il piano gratuito ne ammette 100 per account: senza pulizia,
 // arrivati a 100 nessuna PR riceve più l'anteprima. Cloudflare non cancella da solo le Preview vecchie.
 //
 // Uso nel workflow Anteprima: node scripts/pulisci-anteprime.mjs

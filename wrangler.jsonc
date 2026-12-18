@@ -28,9 +28,18 @@
       "database_id": "1c515b6a-4438-4262-b4dc-7edfa50dbf54",
     },
   ],
-  // una partita del quiz = un Durable Object PartitaQuiz (change quiz-annuale); piano gratuito: solo classi SQLite
-  "durable_objects": { "bindings": [{ "name": "PARTITE", "class_name": "PartitaQuiz" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartitaQuiz"] }],
+  // una partita del quiz = un Durable Object PartitaQuiz (change quiz-annuale); piano gratuito: solo classi SQLite.
+  // Gli arrivi al ritrovo di un'uscita = un Durable Object PresenzeUscita (change presenze-in-diretta).
+  "durable_objects": {
+    "bindings": [
+      { "name": "PARTITE", "class_name": "PartitaQuiz" },
+      { "name": "PRESENZE", "class_name": "PresenzeUscita" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PartitaQuiz"] },
+    { "tag": "v2", "new_sqlite_classes": ["PresenzeUscita"] },
+  ],
   // foto caricate dall'editor delle pagine (npx wrangler r2 bucket create tre-quinti-foto)
   "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto" }],
   // logo, icone, manifest e service worker da public/, più il frontend React (index.html e assets/) dopo il build.
@@ -61,11 +70,20 @@
       ],
       "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto-anteprima" }],
       // i Durable Object non si ereditano dall'ambiente principale
-      "durable_objects": { "bindings": [{ "name": "PARTITE", "class_name": "PartitaQuiz" }] },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartitaQuiz"] }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "PARTITE", "class_name": "PartitaQuiz" },
+          { "name": "PRESENZE", "class_name": "PresenzeUscita" },
+        ],
+      },
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["PartitaQuiz"] },
+        { "tag": "v2", "new_sqlite_classes": ["PresenzeUscita"] },
+      ],
       // Anteprime delle PR come Worker Previews di Cloudflare (change anteprima-worker-previews), una per PR
       // ("pr-<numero>"): le Preview non ereditano i binding, quindi stesso database e bucket finti dell'anteprima.
-      // Il Durable Object del quiz invece è separato per ogni Preview, lo crea Cloudflare.
+      // I Durable Object (quiz e presenze in diretta) invece sono separati per ogni Preview, li crea Cloudflare:
+      // ogni Preview occupa due namespace (limite 100 per account, change anteprime-pulite e presenze-in-diretta).
       "previews": {
         "d1_databases": [
           {
@@ -75,7 +93,12 @@
           },
         ],
         "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto-anteprima" }],
-        "durable_objects": { "bindings": [{ "name": "PARTITE", "class_name": "PartitaQuiz" }] },
+        "durable_objects": {
+          "bindings": [
+            { "name": "PARTITE", "class_name": "PartitaQuiz" },
+            { "name": "PRESENZE", "class_name": "PresenzeUscita" },
+          ],
+        },
       },
     },
   },

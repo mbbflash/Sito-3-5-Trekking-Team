@@ -22,8 +22,8 @@ export function provaAInviare(): void {
 }
 
 /** Mette in coda e prova subito; senza rete chiede al browser di avvisare il service worker al ritorno del segnale. */
-export async function accodaEInvia(a: Omit<Azione, 'creata' | 'errore'>): Promise<void> {
-  await accoda(a);
+export async function accodaEInvia(a: Omit<Azione, 'creata' | 'errore' | 'senzaRete'>): Promise<void> {
+  await accoda({ ...a, senzaRete: !navigator.onLine });
   chiediSync();
   provaAInviare();
 }

@@ -44,6 +44,7 @@ import { contaDifferenzeWrapped, pulisciIgnorate, riprovaWrapped } from './wrapp
 import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
 import { inviaPromemoriaPresenze, rottePresenze } from './presenze';
+import { rottePresenzeDiretta } from './presenze-diretta';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
@@ -51,6 +52,8 @@ import { conMeta, metaPerIndirizzo } from './meta-pagine';
 import { mappaDelSito } from './sitemap';
 
 export { PartitaQuiz } from './quiz/partita';
+// arrivi al ritrovo in diretta (change presenze-in-diretta)
+export { PresenzeUscita } from './presenze-diretta';
 
 export type { AppEnv } from './app';
 
@@ -123,7 +126,9 @@ app.use('/api/*', async (c, next) => {
 // (change strumenti-direttivo); senza FOGLIO_DIRETTIVO_ID non fa nulla
 // Il salvataggio automatico delle bozze delle pagine (ogni pochi secondi, change pagine-modificabili) non cambia
 // nulla di quello che finisce sui Fogli: non fa ripartire la copia.
-const SENZA_COPIA = /^\/api\/admin\/(copia-fogli$|pagine-sito\/[a-z0-9-]+\/bozza$|eventi\/\d+\/pagina\/bozza$)/;
+// Nemmeno gli arrivi al ritrovo, che vivono solo nel Durable Object dell'uscita (change presenze-in-diretta).
+const SENZA_COPIA =
+  /^\/api\/admin\/(copia-fogli$|pagine-sito\/[a-z0-9-]+\/bozza$|eventi\/\d+\/pagina\/bozza$|eventi\/\d+\/arrivi$)/;
 app.use('/api/admin/*', async (c, next) => {
   await next();
   if (c.req.method !== 'GET' && c.res.ok && !SENZA_COPIA.test(c.req.path) && copiaConfigurata(c.env))
@@ -184,6 +189,7 @@ rottePagineUscite(app);
 rotteStorico(app);
 rotteStrumenti(app);
 rottePresenze(app);
+rottePresenzeDiretta(app);
 rotteStatistiche(app);
 rotteInviti(app);
 rotteImpostazioniQuiz(app);

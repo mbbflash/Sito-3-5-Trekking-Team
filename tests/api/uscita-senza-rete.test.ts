@@ -72,6 +72,8 @@ describe('presenze al ritrovo', () => {
           { id: ospite, nome: 'Gino Ospitato', presente: false },
           { id: io, nome: 'Mario Socio', presente: true },
         ],
+        // arrivi in diretta, ancora nessuno (change presenze-in-diretta)
+        diretta: { data: oggi(), arrivi: {}, partiti: null },
       },
     ]);
     // nessun contatto o nota nella risposta

@@ -109,3 +109,121 @@
   color: var(--accento);
   font-weight: 600;
 }
+
+/* card "Arrivi al ritrovo" in diretta (change presenze-in-diretta): stessa struttura della card del ritrovo */
+.diretta-testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+}
+.diretta-stato {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--grigio);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.diretta-stato .pallino {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  flex: none;
+}
+.diretta-stato.vivo {
+  color: var(--lichene);
+}
+.diretta-stato.vivo .pallino {
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diretta-stato.vivo .pallino {
+    animation: diretta-battito 2.4s ease-in-out infinite;
+  }
+}
+@keyframes diretta-battito {
+  50% {
+    opacity: 0.35;
+  }
+}
+.diretta-conta {
+  margin: 0;
+  font-size: var(--fs-l, 1.25rem);
+  font-variant-numeric: tabular-nums;
+}
+.diretta-con-te {
+  margin: var(--sp-1) 0 0;
+}
+.diretta-tutti {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-s);
+  background: #e8eee3;
+  color: var(--lichene);
+  font-weight: 700;
+}
+:root[data-tema='scuro'] .diretta-tutti {
+  background: rgba(169, 184, 150, 0.14);
+}
+.presenze-ritrovo.diretta ul {
+  margin-top: var(--sp-3);
+}
+.presenze-ritrovo.diretta li.arrivato .nome {
+  font-weight: 600;
+}
+.presenze-ritrovo.diretta li {
+  display: flex;
+  align-items: center;
+}
+.presenze-ritrovo.diretta .check {
+  flex: 1;
+  min-width: 0;
+}
+/* chi ha segnato e quando, sulla stessa riga del nome: la lista resta corta anche con tanti iscritti */
+.diretta-chi {
+  margin-left: auto;
+  padding-left: var(--sp-2);
+  color: var(--grigio);
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+.diretta-mancano {
+  margin: var(--sp-1) 0 0;
+  color: var(--accento);
+  font-weight: 600;
+}
+.diretta-mancanti-titolo {
+  margin: var(--sp-2) 0 0;
+  font-weight: 600;
+}
+.diretta-chi .in-attesa {
+  margin-left: 0;
+}
+.diretta-partiti {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-s);
+  background: var(--tenue);
+}
+.diretta-partiti p {
+  margin: 0;
+}
+.diretta-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+.diretta-mancanti {
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.2em;
+}

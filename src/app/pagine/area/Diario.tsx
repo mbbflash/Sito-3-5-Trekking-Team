@@ -3,11 +3,13 @@
 
 import './area-soci-nuove.css';
 import { useState, type FormEvent } from 'react';
+import { useIo } from './Area';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi } from '../../api';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../date';
-import { useInLinea } from '../../pwa/rete';
+import { cambiaCopia } from '../../pwa/area-offline';
+import { accodaEInvia, useCoda } from '../../pwa/coda-pagina';
 import type { MiaIscrizione } from '../../tipi';
 
 export const MAX_DIARIO = 500;
@@ -19,10 +21,17 @@ export const puoScrivere = (x: MiaIscrizione, oggi = oggiRoma()) =>
 /** Nota sotto il titolo e comando per scriverla, nella tabella di "I miei eventi". */
 export function NotaDiario({ x }: { x: MiaIscrizione }) {
   const [aperta, setAperta] = useState(false);
+  const { azioni } = useCoda();
   if (!puoScrivere(x)) return null;
+  const inAttesa = azioni.some((a) => a.chiave === chiaveDiario(x.id) && !a.errore);
   return (
     <>
       {x.diario && <span className="nota-diario">{x.diario}</span>}
+      {inAttesa && (
+        <span className="meta nota-in-attesa" data-testid="diario-in-attesa">
+          Si salva quando torna la rete.
+        </span>
+      )}
       <button type="button" className="link" onClick={() => setAperta(true)}>
         {x.diario ? 'Modifica la nota' : 'Scrivi nel diario'}
         <span className="solo-lettori"> per {x.titolo}</span>
@@ -32,9 +41,11 @@ export function NotaDiario({ x }: { x: MiaIscrizione }) {
   );
 }
 
+const chiaveDiario = (id: number) => `diario:${id}`;
+
 function FinestraDiario({ x, chiudi }: { x: MiaIscrizione; chiudi: () => void }) {
   const qc = useQueryClient();
-  const inLinea = useInLinea();
+  const io = useIo();
   const [testo, setTesto] = useState(x.diario ?? '');
   const [errore, setErrore] = useState<string | null>(null);
   const [invio, setInvio] = useState(false);
@@ -42,12 +53,30 @@ function FinestraDiario({ x, chiudi }: { x: MiaIscrizione; chiudi: () => void })
     ev.preventDefault();
     setInvio(true);
     setErrore(null);
+    const nota = (d: MiaIscrizione[] | undefined, t: string | null) =>
+      d?.map((i) => (i.id === x.id ? { ...i, diario: t } : i));
     try {
       const r = await api<{ testo: string | null }>(`/api/mie/${x.id}/diario`, { method: 'PUT', body: { testo } });
-      qc.setQueryData<MiaIscrizione[]>(['mie'], (d) => d?.map((i) => (i.id === x.id ? { ...i, diario: r.testo } : i)));
+      qc.setQueryData<MiaIscrizione[]>(['mie'], (d) => nota(d, r.testo));
       chiudi();
     } catch (e) {
-      setErrore(e instanceof ErroreApi ? e.message : 'Errore di rete');
+      if (!(e instanceof ErroreApi && e.offline)) {
+        setErrore(e instanceof ErroreApi ? e.message : 'Errore di rete');
+        return;
+      }
+      // senza rete la nota va nella coda e parte da sola al ritorno del segnale (change uscita-senza-rete)
+      const t = testo.trim() || null;
+      await accodaEInvia({
+        chiave: chiaveDiario(x.id),
+        utente: io.id,
+        metodo: 'PUT',
+        url: `/api/mie/${x.id}/diario`,
+        corpo: { testo },
+        descrizione: `nota del diario per ${x.titolo}`,
+      });
+      qc.setQueryData<MiaIscrizione[]>(['mie'], (d) => nota(d, t));
+      await cambiaCopia<MiaIscrizione[]>('/api/mie', (d) => nota(d, t) ?? d);
+      chiudi();
     } finally {
       setInvio(false);
     }
@@ -73,7 +102,7 @@ function FinestraDiario({ x, chiudi }: { x: MiaIscrizione; chiudi: () => void })
         </p>
         {errore && <Messaggio testo={errore} />}
         <div className="azioni">
-          <button className="btn" disabled={invio || !inLinea}>
+          <button className="btn" disabled={invio}>
             Salva
           </button>
           <button type="button" className="btn sec" onClick={chiudi}>

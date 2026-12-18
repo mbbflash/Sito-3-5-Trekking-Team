@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { dimenticaSocio } from '../pwa/area-offline';
 import { useMe } from './Google';
+import { useConferma } from './Conferma';
 import { CHIAVE_NOVITA } from './Campanella';
 import { dimenticaNuovaUscita } from '../pagine/area/bozza-locale';
 import { AvatarSocio, iniziali } from './AvatarSocio';
@@ -38,7 +39,27 @@ export function annullaUscitaSospesa(): void {
 export function useEsci() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const chiedi = useConferma();
   return async () => {
+    // modifiche fatte senza rete ancora da inviare (change uscita-senza-rete): con la rete partono adesso, altrimenti
+    // si chiede conferma, perché uscire le cancella insieme agli altri dati del dispositivo
+    const coda = await import('../pwa/coda');
+    if (navigator.onLine) await coda.invia().catch(() => undefined);
+    const restano = (await coda.azioni()).filter((a) => !a.errore).length;
+    if (
+      restano &&
+      !(await chiedi({
+        titolo: 'Uscire senza inviare le modifiche?',
+        testo:
+          restano === 1
+            ? 'C’è 1 modifica fatta senza rete che non è ancora partita: se esci adesso si perde.'
+            : `Ci sono ${restano} modifiche fatte senza rete che non sono ancora partite: se esci adesso si perdono.`,
+        conferma: 'Esci lo stesso',
+        pericolo: true,
+        spunta: false,
+      }))
+    )
+      return;
     const chiusa = await api('/api/logout', { method: 'POST' }).then(
       () => true,
       () => false,

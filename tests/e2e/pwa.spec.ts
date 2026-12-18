@@ -102,6 +102,10 @@ test('area soci e pannello direttivo non finiscono nella copia offline', async (
     '/api/profilo',
     '/api/avvisi',
     '/api/documenti',
+    // liste dello zaino (uguali per tutti) e, per il direttivo, i soli nomi delle presenze di oggi, se c'è un'uscita
+    // (change uscita-senza-rete, spec gestione-direttivo "Nomi delle presenze sul dispositivo")
+    '/api/zaino',
+    '/api/admin/presenze-oggi',
   ];
   expect(copie.filter((u) => !delSocio.includes(u))).toEqual([]);
 });

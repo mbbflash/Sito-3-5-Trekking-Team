@@ -2332,6 +2332,11 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 .traccia-profilo figcaption {
   margin-top: var(--sp-1, 4px);
 }
+.traccia-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 /* consiglio di usare Google per il direttivo (change sessioni-protette) */
 .avviso-google-azioni {
   display: flex;

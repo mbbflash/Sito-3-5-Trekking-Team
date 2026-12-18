@@ -494,6 +494,10 @@ const S = {
       note: '',
     },
     { id: 14, evento_id: 12, utente_id: 1, auto: 1, posti_auto: 2, note: '' },
+    // compagni dell'escursione di oggi, per la card "Presenze al ritrovo" (change uscita-senza-rete)
+    { id: 15, evento_id: 12, utente_id: 2, auto: 0, posti_auto: 0, note: '' },
+    { id: 16, evento_id: 12, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
+    { id: 17, evento_id: 12, utente_id: 4, auto: 0, posti_auto: 0, note: '' },
   ] as Iscrizione[],
   richieste: [
     {
@@ -2147,6 +2151,27 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       ore: e.ore ?? null,
       foglio: m === 'POST' && b.a_posto === true && wrapped ? { scritte: presenti } : null,
     });
+  }
+  // card "Presenze al ritrovo" (change uscita-senza-rete): solo nomi delle uscite di oggi
+  if (p === '/api/admin/presenze-oggi') {
+    if (!valoriFunzioni(S.funzioni).uscita_offline) return ris([]);
+    return ris(
+      S.eventi
+        .filter((e) => !e.bozza && !e.stato && nIsc(e.id) > 0 && e.data === oggiS())
+        .map((e) => ({
+          id: e.id,
+          titolo: e.titolo,
+          ora: e.ora ?? null,
+          ritrovo: e.ritrovo ?? null,
+          iscritti: S.iscrizioni
+            .filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto)
+            .map((i) => {
+              const u = S.utenti.find((x) => x.id === i.utente_id);
+              return { id: i.id, nome: u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? ''), presente: !i.assente };
+            })
+            .sort((a, z) => a.nome.localeCompare(z.nome)),
+        })),
+    );
   }
   if (p === '/api/admin/presenze-da-segnare') {
     if (!valoriFunzioni(S.funzioni).promemoria_presenze) return ris([]);

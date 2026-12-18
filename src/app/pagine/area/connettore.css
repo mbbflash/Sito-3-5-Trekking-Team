@@ -1,0 +1,59 @@
+/* Connettore per assistenti AI (change connettore-mcp-direttivo): pagina di collegamento e card del direttivo.
+   Caricato solo con quelle schermate. */
+.card.collega {
+  max-width: 560px;
+  margin: 1.5rem auto;
+}
+.collega h2 {
+  overflow-wrap: anywhere;
+}
+.collega-dati {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0;
+}
+.collega-dati dt {
+  font-weight: 600;
+}
+.collega-dati dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.connettore-indirizzo {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.connettore-indirizzo code {
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--r-s, 6px);
+  background: var(--tenue);
+  overflow-wrap: anywhere;
+}
+.connettore-passi {
+  padding-left: 1.2rem;
+}
+.connettore-passi li {
+  margin-bottom: 0.4rem;
+}
+.connettore-chiamate {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.connettore-chiamate li {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--bordo);
+}
+.collega-permesso {
+  border: 0;
+  padding: 0;
+  margin: 1rem 0;
+}
+.collega-permesso legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.4rem;
+}

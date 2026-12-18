@@ -32,10 +32,12 @@ Ogni strumento costruisce una `Request` verso la rotta del pannello (stesso host
 passa a `app.fetch` con lo stesso `env` e `executionCtx`. La richiesta interna attraversa tutti i middleware: stessi
 controlli, stesso registro delle modifiche, stesse copie sui fogli, stesse email in coda.
 
-L'identità arriva con una `WeakMap<Request, Utente>` del modulo `src/worker/mcp/interne.ts`: lo strumento ci mette
-la richiesta che crea, e `richiediLogin` controlla prima la mappa e poi il cookie. Dall'esterno nessuno può mettere
-una richiesta nella mappa, quindi non c'è un'intestazione o un parametro da falsificare. La protezione della beta e
-il rimando al dominio principale lasciano passare le richieste presenti nella mappa. Le rotte che dipendono dalla
+L'identità arriva con una `WeakMap<Request, number>` (id della persona) del modulo `src/worker/lib/interne.ts`: lo
+strumento ci mette la richiesta che crea (`src/worker/mcp/sito.ts`), e `sessioneCorrente` controlla prima la mappa e
+poi il cookie, rileggendo la persona attiva dal database; così valgono anche le rotte che usano `direttivo(c)`.
+Dall'esterno nessuno può mettere una richiesta nella mappa, quindi non c'è un'intestazione o un parametro da
+falsificare. La protezione della beta non ferma le API e la richiesta interna ha l'origine della richiesta a `/mcp`,
+quindi il rimando al dominio principale non scatta. Le rotte che dipendono dalla
 sessione del browser (`/api/sessioni`, password, Google) sono escluse dal catalogo.
 
 Alternative scartate: chiamare direttamente le funzioni del Worker (molte rotte hanno la logica dentro il gestore,
@@ -147,7 +149,7 @@ ed email).
 
 Libreria ufficiale di Cloudflare, ruoli separati nello stesso Worker (`OAuthAuthorizationServer` e
 `OAuthResourceServer`), montati nelle rotte Hono prima della protezione della beta e del login: `/.well-known/*`,
-`/oauth/token`, `/oauth/registra`, `/oauth/revoca`, `/mcp`. Issuer e risorsa dipendono dall'origine della richiesta
+`/oauth/token` (anche revoca, come prevede la libreria), `/oauth/registra`, `/oauth/autorizza`, `/mcp`. Issuer e risorsa dipendono dall'origine della richiesta
 (produzione, anteprima, Preview), con gli oggetti creati una volta per origine. Token, codici e segreti stanno in KV
 solo come hash; le `props` (id utente, data di collegamento) sono cifrate.
 
@@ -219,21 +221,23 @@ CREATE TABLE IF NOT EXISTS modifiche_connettore (
 );
 
 -- collegamenti con il permesso scelto (l'elenco dei token resta nella libreria OAuth)
+-- uno per persona e app: la libreria tiene un solo grant per persona e app (revokeExistingGrants)
 CREATE TABLE IF NOT EXISTS collegamenti_connettore (
-  grant_id TEXT PRIMARY KEY,
   utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  client_id TEXT NOT NULL,
   client TEXT NOT NULL,
   permesso TEXT NOT NULL,   -- lettura | modifiche
-  creato TEXT NOT NULL DEFAULT (datetime('now')),
-  ultimo_uso TEXT
+  creato INTEGER NOT NULL,  -- ms
+  ultimo_uso INTEGER,       -- ms, aggiornato al massimo una volta all'ora
+  PRIMARY KEY (utente_id, client_id)
 );
 ```
 
 Migrazione per i database esistenti: un file nuovo in `migrations/` con le stesse istruzioni (`IF NOT EXISTS`),
-numero successivo all'ultimo di `main` al momento del merge (oggi `0030`). Il limite di 120 chiamate ogni 10 minuti
-conta le righe del registro della persona con l'indice `(utente_id, creato)`. La pulizia giornaliera cancella le voci
-oltre 12 mesi, conferme e modifiche scadute da più di un giorno e i collegamenti che la libreria OAuth non conosce
-più.
+numero successivo all'ultimo di `main` al momento del merge (oggi `0030`). Il limite di 120 chiamate ogni 10 minuti usa
+il contatore già esistente `tentativi_login` (`contaInvio`). La pulizia giornaliera cancella le voci oltre 12 mesi,
+conferme e modifiche scadute da più di un giorno e i collegamenti oltre i 30 giorni; grant e token in KV scadono da
+soli con il loro TTL.
 
 ### 8. Piano gratuito
 

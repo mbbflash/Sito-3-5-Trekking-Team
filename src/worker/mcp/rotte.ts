@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { leggi, type App, type AppEnv } from '../app';
 import { errore, json } from '../lib/risposte';
 import { frenoKV } from '../consumi';
+import { STRUMENTI } from './catalogo';
 import { funzioneAccesa } from '../funzioni';
 import { contaInvio } from '../lib/sessione';
 import {
@@ -215,13 +216,14 @@ export function rotteConnettoreDirettivo(app: App): void {
       c.env.DB.prepare(
         `SELECT r.id, u.nome || ' ' || u.cognome AS persona, r.client, r.strumento, r.livello, r.parametri, r.esito, r.creato
          FROM registro_connettore r LEFT JOIN utenti u ON u.id = r.utente_id ORDER BY r.id DESC LIMIT 30`,
-      ).all(),
+      ).all<{ strumento: string }>(),
     ]);
+    const titoli = new Map(STRUMENTI.map((x) => [x.nome, x.titolo]));
     return json({
       attivo: await funzioneAccesa(c.env.DB, 'connettore_mcp'),
       indirizzo: origineDi(c) + PERCORSO_MCP,
       collegamenti: collegamenti.results,
-      chiamate: chiamate.results,
+      chiamate: chiamate.results.map((x) => ({ ...x, titolo: titoli.get(x.strumento) ?? null })),
     });
   });
 

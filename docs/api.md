@@ -180,6 +180,27 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | DELETE | `/api/admin/documenti/:id` | Elimina un documento |
 | POST | `/api/admin/avvisi` | Pubblica un avviso |
 | DELETE | `/api/admin/avvisi/:id` | Elimina un avviso |
+| GET | `/api/admin/connettore` | Card del connettore per assistenti AI: `{ attivo, indirizzo, collegamenti, chiamate }` (assistenti di tutto il direttivo, ultime 30 chiamate del registro) |
+| DELETE | `/api/admin/connettore/collegamenti?utente=&client=` | Scollega l'assistente di un componente del direttivo e revoca i suoi token |
+
+## Connettore per assistenti AI (change connettore-mcp-direttivo)
+
+Dettagli in [connettore-mcp.md](connettore-mcp.md). Le rotte OAuth e `/mcp` sono pubbliche (la protezione della beta le
+lascia passare); quelle di collegamento chiedono il ruolo Direttivo e la funzione `connettore_mcp` accesa.
+
+| Metodo | Percorso | Cosa fa |
+|---|---|---|
+| GET | `/.well-known/oauth-authorization-server` | Metadati del server di autorizzazione (RFC 8414) |
+| GET | `/.well-known/oauth-protected-resource/mcp` | Metadati della risorsa protetta (RFC 9728) |
+| POST | `/oauth/registra` | Registrazione dinamica di un'app; 10 all'ora per IP, rifiutata a funzione spenta o con le scritture KV oltre il 90% |
+| GET | `/oauth/autorizza` | Controlla la richiesta dell'app, la lega al browser con un cookie e porta a `/area/collega?h=` |
+| POST | `/oauth/token` | Token con PKCE e rinnovo; anche revoca |
+| POST | `/mcp` | Server MCP con il token: strumenti di lettura dal catalogo, guide `guida://<area>`, prompt |
+| GET | `/api/collega?h=` | Nome dell'app e indirizzo di ritorno da mostrare nella pagina di collegamento |
+| POST | `/api/collega` | `{ h, scelta }` con `lettura`, `modifiche` o `annulla`: `{ vai }`, l'indirizzo dell'app con il codice o con `access_denied` |
+| GET | `/api/collegamenti` | I propri assistenti collegati (permesso, creato, ultimo uso) |
+| PUT | `/api/collegamenti` | `{ client_id, permesso }`: cambia il permesso dalla chiamata successiva |
+| DELETE | `/api/collegamenti?client=` | Scollega un proprio assistente |
 
 ## Quiz della serata (change quiz-annuale)
 

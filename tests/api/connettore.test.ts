@@ -320,11 +320,11 @@ describe('Controllo a ogni chiamata e scollegamento', () => {
     ).json<{
       attivo: boolean;
       collegamenti: { utente_id: number; persona: string }[];
-      chiamate: { strumento: string }[];
+      chiamate: { strumento: string; titolo: string }[];
     }>();
     expect(card.attivo).toBe(true);
     expect(card.collegamenti[0]?.persona).toBe('Anna Direttivo');
-    expect(card.chiamate[0]?.strumento).toBe('eventi_elenco');
+    expect(card.chiamate[0]).toMatchObject({ strumento: 'eventi_elenco', titolo: 'Elenco degli eventi' });
     const uid = card.collegamenti[0]?.utente_id;
     const r = await chiama(`/api/admin/connettore/collegamenti?utente=${uid}&client=${encodeURIComponent(clientId)}`, {
       method: 'DELETE',

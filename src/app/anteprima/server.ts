@@ -48,6 +48,26 @@ import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati'
 import { nomePaypal, type MioRinnovo, type RinnovoDirettivo } from '../../shared/ricevute';
 
 /** Sessioni di esempio per "Dispositivi collegati" (change sessioni-protette). */
+/** Assistenti AI collegati di esempio (change connettore-mcp-direttivo). */
+const ASSISTENTI: {
+  client_id: string;
+  client: string;
+  permesso: 'lettura' | 'modifiche';
+  creato: number;
+  ultimo_uso: number | null;
+}[] = [
+  {
+    client_id: 'esempio-claude',
+    client: 'Claude',
+    permesso: 'lettura',
+    creato: Date.now() - 3 * 86_400_000,
+    ultimo_uso: Date.now() - 12 * 60_000,
+  },
+];
+
+/** Data e ora "AAAA-MM-GG HH:MM:SS" in UTC, a `minuti` da adesso, come nel registro del database. */
+const oraSql = (minuti: number) => new Date(Date.now() + minuti * 60_000).toISOString().slice(0, 19).replace('T', ' ');
+
 const SESSIONI: SessioneAperta[] = [
   {
     id: 3,
@@ -1274,6 +1294,75 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
 
   // segnalazioni degli errori del browser (change errori-e-riepilogo): nell'anteprima non si registra nulla
   if (p === '/api/errori') return new Response(null, { status: 204 });
+
+  // connettore per assistenti AI (change connettore-mcp-direttivo): un assistente collegato e qualche chiamata
+  if (p === '/api/collega' && m === 'GET')
+    return ris({ client: 'Claude', dominio: null, indirizzo: 'claude.ai', locale: false });
+  if (p === '/api/collega' && m === 'POST') {
+    if (s(b.scelta) !== 'annulla') {
+      const i = ASSISTENTI.findIndex((x) => x.client_id === 'esempio-nuovo');
+      if (i >= 0) ASSISTENTI.splice(i, 1);
+      ASSISTENTI.unshift({
+        client_id: 'esempio-nuovo',
+        client: 'Claude',
+        permesso: s(b.scelta) === 'modifiche' ? 'modifiche' : 'lettura',
+        creato: Date.now(),
+        ultimo_uso: null,
+      });
+    }
+    return ris({ vai: '/area/profilo' });
+  }
+  if (p === '/api/collegamenti' && m === 'GET') return ris(ASSISTENTI);
+  if (p === '/api/collegamenti' && m === 'PUT') {
+    const a = ASSISTENTI.find((x) => x.client_id === s(b.client_id));
+    if (!a) return err('Collegamento non trovato.', 404);
+    a.permesso = s(b.permesso) === 'modifiche' ? 'modifiche' : 'lettura';
+    return ris({ ok: true });
+  }
+  if ((p === '/api/collegamenti' || p === '/api/admin/connettore/collegamenti') && m === 'DELETE') {
+    const i = ASSISTENTI.findIndex((x) => x.client_id === s(b.client));
+    if (i < 0) return err('Collegamento non trovato.', 404);
+    ASSISTENTI.splice(i, 1);
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/connettore')
+    return ris({
+      attivo: true,
+      indirizzo: 'https://trequintitrekking.it/mcp',
+      collegamenti: ASSISTENTI.map((a) => ({ ...a, utente_id: 1, persona: 'Anna Direttivo' })),
+      chiamate: [
+        {
+          id: 3,
+          persona: 'Anna Direttivo',
+          client: 'Claude',
+          strumento: 'evento_dettaglio',
+          titolo: 'Dettaglio di un evento',
+          parametri: '{"id":3,"vista":"iscritti"}',
+          esito: 'ok',
+          creato: oraSql(-12),
+        },
+        {
+          id: 2,
+          persona: 'Anna Direttivo',
+          client: 'Claude',
+          strumento: 'eventi_elenco',
+          titolo: 'Elenco degli eventi',
+          parametri: '{}',
+          esito: 'ok',
+          creato: oraSql(-14),
+        },
+        {
+          id: 1,
+          persona: 'Anna Direttivo',
+          client: 'Claude',
+          strumento: 'adesioni_e_rinnovi',
+          titolo: 'Adesioni, rinnovi e richieste sui dati',
+          parametri: '{"vista":"rinnovi"}',
+          esito: 'ok',
+          creato: oraSql(-90),
+        },
+      ],
+    });
 
   // dispositivi collegati del Profilo (change sessioni-protette): tre sessioni di esempio
   if (p === '/api/sessioni') return ris(SESSIONI);

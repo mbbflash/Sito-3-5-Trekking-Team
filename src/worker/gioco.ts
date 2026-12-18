@@ -2,7 +2,7 @@
 // Il calcolo personale lo fa il browser (src/shared/gioco.ts); qui solo quello che il browser non può sapere:
 // i totali del gruppo (mai dati per persona), i badge speciali e i punti dati dal direttivo, gli obiettivi.
 
-import { ICONE_BADGE, type Gruppo, type Riconoscimento } from '../shared/gioco';
+import { ICONE_BADGE, type AnnoGruppo, type Gruppo, type Riconoscimento } from '../shared/gioco';
 import { badgeSpecialeZ, obiettiviZ, riconoscimentoZ } from '../shared/schemi';
 import { oggiRoma } from '../shared/testo';
 import { idDa, leggi, type App } from './app';
@@ -62,6 +62,34 @@ export async function totaliGruppo(db: D1Database, oggi = oggiRoma()): Promise<G
   };
 }
 
+/**
+ * Totali del gruppo in un anno per la storia "Il tuo anno con 3/5" (change anno-storia-animata): solo somme sulle
+ * uscite fatte, nessun dato per persona. Km e salita sono sommati per presenza, solo per le escursioni.
+ */
+export async function annoGruppo(db: D1Database, anno: number, oggi = oggiRoma()): Promise<AnnoGruppo> {
+  const r = await db
+    .prepare(
+      `SELECT COUNT(DISTINCT CASE WHEN e.tipo = 'escursione' THEN e.id END) AS escursioni,
+              COUNT(*) AS presenze,
+              COUNT(DISTINCT CASE WHEN i.utente_id IS NOT NULL THEN 'u' || i.utente_id
+                                  ELSE 'o' || lower(trim(coalesce(i.nome_ospite, ''))) END) AS persone,
+              SUM(CASE WHEN e.tipo = 'escursione' AND e.km > 0 THEN e.km ELSE 0 END) AS km,
+              SUM(CASE WHEN e.tipo = 'escursione' AND e.dislivello > 0 THEN e.dislivello ELSE 0 END) AS salita
+       FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
+       WHERE e.data >= ? AND e.data <= ? AND ${uscitaFatta('i', 'e', oggi)}`,
+    )
+    .bind(`${anno}-01-01`, `${anno}-12-31`)
+    .first<{ escursioni: number; presenze: number; persone: number; km: number | null; salita: number | null }>();
+  return {
+    anno,
+    escursioni: r?.escursioni ?? 0,
+    presenze: r?.presenze ?? 0,
+    persone: r?.persone ?? 0,
+    km: Math.round(r?.km ?? 0),
+    salita: Math.round(r?.salita ?? 0),
+  };
+}
+
 /** Riconoscimenti di un socio, dal più recente. */
 export async function riconoscimentiDi(db: D1Database, utenteId: number): Promise<Riconoscimento[]> {
   const { results } = await db
@@ -91,6 +119,14 @@ export function rotteGiocoPubbliche(app: App): void {
 /** Badge speciali e punti del socio collegato: prima della chiusura delle API dei soci. */
 export function rotteGiocoSoci(app: App): void {
   app.get('/api/mie/riconoscimenti', async (c) => json(await riconoscimentiDi(c.env.DB, c.var.io.id)));
+  app.get('/api/mie/anno-gruppo', async (c) => {
+    const testo = c.req.query('anno') ?? '';
+    const anno = Number(testo);
+    const oggi = oggiRoma();
+    if (!/^\d{4}$/.test(testo) || anno < 2020 || anno > Number(oggi.slice(0, 4)))
+      return errore('Anno non valido.', 400);
+    return json(await annoGruppo(c.env.DB, anno, oggi), 200, { 'cache-control': 'private, max-age=600', ...OFFLINE });
+  });
 }
 
 const nomeSocio = (db: D1Database, id: number) =>

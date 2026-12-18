@@ -2,6 +2,11 @@
 // Sono stringhe costanti scritte nel codice, mai dati degli utenti: per questo si possono inserire come HTML.
 
 export const ICONE: Record<string, string> = {
+  // storia "Il tuo anno con 3/5" (change anno-storia-animata): riprendi, pausa, chiudi, video
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  pausa: '<path d="M8 5v14M16 5v14"/>',
+  chiudi: '<path d="M6 6l12 12M18 6L6 18"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
   // uscita senza rete (change uscita-senza-rete): salvata sul telefono, posizione GPS, senza rete
   salvata: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
   mirino: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',

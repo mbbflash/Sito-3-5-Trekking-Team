@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annoDaMostrare, riepilogoAnno, type UscitaAnno } from '../../src/shared/anno';
+import { annoDaMostrare, paragoneEverest, riepilogoAnno, type UscitaAnno } from '../../src/shared/anno';
 
 // change anno-con-tre-quinti, spec iscrizioni-uscite "Il tuo anno con 3/5"
 const u = (data: string, km: number, dislivello: number, extra: Partial<UscitaAnno> = {}): UscitaAnno => ({
@@ -61,5 +61,29 @@ describe('riepilogo dell anno', () => {
 
   it('nessun evento fatto nell anno: niente riepilogo', () => {
     expect(riepilogoAnno([u('2025-05-01', 60, 900), u('2026-03-01', 5, 5, { fatta: 0 })], 2026)).toBeNull();
+  });
+});
+
+// change anno-storia-animata, spec iscrizioni-uscite "Storia animata del proprio anno"
+describe('storia dell anno', () => {
+  it('conta gli eventi fatti mese per mese, solo dell anno', () => {
+    const r = riepilogoAnno(
+      [
+        u('2025-03-01', 5, 100),
+        u('2026-03-01', 5, 100),
+        u('2026-03-20', 5, 100),
+        u('2026-10-12', 14, 1250),
+        u('2026-11-01', 5, 100, { fatta: 0 }),
+      ],
+      2026,
+    );
+    expect(r?.mesi).toEqual([0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
+  });
+
+  it('paragone con l Everest solo da 1.000 m', () => {
+    expect(paragoneEverest(999)).toBeNull();
+    expect(paragoneEverest(3540)?.frase).toBe("il 40% dell'Everest, partendo dal mare");
+    expect(paragoneEverest(8849)?.frase).toBe("l'Everest intero, partendo dal mare");
+    expect(paragoneEverest(11430)?.frase).toBe("1,3 volte l'Everest, partendo dal mare");
   });
 });

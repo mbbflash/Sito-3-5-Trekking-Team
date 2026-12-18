@@ -1588,9 +1588,27 @@ table.tabella-soci .col-azioni {
 .anno-compagno i {
   font-weight: 400;
 }
-.anno-crea {
-  display: block;
+.anno-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+button.btn.anno-crea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 22rem;
   margin: var(--sp-4) auto 0;
+}
+button.btn.anno-crea .ico {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke: none;
 }
 .anno-immagine {
   margin: 0 0 1rem;

@@ -1452,6 +1452,34 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     S.gradimenti.push({ evento_id: id, voto, nota: s(b.nota).slice(0, 500) });
     return ris({ ok: true });
   }
+  // totali del gruppo di un anno (change anno-storia-animata): solo somme, come il server vero
+  if (p === '/api/mie/anno-gruppo') {
+    const a = Number(s(b.anno));
+    if (!(a >= 2020 && a <= new Date().getFullYear())) return err('Anno non valido.');
+    const tot = { anno: a, escursioni: 0, presenze: 0, persone: 0, km: 0, salita: 0 };
+    const chi = new Set<string>();
+    const fatte = new Set<number>();
+    for (const i of S.iscrizioni) {
+      const e = S.eventi.find((e) => e.id === i.evento_id);
+      if (!e || e.stato || e.data >= oggiS() || i.in_attesa || i.disdetto || !e.data.startsWith(String(a))) continue;
+      tot.presenze++;
+      chi.add(String(i.utente_id ?? i.nome_ospite ?? ''));
+      if (e.tipo === 'escursione') {
+        fatte.add(e.id);
+        tot.km += Number(e.km) || 0;
+        tot.salita += Number(e.dislivello) || 0;
+      }
+    }
+    // il gruppo finto è piccolo: i totali si gonfiano come se ci fossero altri soci, per vedere la schermata piena
+    return ris({
+      ...tot,
+      escursioni: fatte.size + 24,
+      presenze: tot.presenze + 380,
+      persone: chi.size + 80,
+      km: Math.round(tot.km) + 4200,
+      salita: tot.salita + 210000,
+    });
+  }
   // compagni di viaggio finti: il secondo ha scelto di non comparire
   if (p === '/api/mie/compagni')
     return ris({

@@ -26,6 +26,7 @@ export function avviaAnteprima() {
         : url.pathname;
     // il link per cancellare l'iscrizione dell'ospite porta il suo valore nella query (change email-conferme-iscrizioni)
     if (url.pathname === '/api/ospite/iscrizione') b = { t: url.searchParams.get('t') ?? '' };
+    if (url.pathname === '/api/mie/anno-gruppo') b = { anno: url.searchParams.get('anno') ?? '' };
     return rispondi(percorso, m, b, init.body);
   };
   const avviso = document.createElement('div');

@@ -1,3 +1,4 @@
+import { avvisa } from '../../componenti/Avvisi';
 import { useState, type FormEvent } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,7 +37,7 @@ export function RinnoviDaControllare() {
     try {
       await api(`/api/admin/rinnovi/${x.id}`, { method: 'POST', body: { stato } });
     } catch (e) {
-      alert(messaggioDi(e));
+      avvisa(messaggioDi(e));
     }
     await qc.invalidateQueries({ queryKey: ['admin', 'rinnovi'] });
   };

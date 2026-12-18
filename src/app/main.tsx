@@ -11,6 +11,7 @@ import {
   type RouteObject,
 } from 'react-router';
 import { ConfermaProvider } from './componenti/Conferma';
+import { Avvisi } from './componenti/Avvisi';
 import { ErrorePagina } from './componenti/ErrorePagina';
 import { Layout } from './componenti/Layout';
 import { registraServiceWorker } from './pwa/registra';
@@ -181,6 +182,7 @@ function monta() {
         <QueryClientProvider client={client}>
           <ConfermaProvider>
             <RouterProvider router={router} />
+            <Avvisi />
           </ConfermaProvider>
         </QueryClientProvider>
       </StrictMode>,

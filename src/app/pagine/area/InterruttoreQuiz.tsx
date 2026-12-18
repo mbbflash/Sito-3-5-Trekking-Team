@@ -1,3 +1,4 @@
+import { avvisa } from '../../componenti/Avvisi';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
@@ -26,7 +27,7 @@ export function InterruttoreQuiz() {
       qc.setQueryData<Impostazioni>(['impostazioni', 'direttivo'], aggiorna);
       qc.setQueryData<Impostazioni>(['impostazioni'], aggiorna);
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Errore di rete');
+      avvisa(e instanceof Error ? e.message : 'Errore di rete');
     }
   };
   return (

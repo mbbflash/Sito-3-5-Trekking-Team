@@ -56,10 +56,11 @@ test('senza Gmail configurato il pannello lo dice e non manda email', async ({ p
   const dettagli = riga.getByRole('button', { name: 'Dettagli' });
   if (await dettagli.isVisible()) await dettagli.click();
   await expect(riga).toContainText('Mai entrato');
-  const messaggio = page.waitForEvent('dialog');
   await riga.getByRole('button', { name: 'Invia email' }).click();
   await conferma(page);
-  const d = await messaggio;
-  expect(d.message()).toContain('non configurato');
-  await d.accept();
+  // l'esito arriva in un avviso nella pagina, non più in un alert() del browser (change direttivo-ordinato)
+  const avviso = page.getByRole('alert').filter({ hasText: 'non configurato' });
+  await expect(avviso).toBeVisible();
+  await avviso.getByRole('button', { name: "Chiudi l'avviso" }).click();
+  await expect(avviso).toHaveCount(0);
 });

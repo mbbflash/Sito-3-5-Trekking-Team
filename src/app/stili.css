@@ -158,7 +158,12 @@ nav a.cta-nav {
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--bordo);
 }
-/* caselle dei ruoli nell'elenco soci (change persone-email-ruoli) */
+/* caselle dei ruoli nell'elenco soci (change persone-email-ruoli): una per riga e distanziate, per non toccare
+   il ruolo accanto (change direttivo-ordinato) */
+.ruoli {
+  display: grid;
+  gap: var(--sp-2);
+}
 .ruoli label {
   display: block;
   white-space: nowrap;
@@ -868,7 +873,7 @@ table.tabella-soci .col-azioni {
   table.tabella-soci .ruoli {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--sp-4, 16px);
+    gap: var(--sp-2) var(--sp-5);
   }
   table.tabella-soci .col-socio .link-socio {
     font-size: 1.05rem;
@@ -3024,4 +3029,162 @@ body.area main .card > p {
   .gioco-qui {
     font-size: 26px;
   }
+}
+
+/* Avvisi nella pagina al posto di alert() (change direttivo-ordinato) */
+.avvisi {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(32rem, calc(100% - 2 * var(--sp-4)));
+  display: grid;
+  gap: var(--sp-2);
+}
+.avviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
+  background: var(--superficie, #fff);
+  color: var(--testo);
+  border-left: 4px solid var(--segnavia);
+  border-radius: var(--r-s);
+  box-shadow:
+    0 2px 6px rgba(40, 4, 16, 0.12),
+    0 12px 32px rgba(40, 4, 16, 0.18);
+}
+.avviso p {
+  margin: 0;
+  flex: 1;
+  align-self: center;
+}
+.avviso button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(-1 * var(--sp-2)) 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: var(--r-pill);
+  color: var(--grigio);
+  cursor: pointer;
+}
+.avviso button:hover {
+  background: var(--pietra);
+  color: var(--testo);
+}
+
+/* Area direttivo ordinata (change direttivo-ordinato) */
+/* i gruppi del direttivo da computer non diventano una barra larga quanto la pagina */
+@media (min-width: 720px) {
+  .gruppi-direttivo {
+    max-width: 36rem;
+    /* è un <nav>: senza questo la regola della barra in alto lo spinge a destra */
+    margin-left: 0;
+  }
+}
+/* aria tra le schede di navigazione e il contenuto della pagina */
+#corpo {
+  margin-top: var(--sp-5);
+}
+/* possibili doppioni: riquadro dentro la scheda dei soci, non una seconda scheda con l'ombra */
+.riquadro-doppioni {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+}
+.riquadro-doppioni > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  cursor: pointer;
+  list-style: none;
+}
+.riquadro-doppioni > summary::-webkit-details-marker {
+  display: none;
+}
+.riquadro-doppioni > summary::after {
+  content: '';
+  margin-left: auto;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+}
+.riquadro-doppioni[open] > summary::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+/* campi nell'elenco soci con l'etichetta visibile sopra */
+table.tabella-soci .campo-cella {
+  display: block;
+  margin: 0 0 var(--sp-2);
+  font-weight: 400;
+}
+table.tabella-soci .campo-cella > span {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--grigio);
+  margin-bottom: 2px;
+}
+@media (max-width: 760px) {
+  table.tabella-soci .campo-cella {
+    display: inline-block;
+    vertical-align: top;
+    margin-right: var(--sp-3);
+  }
+}
+/* funzioni del sito in gruppi che si aprono, con quante sono accese */
+.funzioni-gruppi {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.funzioni-gruppo {
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-m);
+  padding: var(--sp-1) var(--sp-4);
+}
+.funzioni-gruppo > summary {
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem var(--sp-3);
+  padding-right: 1.6rem;
+  position: relative;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.funzioni-gruppo > summary::-webkit-details-marker {
+  display: none;
+}
+.funzioni-gruppo > summary .meta {
+  font-weight: 400;
+  margin: 0;
+}
+.funzioni-gruppo > summary::after {
+  content: '';
+  position: absolute;
+  right: 0.3rem;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+}
+.funzioni-gruppo[open] > summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+.funzioni-gruppo .funzioni-elenco {
+  margin: var(--sp-2) 0 var(--sp-4);
 }

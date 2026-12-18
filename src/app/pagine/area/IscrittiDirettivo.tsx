@@ -2,6 +2,7 @@
 // conferma, nota e disdetta, uscite fatte, comunicazioni ai partecipanti e auto formate in automatico.
 // Le regole sui permessi restano nel Worker: qui c'è solo l'interfaccia.
 
+import { plurale } from '../../../shared/formatta';
 import { ore as oreDa } from '../../../shared/assistente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -201,7 +202,7 @@ export function ElencoIscritti({
     <Modale chiudi={chiudi} larga>
       <h2>{e.titolo}</h2>
       <p className="meta">
-        {dataIt(e.data)} · {attivi.length} iscritti
+        {dataIt(e.data)} · {plurale(attivi.length, 'iscritto', 'iscritti')}
         {disdetti.length ? ` · ${disdetti.length} disdetti` : ''}
       </p>
       {/* foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite): apri se c'è, crea se manca */}
@@ -603,8 +604,9 @@ function Auto({ e, attivi, apri }: { e: EventoPubblico; attivi: Iscritto[]; apri
         <Icona nome="auto" /> Auto
       </h3>
       <div className={'msg ' + (eq.senza.length ? 'attenzione' : 'ok')}>
-        {eq.auto.length} auto · {posti} posti per {Math.max(0, passeggeri)} passeggeri
-        {eq.senza.length ? ` · mancano ${eq.senza.length} posti` : ''}
+        {eq.auto.length} auto · {plurale(posti, 'posto', 'posti')} per{' '}
+        {plurale(Math.max(0, passeggeri), 'passeggero', 'passeggeri')}
+        {eq.senza.length ? ` · ${eq.senza.length === 1 ? 'manca 1 posto' : `mancano ${eq.senza.length} posti`}` : ''}
       </div>
       <ul className="equipaggi">
         {eq.auto.map((a) => (

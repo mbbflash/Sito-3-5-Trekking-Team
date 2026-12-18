@@ -1,3 +1,4 @@
+import { plurale } from '../../../shared/formatta';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { StatoFoglioSoci } from '../../../shared/tipi';
@@ -96,8 +97,11 @@ function LibroSoci() {
             ) : (
               <>
                 <br />
-                {u.letti} soci nel foglio; {u.creati} nuovi, {u.aggiornati} aggiornati, {u.disattivati} disattivati,{' '}
-                {u.scritti} modifiche scritte nel foglio, {u.volontari} volontari.
+                {plurale(u.letti, 'socio', 'soci')} nel foglio; {plurale(u.creati, 'nuovo', 'nuovi')},{' '}
+                {plurale(u.aggiornati, 'aggiornato', 'aggiornati')},{' '}
+                {plurale(u.disattivati, 'disattivato', 'disattivati')},{' '}
+                {plurale(u.scritti, 'modifica scritta', 'modifiche scritte')} nel foglio,{' '}
+                {plurale(u.volontari, 'volontario', 'volontari')}.
               </>
             )}
           </p>
@@ -106,7 +110,7 @@ function LibroSoci() {
         )}
         {u && u.scartate.length > 0 && (
           <details>
-            <summary>{u.scartate.length} righe del foglio non lette</summary>
+            <summary>{plurale(u.scartate.length, 'riga del foglio non letta', 'righe del foglio non lette')}</summary>
             <ul>
               {u.scartate.map((s) => (
                 <li key={s.riga}>

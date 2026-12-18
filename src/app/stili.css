@@ -1089,23 +1089,9 @@ table.tabella-soci .col-azioni {
   font-family: var(--font-titoli);
   font-weight: 600;
 }
-.traguardo-segno {
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: 50%;
-  border: 2px dashed var(--bordo);
-  color: var(--grigio);
-}
-.traguardo-segno .ico {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-.traguardi li.preso .traguardo-segno {
-  border: 0;
-  background: #730b2d;
-  color: #fff;
+.traguardo-scudo {
+  width: 3rem;
+  height: 3.3rem;
 }
 .traguardi li:not(.preso) b {
   color: var(--grigio);
@@ -3187,4 +3173,42 @@ table.tabella-soci .campo-cella > span {
 }
 .funzioni-gruppo .funzioni-elenco {
   margin: var(--sp-2) 0 var(--sp-4);
+}
+
+/* Area soci rifinita (change area-soci-rifinita) */
+.iscrizione-dettagli {
+  margin-left: var(--sp-1);
+}
+/* storia del tuo anno: frecce visibili sulle zone da toccare, così si capisce che si va avanti e indietro */
+.storia-tocco::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: rgba(20, 3, 10, 0.35)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")
+    center / 22px no-repeat;
+  opacity: 0.75;
+}
+.storia-avanti::after {
+  right: 8px;
+}
+.storia-indietro::after {
+  left: 8px;
+  transform: scaleX(-1);
+}
+.storia-indietro:disabled::after {
+  display: none;
+}
+.storia-tocco:hover::after,
+.storia-tocco:focus-visible::after {
+  opacity: 1;
+}
+/* animazioni che segnalano "in diretta": qualche battito e poi ferme (WCAG 2.2.2) */
+.diretta-stato.vivo .pallino,
+.dove-sono-onda {
+  animation-iteration-count: 5 !important;
 }

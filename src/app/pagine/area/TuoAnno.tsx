@@ -148,9 +148,7 @@ export function TuoAnno({ iscrizioni, oggi = oggiRoma() }: { iscrizioni: UscitaA
           <ul className="traguardi">
             {r.traguardi.map((t) => (
               <li key={t.id} className="preso" title={t.regola}>
-                <span className="traguardo-segno">
-                  <Icona nome={ICONA_TRAGUARDO[t.id]} />
-                </span>
+                <Scudo icona={ICONA_TRAGUARDO[t.id]} grado={1} gradi={1} classe="traguardo-scudo" />
                 <b>{t.nome}</b>
               </li>
             ))}

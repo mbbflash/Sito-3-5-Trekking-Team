@@ -12,6 +12,9 @@ export const migliaia = (n: number, decimali = 0): string =>
     maximumFractionDigits: decimali,
   });
 
+/** Numero e parola al singolare o al plurale: "1 posto libero", "3 posti liberi" (mai "1 righe"). */
+export const plurale = (n: number, uno: string, tanti: string): string => `${migliaia(n)} ${n === 1 ? uno : tanti}`;
+
 /** Escape HTML di qualsiasi valore. */
 export const esc = (s: unknown): string =>
   String(s ?? '').replace(

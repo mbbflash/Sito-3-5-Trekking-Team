@@ -1,3 +1,4 @@
+import { plurale } from '../../../shared/formatta';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useConferma } from '../../componenti/Conferma';
@@ -179,14 +180,18 @@ export function CopiaFogli() {
               </table>
               {delRegistro.length > MAX_REGISTRO && (
                 <p className="meta">
-                  E altre {delRegistro.length - MAX_REGISTRO} righe del registro, non mostrate qui.
+                  E{' '}
+                  {delRegistro.length - MAX_REGISTRO === 1
+                    ? 'un’altra riga'
+                    : `altre ${delRegistro.length - MAX_REGISTRO} righe`}{' '}
+                  del registro, non mostrate qui.
                 </p>
               )}
             </div>
           )}
           <div style={{ display: 'flex', gap: '.5rem', marginTop: '.6rem' }}>
             <button className="btn" disabled={occupato || !daImportare} onClick={() => void importa()}>
-              Importa {daImportare} righe
+              Importa {plurale(daImportare, 'riga', 'righe')}
             </button>
             <button className="btn sec" disabled={occupato} onClick={() => setRighe(null)}>
               Annulla

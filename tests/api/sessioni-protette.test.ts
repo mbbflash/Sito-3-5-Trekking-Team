@@ -109,7 +109,8 @@ describe('Scadenza per inattività', () => {
     await env.DB.prepare('UPDATE sessioni SET ultimo_uso = ?')
       .bind(Date.now() - 8 * GIORNO)
       .run();
-    expect((await chiama('/api/admin/richieste/1/ricevuta', { cookie: dir })).status).toBe(403);
+    // sessione scaduta: il controllo unico del pannello risponde 401 (change permessi-direttivo-in-cima)
+    expect((await chiama('/api/admin/richieste/1/ricevuta', { cookie: dir })).status).toBe(401);
   });
 });
 

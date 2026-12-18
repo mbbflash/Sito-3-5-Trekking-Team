@@ -15,6 +15,14 @@ const MIGRAZIONI = readdirSync('migrations')
 // La configurazione del Worker (change pubblicazione-protetta): l'anteprima non deve puntare ai dati di produzione.
 const WRANGLER = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
 
+// I fogli di stile del frontend (change un-solo-foglio-di-stile): tests/unit/stili-vivi.test.ts cerca regole per classi
+// che nessun componente usa più. Passano come binding perché nei test un import di un .css arriva vuoto.
+const FOGLI_STILE = Object.fromEntries(
+  readdirSync('src', { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.css'))
+    .map((f) => ['src/' + f.replaceAll('\\', '/'), readFileSync(join('src', f), 'utf8')]),
+);
+
 // Gli assets dei test: public/ più la pagina d'ingresso index.html, che nel sito vero arriva dal build.
 // Così i test vedono il Worker rispondere con index.html agli indirizzi del frontend.
 const ASSETS = mkdtempSync(join(tmpdir(), 'tq-assets-'));
@@ -32,6 +40,7 @@ export default defineConfig({
           TEST_SCHEMA: SCHEMA,
           TEST_MIGRAZIONI: MIGRAZIONI,
           TEST_WRANGLER: WRANGLER,
+          TEST_FOGLI_STILE: FOGLI_STILE,
           SETUP_CODE: 'codice-test',
         },
         // secondo database, vuoto, su cui il test applica le migrazioni

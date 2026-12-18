@@ -90,6 +90,7 @@ src/worker/comunicazioni.ts  Comunicazioni del direttivo ai partecipanti inviate
 src/worker/mcp/       Connettore per assistenti AI: catalogo delle rotte del pannello, OAuth, server MCP, guide
 src/shared/           Schemi Zod degli input, tipi, blocchi delle pagine e contenuto di partenza delle pagine del sito, utilità di testo (usati da Worker e React)
 src/app/              Frontend React: pagine/, componenti/, dati con TanStack Query, privacy e statuto in dati.ts
+src/app/stili.css     Foglio di stile del sito (Tailwind senza reset, grafica di base, schermate); tema scuro in tema-scuro.css
 src/app/pagine/area/editor/  Editor visuale delle pagine (uscite e sito): blocchi, pannelli, annulla/ripeti, salvataggio automatico
 src/app/anteprima/    Server finto per l'anteprima statica del frontend React
 index.html            Pagina d'ingresso del frontend React

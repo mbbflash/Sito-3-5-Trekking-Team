@@ -602,7 +602,7 @@
 }
 
 /* vista Telefono sul computer: le regole del sito per gli schermi stretti seguono la finestra, non la cornice da
-   390px, quindi qui si ripetono quelle che cambiano la disposizione (stili-storici.css, @media max-width 760/900px) */
+   390px, quindi qui si ripetono quelle che cambiano la disposizione (stili.css, @media max-width 760/900px) */
 .ed[data-vista='telefono'] .ed-pagina :is(.iscr-griglia, .affiancati) {
   grid-template-columns: 1fr;
 }

@@ -223,7 +223,7 @@ function ImmagineAnno({ r, chiudi }: { r: RiepilogoAnno; chiudi: () => void }) {
         <figure className="anno-immagine">
           <img
             src={img.url}
-            alt={`Il mio ${r.anno} con 3/5: ${r.fatte} eventi, ${r.km} km, ${r.salita} metri di salita`}
+            alt={`Il mio ${r.anno} con 3/5: ${r.fatte} eventi, ${migliaia(r.km)} km, ${migliaia(r.salita)} metri di salita`}
           />
         </figure>
       )}

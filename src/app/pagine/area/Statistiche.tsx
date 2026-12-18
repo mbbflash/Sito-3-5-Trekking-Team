@@ -25,7 +25,7 @@ import type { Socio } from '../../tipi';
 import { copia } from './SociDirettivo';
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
-const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString('it-IT');
+const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString('it-IT', { useGrouping: 'always' });
 
 // ---------- Gradimento delle uscite (change gradimento-uscite, spec statistiche-uscite) ----------
 
@@ -718,8 +718,8 @@ export function ProssimaUscita() {
                 <td data-etichetta="Percorso">{r.nome}</td>
                 <td data-etichetta="Difficoltà">{r.difficolta}</td>
                 <td data-etichetta="Km">{r.km !== null ? num(r.km) : ''}</td>
-                <td data-etichetta="Dislivello">{r.disl !== null ? `${r.disl} m` : ''}</td>
-                <td data-etichetta="Quota max">{r.quotaMax ? `${r.quotaMax} m` : ''}</td>
+                <td data-etichetta="Dislivello">{r.disl !== null ? `${num(r.disl)} m` : ''}</td>
+                <td data-etichetta="Quota max">{r.quotaMax ? `${num(r.quotaMax)} m` : ''}</td>
                 <td data-etichetta="Ultima volta">
                   {r.ultimaData ? dataIt(r.ultimaData) : r.anni.length ? `nel ${r.anni[r.anni.length - 1]}` : '—'}
                 </td>

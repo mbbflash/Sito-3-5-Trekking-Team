@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { linkifica } from '../../shared/formatta';
+import { linkifica, migliaia } from '../../shared/formatta';
 import { api, ErroreApi } from '../api';
 import { amicoSalvato } from '../amico';
 import { MESI, chiuso, dataIt, giorno } from '../date';
@@ -69,7 +69,7 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
           {!!e.prezzo && <span className="tag dato">{e.prezzo} €</span>}
           {e.difficolta && <span className="tag dato">{e.difficolta}</span>}
           {!!e.km && <span className="tag dato">{e.km} km</span>}
-          {!!e.dislivello && <span className="tag dato">{e.dislivello} m D+</span>}
+          {!!e.dislivello && <span className="tag dato">{migliaia(e.dislivello)} m D+</span>}
           {e.aperto_non_soci ? <span className="tag">aperta a tutti</span> : <span className="tag">solo soci</span>}
           {!!e.posti &&
             (pieno(e) ? (

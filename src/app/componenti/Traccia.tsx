@@ -16,7 +16,7 @@ const L_BASE = 640;
 const H = 200;
 const M = { s: 44, d: 10, a: 12, b: 26 };
 const numIt = (n: number, dec = 0) =>
-  n.toLocaleString('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  n.toLocaleString('it-IT', { useGrouping: 'always', minimumFractionDigits: dec, maximumFractionDigits: dec });
 
 /** Passi "tondi" per la griglia delle quote e dei km. */
 function passi(min: number, max: number, quanti: number): number[] {

@@ -1,3 +1,4 @@
+import { migliaia } from '../../../shared/formatta';
 import { quandoApre, romaInUtc, utcInRoma } from '../../../shared/apertura';
 import { leggiPercorso } from '../../../shared/percorso';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -698,7 +699,7 @@ function Passo1({ l, cambia, uscite }: { l: Lavoro; cambia: (x: Partial<Lavoro>)
                       dati={[
                         e.difficolta,
                         e.km ? `${e.km} km` : '',
-                        e.dislivello ? `${e.dislivello} m D+` : '',
+                        e.dislivello ? `${migliaia(e.dislivello)} m D+` : '',
                         e.ha_pagina ? 'con pagina' : '',
                       ]}
                       nota={`fatta il ${dataIt(e.data)}`}

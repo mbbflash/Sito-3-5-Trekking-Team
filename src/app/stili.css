@@ -1328,10 +1328,11 @@ table.tabella-soci .col-azioni {
   height: 3.35rem;
 }
 .gioco-sfide b {
+  display: block;
   font-family: var(--font-titoli);
 }
 .gioco-gruppo {
-  background: #730b2d;
+  background: var(--marchio);
   color: #fff;
   border-radius: 20px;
   padding: var(--sp-5, 1.5rem);
@@ -3000,4 +3001,27 @@ details.strumenti-soci[open] > summary::after {
 }
 .gioco-regole[open] summary::after {
   transform: translateY(25%) rotate(-135deg);
+}
+
+/* Tipografia e misure (change tipografia-e-misure, DESIGN.md "Tipografia") */
+/* titoli delle schede dell'area: una sola misura (22 px), che siano h2 o h3; il titolo della pagina resta h1 */
+body.area main .card > :is(h2, h3),
+body.area main .card > header > :is(h2, h3),
+body.area main .card > .gioco-testa > :is(h2, h3) {
+  font-size: var(--fs-xl);
+  letter-spacing: 0;
+}
+/* testo delle schede al massimo ~75 caratteri per riga anche quando la scheda è larga 1.200 px */
+body.area main .card > p {
+  max-width: 75ch;
+}
+/* domande frequenti: colonna di lettura, non righe da 150 caratteri */
+.faq {
+  max-width: 46rem;
+}
+/* "sei qui" sul profilo dei livelli: da telefono il disegno si rimpicciolisce, il testo resta intorno ai 12 px */
+@media (max-width: 640px) {
+  .gioco-qui {
+    font-size: 26px;
+  }
 }

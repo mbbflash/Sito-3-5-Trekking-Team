@@ -7,7 +7,7 @@ Il tema di base è chiaro (sito di consultazione rapida, soprattutto di giorno e
 scelto dal menu utente o dal dispositivo, descritto più sotto.
 
 ## Dove stanno nel codice
-- Le variabili qui sotto (`--primario`, `--fs-*`, `--sp-*`, `--r-*`) sono in `src/app/stili-storici.css`, il foglio di stile del sito.
+- Le variabili qui sotto (`--primario`, `--fs-*`, `--sp-*`, `--r-*`) sono in `src/app/stili.css`, il foglio di stile del sito.
 - Gli stessi colori, caratteri e raggi sono anche token di Tailwind 4 (`@theme` in `src/app/stili.css`: `bg-primario`, `text-grigio`, `font-titoli`, `rounded-s`...), da usare nei componenti nuovi.
 - I componenti React comuni sono in `src/app/componenti/` (layout con menu e piè di pagina, schede delle uscite e cartello, blocchi delle pagine, modulo di adesione, icone).
 - Gli assistenti AI rivedono e rifiniscono la grafica con la skill Impeccable (`.claude/skills/impeccable/`), che prende questo file come riferimento e non lo sostituisce: se un suo consiglio va contro queste regole, vince questo file.
@@ -33,7 +33,7 @@ scelto dal menu utente o dal dispositivo, descritto più sotto.
 | `--interruttore-spento` | #8f8186 | Binario dell'interruttore sì/no spento (acceso: `--marchio`); nel tema scuro #857278 |
 
 Regole: il bordeaux è l'unico colore forte. Niente sfumature decorative: l'unica velatura è sopra le foto, per leggere il testo.
-I colori stanno solo nelle variabili di `src/app/stili-storici.css` (e nelle sostituzioni di `tema-scuro.css`): niente
+I colori stanno solo nelle variabili di `src/app/stili.css` (e nelle sostituzioni di `tema-scuro.css`): niente
 esadecimali scritti a mano nei componenti e niente doppioni come colori Tailwind (`@theme` tiene solo caratteri e raggi).
 
 **Etichette** (`.tag`): cinque famiglie, il colore dice che cosa significa l'etichetta, non da che pagina viene.

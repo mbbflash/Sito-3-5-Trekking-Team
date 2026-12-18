@@ -155,6 +155,11 @@ Per rivedere o rifinire la grafica si usa una sola skill di design, [Impeccable]
 **Come OpenSpec, è un passo obbligatorio**: ogni PR che cambia file in `src/app/`, `src/quiz/`, `index.html`, `quiz.html`, `anteprima.html` o `public/img/` passa dalla revisione
 di design prima di essere aperta. Esenti solo le correzioni di refusi nei testi.
 
+Le **schermate toccate** sono tutte quelle che mostrano un file cambiato dalla PR (componente o foglio di stile), anche
+quando la modifica sembra solo una riga di testo; per un foglio di stile comune, le schermate che usano le classi
+cambiate. Una riga aggiunta dentro una griglia può spostare tutta la pagina (è successo con la PR 198 in Pagine del sito,
+change `impaginazione-sorvegliata`).
+
 1. Aprire le schermate toccate in locale (`npm run dev`) o nell'anteprima con dati finti (`npm run build:anteprima`).
 2. `/impeccable critique <schermate>` e `/impeccable audit <schermate>`, a 390 px (telefono) e 1440 px (computer), in
    tema chiaro e scuro. Gli assistenti diversi da Claude Code leggono `.claude/skills/impeccable/SKILL.md`,
@@ -165,6 +170,10 @@ di design prima di essere aperta. Esenti solo le correzioni di refusi nei testi.
    stato corretto.
 
 Altre regole:
+- **Impaginazione sorvegliata**: il test e2e `tests/e2e/impaginazione.spec.ts` fa il giro di tutte le schermate
+  dell'anteprima a 390 e 1440 px e fallisce se trova testo a capo lettera per lettera, una griglia con la colonna larga
+  occupata da un elemento basso, o una pagina più larga dello schermo. Non sostituisce Impeccable (non guarda colori né
+  gusto). Una rotta nuova in `src/app/main.tsx` si aggiunge al suo elenco nella stessa PR.
 - **Anche su richiesta**: "controlla la grafica della home", "sistema la pagina da telefono" si fanno con
   `/impeccable <comando> <cosa>` (per esempio `polish`, `layout`, `adapt`, `clarify`).
 - **`DESIGN.md` prevale sempre** sulla skill: si lavora solo come rifinitura dell'identità attuale, mai come redesign.

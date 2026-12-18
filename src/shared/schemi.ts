@@ -345,6 +345,25 @@ export const presenzeUscitaZ = z.object({
     }),
 });
 
+/** Ora del tocco dal telefono (millisecondi), `null` se manca o non è un numero: vale l'ora del server. */
+const oraToccoZ = z
+  .unknown()
+  .optional()
+  .transform((v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : null));
+
+/** Arrivo al ritrovo segnato dal direttivo (change presenze-in-diretta). */
+export const arrivoZ = z.object({
+  iscrizione: z.unknown().transform((v) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null)),
+  arrivato: z
+    .unknown()
+    .optional()
+    .transform((v) => v === true),
+  quando: oraToccoZ,
+});
+
+/** "Partiamo" dalla card in diretta (change presenze-in-diretta). */
+export const partiamoZ = z.object({ quando: oraToccoZ });
+
 /** Scelte del direttivo sulle differenze del foglio Wrapped (change wrapped-dal-sito). */
 export const differenzeWrappedZ = z.object({
   scelte: z

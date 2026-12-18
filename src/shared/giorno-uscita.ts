@@ -37,3 +37,16 @@ export function telefonoIn(testo: string): string | null {
   const numero = m[1].replace(/[^\d+]/g, '');
   return numero.replace(/\+/g, '').length >= 8 ? numero : null;
 }
+
+/** Giorni avanti per cui il telefono prepara le uscite da consultare senza rete (change uscita-senza-rete). */
+export const GIORNI_PRONTA = 7;
+
+/** Uscite da preparare per l'uso senza rete: con il posto, da oggi a GIORNI_PRONTA giorni (date AAAA-MM-GG, Roma). */
+export function daPreparare<
+  T extends { data: string; in_attesa?: number; disdetto?: number | string | null; stato?: string | null },
+>(iscrizioni: T[], oggi: string): T[] {
+  const fine = new Date(`${oggi}T12:00:00Z`);
+  fine.setUTCDate(fine.getUTCDate() + GIORNI_PRONTA);
+  const limite = fine.toISOString().slice(0, 10);
+  return iscrizioni.filter((i) => conIlPosto(i) && i.data >= oggi && i.data <= limite);
+}

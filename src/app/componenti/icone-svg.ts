@@ -2,6 +2,11 @@
 // Sono stringhe costanti scritte nel codice, mai dati degli utenti: per questo si possono inserire come HTML.
 
 export const ICONE: Record<string, string> = {
+  // uscita senza rete (change uscita-senza-rete): salvata sul telefono, posizione GPS, senza rete
+  salvata: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+  mirino: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  senzarete:
+    '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M12 19h.01M3 3l18 18"/>',
   giu: '<path d="M6 9l6 6 6-6"/>',
   persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   scarpone: '<path d="M4 4h6v7l7 2a3 3 0 0 1 3 3v2H4z"/><path d="M4 18v2h16"/><path d="M10 8h2M10 11h3"/>',

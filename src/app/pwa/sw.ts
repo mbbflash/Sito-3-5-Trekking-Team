@@ -11,6 +11,7 @@ import { ExpirationPlugin } from 'workbox-expiration';
 import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
 import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { invia, TAG_SYNC } from './coda';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | { url: string; revision: string | null })[] };
 
@@ -21,6 +22,9 @@ const DATI = 'tq-dati';
 /** Immagini, caratteri e foto delle pagine. */
 const STATICI = 'tq-statici';
 const MAX_STATICI = 150;
+/** File GPX delle tracce, a parte dalle foto perché non li spingano fuori (change uscita-senza-rete). */
+const TRACCE = 'tq-tracce';
+const MAX_TRACCE = 30;
 const ATTESA_RETE_MS = 4000;
 const SERVE_RETE = 'Serve la connessione a internet per questa operazione.';
 
@@ -47,6 +51,11 @@ registerRoute(
   ({ url }) => stessoSito(url) && url.pathname.startsWith('/foto/'),
   new CacheFirst({ cacheName: STATICI, plugins: [scadenza()] }),
 );
+// le tracce GPX hanno nomi casuali e non cambiano mai: servono in montagna anche senza rete (change uscita-senza-rete)
+registerRoute(
+  ({ url }) => stessoSito(url) && /^\/tracce\/[a-z0-9-]+\.gpx$/.test(url.pathname),
+  new CacheFirst({ cacheName: TRACCE, plugins: [new ExpirationPlugin({ maxEntries: MAX_TRACCE })] }),
+);
 // tutto il resto (calendario.ics, moduli, richieste diverse da GET): solo rete
 
 // Alla prima installazione si attiva subito; le versioni successive restano in attesa finché la pagina,
@@ -56,7 +65,7 @@ self.addEventListener('activate', (ev) => {
     (async () => {
       // cache del service worker precedente (tq-shell-<versione>, tq-dati-<versione>, ...)
       // e tq-shell, la copia della pagina del sito storico, che non esiste più
-      const tenere = new Set([cacheNames.precache, cacheNames.runtime, DATI, STATICI]);
+      const tenere = new Set([cacheNames.precache, cacheNames.runtime, DATI, STATICI, TRACCE]);
       for (const nome of await caches.keys())
         if (nome.startsWith('tq-') && !tenere.has(nome)) await caches.delete(nome);
     })(),
@@ -73,6 +82,22 @@ self.addEventListener('message', (ev) => {
     (typeof d === 'object' && d !== null && (d as { type?: unknown }).type === 'SKIP_WAITING')
   )
     void self.skipWaiting();
+});
+
+// Background Sync (change uscita-senza-rete): tornata la rete il browser sveglia il service worker, che manda le
+// azioni fatte senza rete anche a sito chiuso. Se ne restano (server in errore, rete ancora debole), l'errore chiede
+// al browser di riprovare più tardi.
+interface EventoSync extends ExtendableEvent {
+  readonly tag: string;
+}
+self.addEventListener('sync' as keyof ServiceWorkerGlobalScopeEventMap, (ev) => {
+  const e = ev as EventoSync;
+  if (e.tag !== TAG_SYNC) return;
+  e.waitUntil(
+    invia().then((g) => {
+      if (g.restano) throw new Error('Azioni ancora da inviare');
+    }),
+  );
 });
 
 // clic su una notifica della campanella del direttivo: torna alla scheda del sito già aperta, o ne apre una

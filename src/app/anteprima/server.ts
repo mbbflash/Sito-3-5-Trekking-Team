@@ -1,6 +1,7 @@
 import { aggiornaBlocchiPercorso, leggiPercorso } from '../../shared/percorso';
 import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi';
 import { controllaPagina } from '../../shared/controlli-pagina';
+import { applicaTocco, nomeBreve, statoVuoto, type StatoDiretta } from '../../shared/diretta';
 import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
 import {
   calendario as calendarioStagioni,
@@ -221,6 +222,8 @@ const avvisiEmail = new Map<number, number>();
 const avvisami = new Set<number>();
 // registro presenze: chi ha premuto "Presenze a posto" e quando (change registro-presenze)
 const presenzeControllate = new Map<number, { controllate: string; da: string }>();
+// arrivi al ritrovo in diretta (change presenze-in-diretta): in memoria, senza WebSocket
+const dirette = new Map<number, StatoDiretta>();
 const S = {
   io: null as Socio | null,
   /** liste dello zaino salvate dal direttivo, null = quelle di partenza (change giorno-uscita-zaino) */
@@ -494,6 +497,10 @@ const S = {
       note: '',
     },
     { id: 14, evento_id: 12, utente_id: 1, auto: 1, posti_auto: 2, note: '' },
+    // compagni dell'escursione di oggi, per la card "Presenze al ritrovo" (change uscita-senza-rete)
+    { id: 15, evento_id: 12, utente_id: 2, auto: 0, posti_auto: 0, note: '' },
+    { id: 16, evento_id: 12, utente_id: 3, auto: 0, posti_auto: 0, note: '' },
+    { id: 17, evento_id: 12, utente_id: 4, auto: 0, posti_auto: 0, note: '' },
   ] as Iscrizione[],
   richieste: [
     {
@@ -2147,6 +2154,55 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       ore: e.ore ?? null,
       foglio: m === 'POST' && b.a_posto === true && wrapped ? { scritte: presenti } : null,
     });
+  }
+  // card "Presenze al ritrovo" (change uscita-senza-rete): solo nomi delle uscite di oggi
+  if (p === '/api/admin/presenze-oggi') {
+    if (!valoriFunzioni(S.funzioni).uscita_offline) return ris([]);
+    return ris(
+      S.eventi
+        .filter((e) => !e.bozza && !e.stato && nIsc(e.id) > 0 && e.data === oggiS())
+        .map((e) => ({
+          id: e.id,
+          titolo: e.titolo,
+          ora: e.ora ?? null,
+          ritrovo: e.ritrovo ?? null,
+          iscritti: S.iscrizioni
+            .filter((i) => i.evento_id === e.id && !i.in_attesa && !i.disdetto)
+            .map((i) => {
+              const u = S.utenti.find((x) => x.id === i.utente_id);
+              return { id: i.id, nome: u ? `${u.nome} ${u.cognome}` : (i.nome_ospite ?? ''), presente: !i.assente };
+            })
+            .sort((a, z) => a.nome.localeCompare(z.nome)),
+          ...(valoriFunzioni(S.funzioni).presenze_diretta ? { diretta: dirette.get(e.id) ?? statoVuoto(oggiS()) } : {}),
+        })),
+    );
+  }
+  // l'anteprima non ha WebSocket: la card resta "Non in diretta" con i dati che ha (change presenze-in-diretta)
+  if (/^\/api\/admin\/eventi\/\d+\/diretta$/.test(p)) return err('Serve un WebSocket.', 426);
+  // arrivi e "Partiamo" della card in diretta (change presenze-in-diretta)
+  const arrivi = /^\/api\/admin\/eventi\/(\d+)\/(arrivi|partiamo)$/.exec(p);
+  if (arrivi && m === 'POST') {
+    const f = valoriFunzioni(S.funzioni);
+    if (!f.uscita_offline || !f.presenze_diretta) return err('Non trovato.', 404);
+    const id = Number(arrivi[1]);
+    const e = S.eventi.find((x) => x.id === id && x.data === oggiS() && !x.bozza && !x.stato);
+    if (!e) return err('Gli arrivi si segnano solo il giorno dell’uscita.');
+    const s0 = dirette.get(id) ?? statoVuoto(oggiS());
+    const da = nomeBreve(S.io?.nome ?? '', S.io?.cognome ?? '');
+    const quando = typeof b.quando === 'number' ? b.quando : Date.now();
+    const valide = S.iscrizioni.filter((i) => i.evento_id === id && !i.in_attesa && !i.disdetto);
+    if (arrivi[2] === 'partiamo') {
+      const s = s0.partiti ? s0 : { ...s0, partiti: { da, quando: Math.min(quando, Date.now()) } };
+      dirette.set(id, s);
+      for (const i of valide) i.assente = s.arrivi[i.id]?.arrivato ? 0 : 1;
+      return ris(s);
+    }
+    if (s0.partiti) return err('Siete già partiti: per correggere usa il registro completo.', 409);
+    const isc = valide.find((i) => i.id === b.iscrizione);
+    if (!isc) return err('Questo iscritto non ha il posto in questa uscita.');
+    const s = applicaTocco(s0, isc.id, { arrivato: b.arrivato === true, da, quando }, Date.now());
+    dirette.set(id, s);
+    return ris(s);
   }
   if (p === '/api/admin/presenze-da-segnare') {
     if (!valoriFunzioni(S.funzioni).promemoria_presenze) return ris([]);

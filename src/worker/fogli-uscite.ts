@@ -454,7 +454,8 @@ export function usciteToccate(metodo: string, percorso: string): number | 'tutte
   const socio = /^\/api\/eventi\/(\d+)\/(iscrivi|ospite|conferma)$/.exec(percorso);
   if (socio) return Number(socio[1]);
   // il riprova del pannello aggiorna da solo; pagine, bozze e foto non cambiano nulla del foglio
-  if (/^\/api\/admin\/eventi\/\d+\/(foglio|pagina)(\/|$)/.test(percorso)) return null;
+  // gli arrivi al ritrovo stanno solo nel Durable Object dell'uscita (change presenze-in-diretta)
+  if (/^\/api\/admin\/eventi\/\d+\/(foglio|pagina|arrivi)(\/|$)/.test(percorso)) return null;
   if (/^\/api\/admin\/(eventi|iscrizioni|soci)(\/|$)/.test(percorso)) return 'tutte';
   // telefono cambiato dal socio; ospite che cancella l'iscrizione dal link dell'email (change email-conferme-iscrizioni)
   if (percorso === '/api/profilo' || percorso === '/api/ospite/disdici') return 'tutte';

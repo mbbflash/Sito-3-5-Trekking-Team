@@ -7,7 +7,7 @@
 
 import { presenzeUscitaZ } from '../shared/schemi';
 import { oggiRoma } from '../shared/testo';
-import type { StatoPresenze } from '../shared/tipi';
+import type { PresenzeOggi, StatoPresenze } from '../shared/tipi';
 import { idDa, leggi, type App } from './app';
 import { funzioneAccesa } from './funzioni';
 import { LIMITE_24H, PER_GIRO, inviatiUltime24h } from './inviti';
@@ -15,6 +15,7 @@ import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailConfigurata, inviaEmail } from './lib/email';
 import { giornoUscita, impagina } from './lib/email-layout';
 import { errore, json } from './lib/risposte';
+import { conDiretta } from './presenze-diretta';
 import { voceRegistro } from './registro';
 import { dopoPresenzeAPosto, wrappedAttivo } from './wrapped';
 import { ELENCO_ADMIN } from './rotte/direttivo';
@@ -125,6 +126,39 @@ export function rottePresenze(app: App): void {
     const foglio = b.a_posto ? await dopoPresenzeAPosto(c.env, id, io) : null;
     const s = await statoPresenze(c.env, id);
     return json(s && { ...s, foglio });
+  });
+
+  // card "Presenze al ritrovo" in Bacheca, anche senza rete (change uscita-senza-rete): il telefono del direttivo tiene
+  // questa risposta solo per il giorno, quindi escono solo id dell'iscrizione, nome e presenza, mai contatti o note
+  app.get('/api/admin/presenze-oggi', async (c) => {
+    const nessuna = json([] as PresenzeOggi[], 200, { 'cache-control': 'no-store' });
+    if (!(await funzioneAccesa(c.env.DB, 'uscita_offline'))) return nessuna;
+    const db = c.env.DB;
+    const { results: uscite } = await db
+      .prepare(
+        `SELECT e.id, e.titolo, e.ora, e.ritrovo FROM eventi e
+         WHERE e.data = ? AND e.bozza = 0 AND e.stato = '' AND ${VALIDI} > 0 ORDER BY e.ora, e.id`,
+      )
+      .bind(oggiRoma())
+      .all<Omit<PresenzeOggi, 'iscritti'>>();
+    if (!uscite.length) return nessuna;
+    const { results: righe } = await db
+      .prepare(
+        `SELECT i.id, i.evento_id, TRIM(COALESCE(u.nome || ' ' || u.cognome, i.nome_ospite, '')) AS nome, i.assente
+         FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
+         WHERE i.evento_id IN (${uscite.map(() => '?').join(',')}) AND i.in_attesa = 0 AND i.disdetto IS NULL
+         ORDER BY nome COLLATE NOCASE, i.id`,
+      )
+      .bind(...uscite.map((u) => u.id))
+      .all<{ id: number; evento_id: number; nome: string; assente: number }>();
+    const elenco: PresenzeOggi[] = uscite.map((u) => ({
+      ...u,
+      iscritti: righe
+        .filter((r) => r.evento_id === u.id)
+        .map((r) => ({ id: r.id, nome: r.nome || 'Iscritto senza nome', presente: !r.assente })),
+    }));
+    // arrivi in diretta del giorno, se accesa (change presenze-in-diretta)
+    return json(await conDiretta(c.env, elenco), 200, { 'cache-control': 'no-store' });
   });
 
   // card "Presenze da segnare" della scheda Uscite: anche le uscite di oggi, da segnare al punto di ritrovo (il

@@ -18,7 +18,7 @@ export interface Riassunto {
 
 export const PUNTI_PROFILO = 300;
 /** dislivello minimo per contare una salita: toglie il rumore del GPS e dei barometri */
-const SOGLIA_M = 3;
+export const SOGLIA_M = 3;
 
 /** Distanza in km tra due punti (formula dell'emisenoverso). */
 export function distanzaKm(a: PuntoTraccia, b: PuntoTraccia): number {

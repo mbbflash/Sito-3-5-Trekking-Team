@@ -219,6 +219,22 @@ export const FUNZIONI = [
       'Sopra i prossimi eventi e l’archivio i filtri per titolo, tipo, difficoltà, dislivello, posti liberi e mete nuove per i soci entrati.',
     predefinita: true,
   },
+  // change uscita-senza-rete
+  {
+    chiave: 'uscita_offline',
+    nome: 'Uscita senza rete',
+    descrizione:
+      'Il telefono dei soci iscritti scarica da solo pagina e traccia delle prossime uscite; nella pagina dell’evento "Dove sono?" con il GPS, nella scheda del giorno "Se serve aiuto" e per il direttivo la card "Presenze al ritrovo" che funziona anche senza segnale.',
+    predefinita: true,
+  },
+  // change presenze-in-diretta
+  {
+    chiave: 'presenze_diretta',
+    nome: 'Presenze in diretta',
+    descrizione:
+      'Nella card "Presenze al ritrovo" (vale con "Uscita senza rete" accesa) si spunta chi arriva e chi del direttivo ha la card aperta vede ogni spunta comparire da sola, con "Ci sono tutti" e "Partiamo", che segna assenti nel registro i non arrivati. Spento, la card torna con tutti presenti di partenza.',
+    predefinita: true,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];

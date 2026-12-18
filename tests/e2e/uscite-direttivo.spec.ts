@@ -58,7 +58,7 @@ test('disdetta, auto e uscita annullata', async ({ page }) => {
   await riga.getByRole('button', { name: 'Disdetto' }).click();
   await expect(riga).toHaveClass(/disdetto/);
   await expect(riga.getByRole('link', { name: 'Prepara email di disdetta' })).toHaveAttribute('href', /^mailto:/);
-  await expect(page.getByRole('dialog').locator('p.meta').first()).toContainText('1 iscritti · 1 disdetti');
+  await expect(page.getByRole('dialog').locator('p.meta').first()).toContainText('1 iscritto · 1 disdetto');
 
   // uscita annullata: prima la conferma che avvisa delle email (change avvisi-email-iscritti); con "Annulla" non cambia
   const stato = page.getByRole('dialog').getByLabel("Stato dell'uscita");

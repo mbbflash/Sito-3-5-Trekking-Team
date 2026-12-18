@@ -203,7 +203,7 @@ export function ElencoIscritti({
       <h2>{e.titolo}</h2>
       <p className="meta">
         {dataIt(e.data)} · {plurale(attivi.length, 'iscritto', 'iscritti')}
-        {disdetti.length ? ` · ${disdetti.length} disdetti` : ''}
+        {disdetti.length ? ` · ${plurale(disdetti.length, 'disdetto', 'disdetti')}` : ''}
       </p>
       {/* foglio Google degli iscritti nel Drive condiviso (change fogli-iscritti-uscite): apri se c'è, crea se manca */}
       {foglioId ? (

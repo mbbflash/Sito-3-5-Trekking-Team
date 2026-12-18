@@ -9,9 +9,13 @@ circa 10 minuti. Finché non è fatta il sito funziona come prima e non crea nes
   vecchi fogli delle risposte dei moduli Google: nome "Iscrizioni AAAA.MM.GG - Titolo (Risposte)", scheda "Risposte",
   intestazione viola con testo bianco, righe a colori alterni, filtri sulle colonne. Se l'uscita viene annullata o
   rimandata il nome lo dice.
-- Lo aggiorna **subito** dopo ogni iscrizione, modifica o disiscrizione dell'uscita. Dopo le modifiche del direttivo
-  che toccano tutte le uscite (uscite, iscritti, soci) e a ogni giro orario aggiorna **al massimo 6 fogli per volta**,
-  a turno: prima quelli mai creati, poi quelli aggiornati da più tempo, così restano chiamate per le email dello stesso
+- Lo aggiorna **subito** quando cambia un dato che finisce nel foglio: un'iscrizione, una modifica o una
+  disiscrizione, il nome o il telefono di un socio iscritto, titolo, data o stato dell'uscita. A segnarlo sono dei
+  trigger del database, che mettono l'uscita nella tabella `fogli_da_allineare`; dopo ogni richiesta che scrive il
+  sito prende al massimo 6 uscite da lì e aggiorna solo quei fogli (change `fogli-da-allineare`). Presenze, note del
+  direttivo e passaggi in auto non toccano il foglio e non lo fanno ripartire.
+- A ogni giro orario prima svuota la stessa coda, poi con le uscite che restano delle 6 per giro riallinea le altre a
+  turno: prima quelle mai create, poi quelle aggiornate da più tempo, così restano chiamate per le email dello stesso
   giro (change `coda-email-ordinata`).
 - Colonne da A a J, come le domande del vecchio modulo: Informazioni cronologiche, Indirizzo email, tesserato/a con
   tessera attiva (SI per i soci con tessera non scaduta), Nome e Cognome, Città da dove parti (la zona di partenza del
@@ -24,7 +28,7 @@ circa 10 minuti. Finché non è fatta il sito funziona come prima e non crea nes
   come disdetto diventa barrato con stato "Disdetto".
 - Nel foglio non vanno mai contatto di emergenza, note del direttivo, conferme, passaggi in auto, numeri di tessera.
 - Oltre 7 giorni dopo l'uscita il giro orario non tocca più il foglio; si aggiorna solo se cambiate gli iscritti dal
-  pannello.
+  pannello e il foglio esiste già (per un'uscita vecchia senza foglio c'è "Crea foglio iscritti").
 - I fogli creati con il primo formato ("Iscritti - AAAA-MM-GG Titolo", 12 colonne) vengono rinominati con
   "(vecchio formato)" e non sono più aggiornati: al loro posto il sito crea il foglio nuovo con tutti gli iscritti.
 - Nel pannello, nella finestra degli iscritti di un'uscita, c'è il pulsante **Apri foglio iscritti**. Se il foglio non

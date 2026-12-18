@@ -1,13 +1,14 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  allineaCoda,
   allineaTutte,
   allineaUscita,
   INTESTAZIONE,
   piano,
   rigaIscritto,
+  prendiDaAllineare,
   usciteDaAllineare,
-  usciteToccate,
   type IscrittoFoglio,
 } from '../../src/worker/fogli-uscite';
 import { oggiRoma } from '../../src/shared/testo';
@@ -462,18 +463,85 @@ describe('foglio di ogni uscita', () => {
 });
 
 describe('quando parte', () => {
-  it('riconosce le richieste che cambiano gli iscritti', () => {
-    expect(usciteToccate('POST', '/api/eventi/12/iscrivi')).toBe(12);
-    expect(usciteToccate('DELETE', '/api/eventi/12/iscrivi')).toBe(12);
-    expect(usciteToccate('POST', '/api/eventi/12/ospite')).toBe(12);
-    expect(usciteToccate('GET', '/api/eventi/12/iscrivi')).toBeNull();
-    expect(usciteToccate('POST', '/api/admin/iscrizioni/5/direttivo')).toBe('tutte');
-    expect(usciteToccate('DELETE', '/api/admin/iscrizioni/5')).toBe('tutte');
-    expect(usciteToccate('POST', '/api/admin/eventi')).toBe('tutte');
-    expect(usciteToccate('POST', '/api/admin/eventi/3/stato')).toBe('tutte');
-    expect(usciteToccate('PUT', '/api/admin/eventi/3/pagina/bozza')).toBeNull();
-    expect(usciteToccate('POST', '/api/admin/eventi/3/foglio')).toBeNull();
-    expect(usciteToccate('POST', '/api/admin/foto')).toBeNull();
+  const coda = async () =>
+    (
+      await env.DB.prepare('SELECT evento_id FROM fogli_da_allineare ORDER BY evento_id').all<{ evento_id: number }>()
+    ).results.map((r) => r.evento_id);
+  const svuotaCoda = () => env.DB.prepare('DELETE FROM fogli_da_allineare').run();
+
+  it('i trigger del database segnano solo le uscite con un dato del foglio cambiato (change fogli-da-allineare)', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d);
+    const a = await uscita();
+    const b = await uscita({ titolo: 'Altra' });
+    await svuotaCoda();
+    const i = await iscriviOspite(a, 'Ospite Coda', 'coda@esempio.it');
+    expect(await coda()).toEqual([a]);
+    await svuotaCoda();
+    // presenze e note del direttivo non finiscono nel foglio
+    await env.DB.prepare("UPDATE iscrizioni SET assente = 1, nota_direttivo = 'x' WHERE id = ?").bind(i).run();
+    expect(await coda()).toEqual([]);
+    await env.DB.prepare("UPDATE iscrizioni SET note = 'cambiata' WHERE id = ?").bind(i).run();
+    expect(await coda()).toEqual([a]);
+    await svuotaCoda();
+    // il telefono di un socio cambia nei fogli di tutte le sue uscite, non nelle altre
+    await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?)').bind(b, s.id).run();
+    await svuotaCoda();
+    await env.DB.prepare("UPDATE utenti SET telefono = '3339999999' WHERE id = ?").bind(s.id).run();
+    expect(await coda()).toEqual([b]);
+    await svuotaCoda();
+    await env.DB.prepare("UPDATE utenti SET ultimo_accesso = datetime('now') WHERE id = ?").bind(s.id).run();
+    expect(await coda()).toEqual([]);
+    // titolo o stato dell'uscita cambiano il nome del file; la descrizione no
+    await env.DB.prepare("UPDATE eventi SET descrizione = 'nuova' WHERE id = ?").bind(a).run();
+    expect(await coda()).toEqual([]);
+    await env.DB.prepare("UPDATE eventi SET stato = 'annullata' WHERE id = ?").bind(a).run();
+    expect(await coda()).toEqual([a]);
+    await svuotaCoda();
+    await env.DB.prepare('DELETE FROM iscrizioni WHERE id = ?').bind(i).run();
+    expect(await coda()).toEqual([a]);
+  });
+
+  it('la coda si prende una volta sola e tiene solo le uscite della finestra', async () => {
+    const futura = await uscita();
+    const vecchia = await uscita({ data: traGiorni(-30) });
+    const bozza = await uscita({ bozza: 1 });
+    const conFoglio = await uscita({ data: traGiorni(-40) });
+    await env.DB.prepare("INSERT INTO fogli_uscite (evento_id, file_id) VALUES (?, 'FILE-VECCHIO')")
+      .bind(conFoglio)
+      .run();
+    await svuotaCoda();
+    for (const id of [futura, vecchia, bozza, conFoglio, 999999])
+      await env.DB.prepare('INSERT INTO fogli_da_allineare (evento_id) VALUES (?)').bind(id).run();
+    // le vecchie senza foglio non ne hanno uno nuovo; quelle che lo hanno già si aggiornano
+    expect(await prendiDaAllineare(env.DB)).toEqual([conFoglio, futura]);
+    expect(await coda()).toEqual([]);
+    expect(await prendiDaAllineare(env.DB)).toEqual([]);
+  });
+
+  it('una modifica del direttivo aggiorna il foglio di quella uscita e non le altre', async () => {
+    const d = await creaDirettivo();
+    const a = await uscita();
+    await uscita({ titolo: 'Altra' });
+    const i = await iscriviOspite(a, 'Ospite Uno', 'uno@esempio.it');
+    await svuotaCoda();
+    const g = googleFinto();
+    vi.stubGlobal('fetch', g.f);
+    const r = await chiama(`/api/admin/iscrizioni/${i}/direttivo`, {
+      method: 'POST',
+      cookie: d,
+      body: { disdetto: true },
+    });
+    expect(r.status).toBe(200);
+    await vi.waitFor(() => expect(g.file.size).toBe(1), { timeout: 5000 });
+    expect(await coda()).toEqual([]);
+  });
+
+  it('senza FOGLI_USCITE_CARTELLA la coda si svuota e basta', async () => {
+    await uscita();
+    delete segreti.FOGLI_USCITE_CARTELLA;
+    expect(await allineaCoda(env)).toBe(0);
+    expect(await coda()).toEqual([]);
   });
 
   it('l’iscrizione del socio aggiorna subito il foglio e riesce anche se Google non risponde', async () => {

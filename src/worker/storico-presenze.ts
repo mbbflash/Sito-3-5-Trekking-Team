@@ -456,8 +456,10 @@ export async function importaStorico(
   const eventi = JSON.stringify([...chiusi]);
   const [ins, compl] = await env.DB.batch([
     env.DB.prepare(
+      // RETURNING e non meta.changes: D1 conta anche le righe scritte dai trigger (change fogli-da-allineare)
       `INSERT OR IGNORE INTO iscrizioni (evento_id, utente_id, confermato, creato)
-       SELECT value ->> 'e', value ->> 'u', 1, value ->> 'c' FROM json_each(?)`,
+       SELECT value ->> 'e', value ->> 'u', 1, value ->> 'c' FROM json_each(?) WHERE true
+       RETURNING id`,
     ).bind(pres),
     env.DB.prepare(
       `UPDATE eventi SET km = COALESCE(km, (SELECT j.value ->> 'km' FROM json_each(?1) j WHERE j.value ->> 'id' = eventi.id)),
@@ -479,7 +481,7 @@ export async function importaStorico(
        WHERE id IN (SELECT value FROM json_each(?))`,
     ).bind(autoreId, eventi),
   ]);
-  const salvate = ins?.meta.changes ?? 0;
+  const salvate = ins?.results.length ?? 0;
   const esito = {
     salvate,
     giaPresenti: daSalvare.length - salvate,

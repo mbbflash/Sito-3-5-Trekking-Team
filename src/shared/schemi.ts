@@ -400,6 +400,12 @@ export const MAX_TESTO_COMUNICAZIONE = 5000;
 export const comunicazioneZ = z.object({
   oggetto: testoZ(MAX_OGGETTO_COMUNICAZIONE + 1),
   testo: testoZ(MAX_TESTO_COMUNICAZIONE + 1),
+  /** l'uscita in programma passa anche ad Annullata o Rimandata con lo stesso invio (change annullamento-che-annulla) */
+  // qualunque altro valore vale "non cambiare lo stato" (gli schemi del sito non rifiutano, normalizzano)
+  segna: z
+    .unknown()
+    .optional()
+    .transform((v) => (v === 'annullata' || v === 'rimandata' ? v : undefined)),
 });
 /** Badge speciale del direttivo (change livelli-badge-sfide): icona controllata nella rotta. */
 export const badgeSpecialeZ = z.object({ nome: testoZ(40), descrizione: testoZ(200), icona: testoZ(30) });

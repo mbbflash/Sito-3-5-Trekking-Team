@@ -106,6 +106,18 @@ export function modelliComunicazione(e: UscitaTesti): { nome: string; oggetto: s
   ];
 }
 
+/**
+ * Il testo di una comunicazione parla di un annullamento o di un rinvio dell'uscita? Serve solo a proporre al direttivo
+ * di cambiare anche lo stato (change annullamento-che-annulla): "annullare l'iscrizione" non conta, "è annullata" sì.
+ */
+export function parlaDiAnnullamento(testo: string): 'annullata' | 'rimandata' | null {
+  const t = testo.toLowerCase();
+  if (/\b(annullat[aoie]|annullament[oi]|annulliamo|cancellat[aoie])\b/.test(t)) return 'annullata';
+  if (/\b(rimandat[aoie]|rinviat[aoie]|rinvio|rimandiamo|rinviamo|posticipat[aoie]|posticipiamo)\b/.test(t))
+    return 'rimandata';
+  return null;
+}
+
 /** Email di disdetta per un iscritto: oggetto e testo da aprire nella posta. */
 export function testoDisdetta(nome: string, e: UscitaTesti): { oggetto: string; testo: string } {
   const primo = nome.trim().split(/\s+/)[0] ?? nome;

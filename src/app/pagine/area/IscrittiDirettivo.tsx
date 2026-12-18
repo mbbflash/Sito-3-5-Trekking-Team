@@ -14,6 +14,7 @@ import { statoTessera } from '../../../shared/tessera';
 import { oggiRoma } from '../../../shared/testo';
 import {
   modelliComunicazione,
+  parlaDiAnnullamento,
   NOME_STATO_USCITA,
   testoDisdetta,
   type AvvisoUscita,
@@ -479,7 +480,16 @@ export function ElencoIscritti({
             </table>
           </div>
           <Auto e={e} attivi={attivi} apri={setAuto} />
-          <Comunicazioni e={e} attivi={attivi} />
+          <Comunicazioni
+            e={e}
+            attivi={attivi}
+            stato={stato}
+            cambiaStato={(s) => void cambiaStato(s)}
+            statoCambiato={(s) => {
+              setStato(s);
+              void Promise.all([cambiato(), qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] })]);
+            }}
+          />
           {coda.length > 0 && <Coda coda={coda} togli={(x) => void togli(x)} />}
         </>
       )}
@@ -764,9 +774,25 @@ function PassaggioIscritto({
 }
 
 /** CCN, posta, invio dal sito, Telegram e modelli di testo; esclusi coda e disdetti. */
-function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] }) {
+function Comunicazioni({
+  e,
+  attivi,
+  stato,
+  cambiaStato,
+  statoCambiato,
+}: {
+  e: EventoPubblico;
+  attivi: Iscritto[];
+  stato: StatoUscita;
+  /** cambio dal menu "Stato dell'uscita", con la sua conferma e le email automatiche */
+  cambiaStato: (s: StatoUscita) => void;
+  /** lo stato è già cambiato insieme all'invio dal sito */
+  statoCambiato: (s: StatoUscita) => void;
+}) {
   const modelli = modelliComunicazione(e);
   const [scelto, setScelto] = useState(0);
+  /** casella "Segna anche l'uscita come...": null finché il direttivo non la tocca */
+  const [spunta, setSpunta] = useState<boolean | null>(null);
   const [oggetto, setOggetto] = useState(modelli[0]?.oggetto ?? e.titolo);
   const [testo, setTesto] = useState(modelli[0]?.testo ?? '');
   const [msg, setMsg] = useState<{ testo: string; ok: boolean } | null>(null);
@@ -787,6 +813,13 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
   };
   const pagina = `${location.origin}/eventi${e.ha_pagina ? `/${e.id}` : ''}`;
   const annullamento = modelli[scelto]?.nome === 'Annullamento';
+  // uscita ancora in programma e testo che parla di annullamento o rinvio (change annullamento-che-annulla): il sito
+  // propone di cambiare anche lo stato, altrimenti la sera prima parte comunque il promemoria. La casella parte
+  // spuntata solo col modello Annullamento ancora riconoscibile; col testo libero parte vuota, perché le parole
+  // possono ingannare. Se il testo non parla più di annullamento la proposta sparisce, anche col modello scelto.
+  const proposto = stato === '' ? parlaDiAnnullamento(`${oggetto}\n${testo}`) : null;
+  const segna = proposto && (spunta ?? (annullamento && proposto === 'annullata')) ? proposto : undefined;
+  const nomeProposto = proposto ? NOME_STATO_USCITA[proposto] : '';
   return (
     <section className="card" style={{ marginTop: '1rem' }} data-testid="comunicazioni">
       <h3>Comunicazioni ai partecipanti</h3>
@@ -805,7 +838,17 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
         <button type="button" className="btn sec pic" onClick={() => void apriPosta()}>
           Apri in posta
         </button>
-        {dalSito && <InviaDalSito e={e} oggetto={oggetto} testo={testo} avvisa={avvisa} />}
+        {dalSito && (
+          <InviaDalSito
+            e={e}
+            oggetto={oggetto}
+            testo={testo}
+            avvisa={avvisa}
+            segna={segna}
+            sembra={proposto}
+            statoCambiato={statoCambiato}
+          />
+        )}
         <a
           className="btn sec pic"
           target="_blank"
@@ -834,6 +877,7 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
         onChange={(ev) => {
           const n = Number(ev.target.value);
           setScelto(n);
+          setSpunta(null);
           setOggetto(modelli[n]?.oggetto ?? e.titolo);
           setTesto(modelli[n]?.testo ?? '');
         }}
@@ -844,10 +888,10 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
           </option>
         ))}
       </select>
-      {annullamento && (
-        <p className="msg attenzione">
-          Se segni l&apos;uscita come <b>Annullata</b> qui sopra, il sito manda già da solo l&apos;email di
-          annullamento; usa questo testo solo se vuoi aggiungere qualcosa.
+      {annullamento && stato !== '' && (
+        <p className="msg">
+          L&apos;uscita è già <b>{NOME_STATO_USCITA[stato]}</b> e il sito ha già avvisato gli iscritti; usa questo testo
+          solo se vuoi aggiungere qualcosa.
         </p>
       )}
       <label htmlFor="c-oggetto">Oggetto</label>
@@ -865,6 +909,28 @@ function Comunicazioni({ e, attivi }: { e: EventoPubblico; attivi: Iscritto[] })
         maxLength={MAX_TESTO_COMUNICAZIONE}
         onChange={(ev) => setTesto(ev.target.value)}
       />
+      {proposto && (
+        <div className="msg attenzione avviso-annullamento" data-testid="avviso-annullamento">
+          <p>
+            Il testo parla di un{proposto === 'annullata' ? ' annullamento' : ' rinvio'} ma l&apos;uscita risulta ancora{' '}
+            <b>in programma</b>: se resta così, la sera prima il sito manda comunque il promemoria agli iscritti.
+          </p>
+          {dalSito && (
+            <label className="spunta">
+              <input type="checkbox" checked={!!segna} onChange={(ev) => setSpunta(ev.target.checked)} />
+              <span>
+                Con &quot;Invia dal sito&quot; segna anche l&apos;uscita come <b>{nomeProposto}</b>
+              </span>
+            </label>
+          )}
+          <p>
+            {dalSito ? 'Se la mandi con posta, copia o Telegram, cambia lo stato da qui ' : 'Cambia anche lo stato '}
+            <button type="button" className="btn sec pic" onClick={() => cambiaStato(proposto)}>
+              Segna come {nomeProposto.toLowerCase()}
+            </button>
+          </p>
+        </div>
+      )}
       <button
         type="button"
         className="btn sec pic"
@@ -907,11 +973,19 @@ function InviaDalSito({
   oggetto,
   testo,
   avvisa,
+  segna,
+  sembra,
+  statoCambiato,
 }: {
   e: EventoPubblico;
   oggetto: string;
   testo: string;
   avvisa: (t: string, ok?: boolean) => void;
+  /** l'invio segna anche l'uscita in programma come Annullata o Rimandata (change annullamento-che-annulla) */
+  segna?: 'annullata' | 'rimandata';
+  /** il testo sembra un annullamento o un rinvio ma l'uscita resta in programma */
+  sembra: 'annullata' | 'rimandata' | null;
+  statoCambiato: (s: StatoUscita) => void;
 }) {
   const chiedi = useConferma();
   const qc = useQueryClient();
@@ -923,10 +997,20 @@ function InviaDalSito({
     if (!d) return;
     if (!n) return avvisa('Nessun iscritto con un indirizzo email a cui scrivere.', false);
     if (!oggetto.trim() || !testo.trim()) return avvisa("Scrivi l'oggetto e il testo prima di inviare.", false);
+    const verbo = segna === 'rimandata' ? 'Rimandare' : 'Annullare';
+    const aChi = n === 1 ? '1 partecipante' : `${n} partecipanti`;
     const ok = await chiedi({
-      titolo: n === 1 ? "Inviare l'email a 1 partecipante?" : `Inviare l'email a ${n} partecipanti?`,
-      testo: 'Il sito la manda adesso a ciascuno da "3/5 Trekking Team". Una volta partita non si può ritirare.',
-      conferma: n === 1 ? 'Invia 1 email' : `Invia ${n} email`,
+      titolo: segna ? `${verbo} l'uscita e scrivere a ${aChi}?` : `Inviare l'email a ${aChi}?`,
+      testo: segna
+        ? `L'uscita passa a ${NOME_STATO_USCITA[segna]}: la pagina e il calendario lo mostrano, le iscrizioni si chiudono e il promemoria della sera prima non parte. Il sito manda adesso questo testo a ciascuno da "3/5 Trekking Team" e l'avviso automatico a chi è in lista d'attesa. Una volta partita non si può ritirare.`
+        : sembra
+          ? `Il testo parla di un${sembra === 'annullata' ? ' annullamento' : ' rinvio'}, ma l'uscita resta in programma e la sera prima il sito manda comunque il promemoria. Se va cambiata, torna indietro e spunta la casella. Il sito la manda adesso a ciascuno da "3/5 Trekking Team". Una volta partita non si può ritirare.`
+          : 'Il sito la manda adesso a ciascuno da "3/5 Trekking Team". Una volta partita non si può ritirare.',
+      conferma: segna
+        ? `${segna === 'rimandata' ? 'Rimanda' : 'Annulla'} e invia`
+        : n === 1
+          ? 'Invia 1 email'
+          : `Invia ${n} email`,
       spunta: 'Ho controllato destinatari e testo e so che non si può annullare',
       dettagli: (
         <div className="conferma-comunicazione">
@@ -948,11 +1032,16 @@ function InviaDalSito({
     if (!ok) return;
     setOccupato(true);
     try {
-      const r = await api<{ destinatari: number }>(`/api/admin/eventi/${e.id}/comunicazioni`, {
-        method: 'POST',
-        body: { oggetto, testo },
-      });
-      avvisa(`Comunicazione inviata: ${r.destinatari} email in partenza.`);
+      const r = await api<{ destinatari: number; stato_uscita?: 'annullata' | 'rimandata' | null }>(
+        `/api/admin/eventi/${e.id}/comunicazioni`,
+        { method: 'POST', body: segna ? { oggetto, testo, segna } : { oggetto, testo } },
+      );
+      if (r.stato_uscita) statoCambiato(r.stato_uscita);
+      avvisa(
+        r.stato_uscita
+          ? `Uscita ${r.stato_uscita} e comunicazione inviata: ${r.destinatari} email in partenza.`
+          : `Comunicazione inviata: ${r.destinatari} email in partenza.`,
+      );
     } catch (err) {
       avvisa(err instanceof ErroreApi ? err.message : 'Errore di rete', false);
     } finally {
@@ -962,7 +1051,7 @@ function InviaDalSito({
   };
   return (
     <button type="button" className="btn pic" disabled={!d || occupato} onClick={() => void invia()}>
-      Invia dal sito
+      {segna ? `${segna === 'rimandata' ? 'Rimanda' : 'Annulla'} l'uscita e invia` : 'Invia dal sito'}
     </button>
   );
 }

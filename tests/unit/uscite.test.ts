@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { avvisiUscita, modelliComunicazione, testoDisdetta, type IscrittoAvvisi } from '../../src/shared/uscite';
+import {
+  avvisiUscita,
+  modelliComunicazione,
+  parlaDiAnnullamento,
+  testoDisdetta,
+  type IscrittoAvvisi,
+} from '../../src/shared/uscite';
 
 // Avvisi dell'uscita e testi per i partecipanti (change strumenti-direttivo).
 
@@ -43,5 +49,22 @@ describe('testi', () => {
   });
   it('disdetta con il nome', () => {
     expect(testoDisdetta('Anna Bianchi', e).testo.startsWith('Ciao Anna,')).toBe(true);
+  });
+});
+
+// change annullamento-che-annulla: proposta di cambiare lo stato quando il testo parla di annullamento o rinvio
+describe('parlaDiAnnullamento', () => {
+  it('riconosce annullamento e rinvio', () => {
+    expect(parlaDiAnnullamento('Annullata: Camaiore Antiqua del 19/12')).toBe('annullata');
+    expect(parlaDiAnnullamento("purtroppo l'escursione di domani è cancellata per il meteo")).toBe('annullata');
+    expect(parlaDiAnnullamento("L'uscita è rimandata a data da destinarsi")).toBe('rimandata');
+    expect(parlaDiAnnullamento('Causa neve rinviamo a domenica prossima')).toBe('rimandata');
+    // con tutte e due le parole vince l'annullamento
+    expect(parlaDiAnnullamento('Annullata, forse rimandata in primavera')).toBe('annullata');
+  });
+
+  it('non scatta per frasi normali', () => {
+    expect(parlaDiAnnullamento('Ritrovo alle 8, portate acqua e pranzo al sacco')).toBeNull();
+    expect(parlaDiAnnullamento("Chi non può venire può annullare l'iscrizione dal sito")).toBeNull();
   });
 });

@@ -75,16 +75,16 @@ beforeEach(async () => {
 });
 afterEach(() => {
   delete segreti.GMAIL_UTENTE;
-  delete segreti.GOOGLE_SA_EMAIL;
-  delete segreti.GOOGLE_SA_KEY;
+  delete segreti.GMAIL_SA_EMAIL;
+  delete segreti.GMAIL_SA_KEY;
   vi.unstubAllGlobals();
 });
 
 /** Accende il Gmail finto e fa il giro del promemoria. */
 function promemoria(adesso: Date) {
   segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-  segreti.GOOGLE_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-  segreti.GOOGLE_SA_KEY = chiavePrivata;
+  segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
+  segreti.GMAIL_SA_KEY = chiavePrivata;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string | URL | Request, init?: RequestInit) => {

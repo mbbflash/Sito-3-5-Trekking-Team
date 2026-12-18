@@ -1,6 +1,6 @@
 import type { MetodiAccesso } from '../../shared/tipi';
 import type { App, Ctx } from '../app';
-import { chiaveFirma, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
+import { chiaveFirma, chiaviVerifica, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import {
   casualeUrl,
   googleConfigurato,
@@ -115,7 +115,11 @@ export function rotteGoogle(app: App): void {
     // dal link dell'email: l'invito arriva dal cookie firmato lasciato dalla pagina /primo-accesso
     let invito: number | undefined;
     if (scopo === 'invito') {
-      const v = await verifica<{ invito: number }>(segreto, 'invito', leggiCookie(c.req.raw, COOKIE_INVITO));
+      const v = await verifica<{ invito: number }>(
+        chiaviVerifica(c.env),
+        'invito',
+        leggiCookie(c.req.raw, COOKIE_INVITO),
+      );
       if (!v || typeof v.invito !== 'number') return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'));
       invito = v.invito;
     }
@@ -136,7 +140,9 @@ export function rotteGoogle(app: App): void {
   app.get('/api/auth/google/callback', async (c) => {
     const segreto = chiaveFirma(c.env);
     const via = cookieVia(COOKIE_OAUTH);
-    const stato = segreto ? await verifica<StatoOAuth>(segreto, 'oauth', leggiCookie(c.req.raw, COOKIE_OAUTH)) : null;
+    const stato = segreto
+      ? await verifica<StatoOAuth>(chiaviVerifica(c.env), 'oauth', leggiCookie(c.req.raw, COOKIE_OAUTH))
+      : null;
     const base =
       stato?.scopo === 'quiz' ? adminQuiz(c.req.url) : stato?.scopo === 'invito' ? PERCORSO_PRIMO_ACCESSO : AREA;
     if (!googleConfigurato(c.env) || !segreto) return vai(c, conEsito(base, 'non-disponibile'), [via]);
@@ -156,9 +162,9 @@ export function rotteGoogle(app: App): void {
 
   // dati Google firmati per precompilare il modulo di adesione (il cookie è HttpOnly)
   app.get('/api/auth/google/adesione', async (c) => {
-    const segreto = chiaveFirma(c.env);
-    const d = segreto
-      ? await verifica<DatiAdesione>(segreto, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
+    const chiavi = chiaviVerifica(c.env);
+    const d = chiavi.length
+      ? await verifica<DatiAdesione>(chiavi, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
       : null;
     return json({ dati: d ? { nome: d.nome, cognome: d.cognome, email: d.email } : null });
   });

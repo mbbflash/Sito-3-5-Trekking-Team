@@ -72,8 +72,10 @@ il Worker ha i secret di Google. Tutto dalla dashboard, con l'account Google **d
    `http://localhost:5173/api/auth/google/callback`.
    Il client secret si vede solo alla creazione: scaricare il JSON e conservarlo nel gestore password dell'associazione.
 3. **Cloudflare** > Workers & Pages > `tre-quinti-trekking` (e poi `tre-quinti-trekking-anteprima`) > Settings >
-   Variables and Secrets > *Add*, tipo **Secret**: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Facoltativo
-   `SESSION_SECRET` (una frase lunga a caso) per firmare i cookie temporanei del login; senza si usa il client secret.
+   Variables and Secrets > *Add*, tipo **Secret**: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Consigliato
+   `SESSION_SECRET` (una frase lunga a caso) per firmare i cookie temporanei del login e i link delle email; senza si
+   usa il client secret, che dopo l'arrivo di `SESSION_SECRET` resta valido per le firme già fatte fino al 31 gennaio
+   2027 (change `firme-con-chiave-propria`).
 4. **Database**: le tabelle e le colonne dell'accesso con Google sono già su anteprima e produzione (dicembre 2026);
    le istruzioni SQL sono nella change archiviata `openspec/changes/archive/2026-12-10-accesso-google/`.
 

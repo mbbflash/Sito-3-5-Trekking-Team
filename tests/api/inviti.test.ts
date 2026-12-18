@@ -86,8 +86,8 @@ beforeEach(async () => {
   rispostaGmail = () => Response.json({ id: 'email-finta' });
   rispostaToken = null;
   segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-  segreti.GOOGLE_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-  segreti.GOOGLE_SA_KEY = chiavePrivata;
+  segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
+  segreti.GMAIL_SA_KEY = chiavePrivata;
   // token rilasciati dal finto Google: access token -> (iss, sub)
   const rilasciati = new Map<string, { iss: string; sub: string }>();
   vi.stubGlobal(
@@ -126,8 +126,6 @@ afterEach(() => {
   delete segreti.GMAIL_UTENTE;
   delete segreti.GMAIL_SA_EMAIL;
   delete segreti.GMAIL_SA_KEY;
-  delete segreti.GOOGLE_SA_EMAIL;
-  delete segreti.GOOGLE_SA_KEY;
   delete segreti.EMAIL_MITTENTE;
   delete segreti.EMAIL_RISPONDI_A;
   vi.unstubAllGlobals();
@@ -206,7 +204,24 @@ describe('Email di primo accesso al singolo socio', () => {
     expect(inviate[0]?.text).toContain('si può usare una volta sola');
   });
 
-  it('account di servizio dedicato alle email: prevale su quello dei fogli', async () => {
+  it("senza l'account di servizio delle email non parte nulla, anche con quello dei fogli", async () => {
+    // niente ripiego sulla chiave dei fogli (change firme-con-chiave-propria)
+    delete segreti.GMAIL_SA_EMAIL;
+    delete segreti.GMAIL_SA_KEY;
+    segreti.GOOGLE_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
+    segreti.GOOGLE_SA_KEY = chiavePrivata;
+    try {
+      const d = await creaDirettivo();
+      const r = await invita(d, await socioMaiEntrato(d));
+      expect(r.status).toBe(503);
+      expect(inviate).toHaveLength(0);
+    } finally {
+      delete segreti.GOOGLE_SA_EMAIL;
+      delete segreti.GOOGLE_SA_KEY;
+    }
+  });
+
+  it('account di servizio dedicato alle email: è quello che firma', async () => {
     segreti.GMAIL_SA_EMAIL = 'email@progetto.iam.gserviceaccount.com';
     segreti.GMAIL_SA_KEY = chiavePrivata;
     segreti.GMAIL_UTENTE = 'invii@trequintitrekking.it';
@@ -595,12 +610,12 @@ describe('Email di prova', () => {
 
   it('chiave non leggibile: lo dice, con il motivo, senza chiamare Google', async () => {
     const d = await creaDirettivo();
-    segreti.GOOGLE_SA_KEY = '"' + chiavePrivata.replace('-----END PRIVATE KEY-----', '') + '"';
+    segreti.GMAIL_SA_KEY = '"' + chiavePrivata.replace('-----END PRIVATE KEY-----', '') + '"';
     const r = await (await prova(d, 'presidente@esempio.it')).json<Record<string, string>>();
     expect(r).toMatchObject({ ok: false, passo: 'chiave', codice: 'chiave' });
     expect(r.dettaglio).toContain('tagliata');
     expect(r.suggerimento).toContain('private_key');
-    segreti.GOOGLE_SA_KEY = 'non-una-chiave!';
+    segreti.GMAIL_SA_KEY = 'non-una-chiave!';
     expect(await (await prova(d, 'presidente@esempio.it')).json()).toMatchObject({ passo: 'chiave' });
     expect(richiesteToken).toBe(0);
   });
@@ -612,7 +627,7 @@ describe('Email di prova', () => {
       `"${conBarre}"`,
       JSON.stringify({ type: 'service_account', private_key: chiavePrivata, client_email: 'x@y.z' }),
     ]) {
-      segreti.GOOGLE_SA_KEY = k;
+      segreti.GMAIL_SA_KEY = k;
       svuotaCacheToken();
       expect(await (await prova(d, 'presidente@esempio.it')).json()).toEqual({ ok: true });
     }

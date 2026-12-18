@@ -8,7 +8,7 @@ import { accodaConferma } from './conferme';
 import { emailConfigurata } from './lib/email';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
-import { chiaveFirma, cookieVia, verifica } from './lib/firma';
+import { chiaviVerifica, cookieVia, verifica } from './lib/firma';
 import { FINESTRA_MASSIMA, contaInvio, leggiCookie } from './lib/sessione';
 import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from './lib/turnstile';
 import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
@@ -230,9 +230,9 @@ iscrizione.post('/api/richiesta', async (c) => {
     return errore(c, "Troppi invii da questa rete. Riprova tra un'ora.", 429);
 
   // richiesta avviata con "Continua con Google" (change accesso-google): l'email verificata da Google non si cambia
-  const segreto = chiaveFirma(c.env);
-  const google = segreto
-    ? await verifica<DatiAdesione>(segreto, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
+  const chiavi = chiaviVerifica(c.env);
+  const google = chiavi.length
+    ? await verifica<DatiAdesione>(chiavi, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
     : null;
   if (google?.email) b.email = google.email;
 

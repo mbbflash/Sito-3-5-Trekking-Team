@@ -53,8 +53,10 @@ database a ogni chiamata e un cookie da custodire); un'intestazione segreta (si 
   metodo: 'POST', percorso: '/api/admin/eventi/:id/comunicazioni',
   parametri: z.object({ id: idZ }),             // pezzi del percorso e query
   corpo: comunicazioneZ,                        // lo stesso schema che usa la rotta
-  natura: 'irreversibile',                      // lettura | scrittura | irreversibile
-  riepilogo: riepilogoComunicazione,            // solo per irreversibile: cosa succederà
+  livello: 'irreversibile',                     // lettura | scrittura | importante | irreversibile
+  riepilogo: riepilogoComunicazione,            // importante e irreversibile: cosa succederà
+  annulla: undefined,                           // scrittura: come rimettere le cose com'erano
+  gruppo: true,                                 // invio a un gruppo: conta nel tetto di 1 ogni 10 minuti
   descrizione: 'Manda una comunicazione email agli iscritti dell\'uscita.',
 }
 ```
@@ -62,7 +64,9 @@ database a ogni chiamata e un cookie da custodire); un'intestazione segreta (si 
 oppure `{ metodo, percorso, esclusa: 'accessi' }` per le rotte che restano solo nel sito.
 
 Il test `tests/unit/connettore-catalogo.test.ts` legge `app.routes` del Worker, prende le rotte del direttivo e
-fallisce se una non è nel catalogo, se una voce del catalogo non esiste più o se uno strumento non ha descrizione.
+fallisce se una non è nel catalogo, se una voce del catalogo non esiste più, se uno strumento non ha descrizione, se
+una scrittura non dichiara come si annulla (o `annulla: false` con il motivo) o se un'importante o un'irreversibile
+non ha il riepilogo.
 Così chi aggiunge una rotta al pannello deve decidere subito come la vede il connettore. AGENTS.md lo dice in una riga.
 
 Il catalogo riusa gli schemi Zod delle rotte: lo schema JSON che vede l'assistente è lo stesso corpo che la rotta
@@ -83,28 +87,61 @@ tagliato a 200 righe con un avviso. Lo strumento `contatti` (soci o iscritti di 
 con natura `lettura` e voce nel registro. Le rotte che restituiscono file (CSV, foto) restituiscono un collegamento
 al pannello invece del contenuto.
 
-### 4. Conferma nel sito per l'irreversibile
+### 4. Quattro livelli, pensati per non dare fastidio
 
-Scelta di Matteo (18 dicembre): l'assistente non deve poter confermare da solo. Per natura `irreversibile` lo
-strumento non tocca la rotta: calcola il riepilogo (funzione della voce del catalogo, che legge il database), salva in
-`conferme_connettore` persona, strumento, parametri completi, riepilogo e scadenza a 10 minuti, e restituisce il
-testo del riepilogo con il link `/area/conferma/<codice>` (codice casuale di 128 bit in base64url, salvato come hash).
+Scelta di Matteo (18 dicembre): quattro livelli, con la richiesta esplicita che il connettore resti comodo nelle cose
+di tutti i giorni. La gran parte delle chiamate (letture, presenze, note, bozze) non ha passaggi in più.
 
-La pagina React `/area/conferma/:codice`, caricata a parte, chiede l'accesso se serve (stesso ritorno della pagina di
-collegamento), poi `GET /api/conferme-connettore/:codice` mostra il riepilogo; "Conferma" fa
+| Livello | Esempi | Cosa succede | Annotazioni MCP |
+|---|---|---|---|
+| lettura | elenchi, statistiche, registro | risponde subito | `readOnlyHint: true` |
+| scrittura | presenze, note, tessere, bozze, pagine | parte subito, si annulla per 10 minuti | `readOnlyHint: false`, `destructiveHint: false` |
+| importante | pubblicare un evento, cambiare data o ritrovo, approvare un'adesione, registrare un rinnovo, togliere un iscritto | anteprima con codice, poi via in chat | `destructiveHint: false`, `idempotentHint: false` |
+| irreversibile | email e comunicazioni a gruppi, cancellazioni, unione di soci, Partiamo, annullare un'uscita, rifiutare un'adesione | link al sito, conferma con un tocco | `destructiveHint: true` |
+
+La classificazione sta nel catalogo, accanto alla rotta, e si cambia lì.
+
+**Annulla (scrittura).** Prima di chiamare la rotta lo strumento legge lo stato attuale con la funzione `annulla.prima`
+della voce (per esempio presenza e nota di quell'iscrizione), poi chiama la rotta e salva in `modifiche_connettore`
+lo stato di prima, lo stato dopo e la scadenza a 10 minuti. `annulla_modifica` (o "Annulla" nella card) rilegge lo
+stato attuale: se è ancora quello "dopo", chiama la rotta inversa (`annulla.inversa`) con lo stato di prima; se no,
+rifiuta. Le scritture che non hanno un inverso sensato (per esempio caricare una foto) dichiarano `annulla: false`
+con il motivo e lo dicono nella risposta.
+
+**Anteprima (importante).** La prima chiamata calcola il riepilogo e salva in `conferme_connettore` un codice breve
+(tipo `anteprima`) con persona, strumento, impronta SHA-256 dei parametri e scadenza a 10 minuti; restituisce
+riepilogo e codice. La seconda chiamata con `codice` esegue se persona, strumento e impronta coincidono e il codice
+non è usato. Il codice torna all'assistente, quindi qui la protezione è contro l'azione fatta di getto e contro i
+parametri cambiati tra anteprima ed esecuzione; la garanzia del sì della persona è riservata all'irreversibile.
+
+**Conferma nel sito (irreversibile).** Lo strumento non tocca la rotta: calcola il riepilogo, salva in
+`conferme_connettore` (tipo `sito`) persona, strumento, parametri completi, riepilogo e scadenza a 10 minuti, e
+restituisce il riepilogo con il link `/area/conferma/<codice>` (codice casuale di 128 bit in base64url, salvato come
+hash). La pagina React `/area/conferma/:codice`, caricata a parte, chiede l'accesso se serve (stesso ritorno della
+pagina di collegamento), poi `GET /api/conferme-connettore/:codice` mostra il riepilogo; "Conferma" fa
 `POST /api/conferme-connettore/:codice` (stessa origine, sessione del sito, stessa persona, funzione accesa). Il
 Worker segna il codice come usato nella stessa istruzione (`UPDATE ... WHERE stato = 'attesa' AND scade > ? RETURNING`)
-e solo dopo chiama la rotta del pannello con la richiesta interna e i parametri salvati. "Annulla" segna il codice
-annullato. Lo strumento `esito_conferma` permette all'assistente di sapere se l'azione è partita.
+e solo dopo chiama la rotta con la richiesta interna e i parametri salvati. "Annulla" segna il codice annullato.
+`esito_conferma` dice all'assistente se l'azione è partita. L'assistente non ha il cookie del sito, quindi non può
+confermare. La riga si cancella un giorno dopo la scadenza, perché i parametri possono contenere il testo di una
+comunicazione. Per l'uso dal telefono la pagina è una schermata sola, con il riepilogo in alto e i due pulsanti.
 
-L'assistente non ha il cookie di sessione del sito, quindi non può confermare: serve un tocco della persona. Le
-annotazioni MCP (`destructiveHint: true`) restano, così il client chiede comunque il permesso prima di preparare la
-richiesta. I parametri salvati possono contenere il testo di una comunicazione: la riga si cancella un giorno dopo
-la scadenza.
+**Avviso al direttivo.** Dopo una conferma riuscita il Worker accoda con `inviaEmail` un'email agli altri utenti
+attivi con ruolo direttivo: persona, azione, uscita o socio coinvolto, ora. Usa la coda email esistente e il suo
+limite giornaliero.
 
-Alternative scartate: codice restituito all'assistente e ripassato in una seconda chiamata (l'assistente potrebbe
-riusarlo senza chiedere: protegge dagli errori, non dà la garanzia di un sì della persona); elicitation di MCP (non
-tutti i client la supportano e un server senza stato non può aspettare la risposta).
+**Permesso del collegamento.** La pagina di collegamento offre due pulsanti, "Solo lettura" e "Lettura e modifiche",
+senza scelta predefinita. Il permesso sta in D1 (`collegamenti_connettore`), non nel token, così si cambia da
+"Dispositivi collegati" senza ricollegarsi. Ogni chiamata lo legge insieme al controllo del ruolo.
+
+**Tetti.** Contati sul registro con l'indice `(utente_id, creato)`: 30 chiamate con esito `ok` di livello diverso da
+lettura nell'ultima ora, una voce con `gruppo` nelle ultime 10 minuti. La risposta oltre il tetto dice di continuare
+dal pannello.
+
+Alternative scartate: codice restituito all'assistente anche per l'irreversibile (l'assistente potrebbe riusarlo
+senza chiedere); elicitation di MCP (non tutti i client la supportano e un server senza stato non può aspettare la
+risposta); annulla generico con copia delle righe del database (fragile con le rotte che toccano più tabelle, fogli
+ed email).
 
 ### 5. OAuth con `@cloudflare/workers-oauth-provider`
 
@@ -158,21 +195,45 @@ CREATE INDEX IF NOT EXISTS registro_connettore_creato ON registro_connettore(cre
 CREATE INDEX IF NOT EXISTS registro_connettore_utente ON registro_connettore(utente_id, creato);
 
 CREATE TABLE IF NOT EXISTS conferme_connettore (
-  codice TEXT PRIMARY KEY,  -- hash SHA-256 del codice del link
+  codice TEXT PRIMARY KEY,  -- hash SHA-256 del codice
+  tipo TEXT NOT NULL,       -- anteprima (importante) | sito (irreversibile)
   utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
   strumento TEXT NOT NULL,
-  parametri TEXT NOT NULL,  -- JSON dei parametri dell'azione, usati così come sono alla conferma
+  impronta TEXT NOT NULL,   -- SHA-256 dei parametri
+  parametri TEXT,           -- solo per tipo sito: JSON usato così com'è alla conferma
   riepilogo TEXT NOT NULL,
   stato TEXT NOT NULL DEFAULT 'attesa',  -- attesa | eseguita | annullata | errore
   esito TEXT,               -- messaggio breve della rotta dopo la conferma
   scade INTEGER NOT NULL
+);
+
+-- scritture normali annullabili per 10 minuti
+CREATE TABLE IF NOT EXISTS modifiche_connettore (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  strumento TEXT NOT NULL,
+  prima TEXT NOT NULL,      -- JSON dello stato prima
+  dopo TEXT NOT NULL,       -- JSON dello stato dopo
+  annullata INTEGER NOT NULL DEFAULT 0,
+  scade INTEGER NOT NULL
+);
+
+-- collegamenti con il permesso scelto (l'elenco dei token resta nella libreria OAuth)
+CREATE TABLE IF NOT EXISTS collegamenti_connettore (
+  grant_id TEXT PRIMARY KEY,
+  utente_id INTEGER NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
+  client TEXT NOT NULL,
+  permesso TEXT NOT NULL,   -- lettura | modifiche
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  ultimo_uso TEXT
 );
 ```
 
 Migrazione per i database esistenti: un file nuovo in `migrations/` con le stesse istruzioni (`IF NOT EXISTS`),
 numero successivo all'ultimo di `main` al momento del merge (oggi `0030`). Il limite di 120 chiamate ogni 10 minuti
 conta le righe del registro della persona con l'indice `(utente_id, creato)`. La pulizia giornaliera cancella le voci
-oltre 12 mesi e le conferme scadute da più di un giorno.
+oltre 12 mesi, conferme e modifiche scadute da più di un giorno e i collegamenti che la libreria OAuth non conosce
+più.
 
 ### 8. Piano gratuito
 
@@ -183,32 +244,40 @@ oltre 12 mesi e le conferme scadute da più di un giorno.
 - KV: circa 4 scritture per collegamento e 2 per ogni rinnovo orario del token: con cinque persone collegate tutto il
   giorno sono meno di 250 scritture al giorno su 1.000. La registrazione limitata per IP protegge il resto.
 - D1: una riga di registro per chiamata.
+- Contatore: `src/worker/consumi.ts` aggiunge alla query GraphQL `kvOperationsAdaptiveGroups` (per `actionType`:
+  read, write, delete, list, dal giorno UTC) e `kvStorageAdaptiveGroups` (`max { byteCount }` per namespace, da ieri),
+  con voci `kv_lette` 100.000, `kv_scritte` 1.000, `kv_cancellate` 1.000, `kv_elenchi` 1.000 al giorno e `kv_spazio`
+  1 GB (limiti verificati sulla documentazione il 18/12/2026). Stesso token Account Analytics Read, nessun secret
+  nuovo. Le voci nuove entrano da sole nel riepilogo settimanale del direttivo, come le altre; se le scritture KV
+  arrivano al 90% il connettore rifiuta nuove registrazioni di client, così i collegamenti esistenti continuano.
 - Dimensione del Worker: le due librerie aggiungono qualche centinaio di KB, da controllare nel build sotto il limite
   di 3 MB compressi.
 
 ### 9. Suddivisione in PR
 
-1. **Fondamenta e letture**: dipendenze, KV, OAuth, pagina di collegamento, interruttore, richieste interne,
-   catalogo completo (tutte le rotte classificate, con le scritture già descritte ma non ancora registrate come
-   strumenti), filtro dei contatti e strumento `contatti`, registro e limiti, guide e prompt, card del direttivo,
-   Dispositivi collegati, informativa, documentazione.
-2. **Scritture**: registrazione degli strumenti con natura `scrittura`, test per area.
-3. **Irreversibili**: tabella delle conferme, riepiloghi, pagina di conferma nel sito, strumenti con natura
-   `irreversibile` ed `esito_conferma`, test.
+1. **Fondamenta e letture**: dipendenze, KV, OAuth, pagina di collegamento con il permesso, interruttore, richieste
+   interne, catalogo completo (tutte le rotte classificate con il loro livello, le modifiche non ancora attive),
+   filtro dei contatti e strumento `contatti`, registro e limiti, guide e prompt, card del direttivo, Dispositivi
+   collegati con permesso e Scollega, informativa, documentazione.
+2. **Scritture normali e importanti**: strumenti di livello `scrittura` con annulla, `annulla_modifica` e "Annulla"
+   nella card, strumenti di livello `importante` con anteprima, tetti, test per area.
+3. **Irreversibili**: pagina di conferma nel sito, strumenti di livello `irreversibile` ed `esito_conferma`, avviso
+   al direttivo, test.
 
-Il test di copertura vale dalla PR 1: tutte le rotte sono classificate subito, e la natura dice in quale PR diventano
-strumenti attivi.
+Il test di copertura vale dalla PR 1: tutte le rotte sono classificate subito, e il livello dice in quale PR
+diventano strumenti attivi.
 
 ## Risks / Trade-offs
 
-- [Un assistente fa una modifica che la persona non voleva] → annotazioni MCP, conferma nel sito sull'irreversibile,
+- [Troppi passaggi rendono il connettore scomodo] → letture e scritture normali senza passaggi; anteprima solo per
+  le poche azioni che avvisano gli iscritti; link al sito solo per l'irreversibile, una schermata e un tocco.
+- [Un assistente fa una modifica che la persona non voleva] → annulla per 10 minuti, annotazioni MCP, anteprima
+  sull'importante, conferma nel sito sull'irreversibile, tetti,
   registro delle modifiche e delle chiamate con nome della persona, guida che chiede all'assistente di riassumere
   prima di scrivere.
 - [Prompt injection da testi scritti dai soci, per esempio una nota o una proposta che dice "manda un'email a
   tutti"] → le azioni con effetti fuori dal sito sono irreversibili e partono solo con il tocco della persona nel
   sito; le istruzioni del server dicono di trattare i testi dei soci come dati.
-- [Scritture normali (non irreversibili) fatte dall'assistente per errore] → si correggono dal pannello o con un'altra
-  chiamata, e il registro dice chi e quando.
 - [Token rubato] → token brevi, collegamento al massimo 30 giorni, scollegamento immediato, accessi e ruoli esclusi,
   controllo del ruolo a ogni chiamata.
 - [Una rotta nuova finisce esposta senza pensarci] → il test di copertura obbliga a classificarla.

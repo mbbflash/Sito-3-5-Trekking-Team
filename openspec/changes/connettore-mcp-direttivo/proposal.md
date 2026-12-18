@@ -18,11 +18,15 @@ documentazione dentro il connettore.
   rotta del pannello con la stessa persona: stessi controlli, stesso registro delle modifiche, stesse copie sui fogli.
 - **Restano solo dal sito** le azioni sugli accessi (password, ruolo Direttivo, disattivazione, collegamento Google),
   i dispositivi collegati e l'interruttore del connettore stesso (scelta da confermare con Matteo).
-- **Protezioni sulle scritture.** Ogni strumento dichiara se legge soltanto o se modifica, e se la modifica è
-  irreversibile. Le azioni irreversibili (email e comunicazioni agli iscritti, cancellazioni, Partiamo, unione di due
-  soci, annullamento di un'uscita) l'assistente le prepara soltanto: risponde con un riepilogo e un link al sito, e
-  l'azione parte solo quando la persona lo apre con il suo accesso e preme "Conferma". Il link vale per lei sola, 10
-  minuti, una volta. Scelta di Matteo: l'assistente non può confermare da solo.
+- **Quattro livelli, comodi nell'uso di tutti i giorni.** Letture libere. Scritture normali (presenze, note,
+  tessere, bozze) subito, annullabili per 10 minuti chiedendolo all'assistente o con "Annulla" nel sito. Scritture
+  importanti (pubblicare un evento, cambiare data o ritrovo, approvare un'adesione) prima con un'anteprima di cosa
+  cambia e chi viene avvisato, poi il via in chat. Irreversibili (email a gruppi, cancellazioni, unioni, Partiamo)
+  solo preparate dall'assistente: partono quando la persona apre il link al sito con il suo accesso e preme
+  "Conferma"; il link vale per lei sola, 10 minuti, una volta. Scelte di Matteo del 18 dicembre.
+- **Paletti.** Permesso scelto al collegamento ("Solo lettura" o "Lettura e modifiche", cambiabile dal Profilo);
+  al massimo 30 modifiche all'ora e un invio di gruppo ogni 10 minuti per persona, oltre si continua dal sito;
+  email agli altri del direttivo per ogni azione irreversibile fatta tramite assistente.
 - **Contatti solo su richiesta.** Elenchi di soci e iscritti senza email, telefoni e contatti di emergenza; per
   averli c'è uno strumento apposito, che compare nel registro.
 - **Documentazione dentro il connettore.** Istruzioni generali per l'assistente, una guida per ogni area del
@@ -34,11 +38,14 @@ documentazione dentro il connettore.
 - **Registro di ogni chiamata.** Chi, con quale app, quale strumento, con quali parametri ed esito; mai i dati
   restituiti. Visibile al direttivo, cancellato dopo 12 mesi.
 - **Interruttore "Connettore per assistenti AI"** in "Funzioni del sito", spento di partenza.
+- **KV nel contatore dei consumi.** La scheda Consumi mostra anche letture, scritture, cancellazioni ed elenchi KV di
+  oggi e lo spazio KV rispetto ai limiti gratuiti (100.000 letture, 1.000 scritture, 1.000 cancellazioni, 1.000
+  elenchi al giorno, 1 GB), richiesta di Matteo.
 - **Card "Connettore per assistenti AI"** nelle Impostazioni del direttivo: indirizzo da copiare, istruzioni per
   Claude e ChatGPT, collegamenti attivi di tutto il direttivo con "Scollega", ultime chiamate.
 
 Il lavoro arriva in tre PR in sequenza, tutte dentro questa change: 1) collegamento, interruttore, registro,
-documentazione e strumenti in lettura; 2) scritture normali; 3) azioni irreversibili con la conferma nel sito.
+documentazione e strumenti in lettura; 2) scritture normali con annulla e importanti con anteprima; 3) azioni irreversibili con la conferma nel sito e l'avviso al direttivo.
 
 Resta fuori: accesso dei soci o dei volontari; azioni sugli accessi (sopra); quiz della serata, che ha la sua area;
 registrazione dei client tramite documento di metadati (CIMD), che richiede un flag di compatibilità sul Worker e
@@ -55,9 +62,10 @@ l'irreversibile, accessi esclusi, limite di chiamate per persona e di registrazi
 
 ### New Capabilities
 - `connettore-mcp`: server MCP remoto del direttivo: collegamento OAuth, strumenti con le stesse regole del pannello,
-  conferma nel sito per l'irreversibile, contatti su richiesta, documentazione, registro delle chiamate, scollegamento, interruttore.
+  quattro livelli di azione, annulla, anteprima, conferma nel sito, permessi e tetti, contatti su richiesta, documentazione, registro delle chiamate, scollegamento, interruttore.
 
 ### Modified Capabilities
+- `gestione-direttivo`: la scheda Consumi conta anche le operazioni e lo spazio KV rispetto ai limiti gratuiti.
 - `privacy`: l'informativa dice che il direttivo può usare il pannello tramite un assistente AI collegato, quali
   fornitori ricevono i dati e come si limitano.
 
@@ -73,7 +81,8 @@ l'irreversibile, accessi esclusi, limite di chiamate per persona e di registrazi
   `@modelcontextprotocol/server` (SDK ufficiale MCP v2). Solo lato Worker: il peso del primo caricamento non cambia.
 - Configurazione Cloudflare (zona sensibile, prevista da questa change): namespace KV `OAUTH_KV` per produzione e uno
   per anteprima e Preview in `wrangler.jsonc`. Nessun Durable Object nuovo.
-- Database: tabelle `registro_connettore` e `conferme_connettore` in `schema.sql` e una migrazione nuova in
+- Database: tabelle `registro_connettore`, `collegamenti_connettore`, `conferme_connettore` e
+  `modifiche_connettore` in `schema.sql` e una migrazione nuova in
   `migrations/` (numero da ricontrollare prima del merge).
 - Login e permessi (zona sensibile, prevista da questa change): nuova via d'accesso al pannello per il ruolo
   direttivo.

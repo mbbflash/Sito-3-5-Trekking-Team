@@ -89,13 +89,44 @@ Queste azioni restano solo nel sito.
 - **WHEN** dall'assistente si chiede di dare il ruolo Direttivo a un socio
 - **THEN** nessuno strumento lo permette e la documentazione del connettore dice di farlo dal sito
 
-### Requirement: Natura dichiarata di ogni strumento
-Ogni strumento SHALL dichiarare all'assistente se legge soltanto, se modifica, se la modifica è irreversibile e se
-ripetere la stessa chiamata dà lo stesso risultato, con le annotazioni standard di MCP.
+### Requirement: Quattro livelli di azione
+Ogni strumento SHALL appartenere a uno di quattro livelli: lettura, scrittura normale, scrittura importante,
+irreversibile. Il livello SHALL decidere i passaggi richiesti, in modo che le azioni di tutti i giorni restino senza
+attriti: letture e scritture normali partono subito, le importanti chiedono un'anteprima, le irreversibili la
+conferma nel sito. Ogni strumento SHALL dichiarare il livello all'assistente con le annotazioni standard di MCP.
 
-#### Scenario: Strumento di sola lettura
+#### Scenario: Elenco degli strumenti
 - **WHEN** l'assistente chiede l'elenco degli strumenti
-- **THEN** quelli che leggono soltanto risultano in sola lettura e quelli irreversibili risultano distruttivi
+- **THEN** le letture risultano in sola lettura e le irreversibili risultano distruttive
+
+#### Scenario: Presenza segnata
+- **WHEN** l'assistente segna un iscritto presente
+- **THEN** la modifica parte subito, senza anteprime né link
+
+### Requirement: Annullare una scrittura normale
+Una scrittura normale fatta dal connettore SHALL potersi annullare per 10 minuti, chiedendolo all'assistente o con
+"Annulla" nella card del connettore del sito. L'annullamento SHALL riportare i dati come prima e SHALL finire nel
+registro. Se nel frattempo qualcuno ha cambiato di nuovo lo stesso dato, l'annullamento SHALL essere rifiutato con un
+messaggio che lo spiega.
+
+#### Scenario: Nota sbagliata
+- **WHEN** entro 10 minuti la persona chiede all'assistente di annullare la nota appena scritta
+- **THEN** la nota torna com'era e il registro lo dice
+
+#### Scenario: Dato cambiato nel frattempo
+- **WHEN** un collega ha già modificato dal pannello la stessa presenza
+- **THEN** l'annullamento non cambia nulla e l'assistente riceve la spiegazione
+
+### Requirement: Anteprima delle scritture importanti
+Le scritture importanti (pubblicare un evento, cambiare data, ora o ritrovo di un evento pubblicato, approvare
+un'adesione, registrare un rinnovo, togliere un iscritto) SHALL restituire prima un'anteprima di cosa cambierà, con chi
+riceverà un'email, senza cambiare nulla. L'azione SHALL partire con una seconda chiamata che riporta il codice
+dell'anteprima, dalla stessa persona, con gli stessi parametri, entro 10 minuti.
+
+#### Scenario: Cambio dell'ora di ritrovo
+- **WHEN** l'assistente chiede di spostare il ritrovo di un'uscita pubblicata
+- **THEN** riceve l'anteprima con vecchia e nuova ora e il numero di iscritti avvisati, e nulla cambia finché non
+  richiama con il codice
 
 ### Requirement: Conferma nel sito per le azioni irreversibili
 Le azioni irreversibili (email e comunicazioni, cancellazioni, Partiamo, unione di due soci, annullamento di
@@ -163,14 +194,45 @@ cancellate dopo 12 mesi.
 - **WHEN** una voce del registro ha più di 12 mesi
 - **THEN** la pulizia giornaliera la cancella
 
+### Requirement: Permesso scelto al collegamento
+Al collegamento la persona SHALL scegliere tra "Solo lettura" e "Lettura e modifiche". Con "Solo lettura" ogni
+strumento che modifica SHALL essere rifiutato con un messaggio che dice dove cambiare il permesso. La persona SHALL
+poter cambiare il permesso in ogni momento da "Dispositivi collegati", con effetto dalla chiamata successiva.
+
+#### Scenario: Collegamento in sola lettura
+- **WHEN** un assistente collegato in sola lettura prova a segnare una presenza
+- **THEN** la richiesta è rifiutata e nulla cambia
+
+#### Scenario: Permesso cambiato
+- **WHEN** la persona passa il collegamento a "Lettura e modifiche" dal Profilo
+- **THEN** la chiamata successiva può modificare senza ricollegarsi
+
 ### Requirement: Scollegamento
-La persona SHALL vedere i propri assistenti collegati in "Dispositivi collegati" del Profilo e poterli scollegare.
-La card del connettore SHALL mostrare al direttivo i collegamenti attivi di tutti, con app, data di collegamento e
-ultimo uso, e permettere di scollegarli. Uno scollegamento SHALL valere subito.
+La persona SHALL vedere i propri assistenti collegati in "Dispositivi collegati" del Profilo (per esempio "Claude,
+collegato il 18 dic"), con il permesso e l'ultimo uso, e poterli scollegare. La card del connettore SHALL mostrare al
+direttivo i collegamenti attivi di tutti e permettere di scollegarli. Uno scollegamento SHALL valere subito.
 
 #### Scenario: Telefono perso
 - **WHEN** un membro del direttivo scollega dalla card l'assistente di un collega
 - **THEN** la chiamata successiva di quell'assistente viene rifiutata
+
+### Requirement: Tetti di sicurezza sulle modifiche
+Per ogni persona il connettore SHALL accettare al massimo 30 modifiche all'ora e al massimo un invio di gruppo ogni
+10 minuti. Oltre il tetto lo strumento SHALL fermarsi e dire di continuare dal sito; dal sito non ci sono tetti nuovi.
+
+#### Scenario: Troppe modifiche
+- **WHEN** un assistente prova la 31esima modifica nella stessa ora
+- **THEN** la modifica è rifiutata con l'invito a farla dal pannello e il registro la segna come oltre il tetto
+
+### Requirement: Avviso al direttivo sulle azioni irreversibili
+Quando un'azione irreversibile preparata da un assistente viene confermata nel sito, gli altri membri attivi del
+direttivo SHALL ricevere un'email breve con chi l'ha fatta, quale azione e su quale uscita o socio, senza contatti né
+testi delle comunicazioni.
+
+#### Scenario: Comunicazione inviata
+- **WHEN** Matteo conferma nel sito l'invio preparato da Claude di una comunicazione agli iscritti
+- **THEN** gli altri del direttivo ricevono un'email che dice che Matteo ha inviato tramite assistente una
+  comunicazione agli iscritti di quell'uscita
 
 ### Requirement: Limiti contro gli abusi
 Il connettore SHALL limitare le chiamate per persona (al massimo 120 ogni 10 minuti) e le registrazioni di nuovi

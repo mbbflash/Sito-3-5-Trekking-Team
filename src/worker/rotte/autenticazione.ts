@@ -155,7 +155,8 @@ async function conProfilo(db: D1Database, io: Utente): Promise<Utente> {
 /** Da qui in poi serve una sessione valida; l'utente resta in c.var.io. */
 export function richiediLogin(app: App): void {
   app.use('/api/*', async (c, next) => {
-    const io = await utenteCorrente(c.req.raw, c.env);
+    // sulle rotte del pannello il controllo in cima a index.ts ha già trovato l'utente (change permessi-direttivo-in-cima)
+    const io = (c.get('io') as Utente | undefined) ?? (await utenteCorrente(c.req.raw, c.env));
     if (!io) return errore('Accesso richiesto.', 401);
     c.set('io', io);
     await next();

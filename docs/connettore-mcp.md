@@ -4,8 +4,9 @@ Chi è nel direttivo può usare il pannello del sito da Claude, ChatGPT o un alt
 MCP remoti, entrando con il proprio account del sito (Google o password). Change `connettore-mcp-direttivo`, spec in
 `openspec/changes/connettore-mcp-direttivo/specs/connettore-mcp/spec.md` finché la change non è archiviata.
 
-Stato attuale (PR 1): l'assistente **legge soltanto**. Scritture con "Annulla" e anteprima arrivano con la PR 2, azioni
-irreversibili confermate nel sito con la PR 3.
+Stato attuale (PR 2): l'assistente legge e, con il permesso **Lettura e modifiche**, fa le modifiche normali e quelle
+importanti. Le azioni irreversibili (email a gruppi, cancellazioni, unione di soci, Partiamo, annullare un'uscita,
+rifiutare un'adesione) arrivano con la PR 3, confermate nel sito; fino ad allora si fanno dal pannello.
 
 ## Per il direttivo
 
@@ -18,6 +19,19 @@ irreversibili confermate nel sito con la PR 3.
 
 I propri assistenti si vedono in Profilo, **Dispositivi collegati** (permesso e Scollega). La card nelle Impostazioni
 mostra quelli di tutto il direttivo, con Scollega, e le ultime 30 chiamate.
+
+## Quattro livelli
+
+| Livello | Esempi | Cosa succede |
+|---|---|---|
+| lettura | elenchi, dettagli, statistiche, registro | risponde subito |
+| scrittura | presenze, note, schede dei soci, bozze delle pagine, documenti, obiettivi | parte subito; si annulla per 10 minuti con `annulla_modifica` o con **Annulla** nella card, se nessuno ha cambiato di nuovo lo stesso dato |
+| importante | modificare o pubblicare un evento, rimandarlo, togliere un iscritto, approvare un'adesione, registrare un rinnovo, funzioni del sito | la prima chiamata restituisce un'anteprima (cosa cambia, chi riceve email) e un codice di 6 caratteri; l'azione parte solo richiamando con lo stesso codice e gli stessi argomenti entro 10 minuti, una volta sola |
+| irreversibile | email a gruppi, cancellazioni, Partiamo | per ora solo dal pannello (PR 3: link di conferma nel sito) |
+
+Con **Solo lettura** ogni modifica è rifiutata con l'indicazione di dove cambiare il permesso (Profilo, Dispositivi
+collegati); il cambio vale dalla chiamata successiva. Dall'assistente si fanno al massimo 30 modifiche all'ora per persona
+e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
 
 ## Regole
 
@@ -37,11 +51,12 @@ mostra quelli di tutto il direttivo, con Scollega, e le ultime 30 chiamate.
 
 | File | Cosa fa |
 |---|---|
-| `src/worker/mcp/catalogo.ts` | Catalogo unico: ogni rotta `/api/admin/*` sta in uno strumento con il suo livello (lettura, scrittura, importante, irreversibile) oppure tra le escluse con il motivo |
+| `src/worker/mcp/catalogo.ts` | Catalogo unico: ogni rotta `/api/admin/*` sta in uno strumento con il suo livello (lettura, scrittura, importante, irreversibile) oppure tra le escluse con il motivo; le voci sono in `letture.ts` e `scritture.ts`, i tipi in `tipi.ts` |
+| `src/worker/mcp/esecuzione.ts` | Permesso, limiti, tetti, anteprima con codice (`conferme_connettore`), annulla (`modifiche_connettore`), registro |
 | `tests/unit/connettore-catalogo.test.ts` | Test di copertura: una rotta nuova del pannello senza riga nel catalogo fa fallire `npm run check` |
 | `src/worker/mcp/sito.ts`, `src/worker/lib/interne.ts` | Gli strumenti chiamano le rotte vere del pannello dentro il Worker (`app.fetch`), con l'identità in una `WeakMap` che nessuna richiesta esterna può riempire |
 | `src/worker/mcp/oauth.ts`, `rotte.ts` | OAuth 2.1 con PKCE e registrazione dinamica (`@cloudflare/workers-oauth-provider`), controllo a ogni chiamata, collegamenti, scollegamento |
-| `src/worker/mcp/server.ts` | Server MCP senza stato (`@modelcontextprotocol/server`, `createMcpHandler`), registro e limite delle chiamate |
+| `src/worker/mcp/server.ts` | Server MCP senza stato (`@modelcontextprotocol/server`, `createMcpHandler`): strumenti del catalogo, `annulla_modifica`, guide e prompt |
 | `src/worker/mcp/filtro.ts` | Filtro di contatti e segreti sulle risposte |
 | `src/worker/mcp/guide.ts` | Istruzioni del server, guide per area (`guida://eventi` e le altre) e prompt |
 | `src/app/pagine/area/Collega.tsx`, `ConnettoreAI.tsx` | Pagina `/area/collega` e card nelle Impostazioni |
@@ -54,12 +69,20 @@ per anteprima e Preview), solo come hash; le operazioni KV del giorno sono nella
 
 ### Aggiungere una rotta al pannello
 
-Ogni rotta nuova sotto `/api/admin/` va anche in `src/worker/mcp/catalogo.ts`: in uno strumento della sua area (le
-letture con `richiesta`, le scritture con il loro livello) oppure in `ESCLUSE` con il motivo. Se restituisce campi con
-contatti nuovi, aggiungerli a `CONTATTI` in `filtro.ts`.
+Ogni rotta nuova sotto `/api/admin/` va anche nel catalogo: una lettura in `letture.ts`, una scrittura in
+`scritture.ts` con il suo livello, oppure in `ESCLUSE` di `catalogo.ts` con il motivo. Il test controlla anche che:
+
+- ogni scrittura dica come si annulla (`annulla: { leggi, inversa }`: lo stato letto prima e dopo, e le chiamate che lo
+  rimettono) oppure perché non si può (`annulla: { no: 'motivo' }`);
+- ogni importante abbia il `riepilogo` dell'anteprima, con chi riceverà un'email;
+- i campi mandati nel corpo esistano nello schema della rotta (`corpo`, da `src/shared/schemi.ts`).
+
+Se una rotta riscrive tutti i campi (come `POST /api/admin/eventi`), lo strumento rilegge i valori attuali in
+`richiesta`, così l'assistente manda solo quelli da cambiare. Se restituisce campi con contatti nuovi, aggiungerli a
+`CONTATTI` in `filtro.ts`.
 
 ### Provare in locale
 
 `npm run dev`, accendere la funzione dal pannello, poi collegare l'indirizzo `http://localhost:5173/mcp` da un client
 MCP che gira sullo stesso computer (per esempio MCP Inspector, `npx @modelcontextprotocol/inspector`). I test sono in
-`tests/api/connettore.test.ts`.
+`tests/api/connettore.test.ts` (collegamento e letture) e `tests/api/connettore-scritture.test.ts` (modifiche).

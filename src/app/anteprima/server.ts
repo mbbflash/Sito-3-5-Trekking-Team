@@ -48,6 +48,17 @@ import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati'
 import { nomePaypal, type MioRinnovo, type RinnovoDirettivo } from '../../shared/ricevute';
 
 /** Sessioni di esempio per "Dispositivi collegati" (change sessioni-protette). */
+/** Modifiche di un assistente ancora annullabili (change connettore-mcp-direttivo). */
+const ANNULLABILI = [
+  {
+    id: 1,
+    persona: 'Anna Direttivo',
+    strumento: 'aggiorna_iscritto',
+    titolo: 'Presenza, nota e auto di un iscritto',
+    scade: Date.now() + 7 * 60 * 1000,
+  },
+];
+
 /** Assistenti AI collegati di esempio (change connettore-mcp-direttivo). */
 const ASSISTENTI: {
   client_id: string;
@@ -1325,12 +1336,29 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     ASSISTENTI.splice(i, 1);
     return ris({ ok: true });
   }
+  if (p.startsWith('/api/admin/connettore/modifiche/') && m === 'POST') {
+    const i = ANNULLABILI.findIndex((x) => p === `/api/admin/connettore/modifiche/${x.id}/annulla`);
+    if (i < 0) return err('Questa modifica è già stata annullata.', 409);
+    const [x] = ANNULLABILI.splice(i, 1);
+    return ris({ ok: true, messaggio: `Annullata: "${x?.titolo ?? ''}" è tornato com'era prima.` });
+  }
   if (p === '/api/admin/connettore')
     return ris({
+      annullabili: ANNULLABILI,
       attivo: true,
       indirizzo: 'https://trequintitrekking.it/mcp',
       collegamenti: ASSISTENTI.map((a) => ({ ...a, utente_id: 1, persona: 'Anna Direttivo' })),
       chiamate: [
+        {
+          id: 4,
+          persona: 'Anna Direttivo',
+          client: 'Claude',
+          strumento: 'aggiorna_iscritto',
+          titolo: 'Presenza, nota e auto di un iscritto',
+          parametri: '{"evento_id":3,"iscrizione_id":7,"nota_direttivo":"porta i bastoncini"}',
+          esito: 'ok',
+          creato: oraSql(-3),
+        },
         {
           id: 3,
           persona: 'Anna Direttivo',

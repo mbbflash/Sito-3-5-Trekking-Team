@@ -8,7 +8,8 @@ import { daQuanto } from './Dispositivi';
 import './connettore.css';
 
 // Card "Connettore per assistenti AI" in Gestione › Impostazioni (change connettore-mcp-direttivo): indirizzo da
-// incollare nell'assistente, come collegarlo, assistenti collegati di tutto il direttivo con Scollega, ultime chiamate.
+// incollare nell'assistente, come collegarlo, assistenti collegati di tutto il direttivo con Scollega, modifiche
+// degli assistenti ancora annullabili con Annulla, ultime chiamate.
 // Si scarica a parte, solo quando il direttivo apre la riga.
 
 interface Card {
@@ -34,6 +35,8 @@ interface Card {
     esito: string;
     creato: string;
   }[];
+  /** modifiche fatte dagli assistenti ancora annullabili (10 minuti) */
+  annullabili: { id: number; persona: string; strumento: string; titolo: string; scade: number }[];
 }
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
@@ -52,7 +55,7 @@ function inBreve(parametri: string | null): string {
   try {
     const p = JSON.parse(parametri ?? '{}') as Record<string, unknown>;
     return Object.entries(p)
-      .map(([k, v]) => `${k} ${String(v)}`)
+      .map(([k, v]) => `${k.replaceAll('_', ' ')} ${String(v)}`)
       .join(', ');
   } catch {
     return '';
@@ -104,12 +107,27 @@ export default function ConnettoreAI() {
       }),
     );
 
+  const annulla = async (x: Card['annullabili'][number]) => {
+    setOccupato(true);
+    setMsg(null);
+    try {
+      const r = await api<{ messaggio: string }>(`/api/admin/connettore/modifiche/${x.id}/annulla`, { method: 'POST' });
+      setMsg({ testo: r.messaggio, ok: true });
+    } catch (e) {
+      setMsg({ testo: messaggioDi(e) });
+    } finally {
+      await qc.invalidateQueries({ queryKey: ['admin', 'connettore'] });
+      setOccupato(false);
+    }
+  };
+
   return (
     <div className="connettore" data-testid="connettore-ai">
       <p>
         Chi è nel direttivo può usare il pannello da Claude, ChatGPT o un altro assistente che supporta i connettori
-        MCP, entrando con il proprio account del sito. Per ora l&apos;assistente legge soltanto: eventi, iscritti, soci,
-        adesioni, statistiche. Email e telefoni li vede solo quando glieli chiedi.
+        MCP, entrando con il proprio account del sito. Con il permesso Lettura e modifiche segna anche presenze, note e
+        bozze (si annullano per 10 minuti) e mostra un&apos;anteprima prima delle modifiche importanti. Email ai gruppi
+        e cancellazioni restano nel sito; email e telefoni li vede solo quando glieli chiedi.
       </p>
       {!c.attivo && (
         <Messaggio testo="Il connettore è spento: si accende da Funzioni del sito, qui sopra. Spento, gli assistenti già collegati smettono di funzionare." />
@@ -162,6 +180,36 @@ export default function ConnettoreAI() {
             </li>
           ))}
         </ul>
+      )}
+
+      {c.annullabili.length > 0 && (
+        <>
+          <h4>Modifiche da annullare</h4>
+          <p className="meta">Fatte da un assistente negli ultimi 10 minuti: Annulla le rimette com&apos;erano.</p>
+          <ul className="metodi-accesso">
+            {c.annullabili.map((x) => (
+              <li key={x.id}>
+                <span>
+                  <b>{x.titolo}</b>
+                  <br />
+                  <span className="meta">
+                    {x.persona}, annullabile fino alle{' '}
+                    {new Date(x.scade).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="btn sec pic"
+                  disabled={!inLinea || occupato}
+                  aria-label={`Annulla ${x.titolo}`}
+                  onClick={() => void annulla(x)}
+                >
+                  Annulla
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <h4>Ultime chiamate</h4>

@@ -1,0 +1,331 @@
+import { z } from 'zod';
+import { A, get, ID, id, nessuno, post, q, s, slug, SLUG, type Strumento } from './tipi';
+
+// Letture del catalogo del connettore (change connettore-mcp-direttivo): rotte GET del pannello e anteprime senza
+// effetti. Livello "lettura": rispondono subito, senza passaggi in più.
+
+// ---------------------------------------------------------------------------------------------------------------
+// Letture
+// ---------------------------------------------------------------------------------------------------------------
+
+const VISTE_EVENTO = {
+  iscritti: '/iscritti',
+  presenze: '/presenze',
+  bozza: '/bozza',
+  avvisi: '/avvisi',
+  avvisi_email: '/avvisi-email',
+  comunicazioni: '/comunicazioni',
+  versioni: '/versioni',
+} as const;
+
+const VISTE_SOCIO = { curriculum: '/curriculum', riconoscimenti: '/riconoscimenti' } as const;
+
+export const LETTURE: Strumento[] = [
+  s({
+    nome: 'eventi_elenco',
+    area: 'eventi',
+    livello: 'lettura',
+    titolo: 'Elenco degli eventi',
+    descrizione:
+      'Eventi e uscite del pannello, bozze comprese: da oggi in poi, oppure anche quelli passati. Con "tutti" ' +
+      "l'elenco breve di tutti gli eventi (id, titolo, data) per trovarne uno.",
+    input: z.object({
+      passate: z.boolean().optional().describe('anche gli eventi già passati'),
+      tutti: z.boolean().optional().describe('elenco breve di tutti gli eventi'),
+    }),
+    rotte: [get('/eventi'), get('/eventi-tutti')],
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso: a.tutti ? `${A}/eventi-tutti` : `${A}/eventi${q({ passate: a.passate })}`,
+    }),
+  }),
+  s({
+    nome: 'evento_dettaglio',
+    area: 'eventi',
+    livello: 'lettura',
+    titolo: 'Dettaglio di un evento',
+    descrizione:
+      'Una parte di un evento: iscritti (con note, senza contatti), presenze segnate, bozza della pagina, avvisi, ' +
+      'avvisi email agli iscritti, comunicazioni inviate, versioni salvate.',
+    input: z.object({
+      id: id.describe("id dell'evento"),
+      vista: z.enum(Object.keys(VISTE_EVENTO) as [keyof typeof VISTE_EVENTO]),
+    }),
+    rotte: Object.values(VISTE_EVENTO).map((v) => get(`/eventi/${ID}${v}`)),
+    richiesta: (a) => ({ metodo: 'GET', percorso: `${A}/eventi/${a.id}${VISTE_EVENTO[a.vista]}` }),
+  }),
+  s({
+    nome: 'presenze_del_giorno',
+    area: 'eventi',
+    livello: 'lettura',
+    titolo: 'Presenze da segnare',
+    descrizione:
+      'Le uscite di oggi con i loro iscritti (vista "oggi") oppure le uscite con le presenze ancora da segnare ' +
+      '(vista "da_segnare").',
+    input: z.object({ vista: z.enum(['oggi', 'da_segnare']) }),
+    rotte: [get('/presenze-oggi'), get('/presenze-da-segnare')],
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso: `${A}/${a.vista === 'oggi' ? 'presenze-oggi' : 'presenze-da-segnare'}`,
+    }),
+  }),
+  s({
+    nome: 'soci_elenco',
+    area: 'soci',
+    livello: 'lettura',
+    titolo: 'Elenco dei soci',
+    descrizione:
+      'Tutte le persone con account: nome, ruoli, tessera, quota, accesso. Email e telefoni non ci sono: per quelli ' +
+      'usa lo strumento "contatti".',
+    input: nessuno,
+    rotte: [get('/soci')],
+    richiesta: () => ({ metodo: 'GET', percorso: `${A}/soci` }),
+  }),
+  s({
+    nome: 'socio_dettaglio',
+    area: 'soci',
+    livello: 'lettura',
+    titolo: 'Dettaglio di un socio',
+    descrizione: 'Il curriculum delle uscite di un socio oppure i suoi riconoscimenti (badge e traguardi).',
+    input: z.object({ id: id.describe('id del socio'), vista: z.enum(['curriculum', 'riconoscimenti']) }),
+    rotte: Object.values(VISTE_SOCIO).map((v) => get(`/soci/${ID}${v}`)),
+    richiesta: (a) => ({ metodo: 'GET', percorso: `${A}/soci/${a.id}${VISTE_SOCIO[a.vista]}` }),
+  }),
+  s({
+    nome: 'contatti',
+    area: 'soci',
+    livello: 'lettura',
+    titolo: 'Contatti di un socio o degli iscritti',
+    descrizione:
+      'Email e telefono di un socio (socio_id) oppure di tutti gli iscritti a un evento (evento_id). Usalo solo quando ' +
+      "la persona te li chiede: è l'unico strumento che restituisce contatti.",
+    input: z.object({ socio_id: id.optional(), evento_id: id.optional() }),
+    rotte: [get('/soci'), get(`/eventi/${ID}/iscritti`)],
+    contatti: true,
+    richiesta: (a) =>
+      a.evento_id
+        ? { metodo: 'GET', percorso: `${A}/eventi/${a.evento_id}/iscritti` }
+        : { metodo: 'GET', percorso: `${A}/soci` },
+    dopo: (dati, a) => {
+      if (a.evento_id || !Array.isArray(dati)) return dati;
+      const p = (dati as Record<string, unknown>[]).find((x) => x.id === a.socio_id);
+      return p
+        ? {
+            id: p.id,
+            nome: p.nome,
+            cognome: p.cognome,
+            email: p.email,
+            telefono: p.telefono,
+            email_altre: p.email_altre,
+          }
+        : null;
+    },
+  }),
+  s({
+    nome: 'adesioni_e_rinnovi',
+    area: 'soci',
+    livello: 'lettura',
+    titolo: 'Adesioni, rinnovi e richieste sui dati',
+    descrizione:
+      'Le richieste di adesione arrivate dal modulo, i rinnovi della quota da registrare, le richieste dei soci sui ' +
+      'propri dati personali.',
+    input: z.object({ vista: z.enum(['adesioni', 'rinnovi', 'richieste_dati']) }),
+    rotte: [get('/richieste'), get('/rinnovi'), get('/richieste-dati')],
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso: `${A}/${{ adesioni: 'richieste', rinnovi: 'rinnovi', richieste_dati: 'richieste-dati' }[a.vista]}`,
+    }),
+  }),
+  s({
+    nome: 'inviti_primo_accesso',
+    area: 'soci',
+    livello: 'lettura',
+    titolo: 'Inviti al primo accesso',
+    descrizione:
+      'Riepilogo delle email di primo accesso, oppure l\'elenco dei soci in regola mai entrati (vista "tutti").',
+    input: z.object({ vista: z.enum(['riepilogo', 'tutti']) }),
+    rotte: [get('/inviti'), get('/inviti/tutti')],
+    richiesta: (a) => ({ metodo: 'GET', percorso: `${A}/inviti${a.vista === 'tutti' ? '/tutti' : ''}` }),
+  }),
+  s({
+    nome: 'foglio_soci',
+    area: 'soci',
+    livello: 'lettura',
+    titolo: 'Foglio soci e doppioni',
+    descrizione: 'Stato della sincronizzazione con il foglio soci, oppure le coppie segnate come "non è un doppione".',
+    input: z.object({ vista: z.enum(['sincronizzazione', 'doppioni_scartati']) }),
+    rotte: [get('/foglio-soci'), get('/doppioni-scartati')],
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso: `${A}/${a.vista === 'sincronizzazione' ? 'foglio-soci' : 'doppioni-scartati'}`,
+    }),
+  }),
+  s({
+    nome: 'pagine_sito',
+    area: 'sito',
+    livello: 'lettura',
+    titolo: 'Pagine del sito',
+    descrizione:
+      'Le pagine modificabili del sito (vista "elenco"), oppure la bozza o le versioni salvate di una pagina (slug).',
+    input: z.object({ vista: z.enum(['elenco', 'bozza', 'versioni']), slug: slug.optional() }),
+    rotte: [get('/pagine-sito'), get(`/pagine-sito/${SLUG}/bozza`), get(`/pagine-sito/${SLUG}/versioni`)],
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso: a.vista === 'elenco' || !a.slug ? `${A}/pagine-sito` : `${A}/pagine-sito/${a.slug}/${a.vista}`,
+    }),
+  }),
+  s({
+    nome: 'versione',
+    area: 'sito',
+    livello: 'lettura',
+    titolo: 'Una versione salvata',
+    descrizione: 'Il contenuto di una versione salvata di un evento o di una pagina (id dalla vista "versioni").',
+    input: z.object({ id }),
+    rotte: [get(`/versioni/${ID}`)],
+    richiesta: (a) => ({ metodo: 'GET', percorso: `${A}/versioni/${a.id}` }),
+  }),
+  s({
+    nome: 'impostazioni',
+    area: 'sito',
+    livello: 'lettura',
+    titolo: 'Impostazioni del sito',
+    descrizione:
+      'Pagine degli eventi con una pagina, guida delle uscite, liste dello zaino, PayPal, stagioni del tema, foto ' +
+      'caricate ma non usate, proposte dei soci, documenti, avvisi, interruttori delle funzioni del sito.',
+    input: z.object({
+      vista: z.enum([
+        'pagine',
+        'guida',
+        'zaino',
+        'paypal',
+        'stagioni',
+        'foto_non_usate',
+        'proposte',
+        'documenti',
+        'avvisi',
+        'funzioni',
+      ]),
+    }),
+    rotte: [
+      get('/pagine'),
+      get('/guida'),
+      get('/zaino'),
+      get('/impostazioni/paypal'),
+      get('/impostazioni/stagioni'),
+      get('/foto-non-usate'),
+      get('/proposte'),
+    ],
+    // documenti, avvisi e funzioni si leggono dalle stesse rotte dell'area soci
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso:
+        a.vista === 'documenti' || a.vista === 'avvisi'
+          ? `/api/${a.vista}`
+          : a.vista === 'funzioni'
+            ? '/api/impostazioni'
+            : `${A}/${
+                {
+                  pagine: 'pagine',
+                  guida: 'guida',
+                  zaino: 'zaino',
+                  paypal: 'impostazioni/paypal',
+                  stagioni: 'impostazioni/stagioni',
+                  foto_non_usate: 'foto-non-usate',
+                  proposte: 'proposte',
+                }[a.vista]
+              }`,
+    }),
+  }),
+  s({
+    nome: 'statistiche',
+    area: 'statistiche',
+    livello: 'lettura',
+    titolo: 'Statistiche',
+    descrizione:
+      'Numeri del sito (vista "sito"), gradimento anonimo delle uscite, classifica e obiettivi del gioco per anno, ' +
+      "differenze con il foglio Wrapped, schede dell'assistente del direttivo.",
+    input: z.object({
+      vista: z.enum(['sito', 'gradimento', 'gioco', 'wrapped_differenze', 'wrapped_avviso', 'assistente']),
+      anno: z.number().int().min(2000).max(2100).optional().describe('solo per "gioco"'),
+      aggiorna: z.boolean().optional().describe('rilegge il foglio o ricalcola invece di usare la copia'),
+    }),
+    rotte: [
+      get('/statistiche'),
+      get('/gradimento'),
+      get('/gioco'),
+      get('/wrapped/differenze'),
+      get('/wrapped/avviso'),
+      get('/assistente'),
+    ],
+    richiesta: (a) => {
+      const base = {
+        sito: 'statistiche',
+        gradimento: 'gradimento',
+        gioco: 'gioco',
+        wrapped_differenze: 'wrapped/differenze',
+        wrapped_avviso: 'wrapped/avviso',
+        assistente: 'assistente',
+      }[a.vista];
+      const extra =
+        a.vista === 'gioco'
+          ? q({ anno: a.anno })
+          : a.vista === 'wrapped_differenze' || a.vista === 'assistente'
+            ? q({ aggiorna: a.aggiorna })
+            : '';
+      return { metodo: 'GET', percorso: `${A}/${base}${extra}` };
+    },
+  }),
+  s({
+    nome: 'consumi_e_copie',
+    area: 'strumenti',
+    livello: 'lettura',
+    titolo: 'Consumi e copie di sicurezza',
+    descrizione:
+      'Consumi di Cloudflare rispetto ai limiti gratuiti, minuti di GitHub Actions, copie del database, stato della ' +
+      'copia sui fogli della vecchia app.',
+    input: z.object({ vista: z.enum(['cloudflare', 'github', 'copie_database', 'copia_fogli']) }),
+    rotte: [get('/consumi'), get('/consumi-github'), get('/copie-database'), get('/copia-fogli')],
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso: `${A}/${{ cloudflare: 'consumi', github: 'consumi-github', copie_database: 'copie-database', copia_fogli: 'copia-fogli' }[a.vista]}`,
+    }),
+  }),
+  s({
+    nome: 'registro_e_novita',
+    area: 'strumenti',
+    livello: 'lettura',
+    titolo: 'Registro delle modifiche e novità',
+    descrizione:
+      "Il registro di chi ha fatto cosa nel pannello (50 righe per pagina), oppure le novità dall'ultimo controllo " +
+      '(al massimo 7 giorni).',
+    input: z.object({
+      vista: z.enum(['registro', 'novita']),
+      pagina: z.number().int().min(1).max(1000).optional(),
+      dal: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/)
+        .optional()
+        .describe('solo per "novita"'),
+    }),
+    rotte: [get('/registro'), get('/novita')],
+    richiesta: (a) => ({
+      metodo: 'GET',
+      percorso: a.vista === 'registro' ? `${A}/registro${q({ pagina: a.pagina })}` : `${A}/novita${q({ dal: a.dal })}`,
+    }),
+  }),
+  s({
+    nome: 'anteprima_importazioni',
+    area: 'strumenti',
+    livello: 'lettura',
+    titolo: 'Anteprima delle importazioni',
+    descrizione:
+      'Cosa verrebbe importato, senza importare nulla: lo storico delle presenze da un foglio Google (link) oppure ' +
+      'il registro della vecchia app.',
+    input: z.object({ da: z.enum(['storico_presenze', 'vecchia_app']), link: z.string().url().max(500).optional() }),
+    rotte: [post('/storico-presenze/anteprima'), post('/vecchia-app/anteprima')],
+    richiesta: (a) =>
+      a.da === 'storico_presenze'
+        ? { metodo: 'POST', percorso: `${A}/storico-presenze/anteprima`, corpo: { link: a.link ?? '' } }
+        : { metodo: 'POST', percorso: `${A}/vecchia-app/anteprima`, corpo: {} },
+  }),
+];

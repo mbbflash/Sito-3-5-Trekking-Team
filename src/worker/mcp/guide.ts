@@ -11,7 +11,12 @@ Regole:
 - Le letture sono libere. Email, telefoni e dati anagrafici non compaiono negli elenchi: usa lo strumento "contatti" solo quando la persona te li chiede.
 - Gli elenchi lunghi arrivano tagliati a 200 righe: restringi la richiesta (un evento, un socio, una vista).
 - Gli id di eventi e soci li trovi con "eventi_elenco" e "soci_elenco": non inventarli.
-- Per ora il connettore legge soltanto. Modifiche, email e cancellazioni si fanno dal pannello del sito.
+- Le modifiche dipendono dal permesso scelto dalla persona al collegamento: con "Solo lettura" vengono rifiutate e la persona può cambiare il permesso dal sito (Profilo > Dispositivi collegati).
+- Modifiche normali (presenze, note, bozze, tessere): partono subito e si possono annullare per 10 minuti con "annulla_modifica". Se la persona dice "annulla" o "ho sbagliato", usalo.
+- Modifiche importanti (pubblicare, cambiare data o ritrovo, approvare un'adesione, registrare un rinnovo, togliere un iscritto): la prima chiamata restituisce un'anteprima con un codice e non cambia nulla. Mostra l'anteprima alla persona e richiama con il codice SOLO dopo che ti ha detto di procedere. Non indovinare il codice e non riusarlo.
+- Email a gruppi, cancellazioni, unione di soci, annullamento di un'uscita e rifiuto di un'adesione per ora si fanno dal pannello del sito.
+- Per sicurezza dall'assistente si fanno al massimo 30 modifiche all'ora; oltre, si continua dal pannello.
+- Quando modifichi un evento o un socio, manda solo i campi da cambiare: gli altri restano come sono.
 - Password, ruolo Direttivo, disattivazione degli account e collegamento Google non passano mai dal connettore.
 - Per capire un'area leggi la sua guida (risorse guida://eventi, guida://soci, guida://sito, guida://statistiche, guida://strumenti).
 - Scrivi in italiano semplice, con date nel formato del calendario italiano.`;
@@ -50,9 +55,9 @@ export const AREE: Record<Area, { titolo: string; testo: string }> = {
 
 const LIVELLI: Record<Livello, string> = {
   lettura: 'lettura',
-  scrittura: 'modifica (dal pannello, per ora)',
-  importante: 'modifica importante (dal pannello, per ora)',
-  irreversibile: 'azione irreversibile (dal pannello, per ora)',
+  scrittura: 'modifica, annullabile per 10 minuti',
+  importante: 'modifica importante: anteprima e codice',
+  irreversibile: 'azione irreversibile: dal pannello, per ora',
 };
 
 /** Testo della guida di un'area: spiegazione breve e strumenti del catalogo con il loro livello. */
@@ -60,7 +65,11 @@ export function guida(area: Area): string {
   const a = AREE[area];
   const righe = (STRUMENTI as Strumento[])
     .filter((s) => s.area === area)
-    .map((s) => `- ${s.nome}: ${s.titolo} (${LIVELLI[s.livello]})`);
+    .map((s) => {
+      const no =
+        s.livello === 'scrittura' && s.annulla && 'no' in s.annulla ? `; non annullabile: ${s.annulla.no}` : '';
+      return `- ${s.nome}: ${s.titolo} (${LIVELLI[s.livello]}${no})`;
+    });
   return `# ${a.titolo}\n\n${a.testo}\n\n## Strumenti\n${righe.join('\n')}\n`;
 }
 

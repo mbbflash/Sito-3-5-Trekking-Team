@@ -180,7 +180,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | DELETE | `/api/admin/documenti/:id` | Elimina un documento |
 | POST | `/api/admin/avvisi` | Pubblica un avviso |
 | DELETE | `/api/admin/avvisi/:id` | Elimina un avviso |
-| GET | `/api/admin/connettore` | Card del connettore per assistenti AI: `{ attivo, indirizzo, collegamenti, chiamate }` (assistenti di tutto il direttivo, ultime 30 chiamate del registro) |
+| GET | `/api/admin/connettore` | Card del connettore per assistenti AI: `{ attivo, indirizzo, collegamenti, chiamate, annullabili }` (assistenti di tutto il direttivo, ultime 30 chiamate del registro, modifiche degli assistenti ancora annullabili) |
+| POST | `/api/admin/connettore/modifiche/:id/annulla` | "Annulla" della card: rimette com'era una modifica fatta da un assistente negli ultimi 10 minuti, a nome di chi preme; 409 se nel frattempo lo stesso dato è cambiato, 410 dopo 10 minuti |
 | DELETE | `/api/admin/connettore/collegamenti?utente=&client=` | Scollega l'assistente di un componente del direttivo e revoca i suoi token |
 
 ## Connettore per assistenti AI (change connettore-mcp-direttivo)

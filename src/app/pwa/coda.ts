@@ -22,11 +22,17 @@ export interface Azione {
   creata: string;
   /** motivo del rifiuto del server: la voce resta finché il socio non chiude l'avviso */
   errore?: string;
+  /** fatta mentre il telefono era senza rete (change presenze-in-diretta: solo di queste e di quelle rimaste in
+   * attesa si avvisa "salvata la modifica fatta senza rete") */
+  senzaRete?: boolean;
 }
 
 /** Risultato di un giro di invio, annunciato a tutte le pagine aperte. */
 export interface Giro {
   inviate: string[];
+  /** quelle tra le inviate che hanno aspettato la rete: solo di queste si avvisa (change presenze-in-diretta, una
+   * spunta fatta con la rete non è "fatta senza rete") */
+  attese: string[];
   rifiutate: { descrizione: string; errore: string }[];
   /** azioni ancora da inviare */
   restano: number;
@@ -34,6 +40,8 @@ export interface Giro {
 }
 
 export const CANALE = 'tq-coda';
+/** Un'azione partita entro questo tempo da quando è stata fatta non ha aspettato la rete. */
+const ATTESA_AVVISO_MS = 5000;
 export const TAG_SYNC = 'tq-coda';
 
 type Messaggio = { tipo: 'cambiata' } | { tipo: 'giro'; giro: Giro };
@@ -70,7 +78,7 @@ async function socioCollegato(): Promise<number | null> {
 }
 
 async function giro(): Promise<Giro> {
-  const g: Giro = { inviate: [], rifiutate: [], restano: 0, sessione: false };
+  const g: Giro = { inviate: [], attese: [], rifiutate: [], restano: 0, sessione: false };
   const io = await socioCollegato();
   for (const a of await azioni()) {
     if (a.errore) continue;
@@ -101,6 +109,7 @@ async function giro(): Promise<Giro> {
     if (e === 'inviata') {
       await operazioneSu(CODA, 'readwrite', (s) => s.delete(a.chiave));
       g.inviate.push(a.descrizione);
+      if (a.senzaRete || Date.now() - Date.parse(a.creata) > ATTESA_AVVISO_MS) g.attese.push(a.descrizione);
       continue;
     }
     const corpo = (await r.json().catch(() => ({}))) as { errore?: unknown };

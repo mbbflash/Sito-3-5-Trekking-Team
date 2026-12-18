@@ -66,9 +66,11 @@ Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come Worker Previ
 `anteprima-worker-previews`).
 
 - Su ogni PR: indirizzo fisso `https://pr-<numero>-tre-quinti-trekking-anteprima.<tuo-sottodominio>.workers.dev`,
-  scritto in un commento nella PR e aggiornato a ogni push. Ogni Preview ha il suo Durable Object del quiz; database
+  scritto in un commento nella PR e aggiornato a ogni push. Ogni Preview ha i suoi Durable Object (quiz e presenze in
+  diretta); database
   e bucket sono quelli dell'anteprima (blocco `previews` di `env.anteprima` in `wrangler.jsonc`).
-- Ogni Preview occupa un namespace di Durable Object e il piano gratuito ne ammette 100 per account; Cloudflare non
+- Ogni Preview occupa due namespace di Durable Object (quiz e presenze in diretta, change `presenze-in-diretta`) e il
+  piano gratuito ne ammette 100 per account; Cloudflare non
   cancella da solo le Preview vecchie (arrivati a 100 l'anteprima fallisce con l'errore 10067). Per questo il workflow
   cancella l'anteprima di una PR quando la PR si chiude, e prima di ogni anteprima toglie quelle delle PR già chiuse
   (`scripts/pulisci-anteprime.mjs`, change `anteprime-pulite`). Il token dell'anteprima deve poter modificare i Worker

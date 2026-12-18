@@ -37,7 +37,9 @@ async function uscitaDiOggi(page: Page, extra: Record<string, unknown> = {}): Pr
   return { id, titolo };
 }
 
-test('il direttivo segna le presenze al ritrovo senza rete e partono al ritorno del segnale', async ({
+// Con "Presenze in diretta" accesa (predefinita) la card del ritrovo conta gli arrivi (change presenze-in-diretta):
+// il tocco senza rete resta in coda e parte da solo, la card in diretta è provata in presenze-diretta.spec.ts.
+test('il direttivo segna gli arrivi al ritrovo senza rete e partono al ritorno del segnale', async ({
   page,
   context,
 }) => {
@@ -47,26 +49,30 @@ test('il direttivo segna le presenze al ritrovo senza rete e partono al ritorno 
   const { id, titolo } = await uscitaDiOggi(page);
   try {
     await page.goto('/area');
-    const card = page.getByTestId('presenze-ritrovo').filter({ hasText: titolo });
-    await expect(card).toContainText('Presenze al ritrovo, 07:45');
-    await expect(card).toContainText('1 presente su 1');
+    const card = page.getByTestId('presenze-diretta').filter({ hasText: titolo });
+    await expect(card).toContainText('Arrivi al ritrovo, 07:45');
+    await expect(card.getByTestId('diretta-conta')).toHaveText('0 su 1 arrivati');
     const persona = card.getByLabel('Prova Direttivo');
-    await expect(persona).toBeChecked();
+    await expect(persona).not.toBeChecked();
 
     await context.setOffline(true);
-    await persona.uncheck();
-    await expect(card).toContainText('0 presenti su 1');
+    await persona.check();
+    await expect(card.getByTestId('diretta-conta')).toHaveText('1 su 1 arrivati');
     await expect(card).toContainText('da inviare');
+    await expect(card.getByTestId('diretta-stato')).toContainText('Senza rete');
     await expect(page.getByTestId('coda-attesa')).toContainText('1 modifica fatta senza rete');
 
     await context.setOffline(false);
     await expect(page.getByTestId('coda-inviate')).toContainText('Salvata la modifica fatta senza rete');
     await expect(page.getByTestId('coda-attesa')).toHaveCount(0);
     await expect(card).not.toContainText('da inviare');
-    const stato = (await (await page.request.get(`/api/admin/eventi/${id}/presenze`)).json()) as {
-      presenti: number;
-    };
-    expect(stato.presenti).toBe(0);
+    await expect(card.locator('.diretta-chi')).toContainText('tu,');
+    const oggiPresenze = (await (await page.request.get('/api/admin/presenze-oggi')).json()) as {
+      id: number;
+      diretta?: { arrivi: Record<string, { arrivato: boolean }> };
+    }[];
+    const arrivi = oggiPresenze.find((u) => u.id === id)?.diretta?.arrivi ?? {};
+    expect(Object.values(arrivi).map((a) => a.arrivato)).toEqual([true]);
     expect(errori).toEqual([]);
   } finally {
     await page.request.delete(`/api/admin/eventi/${id}`);

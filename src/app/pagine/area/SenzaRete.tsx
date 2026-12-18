@@ -2,7 +2,7 @@
 // "Stato delle modifiche in attesa") e card "Presenze al ritrovo" del direttivo (spec gestione-direttivo).
 
 import './uscita-senza-rete.css';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icona } from '../../componenti/Icona';
@@ -12,7 +12,11 @@ import { aggiornaCopiaDelGiorno, apiDelGiorno, pulisciCopiaDelGiorno } from '../
 import { togli, type Azione } from '../../pwa/coda';
 import { accodaEInvia, avviaCoda, useCoda } from '../../pwa/coda-pagina';
 import { useInLinea } from '../../pwa/rete';
+import type { StatoDiretta } from '../../../shared/diretta';
 import type { PresenzeOggi, Utente } from '../../../shared/tipi';
+
+// card in diretta (change presenze-in-diretta): solo per il direttivo, in un blocco a parte
+const PresenzeDiretta = lazy(() => import('./PresenzeDiretta').then((m) => ({ default: m.PresenzeDiretta })));
 
 const PRESENZE = '/api/admin/presenze-oggi';
 
@@ -49,14 +53,14 @@ export function StatoCoda() {
               : `${n} modifiche fatte senza rete: partono da sole appena torna la connessione.`}
         </p>
       )}
-      {!n && !!giro?.inviate.length && (
+      {!n && !!giro?.attese.length && (
         <div data-testid="coda-inviate">
           <Messaggio
             ok
             testo={
-              giro.inviate.length === 1
-                ? `Salvata la modifica fatta senza rete: ${giro.inviate[0]}.`
-                : `Salvate le ${giro.inviate.length} modifiche fatte senza rete.`
+              giro.attese.length === 1
+                ? `Salvata la modifica fatta senza rete: ${giro.attese[0]}.`
+                : `Salvate le ${giro.attese.length} modifiche fatte senza rete.`
             }
           />
         </div>
@@ -84,6 +88,7 @@ function Rifiutata({ a }: { a: Azione }) {
 /** Presenze delle uscite di oggi, da segnare al ritrovo anche senza segnale. Solo per il direttivo. */
 export function PresenzeRitrovo({ io }: { io: Utente }) {
   const accesa = useFunzione('uscita_offline');
+  const diretta = useFunzione('presenze_diretta');
   const dir = io.ruolo === 'direttivo';
   const qc = useQueryClient();
   const q = useQuery({
@@ -97,6 +102,22 @@ export function PresenzeRitrovo({ io }: { io: Utente }) {
   const [tocchi, setTocchi] = useState<Record<number, boolean>>({});
   useEffect(() => setTocchi({}), [q.dataUpdatedAt]);
   if (!dir || !accesa || !q.data?.length) return null;
+  // stato arrivato dalla diretta: nella risposta e nella copia del giorno, così riaprendo senza rete si rivede
+  const salvaDiretta = (id: number, s: StatoDiretta) => {
+    const aggiornate = (qc.getQueryData<PresenzeOggi[]>(['presenze-oggi']) ?? []).map((u) =>
+      u.id === id ? { ...u, diretta: s } : u,
+    );
+    qc.setQueryData(['presenze-oggi'], aggiornate);
+    void aggiornaCopiaDelGiorno(PRESENZE, aggiornate);
+  };
+  if (diretta)
+    return (
+      <Suspense fallback={null}>
+        {q.data.map((u) => (
+          <PresenzeDiretta key={u.id} io={io} uscita={u} salva={salvaDiretta} />
+        ))}
+      </Suspense>
+    );
   const inCoda = new Map(
     azioni
       .filter((a) => a.chiave.startsWith('presenza:') && !a.errore)

@@ -1,5 +1,7 @@
 // Tipi delle righe del database e delle risposte delle API (vedi docs/api.md e schema.sql).
 
+import type { StatoDiretta } from './diretta';
+
 export type Ruolo = 'socio' | 'direttivo';
 export type Tessera = 'partecipante' | 'sostenitore';
 
@@ -198,6 +200,8 @@ export interface PresenzeOggi {
   ora: string | null;
   ritrovo: string | null;
   iscritti: { id: number; nome: string; presente: boolean }[];
+  /** arrivi in diretta del giorno, con la funzione "Presenze in diretta" accesa (change presenze-in-diretta) */
+  diretta?: StatoDiretta;
 }
 
 /** Registro presenze di un'uscita nella finestra degli iscritti (change registro-presenze). */

@@ -139,7 +139,8 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - Passaporto: 12 caselle, timbro bordeaux ruotato di poco nei mesi con un'uscita, mese abbreviato nelle vuote.
 - Obiettivo di gruppo: banda bordeaux piena con barra bianca, solo totali, mai classifiche fra soci.
 - **Animazioni d'ingresso ammesse**: lo scudo della finestra "Badge nuovo" (breve, solo con
-  `prefers-reduced-motion: no-preference`) e la storia "Il tuo anno con 3/5" (sotto).
+  `prefers-reduced-motion: no-preference`), la storia "Il tuo anno con 3/5" (sotto) e la dissolvenza tra le pagine
+  dell'app installata (sezione "App installata").
 - **Storia "Il tuo anno con 3/5"** (change `anno-storia-animata`): l'unico posto del sito fatto per muoversi, perché
   diventa un video da condividere. Schermo intero 9:16 disegnato su canvas, fondo bordeaux pieno (finale #28060F),
   uguale nel tema chiaro e scuro; Barlow Semi Condensed per numeri e titoli, occhielli in rosa #F2A7BE maiuscolo
@@ -159,6 +160,13 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
 - Pulsanti a pillola; schede senza bordo con ombra morbida (raggio 20 px); leggero sollevamento al passaggio del mouse (spento con "riduci movimento").
 - Uscite successive in una fila scorrevole.
 - Fascia bordeaux "Diventa socio" prima del piè di pagina (nascosta in Associazione e Area soci); piè di pagina scuro #2b1d22 con il marchio bianco.
+
+## App installata (spec pwa, change transizioni-app-installata)
+- L'app installata fa le stesse cose del sito aperto dal browser: niente funzioni solo per l'app. Può avere al massimo
+  ritocchi nell'aspetto, decisi in automatico quando il sito è aperto dall'icona (`inApp()` in `src/app/transizioni.ts`).
+- Unico ritocco oggi: passando da una pagina all'altra il contenuto sfuma in 0,18 s e la testata resta ferma (View
+  Transitions). Mai scorrimenti o altri movimenti; spenta con "riduci movimento" e "Animazioni: no". Nel browser il
+  cambio di pagina resta immediato.
 
 ## Tema scuro (spec sito-pubblico, "Tema chiaro e scuro")
 - Si sceglie dal menu utente (Automatico, Chiaro, Scuro); con Automatico segue il dispositivo. Variabili in `src/app/tema-scuro.css`.

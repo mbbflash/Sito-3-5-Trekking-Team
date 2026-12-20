@@ -1,10 +1,12 @@
 import type { PuntoTraccia } from '../shared/traccia';
+import { htmlFidato } from './fidato';
 
 // Lettura di un file GPX nel browser del direttivo (change traccia-gpx): punti della traccia (trkpt), oppure del
 // percorso pianificato (rtept). I calcoli sono in src/shared/traccia.ts.
 
 export function leggiGpx(testo: string): PuntoTraccia[] {
-  const doc = new DOMParser().parseFromString(testo, 'application/xml');
+  // un documento letto con DOMParser non esegue script: il GPX passa come testo da leggere
+  const doc = new DOMParser().parseFromString(htmlFidato(testo) as string, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length || doc.documentElement.localName !== 'gpx')
     throw new Error('Il file non è un GPX valido.');
   const leggi = (tag: string) =>

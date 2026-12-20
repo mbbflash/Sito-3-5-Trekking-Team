@@ -3,9 +3,10 @@ import { Principale } from '../componenti/Pagina';
 import { INFORMATIVA, INFORMATIVA_AGGIORNATA, REGOLAMENTO_URL, STATUTO_SINTESI, STATUTO_URL } from '../dati';
 import { titoloPagina } from '../../shared/titoli';
 import { useTitolo } from '../titolo';
+import { htmlFidato } from '../fidato';
 
 // Informativa e statuto (change privacy-e-statuto, spec privacy): testi fissi con qualche <b> e link, scritti nel codice.
-const Html = ({ html }: { html: string }) => <p dangerouslySetInnerHTML={{ __html: html }} />;
+const Html = ({ html }: { html: string }) => <p dangerouslySetInnerHTML={{ __html: htmlFidato(html) }} />;
 const idSezione = (i: number) => `privacy-${i + 1}`;
 
 export function Privacy() {

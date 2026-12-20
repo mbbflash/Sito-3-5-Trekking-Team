@@ -75,6 +75,13 @@ describe('Pagina e calendario', () => {
     expect(await r.text()).toContain('Tre Quinti Trekking');
   });
 
+  // change trusted-types-osservazione: Trusted Types solo in osservazione, la CSP vera non cambia
+  it('Trusted Types in sola osservazione sulle pagine del sito', async () => {
+    const r = await chiama('/eventi');
+    expect(r.headers.get('content-security-policy-report-only')).toBe("require-trusted-types-for 'script'");
+    expect(r.headers.get('content-security-policy')).not.toContain('trusted-types');
+  });
+
   // change statistiche-cloudflare e moduli-anti-robot: origini esterne solo Cloudflare Web Analytics e Turnstile
   it('la CSP permette solo Cloudflare Web Analytics e Turnstile come origini esterne', async () => {
     const csp = (await chiama('/eventi')).headers.get('content-security-policy') ?? '';

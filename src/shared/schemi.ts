@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { romaInUtc } from './apertura';
 import { oraValida } from './orari-evento';
+
+// Zod senza il controllo con `new Function` (change trusted-types-osservazione): nel browser la CSP lo vieta già e
+// Trusted Types lo segnala come scrittura di script; nel Worker Zod lo salta comunque. Stessa validazione, solo senza JIT.
+z.config({ jitless: true });
 import { DATA_ISO, testo } from './testo';
 
 // Schemi Zod degli input delle API (in Zod 4 un campo senza .optional() è obbligatorio anche se accetta undefined). Sono volutamente tolleranti come il Worker storico:

@@ -26,6 +26,7 @@ describe('Pagina Sostienici', () => {
     expect((await chiama('/api/pagine/sostienici')).status).toBe(404);
     expect((await chiama(`${SITO}/sostienici`)).status).toBe(404);
     expect(await (await chiama(`${SITO}/sitemap.xml`)).text()).not.toContain('sostienici');
+    expect(await (await chiama(`${SITO}/llms-full.txt`)).text()).not.toContain('sostienici');
   });
 
   it('interruttore acceso: pagina con testo fiscale e riquadro per il bonifico', async () => {
@@ -42,9 +43,13 @@ describe('Pagina Sostienici', () => {
     expect(testo).toContain('contanti');
     expect(testo).toContain('PayPal e con la carta arriveranno in futuro');
     expect(testo).toContain('92073950468');
+    expect(testo).toContain('131120');
     expect(p.blocchi.some((b) => b.tipo === 'donazione')).toBe(true);
     expect((await chiama(`${SITO}/sostienici`)).status).toBe(200);
     expect(await (await chiama(`${SITO}/sitemap.xml`)).text()).toContain(`<loc>${SITO}/sostienici</loc>`);
+    const llms = await (await chiama(`${SITO}/llms-full.txt`)).text();
+    expect(llms).toContain(`${SITO}/sostienici`);
+    expect(llms).toContain(`IBAN: ${IBAN}`);
   });
 
   it("un campo iban mandato dall'editor viene scartato", async () => {

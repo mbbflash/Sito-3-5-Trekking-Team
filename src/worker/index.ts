@@ -51,6 +51,7 @@ import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
 import { conMeta, metaPerIndirizzo } from './meta-pagine';
 import { mappaDelSito } from './sitemap';
+import { contenutoPerIndirizzo, htmlContenuto, llmsFullTxt, llmsTxt, pagineDelSito } from './contenuti-pubblici';
 import { impostaApp } from './mcp/sito';
 import { impostaGestoreMcp } from './mcp/oauth';
 import { rotteCollegamento, rotteConnettoreDirettivo, rotteConnettorePubbliche } from './mcp/rotte';
@@ -235,6 +236,10 @@ app.on(['GET', 'HEAD'], ['/uscite', '/uscite/*'], (c) => {
 // Mappa del sito per i motori di ricerca, dal database (change anteprima-link-e-ricerca).
 app.get('/sitemap.xml', (c) => mappaDelSito(c.env, c.req.url));
 
+// Indice e testo completo per gli assistenti AI, dal database (change sito-leggibile-ai).
+app.get('/llms.txt', (c) => llmsTxt(c.env, c.req.url));
+app.get('/llms-full.txt', (c) => llmsFullTxt(c.env, c.req.url));
+
 // Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, assets/...) e li servono gli assets,
 // oppure pagine del frontend React (/uscite, /area/...), che ricevono index.html (change migrazione-stack, fase 4).
 app.notFound((c) => {
@@ -267,7 +272,23 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
     return null;
   });
   if (!m) return new Response(r.body, { status: r.status, headers });
-  return conMeta(new Response(r.body, { status: m.stato, headers }), m, indirizzo);
+  const pagina = conMeta(new Response(r.body, { status: m.stato, headers }), m, indirizzo);
+  // testo della pagina per chi non esegue JavaScript, come i lettori AI (change sito-leggibile-ai): solo pagine pubbliche
+  if (m.stato !== 200 || m.noindex) return pagina;
+  const testo = await Promise.all([contenutoPerIndirizzo(env, indirizzo), pagineDelSito(env)])
+    .then(([c, pagine]) => (c ? htmlContenuto(c, pagine) : null))
+    .catch((e: unknown) => {
+      console.error('testo della pagina', e);
+      return null;
+    });
+  if (!testo) return pagina;
+  return new HTMLRewriter()
+    .on('#radice', {
+      element(e) {
+        e.setInnerContent(testo, { html: true });
+      },
+    })
+    .transform(pagina);
 }
 
 // il connettore per assistenti AI chiama le rotte del pannello dentro il Worker (change connettore-mcp-direttivo)

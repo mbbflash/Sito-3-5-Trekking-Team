@@ -492,7 +492,7 @@ const sostienici: unknown[] = [
   {
     tipo: 'testo',
     testo: [
-      'Tre Quinti Trekking è un’associazione di promozione sociale iscritta al RUNTS. Per questo chi ci dona con un bonifico può scegliere, nella dichiarazione dei redditi, tra due agevolazioni previste dall’art. 83 del Codice del Terzo settore (D.Lgs. 117/2017).',
+      'Tre Quinti Trekking è un’associazione di promozione sociale iscritta al RUNTS (repertorio n. 131120). Per questo chi ci dona con un bonifico può scegliere, nella dichiarazione dei redditi, tra due agevolazioni previste dall’art. 83 del Codice del Terzo settore (D.Lgs. 117/2017).',
       '**Detrazione del 30%** dall’IRPEF, su donazioni fino a 30.000 € l’anno.',
       '**Deduzione dal reddito** fino al 10% del reddito complessivo dichiarato. Vale anche per aziende ed enti.',
       'Le due agevolazioni non si sommano sulla stessa donazione e valgono nei limiti di legge.',

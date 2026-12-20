@@ -160,7 +160,7 @@ export async function metaPerIndirizzo(env: Env, indirizzo: string): Promise<Met
   const origine = origineCanonica(indirizzo);
 
   if (percorso === '/') {
-    const blocchi = pubblicataDi('home', await leggiPagina(env, 'home')) ?? [];
+    const blocchi = await blocchiHome(env);
     return meta({
       titolo: TITOLO_HOME,
       foto: primaFoto(blocchi) ?? FOTO_SITO,
@@ -214,22 +214,14 @@ export async function metaPerIndirizzo(env: Env, indirizzo: string): Promise<Met
     const f = PAGINE_FISSE[slug];
     return meta({ titolo: conNome(f.titolo), descrizione: f.descrizione });
   }
-  if (slug && slug !== 'home' && !eStagioneGuida(slug)) {
-    // guida per la prima uscita: testo e foto della versione online oggi (change guida-prima-uscita)
-    const g = slug === GUIDA ? await impostazioniGuida(env.DB) : null;
-    const vero = g ? slugGuida(versioneDellaGuida(g, oggiRoma())) : slug;
-    const r = await leggiPagina(env, vero);
-    const spenta =
-      (g !== null && !(await funzioneAccesa(env.DB, 'guida_prima_uscita'))) ||
-      (slug === 'sostienici' && !(await funzioneAccesa(env.DB, 'donazioni')));
-    const blocchi = spenta ? null : pubblicataDi(vero, r);
-    if (blocchi) {
-      const titolo = slug === GUIDA ? TITOLI_BASE[GUIDA] : (r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug));
-      const testo = riassunto(primoTesto(blocchi));
+  if (slug) {
+    const p = await paginaPubblica(env, slug);
+    if (p) {
+      const testo = riassunto(primoTesto(p.blocchi));
       return meta({
-        titolo: conNome(titolo),
+        titolo: conNome(p.titolo),
         descrizione: testo || DESCRIZIONE_SITO,
-        foto: primaFoto(blocchi) ?? FOTO_SITO,
+        foto: primaFoto(p.blocchi) ?? FOTO_SITO,
       });
     }
   }
@@ -238,6 +230,31 @@ export async function metaPerIndirizzo(env: Env, indirizzo: string): Promise<Met
 
 const leggiPagina = (env: Env, slug: string) =>
   env.DB.prepare('SELECT * FROM pagine WHERE slug = ?').bind(slug).first<RigaPagina>();
+
+/**
+ * Titolo e blocchi pubblicati di una pagina del sito (non la home), o null se non è visibile ai visitatori. Per la
+ * guida della prima uscita vale la versione online oggi, e nulla se il direttivo l'ha spenta (change
+ * guida-prima-uscita). Serve ai metadati e al testo per chi non esegue JavaScript (change sito-leggibile-ai).
+ */
+export async function paginaPubblica(env: Env, slug: string): Promise<{ titolo: string; blocchi: Blocco[] } | null> {
+  if (slug === 'home' || eStagioneGuida(slug)) return null;
+  const g = slug === GUIDA ? await impostazioniGuida(env.DB) : null;
+  const vero = g ? slugGuida(versioneDellaGuida(g, oggiRoma())) : slug;
+  const r = await leggiPagina(env, vero);
+  // pagina Sostienici solo con l'interruttore "donazioni" acceso (change sostienici-donazioni)
+  const spenta =
+    (g !== null && !(await funzioneAccesa(env.DB, 'guida_prima_uscita'))) ||
+    (slug === 'sostienici' && !(await funzioneAccesa(env.DB, 'donazioni')));
+  const blocchi = spenta ? null : pubblicataDi(vero, r);
+  if (!blocchi) return null;
+  const titolo = slug === GUIDA ? TITOLI_BASE[GUIDA] : (r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug));
+  return { titolo, blocchi };
+}
+
+/** Blocchi pubblicati della home (o quelli di partenza). */
+export async function blocchiHome(env: Env): Promise<Blocco[]> {
+  return pubblicataDi('home', await leggiPagina(env, 'home')) ?? [];
+}
 
 /** JSON dentro <script>: senza "<" non può chiudere il tag. */
 const jsonSicuro = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');

@@ -505,6 +505,12 @@ const sostienici: unknown[] = [
     testo:
       'Le agevolazioni valgono solo per le donazioni fatte con bonifico. Le donazioni in contanti e la quota associativa non si possono detrarre né dedurre.',
   },
+  { tipo: 'titolo', testo: 'Il tuo 5 per mille' },
+  {
+    tipo: 'testo',
+    testo:
+      'Non costa nulla: nella dichiarazione dei redditi firma nel riquadro per il sostegno degli enti del Terzo settore e scrivi il nostro codice fiscale **92073950468**.',
+  },
   { tipo: 'titolo', testo: 'La ricevuta' },
   {
     tipo: 'testo',

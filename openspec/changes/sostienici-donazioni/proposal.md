@@ -24,8 +24,7 @@ vero e ricordare le condizioni (niente contanti, la quota associativa non è una
   invito "Sostieni l'associazione" in fondo (scelta di Matteo: pagina propria con link).
 
 Restano fuori: pagamenti online per le donazioni (PayPal, carte), la ricevuta generata dal sito, il registro delle
-donazioni e la comunicazione all'Agenzia delle Entrate; il 5 per mille (da aggiungere solo se l'associazione è
-nell'elenco); la voce nel menu principale.
+donazioni e la comunicazione all'Agenzia delle Entrate; la voce nel menu principale.
 
 ## Capabilities
 

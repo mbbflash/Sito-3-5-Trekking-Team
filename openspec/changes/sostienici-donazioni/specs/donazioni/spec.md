@@ -35,6 +35,14 @@ detraggono né si deducono e come chiedere la ricevuta.
 - **WHEN** un visitatore legge la pagina Sostienici mai modificata
 - **THEN** trova che PayPal e carta non si accettano e che per la detrazione serve il bonifico
 
+### Requirement: Cinque per mille
+Il contenuto di partenza SHALL invitare a destinare il 5 per mille all'associazione, indicando il riquadro per il
+sostegno degli enti del Terzo settore e il codice fiscale 92073950468.
+
+#### Scenario: Chi vuole dare il 5 per mille
+- **WHEN** un visitatore legge la pagina Sostienici mai modificata
+- **THEN** trova il codice fiscale da scrivere nella dichiarazione dei redditi
+
 ### Requirement: Riquadro per donare
 Il blocco `donazione` SHALL mostrare l'intestatario "Tre Quinti Trekking APS", l'IBAN dell'associazione (lo stesso
 della quota associativa) con un pulsante per copiarlo e la causale con un pulsante per copiarla. L'IBAN MUST NOT

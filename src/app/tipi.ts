@@ -74,6 +74,9 @@ export interface Numeri {
   soci: number;
   uscite: number;
   presenze: number;
+  /** Anno della prima escursione e della prima presenza contate ("2023"), null se non ce ne sono (change numeri-dal-anno). */
+  uscite_dal?: string | null;
+  presenze_dal?: string | null;
 }
 
 export interface PaginaUscita {

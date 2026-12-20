@@ -21,7 +21,7 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/calendario/<codice>.ics` | Calendario personale del socio: le sue uscite, dagli ultimi 60 giorni (404 se il codice non esiste, socio disattivato o funzione spenta) |
 | GET | `/sitemap.xml` | Mappa del sito per i motori di ricerca: home, eventi, pagine pubblicate e pagine degli eventi |
 | GET | `/api/eventi` | Uscite da oggi in poi, con numero di iscritti |
-| GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze (cache 10 min) |
+| GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze, anno della prima escursione (`uscite_dal`) e della prima presenza (`presenze_dal`) (cache 10 min) |
 | GET | `/api/archivio` | Uscite passate (max 300) |
 | GET | `/api/eventi/:id/pagina` | Pagina dell'uscita; le bozze solo per il direttivo |
 | GET | `/api/pagine/:slug` | Pagina del sito a blocchi, versione pubblicata (per le pagine di base senza modifiche il contenuto di partenza); 404 per bozze e pagine inesistenti; cache 60 s |

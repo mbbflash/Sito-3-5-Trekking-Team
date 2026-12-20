@@ -1577,6 +1577,8 @@ footer {
 }
 .numeri span {
   color: var(--grigio);
+  /* etichette di due righe con l'anno: righe bilanciate invece di "dal 2023" da solo sotto */
+  text-wrap: balance;
 }
 button,
 [data-vai],

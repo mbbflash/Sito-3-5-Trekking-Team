@@ -85,7 +85,11 @@ export function rottePubbliche(app: App): void {
         (SELECT COUNT(*) FROM utenti WHERE attivo = 1) AS soci,
         (SELECT COUNT(*) FROM eventi_pubblicati WHERE tipo = 'escursione' AND data < ?1 AND stato = '') AS uscite,
         (SELECT COUNT(*) FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
-          WHERE e.data < ?1 AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL) AS presenze`,
+          WHERE e.data < ?1 AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL) AS presenze,
+        (SELECT MIN(substr(data, 1, 4)) FROM eventi_pubblicati WHERE tipo = 'escursione' AND data < ?1 AND stato = '')
+          AS uscite_dal,
+        (SELECT MIN(substr(e.data, 1, 4)) FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
+          WHERE e.data < ?1 AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL) AS presenze_dal`,
     )
       .bind(oggiRoma())
       .first();

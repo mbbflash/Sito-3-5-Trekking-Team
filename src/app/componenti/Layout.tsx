@@ -9,6 +9,7 @@ import { useFunzione, useImpostazioni, useMenu } from '../query';
 import { MenuUtente } from './MenuUtente';
 import { useMe } from './Google';
 import { inApp } from '../transizioni';
+import { BarraSotto, type VoceAltro } from './BarraSotto';
 
 const VOCI: [string, string][] = [
   ['/eventi', 'Eventi'],
@@ -32,7 +33,6 @@ function vaiAlContenuto(e: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function Layout() {
-  const [aperto, setAperto] = useState(false);
   const [pieno, setPieno] = useState(false);
   const [installa, setInstalla] = useState<EventoInstallazione | null>(null);
   const [offline, setOffline] = useState<string | null | undefined>(undefined);
@@ -55,7 +55,6 @@ export function Layout() {
     if (!hash && tipoNavigazione !== 'POP') window.scrollTo(0, 0);
   }, [pathname]);
   useEffect(() => {
-    setAperto(false);
     if (paginaPrima.current === pathname) return;
     paginaPrima.current = pathname;
     // nell'anteprima con dati finti tutto l'indirizzo sta dopo "#/" (router a hash)
@@ -111,6 +110,18 @@ export function Layout() {
     setInstalla(null);
   };
 
+  // pannello "Altro" della barra da telefono: le stesse pagine del menu in alto che non stanno nella barra
+  // (change menu-telefono)
+  const vociAltro: VoceAltro[] = [
+    { a: '/convenzioni', testo: 'Convenzioni', icona: 'stella' },
+    { a: '/faq', testo: 'FAQ', icona: 'info' },
+    ...(impostazioni?.quizPulsante
+      ? [{ a: impostazioni.quizIndirizzo, testo: 'Quiz', icona: 'idea', esterno: true }]
+      : []),
+    { a: '/contatti', testo: 'Contatti', icona: 'posta' },
+    ...(menu ?? []).map((p) => ({ a: '/' + p.slug, testo: p.titolo, icona: 'documento' })),
+  ];
+
   return (
     <>
       {/* il clic è gestito qui: "#app" nell'indirizzo romperebbe l'anteprima, che usa il router a hash */}
@@ -123,10 +134,8 @@ export function Layout() {
             <img src={img('marchio-bianco.png')} alt="" />
             <span>Tre Quinti Trekking</span>
           </Link>
-          <button id="menuBtn" aria-label="Menu" aria-expanded={aperto} onClick={() => setAperto((x) => !x)}>
-            ☰
-          </button>
-          <nav id="menu" className={aperto ? 'aperto' : ''}>
+          {/* menu da computer; da telefono lo sostituisce la barra in basso (change menu-telefono) */}
+          <nav id="menu" aria-label="Menu">
             {VOCI.map(([a, t]) => [
               // voce "Quiz" prima di Contatti, solo se il direttivo l'ha accesa (change quiz-annuale)
               a === '/contatti' && impostazioni?.quizPulsante ? (
@@ -220,6 +229,7 @@ export function Layout() {
           </div>
         </div>
       </footer>
+      <BarraSotto voci={vociAltro} diventaSocio={!inRegola} installa={installa ? () => void installaApp() : null} />
       <div id="avvisiApp" aria-live="polite">
         {nuovaVersione && (
           <div className="avviso-app">

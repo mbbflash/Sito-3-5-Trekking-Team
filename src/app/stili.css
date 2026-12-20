@@ -1246,32 +1246,238 @@ img.iniz {
   color: inherit;
 }
 
-#menuBtn {
-  display: none;
-  margin-left: auto;
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  color: #fff;
-  padding: 0.3rem 0.6rem;
-  font-size: 1.1rem;
-  /* menu ☰ da telefono: tondo come il profilo accanto, 44 px */
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: var(--r-pill);
-}
+/* Da telefono il menu in alto lascia il posto alla barra in basso (change menu-telefono). */
 @media (max-width: 760px) {
-  #menuBtn {
-    display: block;
-  }
   nav {
     display: none;
     width: 100%;
     margin: 0;
     order: 2;
   }
-  nav.aperto {
-    display: flex;
+  .barra > .utente {
+    margin-left: auto;
   }
+}
+
+/* ===== Barra in basso da telefono (change menu-telefono, spec sito-pubblico "Menu da telefono") =====
+   Bordeaux come la testata, cinque voci con icona ed etichetta; "Altro" apre un pannello dal basso (popover).
+   --barra-sotto è lo spazio che la barra occupa: corpo e avvisi salgono di quanto serve. */
+:root {
+  --barra-sotto: 0px;
+}
+nav.barra-sotto {
+  display: none;
+}
+@media (max-width: 760px) {
+  :root {
+    --barra-sotto: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  body {
+    padding-bottom: var(--barra-sotto);
+  }
+  nav.barra-sotto {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    width: auto;
+    margin: 0;
+    background: var(--marchio);
+    padding: 0.25rem 0.25rem env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -4px 18px rgba(40, 4, 16, 0.18);
+  }
+  /* mentre si scrive in un campo la barra si toglie di mezzo, così non sale sopra la tastiera */
+  body:has(
+      :is(
+        input:not([type='checkbox'], [type='radio'], [type='button'], [type='submit']),
+        textarea,
+        select,
+        [contenteditable]
+      ):focus
+    )
+    nav.barra-sotto {
+    display: none;
+  }
+}
+.barra-sotto > ul {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.barra-sotto > ul > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.barra-sotto > ul > li > a,
+.barra-sotto > ul > li > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.2rem 0 0.25rem;
+  border: 0;
+  border-radius: var(--r-s, 12px);
+  background: none;
+  color: #f3dde4;
+  font:
+    600 0.8rem/1.1 'Barlow Semi Condensed',
+    'Barlow Semi Condensed riserva',
+    'Arial Narrow',
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.barra-sotto .segno {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--r-pill);
+}
+.barra-sotto .segno .ico {
+  width: 24px;
+  height: 24px;
+  vertical-align: 0;
+}
+/* pagina aperta: testo bianco pieno e pillola chiara dietro l'icona, non solo un colore diverso */
+.barra-sotto > ul > li > a[aria-current='page'],
+.barra-sotto > ul > li > button.acceso {
+  color: #fff;
+}
+.barra-sotto > ul > li > a[aria-current='page'] .segno,
+.barra-sotto > ul > li > button.acceso .segno {
+  background: rgba(255, 255, 255, 0.22);
+}
+.barra-sotto > ul > li > a:hover,
+.barra-sotto > ul > li > button:hover {
+  background: none;
+  color: #fff;
+}
+.barra-sotto > ul > li > :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* Pannello "Altro": popover a tutta larghezza appoggiato in fondo, sopra la barra */
+.pannello-altro {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 41;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--superficie, #fff);
+  color: var(--testo);
+  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 30px rgba(40, 4, 16, 0.25);
+}
+.pannello-altro::backdrop,
+.velo-altro {
+  background: rgba(20, 8, 12, 0.45);
+}
+.velo-altro {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.pannello-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0.25rem 0.25rem;
+  font-family: 'Barlow Semi Condensed', 'Barlow Semi Condensed riserva', 'Arial Narrow', sans-serif;
+  font-size: 1.15rem;
+}
+.pannello-testa .chiudi {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bordo);
+  border-radius: 50%;
+  background: none;
+  color: var(--testo);
+  cursor: pointer;
+}
+.pannello-testa .chiudi .ico {
+  width: 22px;
+  height: 22px;
+}
+.pannello-altro ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pannello-altro li a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 56px;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--bordo);
+  border-radius: 0;
+  background: none;
+  color: var(--testo);
+  font:
+    600 1.15rem/1.2 'Barlow Semi Condensed',
+    'Barlow Semi Condensed riserva',
+    'Arial Narrow',
+    sans-serif;
+  text-decoration: none;
+}
+.pannello-altro li a:hover {
+  background: var(--tenue);
+  color: var(--testo);
+}
+.pannello-altro li a .ico {
+  width: 24px;
+  height: 24px;
+  color: var(--segnavia);
+}
+.pannello-altro li a .ico:last-child {
+  margin-left: auto;
+  color: var(--grigio);
+}
+.pannello-altro li a[aria-current='page'] {
+  color: var(--primario);
+}
+.pannello-altro li a:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: -2px;
+}
+.pannello-azioni {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+/* la regola "nav a:hover" del menu in alto renderebbe il pulsante bianco su bianco al passaggio o dopo un tocco */
+.pannello-azioni a.btn:not(.sec):hover {
+  background: var(--marchio);
+  color: #fff;
+}
+.pannello-azioni a.btn.sec:hover {
+  background: var(--tenue);
+  color: var(--primario);
+}
+.pannello-azioni .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  margin: 0;
 }
 footer .dati {
   max-width: 1000px;
@@ -1619,7 +1825,8 @@ footer .logo-piede {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: 12px;
+  /* sopra la barra in basso da telefono (change menu-telefono) */
+  bottom: calc(12px + var(--barra-sotto));
   z-index: 70;
   display: flex;
   flex-direction: column;
@@ -2414,7 +2621,7 @@ nav.interruttore a.on:hover {
 .avviso-anteprima {
   position: fixed;
   left: 12px;
-  bottom: 12px;
+  bottom: calc(12px + var(--barra-sotto));
   z-index: 50;
   max-width: calc(100% - 24px);
   /* colori fissi: nel tema scuro --testo è chiaro e il testo bianco sparirebbe */
@@ -5417,6 +5624,7 @@ body.area main .card > p {
   z-index: 60;
   left: 50%;
   bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+  bottom: calc(var(--sp-4) + var(--barra-sotto, 0px));
   transform: translateX(-50%);
   width: min(32rem, calc(100% - 2 * var(--sp-4)));
   display: grid;

@@ -13,6 +13,10 @@ export const ICONE: Record<string, string> = {
   senzarete:
     '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M12 19h.01M3 3l18 18"/>',
   giu: '<path d="M6 9l6 6 6-6"/>',
+  // barra in basso da telefono (change menu-telefono): home, altro (tre punti), freccia delle righe
+  casa: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  altro: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  avanti: '<path d="M9 6l6 6-6 6"/>',
   persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   scarpone: '<path d="M4 4h6v7l7 2a3 3 0 0 1 3 3v2H4z"/><path d="M4 18v2h16"/><path d="M10 8h2M10 11h3"/>',
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',

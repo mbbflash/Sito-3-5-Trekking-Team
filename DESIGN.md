@@ -168,6 +168,16 @@ L'unico elemento forte del sito è il **segnavia bianco-rosso** dei sentieri, in
   Transitions). Mai scorrimenti o altri movimenti; spenta con "riduci movimento" e "Animazioni: no". Nel browser il
   cambio di pagina resta immediato.
 
+## Menu da telefono (spec sito-pubblico "Menu da telefono", change menu-telefono)
+- Sotto i 760 px, nel browser e nell'app installata, il menu è una barra bordeaux (`--marchio`, come la testata)
+  fissa in basso con cinque voci con icona a tratto ed etichetta: Home, Eventi, Area soci, Associazione, Altro.
+  Voce attiva: testo bianco pieno e pillola bianca al 22% dietro l'icona; le altre in rosa chiaro #f3dde4.
+- "Altro" apre un pannello dal basso (superficie, angoli in alto da 22 px, velo scuro) con righe da 56 px: icona in
+  `--segnavia`, titolo in Barlow Semi Condensed, freccia in `--grigio`; in fondo "Diventa socio" pieno e
+  "Installa l'app" con bordo. Nessuna animazione d'apertura.
+- Nella testata da telefono restano solo logo e profilo. Tutto ciò che sta fisso in basso (avvisi, anteprima) sale
+  di `--barra-sotto`; la barra si toglie mentre si scrive in un campo.
+
 ## Tema scuro (spec sito-pubblico, "Tema chiaro e scuro")
 - Si sceglie dal menu utente (Automatico, Chiaro, Scuro); con Automatico segue il dispositivo. Variabili in `src/app/tema-scuro.css`.
 - Fondo `--sfondo` #1b1416, superfici `--superficie` #271d20, testo #f1e7ea. Il bordeaux del marchio (`--marchio` #7d1535) resta su testate, pulsanti, fasce e scelte attive dei selettori; dove il bordeaux fa da colore del testo diventa rosa chiaro (`--primario` #e889a6) per restare sopra 4,5:1.

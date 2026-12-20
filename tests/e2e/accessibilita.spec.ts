@@ -70,8 +70,11 @@ test('cambiando pagina dal menu il focus va al contenuto e la scheda prende il n
 }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Tre Quinti Trekking | Escursioni e trekking in compagnia');
-  if (isMobile) await page.locator('#menuBtn').click();
-  await page.locator('nav').getByRole('link', { name: 'FAQ' }).click();
+  // da telefono FAQ sta nel pannello Altro della barra in basso (change menu-telefono)
+  if (isMobile) {
+    await page.locator('.barra-sotto').getByRole('button', { name: 'Altro' }).click();
+    await page.locator('.pannello-altro').getByRole('link', { name: 'FAQ' }).click();
+  } else await page.locator('nav#menu').getByRole('link', { name: 'FAQ' }).click();
   await expect(page).toHaveURL(/\/faq$/);
   await expect(page).toHaveTitle('Domande frequenti | Tre Quinti Trekking');
   await expect(page.locator('main#app')).toBeFocused();

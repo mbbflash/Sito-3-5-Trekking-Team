@@ -8,6 +8,7 @@ import { VERSIONE_SITO } from '../../shared/versione';
 import { useFunzione, useImpostazioni, useMenu } from '../query';
 import { MenuUtente } from './MenuUtente';
 import { useMe } from './Google';
+import { inApp } from '../transizioni';
 
 const VOCI: [string, string][] = [
   ['/eventi', 'Eventi'],
@@ -29,9 +30,6 @@ function vaiAlContenuto(e: MouseEvent<HTMLAnchorElement>) {
   principale?.focus({ preventScroll: true });
   principale?.scrollIntoView();
 }
-
-const inApp = () =>
-  matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 export function Layout() {
   const [aperto, setAperto] = useState(false);

@@ -25,6 +25,7 @@ import { Uscite } from './pagine/Uscite';
 import './stili.css';
 import { avviaTema } from './tema';
 import { ricordaAmico } from './amico';
+import { transizioneTraPagine } from './transizioni';
 
 /** /uscite e /uscite/:id portano a /eventi con la stessa vista (app installata e anteprima con dati finti). */
 function VersoEventi() {
@@ -180,6 +181,13 @@ ricordaAmico();
 
 function monta() {
   const router = ANTEPRIMA ? createHashRouter(rotte) : createBrowserRouter(rotte);
+  // Ogni navigazione (link, useNavigate, moduli) chiede la dissolvenza solo nell'app installata
+  // (change transizioni-app-installata): nel browser normale transizioneTraPagine() è falsa e nulla cambia.
+  const naviga = router.navigate.bind(router);
+  router.navigate = ((a: Parameters<typeof naviga>[0], b?: Parameters<typeof naviga>[1]) =>
+    typeof a === 'number'
+      ? naviga(a)
+      : naviga(a, { ...b, viewTransition: transizioneTraPagine() })) as typeof router.navigate;
   const radice = document.getElementById('radice');
   if (radice)
     createRoot(radice).render(

@@ -5720,3 +5720,20 @@ table.tabella-soci .campo-cella > span {
 .fila-freccia:hover {
   background: var(--tenue);
 }
+
+/* Dissolvenza tra le pagine solo nell'app installata (change transizioni-app-installata). La chiede main.tsx
+   con transizioneTraPagine(); qui la durata e la testata che resta ferma mentre il contenuto sfuma. */
+@media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
+  header {
+    view-transition-name: testata;
+  }
+  ::view-transition-group(testata),
+  ::view-transition-old(testata),
+  ::view-transition-new(testata) {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+  }
+}

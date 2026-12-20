@@ -28,12 +28,12 @@ RUNTS, danno diritto a scelta alla detrazione IRPEF del 30% fino a 30.000 € l'
 
 ### Requirement: Modi per donare
 Il contenuto di partenza SHALL indicare il bonifico come unico modo che dà le agevolazioni, i contanti per chi non le
-vuole, e che PayPal e carta non si accettano per le commissioni. SHALL dire che contanti e quota associativa non si
+vuole, e che PayPal e carta arriveranno in futuro. SHALL dire che contanti e quota associativa non si
 detraggono né si deducono e come chiedere la ricevuta.
 
 #### Scenario: Chi vuole pagare con la carta
 - **WHEN** un visitatore legge la pagina Sostienici mai modificata
-- **THEN** trova che PayPal e carta non si accettano e che per la detrazione serve il bonifico
+- **THEN** trova che PayPal e carta arriveranno in futuro e che per la detrazione serve il bonifico
 
 ### Requirement: Cinque per mille
 Il contenuto di partenza SHALL invitare a destinare il 5 per mille all'associazione, indicando il riquadro per il

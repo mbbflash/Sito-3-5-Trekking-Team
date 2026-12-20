@@ -485,7 +485,7 @@ const sostienici: unknown[] = [
     tipo: 'testo',
     testo: [
       'Se la detrazione non ti interessa puoi donare anche in contanti, di persona a uno di noi del direttivo.',
-      'Non accettiamo donazioni con PayPal o con la carta: le commissioni sono alte e per una piccola realtà come la nostra fanno la differenza.',
+      'Le donazioni con PayPal e con la carta arriveranno in futuro.',
     ].join('\n\n'),
   },
   { tipo: 'titolo', testo: 'Le donazioni con bonifico si scaricano dalle tasse' },

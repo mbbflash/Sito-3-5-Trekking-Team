@@ -9,6 +9,8 @@
       content="Tre Quinti Trekking APS: escursioni e trekking in compagnia. Calendario degli eventi, iscrizioni, archivio delle escursioni e area soci."
     />
     <meta name="theme-color" content="#730b2d" />
+    <!-- prima dei fogli di stile la pagina segue il chiaro o scuro del dispositivo: niente lampo bianco (change avvio-senza-lampi) -->
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/img/logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
@@ -17,6 +19,15 @@
     <meta name="apple-mobile-web-app-title" content="3/5 Trekking" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link href="/fonts/caratteri.css" rel="stylesheet" />
+    <!-- i due caratteri del testo e dei titoli partono subito, senza aspettare caratteri.css (change avvio-senza-lampi) -->
+    <link rel="preload" href="/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="/fonts/barlow-semi-condensed-latin-700-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
   </head>
   <body>
     <div id="radice"></div>

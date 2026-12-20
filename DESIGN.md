@@ -56,7 +56,7 @@ prossimo evento valido. Niente barre colorate di lato: il colore sta nel fondo e
 Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo-bianco.png` e `marchio-bianco.png` (su bordeaux), `logo.png` (icona quadrata).
 
 ## Tipografia
-- Una sola famiglia: **Barlow Semi Condensed** (600, 700) per titoli e interfaccia, vicino al lettering DIN del logo; **Barlow** (400, 500, 600, corpo 17 px) per il testo. Titoli in maiuscolo/minuscolo normale: il maiuscolo è riservato al nome nel logo. Riserva: Arial Narrow / system-ui.
+- Una sola famiglia: **Barlow Semi Condensed** (600, 700) per titoli e interfaccia, vicino al lettering DIN del logo; **Barlow** (400, 500, 600, corpo 17 px) per il testo. Titoli in maiuscolo/minuscolo normale: il maiuscolo è riservato al nome nel logo. Riserva: Arial ridotto con `size-adjust` alla larghezza di Barlow ("Barlow riserva" e "Barlow Semi Condensed riserva" in `public/fonts/caratteri.css`), poi Arial Narrow / system-ui.
 - Scala (variabili `--fs-*`): 36 / 28 / 22 / 18 / 16 corpo / 14 meta / 12 etichette; titolo principale fluido 35–58 px.
 - Interlinea: 1.15 titoli, 1.55 corpo. Righe di testo massimo ~68 caratteri (`max-width: 38rem`).
 - Titoli delle schede dell'area sempre 22 px (`--fs-xl`), che siano h2 o h3; testo delle schede al massimo 75

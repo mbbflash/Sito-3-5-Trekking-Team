@@ -22,6 +22,7 @@ import { messaggioDi } from './comuni';
 import { RegistroPresenze } from './Presenze';
 import { mailtoDisdetta, Auto, PassaggioIscritto } from './Auto';
 import { Comunicazioni, Coda, RigaAvvisiEmail } from './Comunicazioni';
+import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 export function ElencoIscritti({
   e,
@@ -408,7 +409,7 @@ export function ElencoIscritti({
                           {!x.disdetto && (
                             <input
                               type="checkbox"
-                              role="switch"
+                              {...INTERRUTTORE}
                               aria-label={`Presente: ${x.nome}`}
                               checked={!assente(x)}
                               onChange={(ev) => void segnaPresenza(x, ev.target.checked)}

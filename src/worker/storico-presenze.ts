@@ -254,7 +254,7 @@ export function eventoPer(
 } {
   const stessi = eventi.filter((e) => g.giorni.includes(e.data));
   if (!stessi.length) return { evento: null, diverso: null };
-  const migliore = [...stessi].sort(
+  const migliore = stessi.toSorted(
     (a, b) =>
       comuni(g.titolo, b.titolo) - comuni(g.titolo, a.titolo) ||
       Number(b.tipo === 'escursione') - Number(a.tipo === 'escursione') ||

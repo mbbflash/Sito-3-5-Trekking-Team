@@ -18,6 +18,7 @@ import { api } from '../../api';
 import { rinfresca } from '../../query';
 import { Messaggio } from '../../componenti/Pagina';
 import type { Impostazioni } from '../../tipi';
+import { INTERRUTTORE } from '../../componenti/interruttore';
 
 // Riquadro "Guida per la prima uscita" nella scheda "Pagine del sito" (change guida-prima-uscita, spec
 // guida-prima-uscita): quale versione mostrare su /prima-uscita, stagioni accese e periodi, e le cinque versioni da
@@ -132,7 +133,7 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
       <label className="check guida-accesa">
         <input
           type="checkbox"
-          role="switch"
+          {...INTERRUTTORE}
           checked={accesa}
           disabled={!imp.data}
           onChange={(e) => void accendi(e.currentTarget.checked)}
@@ -211,7 +212,7 @@ export function GuidaVersioni({ statoDi }: { statoDi: (slug: string) => ReactNod
                   <label className="check">
                     <input
                       type="checkbox"
-                      role="switch"
+                      {...INTERRUTTORE}
                       aria-label={`Usa la versione ${NOMI_VERSIONI[s].toLowerCase()}`}
                       checked={m.stagioni[s].attiva}
                       onChange={(e) => cambiaStagione(s, { attiva: e.target.checked })}

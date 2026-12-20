@@ -5,6 +5,7 @@ import { api } from '../../api';
 import { LinkScheda, Messaggio } from '../../componenti/Pagina';
 import { MESI_L } from '../../date';
 import { useFunzione } from '../../query';
+import { INTERRUTTORE } from '../../componenti/interruttore';
 
 // Calendario delle decorazioni di stagione (change tema-stagionale, spec gestione-direttivo): il direttivo accende o
 // spegne ogni ricorrenza, ne cambia le date e apre l'anteprima. Pasqua e Carnevale hanno date calcolate.
@@ -124,7 +125,7 @@ export function StagioniSito() {
                 <label>
                   <input
                     type="checkbox"
-                    role="switch"
+                    {...INTERRUTTORE}
                     checked={r.acceso}
                     onChange={(e) => cambia(r.chiave, { acceso: e.currentTarget.checked })}
                     aria-describedby={id}

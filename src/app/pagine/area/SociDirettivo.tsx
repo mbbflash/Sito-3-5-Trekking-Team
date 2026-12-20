@@ -117,7 +117,7 @@ export function ordinaSoci(lista: Socio[], o: Ordine, verso: 1 | -1, oggi = oggi
     if (o === 'sollecito') return x.sollecito_data ?? '';
     return `${x.cognome} ${x.nome}`.toLowerCase();
   };
-  return [...lista].sort((a, b) => {
+  return lista.toSorted((a, b) => {
     const ka = chiave(a);
     const kb = chiave(b);
     return (ka < kb ? -1 : ka > kb ? 1 : 0) * verso;

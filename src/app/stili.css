@@ -93,6 +93,16 @@ h3 {
   letter-spacing: 0.01em;
   margin: 0 0 0.5rem;
   line-height: 1.15;
+  /* righe dei titoli di lunghezza simile, niente parola sola sotto (change ritocchi-moderni, guida web moderna
+     improve-text-layout-and-legibility); dove il browser non lo conosce si va a capo come prima */
+  text-wrap: balance;
+}
+/* paragrafi ed elenchi senza l'ultima parola da sola sulla riga (stessa change e guida) */
+p,
+li,
+blockquote,
+figcaption {
+  text-wrap: pretty;
 }
 a {
   color: var(--primario2);
@@ -3098,47 +3108,42 @@ ul.motivi li.contro::marker {
   z-index: 20;
 }
 
-/* Interruttori (change interruttori): le impostazioni sì/no sono caselle native con role="switch",
-   disegnate come toggle. Consensi, elenchi e spunte di avanzamento restano caselle normali. */
+/* Interruttori (change interruttori): le impostazioni sì/no sono caselle native con role="switch" e l'attributo HTML
+   `switch` (change ritocchi-moderni, guida web moderna switch), disegnate come toggle. Il pallino è un fondo sfumato e
+   non uno pseudo-elemento: con `switch` Safari disegna il controllo a modo suo e non è detto che mostri ::before, mentre
+   `appearance: none` con i fondi vale ovunque. Consensi, elenchi e spunte di avanzamento restano caselle normali. */
 input[type='checkbox'][role='switch'] {
   appearance: none;
   flex: none;
-  position: relative;
   width: 2.75rem;
   height: 1.6rem;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--grigio);
+  background-color: var(--grigio);
+  /* pallino bianco di 1,2rem con la sua ombra, in un quadrato di 1,6rem che scorre da sinistra a destra */
+  background-image:
+    radial-gradient(circle at 50% 50%, #fff 0 0.6rem, transparent calc(0.6rem + 0.5px)),
+    radial-gradient(circle at 50% calc(50% + 1px), rgba(0, 0, 0, 0.3) 0 0.55rem, transparent 0.75rem);
+  background-repeat: no-repeat;
+  background-size: 1.6rem 1.6rem;
+  background-position: left center;
   cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-input[type='checkbox'][role='switch']::before {
-  content: '';
-  position: absolute;
-  top: 0.2rem;
-  left: 0.2rem;
-  width: 1.2rem;
-  height: 1.2rem;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transition: transform 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    background-position 0.15s ease;
 }
 input[type='checkbox'][role='switch']:checked {
-  background: var(--primario);
-}
-input[type='checkbox'][role='switch']:checked::before {
-  transform: translateX(1.15rem);
+  background-color: var(--primario);
+  background-position: right center;
 }
 input[type='checkbox'][role='switch']:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 @media (prefers-reduced-motion: reduce) {
-  input[type='checkbox'][role='switch'],
-  input[type='checkbox'][role='switch']::before {
+  input[type='checkbox'][role='switch'] {
     transition: none;
   }
 }

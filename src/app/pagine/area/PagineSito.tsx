@@ -9,6 +9,7 @@ import { Icona } from '../../componenti/Icona';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { eGuida } from '../../../shared/guida';
 import { FotoNonUsate } from './FotoNonUsate';
+import { INTERRUTTORE } from '../../componenti/interruttore';
 
 // Scheda "Pagine del sito" del pannello direttivo (change pagine-modificabili, spec pagine-sito): elenco delle
 // pagine con stato, chi e quando, pagina nuova, menu del sito.
@@ -211,7 +212,7 @@ export function PagineSito() {
               <label className="check" title="Mostra nel menu">
                 <input
                   type="checkbox"
-                  role="switch"
+                  {...INTERRUTTORE}
                   aria-label={`Mostra "${p.titolo}" nel menu`}
                   checked={p.nel_menu}
                   onChange={(e) =>
@@ -302,8 +303,8 @@ function NuovaPagina({ chiudi, fatto }: { chiudi: () => void; fatto: () => Promi
           </span>
         </label>
         <label className="check">
-          <input type="checkbox" role="switch" checked={menu} onChange={(e) => setMenu(e.target.checked)} /> Mostra nel
-          menu del sito
+          <input type="checkbox" {...INTERRUTTORE} checked={menu} onChange={(e) => setMenu(e.target.checked)} /> Mostra
+          nel menu del sito
         </label>
         <p className="meta">La pagina nasce come bozza: i visitatori la vedono solo dopo la prima pubblicazione.</p>
         {errore && <Messaggio testo={errore} />}

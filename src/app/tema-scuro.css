@@ -166,7 +166,7 @@
   border-color: var(--bordo);
 }
 [data-tema='scuro'] input[type='checkbox'][role='switch']:checked {
-  background: var(--segnavia);
+  background-color: var(--segnavia);
 }
 [data-tema='scuro'] .interruttore a.on .numerino {
   background: #fff;

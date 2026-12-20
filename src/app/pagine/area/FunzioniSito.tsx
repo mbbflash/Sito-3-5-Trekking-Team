@@ -4,6 +4,7 @@ import { FUNZIONI, GRUPPI_FUNZIONI, GRUPPO_DI, type ChiaveFunzione } from '../..
 import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import type { Impostazioni } from '../../tipi';
+import { INTERRUTTORE } from '../../componenti/interruttore';
 
 // Interruttori delle funzioni non essenziali del sito (change funzioni-attivabili). Le voci vengono da FUNZIONI in
 // src/shared/funzioni.ts: una funzione nuova compare qui senza toccare questo file.
@@ -55,7 +56,7 @@ export function FunzioniSito() {
                       <label>
                         <input
                           type="checkbox"
-                          role="switch"
+                          {...INTERRUTTORE}
                           checked={q.data.funzioni?.[f.chiave] ?? f.predefinita}
                           onChange={(e) => void cambia(f.chiave, e.currentTarget.checked)}
                           aria-describedby={`funzione-${f.chiave}`}

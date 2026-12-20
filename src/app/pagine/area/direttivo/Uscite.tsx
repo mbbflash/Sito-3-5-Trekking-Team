@@ -14,6 +14,7 @@ import { ElencoIscritti } from '../IscrittiDirettivo';
 import { dataIt } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
 import { avvisaErrore, Stato } from './comuni';
+import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 /** La prossima uscita pubblicata da oggi in poi, né annullata né rimandata (le date sono AAAA-MM-GG, si confrontano
  * come testo; change uscite-annullate-chiare). */
@@ -168,7 +169,7 @@ export function GestioneUscite() {
           Calendario del mese
         </button>
         <label className="check" style={{ margin: 0 }}>
-          <input type="checkbox" role="switch" checked={passate} onChange={(e) => setPassate(e.target.checked)} />{' '}
+          <input type="checkbox" {...INTERRUTTORE} checked={passate} onChange={(e) => setPassate(e.target.checked)} />{' '}
           Mostra anche le uscite passate (per scrivere il racconto)
         </label>
       </div>

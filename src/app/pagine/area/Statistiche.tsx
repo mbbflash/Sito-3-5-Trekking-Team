@@ -23,6 +23,7 @@ import { Messaggio } from '../../componenti/Pagina';
 import { dataIt } from '../../date';
 import type { Socio } from '../../tipi';
 import { copia } from './SociDirettivo';
+import { INTERRUTTORE } from '../../componenti/interruttore';
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString('it-IT', { useGrouping: 'always' });
@@ -123,7 +124,7 @@ export function Statistiche() {
   const righe = q.data?.righe;
   const r = useMemo(() => riepilogo(righe ?? [], anno, cerca), [righe, anno, cerca]);
   if (!q.data) return q.isError ? <Messaggio testo={q.error.message} /> : <p className="meta">Caricamento…</p>;
-  const persone = [...r.persone].sort((a, b) =>
+  const persone = r.persone.toSorted((a, b) =>
     ordine === 'nome' ? a.nome.localeCompare(b.nome, 'it') : b[ordine] - a[ordine] || a.nome.localeCompare(b.nome),
   );
   return (
@@ -608,7 +609,7 @@ export function ProssimaUscita() {
         <label className="check">
           <input
             type="checkbox"
-            role="switch"
+            {...INTERRUTTORE}
             checked={f.escludiRecenti}
             onChange={(e) => cambia({ escludiRecenti: e.target.checked })}
           />{' '}

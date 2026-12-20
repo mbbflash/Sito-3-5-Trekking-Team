@@ -154,7 +154,7 @@ export function percorsi(righe: Record<string, string>[]): Percorso[] {
     p.disl = p.dislivello ? metri(p.dislivello) : null;
     p.quotaMax = p.quotaMaxTesto ? metri(p.quotaMaxTesto) : null;
     p.ritrovoNome = nomeRitrovo(p.ritrovo);
-    const chiave = [...p.parole].sort().join(' ') || nome.toLowerCase();
+    const chiave = p.parole.toSorted().join(' ') || nome.toLowerCase();
     const prima = mappa.get(chiave);
     if (!prima) mappa.set(chiave, p);
     else {
@@ -214,7 +214,7 @@ export function classifica(lista: Percorso[], uscite: UscitaNota[], f: Filtri, o
   const mese = Number(f.data.slice(5, 7)) - 1;
   const inverno = [11, 0, 1, 2].includes(mese);
   const estate = [5, 6, 7].includes(mese);
-  const ordinate = [...uscite].sort((a, b) => a.data.localeCompare(b.data));
+  const ordinate = uscite.toSorted((a, b) => a.data.localeCompare(b.data));
   const valide = ordinate.filter((e) => !e.stato);
   const saltate = ordinate.filter((e) => e.stato);
   const passate = valide.filter((e) => e.data < oggi);

@@ -113,7 +113,7 @@ docs/                 Documentazione tecnica
 DESIGN.md             Regole grafiche
 LEGGIMI.md            Guida alla pubblicazione e all'uso per il direttivo
 AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
-.claude/skills/       Skill per gli assistenti AI: OpenSpec e Impeccable (design, regole in AGENTS.md)
+.claude/skills/       Skill per gli assistenti AI: OpenSpec, Impeccable (design) e guide web moderne (codice del browser), regole in AGENTS.md
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
 PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
@@ -174,7 +174,10 @@ riservati e non si possono riusare senza permesso scritto:
 - testi dell'associazione (presentazione, statuto, informativa privacy, descrizioni delle uscite e delle pagine).
 
 La skill di design in `.claude/skills/impeccable/` è di Paul Bakaus, con licenza Apache 2.0 (testo e provenienza nella
-sua cartella).
+sua cartella). Le guide in `.claude/skills/modern-web-guidance/` vengono da
+[Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) (team di Chrome, Edge, Firefox e MDN): codice
+con licenza Apache 2.0, guide con licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), non modificate
+(provenienza nella sua cartella).
 
 *The MIT license covers the source code only. Photos and images, the "Tre Quinti Trekking" name, logo and marks,
 and the association's texts are not licensed and remain all rights reserved.*
@@ -207,7 +210,7 @@ senza approvazioni: chi la apre (persona o assistente AI) fa da solo squash merg
 
 1. Si parte sempre da `/openspec-explore "cosa voglio fare"`: si ragiona sull'idea, si leggono il codice e le spec coinvolte, si confrontano le alternative e si chiariscono i dubbi, senza creare file né scrivere codice.
 2. Su un branch nuovo, `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec. La approva chi la scrive.
-3. `/openspec-apply-change` implementa seguendo i task; `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README. Se la modifica tocca l'interfaccia, prima della PR si fa la revisione di design con Impeccable (`/impeccable critique` e `/impeccable audit` sulle schermate toccate, cioè tutte quelle che mostrano un file cambiato), obbligatoria come OpenSpec. In più un test end-to-end (`tests/e2e/impaginazione.spec.ts`) fa il giro di tutte le schermate a 390 e 1440 px e ferma la CI se trova colonne schiacciate o pagine più larghe dello schermo.
+3. `/openspec-apply-change` implementa seguendo i task; se il codice gira nel browser, prima si cercano e si leggono le guide web moderne pertinenti (`.claude/skills/modern-web-guidance/INDICE.md`, obbligatorie come OpenSpec, mai con il comando `npx`). `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README. Se la modifica tocca l'interfaccia, prima della PR si fa la revisione di design con Impeccable (`/impeccable critique` e `/impeccable audit` sulle schermate toccate, cioè tutte quelle che mostrano un file cambiato), obbligatoria come OpenSpec. In più un test end-to-end (`tests/e2e/impaginazione.spec.ts`) fa il giro di tutte le schermate a 390 e 1440 px e ferma la CI se trova colonne schiacciate o pagine più larghe dello schermo.
 4. Si apre la PR: compaiono i controlli della CI (circa un minuto e mezzo: controlli, test API e test end-to-end in 3 parti girano in parallelo; quello che conta è **Esito CI**, verde se nessun controllo è rosso) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo lockfile, lint e spec, senza test e senza anteprima.
 5. A CI verde, merge in autonomia (`gh pr merge --squash --delete-branch`). Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo.
 6. `/openspec-archive-change` aggiorna le spec principali e archivia la change.

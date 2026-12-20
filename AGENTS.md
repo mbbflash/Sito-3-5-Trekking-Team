@@ -13,7 +13,9 @@ Le PR servono per avere lo storico, non per chiedere permesso.
 
 1. **Branch**. Mai lavorare o fare push direttamente su `main`. Si parte sempre da un branch nuovo aggiornato a `main`.
 2. **Explore e change OpenSpec** (se serve, vedi sotto): prima `/openspec-explore`, poi la change, auto-approvata da chi la scrive.
-3. **Codice**, seguendo `tasks.md` della change e spuntando i task.
+3. **Codice**, seguendo `tasks.md` della change e spuntando i task. Se il codice gira nel browser, prima si leggono le
+   **guide web moderne** pertinenti, obbligatorie come OpenSpec: vedi
+   [Guide web moderne](#guide-web-moderne-modern-web-guidance-obbligatorie-per-il-codice-del-browser).
 4. **Controlli in locale**: `npm run check` deve passare. Se si tocca l'interfaccia anche `npm run test:e2e` e la
    **revisione di design con Impeccable** (`critique` + `audit` sulle schermate toccate), obbligatoria come OpenSpec:
    vedi [Skill di design](#skill-di-design-impeccable-obbligatoria-per-linterfaccia).
@@ -116,6 +118,8 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
   cancellare un test o una regola di lint per farli passare.
 - Compilare il template della PR, sezione "Cosa cambia" compresa.
 - Rileggere `README.md` prima della PR e aggiornarlo se la modifica cambia qualcosa che descrive.
+- Se la modifica cambia codice che gira nel browser, cercare e leggere le guide web moderne pertinenti prima di
+  scrivere il codice, citarle in `design.md` della change e nel template (sezione "Guide web moderne").
 - Se la PR cambia file dell'interfaccia, fare `critique` e `audit` di Impeccable sulle schermate toccate prima della PR,
   correggere i P0 e P1 e riportare l'esito nel template (sezione "Revisione di design").
 - Portare la PR fino al merge come in [Merge in autonomia](#merge-in-autonomia): controlli verdi, branch aggiornato a `main`, squash merge e branch cancellato.
@@ -183,6 +187,43 @@ Altre regole:
   se cambiano le regole grafiche.
 - Gli script, gli hook e la modalità live della skill originale non sono installati (scaricano ed eseguono un programma
   esterno) e non vanno aggiunti senza una change. Provenienza e aggiornamento in `.claude/skills/impeccable/PROVENIENZA.md`.
+
+## Guide web moderne (Modern Web Guidance): obbligatorie per il codice del browser
+
+Per scrivere HTML, CSS e JavaScript del browser si seguono le guide [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance)
+(curate dai team di Chrome, Edge, Firefox e MDN; codice Apache 2.0, guide CC BY 4.0), copiate in
+`.claude/skills/modern-web-guidance/`. Dicono come si fa oggi una cosa con le funzioni del browser (finestre,
+moduli, accessibilità, prestazioni, sicurezza, date...) invece dei modelli vecchi che gli assistenti AI hanno imparato.
+Change `guide-web-moderne`.
+
+**Come OpenSpec e Impeccable, è un passo obbligatorio**: ogni modifica che cambia codice eseguito nel browser
+(`src/app/`, compresi CSS e service worker in `src/app/pwa/`, `src/quiz/`, `index.html`, `quiz.html`,
+`anteprima.html`, `public/manifest.webmanifest`) passa dalle guide. Esenti solo le correzioni di refusi nei testi.
+Non serve per Worker, database, test, CI e documenti.
+
+1. **Explore e design**: cercare in `.claude/skills/modern-web-guidance/INDICE.md` con poche parole inglesi
+   sull'elemento o la funzione (`grep -i "dialog" .claude/skills/modern-web-guidance/INDICE.md`) e citare le guide
+   pertinenti in `design.md` della change.
+2. **Codice**: leggere per intero le guide trovate e la guida generale della disciplina (`html`, `css`, `js`, `forms`,
+   `accessibility`, `performance`, `security`) prima di scrivere, e adattarle a React senza perdere la funzione moderna.
+3. **PR**: nel template, sezione **"Guide web moderne"**, le guide usate; oppure "nessuna pertinente" o "non serve".
+
+Gli assistenti diversi da Claude Code leggono `.claude/skills/modern-web-guidance/SKILL.md` e seguono gli stessi passi.
+
+Altre regole:
+- **Mai il comando `npx modern-web-guidance`** (né `search`, `retrieve`, `legacy-scan`, `install`): scarica ed esegue
+  codice da npm a ogni uso e di default manda dati d'uso a Google. Le guide sono già nella repo e si leggono dai file.
+  Il comando, gli script e i dati di ricerca non vanno aggiunti senza una change. Provenienza e aggiornamento in
+  `.claude/skills/modern-web-guidance/PROVENIENZA.md`.
+- **`DESIGN.md` prevale per la grafica**: le guide dicono come costruire un elemento, `DESIGN.md` e Impeccable come deve
+  apparire. Se una guida propone un aspetto che `DESIGN.md` esclude, si segue `DESIGN.md` e lo si segnala.
+- **Le regole di questo file prevalgono** su sicurezza, dipendenze e zone sensibili: una guida che suggerisce una
+  libreria o un polyfill non basta per aggiungerlo, serve una change che lo preveda.
+- **Supporto dei browser**: le funzioni "Baseline Widely available" si usano senza alternative; quelle più recenti solo
+  con l'alternativa indicata dalla guida o come miglioramento progressivo (il sito deve funzionare anche su iPhone e
+  telefoni non aggiornati).
+- **Ammodernare codice esistente** è una modifica come le altre: si propone alla persona, poi change OpenSpec, branch,
+  PR. Non si cambia codice che funziona solo per togliere un modello vecchio.
 
 ## Regole del progetto
 

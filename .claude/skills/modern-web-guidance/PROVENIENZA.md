@@ -7,8 +7,10 @@
   - codice del progetto: Apache License 2.0, testo completo in [LICENSE](LICENSE);
   - guide (`guides/`): [Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.it),
     come dichiarato nel README del progetto originale.
-- **Versione copiata**: pacchetto npm `modern-web-guidance` 1.0.5, guide `2026_12_03-43a3eefc` (pubblicato il
-  14 dicembre 2026). Le guide coincidono con il commit `f86bda736bdb4cf7391e097b74adb0c2c8b700d0` della repo GitHub.
+- **Versione copiata**: quella scritta in [`../versioni.json`](../versioni.json), aggiornata dal workflow mensile
+  "Aggiorna le skill" (change `skill-aggiornate`, [docs/skill-agenti.md](../../../docs/skill-agenti.md)). Prima copia:
+  pacchetto npm `modern-web-guidance` 1.0.5, guide `2026_12_03-43a3eefc`, pubblicato il 14 dicembre 2026 (coincide con
+  il commit `f86bda736bdb4cf7391e097b74adb0c2c8b700d0` della repo GitHub).
 - **Change OpenSpec**: `guide-web-moderne`.
 
 ## Cosa abbiamo preso
@@ -18,9 +20,9 @@
 
 ## Cosa abbiamo fatto noi
 
-- `INDICE.md`: generato dal file `gen/guides.json` del pacchetto (id, categoria e descrizione di ogni guida), con i
-  titoli delle categorie in italiano. La guida `prompt-api` non è nell'indice originale: è identica a `language-model`
-  e l'abbiamo segnalata come doppione.
+- `INDICE.md`: generato da `scripts/aggiorna-skill/` dal file `gen/guides.json` del pacchetto (id, categoria e
+  descrizione di ogni guida), con i titoli delle categorie in italiano. Le guide che hanno un file ma non una voce in
+  `gen/guides.json` (oggi `prompt-api`, identica a `language-model`) compaiono con il loro primo titolo.
 - `SKILL.md`: stessi `name` e `description` dell'originale (con la precisazione che le guide sono file locali), la
   sezione "Regole di questo progetto" in testa, il flusso riscritto per cercare in `INDICE.md` e leggere i file al
   posto dei comandi `npx ... search` e `npx ... retrieve`, la sezione "Modernizzare il codice esistente" riscritta
@@ -48,12 +50,7 @@ che non abbiamo copiato.
 
 ## Come aggiornarla
 
-1. Scaricare il pacchetto in una cartella vuota fuori dalla repo, senza eseguirlo:
-   `npm pack modern-web-guidance@latest` e `tar xzf modern-web-guidance-*.tgz`.
-2. Sostituire `guides/` con `package/skills/modern-web-guidance/guides/` e rileggere il diff.
-3. Rigenerare `INDICE.md` da `package/skills/modern-web-guidance/gen/guides.json` (una riga per guida: id, file,
-   descrizione) e controllare che ogni guida e ogni rimando `retrieve "<id>"` tra le guide abbia il suo file.
-4. Confrontare il nuovo `SKILL.md` originale con il nostro e riportare le novità utili, tenendo "Regole di questo
-   progetto" e la ricerca in locale.
-5. Aggiornare versione, data e commit qui sopra. Repo pubblica: niente script, dati di ricerca o telemetria senza una
-   change.
+Lo fa il workflow mensile "Aggiorna le skill", che apre una PR da rileggere: procedura, controlli e regole per il
+merge in [docs/skill-agenti.md](../../../docs/skill-agenti.md). A mano, in caso di bisogno, si lancia lo stesso script:
+`node scripts/aggiorna-skill/main.ts modern-web-guidance` (telemetria spenta, niente script eseguiti). Se il `SKILL.md`
+originale cambia, le novità utili si riportano a mano nel nostro, tenendo "Regole di questo progetto".

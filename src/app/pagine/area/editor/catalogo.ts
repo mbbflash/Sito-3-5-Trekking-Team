@@ -198,7 +198,7 @@ export const CATALOGO: VoceCatalogo[] = [
     cat: 'Associazione',
     parole: 'dona bonifico iban causale sostienici',
     dove: 'sito',
-    base: { causale: 'Donazione liberale Tre Quinti Trekking APS - tuo codice fiscale', nota: '' },
+    base: { causale: 'Donazione Liberale - Nome Cognome - CF', nota: '' },
   },
   {
     chiave: 'prossima',

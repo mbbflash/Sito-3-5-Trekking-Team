@@ -44,6 +44,25 @@ describe('GET /api/numeri', () => {
     expect(n.uscite).toBe(1);
     expect(n.presenze).toBe(0);
   });
+
+  it('dice da che anno partono escursioni e presenze (change numeri-dal-anno)', async () => {
+    await env.DB.prepare(
+      "INSERT INTO eventi (titolo, data, tipo) VALUES ('Vecchia', '2023-03-11', 'escursione'), ('Con presenze', '2025-01-12', 'escursione')",
+    ).run();
+    const ev = await env.DB.prepare("SELECT id FROM eventi WHERE titolo = 'Con presenze'").first<{ id: number }>();
+    await env.DB.prepare("INSERT INTO iscrizioni (evento_id, nome_ospite) VALUES (?, 'Ospite Prova')")
+      .bind(ev?.id)
+      .run();
+    const n = await (await chiama('/api/numeri')).json<{ uscite_dal: string; presenze_dal: string }>();
+    expect(n.uscite_dal).toBe('2023');
+    expect(n.presenze_dal).toBe('2025');
+  });
+
+  it('senza uscite passate non indica nessun anno', async () => {
+    const n = await (await chiama('/api/numeri')).json<{ uscite_dal: string | null; presenze_dal: string | null }>();
+    expect(n.uscite_dal).toBeNull();
+    expect(n.presenze_dal).toBeNull();
+  });
 });
 
 describe('GET /api/archivio', () => {

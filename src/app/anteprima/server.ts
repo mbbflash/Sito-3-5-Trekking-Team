@@ -150,6 +150,17 @@ const giorno = (n: number) => {
   return d.toLocaleDateString('sv-SE');
 };
 const oggiS = () => new Date().toLocaleDateString('sv-SE');
+/** Anno della prima escursione e della prima presenza passate, come /api/numeri (change numeri-dal-anno). */
+function numeriDal(passati: Set<number>) {
+  const anno = (date: string[]) => date.sort()[0]?.slice(0, 4) ?? null;
+  const ev = S.eventi.filter((e) => passati.has(e.id));
+  return {
+    uscite_dal: anno(ev.filter((e) => e.tipo === 'escursione').map((e) => e.data)),
+    presenze_dal: anno(
+      ev.filter((e) => S.iscrizioni.some((i) => i.evento_id === e.id && !i.in_attesa)).map((e) => e.data),
+    ),
+  };
+}
 const ora = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 const anno = oggi.getFullYear();
 const s = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
@@ -1286,6 +1297,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       soci: S.utenti.filter((u) => u.attivo).length,
       uscite: S.eventi.filter((e) => e.tipo === 'escursione' && passati.has(e.id)).length,
       presenze: S.iscrizioni.filter((i) => passati.has(i.evento_id) && !i.in_attesa).length,
+      ...numeriDal(passati),
     });
   }
   if (p === '/api/setup') return m === 'GET' ? ris({ serve: false }) : err('Configurazione già fatta.', 403);

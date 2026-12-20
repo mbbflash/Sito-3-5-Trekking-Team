@@ -116,6 +116,8 @@ function FasciaFoto({ foto, fuoco, testo }: { foto: string; fuoco: string; testo
   );
 }
 
+const dal = (anno?: string | null) => (anno && /^\d{4}$/.test(anno) ? ` dal ${anno}` : '');
+
 function Numeri() {
   const n = useNumeri().data;
   const anni = new Date().getFullYear() - 2018;
@@ -123,9 +125,10 @@ function Numeri() {
     ? (
         [
           [anni, 'anni sui sentieri'],
-          [n.uscite, 'escursioni nel nostro archivio'],
+          // l'anno di partenza dice da quando contano: l'archivio e il registro presenze non iniziano insieme
+          [n.uscite, `escursioni in archivio${dal(n.uscite_dal)}`],
           [n.soci, 'soci'],
-          [n.presenze, 'presenze alle uscite'],
+          [n.presenze, `presenze alle uscite${dal(n.presenze_dal)}`],
         ] as [number, string][]
       ).filter(([x], k) => (k === 0 ? x > 0 : x >= 10))
     : [];

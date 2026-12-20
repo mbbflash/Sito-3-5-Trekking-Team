@@ -14,6 +14,7 @@ import { oggiRoma } from '../shared/testo';
 import { dataLunga } from '../shared/titoli';
 import type { RigaEvento } from '../shared/tipi';
 import { funzioneAccesa } from './funzioni';
+import { IBAN, INTESTATARIO } from '../shared/conto';
 import { blocchiHome, origineCanonica, paginaPubblica } from './meta-pagine';
 import { leggiBlocchi } from './rotte/pubbliche';
 
@@ -209,6 +210,11 @@ export function nodiDaBlocchi(blocchi: Blocco[], eventi: () => Nodo[] = () => []
         p(b.testo);
         a(b.pulsante, b.url);
         break;
+      case 'donazione':
+        // bonifico per donare (change sostienici-donazioni): IBAN dal codice come nella pagina
+        ul([`Intestato a: ${INTESTATARIO}`, `IBAN: ${IBAN}`, b.causale && `Causale: ${b.causale}`]);
+        p(b.nota);
+        break;
       case 'adesione':
         for (const r of b.riquadri) {
           h(r.titolo, 3);
@@ -232,13 +238,14 @@ export function nodiDaBlocchi(blocchi: Blocco[], eventi: () => Nodo[] = () => []
 
 /** Pagine pubbliche del sito, per la navigazione del testo semplice e per llms.txt. */
 export async function pagineDelSito(env: Env): Promise<{ percorso: string; titolo: string }[]> {
-  const [altre, guida] = await Promise.all([
+  const [altre, guida, donazioni] = await Promise.all([
     env.DB.prepare(
       'SELECT slug, titolo FROM pagine WHERE di_base = 0 AND pubblicata IS NOT NULL ORDER BY ordine, slug LIMIT ?',
     )
       .bind(MAX_PAGINE)
       .all<{ slug: string; titolo: string }>(),
     funzioneAccesa(env.DB, 'guida_prima_uscita'),
+    funzioneAccesa(env.DB, 'donazioni'),
   ]);
   return [
     { percorso: '/', titolo: 'Home' },
@@ -249,6 +256,8 @@ export async function pagineDelSito(env: Env): Promise<{ percorso: string; titol
       titolo: TITOLI_BASE[s],
     })),
     ...(guida ? [{ percorso: `/${GUIDA}`, titolo: TITOLI_BASE[GUIDA] }] : []),
+    // change sostienici-donazioni
+    ...(donazioni ? [{ percorso: '/sostienici', titolo: TITOLI_BASE.sostienici }] : []),
     ...altre.results.map((p) => ({ percorso: `/${p.slug}`, titolo: p.titolo || p.slug })),
     { percorso: '/privacy', titolo: 'Informativa privacy' },
     { percorso: '/statuto', titolo: 'Statuto' },

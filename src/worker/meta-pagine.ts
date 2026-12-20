@@ -241,7 +241,10 @@ export async function paginaPubblica(env: Env, slug: string): Promise<{ titolo: 
   const g = slug === GUIDA ? await impostazioniGuida(env.DB) : null;
   const vero = g ? slugGuida(versioneDellaGuida(g, oggiRoma())) : slug;
   const r = await leggiPagina(env, vero);
-  const spenta = g !== null && !(await funzioneAccesa(env.DB, 'guida_prima_uscita'));
+  // pagina Sostienici solo con l'interruttore "donazioni" acceso (change sostienici-donazioni)
+  const spenta =
+    (g !== null && !(await funzioneAccesa(env.DB, 'guida_prima_uscita'))) ||
+    (slug === 'sostienici' && !(await funzioneAccesa(env.DB, 'donazioni')));
   const blocchi = spenta ? null : pubblicataDi(vero, r);
   if (!blocchi) return null;
   const titolo = slug === GUIDA ? TITOLI_BASE[GUIDA] : (r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug));

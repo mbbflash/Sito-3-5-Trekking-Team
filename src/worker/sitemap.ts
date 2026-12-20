@@ -13,7 +13,7 @@ const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 export async function mappaDelSito(env: Env, indirizzo: string): Promise<Response> {
   const origine = origineCanonica(indirizzo);
-  const [pagine, eventi, guidaAccesa] = await Promise.all([
+  const [pagine, eventi, guidaAccesa, donazioniAccese] = await Promise.all([
     env.DB.prepare(
       'SELECT slug, pubblicata_il FROM pagine WHERE di_base = 0 AND pubblicata IS NOT NULL ORDER BY ordine, slug',
     ).all<{ slug: string; pubblicata_il: string | null }>(),
@@ -21,15 +21,18 @@ export async function mappaDelSito(env: Env, indirizzo: string): Promise<Respons
       .bind(MAX_EVENTI)
       .all<{ id: number }>(),
     funzioneAccesa(env.DB, 'guida_prima_uscita'),
+    funzioneAccesa(env.DB, 'donazioni'),
   ]);
   // guida per la prima uscita: solo /prima-uscita, e solo se il direttivo non l'ha spenta (change guida-prima-uscita)
   const voci: [string, string?][] = [
     ['/'],
     ['/eventi'],
     ['/eventi?vista=archivio'],
-    ...PAGINE_BASE.filter((s) => s !== 'home' && !eStagioneGuida(s) && (s !== GUIDA || guidaAccesa)).map(
-      (s): [string] => [`/${s}`],
-    ),
+    // pagina Sostienici solo con l'interruttore "donazioni" acceso (change sostienici-donazioni)
+    ...PAGINE_BASE.filter(
+      (s) =>
+        s !== 'home' && !eStagioneGuida(s) && (s !== GUIDA || guidaAccesa) && (s !== 'sostienici' || donazioniAccese),
+    ).map((s): [string] => [`/${s}`]),
     ['/privacy'],
     ['/statuto'],
     ...pagine.results.map((p): [string, string?] => [`/${p.slug}`, p.pubblicata_il?.slice(0, 10)]),

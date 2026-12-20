@@ -22,6 +22,8 @@ export const PAGINE_BASE = [
   SLUG_VERSIONI.estate,
   SLUG_VERSIONI.autunno,
   SLUG_VERSIONI.inverno,
+  // change sostienici-donazioni: pubblica solo con l'interruttore "donazioni" acceso
+  'sostienici',
 ] as const;
 export type PaginaBase = (typeof PAGINE_BASE)[number];
 export const TITOLI_BASE: Record<PaginaBase, string> = {
@@ -35,6 +37,7 @@ export const TITOLI_BASE: Record<PaginaBase, string> = {
   [SLUG_VERSIONI.estate]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.estate.toLowerCase()})`,
   [SLUG_VERSIONI.autunno]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.autunno.toLowerCase()})`,
   [SLUG_VERSIONI.inverno]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.inverno.toLowerCase()})`,
+  sostienici: 'Sostienici',
 };
 export const eBase = (slug: string): slug is PaginaBase => (PAGINE_BASE as readonly string[]).includes(slug);
 
@@ -456,12 +459,73 @@ const CONSIGLI_STAGIONE: Record<Stagione, unknown> = {
   },
 };
 
+// Pagina Sostienici (change sostienici-donazioni). Il testo fiscale dice solo quanto verificato sull'art. 83 del
+// D.Lgs. 117/2017: chi lo cambia dall'editor resti su queste condizioni.
+const sostienici: unknown[] = [
+  {
+    tipo: 'intestazione',
+    titolo: 'Sostienici',
+    testo:
+      'Siamo una piccola associazione senza scopo di lucro: anche pochi euro fanno la differenza per le nostre escursioni e attività.',
+    foto: '/img/fascia-crinale.jpg',
+    fuoco: '50% 50%',
+  },
+  { tipo: 'titolo', testo: 'Come donare' },
+  {
+    tipo: 'testo',
+    testo:
+      "Se vuoi scaricare la donazione dalle tasse, fai un bonifico sul conto dell'associazione, di qualsiasi importo. Nella causale metti nome, cognome e codice fiscale (CF) di chi fa il bonifico, cioè dell'intestatario o di un cointestatario del conto: la ricevuta va a quella persona.",
+  },
+  {
+    tipo: 'donazione',
+    causale: 'Donazione - Nome Cognome - CF',
+    nota: 'Dona anche chi non è socio. La quota associativa è un’altra cosa e si paga a parte.',
+  },
+  {
+    tipo: 'testo',
+    testo: [
+      'Se la detrazione non ti interessa puoi donare anche in contanti, di persona a uno di noi del direttivo.',
+      'Le donazioni con PayPal e con la carta arriveranno in futuro.',
+    ].join('\n\n'),
+  },
+  { tipo: 'titolo', testo: 'Le donazioni con bonifico si scaricano dalle tasse' },
+  {
+    tipo: 'testo',
+    testo: [
+      'Tre Quinti Trekking è un’associazione di promozione sociale iscritta al RUNTS (repertorio n. 131120). Per questo chi ci dona con un bonifico può scegliere, nella dichiarazione dei redditi, tra due agevolazioni previste dall’art. 83 del Codice del Terzo settore (D.Lgs. 117/2017).',
+      '**Detrazione del 30%** dall’IRPEF, su donazioni fino a 30.000 € l’anno.',
+      '**Deduzione dal reddito** fino al 10% del reddito complessivo dichiarato. Vale anche per aziende ed enti.',
+      'Le due agevolazioni non si sommano sulla stessa donazione e valgono nei limiti di legge.',
+    ].join('\n\n'),
+  },
+  {
+    tipo: 'riquadro',
+    icona: 'attenzione',
+    stile: 'attenzione',
+    testo:
+      'Le agevolazioni valgono solo per le donazioni fatte con bonifico. Le donazioni in contanti e la quota associativa non si possono detrarre né dedurre.',
+  },
+  { tipo: 'titolo', testo: 'Il tuo 5 per mille' },
+  {
+    tipo: 'testo',
+    testo:
+      'Non costa nulla: nella dichiarazione dei redditi firma nel riquadro per il sostegno degli enti del Terzo settore e scrivi il nostro codice fiscale **92073950468**.',
+  },
+  { tipo: 'titolo', testo: 'La ricevuta' },
+  {
+    tipo: 'testo',
+    testo:
+      'Conserva la contabile del bonifico. Se ti serve la ricevuta dell’associazione per la dichiarazione dei redditi, scrivici a [trequintitrekking@gmail.com](mailto:trequintitrekking@gmail.com) con nome, codice fiscale, importo e data del bonifico.',
+  },
+];
+
 const GREZZE: Record<PaginaBase, unknown[]> = {
   home,
   associazione,
   convenzioni,
   faq,
   contatti,
+  sostienici,
   [SLUG_VERSIONI.generale]: guida(),
   ...(Object.fromEntries(STAGIONI.map((s) => [SLUG_VERSIONI[s], guida(s)])) as Record<
     (typeof SLUG_VERSIONI)[Stagione],

@@ -2,8 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'r
 import { ERRORE_RICEVUTA, MAX_RICEVUTA, TIPI_RICEVUTA, linkPaypal } from '../../shared/ricevute';
 import type { Tessera } from '../../shared/tipi';
 
+import { Copia } from './Copia';
+
+export { Copia };
+
 // Pezzi comuni a modulo di adesione e rinnovo dal Profilo (change rinnovo-con-ricevuta): riquadro della ricevuta,
-// pulsante "Copia" e pagamento con PayPal.
+// pulsante "Copia" (ora in Copia.tsx) e pagamento con PayPal.
 
 const TIPI = Object.keys(TIPI_RICEVUTA);
 const peso = (n: number) =>
@@ -12,24 +16,6 @@ const peso = (n: number) =>
 /** Errore della ricevuta scelta, oppure null se va bene o non c'è (gli stessi controlli del server sul tipo). */
 export const erroreRicevuta = (f: File | null | undefined): string | null =>
   f && (f.size > MAX_RICEVUTA || !TIPI.includes(f.type)) ? ERRORE_RICEVUTA : null;
-
-export function Copia({ testo, etichetta = 'Copia' }: { testo: string; etichetta?: string }) {
-  const [fatto, setFatto] = useState(false);
-  return (
-    <button
-      type="button"
-      className="btn sec pic"
-      onClick={() =>
-        void navigator.clipboard
-          ?.writeText(testo)
-          .then(() => setFatto(true))
-          .catch(() => undefined)
-      }
-    >
-      {fatto ? 'Copiato' : etichetta}
-    </button>
-  );
-}
 
 /**
  * Riquadro della ricevuta: scelta, trascinamento, anteprima, Togli e controlli immediati

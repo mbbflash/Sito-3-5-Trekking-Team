@@ -662,6 +662,17 @@ export function PannelloImpostazioni({
             />
           </>
         );
+      case 'donazione':
+        return (
+          <>
+            <p className="meta">
+              Intestatario e IBAN sono quelli della quota associativa e non si cambiano da qui. Scrivi la causale da
+              usare e, se serve, una nota.
+            </p>
+            <Testo etichetta="Causale" valore={b.causale} max={120} cambia={(causale) => scrivi({ causale })} />
+            <Testo etichetta="Nota" valore={b.nota} max={300} lungo cambia={(nota) => scrivi({ nota })} />
+          </>
+        );
       case 'automatico':
         return (
           <>

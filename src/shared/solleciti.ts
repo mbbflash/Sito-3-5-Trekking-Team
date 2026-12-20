@@ -1,9 +1,10 @@
 // Testi dei solleciti di rinnovo e posta in CCN (change strumenti-direttivo, spec solleciti-rinnovo).
 
+import { IBAN } from './conto';
 import { statoTessera, type DatiTessera } from './tessera';
 
-/** IBAN dell'associazione per le quote (lo stesso del modulo di adesione). */
-export const IBAN = 'IT28D0503470110000000001860';
+/** IBAN dell'associazione per le quote (lo stesso del modulo di adesione e delle donazioni). */
+export { IBAN };
 export const OGGETTO_SOLLECITO = 'Rinnovo tessera Tre Quinti Trekking APS';
 /** Oltre questa lunghezza degli indirizzi molti programmi di posta tagliano il link mailto. */
 export const LIMITE_CCN = 1500;

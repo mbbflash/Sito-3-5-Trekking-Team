@@ -41,6 +41,7 @@ export function Layout() {
   const tipoNavigazione = useNavigationType();
   const impostazioni = useImpostazioni().data;
   const guidaAccesa = useFunzione('guida_prima_uscita');
+  const donazioniAccese = useFunzione('donazioni');
   const menu = useMenu().data;
   // chi è entrato è già socio o del direttivo: niente invito a diventare socio (la quota da rinnovare la
   // ricordano area soci e menu del profilo; change iscrizioni-rifiniture)
@@ -206,6 +207,13 @@ export function Layout() {
             C.F. 92073950468
             <br />
             <Link to="/privacy">Privacy</Link> · <Link to="/statuto">Statuto</Link>
+            {/* change sostienici-donazioni */}
+            {donazioniAccese && (
+              <>
+                {' · '}
+                <Link to="/sostienici">Sostienici</Link>
+              </>
+            )}
             <br />
             <span className="versione">{VERSIONE}</span>
           </div>

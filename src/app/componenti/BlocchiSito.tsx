@@ -12,16 +12,18 @@ import {
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { TIPI_BLOCCO, type Blocco, type Link as LinkBlocco } from '../../shared/blocchi';
+import { IBAN, INTESTATARIO, ibanAGruppi } from '../../shared/conto';
 import { formatta, formattaRiga } from '../../shared/formatta';
 import { TITOLI_BASE, blocchiPredefiniti, type PaginaBase } from '../../shared/pagine-predefinite';
 import { TITOLO_HOME, titoloPagina } from '../../shared/titoli';
 import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import { img, inquadratura } from '../img';
-import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } from '../query';
+import { useArchivio, useEventi, useFunzione, useImpostazioni, useNumeri, usePaginaSito } from '../query';
 import type { EventoPubblico, PaginaSito as PaginaSitoDati } from '../tipi';
 import { useTitolo } from '../titolo';
 import { Blocchi, immagine } from './Blocchi';
+import { Copia } from './Copia';
 import { Icona, esisteIcona } from './Icona';
 import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
 import { AvvisoFerma, CardEvento, Cartello } from './Uscite';
@@ -506,6 +508,38 @@ function Invito({ b }: { b: Extract<Blocco, { tipo: 'invito' }> }) {
   );
 }
 
+/** Riquadro per donare con bonifico (change sostienici-donazioni): intestatario e IBAN dal codice, causale dall'editor. */
+function Donazione({ b }: { b: Extract<Blocco, { tipo: 'donazione' }> }) {
+  return (
+    <div className="card donazione">
+      <h3>Bonifico</h3>
+      <dl>
+        <div>
+          <dt>Intestato a</dt>
+          <dd>{INTESTATARIO}</dd>
+        </div>
+        <div>
+          <dt>IBAN</dt>
+          <dd>
+            <b className="iban">{ibanAGruppi(IBAN)}</b>
+            <Copia testo={IBAN} etichetta="Copia IBAN" />
+          </dd>
+        </div>
+        {b.causale && (
+          <div>
+            <dt>Causale</dt>
+            <dd>
+              <b>{b.causale}</b>
+              <Copia testo={b.causale} etichetta="Copia causale" />
+            </dd>
+          </div>
+        )}
+      </dl>
+      {b.nota && <Riga className="meta" testo={b.nota} />}
+    </div>
+  );
+}
+
 /** Un blocco del sito che non è anche delle uscite. `salta` = uscite già mostrate nel cartello in alto. */
 export function BloccoSito({ b, salta }: { b: Blocco; salta: number }): ReactNode {
   switch (b.tipo) {
@@ -525,6 +559,8 @@ export function BloccoSito({ b, salta }: { b: Blocco; salta: number }): ReactNod
       return <Adesione b={b} />;
     case 'invito':
       return <Invito b={b} />;
+    case 'donazione':
+      return <Donazione b={b} />;
     case 'automatico':
       // con i numeri anche la barra dell'obiettivo di gruppo, se accesa (change livelli-badge-sfide)
       if (b.cosa === 'numeri')
@@ -572,7 +608,7 @@ export function paginaDellApp(href: string): boolean {
 }
 
 /** Una pagina del sito intera: intestazione in cima a tutta larghezza, poi il contenuto. */
-export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: ReactNode }) {
+export function VistaPagina({ blocchi, fascia, coda }: { blocchi: Blocco[]; fascia?: ReactNode; coda?: ReactNode }) {
   const navigate = useNavigate();
   const { hash, key } = useLocation();
   // indirizzi con #ancora ("Diventa socio" porta a /associazione#adesione): la sezione deve essere già in vista.
@@ -614,17 +650,38 @@ export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: R
             <BloccoSito key={g.inizio} b={g.blocchi[0] as Blocco} salta={salta} />
           ),
         )}
+        {coda}
       </Principale>
     </div>
   );
 }
 
+/**
+ * Invito a donare in fondo alla pagina Associazione, solo con l'interruttore "donazioni" acceso (change
+ * sostienici-donazioni). Sta nel codice e non nei blocchi, così non porta mai a una pagina spenta.
+ */
+export function InvitoDonazioni() {
+  if (!useFunzione('donazioni')) return null;
+  return (
+    <Invito
+      b={{
+        tipo: 'invito',
+        titolo: 'Sostieni l’associazione',
+        testo:
+          'Siamo una piccola realtà e anche pochi euro fanno la differenza. Con il bonifico la donazione si scarica dalle tasse.',
+        pulsante: 'Come donare',
+        url: '/sostienici',
+      }}
+    />
+  );
+}
+
 /** Pagina di base del sito: in attesa della versione pubblicata mostra il contenuto di partenza (già nel bundle). */
-export function PaginaSito({ slug }: { slug: PaginaBase }) {
+export function PaginaSito({ slug, coda }: { slug: PaginaBase; coda?: ReactNode }) {
   const iniziale = useMemo(() => ({ slug, titolo: TITOLI_BASE[slug], blocchi: blocchiPredefiniti(slug) }), [slug]);
   const q = usePaginaSito(slug, iniziale);
   useTitolo(slug === 'home' ? TITOLO_HOME : titoloPagina((q.data ?? iniziale).titolo));
-  return <VistaPagina blocchi={(q.data ?? iniziale).blocchi} />;
+  return <VistaPagina blocchi={(q.data ?? iniziale).blocchi} coda={coda} />;
 }
 
 /** Pagina nuova creata dal direttivo, su /<indirizzo>: visibile solo dopo la prima pubblicazione. */

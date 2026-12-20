@@ -219,6 +219,14 @@ export const FUNZIONI = [
       'Sopra i prossimi eventi e l’archivio i filtri per titolo, tipo, difficoltà, dislivello, posti liberi e mete nuove per i soci entrati.',
     predefinita: true,
   },
+  // change sostienici-donazioni: spenta finché il direttivo non decide come rilasciare le ricevute
+  {
+    chiave: 'donazioni',
+    nome: 'Donazioni (pagina Sostienici)',
+    descrizione:
+      'Pagina /sostienici con IBAN, causale e agevolazioni fiscali, e link "Sostienici" in fondo alle pagine. Spenta, la pagina non si vede; i testi restano salvati.',
+    predefinita: false,
+  },
   // change uscita-senza-rete
   {
     chiave: 'uscita_offline',
@@ -280,6 +288,7 @@ export const GRUPPO_DI: Record<ChiaveFunzione, GruppoFunzione> = {
   uscita_offline: 'Area soci',
   rinnovo: 'Quote e pagamenti',
   paypal: 'Quote e pagamenti',
+  donazioni: 'Quote e pagamenti',
   email_conferme: 'Email ai soci',
   email_promemoria: 'Email ai soci',
   email_calendario: 'Email ai soci',

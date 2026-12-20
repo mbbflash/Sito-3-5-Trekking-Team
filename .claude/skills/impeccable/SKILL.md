@@ -7,6 +7,7 @@ argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layo
 license: Apache 2.0
 ---
 
+<!-- regole del progetto: inizio -->
 ## Regole di questo progetto (Tre Quinti Trekking)
 
 > Sezione aggiunta dalla repo del sito, non fa parte della skill originale (vedi `PROVENIENZA.md`). Prevale sul resto di questo file.
@@ -17,6 +18,7 @@ license: Apache 2.0
 - **Le regole di `AGENTS.md` valgono anche qui.** `critique` e `audit` sono solo letture e si possono fare liberamente; per ogni PR che tocca l'interfaccia sono obbligatori (AGENTS.md, sezione "Skill di design"): schermate toccate a 390 e 1440 px, tema chiaro e scuro, P0 e P1 corretti, esito nel template della PR. Ogni modifica che cambia l'aspetto o il comportamento del sito passa da una change OpenSpec, da un branch e da una PR con `npm run check` verde; se cambia le regole grafiche, la stessa PR aggiorna `DESIGN.md`.
 - **Modalità tipiche del sito**: home e pagine pubbliche sono "Persuade" con misura (foto vere del gruppo, bordeaux come unico colore forte); area soci e area direttivo sono "Operate"; statuto, privacy e pagine di testo sono "Read".
 - Rispondi e scrivi i rapporti in italiano.
+<!-- regole del progetto: fine -->
 
 This skill gives you the tools and permission to make design that earns the name out-of-distribution craft. Work as an award-winning design director would: production-grade code, a clear POV, a deep grasp of what the client and its users need, and exceptional craft.
 

@@ -1,0 +1,114 @@
+# Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
+# Il primo venerdì del mese, la sera, confronta OpenSpec, Impeccable e Modern Web Guidance con l'ultima versione ufficiale uscita da almeno
+# 3 giorni e, se è più nuova, apre (o aggiorna) una sola PR per skill con i soli file di testo. La PR non si unisce mai
+# da sola: le skill sono istruzioni che gli assistenti seguono alla lettera, qualcuno legge il diff prima del merge.
+# Telemetria spenta, nessuno script dei pacchetti eseguito. Le scritture passano dal secret GH_SKILL_TOKEN (token
+# fine-grained solo su questa repo): con il GITHUB_TOKEN GitHub non avvierebbe la CI sulla PR.
+name: Aggiorna le skill
+
+on:
+  schedule:
+    # ogni venerdì alle 19:00 in Italia (20:00 con l'ora legale), ma il job "giorno" lascia proseguire solo il primo del
+    # mese: cron non sa dire "primo venerdì" (giorno del mese e della settimana insieme valgono in alternativa)
+    - cron: '0 18 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aggiorna-skill
+  cancel-in-progress: false
+
+env:
+  DISABLE_TELEMETRY: '1'
+  OPENSPEC_TELEMETRY: '0'
+  DO_NOT_TRACK: '1'
+  NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+
+jobs:
+  giorno:
+    name: Primo venerdì del mese?
+    runs-on: ubuntu-latest
+    outputs:
+      procedi: ${{ steps.giorno.outputs.procedi }}
+    steps:
+      - id: giorno
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          # a mano (Run workflow) si procede sempre; da calendario solo nei primi 7 giorni del mese
+          if [ "$EVENTO" != schedule ] || [ "$(date -u +%-d)" -le 7 ]; then
+            echo "procedi=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Non è il primo venerdì del mese: nessun controllo."
+            echo "procedi=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  aggiorna:
+    name: ${{ matrix.skill }}
+    needs: giorno
+    if: github.ref == 'refs/heads/main' && needs.giorno.outputs.procedi == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        skill: [modern-web-guidance, impeccable, openspec]
+    steps:
+      - name: Token presente?
+        env:
+          TOKEN: ${{ secrets.GH_SKILL_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error title=Manca il secret GH_SKILL_TOKEN::Crea un token fine-grained solo su questa repo (Contents e Pull requests in scrittura) e salvalo come repository secret GH_SKILL_TOKEN. Passi in docs/skill-agenti.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          token: ${{ secrets.GH_SKILL_TOKEN }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      # OpenSpec si rigenera con il suo programma: serve installato come nel lockfile
+      - if: matrix.skill == 'openspec'
+        run: npm ci
+
+      - name: Controlla e aggiorna
+        id: skill
+        env:
+          TESTO_PR: ${{ runner.temp }}/testo-pr.md
+          # solo per leggere le note di rilascio pubbliche (meno limiti dell'API senza token)
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/aggiorna-skill/main.ts "${{ matrix.skill }}"
+
+      - name: Apri o aggiorna la PR
+        if: steps.skill.outputs.cambiato == 'si'
+        env:
+          GH_TOKEN: ${{ secrets.GH_SKILL_TOKEN }}
+          SKILL: ${{ matrix.skill }}
+          TITOLO: ${{ steps.skill.outputs.titolo }}
+          TESTO_PR: ${{ runner.temp }}/testo-pr.md
+          REPO: ${{ github.repository }}
+        run: |
+          RAMO="skill/$SKILL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$RAMO"
+          git add -A
+          git commit -q -m "$TITOLO" -m "Aggiornamento mensile delle skill (change skill-aggiornate)."
+          # Il ramo è solo di questo workflow: se ha già lo stesso contenuto non si spinge nulla (niente CI rifatta).
+          if git fetch -q origin "$RAMO" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD; then
+            echo "Il ramo $RAMO ha già questo aggiornamento."
+          else
+            git push -q --force origin "$RAMO"
+          fi
+          PR=$(gh api "repos/$REPO/pulls?head=${REPO%%/*}:$RAMO&state=open" --jq '.[0].number // empty')
+          if [ -n "$PR" ]; then
+            gh api -X PATCH "repos/$REPO/pulls/$PR" -f title="$TITOLO" -F body=@"$TESTO_PR" --jq .html_url
+          else
+            gh api -X POST "repos/$REPO/pulls" -f title="$TITOLO" -f head="$RAMO" -f base=main -F body=@"$TESTO_PR" --jq .html_url
+          fi

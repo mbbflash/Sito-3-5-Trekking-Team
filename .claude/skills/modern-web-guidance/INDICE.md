@@ -1,6 +1,6 @@
 # Indice delle guide
 
-Generato da `gen/guides.json` del pacchetto `modern-web-guidance` 1.0.5 (vedi PROVENIENZA.md).
+Generato da `gen/guides.json` del pacchetto `modern-web-guidance` 1.0.5 da `scripts/aggiorna-skill/`: non modificarlo a mano.
 Una riga per guida: id, file da leggere, descrizione originale in inglese. Si cerca con parole inglesi
 (`grep -i "dialog" .claude/skills/modern-web-guidance/INDICE.md`) e poi si apre il file indicato.
 Le guide generali di ogni disciplina hanno l'id uguale alla categoria (`html`, `css`, `js`, `forms`,
@@ -17,7 +17,7 @@ Le guide generali di ogni disciplina hanno l'id uguale alla categoria (`html`, `
 
 - **language-detection** ([guides/built-in-ai/language-detection.md](guides/built-in-ai/language-detection.md)): Detect the language of user-generated content or already present site content.
 - **language-model** ([guides/built-in-ai/language-model.md](guides/built-in-ai/language-model.md)): Run on-device natural language inference in the browser using the Prompt API, with streaming output, structured JSON responses, and multi-turn session management.
-- **prompt-api** ([guides/built-in-ai/prompt-api.md](guides/built-in-ai/prompt-api.md)): Duplicate of language-model (Prompt API with Gemini Nano). Not listed in the original index.
+- **prompt-api** ([guides/built-in-ai/prompt-api.md](guides/built-in-ai/prompt-api.md)): Language Model. Not listed in the original index.
 - **summarizer** ([guides/built-in-ai/summarizer.md](guides/built-in-ai/summarizer.md)): Summarize text content using the on-device Summarizer API.
 - **translator** ([guides/built-in-ai/translator.md](guides/built-in-ai/translator.md)): Translate text between languages using the on-device Translator API.
 

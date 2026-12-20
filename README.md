@@ -96,7 +96,7 @@ src/app/anteprima/    Server finto per l'anteprima statica del frontend React
 index.html            Pagina d'ingresso del frontend React
 quiz.html             Pagina dell'app del quiz della serata (React in src/quiz/, server in src/worker/quiz/, logica in src/shared/quiz/)
 anteprima.html        Pagina d'ingresso dell'anteprima React con dati di esempio (vite.anteprima.config.ts)
-scripts/              Controllo del peso del bundle e import dell'archivio del vecchio sito
+scripts/              Controllo del peso del bundle, import dell'archivio del vecchio sito e aggiornamento mensile delle skill (aggiorna-skill/)
 schema.sql            Tabelle del database D1 (fotografia completa dello schema)
 migrations/           Migrazioni D1 applicate dai workflow, una volta per database
 seed.sql              Contenuti iniziali presi dal vecchio sito
@@ -117,7 +117,7 @@ AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
 PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
-.github/              CI, anteprime, pubblicazione in produzione, copia settimanale del database, registro dei cambiamenti, controllo del README, modelli di issue e PR
+.github/              CI, anteprime, pubblicazione in produzione, copia settimanale del database, aggiornamento mensile delle skill, registro dei cambiamenti, controllo del README, modelli di issue e PR
 ```
 
 ## Avvio in locale
@@ -197,6 +197,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/aics.md](docs/aics.md): inserire un nuovo socio sul portale AICS con il segnalibro "Compila AICS"
 - [docs/anti-robot.md](docs/anti-robot.md): protezione dei moduli pubblici (campo trappola, limite per IP, Cloudflare Turnstile e come attivarlo)
 - [docs/connettore-mcp.md](docs/connettore-mcp.md): connettore per assistenti AI del direttivo (MCP), come collegarlo, regole e catalogo delle rotte
+- [docs/skill-agenti.md](docs/skill-agenti.md): le skill per gli assistenti AI (OpenSpec, Impeccable, Modern Web Guidance), da dove vengono e come si aggiornano ogni mese
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato
 - [LICENSE](LICENSE): MIT per il codice; foto, logo e testi esclusi (sezione [Licenza](#licenza))

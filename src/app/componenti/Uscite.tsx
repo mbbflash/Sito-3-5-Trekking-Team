@@ -12,6 +12,7 @@ import { ATTENDI_TURNSTILE, AntiRobot, tokenPronto, useChiaveTurnstile } from '.
 import { useMe } from './Google';
 import { Icona } from './Icona';
 import { LinkScheda, Messaggio, Modale } from './Pagina';
+import { htmlFidato } from '../fidato';
 
 /** Iscrizione del socio a un'uscita: scheda Uscite dell'area soci con il modulo già aperto (accesso prima, se serve). */
 export const linkIscrizione = (id: number): string => `/area/uscite?iscrivi=${id}`;
@@ -114,7 +115,7 @@ export function CardEvento({ e, azioni, ancora }: { e: EventoPubblico; azioni?: 
         {e.descrizione && (
           <p
             style={{ margin: '.5rem 0 0', whiteSpace: 'pre-line' }}
-            dangerouslySetInnerHTML={{ __html: linkifica(e.descrizione) }}
+            dangerouslySetInnerHTML={{ __html: htmlFidato(linkifica(e.descrizione)) }}
           />
         )}
         {azioni}

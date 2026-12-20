@@ -6,6 +6,7 @@ import { useBloccaScorrimento } from './bloccaScorrimento';
 import { useFinestraNativa } from './finestra';
 import { Grafica, Icona, esisteIcona } from './Icona';
 import { immagine } from '../img';
+import { htmlFidato } from '../fidato';
 
 // Il blocco Traccia GPX (profilo altimetrico) si scarica solo nelle pagine che lo hanno (change primo-caricamento-170).
 const Traccia = lazy(() => import('./Traccia').then((m) => ({ default: m.Traccia })));
@@ -14,7 +15,7 @@ type FotoLuce = { url: string; didascalia?: string };
 const classi = (b: { allinea?: string; dim?: string }) =>
   [b.allinea && 'al-' + b.allinea, b.dim && 'dim-' + b.dim].filter(Boolean).join(' ');
 const Html = ({ html, className }: { html: string; className?: string }) => (
-  <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
+  <div className={className} dangerouslySetInnerHTML={{ __html: htmlFidato(html) }} />
 );
 
 export { immagine };
@@ -171,7 +172,7 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
               {esisteIcona(p.icona) && <Icona nome={p.icona} />}
               <div>
                 {p.titolo && <h2>{p.titolo}</h2>}
-                {p.testo && <p dangerouslySetInnerHTML={{ __html: formattaRiga(p.testo) }} />}
+                {p.testo && <p dangerouslySetInnerHTML={{ __html: htmlFidato(formattaRiga(p.testo)) }} />}
               </div>
             </div>
           ))}

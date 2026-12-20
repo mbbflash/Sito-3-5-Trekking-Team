@@ -6,6 +6,7 @@ import { Grafica, Icona } from '../../../componenti/Icona';
 import type { EventoPubblico } from '../../../tipi';
 import { inMd } from '../editor-util';
 import type { Voce } from './stato';
+import { htmlFidato } from '../../../fidato';
 
 // Pezzi dell'editor che si modificano direttamente sulla pagina: testi, titoli, riquadri, foto, gallerie,
 // pulsanti e dati tecnici (dall'editor delle pagine delle uscite, change migrazione-stack task 3.7).
@@ -50,7 +51,7 @@ export function Scrivibile({
       aria-label={vuoto}
       data-md={md ? '1' : undefined}
       data-vuoto={vuoto}
-      dangerouslySetInnerHTML={{ __html: iniziale }}
+      dangerouslySetInnerHTML={{ __html: htmlFidato(iniziale) }}
       onInput={(ev) => {
         const el = ev.currentTarget;
         onTesto(md ? inMd(el) : el.innerText.replace(/\n+/g, ' ').trim());

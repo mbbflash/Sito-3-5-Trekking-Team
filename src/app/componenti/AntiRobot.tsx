@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useMe } from './Google';
+import { scriptFidato } from '../fidato';
 
 // Controllo anti-robot di Cloudflare Turnstile nei moduli pubblici (change moduli-anti-robot).
 // Lo script si carica solo se il sito ha la chiave (secret impostati) e solo quando un modulo lo mostra.
@@ -26,7 +27,7 @@ function caricaTurnstile(): Promise<Turnstile> {
   if (window.turnstile) return Promise.resolve(window.turnstile);
   caricamento ??= new Promise<Turnstile>((ok, ko) => {
     const s = document.createElement('script');
-    s.src = SCRIPT;
+    s.src = scriptFidato(SCRIPT);
     s.async = true;
     s.onload = () => (window.turnstile ? ok(window.turnstile) : ko(new Error('Turnstile assente')));
     s.onerror = () => {

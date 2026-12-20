@@ -77,6 +77,11 @@ const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'sel
   import.meta.env.DEV ? " 'unsafe-inline'" : ''
 }; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'`;
 
+// Trusted Types in sola osservazione (change trusted-types-osservazione): il browser non blocca nulla ma segnala le
+// scritture di HTML e di indirizzi di script fatte senza la politica "tq" di src/app/fidato.ts; il frontend le porta nel
+// registro degli errori. Quando saranno a zero si potrà spostare la regola nella CSP vera.
+const CSP_OSSERVAZIONE = "require-trusted-types-for 'script'";
+
 const app = nuovaApp();
 
 // Gli errori del server finiscono anche nel registro degli errori, senza far aspettare la risposta (change errori-e-riepilogo).
@@ -253,6 +258,7 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'content-security-policy': CSP,
+    'content-security-policy-report-only': CSP_OSSERVAZIONE,
     'x-frame-options': 'DENY',
   };
   if (!r.ok) return new Response(r.body, { status: r.status, headers });

@@ -28,7 +28,7 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
 
 ## Flusso di una richiesta
 
-1. Gli indirizzi del frontend (GET fuori da `/api/` che non sono file) restituiscono `index.html` con CSP e `X-Frame-Options: DENY` (ogni risposta del Worker ha anche HSTS, `nosniff` e `Referrer-Policy`); i file (`/assets/`, `/img/`, `/sw.js`, ...) li servono gli assets.
+1. Gli indirizzi del frontend (GET fuori da `/api/` che non sono file) restituiscono `index.html` con CSP, `X-Frame-Options: DENY` e Trusted Types in sola osservazione (`Content-Security-Policy-Report-Only: require-trusted-types-for 'script'`: le violazioni finiscono nel registro degli errori, change `trusted-types-osservazione`) (ogni risposta del Worker ha anche HSTS, `nosniff` e `Referrer-Policy`); i file (`/assets/`, `/img/`, `/sw.js`, ...) li servono gli assets.
 2. `/foto/*` legge da R2; `/calendario.ics` genera il feed.
 3. `/api/*`:
    - richieste non GET con `Origin` diverso dal sito, o senza `Origin` e con `Sec-Fetch-Site` di un altro sito: 403;

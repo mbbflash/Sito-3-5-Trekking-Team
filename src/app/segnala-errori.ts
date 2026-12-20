@@ -28,6 +28,20 @@ export function avviaSegnalazioneErrori(): void {
     if (e.filename && !e.filename.startsWith(location.origin)) return;
     segnala(e.error instanceof Error ? e.error.message : e.message);
   });
+  // Trusted Types in sola osservazione (change trusted-types-osservazione): una scrittura di HTML o di un indirizzo di
+  // script senza passare da fidato.ts. Si manda solo il tipo di scrittura e il file: mai il testo, che può avere dati.
+  document.addEventListener('securitypolicyviolation', (e) => {
+    if (!e.effectiveDirective.includes('trusted-types')) return;
+    const scrittura = e.sample.split('|')[0] || e.effectiveDirective;
+    let file = '';
+    try {
+      const u = new URL(e.sourceFile);
+      file = u.origin === location.origin ? u.pathname : u.host;
+    } catch {
+      // senza file (scrittura da un'estensione o dalla console)
+    }
+    segnala(`Trusted Types: ${scrittura}${file ? ` in ${file}:${e.lineNumber}` : ''}`);
+  });
   window.addEventListener('unhandledrejection', (e) => {
     const r: unknown = e.reason;
     segnala(r instanceof Error ? r.message : r);

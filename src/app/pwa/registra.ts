@@ -3,6 +3,8 @@
 // "Nuova versione disponibile" e al clic su Aggiorna la attiva e ricarica. Le altre schede aperte non si ricaricano da
 // sole: tengono l'avviso e il loro Aggiorna ricarica la pagina (change interfaccia-affidabile).
 
+import { scriptFidato } from '../fidato';
+
 type Ascoltatore = (pronta: boolean) => void;
 const ascoltatori = new Set<Ascoltatore>();
 let inAttesa: ServiceWorker | null = null;
@@ -48,7 +50,7 @@ export function registraServiceWorker(): void {
     }
     avevaControllo = true;
   });
-  sw.register('/sw.js', { scope: '/' })
+  sw.register(scriptFidato('/sw.js'), { scope: '/' })
     .then((reg) => {
       const proponi = () => {
         // alla prima installazione non c'è niente da aggiornare

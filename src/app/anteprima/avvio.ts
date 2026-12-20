@@ -3,6 +3,7 @@
 // girano senza browser (change manutenzione-codice).
 
 import { EMAIL_DEMO, PASSWORD_DEMO, rispondi, type Corpo } from './server';
+import { htmlFidato } from '../fidato';
 
 /** Sostituisce fetch per le chiamate a /api/* e mostra l'avviso permanente dei dati di esempio. */
 export function avviaAnteprima() {
@@ -35,6 +36,8 @@ export function avviaAnteprima() {
   const avviso = document.createElement('div');
   avviso.className = 'avviso-anteprima';
   avviso.setAttribute('role', 'note');
-  avviso.innerHTML = `Anteprima con dati di esempio: nulla viene salvato. Area soci: <b>${EMAIL_DEMO}</b> / <b>${PASSWORD_DEMO}</b> (account del direttivo)`;
+  avviso.innerHTML = htmlFidato(
+    `Anteprima con dati di esempio: nulla viene salvato. Area soci: <b>${EMAIL_DEMO}</b> / <b>${PASSWORD_DEMO}</b> (account del direttivo)`,
+  ) as string;
   document.body.append(avviso);
 }

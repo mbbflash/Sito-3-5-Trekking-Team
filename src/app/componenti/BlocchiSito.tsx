@@ -27,6 +27,7 @@ import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
 import { AvvisoFerma, CardEvento, Cartello } from './Uscite';
 import { ferma, inEvidenza } from '../../shared/uscite';
 import { GruppoPubblico } from './BarraGruppo';
+import { htmlFidato } from '../fidato';
 
 // Pagine del sito a blocchi (change pagine-modificabili, spec pagine-sito e sito-pubblico): stessa grafica delle
 // pagine che prima erano scritte nel codice. I blocchi delle uscite passano da <Blocchi>, gli altri sono qui.
@@ -44,7 +45,9 @@ const Riga = ({
   style?: CSSProperties;
 }) => {
   const Tag = tag;
-  return <Tag className={className} style={style} dangerouslySetInnerHTML={{ __html: formattaRiga(testo) }} />;
+  return (
+    <Tag className={className} style={style} dangerouslySetInnerHTML={{ __html: htmlFidato(formattaRiga(testo)) }} />
+  );
 };
 
 const iniziali = (n: string) =>
@@ -364,7 +367,7 @@ function Domande({ b }: { b: Extract<Blocco, { tipo: 'domande' }> }) {
       {b.domande.map((x, i) => (
         <details key={i} open={i === 0}>
           <summary>{x.d}</summary>
-          <p style={{ margin: '.6rem 0 0' }} dangerouslySetInnerHTML={{ __html: formattaRiga(x.r) }} />
+          <p style={{ margin: '.6rem 0 0' }} dangerouslySetInnerHTML={{ __html: htmlFidato(formattaRiga(x.r)) }} />
         </details>
       ))}
     </div>
@@ -479,7 +482,7 @@ function Adesione({ b }: { b: Extract<Blocco, { tipo: 'adesione' }> }) {
           {b.riquadri.map((r, k) => (
             <div key={k} className="card">
               {r.titolo && <h3>{r.titolo}</h3>}
-              <div className="testo-riquadro" dangerouslySetInnerHTML={{ __html: formatta(r.testo) }} />
+              <div className="testo-riquadro" dangerouslySetInnerHTML={{ __html: htmlFidato(formatta(r.testo)) }} />
             </div>
           ))}
         </aside>

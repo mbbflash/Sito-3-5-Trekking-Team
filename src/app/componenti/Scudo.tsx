@@ -3,6 +3,7 @@
 // tratteggiato. Le sfide dell'anno usano --accento e hanno l'anno in basso; i badge speciali hanno una stellina.
 
 import { ICONE } from './icone-svg';
+import { htmlFidato } from '../fidato';
 
 export interface PropsScudo {
   icona: string;
@@ -62,7 +63,7 @@ export function Scudo({ icona, grado, gradi, anno, speciale, classe = '' }: Prop
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
-        dangerouslySetInnerHTML={{ __html: ICONE[icona] ?? ICONE.stella ?? '' }}
+        dangerouslySetInnerHTML={{ __html: htmlFidato(ICONE[icona] ?? ICONE.stella ?? '') }}
       />
       {anno && (
         <text

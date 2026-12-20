@@ -192,3 +192,21 @@ test(
     expect(errori).toEqual([]);
   },
 );
+
+test(
+  'la foto della home è un vero <img> a priorità alta, da 800 px sul telefono (change foto-home-subito)',
+  { tag: '@telefono' },
+  async ({ page, isMobile }) => {
+    const errori = senzaErrori(page);
+    await page.goto('/');
+    const foto = page.locator('.hero .hero-foto');
+    await expect(foto).toHaveAttribute('fetchpriority', 'high');
+    await expect(foto).not.toHaveAttribute('loading', 'lazy');
+    await expect(foto).toHaveAttribute('srcset', /home-800\.webp 800w, .*home-1200\.webp 1200w, .*home\.webp 1600w/);
+    await expect(page.locator('.hero').first()).toHaveClass(/foto/);
+    const scelta = await foto.evaluate((el) => (el as HTMLImageElement).currentSrc);
+    // telefono (Pixel 7: 412 px a densità 2,6, cioè 1081 pixel veri): la copia da 1200; computer a 1280 px: la grande
+    expect(scelta).toMatch(isMobile ? /home-1200\.webp$/ : /home\.webp$/);
+    expect(errori).toEqual([]);
+  },
+);

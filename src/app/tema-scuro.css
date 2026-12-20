@@ -113,6 +113,10 @@
 [data-tema='scuro'] img {
   filter: brightness(0.92);
 }
+/* la foto della testata ha già il suo velo bordeaux: resta com'era quando era uno sfondo (change foto-home-subito) */
+[data-tema='scuro'] img.hero-foto {
+  filter: none;
+}
 
 /* pulsante di cancellazione della finestra di conferma: rosso pieno anche nel tema scuro
    (change conferme-azioni-irreversibili) */

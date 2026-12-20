@@ -28,3 +28,17 @@ export const inquadratura = (foto: string): string | undefined =>
  * con la copia WebP quando c'è (change foto-leggere). */
 export const immagine = (u: unknown): string =>
   typeof u === 'string' && /^\/img\//.test(u) ? img(u.slice(5)) : urlFoto(u);
+
+/** Copie più piccole delle foto grandi di public/img, per i telefoni (change foto-home-subito): le testate (WebP) hanno
+ * 800 e 1200 px, le fasce (JPEG) 800 px. Restituisce il srcset, o '' per le foto che non ne hanno (archivio). */
+export const srcsetFoto = (u: string): string => {
+  const testata = /\/img\/(home|associazione|ultima)\.webp$/.exec(u);
+  if (testata) {
+    const base = u.slice(0, -'.webp'.length);
+    // ultima.jpg è larga 1280 px: niente copia da 1200
+    return testata[1] === 'ultima'
+      ? `${base}-800.webp 800w, ${u} 1280w`
+      : `${base}-800.webp 800w, ${base}-1200.webp 1200w, ${u} 1600w`;
+  }
+  return /\/img\/fascia-[a-z]+\.jpg$/.test(u) ? `${u.slice(0, -'.jpg'.length)}-800.jpg 800w, ${u} 1600w` : '';
+};

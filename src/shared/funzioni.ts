@@ -251,6 +251,14 @@ export const FUNZIONI = [
       'Chi è nel direttivo può collegare Claude, ChatGPT o un altro assistente al pannello con il proprio account, dalla card "Connettore per assistenti AI" in Impostazioni. Spento, gli assistenti già collegati smettono di funzionare finché non si riaccende.',
     predefinita: false,
   },
+  // change ricevute-direttivo
+  {
+    chiave: 'ricevute',
+    nome: 'Ricevute di donazione e di quota',
+    descrizione:
+      'Nel pannello del direttivo la voce Soci > Ricevute per emettere a mano le ricevute delle erogazioni liberali e delle quote, in PDF con la firma del presidente. Spenta, la voce non si vede; le ricevute emesse restano salvate.',
+    predefinita: false,
+  },
 ] as const satisfies readonly Funzione[];
 
 export type ChiaveFunzione = (typeof FUNZIONI)[number]['chiave'];
@@ -289,6 +297,7 @@ export const GRUPPO_DI: Record<ChiaveFunzione, GruppoFunzione> = {
   rinnovo: 'Quote e pagamenti',
   paypal: 'Quote e pagamenti',
   donazioni: 'Quote e pagamenti',
+  ricevute: 'Quote e pagamenti',
   email_conferme: 'Email ai soci',
   email_promemoria: 'Email ai soci',
   email_calendario: 'Email ai soci',

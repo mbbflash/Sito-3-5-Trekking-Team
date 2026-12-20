@@ -16,6 +16,7 @@ import { leggiRicevuta, rispostaRicevuta, salvaRicevuta } from './lib/ricevute';
 import { impostazioniPagamenti, modoPagamento, pulisciRinnovi } from './rinnovi';
 import { ERRORE_RICEVUTA } from '../shared/ricevute';
 import { collegaRichiesta } from './amici';
+import { codiceFiscaleValido } from '../shared/codice-fiscale';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -29,19 +30,7 @@ export const MESI_CONSERVAZIONE = 12;
 /** Richieste di adesione accettate in un'ora dallo stesso indirizzo IP (change moduli-anti-robot). */
 export const INVII_ADESIONE_ORA = 10;
 
-/** Codice fiscale: formato (con omocodie) e carattere di controllo. */
-export function codiceFiscaleValido(cf: string): boolean {
-  if (!/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/.test(cf))
-    return false;
-  const dispari = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23];
-  let somma = 0;
-  for (let i = 0; i < 15; i++) {
-    const c = cf.charCodeAt(i);
-    const n = c >= 48 && c <= 57 ? c - 48 : c - 65;
-    somma += i % 2 === 0 ? (dispari[n] ?? 0) : n;
-  }
-  return String.fromCharCode(65 + (somma % 26)) === cf[15];
-}
+export { codiceFiscaleValido } from '../shared/codice-fiscale';
 
 const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 

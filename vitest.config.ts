@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
+import { impronte } from './scripts/caratteri-pdf.mjs';
 
 // Lo schema del database viene passato ai test come binding e applicato in tests/setup.ts.
 const SCHEMA = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -23,6 +24,10 @@ const FOGLI_STILE = Object.fromEntries(
     .map((f) => ['src/' + f.replaceAll('\\', '/'), readFileSync(join('src', f), 'utf8')]),
 );
 
+// Impronte dei caratteri e della fascia del PDF delle ricevute (change ricevute-direttivo): tests/unit/pdf.test.ts
+// controlla che src/worker/pdf/risorse.ts sia stato rigenerato dopo ogni cambio dei file.
+const RISORSE_PDF = impronte();
+
 // Gli assets dei test: public/ più la pagina d'ingresso index.html, che nel sito vero arriva dal build.
 // Così i test vedono il Worker rispondere con index.html agli indirizzi del frontend.
 const ASSETS = mkdtempSync(join(tmpdir(), 'tq-assets-'));
@@ -41,6 +46,7 @@ export default defineConfig({
           TEST_MIGRAZIONI: MIGRAZIONI,
           TEST_WRANGLER: WRANGLER,
           TEST_FOGLI_STILE: FOGLI_STILE,
+          TEST_RISORSE_PDF: RISORSE_PDF,
           SETUP_CODE: 'codice-test',
         },
         // secondo database, vuoto, su cui il test applica le migrazioni

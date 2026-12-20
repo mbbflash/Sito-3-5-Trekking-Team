@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS ricevute (
   tessera TEXT,                       -- quota: 'partecipante' | 'sostenitore'
   anno_sociale TEXT,                  -- quota: '2026/27'
   altri_soci TEXT,                    -- quota: JSON [{nome, tessera}] per le quote multiple
+  delibera TEXT,                      -- quota: data della delibera delle quote stampata (AAAA-MM-GG)
   presidente TEXT NOT NULL,
   firma TEXT,                         -- chiave R2 della firma in uso all'emissione
   emessa_da INTEGER REFERENCES utenti(id) ON DELETE SET NULL,

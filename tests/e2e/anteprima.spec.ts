@@ -47,8 +47,8 @@ test("con l'account dimostrativo si entra nel pannello e ricaricando i dati torn
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Richieste');
   await expect(page.locator('#corpo')).toContainText('Sara');
@@ -76,8 +76,8 @@ test('elenco soci: metodo di accesso, ultimo accesso, conteggi e filtro per meto
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Soci');
   const conteggi = page.getByTestId('conteggi-accesso');
@@ -107,8 +107,8 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Soci');
   const riga = (testo: string) => page.locator('tbody tr', { hasText: testo });
@@ -182,8 +182,8 @@ test('email di primo accesso: stato nel pannello, invio a tutti e pagina del lin
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Soci');
   await page.locator('details.strumenti-soci summary').click();
@@ -228,8 +228,8 @@ test('statistiche e prossima uscita con i fogli di esempio (change strumenti-dir
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Statistiche');
   const totali = page.getByTestId('totali-statistiche');
@@ -260,8 +260,8 @@ test('foglio Wrapped modificato a mano: avviso nelle Uscite e differenze applica
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   // l'avviso non sta più in Uscite: le differenze si guardano in Statistiche (change direttivo-liste-corte)
   await apriVoceDirettivo(page, 'Uscite e pagine');
@@ -321,7 +321,7 @@ test('le mie uscite: storico, numeri sulle auto e badge (change area-socio-arric
 
   // nel Profilo la scelta di non comparire: l'interruttore segue la risposta del server
   await page.getByRole('button', { name: /^Account di / }).click();
-  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
   await apriProfilo(page);
   const scelta = page.getByRole('switch', {
     name: 'Non mostrare il mio nome tra i compagni di viaggio degli altri soci',
@@ -342,7 +342,7 @@ test('avatar da escursionista: scelta, salvataggio e ritorno alle iniziali (chan
   // senza avatar: iniziali di nome e cognome
   await expect(pulsante).toHaveText('DD');
   await pulsante.click();
-  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
   await apriProfilo(page);
 
   await page.getByRole('button', { name: 'Scegli avatar' }).click();
@@ -373,7 +373,7 @@ test('con una finestra aperta la pagina sotto resta ferma (change pagina-ferma-c
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.getByRole('button', { name: /^Account di / }).click();
-  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
   await apriProfilo(page);
   const html = page.locator('html');
   await expect(html).not.toHaveAttribute('data-pagina-ferma');
@@ -407,7 +407,7 @@ test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di eme
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.getByRole('button', { name: /^Account di / }).click();
-  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
   await apriProfilo(page);
 
   // Per le uscite: auto e posti abituali, zona di partenza
@@ -446,7 +446,7 @@ test('Profilo: preferenze per le auto nel modulo di iscrizione e contatto di eme
     .click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('button', { name: /^Account di / }).click();
-  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
   await apriProfilo(page);
   await expect(page.getByRole('switch', { name: 'Di solito vengo con la mia auto' })).toBeChecked();
 });
@@ -459,7 +459,7 @@ test('I tuoi dati personali: scarico, richiesta al direttivo e richiesta gestita
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page.getByRole('button', { name: /^Account di / }).click();
-  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
   await apriProfilo(page);
 
   // scarico dei propri dati in un file JSON
@@ -485,8 +485,8 @@ test('I tuoi dati personali: scarico, richiesta al direttivo e richiesta gestita
 
   // il direttivo la vede nella scheda Richieste e la segna come gestita
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Richieste');
   await expect(page.getByRole('heading', { name: 'Richieste sui dati personali' })).toBeVisible();
@@ -507,8 +507,8 @@ test("copertina social di un'uscita dal pannello del direttivo (change copertine
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await page.goto(base + '#/area/direttivo/uscite');
   await page.getByRole('button', { name: 'Copertina social' }).first().click();
@@ -540,8 +540,8 @@ test("foglio iscritti di un'uscita: apri, Riprova dopo un errore e crea se manca
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await page.goto(base + '#/area/direttivo/uscite');
   await page
@@ -602,8 +602,8 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
 
   // il direttivo la spegne dalle funzioni del sito e la scheda sparisce
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Impostazioni');
   await page.locator('details.impostazione summary', { hasText: 'Funzioni del sito' }).click();
@@ -613,7 +613,7 @@ test('il tuo anno con 3/5: scheda a dicembre e immagine, niente scheda a marzo (
   await expect(interruttore).toBeChecked();
   await interruttore.click();
   await expect(interruttore).not.toBeChecked();
-  await page.locator('.interruttore').getByRole('tab', { name: 'Area soci' }).click();
+  await page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Area soci' }).click();
   await page.getByRole('link', { name: 'Traguardi' }).click();
   await expect(page.getByTestId('storico')).toBeVisible();
   await expect(page.getByTestId('tuo-anno')).toHaveCount(0);
@@ -684,8 +684,8 @@ test("com'è andata: voto dopo l'uscita e gradimento anonimo per il direttivo (c
   await expect(page.getByTestId('gradimento')).toHaveCount(0);
 
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Statistiche');
   const riquadro = page.getByTestId('gradimento-uscite');
@@ -707,8 +707,8 @@ test('storico delle presenze: anteprima, nomi da abbinare e importazione (change
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Foglio soci');
   const box = page.getByTestId('storico-presenze');
@@ -737,8 +737,8 @@ test('Pagine del sito da computer: elenco largo a sinistra e menu a destra (chan
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Pagine del sito');
   const elenco = page.locator('.pagine-elenco');
@@ -763,8 +763,8 @@ test('foto non usate: elenco, eliminazione con conferma e interruttore (change m
   await page.getByLabel('Password').fill('sentieri');
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Pagine del sito');
   const box = page.getByTestId('foto-non-usate');

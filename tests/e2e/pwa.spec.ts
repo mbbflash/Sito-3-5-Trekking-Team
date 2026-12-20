@@ -153,7 +153,7 @@ test('telefono condiviso: dopo il logout senza rete non resta nulla del socio', 
   await expect(page.getByRole('heading', { name: 'Tutte le tue iscrizioni' })).toBeVisible();
   expect(await ciSonoDatiSoci(page)).toBe(true);
   await page.getByRole('button', { name: /^Account di / }).click();
-  await page.getByRole('menuitem', { name: 'Esci' }).click();
+  await page.locator('.menu-utente').getByRole('button', { name: 'Esci' }).click();
   await expect(page.getByLabel('Email')).toBeVisible();
   expect(await ciSonoDatiSoci(page)).toBe(false);
 

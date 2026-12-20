@@ -205,14 +205,19 @@ export function Area() {
         </div>
       </div>
       {dir && (
-        <div className="interruttore" role="tablist" aria-label="Sezione">
-          <Link to="/area" role="tab" aria-selected={!inDirettivo} className={inDirettivo ? '' : 'on'}>
+        // due link tra pagine, quindi una nav con aria-current e non delle schede (guida web moderna `tabs`)
+        <nav className="interruttore" aria-label="Sezione">
+          <Link to="/area" aria-current={inDirettivo ? undefined : 'page'} className={inDirettivo ? '' : 'on'}>
             Area soci
           </Link>
-          <Link to="/area/direttivo" role="tab" aria-selected={inDirettivo} className={inDirettivo ? 'on' : ''}>
+          <Link
+            to="/area/direttivo"
+            aria-current={inDirettivo ? 'page' : undefined}
+            className={inDirettivo ? 'on' : ''}
+          >
             <Icona nome="ingranaggio" /> Direttivo
           </Link>
-        </div>
+        </nav>
       )}
       {inDirettivo && (
         <nav className="interruttore gruppi-direttivo" aria-label="Gruppi del direttivo">

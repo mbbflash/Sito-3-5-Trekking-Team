@@ -12,7 +12,10 @@ test('la decorazione del giorno si vede e ognuno la può spegnere', async ({ pag
   await expect(decorazione).toHaveAttribute('aria-hidden', 'true');
 
   await page.getByRole('button', { name: 'Accedi' }).click();
-  await page.getByRole('menuitemcheckbox', { name: /Decorazioni di stagione/ }).click();
+  await page
+    .locator('.menu-utente')
+    .getByRole('button', { name: /Decorazioni di stagione/ })
+    .click();
   await expect(decorazione).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.hero h1')).toBeVisible();
@@ -27,11 +30,14 @@ test('la decorazione del giorno si vede e ognuno la può spegnere', async ({ pag
 test('testo grande e animazioni spente restano sul dispositivo', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Accedi' }).click();
-  const testo = page.getByRole('menuitemcheckbox', { name: /Testo grande/ });
-  await expect(testo).toHaveAttribute('aria-checked', 'false');
+  const testo = page.locator('.menu-utente').getByRole('button', { name: /Testo grande/ });
+  await expect(testo).toHaveAttribute('aria-pressed', 'false');
   await testo.click();
   await expect(page.locator('html')).toHaveAttribute('data-testo', 'grande');
-  await page.getByRole('menuitemcheckbox', { name: /Animazioni/ }).click();
+  await page
+    .locator('.menu-utente')
+    .getByRole('button', { name: /Animazioni/ })
+    .click();
   await expect(page.locator('html')).toHaveAttribute('data-animazioni', 'no');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-testo', 'grande');

@@ -18,7 +18,9 @@ async function entra(page: Page) {
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(page.getByRole('tab', { name: 'Direttivo' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
+  ).toBeVisible();
 }
 
 test(

@@ -1,5 +1,5 @@
 import { avvisa } from './Avvisi';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
@@ -13,12 +13,13 @@ import { Icona } from './Icona';
 import { BolloQuota } from './BolloQuota';
 import { NOME_TEMA, scegliTema, temaScelto, temaSuccessivo } from '../tema';
 import { SCELTE, cambiaScelta, useScelta, type Scelta } from '../aspetto';
+import { CON_POPOVER, useMenuSopra } from './menuSopra';
 
 /** Scelta sì/no dell'aspetto del sito (change tema-stagionale): resta sul dispositivo. */
 function VoceAspetto({ chiave, nome }: { chiave: Scelta; nome: string }) {
   const acceso = useScelta(chiave);
   return (
-    <button role="menuitemcheckbox" aria-checked={acceso} type="button" onClick={() => cambiaScelta(chiave, !acceso)}>
+    <button aria-pressed={acceso} type="button" onClick={() => cambiaScelta(chiave, !acceso)}>
       {nome}: {acceso ? 'sì' : 'no'}
     </button>
   );
@@ -95,20 +96,25 @@ export function MenuUtente() {
   const [aperto, setAperto] = useState(false);
   const [tema, setTema] = useState(temaScelto);
   const box = useRef<HTMLDivElement>(null);
+  const pulsante = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const idMenu = useId();
   const { pathname } = useLocation();
   const io = me.data?.utente ?? null;
+  useMenuSopra(menu, pulsante, aperto, setAperto);
 
   useEffect(() => setAperto(false), [pathname]);
 
+  // senza `popover` (iPhone prima di iOS 18.3) il menu si chiude a mano toccando fuori o con Esc
   useEffect(() => {
-    if (!aperto) return;
+    if (CON_POPOVER || !aperto) return;
     const fuori = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setAperto(false);
     };
     const tasto = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setAperto(false);
-        box.current?.querySelector('button')?.focus();
+        pulsante.current?.focus();
       }
     };
     addEventListener('pointerdown', fuori);
@@ -122,12 +128,14 @@ export function MenuUtente() {
   return (
     <div className="utente" ref={box}>
       <button
+        ref={pulsante}
         type="button"
         className={'avatar' + (io ? ' entrato' : '') + (io?.avatar ? ' disegnato' : '')}
         aria-label={io ? `Account di ${io.nome} ${io.cognome}` : 'Accedi'}
-        aria-haspopup="menu"
         aria-expanded={aperto}
-        onClick={() => setAperto((x) => !x)}
+        // con `popover` apre e chiude il browser, e il pulsante resta fuori dalla chiusura col tocco esterno
+        popoverTarget={CON_POPOVER ? idMenu : undefined}
+        onClick={CON_POPOVER ? undefined : () => setAperto((x) => !x)}
       >
         {io?.avatar ? (
           <AvatarSocio nome={io.nome} cognome={io.cognome} avatar={io.avatar} dimensione={34} />
@@ -138,8 +146,8 @@ export function MenuUtente() {
           <Icona nome="persona" />
         )}
       </button>
-      {aperto && (
-        <div className="menu-utente" role="menu">
+      {(CON_POPOVER || aperto) && (
+        <div className="menu-utente" id={idMenu} ref={menu} popover={CON_POPOVER ? 'auto' : undefined}>
           {io ? (
             <>
               <div className="chi">
@@ -149,24 +157,19 @@ export function MenuUtente() {
                 <span className="meta">{io.email}</span>
                 <BolloQuota io={io} />
               </div>
-              <Link role="menuitem" to="/area/profilo">
-                Profilo
-              </Link>
-              <button role="menuitem" type="button" onClick={() => void esci()}>
+              <Link to="/area/profilo">Profilo</Link>
+              <button type="button" onClick={() => void esci()}>
                 Esci
               </button>
             </>
           ) : (
             <>
               <p className="meta chi">Non hai fatto l&apos;accesso.</p>
-              <Link role="menuitem" to="/area">
-                Accedi
-              </Link>
+              <Link to="/area">Accedi</Link>
             </>
           )}
           {/* tema chiaro, scuro o automatico (change strumenti-direttivo) */}
           <button
-            role="menuitem"
             type="button"
             aria-label={`Tema ${NOME_TEMA[tema].toLowerCase()}: cambia tema`}
             onClick={() => {

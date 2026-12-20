@@ -2377,6 +2377,20 @@ nav a.cta-nav {
   color: var(--primario);
   box-shadow: 0 1px 4px rgba(40, 4, 16, 0.12);
 }
+/* Interruttori fatti con una <nav> (Area soci/Direttivo, gruppi del direttivo): niente larghezza, spazi e colori al
+   passaggio del mouse del menu in alto (`nav`, `nav a:hover`), pensati per la barra bordeaux (change menu-popover). */
+nav.interruttore {
+  width: auto;
+  gap: 0;
+  flex-wrap: nowrap;
+}
+nav.interruttore a:hover {
+  background: none;
+  color: var(--primario);
+}
+nav.interruttore a.on:hover {
+  background: #fff;
+}
 
 /* Avviso permanente dell'anteprima con dati di esempio (spec anteprima). */
 .avviso-anteprima {
@@ -2677,6 +2691,24 @@ footer .dati a {
   display: flex;
   flex-direction: column;
   z-index: 20;
+}
+/* Menu a tendina aperti con `popover` (change menu-popover): stanno sopra a tutto e la posizione la mette
+   menuSopra.ts sotto al pulsante; qui si tolgono i margini e il bordo che il browser dà ai popover. */
+.menu-utente[popover],
+.menu-azioni ul[popover],
+.ve-menu.ed-menu[popover] {
+  inset: auto;
+  margin: 0;
+  overflow: auto;
+  max-height: calc(100dvh - 5rem);
+}
+.menu-utente[popover] {
+  border: 0;
+}
+.menu-utente[popover]:not(:popover-open),
+.menu-azioni ul[popover]:not(:popover-open),
+.ve-menu.ed-menu[popover]:not(:popover-open) {
+  display: none;
 }
 .menu-utente .chi {
   display: flex;

@@ -103,7 +103,7 @@ test('Profilo: metodi di accesso con "Collega Google" e "Imposta una password"',
     '/area/profilo',
   );
   await page.getByRole('button', { name: /^Account di / }).click();
-  await page.getByRole('menuitem', { name: 'Profilo' }).click();
+  await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
   await apriProfilo(page);
   await expect(page.getByRole('heading', { name: 'Metodi di accesso' })).toBeVisible();
   // nel Profilo il consiglio non si ripete: c'è già la card con "Collega Google"

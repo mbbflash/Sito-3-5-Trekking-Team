@@ -164,7 +164,6 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
           </label>
           <button
             type="button"
-            role="menuitem"
             onClick={() =>
               void chiedi({
                 titolo: 'Ricominciare dal modello vuoto?',
@@ -179,7 +178,6 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
           {bozza.pubblicata && (
             <button
               type="button"
-              role="menuitem"
               onClick={async () => {
                 const ok = await chiedi({
                   titolo: 'Togliere la pagina dal sito?',

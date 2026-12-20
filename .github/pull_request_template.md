@@ -8,6 +8,17 @@ Questo paragrafo finisce nel registro dei cambiamenti (REGISTRO.md). -->
 - [ ] Questa PR implementa la change `openspec/changes/<nome>/`
 - [ ] Oppure è esente (refuso, dipendenze, bugfix verso le spec esistenti): motivo …
 
+## Guide web moderne
+
+<!-- Obbligatoria se la PR cambia codice che gira nel browser: src/app/ (compresi CSS e service worker), src/quiz/,
+index.html, quiz.html, anteprima.html, public/manifest.webmanifest (AGENTS.md, sezione "Guide web moderne").
+Le guide si cercano in .claude/skills/modern-web-guidance/INDICE.md, senza usare npx. Altrimenti spunta "Non serve". -->
+
+- [ ] Cercate e lette le guide pertinenti prima di scrivere il codice, e il codice le segue
+- [ ] Non serve: la PR non tocca codice del browser, oppure è un refuso
+
+Guide usate (o "nessuna pertinente"): …
+
 ## Revisione di design (Impeccable)
 
 <!-- Obbligatoria se la PR cambia file in src/app/, src/quiz/, index.html, quiz.html, anteprima.html o public/img/

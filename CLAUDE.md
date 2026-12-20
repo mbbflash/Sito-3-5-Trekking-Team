@@ -12,6 +12,9 @@ In sintesi:
   (`gh pr checks --watch`, aggiornare da `main` e riverificare se ha cambiato codice, poi `gh pr merge --squash --delete-branch`;
   dettagli in AGENTS.md, sezione "Merge in autonomia");
 - `npm run check` deve passare prima della PR; mai saltare o disattivare test;
+- **ogni modifica al codice del browser segue le guide web moderne** (Modern Web Guidance): si cercano in
+  `.claude/skills/modern-web-guidance/INDICE.md`, si leggono prima di scrivere il codice, si citano nella change e
+  nel template della PR; mai il comando `npx modern-web-guidance` (AGENTS.md, sezione "Guide web moderne");
 - **ogni PR che tocca l'interfaccia passa dalla revisione di design con Impeccable** (`/impeccable critique` e
   `/impeccable audit` sulle schermate toccate, P0 e P1 corretti, esito nel template della PR; AGENTS.md, sezione
   "Skill di design");

@@ -18,6 +18,7 @@ la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e 
 | **Anteprima** | Una copia del sito con le tue modifiche, con dati finti, su un indirizzo tutto suo |
 | **Explore** | Il primo passo di ogni modifica: l'AI ragiona con te sull'idea e legge il codice, senza ancora scrivere niente |
 | **Change OpenSpec** | Una breve scheda che descrive cosa vuoi cambiare, scritta prima del codice |
+| **Guide web moderne** | Le guide di Chrome, Edge, Firefox e MDN su come si scrive oggi il codice del browser (finestre, moduli, accessibilità, velocità). L'AI le legge prima di scrivere il codice delle pagine |
 | **Impeccable** | La guida di design dell'AI: prima della PR controlla che le schermate toccate siano belle, leggibili e accessibili, seguendo [DESIGN.md](DESIGN.md) |
 | **Merge** | Il momento in cui la tua PR entra in `main` |
 
@@ -42,6 +43,10 @@ scrivere niente. Quando l'idea è chiara scrive la **change OpenSpec** (cosa cam
 perché, cosa resta fuori) e te la mostra. Leggila: se va bene, dille di andare avanti. Sei tu ad approvarla.
 
 ### 3. Lascia che scriva il codice e faccia i controlli
+
+Se la modifica tocca le pagine del sito, prima di scrivere il codice l'AI legge le **guide web moderne** che
+riguardano quello che sta facendo (per esempio come si fa una finestra o un modulo oggi) e le segue. È obbligatorio
+come la change OpenSpec: se l'AI non le cita, chiediglielo.
 
 L'AI scrive il codice e lancia `npm run check`. Se qualcosa non passa, deve correggerlo lei; non accettare mai
 che "salti" un test.
@@ -90,8 +95,9 @@ con /openspec-propose e mostramela spiegandomela in parole semplici prima di scr
 
 **Dopo aver letto la proposta**
 ```
-La proposta va bene, procedi. Implementa seguendo tasks.md, poi lancia npm run check e correggi tutti gli errori
-senza disattivare test. Alla fine spiegami cosa hai cambiato.
+La proposta va bene, procedi. Se tocchi il codice delle pagine, prima cerca e leggi le guide web moderne come dice
+AGENTS.md. Implementa seguendo tasks.md, poi lancia npm run check e correggi tutti gli errori senza disattivare test.
+Alla fine spiegami cosa hai cambiato e quali guide hai seguito.
 ```
 
 **Revisione di design (se la modifica si vede)**

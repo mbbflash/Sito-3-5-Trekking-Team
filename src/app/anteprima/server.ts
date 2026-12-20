@@ -3,6 +3,7 @@ import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi
 import { controllaPagina } from '../../shared/controlli-pagina';
 import { applicaTocco, nomeBreve, statoVuoto, type StatoDiretta } from '../../shared/diretta';
 import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni } from '../../shared/funzioni';
+import { controllaModulo, numeroRicevuta, type DatiRicevuta, type RicevutaElenco } from '../../shared/ricevute-doc';
 import {
   calendario as calendarioStagioni,
   controllaCalendario,
@@ -279,6 +280,8 @@ const S = {
   funzioni: [
     { chiave: 'funzione:wrapped', valore: '1' },
     { chiave: 'funzione:donazioni', valore: '1' },
+    // ricevute di donazione e di quota (change ricevute-direttivo): accese per provarle
+    { chiave: 'funzione:ricevute', valore: '1' },
   ] as { chiave: string; valore: string }[],
   calendario: null as string | null,
   /** calendario delle decorazioni di stagione (change tema-stagionale) */
@@ -302,7 +305,88 @@ const S = {
       deciso: null,
       deciso_da_nome: null,
     },
+    // rinnovo già registrato, per provare "Prepara ricevuta" (change ricevute-direttivo)
+    {
+      id: 2,
+      utente_id: 3,
+      nome: 'Marco',
+      cognome: 'Prova',
+      numero_tessera: '103',
+      scadenza: giorno(360),
+      quota_anno: oggi.getFullYear(),
+      tessera: 'sostenitore',
+      pagamento: 'bonifico',
+      stato: 'registrato',
+      ricevuta: true,
+      creato: `${giorno(-4)} 09:10:00`,
+      deciso: `${giorno(-3)} 20:15:00`,
+      deciso_da_nome: 'Demo Direttivo',
+    },
   ] as RinnovoDirettivo[],
+  /** ricevute emesse (change ricevute-direttivo): dati inventati, firma disegnata finta */
+  ricevute: [
+    {
+      id: 1,
+      dati: {
+        tipo: 'donazione',
+        numero: 1,
+        emessa: giorno(-12),
+        versamento: giorno(-14),
+        importo_cent: 5000,
+        mezzo: 'bonifico',
+        nome: 'Giulia',
+        cognome: 'Esempio',
+        codice_fiscale: 'SMPGLI85M41E715T',
+        indirizzo: 'Via dei Sentieri 3, 55100 Lucca (LU)',
+        numero_tessera: null,
+        tessera: null,
+        anno_sociale: null,
+        altri_soci: [],
+        delibera: null,
+        presidente: 'Presidente di Esempio',
+        annullata: false,
+      },
+      emessa_da_nome: 'Demo Direttivo',
+      motivo: null,
+      annullata_da_nome: null,
+    },
+    {
+      id: 2,
+      dati: {
+        tipo: 'quota',
+        numero: 1,
+        emessa: giorno(-5),
+        versamento: giorno(-6),
+        importo_cent: 1500,
+        mezzo: 'bonifico',
+        nome: 'Marco',
+        cognome: 'Prova',
+        codice_fiscale: null,
+        indirizzo: null,
+        numero_tessera: '103',
+        tessera: 'partecipante',
+        anno_sociale: `${oggi.getFullYear()}/${String((oggi.getFullYear() + 1) % 100).padStart(2, '0')}`,
+        altri_soci: [],
+        delibera: '2023-12-21',
+        presidente: 'Presidente di Esempio',
+        annullata: false,
+      },
+      emessa_da_nome: 'Demo Direttivo',
+      motivo: null,
+      annullata_da_nome: null,
+    },
+  ] as {
+    id: number;
+    dati: DatiRicevuta;
+    emessa_da_nome: string;
+    motivo: string | null;
+    annullata_da_nome: string | null;
+  }[],
+  ricevutePresidente: 'Presidente di Esempio',
+  ricevuteDelibera: '2023-12-21',
+  /** firma JPEG caricata nell'anteprima; null = quella disegnata finta */
+  ricevuteFirma: null as Uint8Array<ArrayBuffer> | null,
+  ricevuteSenzaFirma: false,
   /** scelta del socio di prova di non comparire tra i compagni di viaggio (change area-socio-arricchita) */
   nascondiCompagni: false,
   /** voti di gradimento dati nell'anteprima (change gradimento-uscite) */
@@ -1850,6 +1934,11 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     r.deciso_da_nome = `${io.nome} ${io.cognome}`;
     return ris({ ok: true });
   }
+  // ricevute (change ricevute-direttivo): stesse regole e stesso PDF del Worker, nulla esce dal browser
+  if (p.startsWith('/api/admin/ricevute')) {
+    if (!valoriFunzioni(S.funzioni).ricevute) return err('Non trovato', 404);
+    return rispondiRicevute(p, m, b, corpo, `${io.nome} ${io.cognome}`);
+  }
   if (p === '/api/admin/impostazioni/paypal') {
     if (m === 'GET') return ris({ nome: S.paypalNome, attivo: valoriFunzioni(S.funzioni).paypal });
     const t = s(b.nome);
@@ -2983,4 +3072,204 @@ function consumiFinti(): Consumi {
       v('kv_spazio', 'Spazio KV', 48_000, 1e9, 'totale', 'byte'),
     ],
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ricevute (change ricevute-direttivo)
+// ---------------------------------------------------------------------------------------------------------------
+
+const elencoRicevuta = (r: (typeof S.ricevute)[number]): RicevutaElenco => ({
+  id: r.id,
+  tipo: r.dati.tipo,
+  numero: numeroRicevuta(r.dati.numero ?? 0, Number(r.dati.emessa.slice(0, 4)), r.dati.tipo),
+  nome: r.dati.nome,
+  cognome: r.dati.cognome,
+  importo_cent: r.dati.importo_cent,
+  emessa: r.dati.emessa,
+  mezzo: r.dati.mezzo,
+  emessa_da_nome: r.emessa_da_nome,
+  annullata: r.dati.annullata ? r.dati.emessa : null,
+  annullata_da_nome: r.annullata_da_nome,
+  motivo: r.motivo,
+});
+
+/** Solo quello che serve della tela del browser: il file gira anche nei test, senza DOM. */
+interface TelaFinta {
+  width: number;
+  height: number;
+  getContext(t: '2d'): {
+    fillStyle: string;
+    strokeStyle: string;
+    lineWidth: number;
+    lineCap: string;
+    fillRect(x: number, y: number, l: number, a: number): void;
+    beginPath(): void;
+    moveTo(x: number, y: number): void;
+    bezierCurveTo(a: number, b: number, c: number, d: number, e: number, f: number): void;
+    stroke(): void;
+  } | null;
+  toBlob(fatto: (b: Blob | null) => void, tipo: string, qualita: number): void;
+}
+
+/** Firma disegnata finta per l'anteprima: uno scarabocchio su fondo bianco, mai una firma vera. */
+async function firmaFinta(): Promise<Uint8Array<ArrayBuffer> | null> {
+  const doc = (globalThis as { document?: { createElement(t: 'canvas'): TelaFinta } }).document;
+  if (!doc) return null;
+  const tela = doc.createElement('canvas');
+  tela.width = 360;
+  tela.height = 150;
+  const cx = tela.getContext('2d');
+  if (!cx) return null;
+  cx.fillStyle = '#fff';
+  cx.fillRect(0, 0, 360, 150);
+  cx.strokeStyle = '#1c2448';
+  cx.lineWidth = 5;
+  cx.lineCap = 'round';
+  cx.beginPath();
+  cx.moveTo(20, 110);
+  cx.bezierCurveTo(60, 10, 90, 10, 100, 100);
+  cx.bezierCurveTo(110, 140, 150, 20, 180, 80);
+  cx.bezierCurveTo(200, 120, 230, 40, 260, 90);
+  cx.bezierCurveTo(280, 120, 320, 60, 345, 70);
+  cx.stroke();
+  const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, 'image/jpeg', 0.9));
+  return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+}
+
+async function firmaAnteprima(): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (S.ricevuteSenzaFirma) return null;
+  S.ricevuteFirma ??= await firmaFinta();
+  return S.ricevuteFirma;
+}
+
+async function pdfAnteprima(d: DatiRicevuta, anteprima = false): Promise<Uint8Array> {
+  const [{ pdfRicevuta }, { infoJpeg }] = await Promise.all([
+    import('../../worker/pdf/impagina'),
+    import('../../worker/pdf/pdf'),
+  ]);
+  const f = await firmaAnteprima();
+  const i = f ? infoJpeg(f) : null;
+  return pdfRicevuta(d, f && i ? { bytes: f, larghezza: i.larghezza, altezza: i.altezza } : null, anteprima);
+}
+
+const rispostaPdf = (b: Uint8Array) =>
+  // copia in un ArrayBuffer semplice, come vuole Blob
+
+  new Response(new Blob([new Uint8Array(b)], { type: 'application/pdf' }), {
+    headers: { 'content-type': 'application/pdf' },
+  });
+
+async function rispondiRicevute(
+  p: string,
+  m: string,
+  b: Corpo,
+  corpo: BodyInit | null | undefined,
+  chi: string,
+): Promise<Response> {
+  let x: RegExpMatchArray | null;
+  const oggiR = oggiS();
+  const impostazioni = () => ({
+    presidente: S.ricevutePresidente,
+    delibera: S.ricevuteDelibera,
+    firma: !S.ricevuteSenzaFirma,
+  });
+  if (p === '/api/admin/ricevute' && m === 'GET') {
+    const richiesto = Number(b.anno);
+    const anno = richiesto > 2000 ? richiesto : Number(oggiR.slice(0, 4));
+    const anni = [...new Set([Number(oggiR.slice(0, 4)), ...S.ricevute.map((r) => Number(r.dati.emessa.slice(0, 4)))])];
+    return ris({
+      anno,
+      anni: anni.sort((a, c) => c - a),
+      ricevute: S.ricevute
+        .filter((r) => r.dati.emessa.startsWith(String(anno)))
+        .sort((a, c) => c.dati.emessa.localeCompare(a.dati.emessa) || c.id - a.id)
+        .map(elencoRicevuta),
+      impostazioni: impostazioni(),
+      oggi: oggiR,
+    });
+  }
+  if ((x = p.match(/^\/api\/admin\/ricevute\/socio\/(\d+)$/))) {
+    const u = S.utenti.find((q) => q.id === Number(x?.[1]));
+    if (!u) return err('Socio non trovato.', 404);
+    // dati anagrafici inventati, come se venissero dal Libro Soci
+    return ris({
+      id: u.id,
+      nome: u.nome,
+      cognome: u.cognome,
+      numero_tessera: u.numero_tessera ?? null,
+      tessera: u.tessera,
+      codice_fiscale: u.numero_tessera ? 'RSSMRA80A01H501U' : null,
+      indirizzo: u.numero_tessera ? 'Via di Prova 1, 55100 Lucca (LU)' : null,
+      avviso: u.numero_tessera
+        ? 'Anteprima: codice fiscale e indirizzo sono inventati, sul sito arrivano dal Libro Soci.'
+        : 'Il socio non ha un numero di tessera: scrivi a mano codice fiscale e indirizzo.',
+    });
+  }
+  if (p === '/api/admin/ricevute/anteprima' || (p === '/api/admin/ricevute' && m === 'POST')) {
+    const e = controllaModulo(b, oggiR);
+    if ('errore' in e) return ris(e, 400);
+    if (!S.ricevutePresidente) return err('Imposta prima il nome del presidente in "Firma e presidente".');
+    const anno = Number(oggiR.slice(0, 4));
+    const numero = p.endsWith('/anteprima')
+      ? null
+      : Math.max(
+          0,
+          ...S.ricevute
+            .filter((r) => r.dati.tipo === e.ok.tipo && r.dati.emessa.startsWith(String(anno)))
+            .map((r) => r.dati.numero ?? 0),
+        ) + 1;
+    const d: DatiRicevuta = {
+      ...e.ok,
+      numero,
+      emessa: oggiR,
+      delibera: e.ok.tipo === 'quota' ? S.ricevuteDelibera || null : null,
+      presidente: S.ricevutePresidente,
+      annullata: false,
+    };
+    if (numero === null) return rispostaPdf(await pdfAnteprima(d, true));
+    const r = { id: ++S.nid, dati: d, emessa_da_nome: chi, motivo: null, annullata_da_nome: null };
+    S.ricevute.push(r);
+    return ris({ ricevuta: elencoRicevuta(r) });
+  }
+  if ((x = p.match(/^\/api\/admin\/ricevute\/(\d+)\/pdf$/))) {
+    const r = S.ricevute.find((q) => q.id === Number(x?.[1]));
+    if (!r) return err('Ricevuta non trovata.', 404);
+    return rispostaPdf(await pdfAnteprima(r.dati));
+  }
+  if ((x = p.match(/^\/api\/admin\/ricevute\/(\d+)\/annulla$/))) {
+    const r = S.ricevute.find((q) => q.id === Number(x?.[1]));
+    if (!r) return err('Ricevuta non trovata.', 404);
+    const motivo = s(b.motivo).trim().slice(0, 200);
+    if (!motivo) return ris({ errore: 'Scrivi il motivo dell’annullamento.', campo: 'motivo' }, 400);
+    if (r.dati.annullata) return err('Questa ricevuta è già annullata.');
+    r.dati = { ...r.dati, annullata: true };
+    r.motivo = motivo;
+    r.annullata_da_nome = chi;
+    return ris({ ok: true });
+  }
+  if (p === '/api/admin/ricevute/impostazioni') {
+    if (m === 'PUT') {
+      const presidente = s(b.presidente).trim().slice(0, 80);
+      if (!presidente) return ris({ errore: 'Scrivi il nome del presidente.', campo: 'presidente' }, 400);
+      S.ricevutePresidente = presidente;
+      S.ricevuteDelibera = s(b.delibera).slice(0, 10);
+    }
+    return ris(impostazioni());
+  }
+  if (p === '/api/admin/ricevute/firma') {
+    if (m === 'GET') {
+      const f = await firmaAnteprima();
+      return f ? new Response(new Blob([f], { type: 'image/jpeg' })) : err('Nessuna firma.', 404);
+    }
+    if (m === 'DELETE') {
+      S.ricevuteSenzaFirma = true;
+      return ris({ firma: false });
+    }
+    const dati = corpo instanceof Blob ? new Uint8Array(await corpo.arrayBuffer()) : null;
+    if (!dati || dati[0] !== 0xff || dati[1] !== 0xd8) return err('La firma deve essere un’immagine JPEG.');
+    S.ricevuteFirma = dati;
+    S.ricevuteSenzaFirma = false;
+    return ris({ firma: true });
+  }
+  return err('Non trovato', 404);
 }

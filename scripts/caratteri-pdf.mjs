@@ -131,7 +131,6 @@ export function modulo(cartella = CARTELLA) {
   const righe = [
     '// FILE GENERATO da scripts/caratteri-pdf.mjs: non modificarlo a mano (change ricevute-direttivo).',
     '// Caratteri Barlow e Barlow Semi Condensed, SIL Open Font License 1.1 (src/worker/pdf/risorse/OFL.txt).',
-    '/* eslint-disable */',
     '// prettier-ignore',
     'export const CARATTERI = {',
   ];

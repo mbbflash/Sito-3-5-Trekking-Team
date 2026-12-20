@@ -6,6 +6,8 @@ import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt, quandoRoma } from '../../date';
 import { IMPORTI, type RinnovoDirettivo } from '../../../shared/ricevute';
+import { Link } from 'react-router';
+import { useFunzione } from '../../query';
 
 // Rinnovi della tessera da controllare e nome paypal.me (change rinnovo-con-ricevuta, spec gestione-direttivo
 // "Rinnovi da controllare" e "Interruttore del pagamento con PayPal"). Gli interruttori stanno tra le funzioni del sito.
@@ -17,6 +19,8 @@ export function RinnoviDaControllare() {
   const qc = useQueryClient();
   const chiedi = useConferma();
   const q = useQuery({ queryKey: ['admin', 'rinnovi'], queryFn: () => api<RinnovoDirettivo[]>('/api/admin/rinnovi') });
+  // "Prepara ricevuta" sui rinnovi registrati (change ricevute-direttivo): apre il modulo, non emette nulla
+  const ricevute = useFunzione('ricevute');
   const decidi = async (x: RinnovoDirettivo, stato: 'registrato' | 'scartato') => {
     const ok = await chiedi(
       stato === 'registrato'
@@ -78,6 +82,27 @@ export function RinnoviDaControllare() {
         ))
       ) : (
         <div className="card vuoto-msg">Nessun rinnovo da controllare.</div>
+      )}
+      {ricevute && decisi.some((x) => x.stato === 'registrato') && (
+        <ul className="rinnovi-ricevuta">
+          {decisi
+            .filter((x) => x.stato === 'registrato')
+            .map((x) => (
+              <li key={x.id}>
+                <span>
+                  {x.nome} {x.cognome}, {x.tessera === 'sostenitore' ? 'sostenitore' : 'partecipante'}, registrato
+                  {x.deciso ? ` ${quandoRoma(x.deciso)}` : ''}
+                </span>
+                <Link className="btn sec pic" to={`/area/direttivo/ricevute?socio=${x.utente_id}&tessera=${x.tessera}`}>
+                  Prepara ricevuta
+                  <span className="solo-lettori">
+                    {' '}
+                    per {x.nome} {x.cognome}
+                  </span>
+                </Link>
+              </li>
+            ))}
+        </ul>
       )}
       {decisi.length > 0 && (
         <p className="meta">

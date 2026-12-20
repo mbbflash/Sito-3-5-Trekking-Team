@@ -15,6 +15,7 @@ import { StatoCoda } from './SenzaRete';
 import { titoloPagina } from '../../../shared/titoli';
 import { PASSWORD_MINIMA } from '../../../shared/accesso';
 import { useTitolo } from '../../titolo';
+import { useFunzione } from '../../query';
 // Stili dell'editor e delle schede del direttivo: servono solo nell'area soci (change primo-caricamento-170).
 import '../../stili-editor.css';
 
@@ -72,6 +73,13 @@ const DIRETTIVO: { nome: string; voci: [string, string][] }[] = [
   },
 ];
 
+/** Menu del direttivo con le voci delle funzioni accese: Ricevute solo con il suo interruttore (change ricevute-direttivo). */
+function menuDirettivo(ricevute: boolean): typeof DIRETTIVO {
+  return DIRETTIVO.map((g) =>
+    g.nome === 'Soci' && ricevute ? { ...g, voci: [...g.voci, ['/area/direttivo/ricevute', 'Ricevute']] } : g,
+  );
+}
+
 /** Richieste di iscrizione nuove e proposte in attesa, dalle stesse query delle pagine (cache condivisa). */
 function useInAttesa(attivo: boolean): number {
   const r = useQuery({
@@ -122,6 +130,7 @@ export function Area() {
     },
     [pathname],
   );
+  const menu = menuDirettivo(useFunzione('ricevute'));
   const inAttesa = useInAttesa(me.data?.utente?.ruolo === 'direttivo' && pathname.startsWith('/area/direttivo'));
 
   if (me.isPending)
@@ -189,7 +198,7 @@ export function Area() {
         : pathname.startsWith('/area/direttivo/pagine/')
           ? '/area/direttivo/pagine'
           : pathname;
-  const gruppoDir = DIRETTIVO.find((g) => g.voci.some(([a]) => a === attiva)) ?? DIRETTIVO[0];
+  const gruppoDir = menu.find((g) => g.voci.some(([a]) => a === attiva)) ?? menu[0];
   const gruppo = inDirettivo ? (gruppoDir?.voci ?? []) : SOCI;
 
   return (
@@ -221,7 +230,7 @@ export function Area() {
       )}
       {inDirettivo && (
         <nav className="interruttore gruppi-direttivo" aria-label="Gruppi del direttivo">
-          {DIRETTIVO.map((g) => (
+          {menu.map((g) => (
             <Link
               key={g.nome}
               to={g.voci[0]?.[0] ?? '/area/direttivo'}

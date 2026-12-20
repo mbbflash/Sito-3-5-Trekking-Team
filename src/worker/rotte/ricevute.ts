@@ -10,18 +10,14 @@ import { pdfRicevuta, type FirmaPdf } from '../pdf/impagina';
 import { infoJpeg } from '../pdf/pdf';
 import { voceRegistro } from '../registro';
 import { datiFiscaliSocio } from '../soci-foglio';
-import { codiceFiscaleNumericoValido, codiceFiscaleValido, normalizzaCodiceFiscale } from '../../shared/codice-fiscale';
 import {
+  controllaModulo,
   LIMITI_RICEVUTA,
   SERIE,
-  annoSocialeValido,
   dataValida,
-  eMezzo,
-  eTipoRicevuta,
   nomeFileRicevuta,
   numeroRicevuta,
   oggiRoma,
-  tracciabile,
   type AltroSocio,
   type DatiRicevuta,
   type MezzoPagamento,
@@ -84,6 +80,12 @@ async function leggiImpostazioni(db: D1Database): Promise<ImpostazioniRicevute &
   };
 }
 
+/** Impostazioni per il pannello: la chiave del file della firma resta nel Worker. */
+async function impostazioniPubbliche(db: D1Database): Promise<ImpostazioniRicevute> {
+  const { presidente, delibera, firma } = await leggiImpostazioni(db);
+  return { presidente, delibera, firma };
+}
+
 const salvaImpostazione = (db: D1Database, chiave: string, valore: string) =>
   db
     .prepare(
@@ -140,89 +142,6 @@ const rispostaPdf = (b: Uint8Array, nome: string, scarica: boolean): Response =>
       'cache-control': 'private, no-store',
     },
   });
-
-type Esito<T> = { ok: T } | { errore: string; campo?: string };
-
-interface DatiModulo {
-  tipo: TipoRicevuta;
-  utente_id: number | null;
-  nome: string;
-  cognome: string;
-  codice_fiscale: string | null;
-  indirizzo: string | null;
-  numero_tessera: string | null;
-  tessera: Tessera | null;
-  anno_sociale: string | null;
-  altri_soci: AltroSocio[];
-  versamento: string;
-  importo_cent: number;
-  mezzo: MezzoPagamento;
-}
-
-/** Controlli del modulo (spec ricevute "Codice fiscale controllato" e limiti di design.md). */
-export function controllaModulo(b: Record<string, unknown>, oggi: string): Esito<DatiModulo> {
-  if (!eTipoRicevuta(b.tipo)) return { errore: 'Scegli il tipo di ricevuta.', campo: 'tipo' };
-  if (!eMezzo(b.mezzo)) return { errore: 'Scegli come è stato pagato.', campo: 'mezzo' };
-  const tipo = b.tipo;
-  const mezzo = b.mezzo;
-  const nome = testo(b.nome, LIMITI_RICEVUTA.nome);
-  const cognome = testo(b.cognome, LIMITI_RICEVUTA.cognome);
-  const cf = normalizzaCodiceFiscale(testo(b.codice_fiscale, 20));
-  const numerico = /^\d{11}$/.test(cf);
-  if (!nome) return { errore: 'Scrivi il nome.', campo: 'nome' };
-  if (!cognome && !numerico) return { errore: 'Scrivi il cognome.', campo: 'cognome' };
-  if (cf && !(numerico ? codiceFiscaleNumericoValido(cf) : codiceFiscaleValido(cf)))
-    return { errore: 'Il codice fiscale non è valido', campo: 'codice_fiscale' };
-  if (!cf && tipo === 'donazione' && tracciabile(mezzo))
-    return {
-      errore: 'Per una donazione con bonifico, carta o assegno serve il codice fiscale di chi dona.',
-      campo: 'codice_fiscale',
-    };
-  const importo = typeof b.importo_cent === 'number' ? b.importo_cent : NaN;
-  if (!Number.isInteger(importo) || importo < LIMITI_RICEVUTA.minimo || importo > LIMITI_RICEVUTA.massimo)
-    return { errore: 'L’importo deve essere tra 0,01 e 100.000 €.', campo: 'importo' };
-  const versamento = testo(b.versamento, 10);
-  if (!dataValida(versamento)) return { errore: 'Scrivi la data del pagamento.', campo: 'versamento' };
-  if (versamento > oggi) return { errore: 'La data del pagamento non può essere nel futuro.', campo: 'versamento' };
-  let tessera: Tessera | null = null;
-  let annoSociale: string | null = null;
-  let altri: AltroSocio[] = [];
-  if (tipo === 'quota') {
-    if (b.tessera !== 'partecipante' && b.tessera !== 'sostenitore')
-      return { errore: 'Scegli il tipo di tessera.', campo: 'tessera' };
-    tessera = b.tessera;
-    annoSociale = testo(b.anno_sociale, 7);
-    if (!annoSocialeValido(annoSociale))
-      return { errore: 'Scrivi l’anno sociale, per esempio 2026/27.', campo: 'anno_sociale' };
-    const lista = Array.isArray(b.altri_soci) ? (b.altri_soci as unknown[]) : [];
-    if (lista.length > LIMITI_RICEVUTA.altriSoci)
-      return { errore: 'Al massimo dieci soci per ricevuta.', campo: 'altri_soci' };
-    altri = lista
-      .map((x) => {
-        const o = (x ?? {}) as Record<string, unknown>;
-        return { nome: testo(o.nome, 120), tessera: testo(o.tessera, LIMITI_RICEVUTA.tessera) };
-      })
-      .filter((x) => x.nome);
-  }
-  const utente = Number(b.utente_id);
-  return {
-    ok: {
-      tipo,
-      utente_id: Number.isInteger(utente) && utente > 0 ? utente : null,
-      nome,
-      cognome,
-      codice_fiscale: cf || null,
-      indirizzo: testo(b.indirizzo, LIMITI_RICEVUTA.indirizzo) || null,
-      numero_tessera: testo(b.numero_tessera, LIMITI_RICEVUTA.tessera) || null,
-      tessera,
-      anno_sociale: annoSociale,
-      altri_soci: altri,
-      versamento,
-      importo_cent: importo,
-      mezzo,
-    },
-  };
-}
 
 async function corpo(c: Ctx): Promise<Record<string, unknown>> {
   try {
@@ -293,6 +212,8 @@ export async function pulisciRicevute(env: Env): Promise<{ ricevute: number; fir
 
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 
+export { controllaModulo };
+
 /** Rotte del direttivo: da registrare dopo il controllo del ruolo. */
 export function rotteRicevute(app: App): void {
   // interruttore: spento, le rotte non esistono
@@ -314,7 +235,7 @@ export function rotteRicevute(app: App): void {
       anno: number;
     }>();
     const anni = [...new Set([Number(oggi.slice(0, 4)), ...results.map((r) => r.anno)])].sort((a, b) => b - a);
-    const { chiaveFirma: _, ...impostazioni } = await leggiImpostazioni(c.env.DB);
+    const impostazioni = await impostazioniPubbliche(c.env.DB);
     return json({ anno, anni, ricevute: await elencoRicevute(c.env.DB, anno), impostazioni, oggi });
   });
 
@@ -458,8 +379,7 @@ export function rotteRicevute(app: App): void {
   });
 
   app.get('/api/admin/ricevute/impostazioni', async (c) => {
-    const { chiaveFirma: _, ...imp } = await leggiImpostazioni(c.env.DB);
-    return json(imp);
+    return json(await impostazioniPubbliche(c.env.DB));
   });
 
   app.put('/api/admin/ricevute/impostazioni', async (c) => {
@@ -473,8 +393,7 @@ export function rotteRicevute(app: App): void {
       salvaImpostazione(c.env.DB, CHIAVE_PRESIDENTE, presidente),
       salvaImpostazione(c.env.DB, CHIAVE_DELIBERA, delibera),
     ]);
-    const { chiaveFirma: _, ...imp } = await leggiImpostazioni(c.env.DB);
-    return json(imp);
+    return json(await impostazioniPubbliche(c.env.DB));
   });
 
   // immagine della firma attuale, per il riquadro "Firma e presidente": solo dal pannello, mai un indirizzo pubblico

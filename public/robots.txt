@@ -1,5 +1,8 @@
 # Sito di Tre Quinti Trekking APS (change dominio-principale)
+# Le pagine pubbliche si possono usare per la ricerca, per le risposte degli assistenti AI e per l'addestramento
+# (change sito-leggibile-ai). Indice per gli assistenti AI: https://trequintitrekking.it/llms.txt
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /area
 Disallow: /api/
 Disallow: /primo-accesso

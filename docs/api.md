@@ -20,6 +20,8 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/eventi/<id>.ics` | File iCalendar del solo evento pubblicato (404 per bozze e inesistenti) |
 | GET | `/calendario/<codice>.ics` | Calendario personale del socio: le sue uscite, dagli ultimi 60 giorni (404 se il codice non esiste, socio disattivato o funzione spenta) |
 | GET | `/sitemap.xml` | Mappa del sito per i motori di ricerca: home, eventi, pagine pubblicate e pagine degli eventi |
+| GET | `/llms.txt` | Indice per gli assistenti AI (llmstxt.org): chi siamo, pagine pubbliche e prossimi eventi |
+| GET | `/llms-full.txt` | Testo completo in Markdown di home, pagine pubblicate e prossimi eventi con pagina |
 | GET | `/api/eventi` | Uscite da oggi in poi, con numero di iscritti |
 | GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze, anno della prima escursione (`uscite_dal`) e della prima presenza (`presenze_dal`) (cache 10 min) |
 | GET | `/api/archivio` | Uscite passate (max 300) |

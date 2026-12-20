@@ -86,6 +86,54 @@ body {
   line-height: 1.5;
   font-size: 1.0625rem;
 }
+/* Testo semplice scritto dal server dentro #radice per chi non esegue JavaScript, come i lettori AI (change
+   sito-leggibile-ai). Con JavaScript resta nascosto finché React non lo sostituisce, quindi nessun lampo; si vede solo
+   nei browser che dichiarano di non avere script (guida web moderna css, miglioramento progressivo). */
+.testo-server {
+  display: none;
+}
+@media (scripting: none) {
+  /* Senza script la classe del tema non c'è: colori di sistema, che seguono il chiaro o scuro del dispositivo
+     (meta color-scheme), e niente stili della barra e del corpo dell'app. */
+  .testo-server {
+    display: block;
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    color: CanvasText;
+    background: Canvas;
+  }
+  .testo-server a {
+    color: inherit;
+    color: light-dark(#730b2d, #f3dde4);
+    text-decoration: underline;
+  }
+  .testo-server nav {
+    display: block;
+    margin: 0 0 1.5rem;
+  }
+  .testo-server nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .testo-server nav a {
+    display: inline-block;
+    padding: 0.25rem 0;
+    border-radius: 0;
+    background: none;
+    font-weight: 500;
+  }
+  /* vince su "body:not(.con-hero) main" più sotto, che lascia lo spazio della barra dell'app */
+  body:not(.con-hero) .testo-server main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+}
 h1,
 h2,
 h3 {

@@ -24,7 +24,9 @@ const WIN_ANSI_128 = [
   0x20ac, 0, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0x017d, 0, 0,
   0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0, 0x017e, 0x0178,
 ];
-const DA_UNICODE = new Map<number, number>(WIN_ANSI_128.flatMap((u, i) => (u ? [[u, 128 + i] as [number, number]] : [])));
+const DA_UNICODE = new Map<number, number>(
+  WIN_ANSI_128.flatMap((u, i) => (u ? [[u, 128 + i] as [number, number]] : [])),
+);
 
 /** Codici WinAnsi di un testo; i caratteri che la codifica non ha diventano "?". */
 export function winAnsi(s: string): number[] {
@@ -131,9 +133,9 @@ export class Pagina {
 
   /** Rettangolo con angolo in alto a sinistra in (x, y). */
   rett(x: number, y: number, l: number, a: number, o: OpzioniRett): void {
-    const [rtl, rtr, rbr, rbl] = (typeof o.raggio === 'number' ? [o.raggio, o.raggio, o.raggio, o.raggio] : (o.raggio ?? [0, 0, 0, 0])).map(
-      (v) => Math.min(v, l / 2, a / 2) * PT,
-    ) as [number, number, number, number];
+    const [rtl, rtr, rbr, rbl] = (
+      typeof o.raggio === 'number' ? [o.raggio, o.raggio, o.raggio, o.raggio] : (o.raggio ?? [0, 0, 0, 0])
+    ).map((v) => Math.min(v, l / 2, a / 2) * PT) as [number, number, number, number];
     const x0 = x * PT;
     const y0 = ALTEZZA_PT - (y + a) * PT;
     const x1 = x0 + l * PT;
@@ -266,7 +268,9 @@ export class Documento {
     if (usate.has('fascia')) aggiungiImmagine('Im1', decodifica('fascia', IMMAGINI.fascia.file));
     if (usate.has('firma') && this.firma) aggiungiImmagine('Im2', this.firma);
 
-    const velo = this.pagine.some((p) => p.velo) ? ' /ExtGState << /GS1 << /Type /ExtGState /ca 0.16 /CA 0.16 >> >>' : '';
+    const velo = this.pagine.some((p) => p.velo)
+      ? ' /ExtGState << /GS1 << /Type /ExtGState /ca 0.16 /CA 0.16 >> >>'
+      : '';
     const risorse = `<< /Font << ${fonts.join(' ')} >>${xobject.length ? ` /XObject << ${xobject.join(' ')} >>` : ''}${velo} >>`;
 
     const figli: number[] = [];

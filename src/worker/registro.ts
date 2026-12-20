@@ -47,7 +47,9 @@ export type AzioneRegistro =
    * accesso di un socio cambiato dal direttivo: nuova password, Google tolto, ruolo Direttivo dato o tolto,
    * disattivazione, unione di due righe; nome del socio e cosa, mai la password (change accessi-robusti)
    */
-  | 'account';
+  | 'account'
+  /** ricevuta di donazione o di quota emessa o annullata: numero ed esito, mai codice fiscale né importo (change ricevute-direttivo) */
+  | 'ricevuta';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

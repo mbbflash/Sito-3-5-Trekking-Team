@@ -59,7 +59,9 @@ describe('risorse del PDF', () => {
       const bin = atob(c.compresso);
       const compresso = Uint8Array.from(bin, (x) => x.charCodeAt(0));
       const chiaro = new Uint8Array(
-        await new Response(new Blob([compresso]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(),
+        await new Response(
+          new Blob([compresso]).stream().pipeThrough(new DecompressionStream('deflate')),
+        ).arrayBuffer(),
       );
       expect(chiaro.length).toBe(c.lunghezza);
       expect(await sha256(chiaro)).toBe(c.impronta);
@@ -75,7 +77,11 @@ describe('risorse del PDF', () => {
 
   it('riconosce i JPEG utilizzabili', () => {
     const fascia = Uint8Array.from(atob(IMMAGINI.fascia.file), (x) => x.charCodeAt(0));
-    expect(infoJpeg(fascia)).toEqual({ larghezza: IMMAGINI.fascia.larghezza, altezza: IMMAGINI.fascia.altezza, componenti: 3 });
+    expect(infoJpeg(fascia)).toEqual({
+      larghezza: IMMAGINI.fascia.larghezza,
+      altezza: IMMAGINI.fascia.altezza,
+      componenti: 3,
+    });
     expect(infoJpeg(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBeNull();
   });
 });
@@ -127,7 +133,14 @@ describe('PDF delle ricevute', () => {
     expect(contanti).not.toContain('30%');
     const quota = testoPdf(
       pdfRicevuta(
-        { ...base, tipo: 'quota', importo_cent: 1500, tessera: 'partecipante', anno_sociale: '2026/27', numero_tessera: '123' },
+        {
+          ...base,
+          tipo: 'quota',
+          importo_cent: 1500,
+          tessera: 'partecipante',
+          anno_sociale: '2026/27',
+          numero_tessera: '123',
+        },
         null,
       ),
     );

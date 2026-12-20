@@ -10,6 +10,7 @@ import { rotteStagioni } from './stagioni';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { rotteRinnoviDirettivo, rotteRinnoviSoci } from './rinnovi';
+import { pulisciRicevute, rotteRicevute } from './rotte/ricevute';
 import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
@@ -211,6 +212,8 @@ rotteCollegamento(app);
 rotteSoci(app);
 rotteDirettivo(app);
 rotteRinnoviDirettivo(app);
+// ricevute di donazione e di quota emesse a mano (change ricevute-direttivo), dietro il loro interruttore
+rotteRicevute(app);
 rottePagineDirettivo(app);
 rottePagineUscite(app);
 rotteStorico(app);
@@ -399,6 +402,8 @@ async function puliziaGiornaliera(env: Env): Promise<void> {
     // registro del connettore per assistenti AI 12 mesi, conferme scadute, collegamenti oltre 30 giorni
     // (change connettore-mcp-direttivo)
     connettore: pulisciConnettore(env),
+    // ricevute oltre i 10 anni e firme del presidente non più usate (change ricevute-direttivo)
+    ricevute: pulisciRicevute(env),
   };
   const nomi = Object.keys(compiti);
   const esiti = await Promise.allSettled(Object.values(compiti));

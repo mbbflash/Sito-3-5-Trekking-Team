@@ -55,11 +55,14 @@ export interface ModelloRicevuta {
 
 export const BOLLO = 'Esente da imposta di bollo ai sensi dell’art. 82, comma 5, D.Lgs. 117/2017.';
 
-const p = (...pezzi: (string | [string])[]): Paragrafo => pezzi.map((x) => (typeof x === 'string' ? { t: x } : { t: x[0], b: true }));
+const p = (...pezzi: (string | [string])[]): Paragrafo =>
+  pezzi.map((x) => (typeof x === 'string' ? { t: x } : { t: x[0], b: true }));
 
 const NOME_TESSERA = { partecipante: 'socio partecipante', sostenitore: 'socio sostenitore' } as const;
 
-function donazione(d: DatiRicevuta): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'persona' | 'riquadro' | 'paragrafi' | 'fisco' | 'firma'> {
+function donazione(
+  d: DatiRicevuta,
+): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'persona' | 'riquadro' | 'paragrafi' | 'fisco' | 'firma'> {
   const chi = `${d.nome} ${d.cognome}`;
   const importo = `${euro(d.importo_cent)} (${importoInLettere(d.importo_cent)})`;
   const fisco: ModelloRicevuta['fisco'] = tracciabile(d.mezzo)
@@ -148,16 +151,15 @@ function donazione(d: DatiRicevuta): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'p
   };
 }
 
-function quota(d: DatiRicevuta): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'persona' | 'riquadro' | 'paragrafi' | 'fisco' | 'firma'> {
+function quota(
+  d: DatiRicevuta,
+): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'persona' | 'riquadro' | 'paragrafi' | 'fisco' | 'firma'> {
   const chi = `${d.nome} ${d.cognome}`;
   const importo = `${euro(d.importo_cent)} (${importoInLettere(d.importo_cent)})`;
   const tessera = d.tessera ? NOME_TESSERA[d.tessera] : null;
   const anno = d.anno_sociale ?? '';
   const piuSoci = d.altri_soci.length > 0;
-  const elenco = [
-    { nome: chi, tessera: d.numero_tessera ?? '' },
-    ...d.altri_soci,
-  ]
+  const elenco = [{ nome: chi, tessera: d.numero_tessera ?? '' }, ...d.altri_soci]
     .map((s) => (s.tessera ? `${s.nome} (tessera n. ${s.tessera})` : s.nome))
     .join(', ');
   const paragrafi: Paragrafo[] = [
@@ -202,7 +204,11 @@ function quota(d: DatiRicevuta): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'perso
         valore: anno,
         nota: piuSoci ? `${d.altri_soci.length + 1} soci` : (tessera ?? ''),
       },
-      { etichetta: 'Pagata il', valore: dataBreve(d.versamento), nota: MEZZO_IN_FRASE[d.mezzo].replace('tramite', 'con') },
+      {
+        etichetta: 'Pagata il',
+        valore: dataBreve(d.versamento),
+        nota: MEZZO_IN_FRASE[d.mezzo].replace('tramite', 'con'),
+      },
     ],
     paragrafi,
     // art. 79, comma 6, D.Lgs. 117/2017
@@ -227,8 +233,7 @@ function quota(d: DatiRicevuta): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'perso
 export function modelloRicevuta(d: DatiRicevuta, anteprima = false): ModelloRicevuta {
   const parte = d.tipo === 'donazione' ? donazione(d) : quota(d);
   const luogoData = `${ENTE.luogo}, ${dataLunga(d.emessa)}`;
-  const numero =
-    d.numero === null ? 'N. --' : `N. ${numeroRicevuta(d.numero, Number(d.emessa.slice(0, 4)), d.tipo)}`;
+  const numero = d.numero === null ? 'N. --' : `N. ${numeroRicevuta(d.numero, Number(d.emessa.slice(0, 4)), d.tipo)}`;
   return {
     ...parte,
     intestazione: `${numero} · ${luogoData}`,

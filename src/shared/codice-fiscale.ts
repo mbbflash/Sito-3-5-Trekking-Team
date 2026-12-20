@@ -16,3 +16,18 @@ export function codiceFiscaleValido(cf: string): boolean {
 
 /** Codice fiscale scritto a mano: maiuscolo e senza spazi. */
 export const normalizzaCodiceFiscale = (v: string): string => v.replace(/\s+/g, '').toUpperCase();
+
+/** Codice fiscale numerico di enti e società (11 cifre, come la partita IVA): cifra di controllo. */
+export function codiceFiscaleNumericoValido(cf: string): boolean {
+  if (!/^\d{11}$/.test(cf)) return false;
+  let somma = 0;
+  for (let i = 0; i < 10; i++) {
+    let n = Number(cf[i]);
+    if (i % 2 === 1) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    somma += n;
+  }
+  return (10 - (somma % 10)) % 10 === Number(cf[10]);
+}

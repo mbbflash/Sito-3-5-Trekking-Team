@@ -68,7 +68,14 @@ interface StileBlocco {
 }
 
 /** Scrive un paragrafo dall'alto `y` e restituisce la y sotto l'ultima riga. */
-function paragrafo(pg: Pagina | null, par: Paragrafo, x: number, y: number, larghezza: number, st: StileBlocco): number {
+function paragrafo(
+  pg: Pagina | null,
+  par: Paragrafo,
+  x: number,
+  y: number,
+  larghezza: number,
+  st: StileBlocco,
+): number {
   const normale = st.normale ?? 'testo';
   const forte = st.forte ?? 'testoForte';
   const alto = st.dimensione * (st.interlinea ?? 1.45) * MM;
@@ -101,7 +108,15 @@ function etichetta(pg: Pagina | null, t: string, x: number, y: number): number {
 }
 
 /** Colonna "Ente" o "Donatore"/"Socio": restituisce la y finale. */
-function colonna(pg: Pagina | null, titolo: string, nome: string, righe: { t: string; piccolo?: boolean }[], x: number, y: number, l: number): number {
+function colonna(
+  pg: Pagina | null,
+  titolo: string,
+  nome: string,
+  righe: { t: string; piccolo?: boolean }[],
+  x: number,
+  y: number,
+  l: number,
+): number {
   let cy = etichetta(pg, titolo, x, y);
   cy = paragrafo(pg, semplice(nome, true), x, cy + 1, l, { dimensione: 11.5, colore: TESTO });
   for (const r of righe)
@@ -173,7 +188,12 @@ function fisco(pg: Pagina | null, m: ModelloRicevuta, y: number): number {
 }
 
 /** Blocco della firma a destra: luogo e data, etichetta, firma sopra la riga, nome. */
-function firma(pg: Pagina, m: ModelloRicevuta, y: number, conFirma: { larghezza: number; altezza: number } | null): number {
+function firma(
+  pg: Pagina,
+  m: ModelloRicevuta,
+  y: number,
+  conFirma: { larghezza: number; altezza: number } | null,
+): number {
   const l = 70;
   const x = MARGINE + LARGHEZZA - l;
   let cy = paragrafo(pg, semplice(m.luogoData), x, y, l, { dimensione: 9, colore: GRIGIO, allinea: 'centro' });
@@ -193,7 +213,11 @@ function firma(pg: Pagina, m: ModelloRicevuta, y: number, conFirma: { larghezza:
     pg.immagine('firma', x + (l - lf) / 2, riga + 1.5 - a, lf, a);
   }
   pg.linea(x, riga, x + l, riga, LINEA, 0.3);
-  return paragrafo(pg, semplice(m.firma.nome), x, riga + 1.5, l, { dimensione: 10.5, colore: TESTO, allinea: 'centro' });
+  return paragrafo(pg, semplice(m.firma.nome), x, riga + 1.5, l, {
+    dimensione: 10.5,
+    colore: TESTO,
+    allinea: 'centro',
+  });
 }
 
 export interface FirmaPdf {
@@ -222,7 +246,11 @@ export function pdfRicevuta(d: DatiRicevuta, firmaImg: FirmaPdf | null, anteprim
   pg.testo(MARGINE, baseTitolo, m.titolo, { carattere: 'titoliForte', dimensione: dimTitolo, colore: BORDEAUX });
   let y: number;
   if (wTitolo + 8 + wNumero <= LARGHEZZA) {
-    pg.testo(MARGINE + LARGHEZZA - wNumero, baseTitolo, m.intestazione, { carattere: 'titoli', dimensione: 11.5, colore: TESTO });
+    pg.testo(MARGINE + LARGHEZZA - wNumero, baseTitolo, m.intestazione, {
+      carattere: 'titoli',
+      dimensione: 11.5,
+      colore: TESTO,
+    });
     y = baseTitolo + 3 + 7;
   } else {
     pg.testo(MARGINE, baseTitolo + 7, m.intestazione, { carattere: 'titoli', dimensione: 11.5, colore: TESTO });
@@ -240,7 +268,15 @@ export function pdfRicevuta(d: DatiRicevuta, firmaImg: FirmaPdf | null, anteprim
     y,
     lc,
   );
-  const finePersona = colonna(pg, m.chi, m.persona[0] ?? '', m.persona.slice(1).map((t) => ({ t })), MARGINE + lc + 10, y, lc);
+  const finePersona = colonna(
+    pg,
+    m.chi,
+    m.persona[0] ?? '',
+    m.persona.slice(1).map((t) => ({ t })),
+    MARGINE + lc + 10,
+    y,
+    lc,
+  );
   y = Math.max(fineEnte, finePersona) + 6;
 
   y = riquadro(pg, m, y) + 6;
@@ -279,4 +315,3 @@ export function pdfRicevuta(d: DatiRicevuta, firmaImg: FirmaPdf | null, anteprim
   }
   return doc.bytes();
 }
-

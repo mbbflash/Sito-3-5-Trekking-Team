@@ -466,7 +466,7 @@ const sostienici: unknown[] = [
     tipo: 'intestazione',
     titolo: 'Sostienici',
     testo:
-      "Siamo un'associazione senza scopo di lucro: con una donazione ci aiuti a portare avanti escursioni e attività.",
+      'Siamo una piccola associazione senza scopo di lucro: anche pochi euro fanno la differenza per le nostre escursioni e attività.',
     foto: '/img/fascia-crinale.jpg',
     fuoco: '50% 50%',
   },
@@ -474,18 +474,25 @@ const sostienici: unknown[] = [
   {
     tipo: 'testo',
     testo:
-      "Basta un bonifico sul conto dell'associazione, di qualsiasi importo. Nella causale metti nome, cognome e codice fiscale (CF) di chi fa il bonifico, cioè dell'intestatario o di un cointestatario del conto: la ricevuta per scaricare la donazione va a quella persona.",
+      "Se vuoi scaricare la donazione dalle tasse, fai un bonifico sul conto dell'associazione, di qualsiasi importo. Nella causale metti nome, cognome e codice fiscale (CF) di chi fa il bonifico, cioè dell'intestatario o di un cointestatario del conto: la ricevuta va a quella persona.",
   },
   {
     tipo: 'donazione',
     causale: 'Donazione - Nome Cognome - CF',
     nota: 'Dona anche chi non è socio. La quota associativa è un’altra cosa e si paga a parte.',
   },
-  { tipo: 'titolo', testo: 'Le donazioni si scaricano dalle tasse' },
   {
     tipo: 'testo',
     testo: [
-      'Tre Quinti Trekking è un’associazione di promozione sociale iscritta al RUNTS. Per questo chi ci dona del denaro può scegliere, nella dichiarazione dei redditi, tra due agevolazioni previste dall’art. 83 del Codice del Terzo settore (D.Lgs. 117/2017).',
+      'Se la detrazione non ti interessa puoi donare anche in contanti, di persona a uno di noi del direttivo.',
+      'Non accettiamo donazioni con PayPal o con la carta: le commissioni sono alte e per una piccola realtà come la nostra fanno la differenza.',
+    ].join('\n\n'),
+  },
+  { tipo: 'titolo', testo: 'Le donazioni con bonifico si scaricano dalle tasse' },
+  {
+    tipo: 'testo',
+    testo: [
+      'Tre Quinti Trekking è un’associazione di promozione sociale iscritta al RUNTS. Per questo chi ci dona con un bonifico può scegliere, nella dichiarazione dei redditi, tra due agevolazioni previste dall’art. 83 del Codice del Terzo settore (D.Lgs. 117/2017).',
       '**Detrazione del 30%** dall’IRPEF, su donazioni fino a 30.000 € l’anno.',
       '**Deduzione dal reddito** fino al 10% del reddito complessivo dichiarato. Vale anche per aziende ed enti.',
       'Le due agevolazioni non si sommano sulla stessa donazione e valgono nei limiti di legge.',
@@ -496,7 +503,7 @@ const sostienici: unknown[] = [
     icona: 'attenzione',
     stile: 'attenzione',
     testo:
-      'Le agevolazioni valgono solo per pagamenti tracciabili, come bonifico, carta o assegno. Le donazioni in contanti e la quota associativa non si possono detrarre né dedurre.',
+      'Le agevolazioni valgono solo per le donazioni fatte con bonifico. Le donazioni in contanti e la quota associativa non si possono detrarre né dedurre.',
   },
   { tipo: 'titolo', testo: 'La ricevuta' },
   {

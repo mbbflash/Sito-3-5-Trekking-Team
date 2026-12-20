@@ -17,6 +17,7 @@
 - [x] 3.2 Pulsante `Copia` secondo la guida copy-button (stato annunciato, errore, ritorno dopo 2 s)
 - [x] 3.3 Campi del blocco nell'editor delle pagine
 - [x] 3.4 Link "Sostienici" nel piè di pagina con l'interruttore acceso
+- [x] 3.5 Invito "Sostieni l'associazione" in fondo alla pagina Associazione con l'interruttore acceso
 
 ## 4. Verifica e documenti
 

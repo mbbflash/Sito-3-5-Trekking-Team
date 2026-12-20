@@ -20,12 +20,20 @@ non lo cambia.
 ### Requirement: Testo fiscale di partenza
 Il contenuto di partenza della pagina SHALL dire che le erogazioni liberali in denaro all'associazione, APS iscritta al
 RUNTS, danno diritto a scelta alla detrazione IRPEF del 30% fino a 30.000 € l'anno oppure alla deduzione nel limite del
-10% del reddito complessivo dichiarato (art. 83 del D.Lgs. 117/2017). SHALL dire anche che servono un pagamento
-tracciabile, che contanti e quota associativa non danno diritto alle agevolazioni e come chiedere la ricevuta.
+10% del reddito complessivo dichiarato (art. 83 del D.Lgs. 117/2017).
 
 #### Scenario: Pagina mai modificata
 - **WHEN** il direttivo non ha mai pubblicato la pagina Sostienici e l'interruttore è acceso
 - **THEN** il visitatore legge detrazione del 30% o deduzione del 10%, le condizioni e come chiedere la ricevuta
+
+### Requirement: Modi per donare
+Il contenuto di partenza SHALL indicare il bonifico come unico modo che dà le agevolazioni, i contanti per chi non le
+vuole, e che PayPal e carta non si accettano per le commissioni. SHALL dire che contanti e quota associativa non si
+detraggono né si deducono e come chiedere la ricevuta.
+
+#### Scenario: Chi vuole pagare con la carta
+- **WHEN** un visitatore legge la pagina Sostienici mai modificata
+- **THEN** trova che PayPal e carta non si accettano e che per la detrazione serve il bonifico
 
 ### Requirement: Riquadro per donare
 Il blocco `donazione` SHALL mostrare l'intestatario "Tre Quinti Trekking APS", l'IBAN dell'associazione (lo stesso
@@ -47,3 +55,11 @@ Quando l'interruttore `donazioni` è acceso, il piè di pagina del sito SHALL mo
 #### Scenario: Link visibile
 - **WHEN** l'interruttore è acceso
 - **THEN** ogni pagina del sito ha nel piè di pagina il link "Sostienici"
+
+### Requirement: Invito a donare in Associazione
+Quando l'interruttore `donazioni` è acceso, la pagina Associazione SHALL mostrare in fondo un invito "Sostieni
+l'associazione" con il pulsante "Come donare" verso `/sostienici`; quando è spento l'invito MUST NOT comparire.
+
+#### Scenario: Invito visibile
+- **WHEN** l'interruttore è acceso e un visitatore apre `/associazione`
+- **THEN** in fondo alla pagina trova "Sostieni l'associazione" e il pulsante "Come donare"

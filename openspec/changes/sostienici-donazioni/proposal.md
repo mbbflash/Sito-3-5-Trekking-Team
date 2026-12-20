@@ -20,7 +20,8 @@ vero e ricordare le condizioni (niente contanti, la quota associativa non è una
   La causale e una nota breve si modificano dall'editor.
 - Nuovo interruttore "Donazioni" in "Funzioni del sito" (chiave `donazioni`), **spento di partenza**: finché è spento
   la pagina risponde "Pagina non trovata", non compare nella mappa del sito e il piè di pagina non ha il link.
-- Acceso, il piè di pagina mostra il link "Sostienici" accanto a Privacy e Statuto.
+- Acceso, il piè di pagina mostra il link "Sostienici" accanto a Privacy e Statuto e la pagina Associazione un
+  invito "Sostieni l'associazione" in fondo (scelta di Matteo: pagina propria con link).
 
 Restano fuori: pagamenti online per le donazioni (PayPal, carte), la ricevuta generata dal sito, il registro delle
 donazioni e la comunicazione all'Agenzia delle Entrate; il 5 per mille (da aggiungere solo se l'associazione è

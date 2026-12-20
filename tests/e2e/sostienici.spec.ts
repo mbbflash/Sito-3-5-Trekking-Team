@@ -21,7 +21,9 @@ test('il direttivo accende le donazioni e chi visita copia l’IBAN', async ({ p
     await page.request.put('/api/admin/impostazioni/funzioni', { data: { chiave: 'donazioni', acceso: false } });
     expect((await page.request.get('/api/pagine/sostienici')).status()).toBe(404);
     await page.request.put('/api/admin/impostazioni/funzioni', { data: { chiave: 'donazioni', acceso: true } });
-    await page.goto('/');
+    await page.goto('/associazione');
+    await expect(page.getByRole('heading', { name: 'Sostieni l’associazione' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Come donare' })).toHaveAttribute('href', '/sostienici');
     await page.locator('footer').getByRole('link', { name: 'Sostienici' }).click();
     await expect(page).toHaveURL(/\/sostienici$/);
     await expect(page.getByRole('heading', { name: 'Sostienici', level: 1 })).toBeVisible();

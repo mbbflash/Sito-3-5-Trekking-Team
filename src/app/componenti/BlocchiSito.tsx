@@ -19,7 +19,7 @@ import { TITOLO_HOME, titoloPagina } from '../../shared/titoli';
 import { api, ErroreApi } from '../api';
 import { MESI, dataIt, giorno } from '../date';
 import { img, inquadratura } from '../img';
-import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } from '../query';
+import { useArchivio, useEventi, useFunzione, useImpostazioni, useNumeri, usePaginaSito } from '../query';
 import type { EventoPubblico, PaginaSito as PaginaSitoDati } from '../tipi';
 import { useTitolo } from '../titolo';
 import { Blocchi, immagine } from './Blocchi';
@@ -608,7 +608,7 @@ export function paginaDellApp(href: string): boolean {
 }
 
 /** Una pagina del sito intera: intestazione in cima a tutta larghezza, poi il contenuto. */
-export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: ReactNode }) {
+export function VistaPagina({ blocchi, fascia, coda }: { blocchi: Blocco[]; fascia?: ReactNode; coda?: ReactNode }) {
   const navigate = useNavigate();
   const { hash, key } = useLocation();
   // indirizzi con #ancora ("Diventa socio" porta a /associazione#adesione): la sezione deve essere già in vista.
@@ -650,17 +650,38 @@ export function VistaPagina({ blocchi, fascia }: { blocchi: Blocco[]; fascia?: R
             <BloccoSito key={g.inizio} b={g.blocchi[0] as Blocco} salta={salta} />
           ),
         )}
+        {coda}
       </Principale>
     </div>
   );
 }
 
+/**
+ * Invito a donare in fondo alla pagina Associazione, solo con l'interruttore "donazioni" acceso (change
+ * sostienici-donazioni). Sta nel codice e non nei blocchi, così non porta mai a una pagina spenta.
+ */
+export function InvitoDonazioni() {
+  if (!useFunzione('donazioni')) return null;
+  return (
+    <Invito
+      b={{
+        tipo: 'invito',
+        titolo: 'Sostieni l’associazione',
+        testo:
+          'Siamo una piccola realtà e anche pochi euro fanno la differenza. Con il bonifico la donazione si scarica dalle tasse.',
+        pulsante: 'Come donare',
+        url: '/sostienici',
+      }}
+    />
+  );
+}
+
 /** Pagina di base del sito: in attesa della versione pubblicata mostra il contenuto di partenza (già nel bundle). */
-export function PaginaSito({ slug }: { slug: PaginaBase }) {
+export function PaginaSito({ slug, coda }: { slug: PaginaBase; coda?: ReactNode }) {
   const iniziale = useMemo(() => ({ slug, titolo: TITOLI_BASE[slug], blocchi: blocchiPredefiniti(slug) }), [slug]);
   const q = usePaginaSito(slug, iniziale);
   useTitolo(slug === 'home' ? TITOLO_HOME : titoloPagina((q.data ?? iniziale).titolo));
-  return <VistaPagina blocchi={(q.data ?? iniziale).blocchi} />;
+  return <VistaPagina blocchi={(q.data ?? iniziale).blocchi} coda={coda} />;
 }
 
 /** Pagina nuova creata dal direttivo, su /<indirizzo>: visibile solo dopo la prima pubblicazione. */

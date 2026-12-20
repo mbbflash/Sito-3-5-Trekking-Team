@@ -40,6 +40,7 @@ describe('Pagina Sostienici', () => {
     expect(testo).toContain('10% del reddito');
     expect(testo).toContain('art. 83');
     expect(testo).toContain('contanti');
+    expect(testo).toContain('Non accettiamo donazioni con PayPal');
     expect(p.blocchi.some((b) => b.tipo === 'donazione')).toBe(true);
     expect((await chiama(`${SITO}/sostienici`)).status).toBe(200);
     expect(await (await chiama(`${SITO}/sitemap.xml`)).text()).toContain(`<loc>${SITO}/sostienici</loc>`);

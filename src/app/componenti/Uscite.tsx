@@ -338,15 +338,15 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
           )}
           <form onSubmit={invia}>
             <label htmlFor="o-nome">Nome e cognome *</label>
-            <input id="o-nome" name="nome" required maxLength={160} />
+            <input id="o-nome" name="nome" required maxLength={160} autoComplete="name" />
             <div className="riga">
               <div>
                 <label htmlFor="o-email">Email *</label>
-                <input id="o-email" name="email" type="email" required />
+                <input id="o-email" name="email" type="email" required autoComplete="email" />
               </div>
               <div>
                 <label htmlFor="o-tel">Telefono</label>
-                <input id="o-tel" name="telefono" type="tel" />
+                <input id="o-tel" name="telefono" type="tel" autoComplete="tel" />
               </div>
             </div>
             <label htmlFor="o-note">

@@ -100,3 +100,39 @@ test('modificare ora di un’uscita con iscritti avvisa prima di salvare', async
   expect(await conferma(page)).toContain("riceverà subito un'email");
   await expect(page.getByText(/Modifiche salvate/)).toBeVisible();
 });
+
+test('finestra nativa: Tab resta dentro e gli avvisi si vedono sopra (change finestre-native)', async ({ page }) => {
+  const titolo = await uscitaConIscritto(page);
+  const apri = page.locator('.card.evento', { hasText: titolo }).getByRole('button', { name: /Iscritti \(1\)/ });
+  await apri.click();
+  const finestra = page.getByRole('dialog');
+  await expect(finestra).toContainText(titolo);
+  // la pagina sotto è inerte: con Tab si gira tra i comandi della finestra (e la barra del browser), mai sulla pagina
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    const dove = await page.evaluate(() =>
+      document.activeElement === document.body
+        ? 'browser'
+        : document.activeElement?.closest('dialog[open]')
+          ? 'finestra'
+          : 'pagina',
+    );
+    expect(dove).not.toBe('pagina');
+  }
+  // un avviso arrivato con la finestra aperta si vede sopra di lei e si chiude con la sua X
+  await page.evaluate(async () => {
+    // vite dev serve i moduli del sito per indirizzo: è lo stesso modulo che usa la pagina
+    const modulo = '/src/app/componenti/Avvisi.tsx';
+    const m = (await import(/* @vite-ignore */ modulo)) as { avvisa: (t: string) => void };
+    m.avvisa('Avviso di prova sopra la finestra');
+  });
+  const avviso = page.getByRole('alert').filter({ hasText: 'Avviso di prova sopra la finestra' });
+  await expect(avviso).toBeVisible();
+  await avviso.getByRole('button', { name: "Chiudi l'avviso" }).click();
+  await expect(avviso).toHaveCount(0);
+  await expect(finestra).toBeVisible();
+  // Esc chiude la finestra e il focus torna sul pulsante che l'aveva aperta
+  await page.keyboard.press('Escape');
+  await expect(finestra).toBeHidden();
+  await expect(apri).toBeFocused();
+});

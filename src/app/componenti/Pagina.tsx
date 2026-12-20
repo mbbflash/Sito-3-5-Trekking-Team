@@ -2,6 +2,7 @@ import { img, inquadratura } from '../img';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useHref } from 'react-router';
 import { useBloccaScorrimento } from './bloccaScorrimento';
+import { useFinestraNativa } from './finestra';
 import { Stagione } from './Stagione';
 
 /** Blocco in alto con titolo, testo, pulsanti e foto facoltativa (grafica di riserva se la foto manca). */
@@ -150,14 +151,11 @@ export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
 const FOCALIZZABILI =
   'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
-// Finestre aperte, dalla più vecchia alla più recente: Esc chiude solo quella in cima (change
-// conferme-azioni-irreversibili), per esempio la conferma sopra la finestra degli iscritti.
-const pila: object[] = [];
-
 /**
- * Finestra sopra la pagina. Prende il nome dal suo primo titolo (anche quando il contenuto arriva dopo, come l'editor
- * dell'avatar caricato a richiesta), porta il focus al primo elemento e alla chiusura lo rimette dov'era. Finché è
- * aperta la pagina sotto non scorre.
+ * Finestra sopra la pagina, un <dialog> nativo (change finestre-native): il browser rende inerte la pagina sotto,
+ * tiene il focus dentro e gestisce Esc. Prende il nome dal suo primo titolo (anche quando il contenuto arriva dopo,
+ * come l'editor dell'avatar caricato a richiesta), porta il focus al primo elemento o a `fuoco` e alla chiusura lo
+ * rimette dov'era. Finché è aperta la pagina sotto non scorre.
  */
 export function Modale({
   children,
@@ -178,62 +176,42 @@ export function Modale({
   /** id del testo che descrive la finestra, letto dai lettori di schermo dopo il titolo */
   descrizione?: string;
 }) {
-  const rif = useRef<HTMLDivElement>(null);
+  const rif = useRef<HTMLDialogElement>(null);
   const idTitolo = useId();
-  // la pagina sotto resta ferma finché la finestra è aperta (change pagina-ferma-con-finestre)
+  // riserva per Safari, che lascia scorrere la pagina sotto anche con il <dialog> (change pagina-ferma-con-finestre)
   useBloccaScorrimento();
-  const io = useRef({});
-  useEffect(() => {
-    const segno = io.current;
-    pila.push(segno);
-    return () => {
-      const i = pila.lastIndexOf(segno);
-      if (i >= 0) pila.splice(i, 1);
-    };
-  }, []);
-  useEffect(() => {
-    const tasti = (e: KeyboardEvent) => e.key === 'Escape' && pila[pila.length - 1] === io.current && chiudi();
-    document.addEventListener('keydown', tasti);
-    return () => document.removeEventListener('keydown', tasti);
-  }, [chiudi]);
+  useFinestraNativa(rif, chiudi);
   useEffect(() => {
     const finestra = rif.current;
-    const daRidare = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!finestra) return;
-    finestra.focus();
     const collega = () => {
       const titolo = finestra.querySelector('h1, h2, h3, h4');
       if (!titolo) return false;
       titolo.id ||= idTitolo;
       finestra.setAttribute('aria-labelledby', titolo.id);
-      if (finestra.contains(document.activeElement) && document.activeElement !== finestra) return true;
-      (
-        (fuoco && finestra.querySelector<HTMLElement>(fuoco)) ||
-        finestra.querySelector<HTMLElement>(FOCALIZZABILI)
-      )?.focus();
+      const voluto = fuoco ? finestra.querySelector<HTMLElement>(fuoco) : null;
+      const attivo = document.activeElement;
+      // showModal() ha già messo il focus sul primo comando; se il contenuto non c'era ancora è sulla finestra stessa
+      if (voluto) voluto.focus();
+      else if (attivo === finestra || !finestra.contains(attivo))
+        finestra.querySelector<HTMLElement>(FOCALIZZABILI)?.focus();
       return true;
     };
     const osserva = new MutationObserver(() => collega() && osserva.disconnect());
     if (!collega()) osserva.observe(finestra, { childList: true, subtree: true });
-    return () => {
-      osserva.disconnect();
-      if (daRidare?.isConnected) daRidare.focus();
-    };
+    return () => osserva.disconnect();
     // il focus iniziale (fuoco) si decide una volta all'apertura
   }, [idTitolo]);
   return (
-    <div className={classi?.velo ?? 'velo'} onClick={(e) => e.target === e.currentTarget && chiudi()}>
-      <div
-        ref={rif}
-        className={classi?.finestra ?? (larga ? 'modale larga' : 'modale')}
-        role="dialog"
-        aria-modal="true"
-        aria-describedby={descrizione}
-        tabIndex={-1}
-      >
-        {children}
-      </div>
-    </div>
+    <dialog
+      ref={rif}
+      className={`finestra ${classi?.velo ?? 'velo'}`}
+      aria-describedby={descrizione}
+      tabIndex={-1}
+      onClick={(e) => e.target === e.currentTarget && chiudi()}
+    >
+      <div className={classi?.finestra ?? (larga ? 'modale larga' : 'modale')}>{children}</div>
+    </dialog>
   );
 }
 

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Blocco } from '../../shared/blocchi';
 import { formatta, formattaRiga, urlFoto } from '../../shared/formatta';
 import type { EventoPubblico } from '../tipi';
 import { useBloccaScorrimento } from './bloccaScorrimento';
+import { useFinestraNativa } from './finestra';
 import { Grafica, Icona, esisteIcona } from './Icona';
 import { immagine } from '../img';
 
@@ -209,21 +210,28 @@ function pezzo(b: Blocco, i: number, ev: Partial<EventoPubblico>, foto: FotoLuce
 
 function Luce({ foto, inizio, chiudi }: { foto: FotoLuce[]; inizio: number; chiudi: () => void }) {
   const [i, setI] = useState(inizio);
+  const rif = useRef<HTMLDialogElement>(null);
   useBloccaScorrimento();
+  useFinestraNativa(rif, chiudi);
   const sposta = useCallback((d: number) => setI((x) => (x + d + foto.length) % foto.length), [foto.length]);
   useEffect(() => {
+    // Esc lo gestisce il <dialog> (change finestre-native)
     const tasti = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') chiudi();
       if (e.key === 'ArrowLeft' && foto.length > 1) sposta(-1);
       if (e.key === 'ArrowRight' && foto.length > 1) sposta(1);
     };
     document.addEventListener('keydown', tasti);
     return () => document.removeEventListener('keydown', tasti);
-  }, [chiudi, sposta, foto.length]);
+  }, [sposta, foto.length]);
   const f = foto[i];
   if (!f) return null;
   return (
-    <div className="luce" role="dialog" onClick={(e) => e.target === e.currentTarget && chiudi()}>
+    <dialog
+      ref={rif}
+      className="finestra luce"
+      aria-label={f.didascalia || 'Foto ingrandita'}
+      onClick={(e) => e.target === e.currentTarget && chiudi()}
+    >
       <img src={immagine(f.url)} alt={f.didascalia || ''} />
       <button className="btn sec pic chiudi-l" onClick={chiudi}>
         Chiudi
@@ -248,6 +256,6 @@ function Luce({ foto, inizio, chiudi }: { foto: FotoLuce[]; inizio: number; chiu
           </button>
         </>
       )}
-    </div>
+    </dialog>
   );
 }

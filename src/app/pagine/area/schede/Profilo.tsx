@@ -59,7 +59,7 @@ export function Profilo() {
           </p>
           <form onSubmit={salva}>
             <label htmlFor="pf-tel">Telefono (visibile solo al direttivo)</label>
-            <input id="pf-tel" name="telefono" type="tel" defaultValue={io.telefono ?? ''} />
+            <input id="pf-tel" name="telefono" type="tel" autoComplete="tel" defaultValue={io.telefono ?? ''} />
             {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
             {!inLinea && <SenzaRete cosa="salvare" />}
             <button className="btn" style={{ marginTop: '.7rem' }} disabled={!inLinea}>
@@ -351,9 +351,16 @@ function ContattoEmergenza() {
       ) : (
         <form onSubmit={invia} key={`${c.emergenza_nome ?? ''}|${c.emergenza_telefono ?? ''}`}>
           <label htmlFor="em-nome">Nome</label>
-          <input id="em-nome" name="nome" maxLength={80} defaultValue={c.emergenza_nome ?? ''} />
+          <input id="em-nome" name="nome" maxLength={80} autoComplete="off" defaultValue={c.emergenza_nome ?? ''} />
           <label htmlFor="em-tel">Telefono</label>
-          <input id="em-tel" name="telefono" type="tel" maxLength={30} defaultValue={c.emergenza_telefono ?? ''} />
+          <input
+            id="em-tel"
+            name="telefono"
+            type="tel"
+            maxLength={30}
+            autoComplete="off"
+            defaultValue={c.emergenza_telefono ?? ''}
+          />
           {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
           {!inLinea && <SenzaRete cosa="salvare" />}
           <div className="profilo-avatar-azioni" style={{ marginTop: '.7rem' }}>

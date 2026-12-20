@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import type { Impostazioni } from '../../tipi';
+import { INTERRUTTORE } from '../../componenti/interruttore';
 
 // Interruttore del pulsante Quiz, in cima alla scheda "Pagine del sito" perché decide cosa compare nel menu e in
 // home del sito (prima stava in "Bacheca e documenti"; change quiz-in-pagine-sito).
@@ -41,7 +42,7 @@ export function InterruttoreQuiz() {
         <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
           <input
             type="checkbox"
-            role="switch"
+            {...INTERRUTTORE}
             checked={q.data.quizPulsante}
             onChange={(e) => void cambia(e.currentTarget.checked)}
           />

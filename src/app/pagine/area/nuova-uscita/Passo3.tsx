@@ -2,6 +2,7 @@
 // Diviso da NuovaUscita.tsx senza cambiare nulla (change componenti-divisi).
 import { erroreDi, Campo } from './comuni';
 import type { Coda, Lavoro } from './comuni';
+import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 export function Passo3({
   l,
@@ -104,7 +105,7 @@ export function Passo3({
           <label className="check">
             <input
               type="checkbox"
-              role="switch"
+              {...INTERRUTTORE}
               checked={l.conferma_subentro}
               onChange={(x) => cambia({ conferma_subentro: x.target.checked })}
             />

@@ -19,6 +19,7 @@ import { useCompagni } from '../Storico';
 import { QuotaERinnovo } from '../Rinnovo';
 import { EmailSocio } from '../EmailSocio';
 import { messaggioDi, SenzaRete, Stato } from './comuni';
+import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 const EditorAvatar = lazy(() => import('../../../componenti/EditorAvatar'));
 
@@ -259,7 +260,12 @@ function PerLeUscite() {
       ) : (
         <form onSubmit={salva}>
           <label className="riga-interruttore">
-            <input type="checkbox" role="switch" checked={conAuto} onChange={(e) => setAuto(e.currentTarget.checked)} />
+            <input
+              type="checkbox"
+              {...INTERRUTTORE}
+              checked={conAuto}
+              onChange={(e) => setAuto(e.currentTarget.checked)}
+            />
             Di solito vengo con la mia auto
           </label>
           {conAuto && (
@@ -301,7 +307,7 @@ function PerLeUscite() {
       <label className="riga-interruttore">
         <input
           type="checkbox"
-          role="switch"
+          {...INTERRUTTORE}
           checked={!!compagni.data?.nascondi}
           disabled={!compagni.data || !inLinea}
           onChange={(e) => void nascondi(e.currentTarget.checked)}

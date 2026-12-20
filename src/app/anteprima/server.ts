@@ -2063,7 +2063,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
   // il pannello vede anche il contatto del giorno (change giorno-uscita-zaino)
   const conContatto = (e: Ev) => ({ ...pub(e), contatto_giorno: e.contatto_giorno ?? null });
   if (p === '/api/admin/eventi-tutti')
-    return ris([...S.eventi].sort((a, c) => c.data.localeCompare(a.data)).map(conContatto));
+    return ris(S.eventi.toSorted((a, c) => c.data.localeCompare(a.data)).map(conContatto));
   // elenco del pannello con le bozze (change uscite-guidate)
   if (p === '/api/admin/eventi' && m === 'GET')
     return ris(
@@ -2700,7 +2700,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       ],
     });
   if (p === '/api/admin/soci' && m === 'GET')
-    return ris([...S.utenti].sort((a, c) => a.cognome.localeCompare(c.cognome)));
+    return ris(S.utenti.toSorted((a, c) => a.cognome.localeCompare(c.cognome)));
   if (p === '/api/admin/soci') {
     const email = s(b.email).toLowerCase();
     if (perEmail(email)) return err('Esiste già un socio con questa email.');

@@ -5,6 +5,7 @@ import { immagine } from '../../../componenti/Blocchi';
 import { caricaFoto, caricaTraccia } from '../editor-util';
 import { useFunzione } from '../../../query';
 import { CATEGORIE, nomeBlocco, vociPer, type VoceCatalogo } from './catalogo';
+import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 // Pannelli dell'editor (change pagine-modificabili): "Aggiungi un blocco" con le miniature e "Impostazioni del
 // blocco" con i campi del blocco scelto. Da telefono diventano fogli che salgono dal basso.
@@ -176,7 +177,8 @@ function Interruttore({
 }) {
   return (
     <label className="check ed-campo-riga">
-      <input type="checkbox" role="switch" checked={valore} onChange={(e) => cambia(e.target.checked)} /> {etichetta}
+      <input type="checkbox" {...INTERRUTTORE} checked={valore} onChange={(e) => cambia(e.target.checked)} />{' '}
+      {etichetta}
     </label>
   );
 }

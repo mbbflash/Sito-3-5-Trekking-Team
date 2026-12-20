@@ -93,7 +93,7 @@ export function copieDaCestinare(copie: CopiaDrive[], ora: Date): string[] {
   const limiteTutte = ora.getTime() - GIORNI_TUTTE * 864e5;
   const massimo = new Date(ora);
   massimo.setUTCMonth(massimo.getUTCMonth() - MESI_MASSIMI);
-  const ordinate = [...copie].sort((a, b) => (a.creato < b.creato ? 1 : a.creato > b.creato ? -1 : 0));
+  const ordinate = copie.toSorted((a, b) => (a.creato < b.creato ? 1 : a.creato > b.creato ? -1 : 0));
   const mesiTenuti = new Set<string>();
   const via: string[] = [];
   for (const c of ordinate) {

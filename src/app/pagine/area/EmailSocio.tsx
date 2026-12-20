@@ -10,6 +10,7 @@ import { apiSocio } from '../../pwa/area-offline';
 import { useFunzione } from '../../query';
 import { useInLinea } from '../../pwa/rete';
 import type { DatiProfilo } from '../../tipi';
+import { INTERRUTTORE } from '../../componenti/interruttore';
 
 export function EmailSocio() {
   const q = useQuery({ queryKey: ['profilo'], queryFn: () => apiSocio<DatiProfilo>('/api/profilo') });
@@ -41,7 +42,7 @@ export function EmailSocio() {
         <label className="riga-interruttore">
           <input
             type="checkbox"
-            role="switch"
+            {...INTERRUTTORE}
             checked={promemoria}
             disabled={spento}
             onChange={(e) => void salva({ promemoria: e.currentTarget.checked, novita })}
@@ -58,7 +59,7 @@ export function EmailSocio() {
         <label className="riga-interruttore">
           <input
             type="checkbox"
-            role="switch"
+            {...INTERRUTTORE}
             checked={novita}
             disabled={spento}
             onChange={(e) => void salva({ promemoria, novita: e.currentTarget.checked })}

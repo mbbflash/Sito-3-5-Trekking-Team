@@ -538,7 +538,7 @@ export function badgeUscite(fatte: UscitaGioco[], compagniDiversi: number | null
  */
 export function badgeVoce(d: Pick<DatiGioco, 'amiciSoci' | 'ideeRealizzate'>): Badge[] {
   const famiglie: Famiglia[] = [];
-  const conta = (date: string[]) => [...date].sort();
+  const conta = (date: string[]) => date.toSorted();
   const unita = (valore: number, prossima: number, uno: string, tanti: string) =>
     prossima - valore === 1 ? ` ${uno}` : ` ${tanti}`;
   if (d.amiciSoci) {

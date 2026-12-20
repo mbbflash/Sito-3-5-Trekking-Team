@@ -21,6 +21,7 @@
   color: #f5e9ed;
   font:
     600 1.1rem Barlow,
+    'Barlow riserva',
     system-ui,
     sans-serif;
 }
@@ -39,7 +40,7 @@
   overflow: hidden;
   background: #730b2d;
   color: #fff;
-  font-family: Barlow, system-ui, sans-serif;
+  font-family: Barlow, 'Barlow riserva', system-ui, sans-serif;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -109,6 +110,7 @@
   place-items: center;
   font:
     700 0.75rem 'Barlow Semi Condensed',
+    'Barlow Semi Condensed riserva',
     sans-serif;
 }
 .storia-comandi {
@@ -258,6 +260,7 @@
   margin: 0;
   font:
     700 1.5rem 'Barlow Semi Condensed',
+    'Barlow Semi Condensed riserva',
     sans-serif;
   color: #fff;
 }

@@ -501,8 +501,14 @@ function ModuloRicevuta({
   return (
     <Modale chiudi={chiudi} larga>
       <h2>Nuova ricevuta</h2>
-      <form ref={form} className="modulo-ricevuta" onSubmit={(ev) => void emetti(ev)} noValidate={false}>
-        <fieldset className="scelta">
+      <form
+        ref={form}
+        className="modulo-ricevuta"
+        onSubmit={(ev) => void emetti(ev)}
+        // un'anteprima vale per i dati da cui è nata: a ogni modifica si toglie, così non si controlla un PDF vecchio
+        onChange={() => setLinkAnteprima(null)}
+      >
+        <fieldset className="gruppo-ricevuta">
           <legend>Tipo di ricevuta</legend>
           <div className="si-no">
             {(['donazione', 'quota'] as const).map((t) => (
@@ -514,7 +520,7 @@ function ModuloRicevuta({
           </div>
         </fieldset>
 
-        <fieldset className="scelta">
+        <fieldset className="gruppo-ricevuta">
           <legend>{tipo === 'donazione' ? 'Chi dona' : 'Socio'}</legend>
           <label htmlFor={`${id}-cerca`}>Cerca tra i soci {tipo === 'donazione' && '(facoltativo)'}</label>
           <p className="meta suggerimento" id={`${id}-cerca-aiuto`}>
@@ -558,7 +564,7 @@ function ModuloRicevuta({
               </button>
             </p>
           )}
-          {socio?.avviso && <Messaggio testo={socio.avviso} />}
+          {socio?.avviso && <p className="avviso-socio">{socio.avviso}</p>}
           <div className="riga">
             <div>
               <label htmlFor={`${id}-nome`}>Nome</label>
@@ -641,7 +647,7 @@ function ModuloRicevuta({
         </fieldset>
 
         {tipo === 'quota' && (
-          <fieldset className="scelta">
+          <fieldset className="gruppo-ricevuta">
             <legend>Tessera</legend>
             <div className="si-no">
               {(['partecipante', 'sostenitore'] as const).map((t) => (
@@ -687,14 +693,18 @@ function ModuloRicevuta({
               </div>
             ))}
             {altri.length < LIMITI_RICEVUTA.altriSoci && (
-              <button type="button" className="link" onClick={() => cambiaAltri([...altri, { nome: '', tessera: '' }])}>
+              <button
+                type="button"
+                className="link aggiungi-socio"
+                onClick={() => cambiaAltri([...altri, { nome: '', tessera: '' }])}
+              >
                 + Un altro socio pagato con lo stesso versamento
               </button>
             )}
           </fieldset>
         )}
 
-        <fieldset className="scelta">
+        <fieldset className="gruppo-ricevuta">
           <legend>Pagamento</legend>
           <div className="riga">
             <div>
@@ -782,13 +792,17 @@ function FirmaPresidente({ imp, aggiorna }: { imp: Impostazioni; aggiorna: () =>
     queryKey: ['admin', 'ricevute', 'firma', versione, imp.firma],
     queryFn: async () => {
       const r = await fetch('/api/admin/ricevute/firma', { credentials: 'same-origin' });
-      return r.ok ? URL.createObjectURL(await r.blob()) : null;
+      return r.ok ? r.blob() : null;
     },
     enabled: imp.firma,
   });
+  // l'indirizzo blob nasce e muore con il componente: nella cache resta il file, che sopravvive al cambio di pagina
+  const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
-    const url = immagine.data;
-    return () => void (url && URL.revokeObjectURL(url));
+    if (!immagine.data) return setSrc(null);
+    const url = URL.createObjectURL(immagine.data);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
   }, [immagine.data]);
 
   const salva = async (ev: FormEvent<HTMLFormElement>) => {
@@ -883,8 +897,8 @@ function FirmaPresidente({ imp, aggiorna }: { imp: Impostazioni; aggiorna: () =>
       <div className="firma-riquadro">
         <p className="etichetta-gruppo">Firma</p>
         {imp.firma ? (
-          immagine.data ? (
-            <img className="firma-attuale" src={immagine.data} alt="Firma attuale del presidente" />
+          src ? (
+            <img className="firma-attuale" src={src} alt="Firma attuale del presidente" />
           ) : (
             <p className="meta">Caricamento della firma…</p>
           )

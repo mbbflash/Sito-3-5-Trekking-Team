@@ -75,7 +75,7 @@ nascondi_compagni nome_ospite opzioni pagina_bozza partecipante paypal persone p
 presenze_da privacy promemoria_sera_prima pubblicata_da_nome quizPulsante richiesta_id ricevuta_caricata riconoscimenti
 riepilogo_nuovi_eventi salita saltate secondi senza_quota senza_scadenza stagione stato_uscita tentativi tipo_uscita
 ultimo ultimo_uso valido volontario_origine volte votata_il voto
-annullata annullata_da_nome delibera emessa emessa_da_nome firma importo_cent mezzo presidente
+annullata annullata_da_nome delibera emessa emessa_da_nome firma importo_cent mezzo numero presidente ricevute
 `;
 
 const CAMPI = new Map<string, Classe>([

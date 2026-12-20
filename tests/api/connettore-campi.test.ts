@@ -33,6 +33,13 @@ describe('Campi ammessi nelle risposte', () => {
         .run();
     }
     expect((await chiama('/api/admin/pagine-sito', { cookie: direttivo })).status).toBe(200);
+    // una ricevuta annullata, con l'interruttore acceso (change ricevute-direttivo)
+    await env.DB.prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('funzione:ricevute', '1')").run();
+    await env.DB.prepare(
+      `INSERT INTO ricevute (tipo, anno, numero, emessa, versamento, importo_cent, mezzo, nome, cognome, codice_fiscale,
+        presidente, annullata, motivo) VALUES ('donazione', 2026, 1, '2026-12-01', '2026-11-30', 5000, 'bonifico',
+        'Donatrice', 'Campi', 'RSSMRA80A01H501U', 'Presidente di Prova', '2026-12-02 10:00:00', 'Prova')`,
+    ).run();
     const { token } = await collega(direttivo);
 
     const prove: [string, Record<string, unknown>][] = [
@@ -73,6 +80,8 @@ describe('Campi ammessi nelle risposte', () => {
       ['registro_e_novita', { vista: 'registro' }],
       ['registro_e_novita', { vista: 'novita' }],
       ['anteprima_importazioni', { da: 'vecchia_app' }],
+      ['ricevute_elenco', {}],
+      ['ricevute_elenco', { anno: 2026 }],
     ];
     // tutte le letture attive del catalogo sono provate (contatti ha la sua prova qui sotto, versione una a parte)
     const provate = new Set(prove.map(([n]) => n));

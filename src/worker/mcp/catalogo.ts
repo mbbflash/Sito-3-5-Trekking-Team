@@ -40,7 +40,10 @@ export const ESCLUSE: readonly Esclusa[] = [
   },
   { ...del('/connettore/collegamenti'), motivo: 'scollegare gli assistenti: solo dal sito' },
   // ricevute (change ricevute-direttivo, spec ricevute "Ricevute e connettore per assistenti AI")
-  { ...get(`/ricevute/socio/${ID}`), motivo: 'codice fiscale e indirizzo dal Libro Soci: solo nel modulo del pannello' },
+  {
+    ...get(`/ricevute/socio/${ID}`),
+    motivo: 'codice fiscale e indirizzo dal Libro Soci: solo nel modulo del pannello',
+  },
   { ...post('/ricevute/anteprima'), motivo: 'PDF della ricevuta: si guarda dal pannello' },
   { ...post('/ricevute'), motivo: 'emissione di una ricevuta fiscale: solo dal pannello, dopo l’anteprima' },
   { ...get(`/ricevute/${ID}/pdf`), motivo: 'PDF con codice fiscale e firma: si scarica dal pannello' },

@@ -309,7 +309,7 @@ const S = {
     {
       id: 2,
       utente_id: 3,
-      nome: 'Marco',
+      nome: 'Luca',
       cognome: 'Prova',
       numero_tessera: '103',
       scadenza: giorno(360),
@@ -359,7 +359,7 @@ const S = {
         versamento: giorno(-6),
         importo_cent: 1500,
         mezzo: 'bonifico',
-        nome: 'Marco',
+        nome: 'Luca',
         cognome: 'Prova',
         codice_fiscale: null,
         indirizzo: null,

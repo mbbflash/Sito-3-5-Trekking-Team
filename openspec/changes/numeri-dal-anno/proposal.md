@@ -3,7 +3,7 @@
 In home i numeri della comunità dicono "escursioni nel nostro archivio" e "presenze alle uscite" senza dire da quando
 contano. Chi legge può pensare che le escursioni siano solo degli ultimi anni o che le presenze coprano tutta la vita
 dell'associazione. Nei dati veri le escursioni in archivio partono dal 2023 (importate dal vecchio sito), mentre le
-presenze partono dal 2025 (registro importato dal foglio Wrapped). Matteo ha chiesto di scriverlo.
+presenze partono dal 2025 (registro importato dal foglio Wrapped). Il direttivo ha chiesto di scriverlo.
 
 ## What Changes
 

@@ -1,4 +1,4 @@
-import { img, inquadratura } from '../img';
+import { img, inquadratura, srcsetFoto } from '../img';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useHref } from 'react-router';
 import { useBloccaScorrimento } from './bloccaScorrimento';
@@ -24,17 +24,22 @@ export function Hero({
   /** punto da tenere al centro della foto; senza, quello di INQUADRATURA */
   fuoco?: string;
 }) {
-  const [conFoto, setConFoto] = useState(false);
+  // la foto è un vero <img> con priorità alta (change foto-home-subito, guida `optimize-image-priority`): il browser la
+  // scarica subito, nella misura giusta per lo schermo; il velo e il testo chiaro arrivano quando è caricata
+  const [caricata, setCaricata] = useState<string | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  const conFoto = !!foto && caricata === foto;
+  const fotoRif = useRef<HTMLImageElement>(null);
   useEffect(() => {
     document.body.classList.add('con-hero');
     return () => document.body.classList.remove('con-hero');
   }, []);
   useEffect(() => {
-    if (!foto) return;
-    const img = new Image();
-    img.onload = () => setConFoto(true);
-    img.src = foto;
+    // già in cache: `load` può arrivare prima che React ascolti
+    const el = fotoRif.current;
+    if (foto && el?.complete && el.naturalWidth) setCaricata(foto);
   }, [foto]);
+  const srcSet = foto ? srcsetFoto(foto) : '';
   const testa = (
     <>
       <h1>{titolo}</h1>
@@ -43,14 +48,22 @@ export function Hero({
     </>
   );
   return (
-    <section
-      className={'hero' + (conFoto ? ' foto' : '') + (classe ? ' ' + classe : '')}
-      style={
-        conFoto && foto
-          ? { backgroundImage: `url(${foto})`, backgroundPosition: fuoco || inquadratura(foto) }
-          : undefined
-      }
-    >
+    <section className={'hero' + (conFoto ? ' foto' : '') + (classe ? ' ' + classe : '')}>
+      {foto && errore !== foto && (
+        <img
+          key={foto}
+          ref={fotoRif}
+          className="hero-foto"
+          src={foto}
+          srcSet={srcSet || undefined}
+          sizes={srcSet ? '100vw' : undefined}
+          alt=""
+          fetchPriority="high"
+          style={{ objectPosition: fuoco || inquadratura(foto) }}
+          onLoad={() => setCaricata(foto)}
+          onError={() => setErrore(foto)}
+        />
+      )}
       <img className="filigrana" src={img('marchio-bianco.png')} alt="" />
       <div className="dentro">
         {laterale ? (

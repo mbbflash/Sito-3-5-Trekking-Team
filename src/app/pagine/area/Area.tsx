@@ -399,19 +399,34 @@ function PrimoAvvio({ fatto }: { fatto: () => void }) {
         <div className="riga">
           <div>
             <label htmlFor="s-nome">Nome</label>
-            <input id="s-nome" name="nome" required />
+            <input id="s-nome" name="nome" required autoComplete="given-name" />
           </div>
           <div>
             <label htmlFor="s-cognome">Cognome</label>
-            <input id="s-cognome" name="cognome" required />
+            <input id="s-cognome" name="cognome" required autoComplete="family-name" />
           </div>
         </div>
         <label htmlFor="s-email">Email</label>
-        <input id="s-email" name="email" type="email" required />
+        <input id="s-email" name="email" type="email" required autoComplete="username" />
         <label htmlFor="s-pw">Password (min. {PASSWORD_MINIMA.direttivo} caratteri)</label>
-        <input id="s-pw" name="password" type="password" minLength={PASSWORD_MINIMA.direttivo} required />
+        <input
+          id="s-pw"
+          name="password"
+          type="password"
+          minLength={PASSWORD_MINIMA.direttivo}
+          required
+          autoComplete="new-password"
+        />
         <label htmlFor="s-codice">Codice di configurazione</label>
-        <input id="s-codice" name="codice" placeholder="quello impostato come SETUP_CODE" />
+        <input
+          id="s-codice"
+          name="codice"
+          placeholder="quello impostato come SETUP_CODE"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
         {msg && <Messaggio testo={msg} />}
         <button className="btn" style={{ marginTop: '1rem' }}>
           Crea account

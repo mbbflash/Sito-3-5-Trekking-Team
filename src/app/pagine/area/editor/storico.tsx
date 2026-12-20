@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useConferma } from '../../../componenti/Conferma';
+import { FinestraNativa } from '../../../componenti/finestra';
 import type { Blocco } from '../../../../shared/blocchi';
 import { confronta, type RigaConfronto, type StatoRiga } from '../../../../shared/confronto-blocchi';
 import { testiDi } from '../../../../shared/controlli-pagina';
@@ -177,12 +178,6 @@ export function PannelloStorico({
     };
   }, [storico, scelta]);
 
-  useEffect(() => {
-    const tasti = (e: KeyboardEvent) => e.key === 'Escape' && chiudi();
-    document.addEventListener('keydown', tasti);
-    return () => document.removeEventListener('keydown', tasti);
-  }, [chiudi]);
-
   const righe = blocchi ? confronta(blocchi, confrontaCon) : [];
   const uguale = righe.every((r) => r.stato === 'uguale');
   // ripristinare la versione già online non cambierebbe nulla
@@ -190,7 +185,7 @@ export function PannelloStorico({
   const etichettaConfronto = online ? 'Online ora' : 'Nella bozza';
 
   return (
-    <div className="ed-anteprima ed-storico" role="dialog" aria-modal="true" aria-label="Storico delle versioni">
+    <FinestraNativa classe="ed-anteprima ed-storico" etichetta="Storico delle versioni" chiudi={chiudi}>
       <div className="ed-anteprima-banda">
         <b>Storico delle versioni</b>
         <button type="button" className="btn sec pic" onClick={chiudi}>
@@ -282,6 +277,6 @@ export function PannelloStorico({
           )}
         </section>
       </div>
-    </div>
+    </FinestraNativa>
   );
 }

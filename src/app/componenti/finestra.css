@@ -1,0 +1,27 @@
+/* Finestre native (change finestre-native): il <dialog> copre tutto lo schermo e fa da velo, con le classi del velo
+   (.velo, .luce, .ed-anteprima o quelle del quiz); dentro resta il riquadro di sempre. Qui si tolgono gli stili
+   predefiniti del browser per il <dialog> e si nasconde ::backdrop, che resta solo per fermare lo scorrimento. */
+dialog.finestra {
+  max-width: none;
+  max-height: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+/* le classi del velo danno display: flex: senza questa regola la finestra si vedrebbe anche chiusa */
+dialog.finestra:not([open]) {
+  display: none;
+}
+dialog.finestra:modal {
+  overscroll-behavior: contain;
+}
+dialog.finestra::backdrop {
+  background: transparent;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.finestra:focus {
+  outline: none;
+}

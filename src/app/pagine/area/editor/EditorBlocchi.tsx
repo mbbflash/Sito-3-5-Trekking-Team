@@ -34,6 +34,7 @@ import { quandoRoma } from '../../../date';
 import { nuovoId, useStoria, type Voce } from './stato';
 import { ElencoConfronto, PannelloStorico, type FunzioniStorico } from './storico';
 import { useBloccaScorrimento } from '../../../componenti/bloccaScorrimento';
+import { FinestraNativa } from '../../../componenti/finestra';
 
 // Editor comune delle pagine del sito e delle pagine delle uscite (change pagine-modificabili, spec pagine-sito e
 // pagine-uscite): la pagina com'è, con barra in alto (stato, Annulla/Ripeti, Telefono/Computer, salvataggio
@@ -718,7 +719,7 @@ export function EditorBlocchi(p: PropsEditor) {
       )}
 
       {apri === 'anteprima' && (
-        <div className="ed-anteprima" role="dialog" aria-modal="true" aria-label="Anteprima">
+        <FinestraNativa classe="ed-anteprima" etichetta="Anteprima" chiudi={() => setApri(null)}>
           <div className="ed-anteprima-banda">
             <b>Anteprima: non ancora pubblicata</b>
             <span className="ed-vista" role="group" aria-label="Vista">
@@ -738,7 +739,7 @@ export function EditorBlocchi(p: PropsEditor) {
           <div className="ed-anteprima-corpo" inert>
             <div className={'ed-pagina' + (p.sito ? ' ed-sito' : ' ed-uscita')}>{p.anteprima(blocchi)}</div>
           </div>
-        </div>
+        </FinestraNativa>
       )}
 
       {apri === 'storico' && p.storico && (

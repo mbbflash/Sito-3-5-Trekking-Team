@@ -474,11 +474,11 @@ const sostienici: unknown[] = [
   {
     tipo: 'testo',
     testo:
-      "Basta un bonifico sul conto dell'associazione, di qualsiasi importo. Nella causale scrivi il tuo nome e il tuo codice fiscale: ci servono per la ricevuta.",
+      'Basta un bonifico sul conto dell\'associazione, di qualsiasi importo. Copia la causale e metti il tuo codice fiscale al posto di "tuo codice fiscale": serve per la ricevuta e per scaricare la donazione.',
   },
   {
     tipo: 'donazione',
-    causale: 'Erogazione liberale - Nome Cognome - Codice fiscale',
+    causale: 'Donazione liberale Tre Quinti Trekking APS - tuo codice fiscale',
     nota: 'Dona anche chi non è socio. La quota associativa è un’altra cosa e si paga a parte.',
   },
   { tipo: 'titolo', testo: 'Le donazioni si scaricano dalle tasse' },

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useConferma } from '../../../componenti/Conferma';
+import { CON_POPOVER, useMenuSopra } from '../../../componenti/menuSopra';
 import { createPortal } from 'react-dom';
 import { Link, useBlocker } from 'react-router';
 import {
@@ -105,6 +106,15 @@ export function EditorBlocchi(p: PropsEditor) {
   const [statoPagina, setStatoPagina] = useState<StatoPagina>(p.statoIniziale);
   const [pubblicati, setPubblicati] = useState(p.pubblicati);
   const [apri, setApri] = useState<'anteprima' | 'pubblica' | 'altro' | 'storico' | null>(null);
+  const tastoAltro = useRef<HTMLButtonElement>(null);
+  const menuAltro = useRef<HTMLDivElement>(null);
+  const idAltro = useId();
+  // il menu Altro è un popover: se lo chiude il browser (tocco fuori, Esc) si azzera solo lui, non una finestra aperta
+  const cambiaAltro = useCallback(
+    (aperto: boolean) => setApri((a) => (aperto ? 'altro' : a === 'altro' ? null : a)),
+    [],
+  );
+  useMenuSopra(menuAltro, tastoAltro, apri === 'altro', cambiaAltro);
   const [altri, setAltri] = useState(p.inModifica ?? null);
   const [icone, setIcone] = useState<{ id: number; x: number; y: number } | null>(null);
   const [riserva, setRiserva] = useState<Blocco[] | null>(null);
@@ -450,18 +460,20 @@ export function EditorBlocchi(p: PropsEditor) {
           )}
           <span className="ed-altro-box">
             <button
+              ref={tastoAltro}
               type="button"
               className="ed-tasto"
               aria-expanded={apri === 'altro'}
-              onClick={() => setApri(apri === 'altro' ? null : 'altro')}
+              popoverTarget={CON_POPOVER ? idAltro : undefined}
+              onClick={CON_POPOVER ? undefined : () => setApri(apri === 'altro' ? null : 'altro')}
             >
               Altro
             </button>
-            {apri === 'altro' && (
-              <div className="ve-menu ed-menu" role="menu">
+            {(CON_POPOVER || apri === 'altro') && (
+              <div className="ve-menu ed-menu" id={idAltro} ref={menuAltro} popover={CON_POPOVER ? 'auto' : undefined}>
                 {/* da telefono lo Storico sta qui, per non mandare la barra su tre righe */}
                 {p.storico && (
-                  <button type="button" role="menuitem" className="ed-voce-telefono" onClick={() => setApri('storico')}>
+                  <button type="button" className="ed-voce-telefono" onClick={() => setApri('storico')}>
                     Storico delle versioni
                   </button>
                 )}
@@ -469,7 +481,7 @@ export function EditorBlocchi(p: PropsEditor) {
                 {p.scarta && statoPagina === 'modifiche' && (
                   <button
                     type="button"
-                    role="menuitem"
+
                     onClick={async () => {
                       setApri(null);
                       const ok = await chiedi({
@@ -499,7 +511,7 @@ export function EditorBlocchi(p: PropsEditor) {
                 {p.originale && (
                   <button
                     type="button"
-                    role="menuitem"
+
                     onClick={async () => {
                       setApri(null);
                       const ok = await chiedi({

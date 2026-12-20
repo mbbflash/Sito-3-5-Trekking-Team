@@ -43,6 +43,7 @@
 [data-tema='scuro'] .tessera,
 [data-tema='scuro'] .faq details,
 [data-tema='scuro'] .menu-utente,
+[data-tema='scuro'] .ve-menu,
 [data-tema='scuro'] .menu-azioni ul,
 [data-tema='scuro'] .drop,
 [data-tema='scuro'] .cruscotto .contatore {
@@ -130,7 +131,8 @@
 /* scelta attiva dei selettori a segmenti (Area soci/Direttivo, gruppi del direttivo, Post social): bordeaux pieno,
    come le schede attive; prima era una superficie scura quasi uguale al binario */
 [data-tema='scuro'] .interruttore button.on,
-[data-tema='scuro'] .interruttore a.on {
+[data-tema='scuro'] .interruttore a.on,
+[data-tema='scuro'] nav.interruttore a.on:hover {
   background: var(--marchio);
   color: #fff;
 }
@@ -169,4 +171,12 @@
 [data-tema='scuro'] .interruttore a.on .numerino {
   background: #fff;
   color: #7d1535;
+}
+/* menu "Altro" dell'editor e menu dei blocchi: le voci erano bianche su fondo bianco (change menu-popover) */
+[data-tema='scuro'] .ve-menu button {
+  background: transparent;
+  color: var(--testo);
+}
+[data-tema='scuro'] .ve-menu button:hover {
+  background: var(--tenue);
 }

@@ -24,7 +24,9 @@ async function entra(page: Page) {
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(page.getByRole('tab', { name: 'Direttivo' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
+  ).toBeVisible();
 }
 
 /** Uscita nuova creata dalle API, così il test non dipende dalla finestra "Nuova uscita". */
@@ -219,7 +221,7 @@ test('le modifiche a una pagina di base restano in bozza finché non si pubblica
 
   // scartando si torna alla versione pubblicata
   await page.locator('.ed-barra').getByRole('button', { name: 'Altro' }).click();
-  await page.getByRole('menuitem', { name: 'Scarta le modifiche' }).click();
+  await page.locator('.ed-menu').getByRole('button', { name: 'Scarta le modifiche' }).click();
   await expect(page.locator('.ed-stato')).toHaveText('Pubblicata');
   await expect(page.locator('.ed-pagina')).not.toContainText(frase);
 });

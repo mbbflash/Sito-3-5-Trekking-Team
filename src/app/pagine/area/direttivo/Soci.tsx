@@ -2,7 +2,7 @@
 // Diviso da Direttivo.tsx senza cambiare nulla (change componenti-divisi).
 import { plurale } from '../../../../shared/formatta';
 import { avvisa } from '../../../componenti/Avvisi';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useConferma, type RichiestaConferma } from '../../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -17,6 +17,7 @@ import { oggiRoma } from '../../../../shared/testo';
 import { inRegola } from '../../../../shared/tessera';
 import { api } from '../../../api';
 import { Icona } from '../../../componenti/Icona';
+import { CON_POPOVER, useMenuSopra } from '../../../componenti/menuSopra';
 import { Messaggio } from '../../../componenti/Pagina';
 import { usePrimeRighe } from '../../../componenti/MostraTutto';
 import {
@@ -574,8 +575,13 @@ function CasellaRuolo({
 function MenuAzioni({ nome, azioni }: { nome: string; azioni: { testo: string; fai: () => void }[] }) {
   const [aperto, setAperto] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const pulsante = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLUListElement>(null);
+  const idMenu = useId();
+  useMenuSopra(menu, pulsante, aperto, setAperto);
+  // senza `popover` (iPhone prima di iOS 18.3) si chiude a mano con Esc o toccando fuori
   useEffect(() => {
-    if (!aperto) return;
+    if (CON_POPOVER || !aperto) return;
     const fuori = (e: PointerEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setAperto(false);
     };
@@ -592,16 +598,18 @@ function MenuAzioni({ nome, azioni }: { nome: string; azioni: { testo: string; f
   return (
     <div className="menu-azioni" ref={box}>
       <button
+        ref={pulsante}
         type="button"
         className="btn sec pic"
         aria-expanded={aperto}
         aria-label={`Azioni per ${nome}`}
-        onClick={() => setAperto(!aperto)}
+        popoverTarget={CON_POPOVER ? idMenu : undefined}
+        onClick={CON_POPOVER ? undefined : () => setAperto(!aperto)}
       >
         Azioni <Icona nome="giu" />
       </button>
-      {aperto && (
-        <ul>
+      {(CON_POPOVER || aperto) && (
+        <ul id={idMenu} ref={menu} popover={CON_POPOVER ? 'auto' : undefined}>
           {azioni.map((a) => (
             <li key={a.testo}>
               <button

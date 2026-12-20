@@ -55,8 +55,8 @@ test(
     await expect(page.getByRole('heading', { name: 'Riepilogo' })).toBeVisible();
 
     await page
-      .locator('.interruttore')
-      .getByRole('tab', { name: /Direttivo/ })
+      .getByRole('navigation', { name: 'Sezione' })
+      .getByRole('link', { name: /Direttivo/ })
       .click();
     await expect(page.getByRole('navigation', { name: 'Gruppi del direttivo' }).getByRole('link')).toHaveText([
       'Uscite',
@@ -140,8 +140,8 @@ test('il direttivo approva una richiesta e vede le credenziali, poi crea e trova
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
   await page
-    .locator('.interruttore')
-    .getByRole('tab', { name: /Direttivo/ })
+    .getByRole('navigation', { name: 'Sezione' })
+    .getByRole('link', { name: /Direttivo/ })
     .click();
   await apriVoceDirettivo(page, 'Richieste');
   const riga = page.locator('tr', { hasText: email });
@@ -192,7 +192,7 @@ test(
     const avatar = page.getByRole('button', { name: 'Accedi' });
     await expect(avatar).toBeVisible();
     await avatar.click();
-    await page.getByRole('menuitem', { name: 'Accedi' }).click();
+    await page.locator('.menu-utente').getByRole('link', { name: 'Accedi' }).click();
     await expect(page).toHaveURL(/\/area$/);
     await page.getByLabel('Email').fill(PROVA.email);
     await page.getByLabel('Password').fill(PROVA.password);
@@ -202,18 +202,19 @@ test(
     await expect(io).toHaveText(/^[A-Z]{1,2}$/);
     await expect(page.locator('.area-testa').getByRole('button', { name: 'Esci' })).toHaveCount(0);
     await io.click();
-    const menu = page.getByRole('menu');
+    const menu = page.locator('.menu-utente');
     await expect(menu).toContainText(PROVA.email);
     await expect(menu).toContainText(/quota (✓|in scadenza|da rinnovare)/);
     await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
+    await expect(menu).toBeHidden();
+    await expect(io).toBeFocused();
 
     await io.click();
-    await page.getByRole('menuitem', { name: 'Profilo' }).click();
+    await page.locator('.menu-utente').getByRole('link', { name: 'Profilo' }).click();
     await apriProfilo(page);
     await expect(page).toHaveURL(/\/area\/profilo$/);
     await io.click();
-    await page.getByRole('menuitem', { name: 'Esci' }).click();
+    await page.locator('.menu-utente').getByRole('button', { name: 'Esci' }).click();
     await expect(page.getByLabel('Email')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Accedi' })).toBeVisible();
   },
@@ -253,8 +254,8 @@ test(
     await page.getByLabel('Password').fill(PROVA.password);
     await page.getByRole('button', { name: 'Entra' }).click();
     await page
-      .locator('.interruttore')
-      .getByRole('tab', { name: /Direttivo/ })
+      .getByRole('navigation', { name: 'Sezione' })
+      .getByRole('link', { name: /Direttivo/ })
       .click();
     await apriVoceDirettivo(page, 'Richieste');
     const riga = page.locator('tr', { hasText: email });

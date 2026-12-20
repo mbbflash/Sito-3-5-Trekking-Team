@@ -21,7 +21,9 @@ test('prima dell’apertura il socio vede la data e chiede l’avviso', { tag: '
   await page.getByLabel('Email').fill(PROVA.email);
   await page.getByLabel('Password').fill(PROVA.password);
   await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(page.getByRole('tab', { name: 'Direttivo' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
+  ).toBeVisible();
 
   const titolo = `Apertura ${Date.now()}`;
   const r = await page.request.post('/api/admin/eventi', {

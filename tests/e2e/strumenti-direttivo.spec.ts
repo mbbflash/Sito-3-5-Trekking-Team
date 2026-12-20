@@ -101,8 +101,14 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
   // tema: automatico, chiaro, scuro; resta dopo il ricaricamento
   const menu = page.getByRole('button', { name: /Account di/ });
   await menu.click();
-  await page.getByRole('menuitem', { name: /cambia tema/ }).click();
-  await page.getByRole('menuitem', { name: /cambia tema/ }).click();
+  await page
+    .locator('.menu-utente')
+    .getByRole('button', { name: /cambia tema/ })
+    .click();
+  await page
+    .locator('.menu-utente')
+    .getByRole('button', { name: /cambia tema/ })
+    .click();
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
@@ -137,7 +143,7 @@ test('tema scuro, scorciatoia, registro e campanella con permesso simulato', asy
 
   // all'uscita resta solo il tema; l'ora dell'ultimo controllo sparisce
   await menu.click();
-  await page.getByRole('menuitem', { name: 'Esci' }).click();
+  await page.locator('.menu-utente').getByRole('button', { name: 'Esci' }).click();
   await expect(page.getByRole('button', { name: 'Entra' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('tq-novita-dal'))).toBeNull();
   expect(errori).toEqual([]);

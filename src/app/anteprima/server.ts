@@ -275,7 +275,11 @@ const S = {
   /** guida per la prima uscita (change guida-prima-uscita) */
   guida: GUIDA_PARTENZA,
   // nell'anteprima il foglio Wrapped è collegato, per vedere avvisi e differenze (change wrapped-dal-sito)
-  funzioni: [{ chiave: 'funzione:wrapped', valore: '1' }] as { chiave: string; valore: string }[],
+  // nell'anteprima la pagina Sostienici si vede, sul sito vero parte spenta (change sostienici-donazioni)
+  funzioni: [
+    { chiave: 'funzione:wrapped', valore: '1' },
+    { chiave: 'funzione:donazioni', valore: '1' },
+  ] as { chiave: string; valore: string }[],
   calendario: null as string | null,
   /** calendario delle decorazioni di stagione (change tema-stagionale) */
   stagioni: {} as CalendarioSalvato,
@@ -989,6 +993,8 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   if ((x = p.match(/^\/api\/pagine\/([a-z0-9-]+)$/))) {
     const slug = x[1] ?? '';
     if (eStagioneGuida(slug)) return err('Pagina non trovata.', 404);
+    // pagina Sostienici solo con l'interruttore "donazioni" acceso (change sostienici-donazioni)
+    if (slug === 'sostienici' && !valoriFunzioni(S.funzioni).donazioni) return err('Pagina non trovata.', 404);
     const blocchi = visibileDi(slug);
     return blocchi ? ris({ slug, titolo: PAGINE.get(slug)?.titolo ?? slug, blocchi }) : err('Pagina non trovata.', 404);
   }

@@ -14,6 +14,7 @@ const PUBBLICHE = [
   'convenzioni',
   'faq',
   'contatti',
+  'sostienici',
   'privacy',
   'statuto',
   'disdici',

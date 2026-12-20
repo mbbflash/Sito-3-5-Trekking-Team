@@ -191,6 +191,16 @@ export const CATALOGO: VoceCatalogo[] = [
     },
   },
   {
+    // change sostienici-donazioni
+    chiave: 'donazione',
+    tipo: 'donazione',
+    nome: 'Donazione',
+    cat: 'Associazione',
+    parole: 'dona bonifico iban causale sostienici',
+    dove: 'sito',
+    base: { causale: 'Erogazione liberale - Nome Cognome - Codice fiscale', nota: '' },
+  },
+  {
     chiave: 'prossima',
     tipo: 'automatico',
     nome: 'Prossima uscita',

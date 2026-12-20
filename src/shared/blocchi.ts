@@ -30,6 +30,7 @@ export const TIPI_SITO_SOLO = [
   'invito',
   'automatico',
   'adesione',
+  'donazione',
 ] as const;
 export const TIPI_SITO = [...TIPI_BLOCCO.filter((t) => t !== 'dati' && t !== 'traccia'), ...TIPI_SITO_SOLO] as const;
 
@@ -122,6 +123,8 @@ export type Blocco = (
   | { tipo: 'invito'; titolo: string; testo: string; pulsante: string; url: string }
   | { tipo: 'automatico'; cosa: (typeof AUTOMATICI_OK)[number]; titolo: string }
   | { tipo: 'adesione'; riquadri: Riquadro[] }
+  // intestatario e IBAN vengono dal codice, non dall'editor (change sostienici-donazioni)
+  | { tipo: 'donazione'; causale: string; nota: string }
 ) & { nome?: string };
 
 export type TipoBlocco = Blocco['tipo'];
@@ -306,6 +309,8 @@ function pulisciUno(b: Grezzo, sito: boolean): Blocco {
         tipo: 'adesione',
         riquadri: lista(b.riquadri, 3).map((r) => ({ titolo: testo(r.titolo, 80), testo: testo(r.testo, 1500) })),
       };
+    case 'donazione':
+      return { tipo: 'donazione', causale: testo(b.causale, 120), nota: testo(b.nota, 300) };
     default:
       return { tipo: 'separatore' };
   }

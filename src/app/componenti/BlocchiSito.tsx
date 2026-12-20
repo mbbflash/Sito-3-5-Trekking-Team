@@ -12,6 +12,7 @@ import {
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { TIPI_BLOCCO, type Blocco, type Link as LinkBlocco } from '../../shared/blocchi';
+import { IBAN, INTESTATARIO, ibanAGruppi } from '../../shared/conto';
 import { formatta, formattaRiga } from '../../shared/formatta';
 import { TITOLI_BASE, blocchiPredefiniti, type PaginaBase } from '../../shared/pagine-predefinite';
 import { TITOLO_HOME, titoloPagina } from '../../shared/titoli';
@@ -22,6 +23,7 @@ import { useArchivio, useEventi, useImpostazioni, useNumeri, usePaginaSito } fro
 import type { EventoPubblico, PaginaSito as PaginaSitoDati } from '../tipi';
 import { useTitolo } from '../titolo';
 import { Blocchi, immagine } from './Blocchi';
+import { Copia } from './Copia';
 import { Icona, esisteIcona } from './Icona';
 import { Hero, Messaggio, Principale, Segnaposto } from './Pagina';
 import { AvvisoFerma, CardEvento, Cartello } from './Uscite';
@@ -506,6 +508,38 @@ function Invito({ b }: { b: Extract<Blocco, { tipo: 'invito' }> }) {
   );
 }
 
+/** Riquadro per donare con bonifico (change sostienici-donazioni): intestatario e IBAN dal codice, causale dall'editor. */
+function Donazione({ b }: { b: Extract<Blocco, { tipo: 'donazione' }> }) {
+  return (
+    <div className="card donazione">
+      <h3>Bonifico</h3>
+      <dl>
+        <div>
+          <dt>Intestato a</dt>
+          <dd>{INTESTATARIO}</dd>
+        </div>
+        <div>
+          <dt>IBAN</dt>
+          <dd>
+            <b className="iban">{ibanAGruppi(IBAN)}</b>
+            <Copia testo={IBAN} etichetta="Copia IBAN" />
+          </dd>
+        </div>
+        {b.causale && (
+          <div>
+            <dt>Causale</dt>
+            <dd>
+              <b>{b.causale}</b>
+              <Copia testo={b.causale} etichetta="Copia causale" />
+            </dd>
+          </div>
+        )}
+      </dl>
+      {b.nota && <Riga className="meta" testo={b.nota} />}
+    </div>
+  );
+}
+
 /** Un blocco del sito che non è anche delle uscite. `salta` = uscite già mostrate nel cartello in alto. */
 export function BloccoSito({ b, salta }: { b: Blocco; salta: number }): ReactNode {
   switch (b.tipo) {
@@ -525,6 +559,8 @@ export function BloccoSito({ b, salta }: { b: Blocco; salta: number }): ReactNod
       return <Adesione b={b} />;
     case 'invito':
       return <Invito b={b} />;
+    case 'donazione':
+      return <Donazione b={b} />;
     case 'automatico':
       // con i numeri anche la barra dell'obiettivo di gruppo, se accesa (change livelli-badge-sfide)
       if (b.cosa === 'numeri')

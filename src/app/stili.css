@@ -5947,3 +5947,34 @@ table.tabella-soci .campo-cella > span {
     animation-duration: 180ms;
   }
 }
+
+/* Riquadro per donare nella pagina Sostienici (change sostienici-donazioni) */
+.donazione {
+  max-width: 42rem;
+}
+.donazione dl {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0 0 0.8rem;
+}
+.donazione dt {
+  font-size: 0.85rem;
+  color: var(--grigio);
+}
+.donazione dd {
+  margin: 0.15rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+.donazione dd b {
+  overflow-wrap: anywhere;
+}
+.donazione .iban {
+  word-break: normal;
+  font-size: 1.05rem;
+}
+.donazione > .meta {
+  margin: 0;
+}

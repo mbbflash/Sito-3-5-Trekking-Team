@@ -22,6 +22,8 @@ export const PAGINE_BASE = [
   SLUG_VERSIONI.estate,
   SLUG_VERSIONI.autunno,
   SLUG_VERSIONI.inverno,
+  // change sostienici-donazioni: pubblica solo con l'interruttore "donazioni" acceso
+  'sostienici',
 ] as const;
 export type PaginaBase = (typeof PAGINE_BASE)[number];
 export const TITOLI_BASE: Record<PaginaBase, string> = {
@@ -35,6 +37,7 @@ export const TITOLI_BASE: Record<PaginaBase, string> = {
   [SLUG_VERSIONI.estate]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.estate.toLowerCase()})`,
   [SLUG_VERSIONI.autunno]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.autunno.toLowerCase()})`,
   [SLUG_VERSIONI.inverno]: `${TITOLO_GUIDA} (${NOMI_VERSIONI.inverno.toLowerCase()})`,
+  sostienici: 'Sostienici',
 };
 export const eBase = (slug: string): slug is PaginaBase => (PAGINE_BASE as readonly string[]).includes(slug);
 
@@ -456,12 +459,60 @@ const CONSIGLI_STAGIONE: Record<Stagione, unknown> = {
   },
 };
 
+// Pagina Sostienici (change sostienici-donazioni). Il testo fiscale dice solo quanto verificato sull'art. 83 del
+// D.Lgs. 117/2017: chi lo cambia dall'editor resti su queste condizioni.
+const sostienici: unknown[] = [
+  {
+    tipo: 'intestazione',
+    titolo: 'Sostienici',
+    testo:
+      "Siamo un'associazione senza scopo di lucro: con una donazione ci aiuti a portare avanti escursioni e attività.",
+    foto: '/img/fascia-crinale.jpg',
+    fuoco: '50% 50%',
+  },
+  { tipo: 'titolo', testo: 'Come donare' },
+  {
+    tipo: 'testo',
+    testo:
+      "Basta un bonifico sul conto dell'associazione, di qualsiasi importo. Nella causale scrivi il tuo nome e il tuo codice fiscale: ci servono per la ricevuta.",
+  },
+  {
+    tipo: 'donazione',
+    causale: 'Erogazione liberale - Nome Cognome - Codice fiscale',
+    nota: 'Dona anche chi non è socio. La quota associativa è un’altra cosa e si paga a parte.',
+  },
+  { tipo: 'titolo', testo: 'Le donazioni si scaricano dalle tasse' },
+  {
+    tipo: 'testo',
+    testo: [
+      'Tre Quinti Trekking è un’associazione di promozione sociale iscritta al RUNTS. Per questo chi ci dona del denaro può scegliere, nella dichiarazione dei redditi, tra due agevolazioni previste dall’art. 83 del Codice del Terzo settore (D.Lgs. 117/2017).',
+      '**Detrazione del 30%** dall’IRPEF, su donazioni fino a 30.000 € l’anno.',
+      '**Deduzione dal reddito** fino al 10% del reddito complessivo dichiarato. Vale anche per aziende ed enti.',
+      'Le due agevolazioni non si sommano sulla stessa donazione e valgono nei limiti di legge.',
+    ].join('\n\n'),
+  },
+  {
+    tipo: 'riquadro',
+    icona: 'attenzione',
+    stile: 'attenzione',
+    testo:
+      'Le agevolazioni valgono solo per pagamenti tracciabili, come bonifico, carta o assegno. Le donazioni in contanti e la quota associativa non si possono detrarre né dedurre.',
+  },
+  { tipo: 'titolo', testo: 'La ricevuta' },
+  {
+    tipo: 'testo',
+    testo:
+      'Conserva la contabile del bonifico. Se ti serve la ricevuta dell’associazione per la dichiarazione dei redditi, scrivici a [trequintitrekking@gmail.com](mailto:trequintitrekking@gmail.com) con nome, codice fiscale, importo e data del bonifico.',
+  },
+];
+
 const GREZZE: Record<PaginaBase, unknown[]> = {
   home,
   associazione,
   convenzioni,
   faq,
   contatti,
+  sostienici,
   [SLUG_VERSIONI.generale]: guida(),
   ...(Object.fromEntries(STAGIONI.map((s) => [SLUG_VERSIONI[s], guida(s)])) as Record<
     (typeof SLUG_VERSIONI)[Stagione],

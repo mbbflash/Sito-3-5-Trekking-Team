@@ -103,6 +103,9 @@ export function rottePaginePubbliche(app: App): void {
       const g = await guidaDiOggi(c);
       return g ? json({ slug, titolo: TITOLO_GUIDA, ...g }, 200, CACHE) : errore('Pagina non trovata.', 404);
     }
+    // pagina Sostienici: solo con l'interruttore "donazioni" acceso (change sostienici-donazioni)
+    if (slug === 'sostienici' && !(await funzioneAccesa(c.env.DB, 'donazioni')))
+      return errore('Pagina non trovata.', 404);
     const r = await leggiRiga(c, slug);
     const blocchi = pubblicataDi(slug, r);
     if (!blocchi) return errore('Pagina non trovata.', 404);

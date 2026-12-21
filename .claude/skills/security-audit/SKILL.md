@@ -21,6 +21,7 @@ La repo è **pubblica**. Tutto quello che finisce in un file tracciato, in una P
 
 - Pacchetti, risposte, rapporti, baseline, modello di minaccia e file di contesto stanno **sempre fuori dalla repo**. `OUT` è una cartella temporanea per una PR, una cartella privata concordata con la persona per un audit completo. Le voci in `.gitignore` sono solo una rete di sicurezza.
 - Dove le guide dicono di creare `THREAT-MODEL.md` o `.security-audit/context.md` nella repo, qui non si fa. L'audit completo li riceve con `--threat-model` e `--org-context`. **La revisione di una PR ignora senza avvisare un `--threat-model` esterno**, quindi lì si passa solo `--org-context`.
+- Senza indicazioni gli script prendono per modello di minaccia del sito la guida `THREAT-MODEL.md` di questa cartella, che è solo un esempio. Si evita sempre con `--threat-model nessuno` in `build-packet.cjs` e con `--no-threat-model` in `plan-units.cjs`, se non c'è un modello esterno da passare.
 - La skill si copia in `OUT` e si lancia da lì, presa da `main` e non dal branch da controllare:
 
   ```bash
@@ -28,7 +29,7 @@ La repo è **pubblica**. Tutto quello che finisce in un file tracciato, in una P
   git fetch origin main
   git archive origin/main .claude/skills/security-audit | tar -x -C "$OUT"
   SKILL_DIR="$OUT/.claude/skills/security-audit"
-  node "$SKILL_DIR/diff-review/build-packet.cjs" --base origin/main --head HEAD --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json"
+  node "$SKILL_DIR/diff-review/build-packet.cjs" --base origin/main --head HEAD --threat-model nessuno --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json"
   # si legge il pacchetto, si salva la risposta in $OUT/review-output.txt, poi
   node "$SKILL_DIR/diff-review/gate.cjs" --input "$OUT/review-output.txt" --meta "$OUT/review-meta.json" --repo . --markdown "$OUT/review-comment.md"
   ```

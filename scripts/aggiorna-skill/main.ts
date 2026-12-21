@@ -9,7 +9,6 @@ import {
   appendFileSync,
   cpSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -301,7 +300,17 @@ function securityAudit(): Esito | null {
   const url = 'https://github.com/cloudflare/security-audit-skill';
   // il progetto non ha tag: la versione è la data dell'ultimo commit che tocca la cartella della skill
   const dove = mkdtempSync(join(tmpdir(), 'security-audit-'));
-  esegui('git', ['clone', '--quiet', '--no-checkout', '--branch', 'main', url, dove]);
+  esegui('git', [
+    'clone',
+    '--quiet',
+    '--no-checkout',
+    '--config',
+    'core.symlinks=false',
+    '--branch',
+    'main',
+    url,
+    dove,
+  ]);
   const elenco = esegui('git', ['log', '--first-parent', '--format=%H %cI %s', '--', 'skills/security-audit'], dove);
   const proposta = commitDaProporre(
     commitDaElenco(elenco),
@@ -315,7 +324,9 @@ function securityAudit(): Esito | null {
 
   const sorgente = join(dove, 'skills/security-audit');
   const { copia, esclusi, imprevisti } = smistaFileAudit(fileSotto(sorgente));
-  imprevisti.push(...copia.filter((f) => lstatSync(join(sorgente, f)).isSymbolicLink()));
+  // i collegamenti simbolici non si seguono e non si copiano (modo 120000 nell'albero di git)
+  const albero = esegui('git', ['ls-tree', '-r', scelto.hash, '--', 'LICENSE', 'skills'], dove).split('\n');
+  imprevisti.push(...albero.filter((r) => r.startsWith('120000 ')).map((r) => r.split('\t')[1] ?? r));
   if (imprevisti.length) throw new Error(`File non previsti in security-audit: ${imprevisti.join(', ')}`);
   const nuovoSkill = innestaRegole(
     readFileSync(join(sorgente, 'SKILL.md'), 'utf8'),

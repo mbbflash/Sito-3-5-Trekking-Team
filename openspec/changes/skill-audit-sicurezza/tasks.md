@@ -20,7 +20,7 @@
 
 ## 4. Verifica
 
-- [ ] 4.1 Provare la revisione di una modifica su questa stessa PR, con i file fuori dalla repo
+- [x] 4.1 Provare la revisione di una modifica su questa stessa PR, con i file fuori dalla repo
 - [x] 4.2 Provare lo script di aggiornamento in una copia della repo
 - [x] 4.3 `npm run check` verde
-- [ ] 4.4 Archiviare la change nella stessa PR
+- [x] 4.4 Archiviare la change nella stessa PR

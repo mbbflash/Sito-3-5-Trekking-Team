@@ -40,6 +40,10 @@ cosa abbiamo scelto di non correggere, quindi da noi stanno fuori. L'audit compl
 `--org-context`. La revisione di una PR invece ignora senza errore un modello di minaccia fuori dalla repo (provato):
 lì si usa solo `--org-context`, che accetta un percorso esterno.
 
+Gli script cercano il modello di minaccia per nome e troverebbero la guida `THREAT-MODEL.md` della skill (provato). La
+sezione del progetto dà quindi sempre `--threat-model nessuno` per una PR e `--no-threat-model` per l'audit, quando non
+c'è un modello esterno.
+
 In `.gitignore`: `.security-audit/`, `THREAT-MODEL.md`, `FINAL-REPORT.md`, `review-packet.md`, `review-output.txt`,
 `review-comment.md`, `review-result.json`, `baseline.json` e `*.sarif`.
 

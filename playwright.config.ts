@@ -11,7 +11,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:5173', trace: 'off' },
+  // il sito si usa dall'Italia: con il fuso della CI (UTC), dopo mezzanotte "oggi" nelle pagine era ancora ieri
+  use: { baseURL: 'http://localhost:5173', trace: 'off', timezoneId: 'Europe/Rome' },
   projects: [
     { name: 'telefono', use: { ...devices['Pixel 7'] }, testIgnore: /pwa\.spec\.ts/, grep: /@telefono/ },
     { name: 'computer', use: { ...devices['Desktop Chrome'] }, testIgnore: /pwa\.spec\.ts/ },

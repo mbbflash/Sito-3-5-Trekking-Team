@@ -53,6 +53,7 @@ La repo è **pubblica**. Tutto quello che finisce in un file tracciato, in una P
 - Mai contro il sito online e mai in una sessione che ha segreti di produzione. Si lavora sul codice.
 - Nella repo ci sono collegamenti simbolici (le skill di OpenSpec) e `plan-units.cjs` si ferma finché la persona non sceglie. Si propone `--skip-symlinks`, perché i file veri sono in `.agents/`.
 - Si aggiungono `--exclude .claude --exclude .agents`, che contengono le skill e non il sito.
+- Gli agenti che leggono il codice sono di tipo `lettore-audit` (`.claude/agents/lettore-audit.md`), con i soli strumenti di lettura e ricerca. Mai quelli generici, che hanno shell e connettori. Prima di partire si fa la prova dei limiti; se shell o scrittura funzionano, l'audit si ferma.
 <!-- regole del progetto: fine -->
 
 # Security Audit

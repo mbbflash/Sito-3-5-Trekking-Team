@@ -230,7 +230,9 @@ describe('annullamento inviato dal sito', () => {
     ).results.map((r) => `${r.tipo} ${r.email.toLowerCase()}`);
 
   async function uscitaDomani(): Promise<number> {
-    const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(1), posti: 2, lista_attesa: 'soci' });
+    // domani in Italia, come sera(): tra mezzanotte e l'una il giorno UTC è ancora quello prima
+    const domani = new Date(sera().getTime() + 864e5).toISOString().slice(0, 10);
+    const id = await nuovoEvento({ titolo: 'Monte Forato', data: domani, posti: 2, lista_attesa: 'soci' });
     for (const k of [0, 1, 2]) expect((await iscrivi(k, id)).status).toBe(200);
     return id;
   }

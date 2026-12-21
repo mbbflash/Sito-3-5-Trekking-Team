@@ -39,7 +39,8 @@ correzioni di sicurezza, e alcune escono con piccole versioni quasi ogni giorno:
     storia del progetto originale.
   - OpenSpec: aggiorna pacchetto e lockfile e rigenera le skill con `openspec update`.
 - Non esegue mai il codice delle skill né gli script dei pacchetti, tiene spenta la telemetria e si ferma se nelle
-  cartelle delle skill arriva un file che non è markdown (per Security Audit, un file fuori dall'elenco), o se `openspec update` tocca file fuori dalle skill.
+  cartelle delle skill arriva un file che non è markdown (per Security Audit, un file fuori dall'elenco) o un
+  collegamento simbolico, o se `openspec update` tocca file fuori dalle skill.
 - La PR contiene le note di rilascio ufficiali (per Security Audit i titoli dei commit), l'elenco dei file aggiunti, cambiati e tolti e una sezione **"Pro e
   contro"** da compilare.
 

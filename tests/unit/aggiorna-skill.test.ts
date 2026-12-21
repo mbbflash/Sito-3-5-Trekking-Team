@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FINE_REGOLE,
   INIZIO_REGOLE,
+  collegamentiNei,
   commitDaElenco,
   commitDaProporre,
   confrontaVersioni,
@@ -50,6 +51,16 @@ describe('controlli sui file', () => {
       'js/script.mjs',
       'img/x.png',
     ]);
+  });
+
+  it('trova i collegamenti simbolici, anche nelle cartelle attraversate', () => {
+    const link = new Set(['LICENSE', 'skills/guide']);
+    const eCollegamento = (p: string) => link.has(p);
+    expect(collegamentiNei(['LICENSE', 'skills/guide/a.md', 'skills/guide/b.md'], eCollegamento)).toEqual([
+      'LICENSE',
+      'skills/guide',
+    ]);
+    expect(collegamentiNei(['SKILL.md', 'skills/altro/a.md'], eCollegamento)).toEqual([]);
   });
 
   it('trova i rimandi a guide senza file', () => {

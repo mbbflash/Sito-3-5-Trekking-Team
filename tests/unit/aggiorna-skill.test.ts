@@ -3,14 +3,18 @@ import { describe, expect, it } from 'vitest';
 import {
   FINE_REGOLE,
   INIZIO_REGOLE,
+  commitDaElenco,
+  commitDaProporre,
   confrontaVersioni,
   fuoriDalleSkillOpenSpec,
   generaIndice,
   innestaRegole,
   nonMarkdown,
   rimandiMancanti,
+  smistaFileAudit,
   ultimaVersione,
   usciteDaiTag,
+  versioneDaData,
   versioneDaProporre,
 } from '../../scripts/aggiorna-skill/testo';
 
@@ -110,5 +114,68 @@ describe('tag delle repo GitHub', () => {
   it('legge solo i tag con il prefisso della skill e scarta le anteprime', () => {
     expect(usciteDaiTag(elenco, 'v')).toEqual([{ versione: '5.0.0', data: '2026-12-13T01:48:25-06:00' }]);
     expect(usciteDaiTag(elenco, 'skill-v')).toEqual([{ versione: '4.13.19', data: '2026-12-16T10:00:00+01:00' }]);
+  });
+});
+
+describe('skill senza tag, versione per data del commit', () => {
+  const [d, c, b, a] = ['d', 'c', 'b', 'a'].map((x) => x.repeat(40)) as [string, string, string, string];
+  const commit = commitDaElenco(
+    [
+      `${d} 2026-12-19T10:00:00+00:00 Uscito ieri`,
+      `${c} 2026-12-16T10:00:00+00:00 Corregge il pacchetto (#12)`,
+      `${b} 2026-12-15T01:00:00+02:00 Nuovo script`,
+      `${a} 2026-12-10T10:00:00+00:00 Versione installata`,
+      '',
+    ].join('\n'),
+  );
+  const adesso = new Date('2026-12-20T12:00:00Z');
+
+  it('legge i commit e ne ricava la versione in UTC', () => {
+    expect(commit).toHaveLength(4);
+    expect(commit[1]).toEqual({ hash: c, data: '2026-12-16T10:00:00+00:00', titolo: 'Corregge il pacchetto (#12)' });
+    expect(versioneDaData(commit[2]?.data ?? '')).toBe('2026.12.14');
+  });
+
+  it('propone il più recente fuori quarantena, con i commit nuovi', () => {
+    const proposta = commitDaProporre(commit, a, [], adesso);
+    expect(proposta?.scelto.hash).toBe(c);
+    expect(proposta?.nuovi.map((x) => x.hash)).toEqual([c, b]);
+    expect(commitDaProporre(commit, c, [], adesso)).toBeNull();
+  });
+
+  it('salta le versioni indicate', () => {
+    expect(commitDaProporre(commit, a, ['2026.12.16'], adesso)?.scelto.hash).toBe(b);
+  });
+
+  it('si ferma se il commit installato non è più nella storia', () => {
+    expect(() => commitDaProporre(commit, 'f'.repeat(40), [], adesso)).toThrow('non è nella storia');
+  });
+});
+
+describe('elenco chiuso dei file di security-audit', () => {
+  it('copia guide, script e schemi, lascia fuori test, esempi e lettore per Oh My Pi', () => {
+    const esito = smistaFileAudit([
+      'SKILL.md',
+      'unit-review/plan-units.cjs',
+      'unit-review/plan-units.test.cjs',
+      'report-schema.json',
+      'diff-review/review-schema.json',
+      'diff-review/examples/github-actions.yml',
+      'examples/sparse-checkout/create-fixture.sh',
+      'delegate/omp-source.py',
+      'delegate/omp-audit-reader.md',
+    ]);
+    expect(esito.copia).toEqual([
+      'SKILL.md',
+      'unit-review/plan-units.cjs',
+      'report-schema.json',
+      'diff-review/review-schema.json',
+    ]);
+    expect(esito.esclusi).toHaveLength(5);
+    expect(esito.imprevisti).toEqual([]);
+  });
+
+  it('segnala ogni altro tipo di file', () => {
+    expect(smistaFileAudit(['install.sh', 'deps/scan.py', 'altro.json', 'bin/tool']).imprevisti).toHaveLength(4);
   });
 });

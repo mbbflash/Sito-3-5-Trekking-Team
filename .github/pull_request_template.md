@@ -30,6 +30,14 @@ Guide usate (o "nessuna pertinente"): …
 
 Schermate guardate e esito: …
 
+## Revisione di sicurezza
+
+<!-- Obbligatoria se la PR tocca login, sessioni, permessi, database, dati dei soci o intestazioni di sicurezza
+(AGENTS.md, sezione "Skill di sicurezza"). La repo è pubblica: qui non si scrivono risultati né falle trovate. -->
+
+- [ ] Fatta la revisione della modifica con la skill `security-audit`, difetti introdotti dalla PR corretti
+- [ ] Non serve: la PR non tocca queste parti
+
 ## Zone sensibili
 
 <!-- Spunta solo se la PR le tocca. Ognuna deve essere prevista esplicitamente dalla change. -->

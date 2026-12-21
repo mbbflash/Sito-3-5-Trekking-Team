@@ -18,6 +18,9 @@ In sintesi:
 - **ogni PR che tocca l'interfaccia passa dalla revisione di design con Impeccable** (`/impeccable critique` e
   `/impeccable audit` sulle schermate toccate, P0 e P1 corretti, esito nel template della PR; AGENTS.md, sezione
   "Skill di design");
+- **ogni PR che tocca login, sessioni, permessi, database, dati dei soci o intestazioni di sicurezza passa dalla revisione
+  di sicurezza** con la skill `security-audit`; i risultati stanno sempre fuori dalla repo, che è pubblica, e l'audit
+  completo parte solo su richiesta esplicita (AGENTS.md, sezione "Skill di sicurezza");
 - per i testi nuovi che leggono le persone è consigliata la skill Humanizer, in italiano e senza aggiungere fatti
   (AGENTS.md, sezione "Testi naturali");
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;

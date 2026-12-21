@@ -54,6 +54,61 @@ export function nonMarkdown(percorsi: string[]): string[] {
   return percorsi.filter((p) => !p.toLowerCase().endsWith('.md'));
 }
 
+/** Un commit del progetto originale; `data` è la data del commit in formato ISO. */
+export interface Commit {
+  hash: string;
+  data: string;
+  titolo: string;
+}
+
+/** Commit da un elenco "<hash> <data ISO> <titolo>", dal più nuovo al più vecchio (git log). */
+export function commitDaElenco(elenco: string): Commit[] {
+  return elenco
+    .split('\n')
+    .map((r) => /^([0-9a-f]{40}) (\S+) (.*)$/.exec(r.trim()))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ hash: m[1] ?? '', data: m[2] ?? '', titolo: m[3] ?? '' }));
+}
+
+/** Versione di una skill senza tag: la data del commit in UTC, per esempio "2026.12.17". */
+export const versioneDaData = (data: string): string => new Date(data).toISOString().slice(0, 10).replaceAll('-', '.');
+
+/**
+ * Per le skill senza tag: il commit più recente dopo quello installato, uscito da almeno `giorni` giorni e non tra le
+ * versioni saltate, con tutti i commit nuovi fino a quello. null se non c'è niente di nuovo. Si ferma se il commit
+ * installato non è più nella storia: vuol dire che il progetto originale l'ha riscritta.
+ */
+export function commitDaProporre(
+  commit: Commit[],
+  installato: string,
+  salta: string[],
+  adesso: Date,
+  giorni = GIORNI_QUARANTENA,
+): { scelto: Commit; nuovi: Commit[] } | null {
+  const posizione = commit.findIndex((c) => c.hash === installato);
+  if (posizione < 0) throw new Error(`Il commit installato ${installato} non è nella storia del progetto originale`);
+  const limite = adesso.getTime() - giorni * 24 * 60 * 60 * 1000;
+  const dopo = commit.slice(0, posizione);
+  const primo = dopo.findIndex((c) => Date.parse(c.data) <= limite && !salta.includes(versioneDaData(c.data)));
+  const scelto = dopo[primo];
+  return scelto ? { scelto, nuovi: dopo.slice(primo) } : null;
+}
+
+/**
+ * Elenco chiuso dei file della skill security-audit (change skill-audit-sicurezza): guide, script .cjs e due schemi.
+ * Test, esempi e lettore per Oh My Pi si lasciano fuori; tutto il resto è imprevisto e ferma l'aggiornamento.
+ */
+export function smistaFileAudit(percorsi: string[]): { copia: string[]; esclusi: string[]; imprevisti: string[] } {
+  const esito = { copia: [] as string[], esclusi: [] as string[], imprevisti: [] as string[] };
+  for (const p of percorsi) {
+    if (p.endsWith('.test.cjs') || /(^|\/)examples\//.test(p) || /^delegate\/omp-[^/]+$/.test(p)) esito.esclusi.push(p);
+    else if (/\.(md|cjs)$/.test(p) || p === 'report-schema.json' || p === 'diff-review/review-schema.json')
+      esito.copia.push(p);
+    else esito.imprevisti.push(p);
+  }
+  return esito;
+}
+
 export interface Guida {
   id: string;
   description: string;

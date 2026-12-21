@@ -1,6 +1,6 @@
 # Skill per gli assistenti AI: provenienza e aggiornamento
 
-Le regole del progetto chiedono a chi lavora con un assistente AI di usare quattro skill (AGENTS.md). Sono istruzioni che
+Le regole del progetto chiedono a chi lavora con un assistente AI di usare cinque skill (AGENTS.md). Sono istruzioni che
 l'assistente segue alla lettera, quindi si aggiornano con lo stesso metodo prudente: un controllo mensile prepara
 la PR, una persona o un assistente la legge e fa il merge. Change `skill-aggiornate`.
 
@@ -10,10 +10,13 @@ la PR, una persona o un assistente la legge e fa il merge. Change `skill-aggiorn
 | Impeccable | revisione e rifinitura della grafica | copia di `SKILL.md` e `reference/` in `.claude/skills/impeccable/`, senza gli script | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | tag `skill-v*` di [pbakaus/impeccable](https://github.com/pbakaus/impeccable) |
 | Modern Web Guidance | come si scrive oggi il codice del browser | copia delle guide in `.claude/skills/modern-web-guidance/guides/` con `INDICE.md`, senza il comando `npx` | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | [npm](https://www.npmjs.com/package/modern-web-guidance), [GitHub](https://github.com/GoogleChrome/modern-web-guidance) |
 | Humanizer | testi in italiano che sembrano scritti da una persona (consigliata, non obbligatoria) | copia di `SKILL.md` in `.claude/skills/humanizer/`, con le nostre regole per l'italiano | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | tag `v*` di [blader/humanizer](https://github.com/blader/humanizer) |
+| Security Audit | revisione di sicurezza delle PR sensibili, audit completo solo su richiesta | copia di guide, 18 script Node e due schemi in `.claude/skills/security-audit/`, con le nostre regole; senza test, esempi e pipeline | data del commit e commit in [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | `main` di [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (non ha tag) |
 
-L'installazione è diversa perché OpenSpec è un programma che usiamo davvero, mentre delle altre servono solo i
-testi. I programmi di Impeccable e Modern Web Guidance scaricano altro codice e mandano dati d'uso (telemetria), mentre
-Humanizer è già solo testo. Provenienza e licenze sono nella `PROVENIENZA.md` di ogni cartella.
+L'installazione è diversa perché OpenSpec è un programma che usiamo davvero, mentre di Impeccable, Modern Web
+Guidance e Humanizer servono solo i testi. I programmi di Impeccable e Modern Web Guidance scaricano altro codice e mandano dati d'uso (telemetria), mentre
+Humanizer è già solo testo. Security Audit ha bisogno dei suoi script per dividere i file e controllare i risultati; sono
+stati letti prima di copiarli e non scaricano né eseguono programmi da internet. Uno solo contatta servizi esterni e uno
+avvia altri agenti, entrambi solo con `--yes`. Provenienza e licenze sono nella `PROVENIENZA.md` di ogni cartella.
 
 ## Il controllo mensile
 
@@ -24,17 +27,20 @@ correzioni di sicurezza, e alcune escono con piccole versioni quasi ogni giorno:
 
 - Per ogni skill guarda l'ultima versione **uscita da almeno 3 giorni** (quarantena: le versioni sbagliate o malevole
   di solito vengono ritirate nei primi giorni) e più nuova di quella installata.
-- Se c'è, aggiorna solo i file di testo e apre una PR sul ramo `skill/<nome>`. **Una sola PR per skill**: se esce
+- Se c'è, aggiorna solo i file previsti e apre una PR sul ramo `skill/<nome>`. **Una sola PR per skill**: se esce
   un'altra versione prima del merge, il controllo successivo aggiorna la stessa PR.
   - Modern Web Guidance: sostituisce `guides/` e rigenera `INDICE.md`. Se cambia lo `SKILL.md` originale la PR lo
     dice con le differenze: il nostro è adattato a mano e le novità utili si riportano nella stessa PR.
   - Impeccable: sostituisce `reference/` e `SKILL.md`, rimettendo la nostra sezione "Regole di questo progetto" (tra le
     marcature `<!-- regole del progetto: ... -->`). `scripts/` non si copia mai.
   - Humanizer: sostituisce `SKILL.md` e `LICENSE`, rimettendo la nostra sezione come per Impeccable.
+  - Security Audit: guarda i commit di `main` che toccano la skill e copia solo guide, script `.cjs` e i due schemi,
+    rimettendo la nostra sezione. La PR elenca gli script cambiati. Si ferma se il commit installato sparisce dalla
+    storia del progetto originale.
   - OpenSpec: aggiorna pacchetto e lockfile e rigenera le skill con `openspec update`.
 - Non esegue mai il codice delle skill né gli script dei pacchetti, tiene spenta la telemetria e si ferma se nelle
-  cartelle delle skill arriva un file che non è markdown, o se `openspec update` tocca file fuori dalle skill.
-- La PR contiene le note di rilascio ufficiali, l'elenco dei file aggiunti, cambiati e tolti e una sezione **"Pro e
+  cartelle delle skill arriva un file che non è markdown (per Security Audit, un file fuori dall'elenco), o se `openspec update` tocca file fuori dalle skill.
+- La PR contiene le note di rilascio ufficiali (per Security Audit i titoli dei commit), l'elenco dei file aggiunti, cambiati e tolti e una sezione **"Pro e
   contro"** da compilare.
 
 ## Come si rivede la PR
@@ -49,7 +55,8 @@ La PR **non si unisce mai da sola**. Chi la rivede (persona o assistente AI):
    lavorare, se tocca le regole di `AGENTS.md`, `DESIGN.md` o la sezione "Regole di questo progetto";
 4. con la CI verde fa il merge come per le altre PR. **Versione minore** (cambia solo il secondo o il terzo numero): può
    farlo anche un assistente AI. **Versione maggiore** (cambia il primo numero, per esempio OpenSpec 3.0): decide chi
-   cura la repo.
+   cura la repo. **Security Audit**: decide sempre chi cura la repo, perché gli assistenti eseguono i suoi script; quelli
+   cambiati si leggono per intero.
 
 Per **saltare una versione** si chiude la PR e si aggiunge la versione a `"salta"` della skill in
 `.claude/skills/versioni.json` (con una PR); altrimenti il controllo successivo la ripropone. Per **tornare

@@ -14,3 +14,16 @@ import/privato/
 
 # cache di TypeScript generata dal build
 *.tsbuildinfo
+
+# risultati e note della skill security-audit: la repo è pubblica, stanno sempre fuori (change skill-audit-sicurezza)
+.security-audit/
+THREAT-MODEL.md
+!.claude/skills/security-audit/THREAT-MODEL.md
+FINAL-REPORT.md
+review-packet.md
+review-meta.json
+review-output.txt
+review-comment.md
+review-result.json
+baseline.json
+*.sarif

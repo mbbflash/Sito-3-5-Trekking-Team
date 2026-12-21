@@ -54,6 +54,18 @@ export function nonMarkdown(percorsi: string[]): string[] {
   return percorsi.filter((p) => !p.toLowerCase().endsWith('.md'));
 }
 
+/**
+ * Collegamenti simbolici incontrati lungo i percorsi indicati, cartelle comprese. Nelle skill si copiano solo file veri:
+ * un collegamento non è testo, quindi ferma l'aggiornamento come ogni altro file inatteso.
+ */
+export function collegamentiNei(percorsi: string[], eCollegamento: (percorso: string) => boolean): string[] {
+  const tratti = percorsi.flatMap((p) => {
+    const parti = p.split('/');
+    return parti.map((_, i) => parti.slice(0, i + 1).join('/'));
+  });
+  return [...new Set(tratti)].filter(eCollegamento);
+}
+
 /** Un commit del progetto originale; `data` è la data del commit in formato ISO. */
 export interface Commit {
   hash: string;

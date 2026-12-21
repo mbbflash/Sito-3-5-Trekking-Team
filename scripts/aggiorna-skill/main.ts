@@ -9,6 +9,7 @@ import {
   appendFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -20,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import {
   type Guida,
+  collegamentiNei,
   commitDaElenco,
   commitDaProporre,
   confrontaVersioni,
@@ -55,6 +57,15 @@ const fileSotto = (cartella: string): string[] =>
   readdirSync(cartella, { recursive: true, withFileTypes: true })
     .filter((d) => d.isFile() || d.isSymbolicLink())
     .map((d) => relative(cartella, join(d.parentPath, d.name)).replaceAll('\\', '/'));
+
+/** Si ferma se uno dei percorsi da copiare (relativi alla cartella scaricata) è o attraversa un collegamento simbolico. */
+function soloFileVeri(cartella: string, percorsi: string[]): void {
+  const trovati = collegamentiNei(
+    percorsi,
+    (p) => lstatSync(join(cartella, p), { throwIfNoEntry: false })?.isSymbolicLink() ?? false,
+  );
+  if (trovati.length) throw new Error(`Collegamenti simbolici tra i file da copiare: ${trovati.join(', ')}`);
+}
 
 // versione installata di ogni skill copiata e versioni da non proporre ("salta"), per esempio dopo una PR chiusa
 const leggiVersioni = (): Record<string, { versione?: string; commit?: string; salta?: string[] }> =>
@@ -180,7 +191,13 @@ function modernWebGuidance(): Esito | null {
   const prima = leggiVersioni()['modern-web-guidance']?.versione ?? '0';
   const dopo = ultimaMatura('modern-web-guidance', prima, daSaltare('modern-web-guidance'));
   if (!dopo) return null;
-  const nuovo = join(scaricaPacchetto('modern-web-guidance', dopo), 'skills/modern-web-guidance');
+  const pacchetto = scaricaPacchetto('modern-web-guidance', dopo);
+  const nuovo = join(pacchetto, 'skills/modern-web-guidance');
+  soloFileVeri(
+    pacchetto,
+    ['guides', 'gen/guides.json', 'SKILL.md'].map((f) => `skills/modern-web-guidance/${f}`),
+  );
+  soloFileVeri(join(nuovo, 'guides'), fileSotto(join(nuovo, 'guides')));
   const guide = join(nuovo, 'guides');
   const estranei = nonMarkdown(fileSotto(guide));
   if (estranei.length) throw new Error(`File che non sono markdown in guides/: ${estranei.join(', ')}`);
@@ -248,6 +265,8 @@ function impeccable(): Esito | null {
   if (!scelta) return null;
   const { dopo, dove } = scelta;
   const sorgente = join(dove, '.claude/skills/impeccable');
+  soloFileVeri(dove, ['.claude/skills/impeccable/SKILL.md', '.claude/skills/impeccable/reference']);
+  soloFileVeri(join(sorgente, 'reference'), fileSotto(join(sorgente, 'reference')));
   const estranei = nonMarkdown(fileSotto(join(sorgente, 'reference')));
   if (estranei.length) throw new Error(`File che non sono markdown in reference/: ${estranei.join(', ')}`);
   const nuovoSkill = innestaRegole(
@@ -276,6 +295,7 @@ function humanizer(): Esito | null {
   const scelta = versioneDaTag('humanizer', 'https://github.com/blader/humanizer', 'v', prima);
   if (!scelta) return null;
   const { dopo, dove } = scelta;
+  soloFileVeri(dove, ['SKILL.md', 'LICENSE']);
   const nuovoSkill = innestaRegole(
     readFileSync(join(dove, 'SKILL.md'), 'utf8'),
     readFileSync(join(HUMANIZER, 'SKILL.md'), 'utf8'),
@@ -300,17 +320,7 @@ function securityAudit(): Esito | null {
   const url = 'https://github.com/cloudflare/security-audit-skill';
   // il progetto non ha tag: la versione è la data dell'ultimo commit che tocca la cartella della skill
   const dove = mkdtempSync(join(tmpdir(), 'security-audit-'));
-  esegui('git', [
-    'clone',
-    '--quiet',
-    '--no-checkout',
-    '--config',
-    'core.symlinks=false',
-    '--branch',
-    'main',
-    url,
-    dove,
-  ]);
+  esegui('git', ['clone', '--quiet', '--no-checkout', '--branch', 'main', url, dove]);
   const elenco = esegui('git', ['log', '--first-parent', '--format=%H %cI %s', '--', 'skills/security-audit'], dove);
   const proposta = commitDaProporre(
     commitDaElenco(elenco),
@@ -323,11 +333,10 @@ function securityAudit(): Esito | null {
   esegui('git', ['checkout', '--quiet', '--detach', scelto.hash], dove);
 
   const sorgente = join(dove, 'skills/security-audit');
+  soloFileVeri(dove, ['LICENSE', 'skills/security-audit']);
   const { copia, esclusi, imprevisti } = smistaFileAudit(fileSotto(sorgente));
-  // i collegamenti simbolici non si seguono e non si copiano (modo 120000 nell'albero di git)
-  const albero = esegui('git', ['ls-tree', '-r', scelto.hash, '--', 'LICENSE', 'skills'], dove).split('\n');
-  imprevisti.push(...albero.filter((r) => r.startsWith('120000 ')).map((r) => r.split('\t')[1] ?? r));
   if (imprevisti.length) throw new Error(`File non previsti in security-audit: ${imprevisti.join(', ')}`);
+  soloFileVeri(sorgente, copia);
   const nuovoSkill = innestaRegole(
     readFileSync(join(sorgente, 'SKILL.md'), 'utf8'),
     readFileSync(join(AUDIT, 'SKILL.md'), 'utf8'),

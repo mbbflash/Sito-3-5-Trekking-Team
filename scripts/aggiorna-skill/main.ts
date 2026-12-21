@@ -1,5 +1,5 @@
 // Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|openspec>
+// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|security-audit|openspec>
 // Confronta la versione installata con l'ultima ufficiale; se è più nuova aggiorna i file nella cartella di lavoro e
 // scrive il testo della PR. Non esegue mai il codice delle skill né gli script dei pacchetti, telemetria spenta.
 // Uscite per il workflow (GITHUB_OUTPUT): cambiato=si|no, versione=<nuova>, titolo=<titolo della PR>.
@@ -9,6 +9,8 @@ import {
   appendFileSync,
   cpSync,
   existsSync,
+  lstatSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -16,16 +18,20 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import {
   type Guida,
+  commitDaElenco,
+  commitDaProporre,
   confrontaVersioni,
   fuoriDalleSkillOpenSpec,
   generaIndice,
   innestaRegole,
   nonMarkdown,
   rimandiMancanti,
+  smistaFileAudit,
   usciteDaiTag,
+  versioneDaData,
   versioneDaProporre,
 } from './testo.ts';
 
@@ -40,6 +46,7 @@ const VERSIONI = '.claude/skills/versioni.json';
 const MWG = '.claude/skills/modern-web-guidance';
 const IMPECCABLE = '.claude/skills/impeccable';
 const HUMANIZER = '.claude/skills/humanizer';
+const AUDIT = '.claude/skills/security-audit';
 
 const esegui = (comando: string, argomenti: string[], cwd?: string): string =>
   execFileSync(comando, argomenti, { cwd, env: AMBIENTE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
@@ -51,12 +58,12 @@ const fileSotto = (cartella: string): string[] =>
     .map((d) => relative(cartella, join(d.parentPath, d.name)).replaceAll('\\', '/'));
 
 // versione installata di ogni skill copiata e versioni da non proporre ("salta"), per esempio dopo una PR chiusa
-const leggiVersioni = (): Record<string, { versione?: string; salta?: string[] }> =>
+const leggiVersioni = (): Record<string, { versione?: string; commit?: string; salta?: string[] }> =>
   JSON.parse(readFileSync(VERSIONI, 'utf8'));
 const daSaltare = (skill: string): string[] => leggiVersioni()[skill]?.salta ?? [];
-function scriviVersione(skill: string, versione: string): void {
+function scriviVersione(skill: string, versione: string, commit?: string): void {
   const v = leggiVersioni();
-  v[skill] = { ...v[skill], versione };
+  v[skill] = { ...v[skill], versione, ...(commit ? { commit } : {}) };
   writeFileSync(VERSIONI, JSON.stringify(v, null, 2) + '\n');
 }
 
@@ -109,6 +116,10 @@ interface Esito {
   repo: string;
   /** cartelle da riassumere nel riepilogo dei file cambiati */
   cartelle: string[];
+  /** al posto delle note di rilascio, per i progetti che non ne pubblicano */
+  novita?: string;
+  /** true se il merge lo decide sempre chi cura la repo, anche per una versione minore */
+  decideChiCura?: boolean;
 }
 
 /**
@@ -285,6 +296,63 @@ function humanizer(): Esito | null {
   };
 }
 
+function securityAudit(): Esito | null {
+  const installata = leggiVersioni()['security-audit'];
+  const url = 'https://github.com/cloudflare/security-audit-skill';
+  // il progetto non ha tag: la versione è la data dell'ultimo commit che tocca la cartella della skill
+  const dove = mkdtempSync(join(tmpdir(), 'security-audit-'));
+  esegui('git', ['clone', '--quiet', '--no-checkout', '--branch', 'main', url, dove]);
+  const elenco = esegui('git', ['log', '--first-parent', '--format=%H %cI %s', '--', 'skills/security-audit'], dove);
+  const proposta = commitDaProporre(
+    commitDaElenco(elenco),
+    installata?.commit ?? '',
+    daSaltare('security-audit'),
+    new Date(),
+  );
+  if (!proposta) return null;
+  const { scelto, nuovi } = proposta;
+  esegui('git', ['checkout', '--quiet', '--detach', scelto.hash], dove);
+
+  const sorgente = join(dove, 'skills/security-audit');
+  const { copia, esclusi, imprevisti } = smistaFileAudit(fileSotto(sorgente));
+  imprevisti.push(...copia.filter((f) => lstatSync(join(sorgente, f)).isSymbolicLink()));
+  if (imprevisti.length) throw new Error(`File non previsti in security-audit: ${imprevisti.join(', ')}`);
+  const nuovoSkill = innestaRegole(
+    readFileSync(join(sorgente, 'SKILL.md'), 'utf8'),
+    readFileSync(join(AUDIT, 'SKILL.md'), 'utf8'),
+  );
+  for (const f of fileSotto(AUDIT)) if (f !== 'PROVENIENZA.md') rmSync(join(AUDIT, f));
+  for (const f of copia) {
+    mkdirSync(dirname(join(AUDIT, f)), { recursive: true });
+    writeFileSync(join(AUDIT, f), readFileSync(join(sorgente, f)));
+  }
+  writeFileSync(join(AUDIT, 'SKILL.md'), nuovoSkill);
+  writeFileSync(join(AUDIT, 'LICENSE'), readFileSync(join(dove, 'LICENSE')));
+  const dopo = versioneDaData(scelto.data);
+  scriviVersione('security-audit', dopo, scelto.hash);
+
+  const script = esegui('git', ['status', '--porcelain', '--untracked-files=all', '--', AUDIT])
+    .split('\n')
+    .filter((r) => r.endsWith('.cjs'))
+    .map((r) => `\`${r.slice(3)}\``);
+  const titoli = nuovi.map((c) => `${c.hash.slice(0, 7)} ${c.titolo.replaceAll('`', "'")}`).join('\n');
+  return {
+    prima: installata?.versione ?? '0',
+    dopo,
+    repo: 'cloudflare/security-audit-skill',
+    cartelle: [AUDIT],
+    decideChiCura: true,
+    novita: `<details><summary>Commit del progetto originale (${nuovi.length}), testo degli autori della skill</summary>\n\n\`\`\`text\n${titoli}\n\`\`\`\n\n</details>\n\nConfronto: ${url}/compare/${installata?.commit}...${scelto.hash}`,
+    note: [
+      script.length
+        ? `**Script cambiati (${script.length}), da leggere per intero**: ${script.join(', ')}. Gli assistenti li eseguono con Node: cercare connessioni a internet, programmi avviati e file scritti fuori dalla cartella di uscita.`
+        : 'Nessuno script cambiato.',
+      `Commit copiato: \`${scelto.hash}\`. Lasciati fuori come sempre: ${esclusi.map((f) => `\`${f}\``).join(', ') || 'niente'}.`,
+      'Controllare che la nostra sezione "Regole di questo progetto" valga ancora, soprattutto dove si salvano i risultati e quando serve `--yes`.',
+    ],
+  };
+}
+
 function openSpec(): Esito | null {
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
     packages: Record<string, { version?: string }>;
@@ -323,12 +391,14 @@ const NOMI: Record<string, string> = {
   'modern-web-guidance': 'Modern Web Guidance',
   impeccable: 'Impeccable',
   humanizer: 'Humanizer',
+  'security-audit': 'Security Audit',
   openspec: 'OpenSpec',
 };
 const SKILL: Record<string, () => Esito | null> = {
   'modern-web-guidance': modernWebGuidance,
   impeccable,
   humanizer,
+  'security-audit': securityAudit,
   openspec: openSpec,
 };
 
@@ -352,9 +422,11 @@ const cambiati = esegui('git', ['status', '--porcelain', '--untracked-files=all'
 const titolo = `Skill ${nome}: ${esito.prima} -> ${esito.dopo}`;
 // versione maggiore (il primo numero cambia): può cambiare il modo di lavorare, il merge lo decide chi cura la repo
 const maggiore = esito.prima.split('.')[0] !== esito.dopo.split('.')[0];
-const chiDecide = maggiore
-  ? '**Versione maggiore**: il merge lo decide chi cura la repo, non un assistente da solo.'
-  : 'Versione minore: dopo la lettura del diff, a CI verde, il merge lo può fare anche un assistente AI.';
+const chiDecide = esito.decideChiCura
+  ? '**Questa skill contiene script**: il merge lo decide sempre chi cura la repo, non un assistente da solo.'
+  : maggiore
+    ? '**Versione maggiore**: il merge lo decide chi cura la repo, non un assistente da solo.'
+    : 'Versione minore: dopo la lettura del diff, a CI verde, il merge lo può fare anche un assistente AI.';
 const testo = `## Cosa cambia
 
 Aggiornata la skill ${nome} per gli assistenti AI dalla versione ${esito.prima} alla ${esito.dopo}.
@@ -380,7 +452,7 @@ ${riepilogoFile(esito.cartelle)}
 
 ${esito.note.join('\n\n')}
 
-${await noteDiRilascio(esito.repo, esito.prima, esito.dopo)}
+${esito.novita ?? (await noteDiRilascio(esito.repo, esito.prima, esito.dopo))}
 
 ## Pro e contro (da scrivere prima del merge)
 
@@ -404,6 +476,10 @@ cosa cambia per noi. Senza questa sezione compilata la PR non si unisce (docs/sk
 ## Revisione di design (Impeccable)
 
 - [x] Non serve: la PR non tocca l'interfaccia
+
+## Revisione di sicurezza
+
+- [x] Non serve: la PR non tocca login, sessioni, permessi, database, dati dei soci o intestazioni di sicurezza
 `;
 writeFileSync(process.env.TESTO_PR ?? join(tmpdir(), 'testo-pr.md'), testo);
 uscita('cambiato', 'si');

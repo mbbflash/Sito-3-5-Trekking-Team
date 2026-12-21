@@ -21,6 +21,7 @@ la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e 
 | **Guide web moderne** | Le guide di Chrome, Edge, Firefox e MDN su come si scrive oggi il codice del browser (finestre, moduli, accessibilità, velocità). L'AI le legge prima di scrivere il codice delle pagine |
 | **Impeccable** | La guida di design dell'AI: prima della PR controlla che le schermate toccate siano belle, leggibili e accessibili, seguendo [DESIGN.md](DESIGN.md) |
 | **Humanizer** | La guida di scrittura dell'AI, consigliata per i testi nuovi: toglie le frasi che sembrano scritte da un programma |
+| **Security Audit** | La guida di sicurezza dell'AI: prima del merge controlla le modifiche che toccano accessi, permessi, database o dati dei soci. Quello che trova lo dice solo a te, mai nella PR, perché la repo è pubblica |
 | **Merge** | Il momento in cui la tua PR entra in `main` |
 
 ## Il percorso in 6 passi
@@ -55,6 +56,10 @@ che "salti" un test.
 Se la modifica cambia qualcosa che si vede (pagine, pulsanti, colori, testi dell'interfaccia), l'AI fa anche la
 **revisione di design con Impeccable** su quelle schermate, da telefono e da computer, e corregge i problemi gravi.
 È obbligatoria come la change OpenSpec: se l'AI non la propone, chiedigliela.
+
+Se la modifica tocca accessi, permessi, database o dati dei soci, l'AI fa anche la **revisione di sicurezza**. Nella PR si
+scrive solo che è stata fatta; se trova un problema che c'era già, avvisa chi cura la repo in privato
+([SECURITY.md](SECURITY.md)).
 
 ### 4. Apri la PR
 

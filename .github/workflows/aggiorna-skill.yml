@@ -1,6 +1,7 @@
 # Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-# Il primo venerdì del mese, la sera, confronta OpenSpec, Impeccable, Modern Web Guidance e Humanizer con l'ultima versione ufficiale uscita da almeno
-# 3 giorni e, se è più nuova, apre (o aggiorna) una sola PR per skill con i soli file di testo. La PR non si unisce mai
+# Il primo venerdì del mese, la sera, confronta OpenSpec, Impeccable, Modern Web Guidance, Humanizer e Security Audit con l'ultima
+# versione ufficiale uscita da almeno 3 giorni e, se è più nuova, apre (o aggiorna) una sola PR per skill con i soli file
+# previsti: testi, e per Security Audit anche i suoi script, copiati ma mai eseguiti qui. La PR non si unisce mai
 # da sola: le skill sono istruzioni che gli assistenti seguono alla lettera, qualcuno legge il diff prima del merge.
 # Telemetria spenta, nessuno script dei pacchetti eseguito. Le scritture passano dal secret GH_SKILL_TOKEN (token
 # fine-grained solo su questa repo): con il GITHUB_TOKEN GitHub non avvierebbe la CI sulla PR.
@@ -53,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        skill: [modern-web-guidance, impeccable, humanizer, openspec]
+        skill: [modern-web-guidance, impeccable, humanizer, security-audit, openspec]
     steps:
       - name: Token presente?
         env:

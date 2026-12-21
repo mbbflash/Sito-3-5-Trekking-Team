@@ -402,7 +402,7 @@ le guide dai file della cartella.
 - **THEN** ricopia solo `guides/`, rigenera `INDICE.md`, aggiorna versione e data in `PROVENIENZA.md`, rilegge le differenze e lascia fuori script, dati di ricerca e telemetria
 
 ### Requirement: Skill per gli assistenti aggiornate ogni mese
-Un workflow SHALL confrontare una volta al mese (il primo venerdì, oltre che a mano) OpenSpec, Impeccable e Modern Web Guidance con l'ultima versione ufficiale
+Un workflow SHALL confrontare una volta al mese (il primo venerdì, oltre che a mano) OpenSpec, Impeccable, Modern Web Guidance e Humanizer con l'ultima versione ufficiale
 uscita da almeno 3 giorni e, se è più nuova, SHALL aprire o aggiornare una sola PR per skill con i soli file di testo
 delle skill (e, per OpenSpec, `package.json` e lockfile). La PR MUST NOT unirsi da sola.
 
@@ -422,6 +422,10 @@ delle skill (e, per OpenSpec, `package.json` e lockfile). La PR MUST NOT unirsi 
 - **WHEN** tutte le skill sono all'ultima versione
 - **THEN** il workflow non apre nulla
 
+#### Scenario: Versione nuova di Humanizer
+- **WHEN** il controllo mensile trova una versione di Humanizer più nuova di quella installata e uscita da almeno 3 giorni
+- **THEN** apre una PR che aggiorna `SKILL.md` e `LICENSE` tenendo la sezione "Regole di questo progetto"
+
 ### Requirement: Revisione delle PR delle skill con pro e contro
 La PR di aggiornamento di una skill SHALL riportare le note di rilascio ufficiali e i file aggiunti, cambiati e tolti, e
 chi la rivede MUST compilare la sezione "Pro e contro" prima del merge. Una versione maggiore MUST essere unita solo con
@@ -437,7 +441,7 @@ la decisione di chi cura la repo; una versione minore può unirla anche un assis
 
 ### Requirement: Aggiornamento delle skill senza codice eseguito né telemetria
 Il workflow di aggiornamento MUST NOT eseguire gli script di installazione dei pacchetti né il codice delle skill di
-Modern Web Guidance e Impeccable, MUST tenere spenta la telemetria e MUST fermarsi se nelle cartelle copiate arriva un
+Modern Web Guidance, Impeccable e Humanizer, MUST tenere spenta la telemetria e MUST fermarsi se nelle cartelle copiate arriva un
 file che non è testo markdown.
 
 #### Scenario: File inatteso nel pacchetto
@@ -447,3 +451,21 @@ file che non è testo markdown.
 #### Scenario: Secret mancante
 - **WHEN** il secret `GH_SKILL_TOKEN` non è impostato
 - **THEN** il workflow si ferma con un errore che spiega come crearlo
+
+### Requirement: Testi naturali con Humanizer
+La repo SHALL includere la skill Humanizer in `.claude/skills/humanizer/` con il testo originale, una sezione "Regole di
+questo progetto" che la adatta all'italiano, la licenza e una nota di provenienza, senza script. Gli assistenti AI SHOULD
+usarla sui testi nuovi o riscritti che leggono le persone e MUST NOT usarla per cambiare fatti, citazioni o testi legali
+né per riscrivere testi già online senza una richiesta. L'uso della skill MUST NOT essere una condizione per il merge.
+
+#### Scenario: Testo nuovo per una pagina
+- **WHEN** un assistente AI scrive il testo di una nuova sezione del sito
+- **THEN** lo rilegge con Humanizer in italiano, senza trattini lunghi e senza aggiungere fatti che la persona non ha dato
+
+#### Scenario: Testo legale
+- **WHEN** la persona chiede di rendere più naturale l'informativa privacy
+- **THEN** l'assistente segnala i punti poco chiari e non riscrive il testo da solo
+
+#### Scenario: Contrasto con le regole della repo
+- **WHEN** un consiglio della skill va contro `AGENTS.md` o `DESIGN.md`
+- **THEN** prevalgono le regole della repo

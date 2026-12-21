@@ -18,6 +18,8 @@ In sintesi:
 - **ogni PR che tocca l'interfaccia passa dalla revisione di design con Impeccable** (`/impeccable critique` e
   `/impeccable audit` sulle schermate toccate, P0 e P1 corretti, esito nel template della PR; AGENTS.md, sezione
   "Skill di design");
+- per i testi nuovi che leggono le persone è consigliata la skill Humanizer, in italiano e senza aggiungere fatti
+  (AGENTS.md, sezione "Testi naturali");
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;
 - Node 24 con npm 11, installazione con `npm ci`; `package-lock.json` cambia solo se cambiano le dipendenze;
 - `README.md` sempre allineato alla realtà: se la PR cambia comportamento, architettura, comandi o pubblicazione, aggiorna il README nella stessa PR;

@@ -20,6 +20,7 @@ la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e 
 | **Change OpenSpec** | Una breve scheda che descrive cosa vuoi cambiare, scritta prima del codice |
 | **Guide web moderne** | Le guide di Chrome, Edge, Firefox e MDN su come si scrive oggi il codice del browser (finestre, moduli, accessibilità, velocità). L'AI le legge prima di scrivere il codice delle pagine |
 | **Impeccable** | La guida di design dell'AI: prima della PR controlla che le schermate toccate siano belle, leggibili e accessibili, seguendo [DESIGN.md](DESIGN.md) |
+| **Humanizer** | La guida di scrittura dell'AI, consigliata per i testi nuovi: toglie le frasi che sembrano scritte da un programma |
 | **Merge** | Il momento in cui la tua PR entra in `main` |
 
 ## Il percorso in 6 passi

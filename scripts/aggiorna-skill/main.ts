@@ -1,5 +1,5 @@
 // Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|openspec>
+// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|openspec>
 // Confronta la versione installata con l'ultima ufficiale; se è più nuova aggiorna i file nella cartella di lavoro e
 // scrive il testo della PR. Non esegue mai il codice delle skill né gli script dei pacchetti, telemetria spenta.
 // Uscite per il workflow (GITHUB_OUTPUT): cambiato=si|no, versione=<nuova>, titolo=<titolo della PR>.
@@ -25,6 +25,7 @@ import {
   innestaRegole,
   nonMarkdown,
   rimandiMancanti,
+  usciteDaiTag,
   versioneDaProporre,
 } from './testo.ts';
 
@@ -38,6 +39,7 @@ const AMBIENTE = {
 const VERSIONI = '.claude/skills/versioni.json';
 const MWG = '.claude/skills/modern-web-guidance';
 const IMPECCABLE = '.claude/skills/impeccable';
+const HUMANIZER = '.claude/skills/humanizer';
 
 const esegui = (comando: string, argomenti: string[], cwd?: string): string =>
   execFileSync(comando, argomenti, { cwd, env: AMBIENTE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
@@ -204,34 +206,37 @@ function modernWebGuidance(): Esito | null {
   return { prima, dopo, note, repo: 'GoogleChrome/modern-web-guidance', cartelle: [MWG] };
 }
 
-function impeccable(): Esito | null {
-  const prima = leggiVersioni().impeccable?.versione ?? '0';
+/**
+ * Per le skill copiate da una repo GitHub: la versione da proporre secondo i tag "<prefisso>1.2.3" e la cartella
+ * temporanea con quel tag scaricato per intero. null se non c'è niente di nuovo.
+ */
+function versioneDaTag(
+  skill: string,
+  repo: string,
+  prefisso: string,
+  prima: string,
+): { dopo: string; dove: string } | null {
   // solo la storia dei commit (niente file) per leggere tag e date, poi il tag scelto per intero
-  const storia = mkdtempSync(join(tmpdir(), 'impeccable-tag-'));
-  esegui('git', ['clone', '--quiet', '--bare', '--filter=tree:0', 'https://github.com/pbakaus/impeccable', storia]);
-  const uscite = esegui(
+  const storia = mkdtempSync(join(tmpdir(), `${skill}-tag-`));
+  esegui('git', ['clone', '--quiet', '--bare', '--filter=tree:0', repo, storia]);
+  const elenco = esegui(
     'git',
     ['for-each-ref', '--format=%(refname:short) %(creatordate:iso-strict)', 'refs/tags'],
     storia,
-  )
-    .split('\n')
-    .map((r) => /^skill-v(\d+(?:\.\d+)*) (\S+)$/.exec(r.trim()))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .map((m) => ({ versione: m[1] ?? '', data: m[2] ?? '' }))
-    .filter((u) => !daSaltare('impeccable').includes(u.versione));
+  );
+  const uscite = usciteDaiTag(elenco, prefisso).filter((u) => !daSaltare(skill).includes(u.versione));
   const dopo = versioneDaProporre(uscite, prima, new Date());
   if (!dopo) return null;
-  const dove = mkdtempSync(join(tmpdir(), 'impeccable-'));
-  esegui('git', [
-    'clone',
-    '--quiet',
-    '--depth',
-    '1',
-    '--branch',
-    `skill-v${dopo}`,
-    'https://github.com/pbakaus/impeccable',
-    dove,
-  ]);
+  const dove = mkdtempSync(join(tmpdir(), `${skill}-`));
+  esegui('git', ['clone', '--quiet', '--depth', '1', '--branch', `${prefisso}${dopo}`, repo, dove]);
+  return { dopo, dove };
+}
+
+function impeccable(): Esito | null {
+  const prima = leggiVersioni().impeccable?.versione ?? '0';
+  const scelta = versioneDaTag('impeccable', 'https://github.com/pbakaus/impeccable', 'skill-v', prima);
+  if (!scelta) return null;
+  const { dopo, dove } = scelta;
   const sorgente = join(dove, '.claude/skills/impeccable');
   const estranei = nonMarkdown(fileSotto(join(sorgente, 'reference')));
   if (estranei.length) throw new Error(`File che non sono markdown in reference/: ${estranei.join(', ')}`);
@@ -252,6 +257,30 @@ function impeccable(): Esito | null {
     note: [
       `Copiati solo \`SKILL.md\` (con la nostra sezione "Regole di questo progetto") e \`reference/\`. Lasciati fuori come sempre: ${esclusi.map((f) => `\`${f}\``).join(', ') || 'niente'}.`,
       'Se nel diff di `SKILL.md` compaiono nuovi comandi o istruzioni che rimandano agli script, controllare che la nostra sezione li copra ancora.',
+    ],
+  };
+}
+
+function humanizer(): Esito | null {
+  const prima = leggiVersioni().humanizer?.versione ?? '0';
+  const scelta = versioneDaTag('humanizer', 'https://github.com/blader/humanizer', 'v', prima);
+  if (!scelta) return null;
+  const { dopo, dove } = scelta;
+  const nuovoSkill = innestaRegole(
+    readFileSync(join(dove, 'SKILL.md'), 'utf8'),
+    readFileSync(join(HUMANIZER, 'SKILL.md'), 'utf8'),
+  );
+  writeFileSync(join(HUMANIZER, 'SKILL.md'), nuovoSkill);
+  writeFileSync(join(HUMANIZER, 'LICENSE'), readFileSync(join(dove, 'LICENSE'), 'utf8'));
+  scriviVersione('humanizer', dopo);
+  return {
+    prima,
+    dopo,
+    repo: 'blader/humanizer',
+    cartelle: [HUMANIZER],
+    note: [
+      'Copiati solo `SKILL.md` (con la nostra sezione "Regole di questo progetto") e `LICENSE`.',
+      'Se cambia la numerazione degli schemi (§1, §2...), correggere i rimandi nella nostra sezione.',
     ],
   };
 }
@@ -293,11 +322,13 @@ function openSpec(): Esito | null {
 const NOMI: Record<string, string> = {
   'modern-web-guidance': 'Modern Web Guidance',
   impeccable: 'Impeccable',
+  humanizer: 'Humanizer',
   openspec: 'OpenSpec',
 };
 const SKILL: Record<string, () => Esito | null> = {
   'modern-web-guidance': modernWebGuidance,
   impeccable,
+  humanizer,
   openspec: openSpec,
 };
 

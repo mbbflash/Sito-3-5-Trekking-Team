@@ -1,5 +1,5 @@
 # Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-# Il primo venerdì del mese, la sera, confronta OpenSpec, Impeccable e Modern Web Guidance con l'ultima versione ufficiale uscita da almeno
+# Il primo venerdì del mese, la sera, confronta OpenSpec, Impeccable, Modern Web Guidance e Humanizer con l'ultima versione ufficiale uscita da almeno
 # 3 giorni e, se è più nuova, apre (o aggiorna) una sola PR per skill con i soli file di testo. La PR non si unisce mai
 # da sola: le skill sono istruzioni che gli assistenti seguono alla lettera, qualcuno legge il diff prima del merge.
 # Telemetria spenta, nessuno script dei pacchetti eseguito. Le scritture passano dal secret GH_SKILL_TOKEN (token
@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        skill: [modern-web-guidance, impeccable, openspec]
+        skill: [modern-web-guidance, impeccable, humanizer, openspec]
     steps:
       - name: Token presente?
         env:

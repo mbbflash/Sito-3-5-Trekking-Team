@@ -1,6 +1,6 @@
 # Skill per gli assistenti AI: provenienza e aggiornamento
 
-Le regole del progetto chiedono a chi lavora con un assistente AI di usare tre skill (AGENTS.md). Sono istruzioni che
+Le regole del progetto chiedono a chi lavora con un assistente AI di usare quattro skill (AGENTS.md). Sono istruzioni che
 l'assistente segue alla lettera, quindi si aggiornano con lo stesso metodo prudente: un controllo mensile prepara
 la PR, una persona o un assistente la legge e fa il merge. Change `skill-aggiornate`.
 
@@ -9,10 +9,11 @@ la PR, una persona o un assistente la legge e fa il merge. Change `skill-aggiorn
 | OpenSpec | change e spec prima del codice (`/openspec-explore`, `/openspec-propose`...) | pacchetto npm `@fission-ai/openspec` in `devDependencies` (la CI lo usa per `spec:validate`) più le skill generate in `.agents/skills/` (`.claude/skills/openspec*` sono collegamenti) | `package-lock.json` | [npm](https://www.npmjs.com/package/@fission-ai/openspec), [GitHub](https://github.com/Fission-AI/OpenSpec) |
 | Impeccable | revisione e rifinitura della grafica | copia di `SKILL.md` e `reference/` in `.claude/skills/impeccable/`, senza gli script | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | tag `skill-v*` di [pbakaus/impeccable](https://github.com/pbakaus/impeccable) |
 | Modern Web Guidance | come si scrive oggi il codice del browser | copia delle guide in `.claude/skills/modern-web-guidance/guides/` con `INDICE.md`, senza il comando `npx` | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | [npm](https://www.npmjs.com/package/modern-web-guidance), [GitHub](https://github.com/GoogleChrome/modern-web-guidance) |
+| Humanizer | testi in italiano che sembrano scritti da una persona (consigliata, non obbligatoria) | copia di `SKILL.md` in `.claude/skills/humanizer/`, con le nostre regole per l'italiano | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | tag `v*` di [blader/humanizer](https://github.com/blader/humanizer) |
 
-L'installazione è diversa perché OpenSpec è un programma che usiamo davvero, mentre delle altre due servono solo i
-testi: i loro programmi scaricano altro codice e mandano dati d'uso (telemetria). Provenienza e licenze di Impeccable e
-Modern Web Guidance sono nelle loro `PROVENIENZA.md`.
+L'installazione è diversa perché OpenSpec è un programma che usiamo davvero, mentre delle altre servono solo i
+testi. I programmi di Impeccable e Modern Web Guidance scaricano altro codice e mandano dati d'uso (telemetria), mentre
+Humanizer è già solo testo. Provenienza e licenze sono nella `PROVENIENZA.md` di ogni cartella.
 
 ## Il controllo mensile
 
@@ -29,6 +30,7 @@ correzioni di sicurezza, e alcune escono con piccole versioni quasi ogni giorno:
     dice con le differenze: il nostro è adattato a mano e le novità utili si riportano nella stessa PR.
   - Impeccable: sostituisce `reference/` e `SKILL.md`, rimettendo la nostra sezione "Regole di questo progetto" (tra le
     marcature `<!-- regole del progetto: ... -->`). `scripts/` non si copia mai.
+  - Humanizer: sostituisce `SKILL.md` e `LICENSE`, rimettendo la nostra sezione come per Impeccable.
   - OpenSpec: aggiorna pacchetto e lockfile e rigenera le skill con `openspec update`.
 - Non esegue mai il codice delle skill né gli script dei pacchetti, tiene spenta la telemetria e si ferma se nelle
   cartelle delle skill arriva un file che non è markdown, o se `openspec update` tocca file fuori dalle skill.

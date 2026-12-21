@@ -10,6 +10,7 @@ import {
   nonMarkdown,
   rimandiMancanti,
   ultimaVersione,
+  usciteDaiTag,
   versioneDaProporre,
 } from '../../scripts/aggiorna-skill/testo';
 
@@ -99,5 +100,15 @@ describe('innesto delle regole nel SKILL.md di Impeccable', () => {
   it("si ferma se mancano le marcature o l'intestazione", () => {
     expect(() => innestaRegole('---\na: 1\n---\nx', 'senza marcature')).toThrow('Marcature');
     expect(() => innestaRegole('senza intestazione', attuale)).toThrow('intestazione');
+  });
+});
+
+describe('tag delle repo GitHub', () => {
+  const elenco =
+    'skill-v4.13.19 2026-12-16T10:00:00+01:00\nv5.0.0 2026-12-13T01:48:25-06:00\nv5.1.0-beta.1 2026-12-14T10:00:00Z\nvecchio 2026-01-01T00:00:00Z\n';
+
+  it('legge solo i tag con il prefisso della skill e scarta le anteprime', () => {
+    expect(usciteDaiTag(elenco, 'v')).toEqual([{ versione: '5.0.0', data: '2026-12-13T01:48:25-06:00' }]);
+    expect(usciteDaiTag(elenco, 'skill-v')).toEqual([{ versione: '4.13.19', data: '2026-12-16T10:00:00+01:00' }]);
   });
 });

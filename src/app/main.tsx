@@ -130,6 +130,11 @@ const rotte: RouteObject[] = [
                 path: 'direttivo/foglio-soci',
                 lazy: () => import('./pagine/area/FoglioSoci').then((m) => ({ Component: m.FoglioSoci })),
               },
+              // ricevute di donazione e di quota, a parte e solo per il direttivo (change ricevute-direttivo)
+              {
+                path: 'direttivo/ricevute',
+                lazy: () => import('./pagine/area/RicevuteDirettivo').then((m) => ({ Component: m.RicevuteDirettivo })),
+              },
               {
                 path: 'direttivo/social',
                 lazy: () => import('./pagine/area/Social').then((m) => ({ Component: m.Social })),

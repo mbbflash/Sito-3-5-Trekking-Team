@@ -30,6 +30,8 @@ export function avviaAnteprima() {
     // connettore per assistenti AI (change connettore-mcp-direttivo): handle e collegamento da scollegare nella query
     if (/^\/api\/(collega|collegamenti|admin\/connettore\/collegamenti)$/.test(url.pathname))
       b = { ...b, ...Object.fromEntries(url.searchParams) };
+    // anno scelto nell'elenco delle ricevute (change ricevute-direttivo)
+    if (url.pathname === '/api/admin/ricevute' && m === 'GET') b = { anno: url.searchParams.get('anno') ?? '' };
     if (url.pathname === '/api/mie/anno-gruppo') b = { anno: url.searchParams.get('anno') ?? '' };
     return rispondi(percorso, m, b, init.body);
   };

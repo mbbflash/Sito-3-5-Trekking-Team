@@ -1021,3 +1021,55 @@ async function allineaSchedaSito(env: Env, fo: Foglio, f: typeof fetch): Promise
   await env.DB.batch(istr);
   azzeraCacheBeta();
 }
+
+/** Dati per le ricevute letti dal Libro Soci (change ricevute-direttivo): mai copiati nel database finché non si emette. */
+export interface DatiFiscaliSocio {
+  trovato: boolean;
+  codice_fiscale: string | null;
+  indirizzo: string | null;
+}
+
+const ALIAS_FISCALI = {
+  cf: ['codice fiscale', 'cod. fiscale', 'cod fiscale', 'c.f.', 'cf', 'c.f'],
+  indirizzo: ['indirizzo', 'indirizzo di residenza', 'indirizzo residenza', 'residenza', 'via'],
+  cap: ['cap', 'c.a.p.'],
+  comune: ['comune', 'comune di residenza', 'comune residenza', 'citta', 'citta di residenza', 'localita'],
+  provincia: ['provincia', 'prov', 'prov.', 'provincia di residenza', 'pr'],
+} as const;
+
+const stessoNumero = (a: string, b: string): boolean =>
+  a === b || (/^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b));
+
+/** Riga del Libro Soci con quel numero di tessera, dai valori già letti: codice fiscale e indirizzo completo. */
+export function datiFiscaliDaRighe(valori: string[][], numeroTessera: string): DatiFiscaliSocio {
+  const vuoto = { trovato: false, codice_fiscale: null, indirizzo: null };
+  const h = (valori[0] ?? []).map((x) => normalizza(String(x ?? '')));
+  const col = (alias: readonly string[]) => h.findIndex((x) => alias.includes(x));
+  const cNumero = colonne(valori[0] ?? []).numero;
+  if (cNumero === undefined) return vuoto;
+  const riga = valori.slice(1).find((r) => stessoNumero(pulito(r[cNumero]), numeroTessera.trim()));
+  if (!riga) return vuoto;
+  const valore = (alias: readonly string[]) => {
+    const i = col(alias);
+    return i < 0 ? '' : pulito(riga[i]);
+  };
+  const cf = valore(ALIAS_FISCALI.cf).replace(/\s+/g, '').toUpperCase();
+  const via = nomeProprio(valore(ALIAS_FISCALI.indirizzo));
+  const cap = valore(ALIAS_FISCALI.cap);
+  const comune = nomeProprio(valore(ALIAS_FISCALI.comune));
+  const prov = valore(ALIAS_FISCALI.provincia).toUpperCase();
+  const luogo = [cap, comune].filter(Boolean).join(' ') + (prov ? ` (${prov})` : '');
+  const indirizzo = [via, luogo.trim()].filter(Boolean).join(', ');
+  return { trovato: true, codice_fiscale: cf || null, indirizzo: indirizzo || null };
+}
+
+/** Legge dal Libro Soci codice fiscale e indirizzo di una tessera; null se il foglio non è collegato. */
+export async function datiFiscaliSocio(
+  env: Env,
+  numeroTessera: string,
+  f: typeof fetch,
+): Promise<DatiFiscaliSocio | null> {
+  const cfg = configSoci(env);
+  if (!cfg) return null;
+  return datiFiscaliDaRighe(await leggiValori(await apri(cfg, f), f), numeroTessera);
+}

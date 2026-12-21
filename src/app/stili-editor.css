@@ -1513,3 +1513,197 @@
   display: inline;
   margin: 0;
 }
+
+/* Ricevute di donazione e di quota (change ricevute-direttivo) */
+.ricevute-testa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.ricevute-testa h3 {
+  margin: 0;
+}
+.ricevute-comandi {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.ricevute-comandi select {
+  width: auto;
+}
+.tabella-ricevute {
+  width: 100%;
+  margin-top: var(--sp-3);
+}
+.tabella-ricevute tr.annullata td:not(.azioni-ricevuta) {
+  color: var(--grigio);
+}
+.tabella-ricevute tr.annullata td:first-child strong {
+  text-decoration: line-through;
+}
+.azioni-ricevuta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+}
+.ricevuta-motivo {
+  display: block;
+  font-size: var(--fs-s);
+}
+@media (max-width: 760px) {
+  .azioni-ricevuta {
+    justify-content: flex-start;
+    padding-top: var(--sp-2) !important;
+  }
+}
+.modulo-ricevuta fieldset.gruppo-ricevuta {
+  min-width: 0;
+  margin: var(--sp-4) 0 0;
+  padding: var(--sp-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--bordo);
+}
+.modulo-ricevuta fieldset.gruppo-ricevuta > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--sp-2);
+  padding: 0;
+  font-weight: 600;
+}
+.modulo-ricevuta fieldset.gruppo-ricevuta > legend + * {
+  clear: both;
+}
+.modulo-ricevuta fieldset.gruppo-ricevuta:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: var(--sp-2);
+}
+.modulo-ricevuta fieldset.mezzi {
+  border: 0;
+  padding: 0;
+  margin: var(--sp-3) 0 0;
+}
+.modulo-ricevuta fieldset.mezzi legend {
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 0;
+  margin-bottom: var(--sp-1);
+}
+.modulo-ricevuta .si-no {
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-2);
+}
+.modulo-ricevuta .suggerimento {
+  margin: 0 0 var(--sp-1);
+}
+.modulo-ricevuta input:user-invalid {
+  border-color: var(--rosso);
+  box-shadow: 0 0 0 2px var(--rosso-bg);
+}
+.errore-campo {
+  margin: var(--sp-1) 0 0;
+  color: var(--rosso);
+  font-size: var(--fs-s);
+  font-weight: 500;
+}
+.errore-campo span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  background: var(--rosso);
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+.aggiungi-socio {
+  display: inline-block;
+  min-height: 1.5rem;
+  margin-top: var(--sp-3);
+}
+.altro-socio {
+  align-items: end;
+}
+.avviso-socio {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 3px solid var(--primario);
+  border-radius: var(--r-s);
+  background: var(--tenue);
+  font-size: var(--fs-s);
+}
+.socio-scelto {
+  margin-top: var(--sp-2);
+}
+.anteprima-pronta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin: var(--sp-3) 0 0;
+}
+.azioni-modulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+  margin-top: var(--sp-4);
+}
+.azioni-modulo .btn.sec:first-child {
+  margin-right: auto;
+}
+.firma-riquadro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--bordo);
+}
+.firma-riquadro .etichetta-gruppo {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+.firma-riquadro .meta {
+  flex-basis: 100%;
+  margin: 0;
+}
+/* la firma è un JPEG su fondo bianco anche nel tema scuro, come sarà sul foglio */
+.firma-attuale {
+  max-height: 72px;
+  max-width: 220px;
+  padding: var(--sp-1) var(--sp-2);
+  background: #fff;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-s);
+}
+.carica-firma {
+  margin: 0;
+  cursor: pointer;
+}
+.carica-firma:has(+ input:focus-visible) {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+.rinnovi-ricevuta {
+  list-style: none;
+  margin: var(--sp-3) 0;
+  padding: 0;
+}
+.rinnovi-ricevuta li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--bordo);
+}

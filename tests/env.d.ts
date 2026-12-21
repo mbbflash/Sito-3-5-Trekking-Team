@@ -7,6 +7,8 @@ declare namespace Cloudflare {
     TEST_WRANGLER: string;
     /** Fogli di stile di src/ per percorso: tests/unit/stili-vivi.test.ts cerca le regole morte. */
     TEST_FOGLI_STILE: Record<string, string>;
+    /** SHA-256 dei file di src/worker/pdf/risorse/: tests/unit/pdf.test.ts controlla il modulo generato. */
+    TEST_RISORSE_PDF: Record<string, string>;
     DB_MIGRAZIONI: D1Database;
   }
 }

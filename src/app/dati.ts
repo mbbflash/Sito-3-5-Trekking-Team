@@ -6,7 +6,7 @@
 export { TELEGRAM_CHAT } from '../shared/pagine-predefinite';
 
 // Informativa privacy e sintesi dello statuto (change privacy-e-statuto). Testi fissi come FAQ e convenzioni.
-export const INFORMATIVA_AGGIORNATA = '17 dicembre 2026';
+export const INFORMATIVA_AGGIORNATA = '21 dicembre 2026';
 export const INFORMATIVA: [string, string[]][] = [
   [
     'Chi tratta i tuoi dati',
@@ -22,6 +22,8 @@ export const INFORMATIVA: [string, string[]][] = [
       'I dati sono salvati nel database del sito; la ricevuta in un archivio che vede solo il direttivo. Una copia finisce nel foglio Google delle iscrizioni, che il sito compila tramite un account di servizio Google e che possono aprire solo i componenti del direttivo.',
       "Sul sito restano al massimo <b>12 mesi</b> dopo l'approvazione o il rifiuto della richiesta: poi le richieste rifiutate vengono cancellate e di quelle approvate restano solo nome, cognome, email e tessera. Nel foglio del direttivo restano per tutta la durata dell'adesione e poi per il tempo previsto dalla legge per il libro soci.",
       "Per rinnovare la tessera dall'area soci puoi caricare la ricevuta del pagamento (bonifico o PayPal): contiene il nome di chi paga, l'importo e i dati del conto. Serve al direttivo per registrare il rinnovo (art. 6.1.b), si conserva nello stesso archivio che vede solo il direttivo e viene cancellata <b>12 mesi</b> dopo che il direttivo ha registrato o scartato il rinnovo.",
+      // ricevute di donazione e di quota (change ricevute-direttivo)
+      'Se chiedi una ricevuta per una donazione o per la quota associativa, il direttivo la prepara dal sito e conserva i dati stampati sopra: nome e cognome, codice fiscale, indirizzo se indicato, numero di tessera, importo, data e mezzo del pagamento. Codice fiscale e indirizzo vengono letti dal libro soci nel momento in cui si prepara la ricevuta, oppure scritti a mano per chi non è socio. Le ricevute sono documenti contabili che l\'associazione deve tenere (art. 6.1.c): restano <b>10 anni</b> dall\'emissione e le vede solo il direttivo. Anche una ricevuta annullata resta, con la scritta ANNULLATA, perché il suo numero non si riusa. In "Scarica i miei dati" trovi le ricevute intestate a te.',
       "Prima di scrivere nel libro soci il sito ne fa una copia di sicurezza nel Drive condiviso dell'associazione, che vedono solo i componenti del direttivo che lo gestiscono: le copie restano tutte per 60 giorni, poi una al mese, e al massimo <b>24 mesi</b>. Una richiesta di cancellazione vale anche per le copie, che scadono da sole.",
     ],
   ],

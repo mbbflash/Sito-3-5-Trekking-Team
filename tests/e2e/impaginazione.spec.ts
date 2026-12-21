@@ -34,6 +34,7 @@ const AREA = [
 const DIRETTIVO = [
   'area/direttivo',
   'area/direttivo/richieste',
+  'area/direttivo/ricevute',
   'area/direttivo/soci',
   'area/direttivo/uscite',
   'area/direttivo/contenuti',

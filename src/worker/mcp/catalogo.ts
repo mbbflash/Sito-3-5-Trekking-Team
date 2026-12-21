@@ -1,6 +1,6 @@
 import { LETTURE } from './letture';
 import { SCRITTURE } from './scritture';
-import { del, get, ID, post, type Esclusa, type Strumento } from './tipi';
+import { del, get, ID, post, put, type Esclusa, type Strumento } from './tipi';
 
 export type { Annulla, Area, Chiamata, Esclusa, Lettore, Livello, Metodo, Rotta, Strumento } from './tipi';
 
@@ -39,6 +39,20 @@ export const ESCLUSE: readonly Esclusa[] = [
     motivo: 'pulsante Annulla della card; l’assistente usa annulla_modifica',
   },
   { ...del('/connettore/collegamenti'), motivo: 'scollegare gli assistenti: solo dal sito' },
+  // ricevute (change ricevute-direttivo, spec ricevute "Ricevute e connettore per assistenti AI")
+  {
+    ...get(`/ricevute/socio/${ID}`),
+    motivo: 'codice fiscale e indirizzo dal Libro Soci: solo nel modulo del pannello',
+  },
+  { ...post('/ricevute/anteprima'), motivo: 'PDF della ricevuta: si guarda dal pannello' },
+  { ...post('/ricevute'), motivo: 'emissione di una ricevuta fiscale: solo dal pannello, dopo l’anteprima' },
+  { ...get(`/ricevute/${ID}/pdf`), motivo: 'PDF con codice fiscale e firma: si scarica dal pannello' },
+  { ...post(`/ricevute/${ID}/annulla`), motivo: 'annullamento di una ricevuta: solo dal pannello' },
+  { ...get('/ricevute/impostazioni'), motivo: 'firma e presidente: solo dal pannello' },
+  { ...put('/ricevute/impostazioni'), motivo: 'firma e presidente: solo dal pannello' },
+  { ...get('/ricevute/firma'), motivo: 'immagine della firma del presidente: mai dal connettore' },
+  { ...put('/ricevute/firma'), motivo: 'immagine della firma del presidente: mai dal connettore' },
+  { ...del('/ricevute/firma'), motivo: 'immagine della firma del presidente: mai dal connettore' },
 ];
 
 /** Strumenti che il connettore espone oggi: quelli con `richiesta`. */

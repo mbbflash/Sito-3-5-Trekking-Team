@@ -153,6 +153,20 @@ export const LETTURE: Strumento[] = [
       percorso: `${A}/${{ adesioni: 'richieste', rinnovi: 'rinnovi', richieste_dati: 'richieste-dati' }[a.vista]}`,
     }),
   }),
+  // change ricevute-direttivo: solo l'elenco, senza codice fiscale né indirizzo; emissione, PDF e firma dal pannello
+  s({
+    nome: 'ricevute_elenco',
+    area: 'soci',
+    livello: 'lettura',
+    titolo: 'Ricevute di donazione e di quota',
+    descrizione:
+      'Le ricevute emesse in un anno (di default quello in corso): numero, tipo, nome, importo in centesimi, data, ' +
+      'mezzo di pagamento e se è annullata. Codice fiscale e indirizzo non ci sono; emettere, annullare e scaricare ' +
+      'il PDF si fa dal pannello. Risponde 404 se la funzione "Ricevute" è spenta.',
+    input: z.object({ anno: z.number().int().min(2000).max(2100).optional().describe('anno di emissione') }),
+    rotte: [get('/ricevute')],
+    richiesta: (a) => ({ metodo: 'GET', percorso: `${A}/ricevute${q({ anno: a.anno })}` }),
+  }),
   s({
     nome: 'inviti_primo_accesso',
     area: 'soci',

@@ -45,6 +45,9 @@ Se non si può cambiare la versione di Node, almeno npm va portato alla 11: `npm
   una change OpenSpec, vedi [AGENTS.md](AGENTS.md)).
 - Se `git status` mostra `package-lock.json` modificato senza che tu abbia toccato le dipendenze, non va
   committato: `git checkout -- package-lock.json` e poi controlla di avere Node 24 e npm 11.
+- `overrides` in `package.json` porta a versioni corrette due pacchetti usati solo dagli strumenti di sviluppo
+  (`skills` dentro OpenSpec, `glob` dentro `workbox-build`), finché i loro progetti non si aggiornano da soli. Quando
+  succede, la riga si toglie e `npm audit` deve restare a zero.
 - La CI ricalcola il lockfile con npm 11 e fallisce con "Lockfile coerente" se non coincide. Per correggerlo:
   con Node 24 lancia `npm install --package-lock-only` e committa il risultato, oppure ripristina il file da main
   con `git checkout origin/main -- package-lock.json`.

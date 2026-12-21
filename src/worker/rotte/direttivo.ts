@@ -14,7 +14,7 @@ import {
   scartaDoppioniZ,
   unisciZ,
 } from '../../shared/schemi';
-import { emailValida, oggiRoma } from '../../shared/testo';
+import { annoRoma, emailValida, oggiRoma } from '../../shared/testo';
 import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App, type Ctx } from '../app';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
@@ -113,7 +113,7 @@ export function rotteDirettivo(app: App): void {
       return json({ ok: true });
     }
     if (!(await emailLibera(c.env.DB, r.email))) return errore('Esiste già un socio con questa email.');
-    const anno = new Date().getFullYear();
+    const anno = annoRoma();
     if (r.google_sub) {
       // richiesta avviata con Google: account già collegato, nessuna password temporanea (change accesso-google)
       const usato = await c.env.DB.prepare(
@@ -284,7 +284,7 @@ export function rotteDirettivo(app: App): void {
     const nuovo = await c.env.DB.prepare(
       'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno) VALUES (?,?,?,?,?,?,?) RETURNING id',
     )
-      .bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, new Date().getFullYear())
+      .bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, annoRoma())
       .first<{ id: number }>();
     await accodaNuovoSocio(c.env, b.email);
     return json({ ok: true, email: b.email, nome: b.nome, password, id: nuovo?.id } satisfies Credenziali);

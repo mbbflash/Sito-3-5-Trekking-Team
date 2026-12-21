@@ -19,6 +19,9 @@ export const fotoDelSito = (u: unknown): u is string =>
 /** Data di oggi (AAAA-MM-GG) nel fuso di Roma. */
 export const oggiRoma = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
+/** L'anno di oggi in ora italiana: tra mezzanotte e l'una del 1° gennaio in UTC è ancora l'anno prima. */
+export const annoRoma = (): number => Number(oggiRoma().slice(0, 4));
+
 export const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /**

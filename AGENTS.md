@@ -245,6 +245,7 @@ Per cercare falle si usa [Security Audit](https://github.com/cloudflare/security
   commenti. La correzione si descrive in modo generico finché non è pubblicata.
 - **Audit completo solo su richiesta esplicita**, dopo aver mostrato la stima di agenti e tempo e ricevuto il sì. Mai
   contro il sito online, mai in una sessione con segreti di produzione.
+  Gli agenti che leggono il codice sono di tipo `lettore-audit` (`.claude/agents/`), in sola lettura.
 - **Script**: `--yes` (che avvia altri agenti o contatta servizi esterni) solo dopo il sì della persona per quella
   esecuzione. La revisione non gira nella CI.
 

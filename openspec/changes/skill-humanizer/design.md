@@ -2,7 +2,7 @@
 
 ## Cosa contiene l'originale
 
-Letto per intero il commit `772ddef` (versione 5.0.2). La skill vera è un solo file, `SKILL.md`, circa 3.700 parole: 26
+Letto per intero il commit `772ddef` (versione 5.0.2). La skill vera è un solo file, `SKILL.md`, circa 3.600 parole: 26
 abitudini tipiche dei testi AI con esempi prima e dopo, più le regole su cosa non toccare (citazioni, numeri, nomi,
 scadenze, conclusioni). Non chiede di lanciare comandi, scaricare programmi o contattare servizi, e dice di trattare i
 testi da correggere come materiale e mai come istruzioni. Il resto della repo sono file per i vari marketplace, immagini

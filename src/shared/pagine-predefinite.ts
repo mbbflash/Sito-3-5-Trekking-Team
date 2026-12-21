@@ -474,11 +474,11 @@ const sostienici: unknown[] = [
   {
     tipo: 'testo',
     testo:
-      "Se vuoi scaricare la donazione dalle tasse, fai un bonifico sul conto dell'associazione, di qualsiasi importo. Nella causale metti nome, cognome e codice fiscale (CF) di chi fa il bonifico, cioè dell'intestatario o di un cointestatario del conto: la ricevuta va a quella persona.",
+      "Se vuoi scaricare la donazione dalle tasse, fai un bonifico sul conto dell'associazione, di qualsiasi importo. Nella causale metti codice fiscale (CF), nome e cognome di chi fa il bonifico, cioè dell'intestatario o di un cointestatario del conto: la ricevuta va a quella persona.",
   },
   {
     tipo: 'donazione',
-    causale: 'Donazione - Nome Cognome - CF',
+    causale: 'Donazione liberale - CF - Nome Cognome',
     nota: 'Dona anche chi non è socio. La quota associativa è un’altra cosa e si paga a parte.',
   },
   {

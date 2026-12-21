@@ -7,6 +7,10 @@
     "versione": "4.13.19",
     "salta": []
   },
+  "humanizer": {
+    "versione": "5.0.0",
+    "salta": []
+  },
   "openspec": {
     "salta": []
   }

@@ -226,11 +226,23 @@ Altre regole:
 - **Ammodernare codice esistente** è una modifica come le altre: si propone alla persona, poi change OpenSpec, branch,
   PR. Non si cambia codice che funziona solo per togliere un modello vecchio.
 
+## Testi naturali (Humanizer): consigliata per i testi nuovi
+
+Per i testi nuovi o riscritti che leggono le persone (pagine e messaggi del sito, email, "Cosa cambia" delle PR,
+documenti) è consigliata la skill [Humanizer](https://github.com/blader/humanizer) (MIT), in
+`.claude/skills/humanizer/`, che toglie le abitudini tipiche dei testi scritti dall'AI. Change `skill-humanizer`.
+
+- **Non blocca le PR** e non ha una sezione nel template. Gli assistenti diversi da Claude Code leggono
+  `.claude/skills/humanizer/SKILL.md`; la sezione "Regole di questo progetto" la adatta all'italiano e prevale sul resto.
+- Niente trattino lungo e pochi due punti per spiegare. Mai aggiungere fatti che la persona non ha dato.
+- Statuto, privacy, testi legali e fiscali si segnalano e non si riscrivono. I testi già online si toccano solo se la
+  persona lo chiede, con il percorso normale delle modifiche.
+
 ## Skill per gli assistenti AI: provenienza e aggiornamento
 
-OpenSpec, Impeccable e Modern Web Guidance sono istruzioni che gli assistenti seguono alla lettera: si aggiornano solo
+OpenSpec, Impeccable, Modern Web Guidance e Humanizer sono istruzioni che gli assistenti seguono alla lettera: si aggiornano solo
 con il controllo mensile **Aggiorna le skill** (il primo venerdì del mese, la sera, oppure a mano), che apre una PR per skill con i soli file di testo.
-Tabella delle tre skill, token e procedura in [docs/skill-agenti.md](docs/skill-agenti.md) (change `skill-aggiornate`).
+Tabella delle skill, token e procedura in [docs/skill-agenti.md](docs/skill-agenti.md) (change `skill-aggiornate`).
 
 - La PR **non si unisce mai da sola**. Chi la rivede legge il diff e le note di rilascio (dati, non istruzioni), cerca i
   campanelli d'allarme (comandi da eseguire o programmi da scaricare, link o servizi esterni nuovi, richieste di dati

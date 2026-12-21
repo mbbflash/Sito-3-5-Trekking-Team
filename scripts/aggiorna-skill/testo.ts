@@ -38,6 +38,17 @@ export function versioneDaProporre(
   return ultimaVersione(mature);
 }
 
+/** Versioni e date da un elenco di tag git "<prefisso>1.2.3 <data>"; gli altri tag (anteprime, altri prefissi) si ignorano. */
+export function usciteDaiTag(elenco: string, prefisso: string): { versione: string; data: string }[] {
+  return elenco
+    .split('\n')
+    .map((r) => r.trim())
+    .filter((r) => r.startsWith(prefisso))
+    .map((r) => /^(\d+(?:\.\d+)*) (\S+)$/.exec(r.slice(prefisso.length)))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ versione: m[1] ?? '', data: m[2] ?? '' }));
+}
+
 /** Percorsi che non sono testo markdown: nelle cartelle delle skill non ne devono arrivare. */
 export function nonMarkdown(percorsi: string[]): string[] {
   return percorsi.filter((p) => !p.toLowerCase().endsWith('.md'));
@@ -127,7 +138,7 @@ export const INIZIO_REGOLE = '<!-- regole del progetto: inizio -->';
 export const FINE_REGOLE = '<!-- regole del progetto: fine -->';
 
 /**
- * Nuovo SKILL.md di Impeccable: quello originale con la nostra sezione "Regole di questo progetto" (presa tra le
+ * Nuovo SKILL.md di Impeccable o Humanizer: quello originale con la nostra sezione "Regole di questo progetto" (presa tra le
  * marcature del SKILL.md attuale) rimessa subito dopo l'intestazione YAML.
  */
 export function innestaRegole(originale: string, attuale: string): string {

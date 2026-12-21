@@ -117,7 +117,7 @@ docs/                 Documentazione tecnica
 DESIGN.md             Regole grafiche
 LEGGIMI.md            Guida alla pubblicazione e all'uso per il direttivo
 AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
-.claude/skills/       Skill per gli assistenti AI: OpenSpec, Impeccable (design) e guide web moderne (codice del browser), regole in AGENTS.md
+.claude/skills/       Skill per gli assistenti AI: OpenSpec, Impeccable (design), guide web moderne (codice del browser) e Humanizer (testi naturali, consigliata), regole in AGENTS.md
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
 PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
@@ -181,7 +181,8 @@ La skill di design in `.claude/skills/impeccable/` è di Paul Bakaus, con licenz
 sua cartella). Le guide in `.claude/skills/modern-web-guidance/` vengono da
 [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) (team di Chrome, Edge, Firefox e MDN): codice
 con licenza Apache 2.0, guide con licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), non modificate
-(provenienza nella sua cartella).
+(provenienza nella sua cartella). La skill in `.claude/skills/humanizer/` viene da
+[Humanizer](https://github.com/blader/humanizer) di Siqi Chen, con licenza MIT.
 
 *The MIT license covers the source code only. Photos and images, the "Tre Quinti Trekking" name, logo and marks,
 and the association's texts are not licensed and remain all rights reserved.*
@@ -201,7 +202,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/aics.md](docs/aics.md): inserire un nuovo socio sul portale AICS con il segnalibro "Compila AICS"
 - [docs/anti-robot.md](docs/anti-robot.md): protezione dei moduli pubblici (campo trappola, limite per IP, Cloudflare Turnstile e come attivarlo)
 - [docs/connettore-mcp.md](docs/connettore-mcp.md): connettore per assistenti AI del direttivo (MCP), come collegarlo, regole e catalogo delle rotte
-- [docs/skill-agenti.md](docs/skill-agenti.md): le skill per gli assistenti AI (OpenSpec, Impeccable, Modern Web Guidance), da dove vengono e come si aggiornano ogni mese
+- [docs/skill-agenti.md](docs/skill-agenti.md): le skill per gli assistenti AI (OpenSpec, Impeccable, Modern Web Guidance, Humanizer), da dove vengono e come si aggiornano ogni mese
 - [docs/ricevute.md](docs/ricevute.md): ricevute di donazione e di quota dal pannello del direttivo, firma, diciture e conservazione
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato

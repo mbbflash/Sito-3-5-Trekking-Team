@@ -69,5 +69,13 @@
   "allowScripts": {
     "workerd": true,
     "esbuild": true
+  },
+  "overrides": {
+    "@fission-ai/openspec": {
+      "skills": "^1.11.0"
+    },
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }

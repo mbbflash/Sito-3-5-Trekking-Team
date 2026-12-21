@@ -1,7 +1,17 @@
 import { env } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { annoRoma } from '../../src/shared/testo';
 import { chiama } from './helpers';
-import { creaDirettivo, creaSocio, entra, nuovoEvento, richiestaValida, svuota, traGiorni } from './utenti';
+import {
+  creaDirettivo,
+  creaSocio,
+  entra,
+  PW_DIRETTIVO,
+  nuovoEvento,
+  richiestaValida,
+  svuota,
+  traGiorni,
+} from './utenti';
 
 // Scenari dalle spec gestione-direttivo e adesione-soci.
 
@@ -33,13 +43,36 @@ describe('Richieste di adesione', () => {
       .first();
     expect(u).toEqual({
       tessera: 'sostenitore',
-      quota_anno: new Date().getFullYear(),
+      quota_anno: annoRoma(),
       cambio_password: 1,
       ruolo: 'socio',
     });
     await entra('nuovo@esempio.it', b.password);
     const lista = await (await chiama('/api/admin/richieste', { cookie: d })).json<{ stato: string }[]>();
     expect(lista[0]?.stato).toBe('approvata');
+  });
+
+  describe("a Capodanno vale l'anno italiano, anche se in UTC è ancora il 31 dicembre", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ['2030-12-31T22:59:00Z', 2030], // 23:59 in Italia
+      ['2030-12-31T23:30:00Z', 2031], // 00:30 in Italia
+    ])('%s: quota %i per adesione approvata e socio aggiunto a mano', async (ora, anno) => {
+      vi.setSystemTime(new Date(ora));
+      const cookie = await entra('presidente@esempio.it', PW_DIRETTIVO);
+      const id = await richiesta();
+      expect((await chiama(`/api/admin/richieste/${id}/approva`, { method: 'POST', cookie })).status).toBe(200);
+      await creaSocio(cookie, 'a-mano@esempio.it', { cambia: false });
+      const { results } = await env.DB.prepare(
+        "SELECT email, quota_anno FROM utenti WHERE email <> 'presidente@esempio.it' ORDER BY email",
+      ).all();
+      expect(results).toEqual([
+        { email: 'a-mano@esempio.it', quota_anno: anno },
+        { email: 'nuovo@esempio.it', quota_anno: anno },
+      ]);
+    });
   });
 
   it('non approva se esiste già un socio con la stessa email', async () => {

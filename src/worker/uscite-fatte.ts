@@ -13,3 +13,16 @@ export const uscitaFatta = (i = 'i', e = 'e', oggi = oggiRoma()): string => {
   if (!DATA_ISO.test(oggi)) throw new Error('Data non valida');
   return `${e}.data < '${oggi}' AND ${e}.stato = '' AND ${i}.in_attesa = 0 AND ${i}.disdetto IS NULL AND ${i}.assente = 0`;
 };
+
+/** Iscrizioni ferme dopo "Partiamo" (change iscrizioni-e-presenze-ferme): non dice la presenza, che il socio non vede. */
+export const PRESENZE_CHIUSE =
+  'Le presenze di oggi sono già chiuse: per cambiare la tua iscrizione scrivi al direttivo.';
+
+/**
+ * Condizione SQL di un'iscrizione che non si può più togliere: il gruppo è partito, oppure è il giorno dell'uscita e il
+ * direttivo ha già segnato l'assenza. `partiti` vale solo per il giorno in cui è stato scritto: un'uscita spostata riapre.
+ */
+export const iscrizioneFerma = (i = 'i', e = 'e', oggi = oggiRoma()): string => {
+  if (!DATA_ISO.test(oggi)) throw new Error('Data non valida');
+  return `(${e}.partiti = ${e}.data OR (${e}.data = '${oggi}' AND ${i}.assente = 1))`;
+};

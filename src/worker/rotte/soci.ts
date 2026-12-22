@@ -22,7 +22,7 @@ import { PIENO_SQL, POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme 
 import { accodaConfermaIscrizione, confermaPerSocio } from '../avvisi';
 import { accodaConferma } from '../conferme';
 import { emailConfigurata } from '../lib/email';
-import { uscitaFatta } from '../uscite-fatte';
+import { PRESENZE_CHIUSE, iscrizioneFerma, uscitaFatta } from '../uscite-fatte';
 import { compagniDi } from '../viaggi-auto';
 import { domandeAperte, vota } from '../gradimento';
 import { funzioneAccesa } from '../funzioni';
@@ -62,13 +62,14 @@ export function rotteSoci(app: App): void {
     if (ev.data < oggiRoma()) return errore('Uscita già passata.');
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
+    if (ev.partiti === ev.data) return errore(PRESENZE_CHIUSE);
     const b = await leggi(c, iscrizioneZ);
     const coda = ev.lista_attesa !== 'no';
     // prima chi è già in coda (anche se nel frattempo la lista è stata spenta), poi i nuovi
     await scadiConferme(c.env.DB);
     await promuoviDaCoda(c.env.DB, ev.id);
     const gia = await c.env.DB.prepare(
-      'SELECT id, in_attesa, disdetto, auto, posti_auto, note, partenza FROM iscrizioni WHERE evento_id = ? AND utente_id = ?',
+      'SELECT id, in_attesa, disdetto, auto, posti_auto, note, partenza, assente FROM iscrizioni WHERE evento_id = ? AND utente_id = ?',
     )
       .bind(ev.id, io.id)
       .first<{
@@ -79,7 +80,10 @@ export function rotteSoci(app: App): void {
         posti_auto: number | null;
         note: string | null;
         partenza: number;
+        assente: number;
       }>();
+    // chi il direttivo ha già segnato assente oggi non si iscrive di nuovo da solo (change iscrizioni-e-presenze-ferme)
+    if (gia?.disdetto && gia.assente && ev.data === oggiRoma()) return errore(PRESENZE_CHIUSE);
     // prima dell'apertura nessuna iscrizione nuova; chi è già iscritto può modificare (change avvisami-iscrizioni)
     if ((!gia || gia.disdetto) && ev.iscrizioni_dal && nonAncoraAperte(ev))
       return errore(messaggioApertura(ev.iscrizioni_dal));
@@ -162,22 +166,29 @@ export function rotteSoci(app: App): void {
 
   app.delete('/api/eventi/:id{[0-9]+}/iscrivi', async (c) => {
     const io = c.var.io;
-    // un'uscita già fatta non si cancella: con l'iscrizione sparirebbero presenza, nota del direttivo e statistiche
-    // (change iscrizioni-atomiche, come già per l'ospite che usa il link dell'email)
+    // un'uscita già fatta o già partita non si cancella: con l'iscrizione sparirebbero presenza, nota del direttivo e
+    // statistiche (change iscrizioni-atomiche, come già per l'ospite che usa il link dell'email)
     const tolta = await c.env.DB.prepare(
       `DELETE FROM iscrizioni WHERE evento_id = ?1 AND utente_id = ?2
-         AND NOT EXISTS (SELECT 1 FROM eventi_pubblicati WHERE id = ?1 AND data < ?3)
+         AND NOT EXISTS (SELECT 1 FROM eventi_pubblicati e WHERE e.id = ?1
+                          AND (e.data < ?3 OR ${iscrizioneFerma('iscrizioni')}))
        RETURNING in_attesa, disdetto`,
     )
       .bind(idDa(c), io.id, oggiRoma())
       .first<{ in_attesa: number; disdetto: string | null }>();
     if (!tolta) {
-      const resta = await c.env.DB.prepare('SELECT 1 FROM iscrizioni WHERE evento_id = ? AND utente_id = ?')
+      const resta = await c.env.DB.prepare(
+        `SELECT e.data FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
+         WHERE i.evento_id = ? AND i.utente_id = ?`,
+      )
         .bind(idDa(c), io.id)
-        .first();
-      return resta
-        ? errore("L'uscita è già passata: per cambiare la tua presenza scrivi al direttivo.")
-        : json({ ok: true });
+        .first<{ data: string }>();
+      if (!resta) return json({ ok: true });
+      return errore(
+        resta.data < oggiRoma()
+          ? "L'uscita è già passata: per cambiare la tua presenza scrivi al direttivo."
+          : PRESENZE_CHIUSE,
+      );
     }
     // un posto valido che si libera passa al primo della lista d'attesa (change lista-attesa)
     const subentrati = tolta.in_attesa ? 0 : await promuoviDaCoda(c.env.DB, idDa(c));
@@ -223,8 +234,8 @@ export function rotteSoci(app: App): void {
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro,
               -- storico e traguardi (change area-socio-arricchita): stessa regola delle uscite fatte del direttivo
               e.tipo, e.difficolta, e.km, e.dislivello, CASE WHEN ${uscitaFatta()} THEN 1 ELSE 0 END AS fatta,
-              -- contatto per il giorno dell'uscita, solo per le proprie iscrizioni (change giorno-uscita-zaino)
-              e.contatto_giorno,
+              -- contatto per il giorno dell'uscita, solo a chi ha il posto (change giorno-uscita-zaino)
+              CASE WHEN i.in_attesa = 0 AND i.disdetto IS NULL THEN e.contatto_giorno END AS contatto_giorno,
               -- nota privata del diario (change area-soci-nuove-funzioni)
               (SELECT d.testo FROM diario d WHERE d.utente_id = i.utente_id AND d.evento_id = e.id) AS diario
        FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id

@@ -34,6 +34,22 @@ describe('Tracce GPX su R2', () => {
     expect(await f.text()).toContain('<trkpt');
   });
 
+  it('rifiuta un GPX con altro oltre al percorso (change iscrizioni-e-presenze-ferme)', async () => {
+    const d = await creaDirettivo();
+    const prima = (await env.FOTO.list({ prefix: 'tracce/' })).objects.length;
+    for (const extra of [
+      '<metadata><author><name>Lia</name></author></metadata>',
+      '<!-- Lia -->',
+      '<wpt lat="1" lon="1"/>',
+    ]) {
+      const r = await carica(d, GPX.replace('<trk>', extra + '<trk>'));
+      expect(r.status).toBe(400);
+      expect(await r.json()).toEqual({ errore: 'Il file ha dati in più del percorso: ricarica la pagina e riprova.' });
+    }
+    expect((await carica(d, GPX.replace('</ele>', '</ele><time>2026-01-01T08:00:00Z</time>'))).status).toBe(400);
+    expect((await env.FOTO.list({ prefix: 'tracce/' })).objects).toHaveLength(prima);
+  });
+
   it('rifiuta un file che non è un GPX e chi non è del direttivo', async () => {
     const d = await creaDirettivo();
     const prima = (await env.FOTO.list({ prefix: 'tracce/' })).objects.length;

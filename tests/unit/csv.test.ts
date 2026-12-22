@@ -15,7 +15,7 @@ describe('cellaCsv', () => {
     expect(cellaCsv('+1+1')).toBe('"\'+1+1"');
     expect(cellaCsv('-2+3')).toBe('"\'-2+3"');
     expect(cellaCsv('@SUM(A1)')).toBe('"\'@SUM(A1)"');
-    expect(cellaCsv('\t=1')).toBe('"\'\t=1"');
+    expect(cellaCsv('\t=1')).toBe(`"'\t'=1"`);
   });
 
   it('lascia stare telefoni e numeri con segno', () => {
@@ -58,5 +58,15 @@ describe('csvIscritti', () => {
     expect(titoli.slice(9, 12)).toEqual(['Parto da', 'Contatto di emergenza', 'Telefono emergenza']);
     expect(righe[1]?.split(';').slice(9, 12)).toEqual(['"Lucca centro"', '"Anna Familiare"', '"333 1234567"']);
     expect(righe[2]?.split(';').slice(9, 12)).toEqual(['""', '""', '""']);
+  });
+
+  it('neutralizza anche le formule dopo un altro separatore (change iscrizioni-e-presenze-ferme)', () => {
+    expect(cellaCsv('ciao,=1+1,x')).toBe(`"ciao,'=1+1,x"`);
+    expect(cellaCsv('ciao; @SUM(A1)')).toBe(`"ciao; '@SUM(A1)"`);
+    expect(cellaCsv('ciao\n=1\t+A1')).toBe(`"ciao\n'=1\t'+A1"`);
+    expect(cellaCsv('ciao,"=1+1"')).toBe(`"ciao,""'=1+1"""`);
+    // i numeri restano come sono
+    expect(cellaCsv('casa, +39 0583 123456, ufficio')).toBe('"casa, +39 0583 123456, ufficio"');
+    expect(cellaCsv('zaino, scarponi - acqua')).toBe('"zaino, scarponi - acqua"');
   });
 });

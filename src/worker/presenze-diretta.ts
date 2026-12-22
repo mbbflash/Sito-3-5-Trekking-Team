@@ -26,16 +26,23 @@ import type { PresenzeOggi } from '../shared/tipi';
 import { idDa, leggi, type App, type Ctx } from './app';
 import { funzioneAccesa } from './funzioni';
 import { errore, json } from './lib/risposte';
+import { improntaSessione, sessioneValida, type DatiSessione } from './lib/sessione';
 import { voceRegistro } from './registro';
 
 /** Intestazioni interne con chi si collega, impostate dal Worker dopo i controlli: il browser non può mandarle. */
 export const INTESTAZIONE_UTENTE = 'x-diretta-utente';
 export const INTESTAZIONE_NOME = 'x-diretta-nome';
+export const INTESTAZIONE_SESSIONE = 'x-diretta-sessione';
 
 interface Legame {
   utente: number;
   nome: string;
+  /** impronta della sessione con cui si è collegato, com'è nel database (change iscrizioni-e-presenze-ferme) */
+  sessione: string;
 }
+
+/** Ogni quanto si ricontrolla, prima di mandare lo stato, che chi è collegato possa ancora vederlo. */
+const RICONTROLLO_MS = 60_000;
 
 /** Ore dopo la mezzanotte UTC del giorno dopo l'uscita in cui gli arrivi si cancellano (le 3 o le 4 italiane). */
 const ORA_PULIZIA_UTC = 2;
@@ -47,6 +54,8 @@ export function pulizia(data: string): number {
 
 export class PresenzeUscita extends DurableObject<Env> {
   private s: StatoDiretta | null = null;
+  /** Ultimo controllo riuscito degli accessi di tutti i collegati. */
+  private controllati = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -93,19 +102,20 @@ export class PresenzeUscita extends DurableObject<Env> {
   override async fetch(richiesta: Request): Promise<Response> {
     const utente = Number(richiesta.headers.get(INTESTAZIONE_UTENTE));
     const nome = richiesta.headers.get(INTESTAZIONE_NOME) ?? '';
+    const sessione = richiesta.headers.get(INTESTAZIONE_SESSIONE) ?? '';
     const data = new URL(richiesta.url).searchParams.get('data') ?? '';
     if (richiesta.headers.get('upgrade') !== 'websocket' || !(utente > 0) || !data)
       return new Response('Serve un WebSocket.', { status: 426 });
     const [cliente, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ utente, nome } satisfies Legame);
+    server.serializeAttachment({ utente, nome, sessione } satisfies Legame);
     // l'allarme chiude anche i collegamenti aperti senza che nessuno abbia segnato nulla
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(pulizia(data));
     if (this.s && this.s.data !== data) {
       this.s = null;
       await this.ctx.storage.delete('stato');
     }
-    this.diffondi(data);
+    await this.diffondi(data);
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
@@ -119,7 +129,7 @@ export class PresenzeUscita extends DurableObject<Env> {
       // già chiusa
     }
     // gli altri vedono subito chi non c'è più in "Con te ora"
-    this.diffondi(this.s?.data ?? null, ws);
+    await this.diffondi(this.s?.data ?? null, ws);
   }
 
   /** La notte dopo l'uscita: via gli arrivi e chiusi i collegamenti. */
@@ -139,7 +149,7 @@ export class PresenzeUscita extends DurableObject<Env> {
     this.s = s;
     await this.ctx.storage.put('stato', s);
     await this.ctx.storage.setAlarm(pulizia(s.data));
-    this.diffondi(s.data);
+    await this.diffondi(s.data);
   }
 
   /** Nomi di chi è collegato, una volta per persona, in ordine alfabetico. */
@@ -153,8 +163,41 @@ export class PresenzeUscita extends DurableObject<Env> {
     return [...visti.values()].sort((a, b) => a.localeCompare(b, 'it'));
   }
 
+  /**
+   * Chiude con 4003 chi è uscito, è stato disattivato o non è più del direttivo (change iscrizioni-e-presenze-ferme).
+   * Al massimo una lettura al minuto; false se il database non risponde, e allora lo stato non parte.
+   */
+  private async ricontrolla(): Promise<boolean> {
+    const ora = Date.now();
+    const aperti = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN);
+    if (!aperti.length || ora - this.controllati < RICONTROLLO_MS) return true;
+    try {
+      const sessioni = [...new Set(aperti.map((ws) => (ws.deserializeAttachment() as Legame).sessione))];
+      const { results } = await this.env.DB.prepare(
+        `SELECT s.token, s.creata, s.ultimo_uso, s.scadenza FROM sessioni s JOIN utenti u ON u.id = s.utente_id
+         WHERE s.token IN (SELECT value FROM json_each(?)) AND u.attivo = 1 AND u.ruolo = 'direttivo'`,
+      )
+        .bind(JSON.stringify(sessioni))
+        .all<DatiSessione & { token: string }>();
+      const valide = new Set(results.filter((r) => sessioneValida('direttivo', r, ora)).map((r) => r.token));
+      for (const ws of aperti) {
+        if (valide.has((ws.deserializeAttachment() as Legame).sessione)) continue;
+        try {
+          ws.close(4003, 'Accesso chiuso');
+        } catch {
+          // già chiusa
+        }
+      }
+      this.controllati = ora;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Stato completo a tutti: pochi KB al massimo, e chi si ricollega non perde nulla. */
-  private diffondi(data: string | null, tranne?: WebSocket): void {
+  private async diffondi(data: string | null, tranne?: WebSocket): Promise<void> {
+    if (!(await this.ricontrolla())) return;
     const stato = data ? this.del(data) : (this.s ?? statoVuoto(''));
     const testo = JSON.stringify({
       tipo: 'stato',
@@ -162,7 +205,7 @@ export class PresenzeUscita extends DurableObject<Env> {
       collegati: this.collegati(tranne),
     } satisfies MessaggioDiretta);
     for (const ws of this.ctx.getWebSockets()) {
-      if (ws === tranne) continue;
+      if (ws === tranne || ws.readyState !== WebSocket.OPEN) continue;
       try {
         ws.send(testo);
       } catch {
@@ -238,6 +281,7 @@ export function rottePresenzeDiretta(app: App): void {
     // le intestazioni interne arrivano solo da qui, mai dal browser
     headers.set(INTESTAZIONE_UTENTE, String(c.var.io.id));
     headers.set(INTESTAZIONE_NOME, nomeDi(c));
+    headers.set(INTESTAZIONE_SESSIONE, await improntaSessione(c.req.raw));
     return oggetto(c.env, id).fetch(new Request(url, { headers }));
   });
 
@@ -274,6 +318,8 @@ export function rottePresenzeDiretta(app: App): void {
            WHERE evento_id = ? AND in_attesa = 0 AND disdetto IS NULL`,
         )
         .bind(JSON.stringify(presenti), id),
+      // da qui soci e ospiti non cambiano più la propria iscrizione (change iscrizioni-e-presenze-ferme)
+      db.prepare('UPDATE eventi SET partiti = data WHERE id = ? AND data = ?').bind(id, e.data),
       ...(prima
         ? [
             voceRegistro(

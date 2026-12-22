@@ -73,8 +73,8 @@ function CampoTraccia({
         </label>
       </div>
       <small className="meta">
-        Il file si scarica dalla pagina; distanza, salita e profilo si calcolano da soli. Va bene un GPX esportato da
-        Komoot, Wikiloc, Strava o da un GPS.
+        Dalla pagina si scaricano solo percorso e quote, senza orari né altri dati del file; distanza, salita e profilo
+        si calcolano da soli. Va bene un GPX esportato da Komoot, Wikiloc, Strava o da un GPS.
       </small>
     </div>
   );

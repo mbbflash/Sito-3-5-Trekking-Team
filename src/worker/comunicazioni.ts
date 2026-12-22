@@ -19,12 +19,13 @@ export const FUNZIONE_COMUNICAZIONI = 'comunicazioni_sito';
 export const MINUTI_DOPPIONE = 10;
 const GIORNI_CONSERVAZIONE = 30;
 
-// iscritti con il posto (niente lista d'attesa, disdetti od ospiti da confermare), una sola iscrizione per indirizzo
+// iscritti con il posto (niente lista d'attesa, disdetti, soci disattivati od ospiti da confermare), una sola
+// iscrizione per indirizzo
 const DESTINATARI_SQL = `
   SELECT MIN(i.id) AS iscrizione_id
   FROM iscrizioni i LEFT JOIN utenti u ON u.id = i.utente_id
   WHERE i.evento_id = ?1 AND i.in_attesa = 0 AND i.disdetto IS NULL AND i.da_verificare = 0
-    AND COALESCE(u.email, i.email_ospite, '') LIKE '%@%'
+    AND (i.utente_id IS NULL OR u.attivo = 1) AND COALESCE(u.email, i.email_ospite, '') LIKE '%@%'
   GROUP BY lower(COALESCE(u.email, i.email_ospite))`;
 
 /** Chi riceverebbe la comunicazione adesso: solo nome e se è ospite, per la conferma del direttivo. */

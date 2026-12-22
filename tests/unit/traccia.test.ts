@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { pulisciBlocchi } from '../../src/shared/blocchi';
 import { controllaPagina } from '../../src/shared/controlli-pagina';
-import { PUNTI_PROFILO, distanzaKm, pulisciProfilo, riassumi, type PuntoTraccia } from '../../src/shared/traccia';
+import {
+  PUNTI_PROFILO,
+  distanzaKm,
+  gpxPubblico,
+  pulisciProfilo,
+  riassumi,
+  soloPercorso,
+  type PuntoTraccia,
+} from '../../src/shared/traccia';
 
 // Calcoli del blocco Traccia GPX (change traccia-gpx, spec pagine-uscite). Coordinate inventate.
 
@@ -10,6 +18,18 @@ const traccia = (quote: (number | null)[]): PuntoTraccia[] =>
   quote.map((ele, i) => ({ lat: 44 + i * 0.001, lon: 10.5, ele }));
 
 describe('traccia GPX', () => {
+  it('il file da pubblicare ha solo punti e quote (change iscrizioni-e-presenze-ferme)', () => {
+    const g = gpxPubblico([
+      { lat: 44.12345678, lon: 10.5, ele: 501.26 },
+      { lat: 44.2, lon: 0.0000001, ele: null },
+    ]);
+    expect(g).toContain('<trkpt lat="44.123457" lon="10.5"><ele>501.3</ele></trkpt>');
+    expect(g).toContain('<trkpt lat="44.2" lon="0"></trkpt>');
+    expect(soloPercorso(g)).toBe(true);
+    for (const x of ['<time>x</time>', '<extensions/>', '<!-- x -->', '<gpxtpx:hr>90</gpxtpx:hr>', '<?altro ?>'])
+      expect(soloPercorso(g.replace('</trkpt>', x + '</trkpt>'))).toBe(false);
+  });
+
   it('calcola la distanza con la formula dell’emisenoverso', () => {
     expect(distanzaKm({ lat: 44, lon: 10, ele: null }, { lat: 45, lon: 10, ele: null })).toBeCloseTo(111.19, 1);
   });

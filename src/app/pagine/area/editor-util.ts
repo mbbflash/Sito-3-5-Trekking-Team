@@ -1,6 +1,6 @@
 import { linkTraccia, testoDescrizione, testoRitrovo } from '../../../shared/percorso';
 import { pulisciBlocchi, type Blocco } from '../../../shared/blocchi';
-import { riassumi } from '../../../shared/traccia';
+import { gpxPubblico, riassumi } from '../../../shared/traccia';
 import { leggiGpx } from '../../gpx';
 
 // Funzioni dell'editor delle pagine, stesse regole di modello(), inMd() e caricaFoto() del sito storico.
@@ -251,18 +251,18 @@ export async function caricaFoto(file: File): Promise<string> {
   return d.url;
 }
 
-/** Legge un file GPX, calcola numeri e profilo e carica il file: restituisce i campi del blocco "Traccia GPX"
- *  (change traccia-gpx). */
+/** Legge un file GPX, calcola numeri e profilo e carica un file nuovo con i soli punti: restituisce i campi del blocco
+ *  "Traccia GPX" (change traccia-gpx, iscrizioni-e-presenze-ferme). */
 export async function caricaTraccia(file: File): Promise<Record<string, unknown>> {
   if (file.size > 5 * 1024 * 1024) throw new Error('Traccia troppo grande (max 5 MB).');
-  const testo = await file.text();
-  const riassunto = riassumi(leggiGpx(testo));
+  const punti = leggiGpx(await file.text());
+  const riassunto = riassumi(punti);
   let r: Response;
   try {
     r = await fetch('/api/admin/tracce', {
       method: 'POST',
       headers: { 'content-type': 'application/gpx+xml' },
-      body: testo,
+      body: gpxPubblico(punti),
       credentials: 'same-origin',
     });
   } catch {

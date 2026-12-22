@@ -1,7 +1,7 @@
 // Registro degli errori del sito, avviso degli errori nuovi e riepilogo settimanale per email
 // (change errori-e-riepilogo, spec piattaforma-sicurezza). Solo numeri e testi tecnici, mai nomi o contatti dei soci.
 
-import { daIgnorare, pulisciMessaggio, pulisciPagina } from '../shared/errori';
+import { daIgnorare, pulisciMessaggio, pulisciPagina, tipoErrore } from '../shared/errori';
 import { esc } from '../shared/formatta';
 import type { App } from './app';
 import { corpoGrezzo } from './app';
@@ -12,16 +12,19 @@ import { funzioneAccesa } from './funzioni';
 import { inviatiUltime24h, LIMITE_24H } from './inviti';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailConfigurata, inviaEmail, NOME_MITTENTE, RISPONDI_A_PREDEFINITO } from './lib/email';
-import { contaInvio } from './lib/sessione';
+import { contaInvio, reteDi } from './lib/sessione';
 
 export type OrigineErrore = 'browser' | 'server';
 
 /** Segnalazioni dal browser accettate in un'ora dallo stesso indirizzo IP. */
 export const SEGNALAZIONI_ORA = 30;
-/** Righe nuove al giorno: oltre, un errore nuovo non si registra (quelli già presenti continuano a contare). */
-export const RIGHE_AL_GIORNO = 300;
+/**
+ * Righe nuove al giorno per ciascuna origine: oltre, un errore nuovo non si registra (quelli già presenti continuano a
+ * contare). Le segnalazioni dal browser, che può mandare chiunque, non tolgono posto agli errori del server.
+ */
+export const RIGHE_AL_GIORNO = 200;
 export const GIORNI_ERRORI = 90;
-/** Al massimo un avviso ogni 6 ore. */
+/** Al massimo un avviso ogni 6 ore per ciascuna origine. */
 export const PAUSA_AVVISO = 6 * 60 * 60 * 1000;
 const ORA = 60 * 60 * 1000;
 
@@ -46,7 +49,7 @@ export async function registraErrore(
       `INSERT INTO errori_sito (giorno, origine, messaggio, pagina, volte, primo, ultimo)
        SELECT ?1, ?2, ?3, ?4, 1, ?5, ?5
        WHERE EXISTS (SELECT 1 FROM errori_sito WHERE giorno = ?1 AND origine = ?2 AND messaggio = ?3 AND pagina = ?4)
-          OR (SELECT COUNT(*) FROM errori_sito WHERE giorno = ?1) < ?6
+          OR (SELECT COUNT(*) FROM errori_sito WHERE giorno = ?1 AND origine = ?2) < ?6
        ON CONFLICT (giorno, origine, messaggio, pagina) DO UPDATE SET volte = volte + 1, ultimo = ?5`,
     )
       .bind(giorno, origine, m, p, ora, RIGHE_AL_GIORNO)
@@ -62,8 +65,11 @@ export async function registraErrore(
 export function rotteErrori(app: App): void {
   app.post('/api/errori', async (c) => {
     const b = await corpoGrezzo(c);
-    const ip = c.req.header('cf-connecting-ip') ?? '';
-    if (typeof b.messaggio === 'string' && b.messaggio && (await contaInvio(c.env, 'errori|' + ip, SEGNALAZIONI_ORA)))
+    if (
+      typeof b.messaggio === 'string' &&
+      b.messaggio &&
+      (await contaInvio(c.env, 'errori|' + reteDi(c.req.raw), SEGNALAZIONI_ORA))
+    )
       await registraErrore(c.env, 'browser', b.messaggio, b.pagina);
     return c.body(null, 204);
   });
@@ -142,38 +148,81 @@ interface RigaErrore {
 }
 
 /** Errori comparsi nell'ultima ora e mai visti (stessa origine e messaggio) nei 7 giorni prima. */
-export async function erroriNuovi(db: D1Database, ora = Date.now()): Promise<RigaErrore[]> {
+export async function erroriNuovi(
+  db: D1Database,
+  ora = Date.now(),
+  origini: OrigineErrore[] = ['server', 'browser'],
+): Promise<RigaErrore[]> {
   const { results } = await db
     .prepare(
       `SELECT e.origine, e.messaggio, e.pagina, e.volte FROM errori_sito e
-       WHERE e.primo >= ?1 AND NOT EXISTS (
+       WHERE e.primo >= ?1 AND e.origine IN (SELECT value FROM json_each(?3)) AND NOT EXISTS (
          SELECT 1 FROM errori_sito v WHERE v.origine = e.origine AND v.messaggio = e.messaggio
            AND v.primo < ?1 AND v.primo >= ?2)
-       ORDER BY e.volte DESC LIMIT 10`,
+       ORDER BY e.origine = 'server' DESC, e.volte DESC LIMIT 10`,
     )
-    .bind(ora - ORA, ora - ORA - 7 * 864e5)
+    .bind(ora - ORA, ora - ORA - 7 * 864e5, JSON.stringify(origini))
     .all<RigaErrore>();
   return results;
 }
 
-const voceErrore = (e: RigaErrore): string =>
-  `${e.origine === 'server' ? 'Server' : 'Browser'}, ${e.pagina}: ${e.messaggio} (${e.volte} ${e.volte === 1 ? 'volta' : 'volte'})`;
+/** Prime parti degli indirizzi del sito che si scrivono nelle email; le altre le sceglie chi manda la segnalazione. */
+const SEZIONI = new Set(
+  'api area associazione conferma-posto contatti convenzioni disdici eventi faq primo-accesso privacy quiz statuto uscite'.split(
+    ' ',
+  ),
+);
 
-/** Al giro orario: avviso per email se ci sono errori nuovi e l'ultimo avviso è di più di 6 ore fa. */
+function paginaPerEmail(p: string): string {
+  const [prima = '', seconda = ''] = p.split('/').slice(1);
+  if (!prima) return 'home';
+  if (!SEZIONI.has(prima)) return 'altra pagina';
+  return prima === 'api' && /^[a-z]{2,20}$/.test(seconda) ? `/api/${seconda}` : `/${prima}`;
+}
+
+/**
+ * Righe per le email. Le segnalazioni dal browser le può scrivere chiunque: solo tipo, pagina e conteggio (change
+ * limiti-moduli-pubblici). Gli errori del server li scrive il sito e tengono il testo, senza niente che un programma di
+ * posta trasformi in un link. Il messaggio completo resta nella tabella `errori_sito`.
+ */
+function vociErrori(righe: RigaErrore[]): string[] {
+  const conta = new Map<string, number>();
+  for (const e of righe) {
+    const testo =
+      e.origine === 'server'
+        ? e.messaggio.replaceAll('://', ' : // ').replace(/\.(?=[^\s.])/g, '. ')
+        : (tipoErrore(e.messaggio) ?? 'errore');
+    const voce = `${e.origine === 'server' ? 'Server' : 'Browser'}, ${paginaPerEmail(e.pagina)}: ${testo}`;
+    conta.set(voce, (conta.get(voce) ?? 0) + e.volte);
+  }
+  return [...conta].map(([voce, n]) => `${voce} (${n} ${n === 1 ? 'volta' : 'volte'})`);
+}
+
+/** Quando è partito l'ultimo avviso per ciascuna origine: segnalazioni finte non fanno tacere gli errori del server. */
+const CHIAVE_AVVISO: Record<OrigineErrore, string> = {
+  server: 'errori:ultimo_avviso',
+  browser: 'errori:ultimo_avviso_browser',
+};
+
+/** Al giro orario: avviso per email se ci sono errori nuovi di un'origine e il suo ultimo avviso è di più di 6 ore fa. */
 export async function avvisaErroriNuovi(env: Env, ora = Date.now()): Promise<number> {
   if (!(await funzioneAccesa(env.DB, 'errori_sito'))) return 0;
-  const ultimo = Number((await leggiImpostazione(env.DB, 'errori:ultimo_avviso')) ?? 0);
-  if (ora - ultimo < PAUSA_AVVISO) return 0;
-  const nuovi = await erroriNuovi(env.DB, ora);
+  const origini: OrigineErrore[] = [];
+  for (const o of ['server', 'browser'] as const)
+    if (ora - Number((await leggiImpostazione(env.DB, CHIAVE_AVVISO[o])) ?? 0) >= PAUSA_AVVISO) origini.push(o);
+  if (!origini.length) return 0;
+  const nuovi = await erroriNuovi(env.DB, ora, origini);
   if (!nuovi.length) return 0;
-  const voci = nuovi.map(voceErrore);
+  const voci = vociErrori(nuovi);
   const oggetto = `Errori nuovi sul sito ${NOME_MITTENTE}`;
   const intro =
-    "Nell'ultima ora sul sito sono comparsi errori mai visti nella settimana. Il dettaglio tecnico è nel log del Worker su Cloudflare.";
+    "Nell'ultima ora sul sito sono comparsi errori mai visti nella settimana. Il testo completo è nella tabella errori_sito del database e, per il server, nel log del Worker su Cloudflare.";
   const righe = [intro, '', ...voci.map((v) => `- ${v}`)];
   const html = pagina(oggetto, `<p style="font-size:15px;line-height:1.5">${esc(intro)}</p>${sezione('Errori', voci)}`);
   const inviate = await spedisci(env, oggetto, righe, html);
-  if (inviate) await scriviImpostazione(env.DB, 'errori:ultimo_avviso', String(ora));
+  if (inviate)
+    for (const o of new Set(nuovi.map((e) => e.origine as OrigineErrore)))
+      await scriviImpostazione(env.DB, CHIAVE_AVVISO[o], String(ora));
   return inviate;
 }
 
@@ -280,7 +329,7 @@ export function emailRiepilogo(d: DatiRiepilogo): { oggetto: string; testo: stri
   const sezioni: [string, string[]][] = [
     [
       'Errori degli ultimi 7 giorni',
-      [`Nel browser: ${d.errori.browser}, sul server: ${d.errori.server}`, ...d.errori.principali.map(voceErrore)],
+      [`Nel browser: ${d.errori.browser}, sul server: ${d.errori.server}`, ...vociErrori(d.errori.principali)],
     ],
     [
       'Email',

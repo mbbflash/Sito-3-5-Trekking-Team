@@ -1645,6 +1645,7 @@ const IRREVERSIBILI: Strumento[] = [
       const r = await trova<{ id: number; nome: string; cognome: string }>(l, `${A}/richieste`, a.id, 'Richiesta');
       return `richiesta d'adesione di ${r.nome} ${r.cognome}`;
     },
+    nellEmail: (a) => `richiesta d'adesione n. ${a.id}`,
     riepilogo: async (a, l) => {
       const r = await trova<{ id: number; nome: string; cognome: string; stato: string; creato: string }>(
         l,
@@ -1744,6 +1745,7 @@ const IRREVERSIBILI: Strumento[] = [
     rotte: [del(`/proposte/${ID}`)],
     oggetto: async (a, l) =>
       `proposta "${(await trova<{ id: number; titolo: string }>(l, `${A}/proposte`, a.id, 'Proposta')).titolo}"`,
+    nellEmail: (a) => `proposta n. ${a.id}`,
     riepilogo: async (a, l) => {
       const p = await trova<{ id: number; titolo: string; voti: number }>(l, `${A}/proposte`, a.id, 'Proposta');
       return `Elimina la proposta "${p.titolo}"${p.voti ? ` con ${p.voti} voti` : ''}: non si recupera.`;

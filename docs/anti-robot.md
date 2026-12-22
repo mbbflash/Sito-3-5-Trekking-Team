@@ -4,13 +4,16 @@ Change `moduli-anti-robot`. Il modulo "Diventa socio" (`POST /api/richiesta`) e 
 uscite aperte (`POST /api/eventi/:id/ospite`) hanno tre difese:
 
 1. **campo trappola** `sito`, invisibile alle persone: se è pieno il sito risponde "ok" e non salva nulla;
-2. **limite per indirizzo IP**: al massimo 10 richieste di adesione e 20 iscrizioni di ospiti all'ora dallo stesso
-   indirizzo, poi risposta 429. I contatori stanno nella tabella `tentativi_login` (chiavi `adesione|<ip>` e
-   `ospite|<ip>`) e la pulizia notturna li cancella dopo un'ora;
+2. **limite per rete**: al massimo 10 richieste di adesione (anche sbagliate) e 20 iscrizioni di ospiti all'ora dallo
+   stesso indirizzo IPv4 o dalla stessa rete IPv6 /64, poi risposta 429. I contatori stanno nella tabella
+   `tentativi_login` (chiavi `adesione|<rete>` e `ospite|<rete>`) e la pulizia notturna li cancella dopo un'ora;
 3. **Cloudflare Turnstile**, il controllo anti-robot gratuito di Cloudflare. Di solito non chiede niente: compare un
    riquadro solo quando Cloudflare ha un dubbio. Il Worker verifica il token dopo aver controllato i campi e prima di
    salvare. Se il servizio di verifica non risponde, l'invio passa e il log del Worker riporta
    "Turnstile non raggiungibile".
+
+Ogni richiesta ha anche una dimensione massima (64 KB, 6 MB con la ricevuta), poi risposta 413, e le email avviate da chi
+non ha un account si fermano a 150 al giorno ([email.md](email.md#limiti), change `limiti-moduli-pubblici`).
 
 ## Attivare Turnstile (una volta)
 

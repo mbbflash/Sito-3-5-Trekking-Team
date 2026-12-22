@@ -202,6 +202,15 @@ export function chiaveIp(ip: string | null | undefined): string {
   return pieno.slice(0, 4).join(':') + '::/64';
 }
 
+/** Indirizzo di chi fa la richiesta, per i servizi che lo vogliono intero (Turnstile). */
+export const indirizzoDi = (req: Request): string | undefined => req.headers.get('cf-connecting-ip') ?? undefined;
+
+/**
+ * Rete di chi fa la richiesta, da usare in ogni contatore: con IPv6 una sola connessione ha miliardi di indirizzi
+ * (change limiti-moduli-pubblici). Un test controlla che nessun altro file legga l'intestazione.
+ */
+export const reteDi = (req: Request): string => chiaveIp(indirizzoDi(req));
+
 /** Finestra più lunga dei contatori in `tentativi_login`: la pulizia giornaliera cancella le righe più vecchie. */
 export const FINESTRA_MASSIMA = 60 * 60 * 1000;
 

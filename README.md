@@ -82,7 +82,7 @@ La migrazione a questo stack è finita il 10 dicembre 2026 (change archiviata in
 ```
 src/worker/index.ts   Entry point del Worker (Hono): middleware, API, index.html per gli indirizzi del frontend, pulizia giornaliera
 src/worker/rotte/     API per gruppo: pubbliche, autenticazione, soci, direttivo
-src/worker/lib/       Password, sessioni, risposte JSON, feed .ics, rimandi al dominio principale (dominio.ts)
+src/worker/lib/       Password, sessioni, limiti delle richieste (corpo.ts), risposte JSON, feed .ics, rimandi al dominio principale (dominio.ts)
 src/worker/iscrizione.ts, foglio.ts  Modulo d'iscrizione e copia nel foglio Google
 src/worker/fogli-uscite.ts  Foglio Google degli iscritti di ogni uscita nel Drive condiviso
 src/worker/meta-pagine.ts, sitemap.ts  Titolo, anteprima dei link e dati strutturati di ogni pagina; mappa del sito

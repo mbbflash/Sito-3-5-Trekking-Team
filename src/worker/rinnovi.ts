@@ -2,6 +2,7 @@
 // spec area-soci, gestione-direttivo, privacy e piattaforma-sicurezza).
 // La ricevuta sta nel bucket privato (ricevute/rinnovi/...) e la apre solo il direttivo; la scadenza nel Libro Soci
 // la aggiorna il direttivo a mano, il sito non la scrive.
+import { CorpoTroppoGrande, leggiModulo } from './lib/corpo';
 import { MESI_CONSERVAZIONE } from './iscrizione';
 import { frenoR2 } from './consumi';
 import { leggiRicevuta, rispostaRicevuta, salvaRicevuta } from './lib/ricevute';
@@ -132,8 +133,9 @@ export function rotteRinnoviSoci(app: App): void {
 
     let fd: FormData;
     try {
-      fd = await c.req.formData();
-    } catch {
+      fd = await leggiModulo(c.req.raw);
+    } catch (e) {
+      if (e instanceof CorpoTroppoGrande) throw e;
       return errore('Richiesta non leggibile.');
     }
     const tessera = fd.get('tessera');

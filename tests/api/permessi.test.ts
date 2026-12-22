@@ -19,6 +19,7 @@ const PUBBLICHE = new Set([
   'GET /api/auth/google',
   'GET /api/auth/google/callback',
   'GET /api/auth/google/adesione',
+  'DELETE /api/auth/google/adesione',
   'POST /api/primo-accesso/verifica',
   'POST /api/primo-accesso',
   // sito pubblico: eventi, numeri, archivio, menu, obiettivo di gruppo, interruttori pubblici

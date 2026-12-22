@@ -118,6 +118,9 @@ export function ModuloAdesione() {
   const [giro, setGiro] = useState(0);
   const [esito] = useEsitoAccesso();
   const [google, setGoogle] = useState<DatiGoogle | null>(null);
+  // "Non sono io": su un dispositivo condiviso i dati di Google possono essere di chi l'ha usato prima
+  // (change limiti-moduli-pubblici)
+  const [senzaGoogle, setSenzaGoogle] = useState(false);
   // pagamento con PayPal solo se il direttivo l'ha acceso (change rinnovo-con-ricevuta)
   const paypal = useImpostazioni().data?.paypal ?? null;
   const [modo, setModo] = useState<'bonifico' | 'paypal'>('bonifico');
@@ -148,6 +151,23 @@ export function ModuloAdesione() {
     metti('cognome', google.cognome);
   }, [google]);
 
+  const nonSonoIo = () => {
+    const f = form.current;
+    const svuota = (nome: string, valore: string | null | undefined) => {
+      const el = f?.elements.namedItem(nome);
+      if (el instanceof HTMLInputElement && valore && el.value === valore) el.value = '';
+    };
+    svuota('email', google?.email);
+    svuota('nome', google?.nome);
+    svuota('cognome', google?.cognome);
+    setGoogle(null);
+    setSenzaGoogle(true);
+    vai(1, false);
+    // il server usa quei dati solo se il modulo lo dichiara: se la richiesta non riesce scadono da soli
+    void api('/api/auth/google/adesione', { method: 'DELETE' }).catch(() => undefined);
+    // il pulsante sparisce: chi usa la tastiera riparte dall'email
+    setTimeout(() => (f?.elements.namedItem('email') as HTMLInputElement | null)?.focus(), 0);
+  };
   const vai = (n: number, scorri = true) => {
     const f = form.current;
     setChi({ tessera: tesseraScelta(f), nome: campo(f, 'nome'), cognome: campo(f, 'cognome') });
@@ -227,18 +247,25 @@ export function ModuloAdesione() {
         </a>
         : servono circa 3 minuti.
       </p>
-      {esito === 'non-socio' && (
+      {esito === 'non-socio' && !senzaGoogle && (
         <Messaggio testo="Non risulta un socio con questo account Google. Se sei già socio entra con email e password e poi usa Collega Google dal Profilo. Se vuoi iscriverti, completa la richiesta qui sotto: i dati del tuo account Google sono già inseriti." />
       )}
       {google ? (
-        <Messaggio
-          ok
-          testo={
-            google.email
-              ? "Dati presi dal tuo account Google. L'email resta quella di Google: con quell'account entrerai nell'area soci dopo l'approvazione del direttivo."
-              : 'Dati presi dal tuo account Google.'
-          }
-        />
+        <>
+          <Messaggio
+            ok
+            testo={
+              google.email
+                ? `Stai usando l'account Google ${google.email}. Con questo account entrerai nell'area soci dopo l'approvazione del direttivo.`
+                : 'Nome e cognome sono presi dal tuo account Google.'
+            }
+          />
+          <p>
+            <button type="button" className="btn sec pic" onClick={nonSonoIo}>
+              Non sono io, compilo a mano
+            </button>
+          </p>
+        </>
       ) : (
         me.data?.google && (
           <>
@@ -497,6 +524,7 @@ export function ModuloAdesione() {
           </label>
           {passo === 3 && <AntiRobot chiave={chiaveTurnstile} giro={giro} />}
         </fieldset>
+        {google?.email && <input type="hidden" name="con_google" value="1" />}
         <input name="sito" className="nascosto" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         <div role="alert">{msg && <div className="msg err">{msg}</div>}</div>
         <div className="passi-nav">

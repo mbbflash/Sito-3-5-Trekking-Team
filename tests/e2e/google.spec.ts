@@ -65,6 +65,36 @@ test('non socio: modulo di adesione precompilato con email non modificabile', as
   await expect(email).toHaveAttribute('readonly', '');
   await expect(page.locator('#i-nome')).toHaveValue('Lucia');
   await expect(page.locator('#i-cognome')).toHaveValue('Prova');
+  await expect(page.locator('.modulo-isc')).toContainText("Stai usando l'account Google lucia.prova@example.com");
+});
+
+// Dispositivo condiviso: i dati di Google di chi l'ha usato prima si tolgono dal modulo (change limiti-moduli-pubblici)
+test('adesione: "Non sono io" svuota i dati di Google e libera l\'email', async ({ page }) => {
+  await googleAttivo(page);
+  let tolto = false;
+  await page.route('**/api/auth/google/adesione', (route) => {
+    if (route.request().method() === 'DELETE') tolto = true;
+    return route.fulfill({
+      json: tolto ? { ok: true } : { dati: { nome: 'Lucia', cognome: 'Prova', email: 'lucia.prova@example.com' } },
+    });
+  });
+  await page.goto('/associazione?accesso=non-socio#adesione');
+  const email = page.locator('#i-email');
+  await expect(email).toHaveValue('lucia.prova@example.com');
+  // il nome sta nel secondo passaggio: "Non sono io" riporta al primo, dove c'è l'email
+  await page.locator('[name=maggiorenne]').check();
+  await page.getByRole('button', { name: 'Avanti' }).click();
+  await page.locator('#i-nome').fill('Marta');
+  await page.getByRole('button', { name: 'Non sono io, compilo a mano' }).click();
+  await expect(email).toHaveValue('');
+  await expect(email).toBeFocused();
+  await expect(email).toBeEditable();
+  // quello scritto a mano resta
+  await expect(page.locator('#i-nome')).toHaveValue('Marta');
+  await expect(page.locator('#i-cognome')).toHaveValue('');
+  await expect(page.locator('input[name="con_google"]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Compila con Google' })).toBeVisible();
+  expect(tolto).toBe(true);
 });
 
 // Il modulo sta dentro una pagina del sito, dove i link di testo si aprono senza ricaricare: il pulsante Google deve

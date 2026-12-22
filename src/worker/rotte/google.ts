@@ -171,6 +171,9 @@ export function rotteGoogle(app: App): void {
       : null;
     return json({ dati: d ? { nome: d.nome, cognome: d.cognome, email: d.email } : null });
   });
+
+  // "Non sono io" nel modulo: su un dispositivo condiviso i dati possono essere di chi l'ha usato prima
+  app.delete('/api/auth/google/adesione', () => json({ ok: true }, 200, { 'set-cookie': cookieVia(COOKIE_ADESIONE) }));
 }
 
 async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaGoogle, via: string) {

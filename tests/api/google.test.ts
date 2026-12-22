@@ -456,7 +456,7 @@ async function socioSoloGoogle(d: string) {
   const inv = await chiama('/api/richiesta', {
     method: 'POST',
     cookie: adesione,
-    body: richiestaValida({ email: 'altra@esempio.it' }),
+    body: richiestaValida({ email: 'mario@gmail.com', con_google: '1' }),
   });
   expect(inv.status).toBe(200);
   const id = await env.DB.prepare('SELECT id FROM richieste').first<number>('id');
@@ -477,7 +477,7 @@ describe('Adesione e approvazione con Google', () => {
     const inv = await chiama('/api/richiesta', {
       method: 'POST',
       cookie: adesione,
-      body: richiestaValida({ email: 'modificata@esempio.it' }),
+      body: richiestaValida({ email: 'mario@gmail.com', con_google: '1' }),
     });
     expect(inv.status).toBe(200);
     expect(inv.headers.get('set-cookie')).toMatch(/^tq_google_adesione=;.*Max-Age=0/);
@@ -486,6 +486,52 @@ describe('Adesione e approvazione con Google', () => {
     const di_nuovo = await conGoogle({});
     expect(destinazione(di_nuovo)).toBe('/area?accesso=in-attesa');
     expect(cookieDi(di_nuovo, '__Host-tq_sessione')).toBeNull();
+  });
+
+  // change limiti-moduli-pubblici: su un dispositivo condiviso il cookie può essere di un'altra persona
+  it('modulo compilato a mano con il cookie Google di un altro: resta la sua email e nessun account collegato', async () => {
+    const r = await conGoogle({}, { scopo: 'adesione' });
+    const inv = await chiama('/api/richiesta', {
+      method: 'POST',
+      cookie: cookieDi(r, 'tq_google_adesione') ?? '',
+      body: richiestaValida({ email: 'lucia@esempio.it' }),
+    });
+    expect(inv.status).toBe(200);
+    expect(inv.headers.get('set-cookie')).toMatch(/^tq_google_adesione=;.*Max-Age=0/);
+    expect(await env.DB.prepare('SELECT email, google_sub, google_email FROM richieste').first()).toEqual({
+      email: 'lucia@esempio.it',
+      google_sub: null,
+      google_email: null,
+    });
+  });
+
+  it('modulo con Google e un’email diversa da quella verificata: errore sul campo, nulla salvato', async () => {
+    const r = await conGoogle({}, { scopo: 'adesione' });
+    const inv = await chiama('/api/richiesta', {
+      method: 'POST',
+      cookie: cookieDi(r, 'tq_google_adesione') ?? '',
+      body: richiestaValida({ email: 'lucia@esempio.it', con_google: '1' }),
+    });
+    expect(inv.status).toBe(400);
+    expect((await inv.json<{ campo: string }>()).campo).toBe('email');
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first('n')).toBe(0);
+  });
+
+  it('email non verificata da Google: la domanda non si collega a quell’account', async () => {
+    const r = await conGoogle({ email_verified: false }, { scopo: 'adesione' });
+    const inv = await chiama('/api/richiesta', {
+      method: 'POST',
+      cookie: cookieDi(r, 'tq_google_adesione') ?? '',
+      body: richiestaValida({ email: 'lucia@esempio.it', con_google: '1' }),
+    });
+    expect(inv.status).toBe(200);
+    expect(await env.DB.prepare('SELECT google_sub FROM richieste').first('google_sub')).toBeNull();
+  });
+
+  it('"Non sono io" toglie i dati di Google dal browser', async () => {
+    const r = await chiama('/api/auth/google/adesione', { method: 'DELETE' });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('set-cookie')).toMatch(/^tq_google_adesione=;.*Max-Age=0/);
   });
 
   it('approvazione: collega Google, nessuna password temporanea', async () => {
@@ -511,7 +557,7 @@ describe('Adesione e approvazione con Google', () => {
     await chiama('/api/richiesta', {
       method: 'POST',
       cookie: cookieDi(r, 'tq_google_adesione') ?? '',
-      body: richiestaValida(),
+      body: richiestaValida({ email: 'mario@gmail.com', con_google: '1' }),
     });
     const s = await creaSocio(d, 'altro@esempio.it');
     await collegaGoogle(s.id, 'g-123', 'mario@gmail.com');

@@ -19,11 +19,11 @@ import {
   creaSessione,
   hashToken,
   improntaSessione,
-  chiaveIp,
   contaInvio,
   FINESTRA,
   FINESTRA_MASSIMA,
   leggiCookie,
+  reteDi,
   sessioneCorrente,
   sessioneValida,
   tokenSessione,
@@ -85,7 +85,7 @@ export function rotteAccesso(app: App): void {
     // ogni tentativo si conta prima di provare la password, con un solo comando per contatore: anche richieste in
     // parallelo restano nel limite; oltre a IP+email c'è un limite per la sola email (change accessi-robusti)
     // l'ordine conta: chi è già fermo per la sua rete non consuma il limite dell'email, che è del socio
-    const ip = chiaveIp(c.req.header('cf-connecting-ip'));
+    const ip = reteDi(c.req.raw);
     const chiave = ip + '|' + b.email;
     const chiaveRete = 'login-rete|' + ip;
     const chiaveEmail = 'login-email|' + b.email;

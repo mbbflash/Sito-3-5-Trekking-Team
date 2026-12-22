@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { accodaPromemoria } from '../../src/worker/avvisi';
+import { CONFERME_SOCIO_GIORNO, accodaPromemoria } from '../../src/worker/avvisi';
 import { inviaEmailInCoda, pulisciConferme } from '../../src/worker/conferme';
+import { LIMITE_ESTRANEI_24H } from '../../src/worker/inviti';
 import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, richiestaValida, svuota, traGiorni } from './utenti';
@@ -131,6 +132,70 @@ describe('ordine della coda', () => {
     expect(inviate.map((x) => x.a)).toEqual(['socio1@esempio.it']);
     await spedisci(1);
     expect(inviate.map((x) => x.a)).toEqual(['socio1@esempio.it', 'socio2@esempio.it']);
+  });
+});
+
+// change limiti-moduli-pubblici (spec iscrizioni-uscite "Email di chi non ha un account entro un tetto")
+describe('limiti delle email', () => {
+  const contaEstranei = (n: number) =>
+    env.DB.prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?)')
+      .bind('email_estranei:' + new Date().toISOString().slice(0, 13), String(n))
+      .run();
+
+  it('oltre 150 email avviate da chi non ha un account le altre aspettano, quelle ai soci partono', async () => {
+    const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(8), aperto_non_soci: 1 });
+    await contaEstranei(LIMITE_ESTRANEI_24H - 1);
+    await ospite(id, 'Lucia', 'lucia@esempio.it');
+    await ospite(id, 'Bruno', 'bruno@esempio.it');
+    await chiama('/api/richiesta', { method: 'POST', body: richiestaValida() });
+    await iscrivi(0, id);
+    await spedisci();
+    // un solo posto rimasto nel tetto: lo prende la prima coda (le conferme), gli ospiti restano in coda
+    expect(inviate.map((x) => x.oggetto)).toEqual([
+      'Abbiamo ricevuto la tua richiesta di adesione',
+      expect.stringContaining('Monte Forato'),
+    ]);
+    expect(inviate[1]?.a).toBe('socio1@esempio.it');
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM avvisi_email WHERE stato = 'in_coda'").first('n')).toBe(2);
+    // passate le 24 ore ripartono da sole
+    await env.DB.prepare("DELETE FROM impostazioni WHERE chiave LIKE 'email_estranei:%'").run();
+    await spedisci();
+    expect(inviate.slice(2).map((x) => x.a)).toEqual(['lucia@esempio.it', 'bruno@esempio.it']);
+  });
+
+  it('interruttore spento con le email già in coda: quelle conferme si segnano saltate e non partono', async () => {
+    const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(8) });
+    await iscrivi(0, id);
+    await chiama('/api/richiesta', { method: 'POST', body: richiestaValida() });
+    await spegni('email_conferme');
+    await spedisci();
+    expect(inviate).toEqual([]);
+    expect(await env.DB.prepare('SELECT stato FROM avvisi_email').first('stato')).toBe('saltato');
+    expect(await env.DB.prepare('SELECT stato, destinatario, dati FROM email_conferme').first()).toEqual({
+      stato: 'saltato',
+      destinatario: null,
+      dati: null,
+    });
+  });
+
+  it('un socio che ripete iscrizione e disdetta riceve al massimo 20 conferme al giorno, ma le azioni riescono', async () => {
+    const id = await nuovoEvento({ titolo: 'Monte Forato', data: traGiorni(8) });
+    for (let i = 0; i < 12; i++) {
+      expect((await iscrivi(0, id)).status).toBe(200);
+      expect((await annulla(0, id)).status).toBe(200);
+    }
+    const n = await env.DB.prepare("SELECT conteggio FROM tentativi_login WHERE chiave LIKE 'conferme-socio|%'").first(
+      'conteggio',
+    );
+    expect(n).toBe(24);
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM email_conferme').first('n')).toBe(CONFERME_SOCIO_GIORNO / 2);
+  });
+
+  it('due domande diverse con la stessa email in un giorno: una sola email', async () => {
+    await chiama('/api/richiesta', { method: 'POST', body: richiestaValida() });
+    await chiama('/api/richiesta', { method: 'POST', body: richiestaValida({ telefono: '3339999999' }) });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first('n')).toBe(2);
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM email_conferme').first('n')).toBe(1);
   });
 });
 

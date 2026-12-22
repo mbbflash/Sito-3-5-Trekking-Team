@@ -6,7 +6,7 @@ import { idDa, leggi, type App } from '../app';
 import { serviFoto } from '../foto';
 import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
-import { contaInvio, utenteCorrente } from '../lib/sessione';
+import { contaInvio, indirizzoDi, reteDi, utenteCorrente } from '../lib/sessione';
 import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from '../lib/turnstile';
 import { PIENO_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaConfermaIscrizione, ripetiConfermaOspite, verificaOspitiAttiva } from '../avvisi';
@@ -121,12 +121,12 @@ export function rottePubbliche(app: App): void {
     const b = await leggi(c, ospiteZ);
     if (b.sito) return json({ ok: true });
     // al massimo 20 iscrizioni all'ora dallo stesso indirizzo, poi controllo anti-robot (change moduli-anti-robot)
-    const ip = c.req.header('cf-connecting-ip');
-    if (!(await contaInvio(c.env, 'ospite|' + (ip ?? ''), INVII_OSPITE_ORA)))
+    if (!(await contaInvio(c.env, 'ospite|' + reteDi(c.req.raw), INVII_OSPITE_ORA)))
       return errore("Troppi invii da questa rete. Riprova tra un'ora.", 429);
     if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
     if (!nomeValido(b.nome)) return errore('Nel nome usa solo lettere, spazi, apostrofi, punti e trattini.');
-    if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(ERRORE_TURNSTILE, 403);
+    if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], indirizzoDi(c.req.raw))))
+      return errore(ERRORE_TURNSTILE, 403);
     const coda = ev.lista_attesa === 'tutti';
     await promuoviDaCoda(c.env.DB, ev.id);
     // ospite arrivato dal link "Porta un amico" di un socio (change area-soci-nuove-funzioni)
@@ -293,6 +293,7 @@ export function rottePubbliche(app: App): void {
           data: i.data,
           inAttesa: !!tolta.in_attesa,
           subentro: subentrati > 0,
+          ospite: true,
         },
       })) && emailConfigurata(c.env);
     return json({ ok: true, ...(email ? { email } : {}) });

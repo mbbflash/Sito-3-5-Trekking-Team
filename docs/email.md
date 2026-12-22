@@ -66,11 +66,11 @@ etichetta di stato, riquadro con i dati e pulsante.
   acceso nel Profilo (spento di partenza). Elenca gli eventi pubblicati in programma non ancora annunciati; senza
   eventi nuovi non parte nulla. In fondo c'è il link al Profilo per spegnerlo. Interruttore "Riepilogo Nuovi eventi".
 - **Richiesta di adesione**: ricevuta con tessera, intestatario, IBAN, causale, se la ricevuta del bonifico è arrivata e
-  cosa succede dopo.
+  cosa succede dopo. Una al giorno per indirizzo, anche se le domande sono più di una.
 
 Tre interruttori nella card **Funzioni del sito** del direttivo, accesi all'inizio: "Email di conferma",
 "Promemoria la sera prima" e "File per il calendario nelle email". Con uno spento non si accodano email nuove di quel
-tipo. Le azioni del direttivo sugli iscritti (togliere qualcuno o segnarlo disdetto) non mandano email.
+tipo e quelle già in coda si segnano saltate. Le azioni del direttivo sugli iscritti (togliere qualcuno o segnarlo disdetto) non mandano email.
 
 Conferma, modifica e promemoria usano la coda `avvisi_email`. Cancellazione, adesione e riepilogo Nuovi eventi non hanno un'iscrizione a
 cui appoggiarsi: vanno nella tabella `email_conferme`, che tiene indirizzo e testo solo finché l'email non parte e si
@@ -111,7 +111,8 @@ Due email tecniche per il direttivo, ognuna con il suo interruttore in Area soci
 - **Errori nuovi sul sito**: il sito annota gli errori delle pagine e del Worker nella tabella `errori_sito` (solo
   messaggio tecnico e percorso, con email e numeri lunghi sostituiti da segnaposto; 90 giorni). Al giro orario, se
   nell'ultima ora è comparso un errore mai visto nella settimana, parte un avviso con al massimo 10 errori; poi niente
-  altri avvisi per 6 ore. Interruttore "Registro e avviso degli errori": spento, non si registra nulla.
+  altri avvisi per 6 ore, contate a parte per il browser e per il server. Le segnalazioni del browser le può mandare
+  chiunque: nell'email ci sono solo tipo, sezione del sito e quante volte, il testo si legge nella tabella. Interruttore "Registro e avviso degli errori": spento, non si registra nulla.
 - **Riepilogo settimanale del sito**: il lunedì alle 8 (ora italiana) errori della settimana, avvisi, conferme e inviti non
   partiti, richieste non copiate nel foglio, sincronizzazioni con errore, richieste di adesione in attesa, ultima
   copia del database, consumi sopra la metà del gratuito e change OpenSpec aperte. Mai nomi o contatti dei soci.
@@ -148,6 +149,10 @@ partono da sole con il cron orario, nelle ore e nei giorni seguenti. Il cron ora
 fogli ne hanno usate molte, in quel giro partono meno email. Nello stesso invio partono prima le conferme, poi gli
 avvisi agli iscritti e per ultimo il riepilogo "Nuovi eventi" del lunedì. Un invio fallito si ritenta fino a 3 volte,
 poi compare come "non partita". L'API Gmail è gratuita.
+
+Delle 400, al massimo **150** possono essere avviate da chi non ha un account (domande di adesione, iscrizioni e disdette
+degli ospiti): le altre aspettano in coda e il posto per inviti e avvisi resta libero. Un socio riceve al massimo 20 conferme
+al giorno (change `limiti-moduli-pubblici`).
 
 ## Configurazione (una volta)
 

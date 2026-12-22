@@ -6,7 +6,7 @@
 import { confermeUltime24h } from './conferme';
 import type { Condizione } from './lib/batch';
 import { b64url } from './lib/firma';
-import { emailConfigurata, emailContate24h, emailPrimoAccesso, inviaEmail } from './lib/email';
+import { emailConfigurata, emailContate24h, emailEstranei24h, emailPrimoAccesso, inviaEmail } from './lib/email';
 import { casuale } from './lib/password';
 import { hashToken } from './lib/sessione';
 import { oggiRoma } from '../shared/testo';
@@ -16,6 +16,11 @@ import { avvisamiUltime24h } from './avvisami';
 
 /** Workspace consente 2.000 email al giorno per utente (500 in prova): margine per gli invii a mano dalla stessa casella. */
 export const LIMITE_24H = 400;
+/**
+ * Quante di quelle 400 può avviare chi non ha un account, con l'iscrizione da ospite e la domanda di adesione: il resto è
+ * sempre libero per inviti e avvisi ai soci (change limiti-moduli-pubblici). Le altre restano in coda e partono dopo.
+ */
+export const LIMITE_ESTRANEI_24H = 150;
 export const PER_GIRO = 30;
 /** Sottorichieste esterne (fetch) per esecuzione nel piano gratuito dei Workers. */
 export const SOTTORICHIESTE = 50;
@@ -109,6 +114,10 @@ export async function inviatiUltime24h(env: Env): Promise<number> {
     (await avvisamiUltime24h(env.DB));
   return Math.max(code, await emailContate24h(env.DB));
 }
+
+/** Email ancora disponibili nelle 24 ore per chi non ha un account. */
+export const margineEstranei = async (env: Env): Promise<number> =>
+  Math.max(0, LIMITE_ESTRANEI_24H - (await emailEstranei24h(env.DB)));
 
 export async function riepilogoInviti(env: Env): Promise<RiepilogoInviti> {
   const r = await env.DB.prepare(

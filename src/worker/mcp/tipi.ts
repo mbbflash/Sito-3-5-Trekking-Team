@@ -97,6 +97,11 @@ export interface Strumento<S extends z.ZodObject = z.ZodObject> {
    */
   oggetto?: (a: z.infer<S>, l: Lettore) => Promise<string>;
   /**
+   * al posto di `oggetto` nell'email, quando quello contiene un testo scritto da chi non è nel direttivo (il nome in una
+   * domanda di adesione, il titolo di una proposta): solo il numero (change limiti-moduli-pubblici).
+   */
+  nellEmail?: (a: z.infer<S>) => string;
+  /**
    * irreversibile con email in coda: rotta POST da richiamare dalla pagina di conferma finché risponde `in_coda` > 0,
    * come fa la finestra del pannello.
    */

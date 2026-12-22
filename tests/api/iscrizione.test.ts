@@ -43,7 +43,7 @@ const valida = () => ({
 const conta = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first<{ n: number }>())?.n;
 
 beforeEach(async () => {
-  await env.DB.exec('DELETE FROM richieste; DELETE FROM sessioni; DELETE FROM utenti;');
+  await env.DB.exec('DELETE FROM richieste; DELETE FROM sessioni; DELETE FROM utenti; DELETE FROM tentativi_login;');
 });
 
 describe('controlli sui dati', () => {
@@ -130,29 +130,30 @@ describe('POST /api/richiesta', () => {
     expect((await chiama('/' + chiave)).status).not.toBe(200);
   });
 
-  // change iscrizioni-atomiche: chi rimanda la domanda per allegare la ricevuta non la perde
-  it('seconda domanda con la ricevuta: la ricevuta va sulla prima domanda', async () => {
-    // rete diversa dagli altri test, per non consumare il loro limite di invii all'ora
-    const rete = { 'cf-connecting-ip': '203.0.113.77' };
-    await chiama('/api/richiesta', { method: 'POST', body: valida(), headers: rete });
-    const invia = async (contenuto: string) => {
+  // change limiti-moduli-pubblici: l'email da sola non basta per toccare la domanda di un'altra persona
+  it('altra domanda con la stessa email: riga nuova, la prima non cambia e la risposta è la stessa', async () => {
+    const invia = async (dati: Record<string, unknown>, contenuto?: string) => {
       const fd = new FormData();
-      for (const [k, v] of Object.entries(valida())) fd.set(k, String(v));
-      fd.set('ricevuta', new File([contenuto], 'ricevuta.pdf', { type: 'application/pdf' }));
-      const r = await exports.default.fetch(
-        new Request(BASE + '/api/richiesta', { method: 'POST', body: fd, headers: rete }),
-      );
-      return r.json<{ ricevuta_caricata: boolean }>();
+      for (const [k, v] of Object.entries({ ...valida(), ...dati })) fd.set(k, String(v));
+      if (contenuto) fd.set('ricevuta', new File([contenuto], 'ricevuta.pdf', { type: 'application/pdf' }));
+      return (await exports.default.fetch(new Request(BASE + '/api/richiesta', { method: 'POST', body: fd }))).json<
+        Record<string, unknown>
+      >();
     };
-    expect(await invia('%PDF-1.4 prima')).toMatchObject({ ricevuta_caricata: true });
-    expect(await conta()).toBe(1);
-    const riga = await env.DB.prepare('SELECT ricevuta FROM richieste').first<{ ricevuta: string | null }>();
-    expect(riga?.ricevuta).toMatch(/^ricevute\/.+\.pdf$/);
-    // ne ha già una: la nuova non si salva e il modulo lo dice
-    expect(await invia('%PDF-1.4 seconda')).toMatchObject({ ricevuta_caricata: false });
-    expect((await env.DB.prepare('SELECT ricevuta FROM richieste').first<{ ricevuta: string }>())?.ricevuta).toBe(
-      riga?.ricevuta,
-    );
+    const prima = await invia({});
+    const riga = () => env.DB.prepare('SELECT * FROM richieste ORDER BY id LIMIT 1').first();
+    const com = await riga();
+    const senza = await invia({ telefono: '3339999999' });
+    expect(senza).toEqual(prima);
+    expect(await invia({ telefono: '3339999999' }, '%PDF-1.4 altra')).toEqual({ ...prima, ricevuta_caricata: true });
+    expect(await conta()).toBe(3);
+    expect(await riga()).toEqual(com);
+  });
+
+  it('nome con un indirizzo web o cifre: errore sul campo', async () => {
+    for (const nome of ['Vai su esempio.it/x', 'Mario 2'])
+      expect(controllaRichiesta({ ...valida(), nome }).campo).toBe('nome');
+    expect(controllaRichiesta({ ...valida(), nome: "Nicolò D'Àngelo", cognome: 'De Rossi-Blu' }).dati).toBeTruthy();
   });
 
   it('rifiuta richieste da un altro sito', async () => {

@@ -24,7 +24,7 @@ import { chiaveFirma, cookieTemporaneo, firma } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
 import { hashPassword } from '../lib/password';
 import { errore, json } from '../lib/risposte';
-import { cookieSessione, creaSessione, puoProvare, registraFallimento } from '../lib/sessione';
+import { cookieSessione, creaSessione, puoProvare, registraFallimento, reteDi } from '../lib/sessione';
 import { PASSWORD_MINIMA, passwordMinima } from '../../shared/accesso';
 
 // Spec autenticazione (primo accesso da link d'invito) e gestione-direttivo (email di primo accesso),
@@ -61,7 +61,7 @@ export function suggerimentoEmail(codice: string, dettaglio: string): string {
   return 'Gmail ha risposto con un errore: riprova tra poco; se continua, controlla la configurazione in docs/email.md.';
 }
 
-const chiaveTentativi = (c: Ctx): string => 'invito|' + (c.req.header('cf-connecting-ip') || '');
+const chiaveTentativi = (c: Ctx): string => 'invito|' + reteDi(c.req.raw);
 
 /** Rotte pubbliche della pagina /primo-accesso (prima del login obbligatorio). */
 export function rottePrimoAccesso(app: App): void {

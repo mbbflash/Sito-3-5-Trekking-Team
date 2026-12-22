@@ -5,6 +5,7 @@ import {
   destinatariRiepilogo,
   pulisciErrori,
   registraErrore,
+  RIGHE_AL_GIORNO,
   riepilogoSettimanale,
   SEGNALAZIONI_ORA,
 } from '../../src/worker/errori';
@@ -19,7 +20,7 @@ import { svuota } from './utenti';
 
 const segreti = env as unknown as Record<string, string | undefined>;
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-let inviate: { a: string; oggetto: string }[] = [];
+let inviate: { a: string; oggetto: string; testo: string }[] = [];
 let chiavePrivata = '';
 
 const da64 = (s: string): Uint8Array =>
@@ -67,8 +68,12 @@ function gmailFinto() {
       const u = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
       if (u === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
       if (u !== GMAIL_URL) return new Response('non previsto', { status: 500 });
-      const [testa = ''] = testo64((JSON.parse(String(init?.body)) as { raw: string }).raw).split('\r\n\r\n');
-      inviate.push({ a: intestazione(testa, 'To'), oggetto: intestazione(testa, 'Subject') });
+      const raw = testo64((JSON.parse(String(init?.body)) as { raw: string }).raw);
+      const [testa = ''] = raw.split('\r\n\r\n');
+      const testo = [...raw.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/g)]
+        .map((m) => testo64(m[1] ?? ''))
+        .join('\n');
+      inviate.push({ a: intestazione(testa, 'To'), oggetto: intestazione(testa, 'Subject'), testo });
       return Response.json({ id: 'email-finta' });
     }),
   );
@@ -193,6 +198,45 @@ describe('avviso degli errori nuovi', () => {
     gmailFinto();
     expect(await avvisaErroriNuovi(env, ora + 1000)).toBe(0);
     expect(inviate).toHaveLength(0);
+  });
+
+  // change limiti-moduli-pubblici
+  it('dal browser solo tipo, pagina e conteggio: niente testo scritto da chi segnala', async () => {
+    await registraErrore(env, 'browser', 'TypeError: leggi www.esempio.it', '/eventi/12');
+    await registraErrore(env, 'browser', 'TypeError: altro www.esempio.it', '/eventi/13');
+    await registraErrore(env, 'browser', 'Vai su www.esempio.it', '/vai-su-esempio');
+    await registraErrore(env, 'server', 'Error: chiamata a https://api.esempio.it fallita', '/api/eventi/3');
+    gmailFinto();
+    expect(await avvisaErroriNuovi(env)).toBe(1);
+    const testo = inviate[0]?.testo ?? '';
+    expect(testo).toContain('Browser, /eventi: TypeError (2 volte)');
+    expect(testo).toContain('Browser, altra pagina: errore (1 volta)');
+    expect(testo).toContain('Server, /api/eventi: Error: chiamata a https : // api. esempio. it fallita (1 volta)');
+    expect(testo).not.toContain('www.esempio.it');
+    expect(testo).not.toContain('vai-su-esempio');
+  });
+
+  it('un avviso per segnalazioni dal browser non ferma quello per un errore del server', async () => {
+    gmailFinto();
+    await registraErrore(env, 'browser', 'finto', '/');
+    expect(await avvisaErroriNuovi(env)).toBe(1);
+    await registraErrore(env, 'browser', 'finto due', '/');
+    expect(await avvisaErroriNuovi(env)).toBe(0);
+    await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi');
+    expect(await avvisaErroriNuovi(env)).toBe(1);
+    expect(inviate[1]?.testo).toContain('TypeError: boom');
+  });
+
+  it('il tetto giornaliero delle righe nuove è separato per browser e server', async () => {
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
+       INSERT INTO errori_sito (giorno, origine, messaggio, pagina, volte, primo, ultimo)
+       SELECT ?2, 'browser', 'finto ' || i, '/', 1, 1, 1 FROM n`,
+    )
+      .bind(RIGHE_AL_GIORNO, new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }))
+      .run();
+    expect(await registraErrore(env, 'browser', 'uno in più', '/')).toBe(false);
+    expect(await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi')).toBe(true);
   });
 
   it('con il registro spento non parte nessun avviso', async () => {

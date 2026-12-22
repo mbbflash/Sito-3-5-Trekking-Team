@@ -271,7 +271,13 @@ export async function avvisaDirettivo(env: Env, uid: number, s: Strumento, p: Pa
   for (const d of altri) {
     const r = await inviaEmail(env, {
       a: d.email,
-      ...emailAvviso(d.nome ?? '', `${io?.nome ?? ''} ${io?.cognome ?? ''}`.trim(), s, p, Date.now()),
+      ...emailAvviso(
+        d.nome ?? '',
+        `${io?.nome ?? ''} ${io?.cognome ?? ''}`.trim(),
+        s,
+        s.nellEmail ? { ...p, oggetto: s.nellEmail(p.argomenti) } : p,
+        Date.now(),
+      ),
     });
     if (r.ok) inviate++;
     else if (r.riprova) break;

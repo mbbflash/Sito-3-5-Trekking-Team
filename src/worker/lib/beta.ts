@@ -1,3 +1,4 @@
+import { leggiModulo, MAX_JSON } from './corpo';
 import type { MiddlewareHandler } from 'hono';
 import type { AppEnv } from '../app';
 import { suDominioQuiz } from '../quiz/rotte';
@@ -97,7 +98,7 @@ async function entra(req: Request, url: URL): Promise<Response> {
   if (origine && origine !== url.origin) return new Response('Origine non valida', { status: 403 });
   let ritorno = '/';
   try {
-    ritorno = ritornoSicuro((await req.formData()).get('ritorno'));
+    ritorno = ritornoSicuro((await leggiModulo(req, MAX_JSON)).get('ritorno'));
   } catch {
     // modulo illeggibile: si entra dalla pagina iniziale
   }

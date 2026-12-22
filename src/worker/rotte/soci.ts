@@ -19,7 +19,7 @@ import { errore, json } from '../lib/risposte';
 import { improntaSessione } from '../lib/sessione';
 import { configSoci } from '../soci-foglio';
 import { PIENO_SQL, POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
-import { accodaConfermaIscrizione } from '../avvisi';
+import { accodaConfermaIscrizione, confermaPerSocio } from '../avvisi';
 import { accodaConferma } from '../conferme';
 import { emailConfigurata } from '../lib/email';
 import { uscitaFatta } from '../uscite-fatte';
@@ -142,6 +142,7 @@ export function rotteSoci(app: App): void {
           .first<number>('id'));
       email =
         !!id &&
+        (await confermaPerSocio(c.env, io.id)) &&
         (await accodaConfermaIscrizione(c.env.DB, id, nuova ? 'iscrizione' : 'modifica')) &&
         emailConfigurata(c.env);
     }
@@ -187,6 +188,7 @@ export function rotteSoci(app: App): void {
     const email =
       !!ev &&
       !tolta.disdetto &&
+      (await confermaPerSocio(c.env, io.id)) &&
       (await accodaConferma(c.env, io.email, {
         tipo: 'disdetta',
         dati: {

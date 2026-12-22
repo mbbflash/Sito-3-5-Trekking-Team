@@ -7,7 +7,7 @@ import { STRUMENTI } from './catalogo';
 import { annullaModifica } from './esecuzione';
 import { decidiConferma, leggiConferma } from './conferme';
 import { funzioneAccesa } from '../funzioni';
-import { contaInvio } from '../lib/sessione';
+import { contaInvio, reteDi } from '../lib/sessione';
 import {
   chiaveConsenso,
   coppia,
@@ -54,8 +54,7 @@ export function rotteConnettorePubbliche(app: App): void {
     if (c.req.method === 'POST') {
       if (!(await funzioneAccesa(c.env.DB, 'connettore_mcp')))
         return c.json({ error: 'access_denied', error_description: 'Il connettore è spento.' }, 403);
-      const ip = c.req.header('cf-connecting-ip') ?? 'sconosciuto';
-      if (!(await contaInvio(c.env, `registra:${ip}`, MAX_REGISTRAZIONI, 3_600_000)))
+      if (!(await contaInvio(c.env, `registra:${reteDi(c.req.raw)}`, MAX_REGISTRAZIONI, 3_600_000)))
         return c.json(
           { error: 'temporarily_unavailable', error_description: 'Troppe registrazioni, riprova più tardi.' },
           429,

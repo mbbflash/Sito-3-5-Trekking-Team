@@ -702,6 +702,7 @@ export function rotteDirettivo(app: App): void {
               COALESCE(u.telefono, i.telefono_ospite) AS telefono, COALESCE(u.email, i.email_ospite) AS email,
               i.utente_id IS NULL AS ospite, i.auto, i.posti_auto, i.note,
               i.in_attesa, ${POSIZIONE_SQL} AS posizione, i.subentrato, i.conferma_entro, i.creato,
+              i.da_verificare, i.verifica_entro,
               -- strumenti del direttivo (change strumenti-direttivo)
               i.utente_id, i.assente, i.nota_direttivo, i.disdetto, i.partenza, i.passaggio_id,
               u.socio, u.scadenza, u.quota_anno, u.numero_tessera, u.ritrovo_abituale, u.passaggio_abituale,
@@ -730,9 +731,16 @@ export function rotteDirettivo(app: App): void {
     return json({ ok: true });
   });
 
-  // il direttivo conferma il posto al posto del socio subentrato (change lista-attesa)
+  // il direttivo conferma il posto al posto del socio subentrato (change lista-attesa) o dell'ospite che non riesce a
+  // farlo dall'email (change ospite-conferma-posto)
   app.post(`/api/admin/iscrizioni/${ID}/conferma`, async (c) => {
-    await c.env.DB.prepare('UPDATE iscrizioni SET conferma_entro = NULL WHERE id = ?').bind(idDa(c)).run();
+    const i = await c.env.DB.prepare(
+      `UPDATE iscrizioni SET conferma_entro = NULL, da_verificare = 0, verifica_entro = NULL WHERE id = ?
+       RETURNING evento_id, in_attesa`,
+    )
+      .bind(idDa(c))
+      .first<{ evento_id: number; in_attesa: number }>();
+    if (i?.in_attesa) await promuoviDaCoda(c.env.DB, i.evento_id);
     return json({ ok: true });
   });
 

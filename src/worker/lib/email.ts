@@ -587,6 +587,53 @@ export function emailAvviso(d: DatiAvviso): Omit<Messaggio, 'a'> {
   return { oggetto, ...impagina(c) };
 }
 
+export interface DatiVerificaOspite {
+  titolo: string;
+  data: string;
+  ora: string | null;
+  ritrovo: string | null;
+  inAttesa: boolean;
+  /** scadenza per confermare (UTC, formato SQLite) */
+  entro: string;
+  /** null se il link non si può firmare */
+  linkConferma: string | null;
+  linkCancella: string | null;
+}
+
+/**
+ * Prima email all'ospite (change ospite-conferma-posto): chi la riceve potrebbe non essere chi ha compilato il modulo,
+ * quindi non riporta niente di quello che è stato scritto lì, nemmeno il nome.
+ */
+export function emailVerificaOspite(d: DatiVerificaOspite): Omit<Messaggio, 'a'> {
+  const cosa = d.inAttesa ? "il posto in lista d'attesa" : 'il posto';
+  const c: Corpo = {
+    saluto: 'Ciao,',
+    etichetta: { testo: 'Da confermare', tono: 'attesa' },
+    paragrafi: [
+      `abbiamo ricevuto un'iscrizione a ${d.titolo} con questo indirizzo email.`,
+      d.linkConferma
+        ? `Se l'hai mandata tu conferma ${cosa} entro ${quandoRoma(d.entro)}, altrimenti può passare a un'altra persona.`
+        : 'Se l’hai mandata tu rispondi a questa email per confermare.',
+    ],
+    evidenzia: [d.titolo],
+    dati: [
+      ['Quando', giornoUscita(d.data)],
+      ...(d.ora ? ([['Ora', d.ora]] as [string, string][]) : []),
+      ...(d.ritrovo ? ([['Ritrovo', d.ritrovo]] as [string, string][]) : []),
+    ],
+    dopo: [
+      d.linkCancella
+        ? "Se non sei stato tu, o hai cambiato idea, puoi cancellare l'iscrizione oppure ignorare questa email."
+        : 'Se non sei stato tu puoi ignorare questa email.',
+    ],
+    pulsanti: [
+      ...(d.linkConferma ? [{ testo: 'Conferma il posto', url: d.linkConferma }] : []),
+      ...(d.linkCancella ? [{ testo: 'Cancella iscrizione', url: d.linkCancella, secondario: true }] : []),
+    ],
+  };
+  return { oggetto: `Conferma il posto per ${d.titolo}`, ...impagina(c) };
+}
+
 // --- Conferme senza iscrizione: disdetta e ricevuta della richiesta di adesione (change email-conferme-iscrizioni) ---
 
 export interface DatiDisdetta {

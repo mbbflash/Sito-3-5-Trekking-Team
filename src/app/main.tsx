@@ -78,6 +78,11 @@ const rotte: RouteObject[] = [
           { path: 'privacy', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Privacy })) },
           { path: 'statuto', lazy: () => import('./pagine/Legali').then((m) => ({ Component: m.Statuto })) },
           {
+            // link della prima email all'ospite (change ospite-conferma-posto)
+            path: 'conferma-posto',
+            lazy: () => import('./pagine/ConfermaPosto').then((m) => ({ Component: m.ConfermaPosto })),
+          },
+          {
             // link delle email per cancellare l'iscrizione di un ospite (change email-conferme-iscrizioni)
             path: 'disdici',
             lazy: () => import('./pagine/Disdici').then((m) => ({ Component: m.Disdici })),

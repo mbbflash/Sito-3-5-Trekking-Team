@@ -21,7 +21,7 @@ import { csvIscritti } from '../iscritti-csv';
 import { messaggioDi } from './comuni';
 import { RegistroPresenze } from './Presenze';
 import { mailtoDisdetta, Auto, PassaggioIscritto } from './Auto';
-import { Comunicazioni, Coda, RigaAvvisiEmail } from './Comunicazioni';
+import { Comunicazioni, Coda, DaVerificare, RigaAvvisiEmail } from './Comunicazioni';
 import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 export function ElencoIscritti({
@@ -158,7 +158,8 @@ export function ElencoIscritti({
   const cambiaStato = async (s: StatoUscita) => {
     const prima = stato;
     // annullare o rimandare manda un'email a iscritti e lista d'attesa: si chiede prima (change avvisi-email-iscritti)
-    const persone = attivi.length + coda.length;
+    // chi non ha ancora confermato l'indirizzo non riceve avvisi (change ospite-conferma-posto)
+    const persone = [...attivi, ...coda].filter((x) => !x.da_verificare).length;
     if (
       s &&
       e.data >= oggiRoma() &&
@@ -323,6 +324,7 @@ export function ElencoIscritti({
                             <span className="tag">ospite</span>
                           </>
                         )}
+                        {!!x.da_verificare && !x.disdetto && <DaVerificare x={x} />}
                         {x.disdetto && (
                           <>
                             {' '}
@@ -429,7 +431,7 @@ export function ElencoIscritti({
                         />
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        {x.conferma_entro && !x.disdetto && (
+                        {(x.conferma_entro || !!x.da_verificare) && !x.disdetto && (
                           <button className="btn pic" onClick={() => void confermaPosto(x.id)}>
                             Conferma posto
                           </button>
@@ -480,7 +482,9 @@ export function ElencoIscritti({
               void Promise.all([cambiato(), qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] })]);
             }}
           />
-          {coda.length > 0 && <Coda coda={coda} togli={(x) => void togli(x)} />}
+          {coda.length > 0 && (
+            <Coda coda={coda} togli={(x) => void togli(x)} conferma={(x) => void confermaPosto(x.id)} />
+          )}
         </>
       )}
       <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>

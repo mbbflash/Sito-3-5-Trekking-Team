@@ -135,7 +135,8 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
     .prepare(
       `SELECT email_promemoria AS promemoria_sera_prima, email_novita AS riepilogo_nuovi_eventi,
               codice_amico AS codice_porta_un_amico,
-              (SELECT COUNT(DISTINCT lower(email_ospite)) FROM iscrizioni WHERE amico_di = ?1) AS amici_iscritti,
+              (SELECT COUNT(DISTINCT lower(email_ospite)) FROM iscrizioni
+                WHERE amico_di = ?1 AND da_verificare = 0) AS amici_iscritti,
               (SELECT COUNT(*) FROM richieste WHERE amico_di = ?1 AND stato = 'approvata') AS amici_diventati_soci
        FROM utenti WHERE id = ?1`,
     )

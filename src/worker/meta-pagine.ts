@@ -168,7 +168,9 @@ export async function metaPerIndirizzo(env: Env, indirizzo: string): Promise<Met
     });
   }
   if (PRIVATE.test(percorso)) return meta({ titolo: conNome('Area soci'), noindex: true });
-  // link personale delle email per cancellare l'iscrizione dell'ospite (change email-conferme-iscrizioni)
+  // link personale delle email per confermare o cancellare l'iscrizione dell'ospite (change ospite-conferma-posto e
+  // email-conferme-iscrizioni)
+  if (percorso === '/conferma-posto') return meta({ titolo: conNome('Conferma il posto'), noindex: true });
   if (percorso === '/disdici') return meta({ titolo: conNome('Cancella iscrizione'), noindex: true });
   if (percorso === '/eventi')
     return meta({

@@ -1,6 +1,6 @@
 import { messaggioApertura, nonAncoraAperte } from '../../shared/apertura';
 import { ospiteZ } from '../../shared/schemi';
-import { emailValida, oggiRoma } from '../../shared/testo';
+import { casella, emailValida, nomeValido, oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
 import { serviFoto } from '../foto';
@@ -9,7 +9,7 @@ import { OFFLINE, errore, json } from '../lib/risposte';
 import { contaInvio, utenteCorrente } from '../lib/sessione';
 import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from '../lib/turnstile';
 import { PIENO_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
-import { accodaConfermaIscrizione } from '../avvisi';
+import { accodaConfermaIscrizione, ripetiConfermaOspite, verificaOspitiAttiva } from '../avvisi';
 import { accodaConferma, leggiLinkCancella } from '../conferme';
 import { emailConfigurata } from '../lib/email';
 import { corpoGrezzo } from '../app';
@@ -125,43 +125,78 @@ export function rottePubbliche(app: App): void {
     if (!(await contaInvio(c.env, 'ospite|' + (ip ?? ''), INVII_OSPITE_ORA)))
       return errore("Troppi invii da questa rete. Riprova tra un'ora.", 429);
     if (!b.nome || !emailValida(b.email) || !b.privacy) return errore('Compila nome, email e accetta la privacy.');
+    if (!nomeValido(b.nome)) return errore('Nel nome usa solo lettere, spazi, apostrofi, punti e trattini.');
     if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(ERRORE_TURNSTILE, 403);
     const coda = ev.lista_attesa === 'tutti';
     await promuoviDaCoda(c.env.DB, ev.id);
     // ospite arrivato dal link "Porta un amico" di un socio (change area-soci-nuove-funzioni)
     const amico = await socioDelCodice(c.env.DB, b.amico, b.email);
-    // posti, lista d'attesa e doppioni controllati nella stessa istruzione che scrive (change iscrizioni-atomiche)
-    const ins = await c.env.DB.prepare(
-      `INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza, amico_di)
-       SELECT ?1, ?2, ?3, ?4, ?5, p.pieno, ?7, ?8 FROM (SELECT ${PIENO_SQL} AS pieno) p
-       WHERE (NOT p.pieno OR ?9)
-         AND NOT EXISTS (SELECT 1 FROM iscrizioni WHERE evento_id = ?1 AND lower(email_ospite) = lower(?3))
-       RETURNING id, in_attesa`,
+    // con le email accese il posto si conferma dal link ricevuto (change ospite-conferma-posto)
+    const verifica = await verificaOspitiAttiva(c.env);
+    // stessa casella scritta in un altro modo (maiuscole, "+", punti di Gmail): vale l'iscrizione che c'è già
+    const stessa = casella(b.email);
+    const { results: ospiti } = await c.env.DB.prepare(
+      `SELECT id, email_ospite FROM iscrizioni
+       WHERE evento_id = ? AND utente_id IS NULL AND disdetto IS NULL AND email_ospite IS NOT NULL`,
     )
-      .bind(
-        ev.id,
-        b.nome,
-        b.email,
-        b.telefono,
-        b.note,
-        ev.posti ?? 0,
-        b.partenza ? 1 : 0,
-        amico,
-        coda && b.attesa ? 1 : 0,
-      )
-      .first<{ id: number; in_attesa: number }>();
-    if (!ins) {
-      const doppia = await c.env.DB.prepare(
-        'SELECT 1 FROM iscrizioni WHERE evento_id = ? AND lower(email_ospite) = lower(?)',
-      )
-        .bind(ev.id, b.email)
-        .first();
-      return errore(doppia ? 'Risulti già iscritto a questa uscita.' : 'Posti esauriti.');
+      .bind(ev.id)
+      .all<{ id: number; email_ospite: string }>();
+    let gia = ospiti.find((o) => casella(o.email_ospite) === stessa)?.id ?? null;
+    // posti, lista d'attesa e doppioni controllati nella stessa istruzione che scrive (change iscrizioni-atomiche)
+    const ins = gia
+      ? null
+      : await c.env.DB.prepare(
+          `INSERT INTO iscrizioni (evento_id, nome_ospite, email_ospite, telefono_ospite, note, in_attesa, partenza,
+                                   amico_di, da_verificare)
+           SELECT ?1, ?2, ?3, ?4, ?5, p.pieno, ?7, ?8, ?10 FROM (SELECT ${PIENO_SQL} AS pieno) p
+           WHERE (NOT p.pieno OR ?9)
+             AND NOT EXISTS (SELECT 1 FROM iscrizioni
+                             WHERE evento_id = ?1 AND lower(email_ospite) = lower(?3) AND disdetto IS NULL)
+           RETURNING id, in_attesa`,
+        )
+          .bind(
+            ev.id,
+            b.nome,
+            b.email,
+            b.telefono,
+            b.note,
+            ev.posti ?? 0,
+            b.partenza ? 1 : 0,
+            amico,
+            coda && b.attesa ? 1 : 0,
+            verifica ? 1 : 0,
+          )
+          .first<{ id: number; in_attesa: number }>();
+    if (!ins && !gia)
+      gia =
+        (
+          await c.env.DB.prepare(
+            'SELECT id FROM iscrizioni WHERE evento_id = ? AND lower(email_ospite) = lower(?) AND disdetto IS NULL',
+          )
+            .bind(ev.id, b.email)
+            .first<{ id: number }>()
+        )?.id ?? null;
+    if (verifica) {
+      // la risposta è la stessa per un'iscrizione nuova e per una che c'era già: la differenza la dice solo l'email
+      const piena =
+        ins?.in_attesa ??
+        (
+          await c.env.DB.prepare(
+            `SELECT ?2 > 0 AND COUNT(*) >= ?2 AS piena FROM iscrizioni
+             WHERE evento_id = ?1 AND in_attesa = 0 AND disdetto IS NULL`,
+          )
+            .bind(ev.id, ev.posti ?? 0)
+            .first<{ piena: number }>()
+        )?.piena;
+      if (!ins && piena && !(coda && b.attesa)) return errore('Posti esauriti.');
+      if (ins) await accodaConfermaIscrizione(c.env.DB, ins.id, 'iscrizione');
+      else if (gia) await ripetiConfermaOspite(c.env.DB, gia);
+      return json({ ok: true, da_confermare: true, email: true, ...(piena ? { in_attesa: true } : {}) });
     }
-    const piena = ins.in_attesa === 1;
+    if (!ins) return errore(gia ? 'Risulti già iscritto a questa uscita.' : 'Posti esauriti.');
     // email di conferma con il link per cancellare l'iscrizione (change email-conferme-iscrizioni)
     const email = (await accodaConfermaIscrizione(c.env.DB, ins.id, 'iscrizione')) && emailConfigurata(c.env);
-    if (piena)
+    if (ins.in_attesa)
       return json({
         ok: true,
         in_attesa: true,
@@ -178,7 +213,7 @@ export function rottePubbliche(app: App): void {
     const l = await leggiLinkCancella(env, t);
     if (!l) return null;
     return env.DB.prepare(
-      `SELECT i.id, i.evento_id, i.in_attesa, i.nome_ospite, i.email_ospite, e.titolo, e.data, e.ora, e.stato
+      `SELECT i.id, i.evento_id, i.in_attesa, i.da_verificare, i.nome_ospite, i.email_ospite, e.titolo, e.data, e.ora, e.stato
        FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
        WHERE i.id = ? AND i.utente_id IS NULL AND lower(i.email_ospite) = ?`,
     )
@@ -187,6 +222,7 @@ export function rottePubbliche(app: App): void {
         id: number;
         evento_id: number;
         in_attesa: number;
+        da_verificare: number;
         nome_ospite: string | null;
         email_ospite: string;
         titolo: string;
@@ -207,12 +243,35 @@ export function rottePubbliche(app: App): void {
         ora: i.ora,
         stato: i.stato,
         in_attesa: !!i.in_attesa,
-        nome: (i.nome_ospite ?? '').trim().split(/\s+/)[0] ?? '',
+        da_confermare: !!i.da_verificare,
+        // prima della conferma il nome non è ancora di chi apre il link
+        nome: i.da_verificare ? '' : ((i.nome_ospite ?? '').trim().split(/\s+/)[0] ?? ''),
         passata: i.data < oggiRoma(),
       },
       200,
       { 'cache-control': 'no-store' },
     );
+  });
+
+  // Conferma del posto dallo stesso link personale, sempre con il pulsante (change ospite-conferma-posto)
+  app.post('/api/ospite/conferma', async (c) => {
+    const b = await corpoGrezzo(c);
+    const i = await iscrizioneDelLink(c.env, typeof b.t === 'string' ? b.t : undefined);
+    if (!i) return errore(LINK_NON_VALIDO, 404);
+    if (i.data < oggiRoma()) return errore("L'uscita è già passata.");
+    const ok = await c.env.DB.prepare(
+      'UPDATE iscrizioni SET da_verificare = 0, verifica_entro = NULL WHERE id = ? AND da_verificare = 1 RETURNING id',
+    )
+      .bind(i.id)
+      .first();
+    // chi era in coda può subentrare subito, se nel frattempo si è liberato un posto; poi parte il riepilogo
+    const subentrati = ok && i.in_attesa ? await promuoviDaCoda(c.env.DB, i.evento_id) : 0;
+    const ora = await c.env.DB.prepare('SELECT in_attesa FROM iscrizioni WHERE id = ?')
+      .bind(i.id)
+      .first<{ in_attesa: number }>();
+    // chi è appena subentrato riceve già l'email del posto libero
+    if (ok && !(subentrati && !ora?.in_attesa)) await accodaConfermaIscrizione(c.env.DB, i.id, 'iscrizione');
+    return json({ ok: true, in_attesa: !!ora?.in_attesa });
   });
 
   app.post('/api/ospite/disdici', async (c) => {
@@ -229,7 +288,7 @@ export function rottePubbliche(app: App): void {
       (await accodaConferma(c.env, i.email_ospite, {
         tipo: 'disdetta',
         dati: {
-          nome: i.nome_ospite ?? '',
+          nome: i.da_verificare ? '' : (i.nome_ospite ?? ''),
           titolo: i.titolo,
           data: i.data,
           inAttesa: !!tolta.in_attesa,

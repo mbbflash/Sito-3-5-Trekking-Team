@@ -29,8 +29,9 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/pagine/:slug` | Pagina del sito a blocchi, versione pubblicata (per le pagine di base senza modifiche il contenuto di partenza); 404 per bozze e pagine inesistenti; cache 60 s |
 | GET | `/api/menu` | Pagine nuove pubblicate con "Mostra nel menu", in ordine; cache 60 s |
 | POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa: PDF, JPG, PNG o WebP fino a 5 MB, controllata anche dai primi byte; `pagamento: paypal` vale solo con PayPal acceso). Se c'è già una domanda nuova con la stessa email la ricevuta va su quella, ma solo se non ne ha già una (`ricevuta_caricata` dice se è stata salvata); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
-| POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
+| POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti". Con le email accese risponde `da_confermare: true`, uguale anche per chi è già iscritto |
 | GET | `/api/ospite/iscrizione?t=` | Uscita e stato dell'iscrizione dell'ospite dal link firmato delle email (non cambia nulla) |
+| POST | `/api/ospite/conferma` | Conferma il posto dell'ospite con lo stesso link firmato (`t`); se era in coda e c'è posto subentra |
 | POST | `/api/ospite/disdici` | Cancella l'iscrizione dell'ospite con il link firmato (`t`), fa subentrare il primo in coda e manda la conferma |
 | GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
 | POST | `/api/setup` | Crea il primo account del direttivo |

@@ -148,6 +148,8 @@ CREATE TABLE IF NOT EXISTS iscrizioni (
   passaggio_id INTEGER REFERENCES iscrizioni(id) ON DELETE SET NULL, -- auto scelta solo per questa uscita
   assente INTEGER NOT NULL DEFAULT 0,        -- 1 = il direttivo l'ha segnato assente (change registro-presenze)
   amico_di INTEGER REFERENCES utenti(id) ON DELETE SET NULL, -- socio che ha invitato l'ospite (change area-soci-nuove-funzioni)
+  da_verificare INTEGER NOT NULL DEFAULT 0,  -- 1 = ospite che non ha ancora confermato il posto dall'email (change ospite-conferma-posto)
+  verifica_entro TEXT,                       -- fino a quando può confermare (UTC), scritto quando l'email è partita
   UNIQUE(evento_id, utente_id)
 );
 CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, creato);

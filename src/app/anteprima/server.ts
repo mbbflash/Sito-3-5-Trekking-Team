@@ -132,6 +132,9 @@ type Iscrizione = {
   in_attesa?: number;
   subentrato?: string | null;
   conferma_entro?: string | null;
+  /** ospite da confermare dall'email (change ospite-conferma-posto) */
+  da_verificare?: number;
+  verifica_entro?: string | null;
   creato?: string;
   /** strumenti del direttivo (change strumenti-direttivo); 1 = assente nel registro presenze (change registro-presenze) */
   assente?: number;
@@ -1319,15 +1322,14 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       posti_auto: 0,
       note: s(b.note),
       partenza: b.partenza ? 1 : 0,
+      da_verificare: 1,
     });
-    // l'anteprima fa finta che l'email di conferma sia partita (change email-conferme-iscrizioni)
-    return attesa
-      ? ris({ ok: true, in_attesa: true, posizione: coda(Number(x[1])).length, email: true })
-      : ris({ ok: true, email: true });
+    // l'anteprima fa finta che l'email con il pulsante per confermare sia partita (change ospite-conferma-posto)
+    return ris({ ok: true, da_confermare: true, email: true, ...(attesa ? { in_attesa: true } : {}) });
   }
   // Cancellazione dell'ospite dal link delle email (change email-conferme-iscrizioni): nell'anteprima qualsiasi
   // link vale per la prima iscrizione di un ospite a un evento futuro.
-  if (p === '/api/ospite/iscrizione' || p === '/api/ospite/disdici') {
+  if (p === '/api/ospite/iscrizione' || p === '/api/ospite/disdici' || p === '/api/ospite/conferma') {
     const i = S.iscrizioni.find(
       (i) => !i.utente_id && (S.eventi.find((e) => e.id === i.evento_id)?.data ?? '') >= oggiS(),
     );
@@ -1337,6 +1339,10 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       S.eventi.find((e) => e.aperto_non_soci && e.data >= oggiS()) ??
       S.eventi.find((e) => e.data >= oggiS());
     if (!e || !s(b.t)) return err("Il link non è valido o l'iscrizione è già stata cancellata.", 404);
+    if (p === '/api/ospite/conferma') {
+      if (i) i.da_verificare = 0;
+      return ris({ ok: true, in_attesa: !!i?.in_attesa });
+    }
     if (p === '/api/ospite/disdici') {
       if (i) S.iscrizioni = S.iscrizioni.filter((x) => x !== i);
       return ris({ ok: true, email: true });
@@ -1347,6 +1353,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       ora: e.ora,
       stato: e.stato,
       in_attesa: !!i?.in_attesa,
+      da_confermare: i ? !!i.da_verificare : true,
       nome: i ? (s(i.nome_ospite).split(' ')[0] ?? '') : 'Luca',
       passata: false,
     });
@@ -2279,6 +2286,8 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
             posizione: posizione(i),
             subentrato: i.subentrato ?? null,
             conferma_entro: i.conferma_entro ?? null,
+            da_verificare: i.da_verificare ?? 0,
+            verifica_entro: i.verifica_entro ?? null,
             creato: i.creato ?? ora(),
             utente_id: i.utente_id,
             assente: i.assente ?? 0,
@@ -2377,7 +2386,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
   }
   if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)\/conferma$/))) {
     const i = trova(S.iscrizioni, x[1]);
-    if (i) i.conferma_entro = null;
+    if (i) Object.assign(i, { conferma_entro: null, da_verificare: 0, verifica_entro: null });
     return ris({ ok: true });
   }
   if ((x = p.match(/^\/api\/admin\/iscrizioni\/(\d+)$/))) {

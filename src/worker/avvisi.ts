@@ -14,14 +14,16 @@ import {
   emailAvviso,
   emailComunicazione,
   emailConfigurata,
+  emailVerificaOspite,
   inviaEmail,
   type Allegato,
   type EsitoInvio,
   type TipoAvviso,
 } from './lib/email';
+import { chiaveFirma } from './lib/firma';
 import { ics } from './lib/ics';
 import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h } from './inviti';
-import { POSIZIONE_SQL, oraRomaInUtc } from './lista-attesa';
+import { POSIZIONE_SQL, oraRomaInUtc, promuoviDaCoda, sqlUtc } from './lista-attesa';
 
 export type { TipoAvviso };
 /**
@@ -101,7 +103,7 @@ export async function accodaUscita(
     .prepare(
       `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo)
        SELECT i.id, i.evento_id, ?2 FROM iscrizioni i
-       WHERE i.evento_id = ?1 AND i.disdetto IS NULL ${soloAvvisati}
+       WHERE i.evento_id = ?1 AND i.disdetto IS NULL AND i.da_verificare = 0 ${soloAvvisati}
          AND NOT EXISTS (SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = i.id AND a.tipo = ?2 AND a.stato = 'in_coda')`,
     )
     .bind(eventoId, tipo)
@@ -140,6 +142,46 @@ export async function accodaConfermaIscrizione(
   return n > 0;
 }
 
+/** Tempo dell'ospite per confermare il posto, dall'email spedita (change ospite-conferma-posto). */
+const ORE_VERIFICA = 48;
+/** Email con il link di conferma per la stessa iscrizione in 24 ore: la prima e una copia per chi l'ha persa. */
+const MAX_VERIFICHE_24H = 2;
+
+/** L'ospite può confermare il posto dall'email? Servono l'invio configurato, le conferme accese e la firma del link. */
+export async function verificaOspitiAttiva(env: Env): Promise<boolean> {
+  return emailConfigurata(env) && !!chiaveFirma(env) && (await funzioneAccesa(env.DB, FUNZIONE_CONFERME));
+}
+
+/** Chi prova a iscriversi di nuovo riceve un'altra copia dell'email, al massimo una ogni 24 ore. */
+export async function ripetiConfermaOspite(db: D1Database, iscrizioneId: number): Promise<void> {
+  const r = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM avvisi_email
+       WHERE iscrizione_id = ? AND tipo = 'iscrizione' AND creato > datetime('now', '-1 day')`,
+    )
+    .bind(iscrizioneId)
+    .first<{ n: number }>();
+  if ((r?.n ?? 0) < MAX_VERIFICHE_24H) await accodaConfermaIscrizione(db, iscrizioneId, 'iscrizione');
+}
+
+/**
+ * Giro orario: libera i posti degli ospiti che non hanno confermato in tempo e fa subentrare chi è in coda. Mai a meno
+ * di due giorni dall'uscita, quando decide il direttivo, e mai se in questo momento le email non possono partire.
+ */
+export async function scadiOspiti(env: Env): Promise<number> {
+  if (!(await verificaOspitiAttiva(env))) return 0;
+  const { results } = await env.DB.prepare(
+    `DELETE FROM iscrizioni WHERE utente_id IS NULL AND da_verificare = 1 AND disdetto IS NULL
+       AND verifica_entro < datetime('now')
+       AND evento_id IN (SELECT id FROM eventi WHERE data > date(?, '+2 days'))
+     RETURNING evento_id`,
+  )
+    .bind(oggiRoma())
+    .all<{ evento_id: number }>();
+  for (const evento of new Set(results.map((r) => r.evento_id))) await promuoviDaCoda(env.DB, evento);
+  return results.length;
+}
+
 /** Domani (AAAA-MM-GG) rispetto a oggi in ora italiana. */
 function domaniRoma(adesso: Date): string {
   const oggi = adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
@@ -161,7 +203,7 @@ export async function accodaPromemoria(env: Env, adesso = new Date()): Promise<n
   const r = await env.DB.prepare(
     `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo)
      SELECT i.id, i.evento_id, 'promemoria' FROM iscrizioni i JOIN eventi_pubblicati e ON e.id = i.evento_id
-     WHERE e.data = ? AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL
+     WHERE e.data = ? AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL AND i.da_verificare = 0
        AND NOT EXISTS (SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = i.id AND a.tipo = 'promemoria')
        -- il socio può spegnere il promemoria dal Profilo (change area-soci-nuove-funzioni); gli ospiti lo ricevono
        AND NOT EXISTS (SELECT 1 FROM utenti u WHERE u.id = i.utente_id AND u.email_promemoria = 0)`,
@@ -186,6 +228,9 @@ interface RigaInvio {
   posizione: number | null;
   disdetto: string | null;
   conferma_entro: string | null;
+  /** ospite che non ha ancora confermato l'email, e fino a quando può farlo (change ospite-conferma-posto) */
+  da_verificare: number;
+  verifica_entro: string | null;
   auto: number;
   posti_auto: number | null;
   note: string | null;
@@ -224,6 +269,8 @@ function allegatoCalendario(r: RigaInvio, sito: string): Allegato {
 
 /** Vale ancora la pena mandarlo? Uscita passata o in bozza, iscrizione disdetta, stato cambiato: no. */
 function ancoraValido(r: RigaInvio, oggi: string): boolean {
+  // a un indirizzo non ancora confermato va solo l'email con il pulsante per confermarlo
+  if (r.da_verificare && r.tipo !== 'iscrizione') return false;
   // comunicazione del direttivo: a chi ha ancora il posto, anche dopo la data (per esempio le foto dell'uscita)
   if (r.tipo === 'comunicazione') return !!r.email && !!r.com_testo && !r.bozza && !r.disdetto && !r.in_attesa;
   if (!r.email || r.bozza || r.data < oggi || r.disdetto) return false;
@@ -240,6 +287,31 @@ function ancoraValido(r: RigaInvio, oggi: string): boolean {
 
 /** Avviso composto dal sito (subentro, stato, cambio, conferme, promemoria) per una riga della coda. */
 async function inviaAvviso(env: Env, r: RigaInvio & { tipo: TipoAvviso }, conCalendario: boolean): Promise<EsitoInvio> {
+  const linkDisdetta = r.socio ? null : await linkCancella(env, r.iscrizione_id, r.email ?? '', r.data);
+  if (r.da_verificare) {
+    // le 48 ore partono dalla prima email spedita: una seconda copia non le allunga
+    const entro = r.verifica_entro ?? sqlUtc(new Date(Date.now() + ORE_VERIFICA * 3600_000));
+    const esito = await inviaEmail(env, {
+      a: r.email ?? '',
+      ...emailVerificaOspite({
+        titolo: r.titolo,
+        data: r.data,
+        ora: r.ora,
+        ritrovo: r.ritrovo,
+        inAttesa: !!r.in_attesa,
+        entro,
+        linkConferma: linkDisdetta?.replace('/disdici?', '/conferma-posto?') ?? null,
+        linkCancella: linkDisdetta,
+      }),
+    });
+    if (esito.ok && linkDisdetta)
+      await env.DB.prepare(
+        'UPDATE iscrizioni SET verifica_entro = COALESCE(verifica_entro, ?) WHERE id = ? AND da_verificare = 1',
+      )
+        .bind(entro, r.iscrizione_id)
+        .run();
+    return esito;
+  }
   const calendario = conCalendario && !r.in_attesa && (r.tipo === 'iscrizione' || r.tipo === 'subentro');
   return inviaEmail(env, {
     a: r.email ?? '',
@@ -264,7 +336,7 @@ async function inviaAvviso(env: Env, r: RigaInvio & { tipo: TipoAvviso }, conCal
       difficolta: r.difficolta,
       km: r.km,
       dislivello: r.dislivello,
-      linkCancella: r.socio ? null : await linkCancella(env, r.iscrizione_id, r.email ?? '', r.data),
+      linkCancella: linkDisdetta,
       conCalendario: calendario,
     }),
     ...(calendario ? { allegati: [allegatoCalendario(r, DOMINIO_PRINCIPALE)] } : {}),
@@ -289,7 +361,8 @@ export async function inviaAvvisi(
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.tipo, a.tentativi, i.id AS iscrizione_id, COALESCE(u.email, i.email_ospite) AS email,
             COALESCE(u.nome, i.nome_ospite) AS nome, i.utente_id IS NOT NULL AS socio, i.in_attesa,
-            ${POSIZIONE_SQL} AS posizione, i.disdetto, i.conferma_entro, i.auto, i.posti_auto, i.note, i.partenza,
+            ${POSIZIONE_SQL} AS posizione, i.disdetto, i.conferma_entro, i.da_verificare,
+            i.verifica_entro, i.auto, i.posti_auto, i.note, i.partenza,
             e.id AS evento_id, e.titolo, e.tipo AS tipo_uscita, e.data, e.ora, e.ritrovo, e.difficolta, e.km,
             e.dislivello, e.descrizione, e.stato AS stato_uscita, e.bozza, c.oggetto AS com_oggetto,
             c.testo AS com_testo

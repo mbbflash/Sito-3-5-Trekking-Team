@@ -33,6 +33,7 @@ const PUBBLICHE = new Set([
   'POST /api/richiesta',
   'POST /api/eventi/:id{[0-9]+}/ospite',
   'GET /api/ospite/iscrizione',
+  'POST /api/ospite/conferma',
   'POST /api/ospite/disdici',
   'POST /api/errori',
   // quiz della serata: accesso con il codice della serata

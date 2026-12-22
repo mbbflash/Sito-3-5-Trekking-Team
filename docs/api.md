@@ -105,7 +105,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 400 email in 24 ore (con avvisi e conferme), 30 per volta, poi con il cron orario |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |
 | POST | `/api/admin/soci/:id/email` | `{ email }`: aggiunge un'email secondaria, se nessuna persona la usa già |
-| DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria, chiude dispositivi, inviti e il Google con quell'indirizzo; se la password era ancora temporanea ne restituisce una nuova |
+| DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria, chiude dispositivi, inviti e il Google con quell'indirizzo; se la password era ancora temporanea ne restituisce una nuova. L'email resta segnata in `email_tolte` |
 | POST | `/api/admin/soci/:id/email/principale` | `{ email }`: rende principale una secondaria; la vecchia principale diventa secondaria |
 | POST | `/api/admin/soci/:id/unisci` | `{ altro }`: porta tutto della riga `altro` (email, Google, iscrizioni, ruoli, sessioni...) su `:id` e la cancella; non sulla propria riga |
 | GET | `/api/admin/doppioni-scartati` | coppie `[{ a, b }]` segnate come "non doppioni" (change doppioni-scartati); `[]` se la tabella non c'è ancora |

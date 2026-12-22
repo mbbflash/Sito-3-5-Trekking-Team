@@ -2,7 +2,8 @@
 // "Dati esclusi dallo scarico" e "Richieste sui dati personali").
 // Lo scarico contiene solo quello che il socio ha fornito o generato sul sito: mai impronta e sale della password,
 // sessioni, tentativi di accesso, dati di altre persone o dati di gestione del direttivo (note, conferme, nota e
-// disdetta sugli iscritti, tessera cartacea, solleciti, ritrovo e passaggio abituali, registro).
+// disdetta sugli iscritti, tessera cartacea, solleciti, ritrovo e passaggio abituali, registro, email tolte dal pannello,
+// che possono essere di un'altra persona).
 
 import { normalizza } from '../shared/filtri-eventi';
 import type { TipoRichiesta } from '../shared/richieste-dati';

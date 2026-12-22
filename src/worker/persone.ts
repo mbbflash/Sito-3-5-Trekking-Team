@@ -58,6 +58,19 @@ export async function mappaEmail(db: D1Database): Promise<Map<string, number>> {
   return m;
 }
 
+/** Email tolte dal pannello: email (minuscola) -> persona che l'aveva (change foglio-soci-email-tolte). */
+export async function emailTolte(db: D1Database): Promise<Map<string, number>> {
+  const { results } = await db.prepare('SELECT email, utente_id FROM email_tolte').all<{
+    email: string;
+    utente_id: number;
+  }>();
+  return new Map(results.map((r) => [r.email, r.utente_id]));
+}
+
+/** Il direttivo rimette a mano un'email, a chiunque: da qui in poi vale come tutte le altre. */
+export const dimenticaTolta = (db: D1Database, email: string): D1PreparedStatement =>
+  db.prepare('DELETE FROM email_tolte WHERE email = ?').bind(email.trim().toLowerCase());
+
 /** Inverso di `mappaEmail`: id -> tutte le email della persona. */
 export function emailPerPersona(m: Map<string, number>): Map<number, Set<string>> {
   const out = new Map<number, Set<string>>();
@@ -106,6 +119,7 @@ const forzaPassword = (u: RigaUnione) => (u.ha_password ? (u.cambio_password ? 1
  */
 export const COLONNE_FIRMATE = [
   ['utenti', 'passaggio_abituale'],
+  ['email_tolte', 'tolta_da'],
   ['richieste', 'aics_da'],
   ['richieste', 'amico_di'],
   ['eventi', 'in_modifica_da'],
@@ -181,8 +195,15 @@ export async function unisci(
   const esito = esitoUnione(p, a);
   const istr = [
     // 1. email: la principale e le secondarie dell'altra riga diventano secondarie di questa
-    db.prepare('INSERT OR IGNORE INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(a.email.toLowerCase(), id),
+    // tranne quelle tolte dal pannello, che restano tolte anche alla riga unita (change foglio-soci-email-tolte)
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO email_utenti (email, utente_id)
+         SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM email_tolte WHERE email = ?1)`,
+      )
+      .bind(a.email.toLowerCase(), id),
     db.prepare('UPDATE email_utenti SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    db.prepare('UPDATE email_tolte SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     // 2. account Google
     db.prepare('UPDATE accessi_esterni SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     // 3. iscrizioni: una sola per uscita; vince quella con il posto, a parità quella della riga principale

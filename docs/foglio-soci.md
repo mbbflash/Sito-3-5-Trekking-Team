@@ -24,6 +24,9 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
 - Una persona si riconosce da qualunque sua email (principale o secondaria, change `persone-email-ruoli`): una riga del
   foglio con l'email secondaria aggiorna la sua riga sul sito e non crea un account nuovo. Se due righe del foglio
   portano alla stessa persona vale quella con la quota più recente.
+- Un'email tolta dal pannello va corretta anche nel foglio (change `foglio-soci-email-tolte`). Finché c'è ancora, la riga con lo
+  stesso nome aggiorna la persona di prima e il riepilogo la segnala; con un altro nome non succede niente e il riepilogo
+  invita ad aggiungere la persona dal pannello. Rimettere l'email a mano la fa valere di nuovo.
 - Se il foglio risulta vuoto o mancano le colonne obbligatorie, la sincronizzazione si ferma senza toccare nulla.
 - Soglia di sicurezza (change `soglia-foglio-soci`): se una sincronizzazione disattiverebbe più di 5 soci o più del
   10% dei soci attivi (il valore più alto), non ne disattiva nessuno. Crea e aggiorna gli altri, scrive l'errore nel
@@ -70,7 +73,7 @@ la data di scadenza (change quota-in-regola), non l'anno solare. Le altre colonn
 maiuscolo diventano "Del Prete"; le righe con le sole formule (anni, giorni alla scadenza) si ignorano.
 
 Righe con la stessa email: se nome e cognome coincidono è un rinnovo con un nuovo numero di tessera e vale la riga con
-la quota più recente (anche per il telefono approvato); se sono persone diverse (per esempio familiari con una mail in
+la quota più recente (anche per il telefono approvato, che si scrive solo se il nome della riga coincide); se sono persone diverse (per esempio familiari con una mail in
 comune) vale la prima e le altre compaiono tra le righe non lette, perché l'account del sito è uno per email. In quel
 caso serve un'email personale nel modulo di iscrizione.
 

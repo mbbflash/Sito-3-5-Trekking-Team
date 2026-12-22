@@ -333,6 +333,37 @@ describe('modifiche dal sito al foglio', () => {
     expect(copie).toEqual([]);
   });
 
+  it("il telefono approvato va nella riga della persona, non nell'ultima con la stessa email", async () => {
+    const dir = await creaDirettivo('presidente@esempio.it');
+    const valori = [
+      INTESTAZIONE,
+      ['Socio', 'Mario', 'casa@esempio.it', '333', '', 'Partecipante', '2025'],
+      ['Socio', 'Mario', 'casa@esempio.it', '333', '', 'Partecipante', '2026'],
+      ['Socia', 'Anna', 'casa@esempio.it', '777', '', 'Partecipante', '2026'],
+    ];
+    const s = await creaSocio(dir, 'casa@esempio.it');
+    await sincronizzaSoci(env, foglioFinto(valori));
+    const chiedi = (telefono: string) =>
+      env.DB.prepare(
+        "INSERT INTO modifiche_foglio (utente_id, campo, valore, stato) SELECT id, 'telefono', ?, 'approvata' FROM utenti WHERE email = 'casa@esempio.it'",
+      )
+        .bind(telefono)
+        .run();
+    expect(s.cookie).toBeTruthy();
+    await chiedi('444');
+    expect((await sincronizzaSoci(env, foglioFinto(valori)))?.scritti).toBe(1);
+    expect(valori.slice(1).map((r) => r[3])).toEqual(['333', '444', '777']);
+
+    // il nome nel foglio è cambiato: non si scrive finché non torna
+    (valori[1] ?? [])[1] = (valori[2] ?? [])[1] = 'Luca';
+    await chiedi('555');
+    await sincronizzaSoci(env, foglioFinto(valori));
+    expect(valori.slice(1).map((r) => r[3])).toEqual(['333', '444', '777']);
+    expect(
+      await env.DB.prepare("SELECT errore FROM modifiche_foglio WHERE stato = 'approvata'").first('errore'),
+    ).toMatch(/altro nome/);
+  });
+
   it('il telefono cambiato dal Profilo aspetta il direttivo; approvato va nel foglio, rifiutato no', async () => {
     const dir = await creaDirettivo('presidente@esempio.it');
     const valori = [INTESTAZIONE, ['Socio', 'Mario', 'socio@esempio.it', '333']];

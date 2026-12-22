@@ -31,7 +31,7 @@ import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaUscita, riepilogoAvvisi, segnalaInvio } from '../avvisi';
 import { inCodaComunicazioni, inviaComunicazione, statoComunicazioni } from '../comunicazioni';
 import { accodaNuovoSocio, CHIAVE_AVVISI_FOGLIO, configSoci, sincronizzaSoci } from '../soci-foglio';
-import { emailLibera, unisci, utentePerEmail } from '../persone';
+import { dimenticaTolta, emailLibera, unisci, utentePerEmail } from '../persone';
 import { uscitaFatta } from '../uscite-fatte';
 import { voceRegistro } from '../registro';
 import { eliminaFoto, fotoNonUsate } from '../foto';
@@ -146,6 +146,7 @@ export function rotteDirettivo(app: App): void {
           `INSERT INTO accessi_esterni (utente_id, provider, soggetto, email)
            SELECT id, 'google', ?, ? FROM utenti WHERE email = ?`,
         ).bind(r.google_sub, r.google_email ?? r.email, r.email),
+        dimenticaTolta(c.env.DB, r.email),
         c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
       ]);
       await accodaNuovoSocio(c.env, r.email, r.id);
@@ -157,6 +158,7 @@ export function rotteDirettivo(app: App): void {
       c.env.DB.prepare(
         'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera) VALUES (?,?,?,?,?,?,?,?)',
       ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, anno, r.tessera || 'partecipante'),
+      dimenticaTolta(c.env.DB, r.email),
       c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
     ]);
     // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci):
@@ -299,6 +301,7 @@ export function rotteDirettivo(app: App): void {
     )
       .bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, annoRoma())
       .first<{ id: number }>();
+    await dimenticaTolta(c.env.DB, b.email).run();
     await accodaNuovoSocio(c.env, b.email);
     return json({ ok: true, email: b.email, nome: b.nome, password, id: nuovo?.id } satisfies Credenziali);
   });
@@ -433,6 +436,7 @@ export function rotteDirettivo(app: App): void {
     if (di !== null) return errore("Questa email è già di un'altra persona: se è la stessa, usa Unisci.");
     await c.env.DB.batch([
       c.env.DB.prepare('INSERT INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(email, id),
+      dimenticaTolta(c.env.DB, email),
       voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'email secondaria aggiunta'),
     ]);
     return json({ ok: true });
@@ -459,6 +463,12 @@ export function rotteDirettivo(app: App): void {
       { sql: 'EXISTS (SELECT 1 FROM email_utenti WHERE email = ? AND utente_id = ?)', valori: [email, id] },
       [
         c.env.DB.prepare('DELETE FROM email_utenti WHERE email = ? AND utente_id = ?').bind(email, id),
+        // se nel foglio soci c'è ancora, la sincronizzazione non ne fa un account (change foglio-soci-email-tolte)
+        c.env.DB.prepare('INSERT OR REPLACE INTO email_tolte (email, utente_id, tolta_da) VALUES (?, ?, ?)').bind(
+          email,
+          id,
+          c.var.io.id,
+        ),
         voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'email secondaria tolta'),
         ...(nuove ? [mettiTemporanea(c.env.DB, id, nuove)] : []),
         ...chiudiAccessi(c.env.DB, id, {

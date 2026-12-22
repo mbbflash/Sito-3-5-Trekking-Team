@@ -307,6 +307,46 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     expect((await modifiche()).results.map((m) => m.stato)).toEqual(['scritta', 'scritta']);
   });
 
+  it('mai la riga di una richiesta diversa con la stessa email (change foglio-soci-email-tolte)', async () => {
+    const { f, stato } = fogliFinti();
+    const creato = '2027-01-14 18:00:00';
+    const altra = '2027-01-15 08:00:00';
+    // la richiesta approvata non è ancora nelle risposte; c'è solo quella rifiutata, con la stessa email e lo stesso nome
+    stato.risposte.push(rigaRisposte('', dataOraFoglio(altra), 'nuovo@esempio.it', 'Nuovo', 'Socio'));
+    await env.DB.prepare(
+      `INSERT INTO richieste (nome, cognome, email, privacy, stato, creato, foglio_stato, maggiorenne, accetta_condizioni)
+       VALUES ('Nuovo', 'Socio', 'nuovo@esempio.it', 1, 'rifiutata', ?, 'ok', 1, 1)`,
+    )
+      .bind(altra)
+      .run();
+    await accodaNuovoSocio(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato, 'errore'));
+    await sincronizzaSoci(env, f, { attesaMs: 0 });
+    expect(stato.scritture[0]).toBe('ISCR append');
+    expect(stato.risposte[3]?.[0]).toBe('');
+    expect(stato.risposte[4]?.[0]).toBe('215');
+    expect((await modifiche()).results).toEqual([{ stato: 'scritta', errore: null }]);
+  });
+
+  it('data cambiata a mano nelle risposte: vale la sola riga con email e nome, con due righe non si sceglie', async () => {
+    const { f, stato } = fogliFinti();
+    stato.risposte.push(rigaRisposte('', '01/01/2027 00.00.00', 'nuovo@esempio.it', 'Altra', 'Persona'));
+    stato.risposte.push(rigaRisposte('', '02/01/2027 00.00.00', 'nuovo@esempio.it', 'NUOVO', 'SOCIO'));
+    stato.risposte.push(rigaRisposte('', '03/01/2027 00.00.00', 'nuovo@esempio.it', 'Nuovo', 'Socio'));
+    await accodaNuovoSocio(
+      env,
+      'nuovo@esempio.it',
+      await richiestaApprovata('nuovo@esempio.it', '2027-01-14 18:00:00'),
+    );
+    await sincronizzaSoci(env, f, { attesaMs: 0 });
+    expect(stato.scritture).toEqual([]);
+    expect((await modifiche()).results).toEqual([
+      { stato: 'approvata', errore: expect.stringMatching(/più righe possibili/) },
+    ]);
+    stato.risposte.pop();
+    await sincronizzaSoci(env, f, { attesaMs: 0 });
+    expect(stato.risposte.slice(3).map((r) => r[0])).toEqual(['', '215']);
+  });
+
   it('riga sotto l’ultimo socio occupata: non scrive nel Libro e lascia il motivo', async () => {
     const { f, stato } = fogliFinti();
     stato.libro.push(['', '', '', '', '', '', '', '', '', false, 'appunto scritto a mano']);

@@ -420,6 +420,7 @@ textarea {
   margin-top: 0.3rem;
 }
 .msg {
+  overflow-wrap: anywhere;
   padding: 0.7rem 1rem;
   border-radius: var(--r-s);
   margin: 0.75rem 0;

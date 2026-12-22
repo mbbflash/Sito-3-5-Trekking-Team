@@ -6,7 +6,7 @@
 import { segnalaInvio, inviaAvvisi } from './avvisi';
 import { funzioneAccesa } from './funzioni';
 import { PAGAMENTO } from './iscrizione';
-import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h } from './inviti';
+import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h, margineEstranei } from './inviti';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import {
   emailAdesione,
@@ -60,6 +60,23 @@ function testoConferma(tipo: string, dati: string | null): Omit<Messaggio, 'a'> 
 
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
+/** Conferma avviata da chi non ha un account: domanda di adesione o disdetta di un ospite. */
+const ESTRANEA_SQL = `(tipo = 'adesione' OR (tipo = 'disdetta' AND json_valid(dati) AND COALESCE(json_extract(dati, '$.ospite'), 0) = 1))`;
+
+/**
+ * Le conferme in coda il cui interruttore adesso è spento non partono più: si segnano saltate, senza indirizzo e testo
+ * (change limiti-moduli-pubblici).
+ */
+async function saltaSpente(env: Env, novita: boolean): Promise<void> {
+  if (await funzioneAccesa(env.DB, novita ? 'email_novita' : FUNZIONE_CONFERME)) return;
+  await env.DB.prepare(
+    `UPDATE email_conferme SET stato = 'saltato', destinatario = NULL, dati = NULL
+     WHERE stato = 'in_coda' AND (tipo = 'novita') = ?`,
+  )
+    .bind(novita ? 1 : 0)
+    .run();
+}
+
 /** Spedisce le conferme in coda, con le stesse regole degli avvisi contro i doppi invii. */
 export async function inviaConferme(
   env: Env,
@@ -67,15 +84,27 @@ export async function inviaConferme(
 ): Promise<{ inviati: number; errori: number; riprova: boolean }> {
   const esito = { inviati: 0, errori: 0, riprova: false };
   if (!emailConfigurata(env)) return esito;
+  await saltaSpente(env, !!opz.novita);
   const margine = Math.min(opz.max ?? PER_INVIO, LIMITE_24H - (await inviatiUltime24h(env)));
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
     // il riepilogo "Nuovi eventi" va per conto suo, dopo le email che servono subito (change coda-email-ordinata)
-    `SELECT id, tipo, destinatario, dati, tentativi FROM email_conferme
-     WHERE stato = 'in_coda' AND (tipo = 'novita') = ? ORDER BY id LIMIT ?`,
+    // quelle avviate da chi non ha un account solo finché c'è posto nel loro tetto (change limiti-moduli-pubblici)
+    `SELECT id, tipo, destinatario, dati, tentativi, ${ESTRANEA_SQL} AS estranea FROM email_conferme
+     WHERE stato = 'in_coda' AND (tipo = 'novita') = ?1
+       AND (NOT ${ESTRANEA_SQL} OR id IN (SELECT id FROM email_conferme WHERE stato = 'in_coda' AND ${ESTRANEA_SQL}
+                                          ORDER BY id LIMIT ?3))
+     ORDER BY id LIMIT ?2`,
   )
-    .bind(opz.novita ? 1 : 0, margine)
-    .all<{ id: number; tipo: string; destinatario: string | null; dati: string | null; tentativi: number }>();
+    .bind(opz.novita ? 1 : 0, margine, await margineEstranei(env))
+    .all<{
+      id: number;
+      tipo: string;
+      destinatario: string | null;
+      dati: string | null;
+      tentativi: number;
+      estranea: number;
+    }>();
   let primo = true;
   for (const r of results) {
     const m = testoConferma(r.tipo, r.dati);
@@ -96,7 +125,7 @@ export async function inviaConferme(
     if ((preso.meta.changes ?? 0) !== 1) continue;
     if (!primo) await pausa(opz.pausaMs ?? PAUSA_MS);
     primo = false;
-    const invio = await inviaEmail(env, { a: r.destinatario, ...m });
+    const invio = await inviaEmail(env, { a: r.destinatario, daEstraneo: !!r.estranea, ...m });
     if (invio.ok) {
       // partita: indirizzo e testo non servono più
       await env.DB.prepare('UPDATE email_conferme SET destinatario = NULL, dati = NULL WHERE id = ?').bind(r.id).run();

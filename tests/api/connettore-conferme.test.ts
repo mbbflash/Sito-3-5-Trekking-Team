@@ -234,6 +234,15 @@ describe('Avviso al direttivo sulle azioni irreversibili', () => {
     expect(m.testo).toContain('Quando: 18/12, 10:30');
   });
 
+  // change limiti-moduli-pubblici: il nome nella domanda e il titolo della proposta li scrive chi non è nel direttivo
+  it('domande di adesione e proposte compaiono solo con il numero', () => {
+    for (const [nome, atteso] of [
+      ['rifiuta_adesione', "richiesta d'adesione n. 12"],
+      ['elimina_proposta', 'proposta n. 12'],
+    ])
+      expect(STRUMENTI.find((s) => s.nome === nome)?.nellEmail?.({ id: 12 })).toBe(atteso);
+  });
+
   it('parte solo agli altri membri attivi del direttivo', async () => {
     const vice = await altroDirettivo();
     const chiave = (await crypto.subtle.generateKey(

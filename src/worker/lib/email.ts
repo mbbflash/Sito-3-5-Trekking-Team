@@ -46,6 +46,8 @@ export interface Messaggio {
   testo: string;
   html: string;
   allegati?: Allegato[];
+  /** l'ha avviata chi non ha ancora un account (iscrizione da ospite, domanda di adesione): ha un tetto suo */
+  daEstraneo?: boolean;
 }
 
 /** ok, oppure un codice tecnico da salvare (mai indirizzi o nomi); `riprova` ferma il giro e aspetta il successivo. */
@@ -78,6 +80,8 @@ async function token(cfg: ConfigGmail): Promise<string> {
 }
 
 const PREFISSO_CONTATORE = 'email_inviate:';
+/** Tra quelle contate sopra, le email avviate da chi non ha un account (change limiti-moduli-pubblici). */
+const PREFISSO_ESTRANEI = 'email_estranei:';
 /** Ora UTC "AAAA-MM-GGTHH" di `ore` ore fa, per le chiavi del contatore. */
 const oraContatore = (ore = 0): string => new Date(Date.now() - ore * 3_600_000).toISOString().slice(0, 13);
 
@@ -86,14 +90,14 @@ const oraContatore = (ore = 0): string => new Date(Date.now() - ore * 3_600_000)
  * il limite giornaliero di Gmail vale per tutte, comprese quelle che non stanno in una coda (promemoria delle
  * presenze, avviso degli errori, riepilogo settimanale, email di prova). Un errore qui non ferma l'invio.
  */
-async function contaEmail(db: D1Database): Promise<void> {
+async function contaEmail(db: D1Database, prefisso = PREFISSO_CONTATORE): Promise<void> {
   try {
     await db
       .prepare(
         `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, '1', datetime('now'))
          ON CONFLICT(chiave) DO UPDATE SET valore = CAST(impostazioni.valore AS INTEGER) + 1, aggiornato = datetime('now')`,
       )
-      .bind(PREFISSO_CONTATORE + oraContatore())
+      .bind(prefisso + oraContatore())
       .run();
   } catch (e) {
     console.error('Contatore email non aggiornato', e instanceof Error ? e.message : 'errore sconosciuto');
@@ -101,26 +105,37 @@ async function contaEmail(db: D1Database): Promise<void> {
 }
 
 /** Email partite nelle ultime 24 ore secondo il contatore (l'ora in corso e le 23 prima). */
-export async function emailContate24h(db: D1Database): Promise<number> {
+export const emailContate24h = (db: D1Database): Promise<number> => contate24h(db, PREFISSO_CONTATORE);
+/** Come sopra, solo quelle avviate da chi non ha un account. */
+export const emailEstranei24h = (db: D1Database): Promise<number> => contate24h(db, PREFISSO_ESTRANEI);
+
+async function contate24h(db: D1Database, prefisso: string): Promise<number> {
   const r = await db
     .prepare('SELECT SUM(CAST(valore AS INTEGER)) AS n FROM impostazioni WHERE chiave >= ? AND chiave <= ?')
-    .bind(PREFISSO_CONTATORE + oraContatore(23), PREFISSO_CONTATORE + oraContatore())
+    .bind(prefisso + oraContatore(23), prefisso + oraContatore())
     .first<{ n: number | null }>();
   return r?.n ?? 0;
 }
 
 /** Pulizia giornaliera: via le ore del contatore più vecchie di due giorni. */
 export async function pulisciContatoreEmail(db: D1Database): Promise<number> {
-  const r = await db
-    .prepare('DELETE FROM impostazioni WHERE chiave >= ? AND chiave < ?')
-    .bind(PREFISSO_CONTATORE, PREFISSO_CONTATORE + oraContatore(48))
-    .run();
-  return r.meta.changes ?? 0;
+  let tolte = 0;
+  for (const p of [PREFISSO_CONTATORE, PREFISSO_ESTRANEI]) {
+    const r = await db
+      .prepare('DELETE FROM impostazioni WHERE chiave >= ? AND chiave < ?')
+      .bind(p, p + oraContatore(48))
+      .run();
+    tolte += r.meta.changes ?? 0;
+  }
+  return tolte;
 }
 
 export async function inviaEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
   const r = await spedisciEmail(env, m);
-  if (r.ok) await contaEmail(env.DB);
+  if (r.ok) {
+    await contaEmail(env.DB);
+    if (m.daEstraneo) await contaEmail(env.DB, PREFISSO_ESTRANEI);
+  }
   return r;
 }
 
@@ -644,6 +659,8 @@ export interface DatiDisdetta {
   inAttesa: boolean;
   /** il posto lasciato è passato a chi era in lista d'attesa */
   subentro: boolean;
+  /** disdetta di un ospite dal link dell'email: conta nel tetto di chi non ha un account */
+  ospite?: boolean;
 }
 
 export function emailDisdetta(d: DatiDisdetta, sito: string): Omit<Messaggio, 'a'> {

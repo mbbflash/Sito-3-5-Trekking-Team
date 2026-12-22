@@ -8,7 +8,7 @@
 import { oggiRoma } from '../shared/testo';
 import type { RiepilogoAvvisi, RigaEvento } from '../shared/tipi';
 import { FUNZIONE_CALENDARIO, FUNZIONE_CONFERME, FUNZIONE_PROMEMORIA, linkCancella } from './conferme';
-import { funzioneAccesa } from './funzioni';
+import { funzioneAccesa, leggiFunzioni } from './funzioni';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import {
   emailAvviso,
@@ -22,7 +22,8 @@ import {
 } from './lib/email';
 import { chiaveFirma } from './lib/firma';
 import { ics } from './lib/ics';
-import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h } from './inviti';
+import { contaInvio } from './lib/sessione';
+import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h, margineEstranei } from './inviti';
 import { POSIZIONE_SQL, oraRomaInUtc, promuoviDaCoda, sqlUtc } from './lista-attesa';
 
 export type { TipoAvviso };
@@ -52,6 +53,14 @@ export function avvisiDaSpedire(): boolean {
   daSpedire = false;
   return v;
 }
+
+/**
+ * Conferme al giorno per ogni socio che si iscrive, modifica o cancella: oltre, l'azione riesce ma senza email, così chi
+ * ripete la stessa cosa non consuma il limite di tutti (change limiti-moduli-pubblici).
+ */
+export const CONFERME_SOCIO_GIORNO = 20;
+export const confermaPerSocio = (env: Env, utenteId: number): Promise<boolean> =>
+  contaInvio(env, `conferme-socio|${utenteId}`, CONFERME_SOCIO_GIORNO, 24 * 3600_000);
 
 /** Accoda l'avviso di subentro per le iscrizioni appena passate dalla lista d'attesa agli iscritti. */
 export async function accodaSubentri(db: D1Database, iscrizioni: number[]): Promise<number> {
@@ -144,6 +153,8 @@ export async function accodaConfermaIscrizione(
 
 /** Tempo dell'ospite per confermare il posto, dall'email spedita (change ospite-conferma-posto). */
 const ORE_VERIFICA = 48;
+/** Oltre questi giorni con l'email ancora in coda il posto si libera lo stesso (change limiti-moduli-pubblici). */
+const GIORNI_IN_CODA = 4;
 /** Email con il link di conferma per la stessa iscrizione in 24 ore: la prima e una copia per chi l'ha persa. */
 const MAX_VERIFICHE_24H = 2;
 
@@ -167,16 +178,19 @@ export async function ripetiConfermaOspite(db: D1Database, iscrizioneId: number)
 /**
  * Giro orario: libera i posti degli ospiti che non hanno confermato in tempo e fa subentrare chi è in coda. Mai a meno
  * di due giorni dall'uscita, quando decide il direttivo, e mai se in questo momento le email non possono partire.
+ * Un'email ferma in coda da giorni, perché gli ospiti hanno finito il loro tetto, non tiene il posto per sempre.
  */
 export async function scadiOspiti(env: Env): Promise<number> {
   if (!(await verificaOspitiAttiva(env))) return 0;
   const { results } = await env.DB.prepare(
     `DELETE FROM iscrizioni WHERE utente_id IS NULL AND da_verificare = 1 AND disdetto IS NULL
-       AND verifica_entro < datetime('now')
-       AND evento_id IN (SELECT id FROM eventi WHERE data > date(?, '+2 days'))
+       AND (verifica_entro < datetime('now')
+         OR (verifica_entro IS NULL AND creato < datetime('now', ?2) AND EXISTS (
+              SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = iscrizioni.id AND a.tipo = 'iscrizione' AND a.stato = 'in_coda')))
+       AND evento_id IN (SELECT id FROM eventi WHERE data > date(?1, '+2 days'))
      RETURNING evento_id`,
   )
-    .bind(oggiRoma())
+    .bind(oggiRoma(), `-${GIORNI_IN_CODA} days`)
     .all<{ evento_id: number }>();
   for (const evento of new Set(results.map((r) => r.evento_id))) await promuoviDaCoda(env.DB, evento);
   return results.length;
@@ -293,6 +307,7 @@ async function inviaAvviso(env: Env, r: RigaInvio & { tipo: TipoAvviso }, conCal
     const entro = r.verifica_entro ?? sqlUtc(new Date(Date.now() + ORE_VERIFICA * 3600_000));
     const esito = await inviaEmail(env, {
       a: r.email ?? '',
+      daEstraneo: true,
       ...emailVerificaOspite({
         titolo: r.titolo,
         data: r.data,
@@ -315,6 +330,7 @@ async function inviaAvviso(env: Env, r: RigaInvio & { tipo: TipoAvviso }, conCal
   const calendario = conCalendario && !r.in_attesa && (r.tipo === 'iscrizione' || r.tipo === 'subentro');
   return inviaEmail(env, {
     a: r.email ?? '',
+    daEstraneo: !r.socio && r.tipo === 'iscrizione',
     ...emailAvviso({
       tipo: r.tipo,
       nome: r.nome ?? '',
@@ -345,6 +361,25 @@ async function inviaAvviso(env: Env, r: RigaInvio & { tipo: TipoAvviso }, conCal
 
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
+/** Email di un'iscrizione fatta senza account: conta nel tetto degli estranei (change limiti-moduli-pubblici). */
+const ESTRANEO_SQL = "(i.utente_id IS NULL AND a.tipo = 'iscrizione')";
+
+/** Conferme e promemoria in coda con l'interruttore spento nel frattempo: saltati, come quelli non più validi. */
+async function saltaSpenti(env: Env): Promise<number> {
+  const accese = await leggiFunzioni(env.DB);
+  const tipi = [
+    ...(accese[FUNZIONE_CONFERME] ? [] : ['iscrizione', 'modifica']),
+    ...(accese[FUNZIONE_PROMEMORIA] ? [] : ['promemoria']),
+  ];
+  if (!tipi.length) return 0;
+  const r = await env.DB.prepare(
+    `UPDATE avvisi_email SET stato = 'saltato' WHERE stato = 'in_coda' AND tipo IN (SELECT value FROM json_each(?))`,
+  )
+    .bind(JSON.stringify(tipi))
+    .run();
+  return r.meta.changes ?? 0;
+}
+
 /**
  * Spedisce gli avvisi in coda, i più vecchi prima, entro `max` e il margine delle 24 ore (condiviso con le email di
  * primo accesso). Come per gli inviti, la riga passa a 'inviato' prima della chiamata a Gmail; se fallisce torna in
@@ -356,6 +391,7 @@ export async function inviaAvvisi(
 ): Promise<{ inviati: number; saltati: number; errori: number }> {
   const esito = { inviati: 0, saltati: 0, errori: 0 };
   if (!emailConfigurata(env)) return esito;
+  esito.saltati = await saltaSpenti(env);
   const margine = Math.min(opz.max ?? PER_INVIO, LIMITE_24H - (await inviatiUltime24h(env)));
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
@@ -368,9 +404,12 @@ export async function inviaAvvisi(
             c.testo AS com_testo
      FROM avvisi_email a JOIN iscrizioni i ON i.id = a.iscrizione_id JOIN eventi e ON e.id = a.evento_id
      LEFT JOIN utenti u ON u.id = i.utente_id LEFT JOIN comunicazioni c ON c.id = a.comunicazione_id
-     WHERE a.stato = 'in_coda' ORDER BY a.id LIMIT ?`,
+     WHERE a.stato = 'in_coda'
+       AND (NOT ${ESTRANEO_SQL} OR a.id IN (SELECT a.id FROM avvisi_email a JOIN iscrizioni i ON i.id = a.iscrizione_id
+                                            WHERE a.stato = 'in_coda' AND ${ESTRANEO_SQL} ORDER BY a.id LIMIT ?2))
+     ORDER BY a.id LIMIT ?1`,
   )
-    .bind(margine)
+    .bind(margine, await margineEstranei(env))
     .all<RigaInvio>();
   const oggi = oggiRoma();
   const conCalendario = results.some((r) => r.tipo === 'iscrizione' || r.tipo === 'subentro')

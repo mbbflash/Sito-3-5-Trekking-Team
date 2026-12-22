@@ -27,13 +27,34 @@ function togliDati(s: string): string {
   );
 }
 
+/** Testo guardato prima della pulizia: le espressioni di togliDati diventano lente su testi enormi. */
+const MAX_GREZZO = 2000;
+
+/** Primi MAX_GREZZO caratteri fino all'ultimo spazio, così un indirizzo o un numero non resta a metà e irriconoscibile. */
+function accorcia(s: string): string {
+  if (s.length <= MAX_GREZZO) return s;
+  const inizio = s.slice(0, MAX_GREZZO);
+  const spazio = inizio.lastIndexOf(' ');
+  return spazio > 0 ? inizio.slice(0, spazio) : inizio;
+}
+
+const TIPI_ERRORE =
+  /^(TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError|AggregateError|AbortError|NotFoundError|NotAllowedError|NotSupportedError|SecurityError|InvalidStateError|QuotaExceededError|DataCloneError|Trusted Types)(?=:|$)/;
+
+/** Tipo dell'errore tra quelli conosciuti, dall'inizio del messaggio; null per qualunque altro testo. */
+export const tipoErrore = (messaggio: string): string | null => TIPI_ERRORE.exec(messaggio)?.[1] ?? null;
+
+/** Messaggio con davanti il tipo, se è tra quelli conosciuti: "TypeError: x is undefined". */
+export const conTipo = (nome: string, messaggio: string): string =>
+  tipoErrore(nome) === nome && !messaggio.startsWith(nome) ? `${nome}: ${messaggio}` : messaggio;
+
 export function pulisciMessaggio(m: unknown): string {
-  return togliDati(typeof m === 'string' ? m : String(m ?? '')).slice(0, MAX_MESSAGGIO);
+  return togliDati(accorcia(typeof m === 'string' ? m : String(m ?? ''))).slice(0, MAX_MESSAGGIO);
 }
 
 /** Solo il percorso: niente dominio, query o frammento. */
 export function pulisciPagina(p: unknown): string {
-  let s = typeof p === 'string' ? p : '';
+  let s = accorcia(typeof p === 'string' ? p : '');
   try {
     if (/^https?:\/\//i.test(s)) s = new URL(s).pathname;
   } catch {

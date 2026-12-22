@@ -20,6 +20,7 @@ import { salvaAutoUscite } from './viaggi-auto';
 import { pulisciProfili } from './profilo';
 import { pulisciRichiesteDati } from './dati-personali';
 import { protezioneBeta } from './lib/beta';
+import { CorpoTroppoGrande } from './lib/corpo';
 import { dominioPrincipale } from './lib/dominio';
 import { errore } from './lib/risposte';
 import { stessaOrigine } from './comuni';
@@ -88,6 +89,8 @@ const app = nuovaApp();
 
 // Gli errori del server finiscono anche nel registro degli errori, senza far aspettare la risposta (change errori-e-riepilogo).
 app.onError((e, c) => {
+  // non è un errore del sito: niente registro (change limiti-moduli-pubblici)
+  if (e instanceof CorpoTroppoGrande) return errore('Quello che hai inviato è troppo grande.', 413);
   console.error(e);
   try {
     c.executionCtx.waitUntil(registraErrore(c.env, 'server', e instanceof Error ? e.message : e, c.req.path));

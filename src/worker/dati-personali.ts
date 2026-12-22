@@ -4,6 +4,7 @@
 // sessioni, tentativi di accesso, dati di altre persone o dati di gestione del direttivo (note, conferme, nota e
 // disdetta sugli iscritti, tessera cartacea, solleciti, ritrovo e passaggio abituali, registro).
 
+import { normalizza } from '../shared/filtri-eventi';
 import type { TipoRichiesta } from '../shared/richieste-dati';
 import { MESI_REGISTRO } from './registro';
 import { rinnoviDelSocio } from './rinnovi';
@@ -143,9 +144,11 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
     .bind(id)
     .first<Riga>()
     .catch(() => null);
-  // richieste di adesione fatte con una delle email della persona; la ricevuta resta su R2, qui solo sì/no
+  // richieste di adesione fatte con una delle email della persona e con il suo nome: un'altra persona può aver scritto
+  // la stessa email (change limiti-moduli-pubblici); la ricevuta resta su R2, qui solo sì/no
   const indirizzi = [String(u?.email ?? '').toLowerCase(), ...email.map((e) => String(e.email))].filter(Boolean);
-  const adesioni = indirizzi.length
+  const nome = (r: Riga | null) => normalizza(`${String(r?.nome ?? '')} ${String(r?.cognome ?? '')}`);
+  const conLaStessaEmail = indirizzi.length
     ? await tutte(
         `SELECT creato, nome, cognome, email, telefono, tessera, note, privacy, maggiorenne, luogo_nascita, data_nascita,
                 indirizzo, cap, comune, provincia, codice_fiscale, accetta_condizioni, foto_riprese, pubblicazione,
@@ -154,6 +157,7 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
         JSON.stringify(indirizzi),
       )
     : [];
+  const adesioni = conLaStessaEmail.filter((r) => nome(r) === nome(u));
   // rinnovi della tessera con ricevuta (change rinnovo-con-ricevuta): il file resta su R2, qui solo sì/no
   const rinnovi = await rinnoviDelSocio(db, id);
   // ricevute di donazione e di quota intestate al socio (change ricevute-direttivo)

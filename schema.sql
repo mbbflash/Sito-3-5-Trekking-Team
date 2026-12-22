@@ -575,7 +575,7 @@ CREATE TABLE IF NOT EXISTS email_conferme (
   tipo TEXT NOT NULL,                         -- 'disdetta' | 'adesione' | 'novita' (riepilogo Nuovi eventi)
   destinatario TEXT,
   dati TEXT,                                  -- JSON con solo quello che serve al testo
-  stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'errore'
+  stato TEXT NOT NULL DEFAULT 'in_coda',      -- 'in_coda' | 'inviato' | 'saltato' | 'errore'
   tentativi INTEGER NOT NULL DEFAULT 0,
   errore TEXT,                                -- codice tecnico dell'ultimo errore, mai indirizzi o nomi
   creato TEXT NOT NULL DEFAULT (datetime('now')),

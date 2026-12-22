@@ -11,11 +11,12 @@ import {
 import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../app';
 import { testo } from '../comuni';
 import { chiaveFirma, chiaviVerificaLunghe, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
+import { MAX_JSON_GESTIONE } from '../lib/corpo';
 import { errore, json } from '../lib/risposte';
 import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
 import { impostazioniPagamenti } from '../rinnovi';
-import { FINESTRA, contaInvio, leggiCookie, utenteCorrente } from '../lib/sessione';
+import { FINESTRA, contaInvio, leggiCookie, reteDi, utenteCorrente } from '../lib/sessione';
 import {
   SCHEDA_DOMANDE,
   aggiungiRisultati,
@@ -223,7 +224,7 @@ export function rotteQuiz(app: App): void {
   app.post('/api/quiz/accesso', async (c) => {
     const p = await partitaAperta(c.env);
     if (!p?.codice) return errore('Nessun quiz in corso.', 503);
-    const tentativi = 'quiz:' + (c.req.header('cf-connecting-ip') || '');
+    const tentativi = 'quiz:' + reteDi(c.req.raw);
     // il tentativo si conta prima di confrontare il codice, con un solo comando: tante richieste insieme non
     // superano il limite; un codice giusto restituisce il tentativo
     if (!(await contaInvio(c.env, tentativi, MASSIMO_ERRORI, FINESTRA)))
@@ -286,7 +287,7 @@ export function rotteQuiz(app: App): void {
   });
 
   app.post('/api/quiz/admin/partite', async (c) => {
-    const b = await leggi(c, partitaQuizZ);
+    const b = await leggi(c, partitaQuizZ, MAX_JSON_GESTIONE);
     if (!b.titolo) return errore('Scrivi il titolo della partita.');
     if (b.codice && b.codice.length < CODICE_MIN) return errore(`Il codice deve avere almeno ${CODICE_MIN} caratteri.`);
     const r = await c.env.DB.prepare('INSERT INTO quiz_partite (titolo, codice, secondi) VALUES (?,?,?) RETURNING id')
@@ -307,7 +308,7 @@ export function rotteQuiz(app: App): void {
   app.put(`/api/quiz/admin/partite/${ID}`, async (c) => {
     const p = await leggiPartita(c.env, idDa(c));
     if (!p) return errore('Partita non trovata.', 404);
-    const b = await leggi(c, partitaQuizZ);
+    const b = await leggi(c, partitaQuizZ, MAX_JSON_GESTIONE);
     if (!b.titolo) return errore('Scrivi il titolo della partita.');
     if (b.domande && b.domande.length > MAX_DOMANDE) return errore(`Al massimo ${MAX_DOMANDE} domande per partita.`);
     if (b.codice.length < CODICE_MIN && (b.codice || p.stato === 'aperta'))

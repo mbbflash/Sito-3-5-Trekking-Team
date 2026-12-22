@@ -4,12 +4,14 @@
 import { Hono } from 'hono';
 import { direttivo, emailValida, errore, stessaOrigine, testo } from './comuni';
 import { frenoR2 } from './consumi';
-import { accodaConferma } from './conferme';
+import { FUNZIONE_CONFERME, accodaConferma } from './conferme';
+import { funzioneAccesa } from './funzioni';
 import { emailConfigurata } from './lib/email';
 import { copiaRichiesta } from './foglio';
 import type { AppEnv } from './index';
 import { chiaviVerifica, cookieVia, verifica } from './lib/firma';
-import { FINESTRA_MASSIMA, contaInvio, leggiCookie } from './lib/sessione';
+import { CorpoTroppoGrande, leggiJson, leggiModulo } from './lib/corpo';
+import { FINESTRA_MASSIMA, contaInvio, indirizzoDi, leggiCookie, reteDi } from './lib/sessione';
 import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from './lib/turnstile';
 import { COOKIE_ADESIONE, type DatiAdesione } from './rotte/google';
 import { leggiRicevuta, rispostaRicevuta, salvaRicevuta } from './lib/ricevute';
@@ -17,6 +19,8 @@ import { impostazioniPagamenti, modoPagamento, pulisciRinnovi } from './rinnovi'
 import { ERRORE_RICEVUTA } from '../shared/ricevute';
 import { collegaRichiesta } from './amici';
 import { codiceFiscaleValido } from '../shared/codice-fiscale';
+import { corpoZ } from '../shared/schemi';
+import { casella, nomeValido } from '../shared/testo';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -83,6 +87,11 @@ export function controllaRichiesta(b: Campi): Controllo {
     };
   if (!nome) return { errore: 'Scrivi il nome.', campo: 'nome' };
   if (!cognome) return { errore: 'Scrivi il cognome.', campo: 'cognome' };
+  for (const [campo, v] of [
+    ['nome', nome],
+    ['cognome', cognome],
+  ] as const)
+    if (!nomeValido(v)) return { errore: `Nel ${campo} usa solo lettere, spazi, apostrofi, punti e trattini.`, campo };
   if (!luogo) return { errore: 'Scrivi la città di nascita.', campo: 'luogo_nascita' };
   if (!dataValida(nascita)) return { errore: 'Scrivi una data di nascita valida.', campo: 'data_nascita' };
   if (eta(nascita) < 18)
@@ -198,41 +207,52 @@ export const iscrizione = new Hono<AppEnv>();
 
 iscrizione.post('/api/richiesta', async (c) => {
   if (!stessaOrigine(c)) return errore(c, 'Origine non valida', 403);
+  // al massimo 10 richieste all'ora dalla stessa rete, contate prima di leggere il modulo (change moduli-anti-robot e
+  // limiti-moduli-pubblici)
+  if (!(await contaInvio(c.env, 'adesione|' + reteDi(c.req.raw), INVII_ADESIONE_ORA)))
+    return errore(c, "Troppi invii da questa rete. Riprova tra un'ora.", 429);
   const tipo = c.req.header('content-type') ?? '';
   let b: Campi = {};
   let file: File | null = null;
   try {
     if (tipo.startsWith('multipart/form-data')) {
-      const fd = await c.req.formData();
+      const fd = await leggiModulo(c.req.raw);
       for (const [k, v] of fd.entries()) {
         if (typeof v === 'string') b[k] = v;
         else if (k === 'ricevuta' && v.size > 0) file = v;
       }
-    } else b = await c.req.json<Campi>();
-  } catch {
+    } else b = corpoZ.parse(await leggiJson(c.req.raw));
+  } catch (e) {
+    if (e instanceof CorpoTroppoGrande) throw e;
     return errore(c, 'Richiesta non leggibile.');
   }
   if (testo(b.sito)) return c.json({ ok: true }); // campo trappola anti-spam
-  // al massimo 10 richieste all'ora dallo stesso indirizzo (change moduli-anti-robot)
-  const ip = c.req.header('cf-connecting-ip');
-  if (!(await contaInvio(c.env, 'adesione|' + (ip ?? ''), INVII_ADESIONE_ORA)))
-    return errore(c, "Troppi invii da questa rete. Riprova tra un'ora.", 429);
-
-  // richiesta avviata con "Continua con Google" (change accesso-google): l'email verificata da Google non si cambia
-  const chiavi = chiaviVerifica(c.env);
-  const google = chiavi.length
-    ? await verifica<DatiAdesione>(chiavi, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
-    : null;
-  if (google?.email) b.email = google.email;
 
   const ctl = controllaRichiesta(b);
   if (!ctl.dati) return errore(c, ctl.errore ?? 'Dati non validi.', 400, ctl.campo);
   const d = ctl.dati;
+  // richiesta avviata con "Continua con Google" (change accesso-google). L'account Google si collega solo se il modulo
+  // dichiara di averlo mostrato e se l'email è quella verificata da Google: su un dispositivo condiviso il cookie può
+  // essere di un'altra persona (change limiti-moduli-pubblici)
+  const chiavi = chiaviVerifica(c.env);
+  const google =
+    vero(b.con_google) && chiavi.length
+      ? await verifica<DatiAdesione>(chiavi, 'adesione', leggiCookie(c.req.raw, COOKIE_ADESIONE))
+      : null;
+  if (google?.email && google.email.toLowerCase() !== d.email)
+    return errore(
+      c,
+      'L\'email non è quella dell\'account Google scelto. Ricarica la pagina e ricomincia, oppure usa "Non sono io" e compila a mano.',
+      400,
+      'email',
+    );
+  const conGoogle = google?.email ? google : null;
   // tipo, dimensione e primi byte del file (change rinnovo-con-ricevuta, spec piattaforma-sicurezza)
   const contenuto = file ? await leggiRicevuta(file) : null;
   if (file && !contenuto) return errore(c, ERRORE_RICEVUTA, 400, 'ricevuta');
   // Turnstile dopo il controllo dei campi, così un errore di battitura non consuma il token (change moduli-anti-robot)
-  if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], ip))) return errore(c, ERRORE_TURNSTILE, 403);
+  if (!(await passaTurnstile(c.env, b[CAMPO_TURNSTILE], indirizzoDi(c.req.raw))))
+    return errore(c, ERRORE_TURNSTILE, 403);
 
   // freno su R2 (change controllo-consumi): oltre il 90% della quota gratuita la ricevuta non viene salvata e
   // con ricevuta_caricata: false il modulo chiede di mandarla per email
@@ -243,23 +263,26 @@ iscrizione.post('/api/richiesta', async (c) => {
   const causale = `${d.tessera === 'sostenitore' ? 'Sostenitore' : 'Partecipante'} - ${d.nome} ${d.cognome}`;
   const risposta = { ok: true, causale, ...PAGAMENTO, ricevuta_caricata: !!file };
 
-  const gia = await c.env.DB.prepare("SELECT id, ricevuta FROM richieste WHERE email = ? AND stato = 'nuova'")
-    .bind(d.email)
-    .first<{ id: number; ricevuta: string | null }>();
-  if (gia) {
-    // domanda già arrivata: la ricevuta mandata adesso si aggiunge a quella domanda, se non ne ha già una; altrimenti
-    // si dice che non è stata caricata, così il modulo invita a mandarla per email (change iscrizioni-atomiche)
-    if (!file || !contenuto || gia.ricevuta) return c.json({ ...risposta, ricevuta_caricata: false });
-    const chiave = await salvaRicevuta(c.env.FOTO, 'ricevute/', file.type, contenuto);
-    const r = await c.env.DB.prepare('UPDATE richieste SET ricevuta = ? WHERE id = ? AND ricevuta IS NULL')
-      .bind(chiave, gia.id)
-      .run();
-    if (!r.meta.changes) {
-      await c.env.FOTO.delete(chiave);
-      return c.json({ ...risposta, ricevuta_caricata: false });
-    }
-    return c.json(risposta);
-  }
+  // qualunque cosa ci sia già con questa email, la risposta è la stessa di una domanda nuova: chi scrive non ha provato
+  // di essere il titolare. La prima domanda non si tocca mai e il direttivo vede "email ripetuta"
+  // (change limiti-moduli-pubblici)
+  if (leggiCookie(c.req.raw, COOKIE_ADESIONE)) c.header('set-cookie', cookieVia(COOKIE_ADESIONE));
+  const conferma = emailConfigurata(c.env) && (await funzioneAccesa(c.env.DB, FUNZIONE_CONFERME));
+  const esito = { ...risposta, ...(conferma ? { email: true } : {}) };
+  // stesso modulo mandato due volte, senza una ricevuta da aggiungere: la domanda c'è già
+  const uguale = await c.env.DB.prepare(
+    `SELECT 1 FROM richieste WHERE email = ? AND nome = ? AND cognome = ? AND codice_fiscale = ? AND data_nascita = ?
+       AND telefono = ? AND tessera = ? AND stato = 'nuova'`,
+  )
+    .bind(d.email, d.nome, d.cognome, d.codice_fiscale, d.data_nascita, d.telefono, d.tessera)
+    .first();
+  if (uguale && !file) return c.json(esito);
+  // una sola email al giorno alla stessa casella, anche con dati diversi o con l'indirizzo scritto in un altro modo
+  const { results: diOggi } = await c.env.DB.prepare(
+    "SELECT email FROM richieste WHERE creato > datetime('now', '-1 day')",
+  ).all<{ email: string }>();
+  const stessa = casella(String(d.email));
+  const giaScritto = diOggi.some((r) => casella(r.email) === stessa);
 
   const chiaveRicevuta = file && contenuto ? await salvaRicevuta(c.env.FOTO, 'ricevute/', file.type, contenuto) : null;
   const ins = await c.env.DB.prepare(
@@ -283,8 +306,8 @@ iscrizione.post('/api/richiesta', async (c) => {
       d.foto_riprese,
       d.pubblicazione,
       chiaveRicevuta,
-      google?.sub ?? null,
-      google?.email ?? null,
+      conGoogle?.sub ?? null,
+      conGoogle?.email ?? null,
     )
     .run();
   // la colonna arriva con la migrazione 0014: si scrive solo per PayPal, così il bonifico funziona anche prima
@@ -292,12 +315,11 @@ iscrizione.post('/api/richiesta', async (c) => {
     await c.env.DB.prepare('UPDATE richieste SET pagamento = ? WHERE id = ?')
       .bind(pagamento, ins.meta.last_row_id)
       .run();
-  if (google) c.header('set-cookie', cookieVia(COOKIE_ADESIONE));
   // domanda arrivata dal link "Porta un amico", o da un ospite portato da un socio (change area-soci-nuove-funzioni)
   await collegaRichiesta(c.env.DB, Number(ins.meta.last_row_id), String(d.email), b.amico);
   // email di ricevuta con i dati del bonifico (change email-conferme-iscrizioni); parte dopo la risposta
-  const email =
-    (await accodaConferma(c.env, String(d.email), {
+  if (!giaScritto)
+    await accodaConferma(c.env, String(d.email), {
       tipo: 'adesione',
       dati: {
         nome: String(d.nome),
@@ -305,10 +327,10 @@ iscrizione.post('/api/richiesta', async (c) => {
         causale,
         ricevuta: !!chiaveRicevuta,
       },
-    })) && emailConfigurata(c.env);
+    });
   // La copia nel foglio non blocca la conferma: se fallisce, la richiesta resta "da copiare".
   await copiaRichiesta(c.env, Number(ins.meta.last_row_id));
-  return c.json({ ...risposta, ...(email ? { email } : {}) });
+  return c.json(esito);
 });
 
 // Nuovo tentativo di copia nel foglio, dal pannello del direttivo.

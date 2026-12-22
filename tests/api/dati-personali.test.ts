@@ -88,6 +88,10 @@ describe('Scarico dei propri dati', () => {
       env.DB.prepare(
         "INSERT INTO richieste (nome, cognome, email, privacy) VALUES ('Altra', 'Persona', 'altra@esempio.it', 1)",
       ),
+      // stessa email, scritta da un'altra persona (change limiti-moduli-pubblici)
+      env.DB.prepare(
+        "INSERT INTO richieste (nome, cognome, email, privacy) VALUES ('Altra', 'Persona', 'socio@esempio.it', 1)",
+      ),
     ]);
     const d = await (
       await chiama('/api/profilo/dati', { cookie: socio.cookie })

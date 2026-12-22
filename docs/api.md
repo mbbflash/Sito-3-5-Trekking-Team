@@ -229,14 +229,14 @@ Le partite vivono in un Durable Object `PartitaQuiz`; giocatori, proiettore e re
 | PUT | `/api/admin/impostazioni/quiz` | Direttivo: `{ acceso }` accende o spegne il pulsante |
 | PUT | `/api/admin/impostazioni/funzioni` | Direttivo: `{ chiave, acceso }` accende o spegne una funzione del registro; chiave sconosciuta 400 |
 | GET | `/api/quiz/partita` | Partita aperta `{ id, titolo, accesso }`, 404 se nessuna |
-| POST | `/api/quiz/accesso` | `{ codice }` della serata (maiuscole indifferenti): cookie `tq_quiz` di 24 ore legato a partita e codice; 503 senza partita aperta, 429 dopo 30 errori per IP in 15 minuti |
+| POST | `/api/quiz/accesso` | `{ codice }` della serata (maiuscole indifferenti): cookie `tq_quiz` di 24 ore legato a partita e codice; 503 senza partita aperta, 429 dopo 300 errori dalla stessa rete in 15 minuti o 150 telefoni nuovi in un'ora con lo stesso codice |
 | POST | `/api/quiz/uscita` | Cancella il cookie `tq_quiz` |
-| GET | `/api/quiz/partite/:id/ws[?ruolo=schermo]` | WebSocket di giocatore o proiettore (serve `tq_quiz`) |
+| GET | `/api/quiz/partite/:id/ws[?ruolo=schermo]` | WebSocket di giocatore o proiettore (serve `tq_quiz`); il server chiude con 4000 partita chiusa, 4001 giocatore tolto, 4002 stanza svuotata, 4004 codice cambiato, 4005 troppe pagine dallo stesso telefono |
 | GET | `/api/quiz/admin/io` | Area amministrativa (direttivo o organizzatori): `{ nome, cognome, direttivo, foglio }` |
 | GET, POST | `/api/quiz/admin/partite` | Elenco e creazione delle partite |
 | GET, PUT, DELETE | `/api/quiz/admin/partite/:id` | Partita con domande; modifica di titolo, codice, secondi e domande; cancellazione (non se aperta) |
 | POST | `/api/quiz/admin/partite/:id/apri`, `/chiudi` | Apre la partita (l'altra aperta si chiude) o la chiude |
-| GET | `/api/quiz/admin/partite/:id/ws` | WebSocket della regia (comandi e gestione della stanza) |
+| GET | `/api/quiz/admin/partite/:id/ws` | WebSocket della regia (comandi e gestione della stanza); permessi riletti ogni 30 secondi, 4003 se non valgono più |
 | POST | `/api/quiz/admin/partite/:id/risultati` | Salva la classifica in D1 e, se collegato, nella scheda Risultati del foglio |
 | POST | `/api/quiz/admin/partite/:id/foglio/carica`, `/foglio/salva` | Domande dalla o verso la scheda Domande del foglio (secret `QUIZ_FOGLIO_ID`) |
 | GET, POST | `/api/quiz/admin/organizzatori` | Solo direttivo: elenco e nomina per email |

@@ -36,14 +36,20 @@ npm run dev                          # http://localhost:5173
    rinominare un giocatore, azzerare i punteggi o svuotare la stanza.
 5. Domande o tempo cambiati a partita iniziata valgono dopo "Azzera" (o "Svuota"), che li ricarica dal database.
 
-## Limiti di sicurezza (change quiz-sicuro)
+## Limiti di sicurezza (change quiz-sicuro e quiz-robusto)
 
-- Codice della serata: al massimo 30 tentativi sbagliati ogni 15 minuti per indirizzo IP (in sala molti telefoni
-  escono dallo stesso IP); il tentativo si conta prima del confronto, così le richieste in parallelo non lo aggirano.
+- Codice della serata: al massimo 300 tentativi sbagliati ogni 15 minuti per rete (in sala molti telefoni escono dallo
+  stesso indirizzo); il tentativo si conta prima del confronto, così le richieste in parallelo non lo aggirano. Se la rete
+  del locale risulta bloccata, chi deve ancora entrare usa la rete del telefono.
+- Da una rete entrano al massimo 150 telefoni nuovi in un'ora con lo stesso codice. Se la rete è al limite o
+  la stanza è piena di giocatori sconosciuti, cambiare il codice della partita e premere "Svuota".
+- Cambiando il codice a partita aperta giocatori e proiettore escono subito; con quello nuovo ognuno ritrova i suoi punti.
+- Chi non è più direttivo o organizzatore, o esce dal sito, perde la conduzione entro 30 secondi.
 - Il cookie `tq_quiz` contiene un numero casuale del telefono: al massimo 2 giocatori per telefono, e un giocatore
-  tolto dalla regia non rientra dallo stesso telefono nemmeno con un altro nome.
-- Una connessione crea un solo giocatore; oltre 10 messaggi al secondo da una connessione si ignorano; una meta
-  uguale alla precedente non si salva.
+  tolto dalla regia non rientra dallo stesso telefono nemmeno con un altro nome o con un codice nuovo.
+- Una connessione crea un solo giocatore; al massimo 6 connessioni per telefono e 250 in tutto (20 proiettori, regia
+  esclusa); oltre 10 messaggi al secondo da un telefono si ignorano; la meta si cambia al massimo 20 volte.
+- Due nomi che si leggono uguali (maiuscole, caratteri invisibili) contano come lo stesso nome.
 - In diretta la posizione e i punti mandati al telefono non contano la domanda aperta finché non è rivelata; in
   libera la soluzione si vede solo quando il server non accetta più risposte (tempo più 1 secondo di tolleranza).
 - Dopo la chiusura i dati della partita nel Durable Object (nomi, mete, risposte) restano 30 giorni per salvare i

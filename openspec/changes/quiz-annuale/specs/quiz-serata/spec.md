@@ -74,11 +74,11 @@ confronto MUST avvenire in tempo costante, senza differenza tra maiuscole e minu
 
 ### Requirement: Accesso dei giocatori
 Un codice giusto SHALL dare un cookie firmato `tq_quiz` (HttpOnly, Secure, SameSite=Lax) di 24 ore, che decade se
-la partita si chiude o il codice cambia. Dopo 30 codici sbagliati dallo stesso IP in 15 minuti il Worker SHALL
-rispondere 429.
+la partita si chiude o il codice cambia. Dopo 300 codici sbagliati dalla stessa rete in 15 minuti il Worker SHALL
+rispondere 429 (erano 30 prima della change quiz-robusto).
 
 #### Scenario: Troppi tentativi
-- **WHEN** dallo stesso IP arrivano 30 codici sbagliati in 15 minuti
+- **WHEN** dalla stessa rete arrivano 300 codici sbagliati in 15 minuti
 - **THEN** il tentativo successivo risponde 429
 
 ### Requirement: Area amministrativa

@@ -10,13 +10,13 @@ import {
 } from '../../shared/quiz';
 import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../app';
 import { testo } from '../comuni';
-import { chiaveFirma, chiaviVerificaLunghe, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
+import { chiaveFirma, chiaviVerifica, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { MAX_JSON_GESTIONE } from '../lib/corpo';
 import { errore, json } from '../lib/risposte';
 import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
 import { impostazioniPagamenti } from '../rinnovi';
-import { FINESTRA, contaInvio, leggiCookie, reteDi, utenteCorrente } from '../lib/sessione';
+import { FINESTRA, contaInvio, improntaSessione, leggiCookie, reteDi, utenteCorrente } from '../lib/sessione';
 import {
   SCHEDA_DOMANDE,
   aggiungiRisultati,
@@ -25,7 +25,13 @@ import {
   righeRisultati,
   scriviDomande,
 } from './foglio';
-import { INTESTAZIONE_DISPOSITIVO, INTESTAZIONE_RUOLO, INTESTAZIONE_UTENTE } from './partita';
+import {
+  INTESTAZIONE_CODICE,
+  INTESTAZIONE_DISPOSITIVO,
+  INTESTAZIONE_RUOLO,
+  INTESTAZIONE_SESSIONE,
+  INTESTAZIONE_UTENTE,
+} from './partita';
 import { decorazioneDiOggi } from '../stagioni';
 
 // Quiz della serata (change quiz-annuale, spec quiz-serata). Sul dominio quiz.trequintitrekking.it il Worker serve
@@ -33,8 +39,10 @@ import { decorazioneDiOggi } from '../stagioni';
 
 export const COOKIE_QUIZ = 'tq_quiz';
 const DURATA = 24 * 60 * 60;
-/** Errori ammessi per IP in 15 minuti: alla cena molti telefoni escono dallo stesso IP del locale. */
-const MASSIMO_ERRORI = 30;
+/** Codici sbagliati ammessi da una rete in 15 minuti: alla cena tutta la sala esce dallo stesso indirizzo del locale. */
+const MASSIMO_ERRORI = 300;
+/** Telefoni nuovi ammessi da una rete in un'ora con lo stesso codice: più dei posti di una partita (change quiz-robusto). */
+const MASSIMO_TELEFONI = 150;
 const ID = ':id{[0-9]+}';
 
 /** Il dominio del quiz è ogni host che inizia con "quiz.". */
@@ -107,42 +115,48 @@ interface RigaPartita {
 const partitaAperta = (env: Env) =>
   env.DB.prepare("SELECT * FROM quiz_partite WHERE stato = 'aperta' ORDER BY id DESC LIMIT 1").first<RigaPartita>();
 
-/** La chiave del cookie contiene partita e codice: se la partita si chiude o il codice cambia, il cookie decade. */
-const chiaveCookie = (env: Env, p: RigaPartita, chiave = chiaveFirma(env)): string =>
-  `quiz:${p.id}:${codiceNormale(p.codice)}:${chiave ?? ''}`;
-
-/** Chiavi con cui si verifica il cookie: nel passaggio a SESSION_SECRET anche la vecchia (change firme-con-chiave-propria). */
-const chiaviCookie = (env: Env, p: RigaPartita): string[] => {
-  const chiavi = chiaviVerificaLunghe(env);
-  return chiavi.length ? chiavi.map((k) => chiaveCookie(env, p, k)) : [chiaveCookie(env, p)];
-};
-
 /**
- * Partita aperta a cui la richiesta ha accesso con il cookie del codice, oppure null. `dispositivo` è l'identificativo
- * casuale del telefono messo nel cookie (change quiz-sicuro); i cookie dati prima non l'hanno.
+ * Contenuto del cookie: `d` identificativo casuale del telefono, `p` partita, `c` impronta del codice. La firma non dipende
+ * dal codice, così quando il codice cambia l'accesso decade ma il telefono si riconosce ancora (change quiz-robusto).
  */
-async function accessoValido(c: Ctx): Promise<(RigaPartita & { dispositivo: string | null }) | null> {
-  const p = await partitaAperta(c.env);
-  if (!p?.codice) return null;
-  const dati = await verifica<{ p: number; d?: string }>(
-    chiaviCookie(c.env, p),
+type DatiCookie = { d: string; p: number; c: string };
+
+const chiaveCookie = (chiave: string | null): string => `quiz:${chiave ?? ''}`;
+
+async function leggiTelefono(c: Ctx): Promise<DatiCookie | null> {
+  const chiavi = chiaviVerifica(c.env);
+  const dati = await verifica<DatiCookie>(
+    (chiavi.length ? chiavi : [null]).map(chiaveCookie),
     'quiz',
     leggiCookie(c.req.raw, COOKIE_QUIZ),
-    { senzaScopo: true },
   );
-  return dati?.p === p.id ? { ...p, dispositivo: typeof dati.d === 'string' ? dati.d : null } : null;
+  return dati && /^[0-9a-f]{16}$/.test(dati.d) ? dati : null;
+}
+
+/** Partita aperta a cui la richiesta ha accesso con il cookie del codice di adesso, oppure null. */
+async function accessoValido(c: Ctx): Promise<(RigaPartita & { dispositivo: string; impronta: string }) | null> {
+  const p = await partitaAperta(c.env);
+  if (!p?.codice) return null;
+  const [dati, impronta] = await Promise.all([leggiTelefono(c), improntaCodice(p)]);
+  return dati?.p === p.id && dati.c === impronta ? { ...p, dispositivo: dati.d, impronta } : null;
 }
 
 const sha256 = (t: string): Promise<ArrayBuffer> => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 
+const esadecimale = (byte: Uint8Array): string => Array.from(byte, (x) => x.toString(16).padStart(2, '0')).join('');
+
+/** Riconosce il codice di una partita senza scriverlo in chiaro nel cookie o nel Durable Object. */
+const improntaCodice = async (p: Pick<RigaPartita, 'id' | 'codice'>): Promise<string> =>
+  esadecimale(new Uint8Array(await sha256(`${p.id}:${codiceNormale(p.codice)}`)));
+
 const stub = (env: Env, id: number) => env.PARTITE.get(env.PARTITE.idFromName(`partita-${id}`));
 
-/** Passa il WebSocket al Durable Object con il ruolo (e telefono o utente) già verificati dal Worker. */
+/** Passa il WebSocket al Durable Object con il ruolo (e telefono e codice, o utente e sessione) già verificati dal Worker. */
 function versoPartita(
   c: Ctx,
   id: number,
   ruolo: 'giocatore' | 'schermo' | 'regia',
-  chi: { dispositivo?: string | null; utente?: number } = {},
+  chi: { dispositivo: string; codice: string } | { utente: number; sessione: string },
 ): Promise<Response> | Response {
   if (c.req.header('upgrade') !== 'websocket') return errore('Serve un WebSocket.', 426);
   const origine = c.req.header('origin');
@@ -150,10 +164,15 @@ function versoPartita(
   const headers = new Headers(c.req.raw.headers);
   headers.set(INTESTAZIONE_RUOLO, ruolo);
   // le intestazioni interne arrivano solo da qui, mai dal browser
-  headers.delete(INTESTAZIONE_DISPOSITIVO);
-  headers.delete(INTESTAZIONE_UTENTE);
-  if (chi.dispositivo) headers.set(INTESTAZIONE_DISPOSITIVO, chi.dispositivo);
-  if (chi.utente) headers.set(INTESTAZIONE_UTENTE, String(chi.utente));
+  for (const nome of [INTESTAZIONE_DISPOSITIVO, INTESTAZIONE_CODICE, INTESTAZIONE_UTENTE, INTESTAZIONE_SESSIONE])
+    headers.delete(nome);
+  if ('utente' in chi) {
+    headers.set(INTESTAZIONE_UTENTE, String(chi.utente));
+    headers.set(INTESTAZIONE_SESSIONE, chi.sessione);
+  } else {
+    headers.set(INTESTAZIONE_DISPOSITIVO, chi.dispositivo);
+    headers.set(INTESTAZIONE_CODICE, chi.codice);
+  }
   return stub(c.env, id).fetch(new Request(c.req.url, { headers }));
 }
 
@@ -236,9 +255,16 @@ export function rotteQuiz(app: App): void {
     await c.env.DB.prepare('UPDATE tentativi_login SET conteggio = conteggio - 1 WHERE chiave = ? AND conteggio > 0')
       .bind(tentativi)
       .run();
-    // identificativo casuale del telefono: limita i giocatori per telefono (change quiz-sicuro)
-    const d = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, '0')).join('');
-    const valore = await firma(chiaveCookie(c.env, p), 'quiz', { p: p.id, d }, DURATA);
+    // identificativo casuale del telefono: limita i giocatori per telefono (change quiz-sicuro). Chi ne ha già uno lo tiene
+    const impronta = await improntaCodice(p);
+    let d = (await leggiTelefono(c))?.d;
+    if (!d) {
+      // il conto è legato al codice: quando la regia lo cambia si riparte da zero
+      if (!(await contaInvio(c.env, `quiz-telefoni:${impronta.slice(0, 16)}|${reteDi(c.req.raw)}`, MASSIMO_TELEFONI)))
+        return errore('Troppi telefoni nuovi da questa rete, riprova più tardi.', 429);
+      d = esadecimale(crypto.getRandomValues(new Uint8Array(8)));
+    }
+    const valore = await firma(chiaveCookie(chiaveFirma(c.env)), 'quiz', { p: p.id, d, c: impronta }, DURATA);
     return json({ ok: true, id: p.id, titolo: p.titolo }, 200, {
       'set-cookie': cookieTemporaneo(COOKIE_QUIZ, valore, DURATA),
     });
@@ -250,8 +276,8 @@ export function rotteQuiz(app: App): void {
     const p = await accessoValido(c);
     if (!p || p.id !== idDa(c)) return errore('Serve il codice della serata.', 401);
     return c.req.query('ruolo') === 'schermo'
-      ? versoPartita(c, p.id, 'schermo')
-      : versoPartita(c, p.id, 'giocatore', { dispositivo: p.dispositivo });
+      ? versoPartita(c, p.id, 'schermo', { dispositivo: p.dispositivo, codice: p.impronta })
+      : versoPartita(c, p.id, 'giocatore', { dispositivo: p.dispositivo, codice: p.impronta });
   });
 
   // ----- area amministrativa: direttivo e organizzatori nominati -----
@@ -327,6 +353,8 @@ export function rotteQuiz(app: App): void {
         b.titolo,
         limitaSecondi(b.secondi),
         await domandeDi(c.env, p.id),
+        // codice diverso da prima: giocatori e proiettore escono e rimettono quello nuovo
+        await improntaCodice({ id: p.id, codice: b.codice }),
       );
       // a partita iniziata domande e tempo nuovi valgono da "Azzera" (o "Svuota"), che li ricarica
       if (avviata)
@@ -367,7 +395,7 @@ export function rotteQuiz(app: App): void {
       c.env.DB.prepare("UPDATE quiz_partite SET stato = 'aperta' WHERE id = ?").bind(p.id),
     ]);
     await Promise.all(altre.map((a) => stub(c.env, a.id).chiudi()));
-    await stub(c.env, p.id).prepara(p.id, p.titolo, p.secondi, domande);
+    await stub(c.env, p.id).prepara(p.id, p.titolo, p.secondi, domande, await improntaCodice(p));
     return json({ ok: true });
   });
 
@@ -383,7 +411,7 @@ export function rotteQuiz(app: App): void {
     const p = await leggiPartita(c.env, idDa(c));
     if (!p) return errore('Partita non trovata.', 404);
     if (p.stato !== 'aperta') return errore('Apri prima la partita.', 409);
-    return versoPartita(c, p.id, 'regia', { utente: c.var.io.id });
+    return versoPartita(c, p.id, 'regia', { utente: c.var.io.id, sessione: await improntaSessione(c.req.raw) });
   });
 
   app.post(`/api/quiz/admin/partite/${ID}/risultati`, async (c) => {

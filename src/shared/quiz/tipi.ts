@@ -27,6 +27,8 @@ export interface Giocatore {
   avatar: string;
   entrato: number;
   meta: string;
+  /** Quante volte ha cambiato la meta: ogni cambio è una scrittura (change quiz-robusto). */
+  cambiMeta?: number;
   /** Solo modalità libera: domanda a cui è arrivato e quando l'ha aperta. */
   indiceLibero: number;
   apertaLibera: number | null;
@@ -82,5 +84,7 @@ export const MAX_GIOCATORI = 100;
 export const MAX_PER_DISPOSITIVO = 2;
 export const NOME_MAX = 40;
 export const META_MAX = 300;
+/** Volte in cui un giocatore può cambiare la meta. */
+export const CAMBI_META_MAX = 20;
 export const SECONDI_MIN = 10;
 export const SECONDI_MAX = 120;

@@ -180,9 +180,12 @@ describe('codice della serata', () => {
     expect((await apri(`${QUIZ}/api/quiz/partite/${id}/ws`, { cookie: nuovo, ws: true })).status).toBe(401);
   });
 
-  it('dopo 30 errori dallo stesso IP risponde 429', async () => {
+  it('40 errori di uno non fermano la sala, dopo 300 dalla stessa rete risponde 429', async () => {
     await partitaAperta(direttivo);
-    for (let i = 0; i < 30; i++) expect((await accedi('no', '198.51.100.9')).status).toBe(401);
+    for (let i = 0; i < 40; i++) expect((await accedi('no', '198.51.100.9')).status).toBe(401);
+    expect((await accedi(CODICE, '198.51.100.9')).status).toBe(200);
+    await env.DB.prepare('UPDATE tentativi_login SET conteggio = 299 WHERE chiave = ?').bind('quiz:198.51.100.9').run();
+    expect((await accedi('no', '198.51.100.9')).status).toBe(401);
     expect((await accedi(CODICE, '198.51.100.9')).status).toBe(429);
     expect((await accedi(CODICE, '198.51.100.10')).status).toBe(200);
   });
@@ -355,8 +358,12 @@ describe('partita in diretta', () => {
 // change quiz-sicuro: tentativi contati senza buchi, un giocatore per connessione e al massimo due per telefono,
 // domande cambiate a partita avviata, dati cancellati con la partita
 describe('quiz sicuro', () => {
-  it('tanti codici sbagliati insieme non superano il limite di 30', async () => {
+  it('tanti codici sbagliati insieme non superano il limite', async () => {
     await partitaAperta(direttivo);
+    await accedi('no', '198.51.100.20');
+    await env.DB.prepare('UPDATE tentativi_login SET conteggio = 270 WHERE chiave = ?')
+      .bind('quiz:198.51.100.20')
+      .run();
     const stati = await Promise.all(
       Array.from({ length: 40 }, () => accedi('no', '198.51.100.20').then((r) => r.status)),
     );

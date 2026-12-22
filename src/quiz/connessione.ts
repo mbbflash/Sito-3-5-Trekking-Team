@@ -2,13 +2,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DalServer, Vista } from '../shared/quiz';
 
 // Connessione WebSocket alla partita (change quiz-annuale, design "Interfaccia"): si ricollega da sola con attesa
-// crescente e dice se è collegata. I codici 4000 (partita chiusa) e 4001 (giocatore tolto) fermano i tentativi.
+// crescente e dice se è collegata. Alcuni codici di chiusura fermano i tentativi (change quiz-robusto).
+
+/** Chiusure definitive decise dal server. */
+export const FINE = {
+  /** la partita è finita */
+  partita: 4000,
+  /** la regia ha tolto il giocatore */
+  tolto: 4001,
+  /** chi conduce non può più farlo */
+  regia: 4003,
+  /** il codice della serata è cambiato */
+  codice: 4004,
+  /** troppe pagine del quiz aperte dallo stesso telefono: resta l'ultima */
+  altrove: 4005,
+} as const;
+const DEFINITIVE: readonly number[] = Object.values(FINE);
 
 export interface Connessione<V extends Vista> {
   vista: V | null;
   collegato: boolean;
   errore: string | null;
-  /** Codice di chiusura definitiva, se il server ha chiuso la partita o tolto il giocatore. */
+  /** Codice di chiusura definitiva (FINE), se il server ha deciso che da qui non si continua. */
   fine: number | null;
   manda: (messaggio: unknown) => void;
   /** Ultimo "benvenuto" ricevuto (giocatore entrato o ripreso). */
@@ -16,7 +31,15 @@ export interface Connessione<V extends Vista> {
   pulisciErrore: () => void;
 }
 
-export function useConnessione<V extends Vista>(percorso: string | null, alCollegamento?: () => void): Connessione<V> {
+/**
+ * `alRifiuto` si chiama quando il collegamento non riesce nemmeno ad aprirsi: il browser non dice perché, quindi la pagina
+ * chiede al sito se l'accesso vale ancora (per esempio codice cambiato mentre il telefono era in tasca).
+ */
+export function useConnessione<V extends Vista>(
+  percorso: string | null,
+  alCollegamento?: () => void,
+  alRifiuto?: () => void,
+): Connessione<V> {
   const [vista, setVista] = useState<V | null>(null);
   const [collegato, setCollegato] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
@@ -25,6 +48,8 @@ export function useConnessione<V extends Vista>(percorso: string | null, alColle
   const ws = useRef<WebSocket | null>(null);
   const richiamo = useRef(alCollegamento);
   richiamo.current = alCollegamento;
+  const rifiuto = useRef(alRifiuto);
+  rifiuto.current = alRifiuto;
 
   useEffect(() => {
     if (!percorso) return;
@@ -34,7 +59,9 @@ export function useConnessione<V extends Vista>(percorso: string | null, alColle
     const apri = () => {
       const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${percorso}`);
       ws.current = s;
+      let aperto = false;
       s.onopen = () => {
+        aperto = true;
         attesa = 1000;
         setCollegato(true);
         richiamo.current?.();
@@ -47,12 +74,13 @@ export function useConnessione<V extends Vista>(percorso: string | null, alColle
       };
       s.onclose = (e) => {
         setCollegato(false);
-        if (e.code === 4000 || e.code === 4001) {
+        if (DEFINITIVE.includes(e.code)) {
           finito = true;
           setFine(e.code);
           return;
         }
         if (e.code === 4002) setBenvenuto(null);
+        if (!finito && !aperto) rifiuto.current?.();
         if (!finito) timer = setTimeout(apri, attesa);
         attesa = Math.min(attesa * 2, 10_000);
       };

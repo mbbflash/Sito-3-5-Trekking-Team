@@ -19,10 +19,10 @@ Ogni connessione SHALL creare al massimo un giocatore e dallo stesso telefono, r
 - **THEN** riceve "Da questo telefono sono già in gara 2 giocatori."
 
 ### Requirement: Tentativi sul codice senza scorciatoie
-I tentativi sul codice della serata MUST essere contati prima del confronto con un solo comando, così che richieste in parallelo non superino il limite di 30 errori in 15 minuti per indirizzo; un codice giusto non consuma tentativi.
+I tentativi sul codice della serata MUST essere contati prima del confronto con un solo comando, così che richieste in parallelo non superino il limite di 300 errori in 15 minuti per rete; un codice giusto non consuma tentativi.
 
 #### Scenario: Codici in parallelo
-- **WHEN** arrivano insieme 40 codici sbagliati dallo stesso indirizzo
+- **WHEN** da una rete con 270 errori arrivano insieme altri 40 codici sbagliati
 - **THEN** al massimo 30 vengono confrontati e gli altri ricevono 429
 
 ### Requirement: Domande e risultati coerenti

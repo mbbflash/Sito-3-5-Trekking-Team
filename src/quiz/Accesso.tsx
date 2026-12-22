@@ -25,10 +25,16 @@ export function usePartita() {
       else setErrore(e instanceof Error ? e.message : 'Errore');
     }
   };
+  /** Rilegge senza mostrare errori: a partita in corso senza rete resta la schermata di prima. */
+  const ricontrolla = async () => {
+    await api<PartitaAperta>('/api/quiz/partita').then(setPartita, (e: unknown) => {
+      if (e instanceof ErroreApi && e.stato === 404) setPartita(null);
+    });
+  };
   useEffect(() => {
     void carica();
   }, []);
-  return { partita, errore, ricarica: carica };
+  return { partita, errore, ricarica: carica, ricontrolla };
 }
 
 export function Schermata({ children, sole, scena }: { children: ReactNode; sole?: number | null; scena?: ReactNode }) {
@@ -52,6 +58,41 @@ export function NessunQuiz({ riprova }: { riprova: () => void }) {
       </p>
       <button onClick={riprova} className="min-h-12 rounded-2xl bg-bosco font-display text-xl font-bold text-white">
         Riprova
+      </button>
+    </Schermata>
+  );
+}
+
+/** Il server ha chiuso perché il codice è cambiato: si torna a chiederlo (change quiz-robusto). */
+export function CodiceCambiato({ ricontrolla, proiettore }: { ricontrolla: () => void; proiettore?: boolean }) {
+  return (
+    <Schermata>
+      <h1 className="font-display text-3xl font-bold">Il codice è cambiato</h1>
+      <p role="alert">
+        {proiettore
+          ? 'Metti quello nuovo per riportare la partita sullo schermo.'
+          : 'Chiedi quello nuovo agli organizzatori. Ritrovi il tuo escursionista e i tuoi punti.'}
+      </p>
+      <button onClick={ricontrolla} className="min-h-12 rounded-2xl bg-bosco font-display text-xl font-bold text-white">
+        Metti il codice nuovo
+      </button>
+    </Schermata>
+  );
+}
+
+/** Troppe pagine del quiz dallo stesso dispositivo: resta collegata l'ultima aperta. */
+export function ApertoAltrove() {
+  return (
+    <Schermata>
+      <h1 className="font-display text-3xl font-bold">Il quiz è aperto in un&apos;altra pagina</h1>
+      <p role="alert">
+        Su questo dispositivo ci sono troppe pagine del quiz. Usa quella aperta per ultima, oppure riprendi da qui.
+      </p>
+      <button
+        onClick={() => location.reload()}
+        className="min-h-12 rounded-2xl bg-bosco font-display text-xl font-bold text-white"
+      >
+        Continua da qui
       </button>
     </Schermata>
   );

@@ -4,6 +4,7 @@
 import { avatarNormale } from './avatar';
 import { inTempo, punti } from './punti';
 import {
+  CAMBI_META_MAX,
   MAX_GIOCATORI,
   MAX_PER_DISPOSITIVO,
   META_MAX,
@@ -11,6 +12,7 @@ import {
   SECONDI_MAX,
   SECONDI_MIN,
   type Domanda,
+  type Giocatore,
   type Modalita,
   type StatoPartita,
 } from './tipi';
@@ -69,10 +71,25 @@ export function nuovaPartita(partitaId: number, titolo: string, secondi: number,
 }
 
 const pulisciNome = (nome: string): string => nome.trim().replace(/\s+/g, ' ').slice(0, NOME_MAX);
-const nomeUsato = (s: StatoPartita, nome: string, tranne?: string): boolean =>
-  Object.values(s.giocatori).some(
-    (g) => g.id !== tranne && g.nome.toLocaleLowerCase('it') === nome.toLocaleLowerCase('it'),
-  );
+/**
+ * Nome come lo legge una persona, per il confronto (change quiz-robusto): varianti dello stesso carattere unificate, senza
+ * caratteri invisibili (il braille vuoto non è tra quelli dichiarati invisibili da Unicode).
+ */
+const comeSiLegge = (nome: string): string =>
+  nome
+    .normalize('NFKC')
+    .replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\u2800]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('it');
+const nomeUsato = (s: StatoPartita, nome: string, tranne?: string): boolean => {
+  const letto = comeSiLegge(nome);
+  return Object.values(s.giocatori).some((g) => g.id !== tranne && comeSiLegge(g.nome) === letto);
+};
+
+/** Il giocatore con quell'id, solo se è davvero in partita. */
+const giocatoreDi = (s: StatoPartita, id: string): Giocatore | undefined =>
+  Object.hasOwn(s.giocatori, id) ? s.giocatori[id] : undefined;
 
 const no = (stato: StatoPartita, errore: string): Esito => ({ stato, errore });
 
@@ -103,7 +120,8 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
       const esistente = azione.gettone
         ? Object.values(s.giocatori).find((g) => g.gettone === azione.gettone)
         : undefined;
-      if (esistente) return { stato: s, giocatore: { id: esistente.id, gettone: esistente.gettone } };
+      // niente da salvare: chi rientra ritrova il suo giocatore com'era
+      if (esistente) return { stato, giocatore: { id: esistente.id, gettone: esistente.gettone } };
       const segnoDispositivo = azione.dispositivo ? 'disp:' + azione.dispositivo : null;
       if (
         (azione.gettone && s.bloccati.includes(azione.gettone)) ||
@@ -111,7 +129,7 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
       )
         return no(stato, 'Sei stato tolto da questa partita.');
       const nome = pulisciNome(azione.nome);
-      if (!nome) return no(stato, 'Scrivi il tuo nome o un soprannome.');
+      if (!comeSiLegge(nome)) return no(stato, 'Scrivi il tuo nome o un soprannome.');
       if (s.fase === 'podio') return no(stato, 'La partita è finita.');
       if (Object.keys(s.giocatori).length >= MAX_GIOCATORI) return no(stato, 'La partita è al completo.');
       if (nomeUsato(s, nome)) return no(stato, 'Questo nome è già in gara: aggiungi un soprannome.');
@@ -135,7 +153,7 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     }
 
     case 'rispondi': {
-      const g = s.giocatori[azione.giocatore];
+      const g = giocatoreDi(s, azione.giocatore);
       if (!g) return no(stato, 'Giocatore sconosciuto.');
       const domanda = s.domande[azione.domanda];
       if (!domanda || azione.scelta < 0 || azione.scelta >= domanda.opzioni.length)
@@ -157,7 +175,7 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     }
 
     case 'prossima': {
-      const g = s.giocatori[azione.giocatore];
+      const g = giocatoreDi(s, azione.giocatore);
       if (!g || s.modalita !== 'libera' || s.fase !== 'domanda') return no(stato, 'Non puoi andare avanti adesso.');
       const aperta = g.apertaLibera;
       const scaduta = aperta !== null && !inTempo(adesso - aperta, s.secondi);
@@ -168,12 +186,14 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     }
 
     case 'meta': {
-      const g = s.giocatori[azione.giocatore];
+      const g = giocatoreDi(s, azione.giocatore);
       if (!g) return no(stato, 'Giocatore sconosciuto.');
       const meta = azione.testo.trim().slice(0, META_MAX);
       // stesso testo: niente da salvare (ogni salvataggio è una scrittura nello storage)
       if (meta === g.meta) return { stato };
+      if ((g.cambiMeta ?? 0) >= CAMBI_META_MAX) return no(stato, 'Hai già cambiato la meta troppe volte.');
       g.meta = meta;
+      g.cambiMeta = (g.cambiMeta ?? 0) + 1;
       return { stato: s };
     }
 
@@ -230,7 +250,7 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     }
 
     case 'togli': {
-      const tolto = s.giocatori[azione.giocatore];
+      const tolto = giocatoreDi(s, azione.giocatore);
       if (!tolto) return no(stato, 'Giocatore sconosciuto.');
       s.bloccati.push(tolto.gettone);
       // anche il telefono: non rientra subito con un altro nome
@@ -244,10 +264,10 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
     }
 
     case 'rinomina': {
-      const g = s.giocatori[azione.giocatore];
+      const g = giocatoreDi(s, azione.giocatore);
       if (!g) return no(stato, 'Giocatore sconosciuto.');
       const nome = pulisciNome(azione.nome);
-      if (!nome) return no(stato, 'Scrivi il nuovo nome.');
+      if (!comeSiLegge(nome)) return no(stato, 'Scrivi il nuovo nome.');
       if (nomeUsato(s, nome, g.id)) return no(stato, 'Questo nome è già in gara.');
       g.nome = nome;
       return { stato: s };

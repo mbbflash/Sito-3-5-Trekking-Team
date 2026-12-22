@@ -101,6 +101,8 @@ export interface RigaEvento {
   iscrizioni_dal?: string | null;
   /** box del percorso in JSON, solo nel pannello del direttivo (change uscita-dalle-box) */
   percorso_dati?: string | null;
+  /** giorno in cui è stato premuto "Partiamo", vale se è uguale a `data` (change iscrizioni-e-presenze-ferme) */
+  partiti?: string | null;
 }
 
 export interface RigaRichiesta {

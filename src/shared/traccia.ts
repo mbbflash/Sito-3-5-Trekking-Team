@@ -68,6 +68,26 @@ export function riassumi(punti: PuntoTraccia[]): Riassunto {
   };
 }
 
+/**
+ * GPX da pubblicare, ricostruito dai soli punti (change iscrizioni-e-presenze-ferme): niente orari, dispositivo, autore o
+ * note del file scelto. Sei decimali sono circa 10 cm.
+ */
+export function gpxPubblico(punti: PuntoTraccia[]): string {
+  const righe = punti.map((p) => {
+    const dove = `<trkpt lat="${tondo(p.lat, 6)}" lon="${tondo(p.lon, 6)}">`;
+    return p.ele === null ? `${dove}</trkpt>` : `${dove}<ele>${tondo(p.ele, 1)}</ele></trkpt>`;
+  });
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<gpx version="1.1" creator="3/5 Trekking Team" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+    `<trk><name>Traccia del percorso</name><trkseg>\n${righe.join('\n')}\n</trkseg></trk>\n</gpx>\n`
+  );
+}
+
+/** Qualcosa di diverso da percorso e quote: altri elementi, commenti o istruzioni. */
+const ALTRO_NEL_GPX = /<(?!\/?(?:gpx|trk|trkseg|trkpt|ele|name)[\s>/]|\?xml\s)/;
+export const soloPercorso = (gpx: string): boolean => !ALTRO_NEL_GPX.test(gpx);
+
 /** Al massimo `n` punti distribuiti sulla distanza, con primo e ultimo. */
 function campiona(punti: [number, number][], n: number): [number, number][] {
   if (punti.length <= n) return punti;

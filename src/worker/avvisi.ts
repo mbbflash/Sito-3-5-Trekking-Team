@@ -220,7 +220,7 @@ export async function accodaPromemoria(env: Env, adesso = new Date()): Promise<n
      WHERE e.data = ? AND e.stato = '' AND i.in_attesa = 0 AND i.disdetto IS NULL AND i.da_verificare = 0
        AND NOT EXISTS (SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = i.id AND a.tipo = 'promemoria')
        -- il socio può spegnere il promemoria dal Profilo (change area-soci-nuove-funzioni); gli ospiti lo ricevono
-       AND NOT EXISTS (SELECT 1 FROM utenti u WHERE u.id = i.utente_id AND u.email_promemoria = 0)`,
+       AND NOT EXISTS (SELECT 1 FROM utenti u WHERE u.id = i.utente_id AND (u.email_promemoria = 0 OR u.attivo = 0))`,
   )
     .bind(domani)
     .run();
@@ -238,6 +238,8 @@ interface RigaInvio {
   email: string | null;
   nome: string | null;
   socio: number;
+  /** 0 = socio disattivato dopo l'iscrizione; gli ospiti valgono sempre 1 */
+  attivo: number;
   in_attesa: number;
   posizione: number | null;
   disdetto: string | null;
@@ -285,6 +287,8 @@ function allegatoCalendario(r: RigaInvio, sito: string): Allegato {
 function ancoraValido(r: RigaInvio, oggi: string): boolean {
   // a un indirizzo non ancora confermato va solo l'email con il pulsante per confermarlo
   if (r.da_verificare && r.tipo !== 'iscrizione') return false;
+  // a un socio disattivato niente messaggi del direttivo né promemoria (change iscrizioni-e-presenze-ferme)
+  if (!r.attivo && (r.tipo === 'comunicazione' || r.tipo === 'promemoria')) return false;
   // comunicazione del direttivo: a chi ha ancora il posto, anche dopo la data (per esempio le foto dell'uscita)
   if (r.tipo === 'comunicazione') return !!r.email && !!r.com_testo && !r.bozza && !r.disdetto && !r.in_attesa;
   if (!r.email || r.bozza || r.data < oggi || r.disdetto) return false;
@@ -396,7 +400,8 @@ export async function inviaAvvisi(
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.tipo, a.tentativi, i.id AS iscrizione_id, COALESCE(u.email, i.email_ospite) AS email,
-            COALESCE(u.nome, i.nome_ospite) AS nome, i.utente_id IS NOT NULL AS socio, i.in_attesa,
+            COALESCE(u.nome, i.nome_ospite) AS nome, i.utente_id IS NOT NULL AS socio,
+            COALESCE(u.attivo, 1) AS attivo, i.in_attesa,
             ${POSIZIONE_SQL} AS posizione, i.disdetto, i.conferma_entro, i.da_verificare,
             i.verifica_entro, i.auto, i.posti_auto, i.note, i.partenza,
             e.id AS evento_id, e.titolo, e.tipo AS tipo_uscita, e.data, e.ora, e.ritrovo, e.difficolta, e.km,

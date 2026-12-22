@@ -14,7 +14,7 @@ import { oggiRoma } from '../../shared/testo';
 import { avvisiUscita, type IscrittoAvvisi } from '../../shared/uscite';
 import { idDa, leggi, type App } from '../app';
 import { accodaUscita } from '../avvisi';
-import { promuoviDaCoda } from '../lista-attesa';
+import { promuoviDaCoda, riprendiCoda } from '../lista-attesa';
 import { errore, json, testoErrore } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
@@ -189,6 +189,8 @@ export function rotteStrumenti(app: App): void {
     ]);
     // iscritti e lista d'attesa ricevono un'email (change avvisi-email-iscritti)
     const avvisati = await accodaUscita(c.env.DB, id, stato || 'in_programma');
+    // la coda, ferma con l'uscita rimandata o annullata, riparte (change iscrizioni-e-presenze-ferme)
+    if (stato === '') await riprendiCoda(c.env.DB, id);
     return json({ ok: true, stato, avvisati });
   });
 

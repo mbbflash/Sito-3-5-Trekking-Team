@@ -8,7 +8,8 @@ import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { contaInvio, indirizzoDi, reteDi, utenteCorrente } from '../lib/sessione';
 import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from '../lib/turnstile';
-import { PIENO_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { PIENO_SQL, alCompleto, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
+import { PRESENZE_CHIUSE, iscrizioneFerma } from '../uscite-fatte';
 import { accodaConfermaIscrizione, ripetiConfermaOspite, verificaOspitiAttiva } from '../avvisi';
 import { accodaConferma, leggiLinkCancella } from '../conferme';
 import { emailConfigurata } from '../lib/email';
@@ -116,6 +117,7 @@ export function rottePubbliche(app: App): void {
     if (ev.data < oggiRoma()) return errore('Uscita già passata.');
     if (ev.stato) return errore(`Uscita ${ev.stato}: le iscrizioni sono chiuse.`);
     if (ev.scadenza && ev.scadenza < oggiRoma()) return errore('Le iscrizioni sono chiuse.');
+    if (ev.partiti === ev.data) return errore(PRESENZE_CHIUSE);
     // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
     if (ev.iscrizioni_dal && nonAncoraAperte(ev)) return errore(messaggioApertura(ev.iscrizioni_dal));
     const b = await leggi(c, ospiteZ);
@@ -178,16 +180,7 @@ export function rottePubbliche(app: App): void {
         )?.id ?? null;
     if (verifica) {
       // la risposta è la stessa per un'iscrizione nuova e per una che c'era già: la differenza la dice solo l'email
-      const piena =
-        ins?.in_attesa ??
-        (
-          await c.env.DB.prepare(
-            `SELECT ?2 > 0 AND COUNT(*) >= ?2 AS piena FROM iscrizioni
-             WHERE evento_id = ?1 AND in_attesa = 0 AND disdetto IS NULL`,
-          )
-            .bind(ev.id, ev.posti ?? 0)
-            .first<{ piena: number }>()
-        )?.piena;
+      const piena = ins ? !!ins.in_attesa : await alCompleto(c.env.DB, ev.id, ev.posti);
       if (!ins && piena && !(coda && b.attesa)) return errore('Posti esauriti.');
       if (ins) await accodaConfermaIscrizione(c.env.DB, ins.id, 'iscrizione');
       else if (gia) await ripetiConfermaOspite(c.env.DB, gia);
@@ -279,10 +272,16 @@ export function rottePubbliche(app: App): void {
     const i = await iscrizioneDelLink(c.env, typeof b.t === 'string' ? b.t : undefined);
     if (!i) return errore(LINK_NON_VALIDO, 404);
     if (i.data < oggiRoma()) return errore("L'uscita è già passata.");
-    const tolta = await c.env.DB.prepare('DELETE FROM iscrizioni WHERE id = ? RETURNING in_attesa')
+    const tolta = await c.env.DB.prepare(
+      `DELETE FROM iscrizioni WHERE id = ? AND NOT EXISTS (SELECT 1 FROM eventi_pubblicati e WHERE e.id = iscrizioni.evento_id
+         AND ${iscrizioneFerma('iscrizioni')}) RETURNING in_attesa`,
+    )
       .bind(i.id)
       .first<{ in_attesa: number }>();
-    if (!tolta) return errore(LINK_NON_VALIDO, 404);
+    if (!tolta) {
+      const resta = await c.env.DB.prepare('SELECT 1 FROM iscrizioni WHERE id = ?').bind(i.id).first();
+      return resta ? errore(PRESENZE_CHIUSE) : errore(LINK_NON_VALIDO, 404);
+    }
     const subentrati = tolta.in_attesa ? 0 : await promuoviDaCoda(c.env.DB, i.evento_id);
     const email =
       (await accodaConferma(c.env, i.email_ospite, {

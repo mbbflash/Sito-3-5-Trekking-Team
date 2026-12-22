@@ -129,7 +129,8 @@ CREATE TABLE IF NOT EXISTS eventi (
   contatto_giorno TEXT,                        -- nome e telefono per il giorno dell'uscita, solo agli iscritti (change giorno-uscita-zaino)
   annunciato TEXT,                             -- quando è finito nel riepilogo "Nuovi eventi" (change area-soci-nuove-funzioni)
   iscrizioni_dal TEXT,                         -- apertura delle iscrizioni, istante UTC; NULL = aperte (change avvisami-iscrizioni)
-  percorso_dati TEXT                           -- partenza, ore e traccia scritte nelle box, JSON (change uscita-dalle-box)
+  percorso_dati TEXT,                          -- partenza, ore e traccia scritte nelle box, JSON (change uscita-dalle-box)
+  partiti TEXT                                 -- giorno dell'evento in cui è stato premuto "Partiamo" (change iscrizioni-e-presenze-ferme)
 );
 
 -- Uscite visibili a pubblico e soci (change uscite-guidate): ogni query fuori dal pannello del direttivo legge da qui.

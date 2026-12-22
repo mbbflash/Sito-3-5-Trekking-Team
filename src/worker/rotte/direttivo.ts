@@ -14,6 +14,7 @@ import {
   scartaDoppioniZ,
   unisciZ,
 } from '../../shared/schemi';
+import { soloPercorso } from '../../shared/traccia';
 import { annoRoma, emailValida, oggiRoma } from '../../shared/testo';
 import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App, type Ctx } from '../app';
@@ -829,8 +830,10 @@ export function rotteDirettivo(app: App): void {
     if (Number(c.req.header('content-length') ?? 0) > MAX_FILE) return errore('Traccia troppo grande (max 5 MB).');
     const dati = await c.req.arrayBuffer();
     if (dati.byteLength > MAX_FILE) return errore('Traccia troppo grande (max 5 MB).');
-    const inizio = new TextDecoder().decode(dati.slice(0, 4096));
-    if (!/<gpx[\s>]/.test(inizio)) return errore('Il file non è un GPX valido.');
+    const testo = new TextDecoder().decode(dati);
+    if (!/<gpx[\s>]/.test(testo.slice(0, 4096))) return errore('Il file non è un GPX valido.');
+    // l'editor prepara un file con i soli punti: uno con altro viene da una pagina aperta prima dell'aggiornamento
+    if (!soloPercorso(testo)) return errore('Il file ha dati in più del percorso: ricarica la pagina e riprova.');
     if (await frenoR2(c.env, c.req.url))
       return errore('Caricamento sospeso: quota gratuita di Cloudflare quasi esaurita.', 503);
     const nome = crypto.randomUUID() + '.gpx';

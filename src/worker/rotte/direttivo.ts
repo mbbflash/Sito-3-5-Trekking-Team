@@ -732,13 +732,16 @@ export function rotteDirettivo(app: App): void {
   });
 
   // il direttivo conferma il posto al posto del socio subentrato (change lista-attesa) o dell'ospite che non riesce a
-  // farlo dall'email (change ospite-conferma-posto)
+  // farlo dall'email: questo solo con `ospite: true`, che il pannello manda e il connettore per assistenti AI no
+  // (change ospite-conferma-posto)
   app.post(`/api/admin/iscrizioni/${ID}/conferma`, async (c) => {
+    const { ospite } = await corpoGrezzo(c);
     const i = await c.env.DB.prepare(
-      `UPDATE iscrizioni SET conferma_entro = NULL, da_verificare = 0, verifica_entro = NULL WHERE id = ?
+      `UPDATE iscrizioni SET conferma_entro = NULL, da_verificare = CASE WHEN ?2 THEN 0 ELSE da_verificare END,
+              verifica_entro = CASE WHEN ?2 THEN NULL ELSE verifica_entro END WHERE id = ?1
        RETURNING evento_id, in_attesa`,
     )
-      .bind(idDa(c))
+      .bind(idDa(c), ospite === true ? 1 : 0)
       .first<{ evento_id: number; in_attesa: number }>();
     if (i?.in_attesa) await promuoviDaCoda(c.env.DB, i.evento_id);
     return json({ ok: true });

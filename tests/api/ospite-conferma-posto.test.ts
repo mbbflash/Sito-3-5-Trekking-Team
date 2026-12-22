@@ -134,6 +134,7 @@ describe("Conferma del posto dell'ospite", () => {
     const [seconda, altra] = await spedisci();
     expect(seconda?.testo).toContain('ti confermiamo l');
     expect(seconda?.testo).toContain('Luca');
+    expect(seconda?.testo).not.toContain('www.esempio.it');
     expect(altra).toBeUndefined();
     // un secondo tocco non cambia nulla e non manda altre email
     expect((await conferma(t)).status).toBe(200);
@@ -161,7 +162,14 @@ describe("Conferma del posto dell'ospite", () => {
     const [r] = await righe(id);
     const elenco = await chiama(`/api/admin/eventi/${id}/iscritti`, { cookie: direttivo });
     expect(await elenco.json()).toMatchObject([{ da_verificare: 1 }]);
+    // senza dirlo apposta (come fa il connettore) l'ospite resta da confermare
     await chiama(`/api/admin/iscrizioni/${r?.id}/conferma`, { method: 'POST', cookie: direttivo });
+    expect((await righe(id))[0]?.da_verificare).toBe(1);
+    await chiama(`/api/admin/iscrizioni/${r?.id}/conferma`, {
+      method: 'POST',
+      cookie: direttivo,
+      body: { ospite: true },
+    });
     expect((await righe(id))[0]?.da_verificare).toBe(0);
     expect(await accodaUscita(env.DB, id, 'cambio')).toBe(1);
   });

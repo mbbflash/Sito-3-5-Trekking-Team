@@ -48,7 +48,7 @@ Partono da sole anche queste (change `email-conferme-iscrizioni`), con la stessa
 etichetta di stato, riquadro con i dati e pulsante.
 
 - **Iscrizione a un'uscita**, socio od ospite: riepilogo (data, ora, ritrovo, ritrovo o partenza, auto e posti,
-  note). Chi è in lista d'attesa riceve la posizione. Chi ha il posto riceve in allegato il file `.ics` per il
+  note; quelle dell'ospite restano solo al direttivo). Chi è in lista d'attesa riceve la posizione. Chi ha il posto riceve in allegato il file `.ics` per il
   calendario, con lo stesso codice del calendario pubblico, così non si duplica. Anche l'email di subentro ha l'allegato.
 - **Modifica** dell'iscrizione da parte del socio: le scelte aggiornate. Più modifiche ravvicinate fanno una sola email.
 - **Cancellazione** dell'iscrizione: conferma, e se il posto è passato a chi era in coda lo dice.

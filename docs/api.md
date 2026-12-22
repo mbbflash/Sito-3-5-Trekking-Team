@@ -151,7 +151,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/eventi/:id/partiamo` | `{ quando }`: segna assenti nel registro gli iscritti non arrivati e presenti gli arrivati; ripetibile, voce di registro solo la prima volta |
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
-| POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa |
+| POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa; con `ospite: true` conferma anche l'ospite che non ha usato il link dell'email |
 | GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche, in_modifica }` |
 | PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi }` senza toccare la versione pubblicata |
 | POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza `{ nota }` e la salva nello storico; 400 se un controllo bloccante non passa |

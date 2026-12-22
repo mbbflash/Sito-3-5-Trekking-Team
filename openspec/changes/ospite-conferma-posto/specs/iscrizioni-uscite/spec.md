@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Conferma del posto dell'ospite
-Con le email di conferma accese e configurate, l'iscrizione di un ospite SHALL tenere il posto ma restare da confermare. Il sito SHALL mandare all'indirizzo indicato un'email con i dati dell'uscita, la scadenza e i pulsanti "Conferma il posto" e "Cancella iscrizione", senza nome, note o altri testi scritti nel modulo. Il link SHALL aprire `/conferma-posto`, dove serve il pulsante; aprire il link SHALL NOT confermare. Dopo la conferma SHALL arrivare il riepilogo completo.
+Con le email di conferma accese e configurate, l'iscrizione di un ospite SHALL tenere il posto ma restare da confermare. Il sito SHALL mandare all'indirizzo indicato un'email con i dati dell'uscita, la scadenza e i pulsanti "Conferma il posto" e "Cancella iscrizione", senza nome, note o altri testi scritti nel modulo. Il link SHALL aprire `/conferma-posto`, dove serve il pulsante; aprire il link SHALL NOT confermare.
 
 #### Scenario: Ospite che conferma
 - **WHEN** l'ospite apre il link e preme "Conferma il posto"
@@ -10,6 +10,13 @@ Con le email di conferma accese e configurate, l'iscrizione di un ospite SHALL t
 #### Scenario: Email spente
 - **WHEN** le email di conferma sono spente o non configurate
 - **THEN** l'ospite è iscritto subito e il modulo dice "Iscrizione ricevuta"
+
+### Requirement: Riepilogo dopo la conferma
+Quando l'ospite conferma, il sito SHALL mandargli il riepilogo con le scelte fatte. Le note SHALL restare solo al direttivo.
+
+#### Scenario: Ospite con una nota
+- **WHEN** un ospite che ha scritto una nota conferma il posto
+- **THEN** il riepilogo ha data, ritrovo e scelta del ritrovo, e la nota si vede solo nell'elenco del direttivo
 
 ### Requirement: Posto non confermato in tempo
 L'ospite SHALL avere 48 ore da quando l'email è partita. Passato il tempo, il giro orario SHALL togliere l'iscrizione e passare il posto al primo in lista d'attesa. SHALL NOT togliere niente a meno di due giorni dall'uscita, né quando le email non possono partire. Un ospite in lista d'attesa SHALL subentrare solo dopo aver confermato.

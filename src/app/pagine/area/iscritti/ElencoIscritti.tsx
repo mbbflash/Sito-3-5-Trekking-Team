@@ -149,9 +149,9 @@ export function ElencoIscritti({
     );
     await ricarica();
   };
-  const confermaPosto = async (id: number) => {
-    await api(`/api/admin/iscrizioni/${id}/conferma`, { method: 'POST' }).catch((err: unknown) =>
-      setMsg({ testo: messaggioDi(err) }),
+  const confermaPosto = async (x: Iscritto) => {
+    await api(`/api/admin/iscrizioni/${x.id}/conferma`, { method: 'POST', body: { ospite: !!x.da_verificare } }).catch(
+      (err: unknown) => setMsg({ testo: messaggioDi(err) }),
     );
     await ricarica();
   };
@@ -432,7 +432,7 @@ export function ElencoIscritti({
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         {(x.conferma_entro || !!x.da_verificare) && !x.disdetto && (
-                          <button className="btn pic" onClick={() => void confermaPosto(x.id)}>
+                          <button className="btn pic" onClick={() => void confermaPosto(x)}>
                             Conferma posto
                           </button>
                         )}{' '}
@@ -482,9 +482,7 @@ export function ElencoIscritti({
               void Promise.all([cambiato(), qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] })]);
             }}
           />
-          {coda.length > 0 && (
-            <Coda coda={coda} togli={(x) => void togli(x)} conferma={(x) => void confermaPosto(x.id)} />
-          )}
+          {coda.length > 0 && <Coda coda={coda} togli={(x) => void togli(x)} conferma={(x) => void confermaPosto(x)} />}
         </>
       )}
       <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem' }}>

@@ -6,3 +6,10 @@ Nell'elenco degli iscritti e nella lista d'attesa un ospite che non ha ancora co
 #### Scenario: Ospite che non trova l'email
 - **WHEN** l'ospite telefona e il direttivo preme "Conferma posto"
 - **THEN** l'etichetta sparisce e il posto non scade più
+
+### Requirement: Ospiti confermati solo da una persona
+Il connettore per assistenti AI SHALL NOT poter confermare un ospite.
+
+#### Scenario: Conferma chiesta da un assistente
+- **WHEN** un assistente collegato usa "Conferma il posto" su un ospite da confermare
+- **THEN** l'ospite resta da confermare

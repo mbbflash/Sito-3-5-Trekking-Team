@@ -441,7 +441,8 @@ function datiScelte(d: DatiAvviso, noteVuote: boolean): [string, string][] {
       d.auto ? (posti ? `sì, offri ${posti} ${posti === 1 ? 'posto' : 'posti'}` : 'sì, senza posti liberi') : 'no',
     ]);
   }
-  if (d.note) r.push(['Note', d.note]);
+  // le note dell'ospite restano al direttivo: chi conferma il posto potrebbe non averle scritte lui
+  if (d.note && d.socio) r.push(['Note', d.note]);
   else if (noteVuote) r.push(['Note', 'nessuna']);
   return r;
 }

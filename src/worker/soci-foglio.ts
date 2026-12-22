@@ -9,7 +9,7 @@ import { registraErrore } from './errori';
 import { configDaEnv, copiaRichiesta, dataOraFoglio, tokenGoogle } from './foglio';
 import { azzeraCacheBeta } from './lib/beta';
 import { b64, casuale } from './lib/password';
-import { emailPerPersona, mappaEmail } from './persone';
+import { emailPerPersona, emailTolte, mappaEmail } from './persone';
 
 export interface ConfigSoci {
   email: string;
@@ -206,6 +206,16 @@ export function leggiRighe(valori: string[][]): { soci: SocioFoglio[]; scartate:
   return { soci, scartate };
 }
 
+const nomeIntero = (x: { nome: string; cognome: string }): string =>
+  normalizza(`${nomeProprio(x.nome)} ${nomeProprio(x.cognome)}`);
+
+/**
+ * Tra le righe della stessa persona vale quella con la quota più recente, a parità la prima: la stessa regola per leggere
+ * e per scrivere (change foglio-soci-email-tolte).
+ */
+const piuRecente = (righe: SocioFoglio[]): SocioFoglio | undefined =>
+  righe.reduce<SocioFoglio | undefined>((a, s) => (!a || (s.quota ?? 0) > (a.quota ?? 0) ? s : a), undefined);
+
 /** Lettera della colonna (0 = A, 26 = AA). */
 export function lettera(i: number): string {
   let s = '';
@@ -373,26 +383,47 @@ async function nuovoNelLibro(ctx: CtxLibro, m: Modifica): Promise<void> {
   const col = colonne(intest);
   const cNum = col.numero;
   const cEmail = col.email;
+  if (m.r_stato !== 'approvata') throw new Error('la richiesta di adesione non è più approvata');
   if (cNum === undefined || cEmail === undefined)
     throw new Error('nel Libro Soci manca la colonna del numero di tessera');
   const email = (m.r_email ?? m.email).toLowerCase();
   const ri = await ctx.risposte();
 
-  // 1. riga della richiesta nelle risposte: stessa email e stessa data e ora dell'invio, altrimenti l'ultima con
-  // quell'email e senza numero
+  // 1. riga della richiesta nelle risposte: stessa email e stessa data e ora dell'invio. Se il direttivo ha cambiato la
+  // data a mano vale l'unica riga senza numero con la stessa email e lo stesso nome che non sia di un'altra richiesta;
+  // nel dubbio non si sceglie (change foglio-soci-email-tolte)
   const quando = m.r_creato ? dataOraFoglio(m.r_creato) : '';
-  const trova = () => {
-    const i = ri.valori.findIndex((r, k) => k > 0 && pulito(r[6]).toLowerCase() === email && pulito(r[5]) === quando);
-    return i > 0
-      ? i
-      : ri.valori.findLastIndex((r, k) => k > 0 && pulito(r[6]).toLowerCase() === email && !pulito(r[0]));
+  const { results: altre } = await ctx.env.DB.prepare(
+    'SELECT creato FROM richieste WHERE lower(email) = ? AND id IS NOT ?',
+  )
+    .bind(email, m.richiesta_id)
+    .all<{ creato: string }>();
+  const diAltre = new Set(altre.map((r) => dataOraFoglio(r.creato)));
+  const nome = nomeIntero(m);
+  const trova = (): number => {
+    const sue = ri.valori.flatMap((r, k) => (k > 0 && pulito(r[6]).toLowerCase() === email ? [k] : []));
+    const cella = (k: number, c: number) => pulito(ri.valori[k]?.[c]);
+    const stessoNome = (k: number) => nomeIntero({ nome: cella(k, 8), cognome: cella(k, 9) }) === nome;
+    const esatte = sue.filter((k) => cella(k, 5) === quando);
+    // un'altra richiesta nello stesso secondo: si guarda anche il nome
+    if (esatte.length === 1 && !diAltre.has(quando)) return esatte[0] ?? -1;
+    const possibili = esatte.length
+      ? esatte.filter(stessoNome)
+      : copiata
+        ? sue.filter((k) => !cella(k, 0) && stessoNome(k) && !diAltre.has(cella(k, 5)))
+        : [];
+    if (possibili.length > 1)
+      throw new Error('più righe possibili nelle risposte del modulo: scrivi tu il numero di tessera e la riga');
+    return possibili[0] ?? -1;
   };
+  let copiata = m.r_foglio === 'ok';
   let i = trova();
-  if (i < 1 && m.r_foglio !== 'ok' && m.richiesta_id !== null) {
+  if (i < 1 && !copiata && m.richiesta_id !== null) {
     // la richiesta non era ancora stata copiata nelle risposte: si copia adesso
     await ctx.primaDiScrivere();
     const c = await copiaRichiesta(ctx.env, m.richiesta_id, f);
     if (!c.ok) throw new Error(`richiesta non copiata nelle risposte del modulo (${c.errore ?? 'errore'})`);
+    copiata = true;
     ri.valori = await leggiRisposte(ri, f);
     i = trova();
   }
@@ -536,6 +567,7 @@ interface Modifica {
   r_deciso: string | null;
   r_email: string | null;
   r_foglio: string | null;
+  r_stato: string | null;
 }
 
 /** Opzioni della scrittura: attesa tra le riletture del Libro Soci (le formule con IMPORTRANGE ci mettono un po'). */
@@ -587,7 +619,7 @@ async function scriviApprovate(
   // i soci nuovi in ordine di invio della richiesta: i numeri di tessera seguono quell'ordine
   const { results } = await env.DB.prepare(
     `SELECT m.id, m.utente_id, m.campo, m.valore, u.email, u.nome, u.cognome, u.telefono, u.tessera, u.quota_anno,
-            r.id AS richiesta_id, r.creato AS r_creato, r.deciso AS r_deciso, r.email AS r_email, r.foglio_stato AS r_foglio
+            r.id AS richiesta_id, r.creato AS r_creato, r.deciso AS r_deciso, r.email AS r_email, r.foglio_stato AS r_foglio, r.stato AS r_stato
      FROM modifiche_foglio m JOIN utenti u ON u.id = m.utente_id
      LEFT JOIN richieste r ON m.campo = 'nuovo' AND m.valore = 'richiesta:' || r.id
      WHERE m.stato = 'approvata'
@@ -652,14 +684,21 @@ async function scriviConBlocco(
   const colTessera = intest.findIndex((x) => normalizza(x).startsWith('tessera n'));
   // la riga di una persona si cerca con tutte le sue email (change persone-email-ruoli)
   const emailDi = emailPerPersona(await mappaEmail(env.DB));
+  const tolte = await emailTolte(env.DB);
   let scritti = 0;
   for (const m of results) {
     if (!(await rinnova())) break;
     let errore: string | null = null;
-    const sue = emailDi.get(m.utente_id) ?? new Set([m.email.toLowerCase()]);
+    const sue = new Set(emailDi.get(m.utente_id) ?? [m.email.toLowerCase()]);
+    const suoNome = nomeIntero(m);
+    // anche un'email tolta dal pannello, se nel foglio la riga è ancora scritta così
+    const righeSue = leggiRighe(valori).soci.filter(
+      (s) => sue.has(s.email) || (tolte.get(s.email) === m.utente_id && nomeIntero(s) === suoNome),
+    );
     try {
       const giaNelFoglio =
-        col.email !== undefined && valori.some((r, k) => k > 0 && sue.has(pulito(r[col.email ?? 0]).toLowerCase()));
+        righeSue.length > 0 ||
+        (col.email !== undefined && valori.some((r, k) => k > 0 && sue.has(pulito(r[col.email ?? 0]).toLowerCase())));
       if (m.campo === 'nuovo' && col.email !== undefined && formule.has(col.email)) {
         // Il Libro Soci prende i dati dalle risposte del modulo. Per un socio nato da una richiesta di adesione il sito
         // assegna il numero di tessera e aggiunge la riga (change libro-soci-dal-sito); per uno aggiunto a mano, che
@@ -706,11 +745,13 @@ async function scriviConBlocco(
           valori.push(riga.map((x) => x.replace(/^'/, '')));
         }
       } else if (m.campo === 'telefono') {
-        const c = col.email;
         const ct = col.telefono;
-        if (c === undefined || ct === undefined) throw new Error('colonna del telefono non trovata');
-        const i = valori.findLastIndex((r, k) => k > 0 && sue.has(pulito(r[c]).toLowerCase()));
-        if (i < 1) throw new Error('socio non trovato nel foglio');
+        if (ct === undefined) throw new Error('colonna del telefono non trovata');
+        const riga = piuRecente(righeSue);
+        if (!riga) throw new Error('socio non trovato nel foglio');
+        if (nomeIntero(riga) !== suoNome)
+          throw new Error('nel foglio la riga con questa email ha un altro nome: controllala');
+        const i = riga.riga - 1;
         await primaDiScrivere();
         if (formule.has(ct)) {
           // la cella è una formula che legge le risposte del modulo: si scrive lì, mai sopra la formula
@@ -804,18 +845,43 @@ export async function sincronizzaSoci(
     // una persona si riconosce da qualunque sua email, principale o secondaria (change persone-email-ruoli)
     const perId = new Map(utenti.map((u) => [u.id, u]));
     const idPerEmail = await mappaEmail(env.DB);
+    const tolte = await emailTolte(env.DB);
     // righe che portano alla stessa persona con email diverse: vale quella con la quota più recente
-    const perPersona = new Map<number, SocioFoglio>();
+    const righe = new Map<number, SocioFoglio[]>();
     const nuovi: SocioFoglio[] = [];
+    // chi nel foglio ha solo un'email tolta e un nome diverso: non si aggiorna e non si disattiva, decide il direttivo
+    const daControllare = new Set<number>();
     for (const s of soci) {
-      const id = idPerEmail.get(s.email);
+      let id = idPerEmail.get(s.email);
       if (id === undefined || !perId.has(id)) {
-        nuovi.push(s);
-        continue;
+        // email tolta dal pannello ma ancora nel foglio: mai un account nuovo (change foglio-soci-email-tolte)
+        id = tolte.get(s.email);
+        const u = id === undefined ? undefined : perId.get(id);
+        if (id === undefined || !u) {
+          nuovi.push(s);
+          continue;
+        }
+        if (nomeIntero(s) !== nomeIntero(u)) {
+          scartate.push({
+            riga: s.riga,
+            motivo: "email tolta dal pannello e nome diverso: se è un'altra persona aggiungila dal pannello",
+          });
+          daControllare.add(id);
+          continue;
+        }
+        scartate.push({
+          riga: s.riga,
+          motivo: 'email tolta dal pannello: correggila anche nel foglio (gli altri dati sono stati letti)',
+        });
       }
-      const prima = perPersona.get(id);
-      if (!prima || (s.quota ?? 0) > (prima.quota ?? 0)) perPersona.set(id, s);
+      righe.set(id, [...(righe.get(id) ?? []), s]);
     }
+    const perPersona = new Map(
+      [...righe].flatMap(([id, r]) => {
+        const s = piuRecente(r);
+        return s ? [[id, s] as const] : [];
+      }),
+    );
     const istr: D1PreparedStatement[] = [];
     for (const s of nuovi) {
       const segreto = b64(casuale(32));
@@ -893,7 +959,12 @@ export async function sincronizzaSoci(
     ).all<{ utente_id: number }>();
     const inAttesa = new Set(attesa.map((a) => a.utente_id));
     const daDisattivare = utenti.filter(
-      (u) => u.ruolo === 'socio' && u.attivo === 1 && !perPersona.has(u.id) && !inAttesa.has(u.id),
+      (u) =>
+        u.ruolo === 'socio' &&
+        u.attivo === 1 &&
+        !perPersona.has(u.id) &&
+        !inAttesa.has(u.id) &&
+        !daControllare.has(u.id),
     );
     const attivi = utenti.filter((u) => u.ruolo === 'socio' && u.attivo === 1).length;
     const troppi = daDisattivare.length > sogliaDisattivazioni(attivi) && !opz.forzaDisattivazioni;

@@ -18,6 +18,7 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `sincronizzazioni` | Esito di ogni sincronizzazione col foglio soci (solo conteggi e numeri di riga) | quando, letti, creati, aggiornati, disattivati, scritti, scartate, errore |
 | `volontari` | Volontari: dalla scheda dei volontari del foglio soci o spuntati dal direttivo | utente_id, dal, origine (`foglio`/`sito`) |
 | `email_utenti` | Email in più di una persona, oltre a `utenti.email` (change persone-email-ruoli) | email (chiave, minuscola), utente_id, creato. Un indirizzo appartiene a una sola persona, contando anche le principali |
+| `email_tolte` | Email tolte dal pannello (change foglio-soci-email-tolte): la sincronizzazione non ne fa un account nuovo | email (chiave, minuscola), utente_id (chi l'aveva), tolta_da, creato. Si cancella se il direttivo rimette l'email o con la persona |
 | `modifiche_foglio` | Modifiche nate sul sito da scrivere nel foglio soci dopo l'approvazione | utente_id, campo, valore, precedente, stato |
 | `quiz_partite` | Partite del quiz della serata (change quiz-annuale) | titolo, codice della serata, secondi per domanda, stato (`bozza`/`aperta`/`chiusa`); una sola aperta alla volta |
 | `quiz_domande` | Domande di una partita | partita_id, ordine, categoria, testo, opzioni (JSON, 2-4), corretta (indice), nota ("Lo sapevi?") |

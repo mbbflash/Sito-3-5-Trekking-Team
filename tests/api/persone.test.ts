@@ -301,6 +301,56 @@ describe('Foglio soci con più email', () => {
     expect((await riga(s.id))?.attivo).toBe(1);
   });
 
+  // change foglio-soci-email-tolte
+  const togli = (id: number, email: string) =>
+    chiama(`/api/admin/soci/${id}/email`, { method: 'DELETE', cookie: d, body: { email } });
+  const quanti = () => env.DB.prepare('SELECT COUNT(*) AS n FROM utenti').first<number>('n');
+
+  it('email tolta dal pannello ma ancora nel foglio: niente account nuovo, i dati vanno alla persona di prima', async () => {
+    const s = await creaSocio(d, 'mario@esempio.it');
+    await sincronizzaSoci(env, finto([INT, ['Rossi', 'Mario', 'mario@esempio.it', '2025']]));
+    await aggiungiEmail(s.id, 'sbagliata@esempio.it');
+    expect((await togli(s.id, 'sbagliata@esempio.it')).status).toBe(200);
+    const prima = await quanti();
+    const r = await sincronizzaSoci(env, finto([INT, ['ROSSI', 'MARIO', 'sbagliata@esempio.it', '2026']]));
+    expect(r).toMatchObject({ creati: 0, disattivati: 0 });
+    expect(r?.scartate).toEqual([{ riga: 2, motivo: expect.stringMatching(/email tolta dal pannello: correggila/) }]);
+    expect(await quanti()).toBe(prima);
+    expect(await riga(s.id)).toMatchObject({ email: 'mario@esempio.it', quota_anno: 2026, attivo: 1 });
+    expect((await elenco()).find((u) => u.id === s.id)?.email_altre).toEqual([]);
+
+    // con un altro nome non si crea, non si aggiorna e non si disattiva nessuno
+    const r2 = await sincronizzaSoci(env, finto([INT, ['Bianchi', 'Lucia', 'sbagliata@esempio.it', '2027']]));
+    expect(r2).toMatchObject({ creati: 0, disattivati: 0 });
+    expect(r2?.scartate).toEqual([{ riga: 2, motivo: expect.stringMatching(/nome diverso/) }]);
+    expect(await riga(s.id)).toMatchObject({ quota_anno: 2026, attivo: 1 });
+  });
+
+  it("un'email tolta e rimessa a mano torna a valere, anche per un'altra persona", async () => {
+    const s = await creaSocio(d, 'mario@esempio.it');
+    await aggiungiEmail(s.id, 'famiglia@esempio.it');
+    await togli(s.id, 'famiglia@esempio.it');
+    await chiama('/api/admin/soci', {
+      method: 'POST',
+      cookie: d,
+      body: { email: 'famiglia@esempio.it', nome: 'Lucia', cognome: 'Bianchi', telefono: '' },
+    });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM email_tolte').first('n')).toBe(0);
+    const r = await sincronizzaSoci(env, finto([INT, ['Bianchi', 'Lucia', 'famiglia@esempio.it', '2026']]));
+    expect(r).toMatchObject({ creati: 0, scartate: [] });
+  });
+
+  it("l'unione non rimette tra le email una di quelle tolte", async () => {
+    const a = await creaSocio(d, 'mario@esempio.it');
+    const b = await creaSocio(d, 'doppio@esempio.it');
+    await env.DB.prepare("INSERT INTO email_tolte (email, utente_id, tolta_da) VALUES ('doppio@esempio.it', ?, ?)")
+      .bind(b.id, io)
+      .run();
+    await chiama(`/api/admin/soci/${a.id}/unisci`, { method: 'POST', cookie: d, body: { altro: b.id } });
+    expect((await elenco()).find((u) => u.id === a.id)?.email_altre).toEqual([]);
+    expect(await env.DB.prepare('SELECT utente_id FROM email_tolte').first('utente_id')).toBe(a.id);
+  });
+
   it('volontari: email secondaria riconosciuta, spuntati dal sito non tolti', async () => {
     segreti.FOGLIO_VOLONTARI_SCHEDA = 'Volontari';
     const a = await creaSocio(d, 'anna@esempio.it');

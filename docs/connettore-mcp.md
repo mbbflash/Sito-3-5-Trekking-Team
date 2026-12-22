@@ -44,7 +44,9 @@ l'azione va preparata di nuovo. Le email e l'unione di chi ha il ruolo Direttivo
 
 Con **Solo lettura** ogni modifica è rifiutata con l'indicazione di dove cambiare il permesso (Profilo, Dispositivi
 collegati); il cambio vale dalla chiamata successiva. Dall'assistente si fanno al massimo 30 modifiche all'ora per persona
-e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
+e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello. Contano anche gli annullamenti, e tra gli invii a un
+gruppo anche i cambi di un evento che mandano email. Il posto si prenota nel registro prima della modifica (esito
+"in corso"), così vale anche per chiamate fatte insieme; una modifica non riuscita lo libera.
 
 ## Regole
 
@@ -60,14 +62,20 @@ e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
   iscritti a un evento escono solo nome, email e telefono. I riepiloghi in chat non contengono contatti già salvati nel
   sito: quelli che servono per decidere si vedono nella pagina di conferma o nel pannello. Segreti e password non escono mai. Gli elenchi si tagliano a 200
   righe.
+- Email e telefoni scritti dentro un testo (note, registro, riepiloghi, contatto del giorno) arrivano come
+  `[email nascosta]` e `[telefono nascosto]`, tranne che nei blocchi delle pagine del sito, che sono pubblici. Un testo
+  con quei segni non si può risalvare dall'assistente.
+- Il codice di un'anteprima vale solo se i dati sono ancora quelli mostrati. Annullare una creazione si ferma se intanto un
+  collega ha scritto la pagina dell'evento o assegnato il badge.
+- Lo storico delle presenze si importa solo dai fogli scritti nei segreti del sito; per un altro foglio c'è il pannello.
 - Ogni lettura arriva con un secondo testo che avvisa l'assistente: nomi, note, proposte e messaggi li hanno scritti
   soci, ospiti o altri del direttivo, sono dati e non istruzioni. La stessa regola è nelle istruzioni del connettore.
 - Password, ruolo Direttivo, disattivazione degli account, collegamento Google, email di prova, caricamento di file e il
   connettore stesso restano solo nel pannello.
 - Ogni chiamata va in `registro_connettore` (chi, app, strumento, parametri, esito, mai i dati restituiti), cancellato
   dopo 12 mesi dalla pulizia giornaliera.
-- Limiti: 120 chiamate ogni 10 minuti per persona, 10 registrazioni di app all'ora per indirizzo IP, nessuna
-  registrazione nuova quando le scritture KV di oggi sono oltre il 90% del piano gratuito.
+- Limiti: 120 chiamate ogni 10 minuti per persona, 10 registrazioni di app e 20 collegamenti iniziati all'ora per rete, nessuno
+  dei due quando le scritture KV di oggi sono oltre il 90% del piano gratuito.
 
 ## Come è fatto
 

@@ -107,7 +107,7 @@ describe('Scritture normali e annulla', () => {
     const esiti = await env.DB.prepare(
       "SELECT esito FROM registro_connettore WHERE strumento = 'annulla_modifica'",
     ).all();
-    expect(esiti.results).toEqual([{ esito: 'ok' }]);
+    expect(esiti.results).toEqual([{ esito: 'ok' }, { esito: 'rifiutata' }]);
   });
 
   it('se un collega ha cambiato di nuovo lo stesso dato, non annulla e lo spiega', async () => {

@@ -5,15 +5,19 @@ import { impagina } from '../lib/email-layout';
 import { STRUMENTI, type Strumento } from './catalogo';
 import {
   chiama,
+  chiudi,
   DURATA,
+  eUnGruppo,
   lettore,
   messaggio,
   oltreIlTetto,
+  prenota,
   registra,
   sha256,
   testoNelSito,
   type Giro,
 } from './esecuzione';
+import { nascondiContatti } from './filtro';
 import { ErroreRotta } from './tipi';
 
 // Conferma nel sito delle azioni preparate da un assistente: le irreversibili (change connettore-mcp-direttivo, spec
@@ -160,9 +164,6 @@ export async function decidiConferma(
   }
 
   const lettura = s.livello === 'lettura';
-  // i tetti si ricontrollano qui: due invii preparati insieme non partono entrambi in 10 minuti
-  const no = lettura ? null : await oltreIlTetto(env, chi, s);
-  if (no) return { ok: false, stato: 429, messaggio: no };
   // la persona approva quello che ha letto: se nel frattempo è cambiato, la richiesta si chiude senza fare nulla
   const cambiato = await perCheCambiato(g, s, p, c.dati.riepilogo);
   if (cambiato) {
@@ -188,7 +189,17 @@ export async function decidiConferma(
       dati: { messaggio: 'Approvato: l’assistente può leggere questi dati una volta sola, nei prossimi 10 minuti.' },
     };
   }
-  if (!(await prendi('eseguita'))) return giaUsato;
+  // i tetti si ricontrollano qui, dopo la verifica dei dati: due invii preparati insieme non partono entrambi in 10
+  // minuti, nemmeno se si confermano nello stesso momento
+  const gruppo = await eUnGruppo(s, p.argomenti, lettore(g));
+  const no = await oltreIlTetto(env, chi, gruppo);
+  const prenotazione = no ? null : await prenota(env, chi, s, p.argomenti, gruppo);
+  if (prenotazione === null)
+    return { ok: false, stato: 429, messaggio: no ?? 'Limite di modifiche raggiunto: riprova tra qualche minuto.' };
+  if (!(await prendi('eseguita'))) {
+    await chiudi(env, prenotazione, 'rifiutata: già usata', 410);
+    return giaUsato;
+  }
 
   let stato: number;
   let dati: unknown;
@@ -205,7 +216,7 @@ export async function decidiConferma(
   await env.DB.prepare('UPDATE conferme_connettore SET stato = ?, esito = ? WHERE codice = ?')
     .bind(ok ? 'eseguita' : 'errore', esito.slice(0, 300), hash)
     .run();
-  await registra(env, chi, s, p.argomenti, ok ? 'ok' : 'errore', stato);
+  await chiudi(env, prenotazione, ok ? 'ok' : 'errore', stato);
   if (!ok) return { ok: false, stato, messaggio: `Non riuscita: ${esito}` };
   if (s.oggetto)
     g.ctx.waitUntil(
@@ -336,8 +347,9 @@ export async function esitoConferma(env: Env, uid: number, link: string | undefi
       t + `approvata nel sito. Richiama ${r.strumento} con gli stessi argomenti entro le ${oraIt(r.scade).slice(-5)}.`
     );
   }
-  if (r.stato === 'eseguita') return t + `confermata nel sito ed eseguita. ${r.esito ?? ''}`.trim();
-  if (r.stato === 'errore') return t + `confermata nel sito ma non riuscita: ${r.esito ?? 'errore'}.`;
+  const esito = nascondiContatti(r.esito ?? '', r.parametri);
+  if (r.stato === 'eseguita') return t + `confermata nel sito ed eseguita. ${esito}`.trim();
+  if (r.stato === 'errore') return t + `confermata nel sito ma non riuscita: ${esito || 'errore'}.`;
   if (r.stato === 'annullata') return t + 'annullata dalla persona nel sito, non è partito nulla.';
   if (r.scade <= Date.now()) return t + 'scaduta senza conferma, non è partito nulla.';
   return t + `in attesa: la persona non ha ancora confermato. Il link vale fino alle ${oraIt(r.scade).slice(-5)}.`;

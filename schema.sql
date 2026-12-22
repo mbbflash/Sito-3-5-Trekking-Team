@@ -651,7 +651,8 @@ CREATE TABLE IF NOT EXISTS registro_connettore (
   parametri TEXT,
   esito TEXT NOT NULL,
   stato INTEGER,
-  creato TEXT NOT NULL DEFAULT (datetime('now'))
+  creato TEXT NOT NULL DEFAULT (datetime('now')),
+  gruppo INTEGER NOT NULL DEFAULT 0 -- 1 = ha mandato email a un gruppo di persone (al massimo una ogni 10 minuti)
 );
 CREATE INDEX IF NOT EXISTS registro_connettore_creato ON registro_connettore (creato);
 CREATE INDEX IF NOT EXISTS registro_connettore_utente ON registro_connettore (utente_id, creato);

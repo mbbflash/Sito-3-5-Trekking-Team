@@ -106,8 +106,11 @@ export interface Strumento<S extends z.ZodObject = z.ZodObject> {
    * come fa la finestra del pannello.
    */
   continua?: (a: z.infer<S>) => string;
-  /** invio a un gruppo di persone: conta nel tetto di uno ogni 10 minuti */
-  gruppo?: boolean;
+  /**
+   * invio a un gruppo di persone: conta nel tetto di uno ogni 10 minuti. Con una funzione dipende dagli argomenti e
+   * dallo stato di adesso, come `confermaSito`.
+   */
+  gruppo?: true | ((a: z.infer<S>, l: Lettore) => Promise<boolean>);
   /** schema del corpo che la rotta legge (src/shared/schemi.ts): il test controlla che i campi mandati ci siano */
   corpo?: z.ZodObject;
 }

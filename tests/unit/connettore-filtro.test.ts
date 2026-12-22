@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classe, filtra, MAX_RIGHE } from '../../src/worker/mcp/filtro';
+import { classe, filtra, haContattiNascosti, MAX_RIGHE, nascondiContatti } from '../../src/worker/mcp/filtro';
 
 // Filtro delle risposte del connettore (change connettore-piu-stretto, spec connettore-mcp "Campi ammessi nelle
 // risposte" e "Contatti solo su richiesta"). Solo dati inventati.
@@ -43,5 +43,76 @@ describe('filtro del connettore', () => {
     };
     expect(r.righe).toHaveLength(MAX_RIGHE);
     expect(r.nota).toContain('Elenco tagliato');
+  });
+});
+
+// Change connettore-limiti-e-contatti: anche quello che è scritto dentro i testi.
+describe('contatti scritti nei testi', () => {
+  const E = '[email nascosta]';
+  const T = '[telefono nascosto]';
+  it('nasconde email e telefoni', () => {
+    for (const [t, atteso] of [
+      ['Scrivi a mario.rossi+cai@esempio.it, grazie', `Scrivi a ${E}, grazie`],
+      ['Mario (mario@esempio.it)', `Mario (${E})`],
+      ['chiama 333 1234567 / 347-12.34.567', `chiama ${T} / ${T}`],
+      ['+39 333 123 4567', T],
+      ['0039 0583 123456', T],
+      ['tel.3331234567', `tel.${T}`],
+      ['Lucia 0583 12 34 56', `Lucia ${T}`],
+      ['casa 0583123456', `casa ${T}`],
+      ['https://wa.me/393331234567 ok', `https://wa.me/${T} ok`],
+      ['https://x.it/?a=mario@esempio.it', `https://x.it/?a=${E}`],
+    ])
+      expect(nascondiContatti(t as string), t).toBe(atteso);
+  });
+
+  it('lascia date, numeri, coordinate, codici e indirizzi web', () => {
+    for (const t of [
+      '2026-12-22 08:31:20',
+      '01/12/2026 alle 08.30',
+      'dal 31/12/2026 al 03/01/2027',
+      '12,5 km, 1.200 m, 3500 passi',
+      '44.0123456, 10.3331234567',
+      'https://drive.google.com/file/d/1a3331234567b/view?id=3331234567',
+      'a3f0333123456789',
+      'tessera 215, quota 2026',
+    ])
+      expect(nascondiContatti(t)).toBe(t);
+  });
+
+  it('un contatto che l’assistente ha appena scritto resta leggibile', () => {
+    expect(nascondiContatti('da a@esempio.it a b@esempio.it', '{"email":"b@esempio.it"}')).toBe(
+      `da ${E} a b@esempio.it`,
+    );
+  });
+
+  it('nelle risposte: valore e precedente di un contatto non escono, i testi sono puliti, le pagine restano intere', () => {
+    expect(
+      filtra([
+        { campo: 'telefono', nome: 'Mario', valore: '12', precedente: '13' },
+        { campo: 'tessera', valore: 'sostenitore', precedente: 'partecipante' },
+      ]).dati,
+    ).toEqual([
+      { campo: 'telefono', nome: 'Mario' },
+      { campo: 'tessera', valore: 'sostenitore', precedente: 'partecipante' },
+    ]);
+    expect(filtra({ righe: [{ socio: 'm@esempio.it', valore: 'di m@esempio.it' }] }).dati).toEqual({
+      righe: [{ socio: E, valore: `di ${E}` }],
+    });
+    const pagina = { blocchi: [{ tipo: 'testo', testo: 'info@esempio.it 333 1234567' }] };
+    expect(filtra(pagina).dati).toEqual(pagina);
+    expect(filtra({ nota: 'm@esempio.it' }, true).dati).toEqual({ nota: 'm@esempio.it' });
+  });
+
+  it('un testo lungo senza spazi si controlla in fretta', () => {
+    const lungo = 'a'.repeat(200_000);
+    const da = performance.now();
+    expect(nascondiContatti(`${lungo} ${'1@'.repeat(50_000)} ${'0 '.repeat(50_000)}`)).toContain(lungo);
+    expect(performance.now() - da).toBeLessThan(2000);
+  });
+
+  it('riconosce un testo già nascosto', () => {
+    expect(haContattiNascosti({ a: [`x ${T}`] })).toBe(true);
+    expect(haContattiNascosti({ a: 'x' })).toBe(false);
   });
 });

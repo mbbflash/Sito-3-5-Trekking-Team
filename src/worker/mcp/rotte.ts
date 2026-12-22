@@ -28,6 +28,8 @@ import {
 // - /oauth/autorizza porta alla pagina /area/collega, dove la persona entra con il suo account e sceglie il permesso;
 // - /api/collega e /api/collegamenti per la persona collegata, /api/admin/connettore per la card del direttivo.
 
+/** collegamenti iniziati per rete ogni ora: ognuno scrive in KV (change connettore-limiti-e-contatti) */
+const MAX_AUTORIZZAZIONI = 20;
 /** registrazioni di nuove app per indirizzo IP ogni ora (spec connettore-mcp "Limiti contro gli abusi") */
 const MAX_REGISTRAZIONI = 10;
 
@@ -35,12 +37,12 @@ const origineDi = (c: Context<AppEnv>) => new URL(c.req.url).origin;
 // il tipo di Hono per il contesto di esecuzione è più vecchio di quello di workerd: stesso oggetto
 const ctxDi = (c: Context<AppEnv>) => c.executionCtx as unknown as ExecutionContext;
 
-const PAGINA_ERRORE = (testo: string) =>
+const PAGINA_ERRORE = (testo: string, stato = 400) =>
   new Response(
     `<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
       `<title>Connettore per assistenti AI</title><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem">` +
       `<h1 style="font-size:1.25rem">Collegamento non riuscito</h1><p>${testo}</p><p><a href="/area">Torna all'area soci</a></p></body></html>`,
-    { status: 400, headers: { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY' } },
+    { status: stato, headers: { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY' } },
   );
 
 export function rotteConnettorePubbliche(app: App): void {
@@ -82,6 +84,10 @@ export function rotteConnettorePubbliche(app: App): void {
   app.get(PERCORSO_AUTORIZZA, async (c) => {
     if (!(await funzioneAccesa(c.env.DB, 'connettore_mcp')))
       return PAGINA_ERRORE('Il connettore per assistenti AI è spento nelle Funzioni del sito.');
+    if (!(await contaInvio(c.env, `autorizza:${reteDi(c.req.raw)}`, MAX_AUTORIZZAZIONI, 3_600_000)))
+      return PAGINA_ERRORE('Troppi collegamenti iniziati da questa rete: riprova tra un’ora.', 429);
+    if (await frenoKV(c.env, c.req.url))
+      return PAGINA_ERRORE('Il limite giornaliero del sito è quasi raggiunto: riprova domani.', 503);
     const api = await helpers(c.env, origineDi(c));
     try {
       const richiesta = await api.parseAuthRequest(c.req.raw);
@@ -98,9 +104,8 @@ export function rotteConnettorePubbliche(app: App): void {
       });
       headers.set('location', `/area/collega?h=${encodeURIComponent(handle)}`);
       return new Response(null, { status: 302, headers });
-    } catch (e) {
-      const { AuthorizationError } = await import('@cloudflare/workers-oauth-provider');
-      if (e instanceof AuthorizationError && e.redirectTo) return Response.redirect(e.redirectTo, 302);
+    } catch {
+      // sempre la pagina del sito, mai un rimando all'indirizzo registrato dall'app: l'app può essere di chiunque
       return PAGINA_ERRORE("La richiesta dell'assistente non è valida. Riprova a collegarlo dall'app.");
     }
   });

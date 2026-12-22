@@ -1452,6 +1452,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
         'Ciao a tutti,\nil ritrovo di domenica è alle 7:45 al parcheggio di Pedona invece che alle 8.\nPortate i ramponcini: in cima c’è ghiaccio.\n\nA domenica!',
       client: 'Claude',
       scade: Date.now() + 9 * 60_000,
+      definitiva: true,
     });
   if (p.startsWith('/api/conferme-connettore/') && m === 'POST')
     return ris({

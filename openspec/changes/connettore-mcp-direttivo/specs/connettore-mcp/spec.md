@@ -118,15 +118,14 @@ messaggio che lo spiega.
 - **THEN** l'annullamento non cambia nulla e l'assistente riceve la spiegazione
 
 ### Requirement: Anteprima delle scritture importanti
-Le scritture importanti (pubblicare un evento, cambiare data, ora o ritrovo di un evento pubblicato, approvare
-un'adesione, registrare un rinnovo, togliere un iscritto) SHALL restituire prima un'anteprima di cosa cambierà, con chi
+Le scritture importanti (pubblicare un evento, cambiarne i dati senza email agli iscritti, approvare un'adesione,
+registrare un rinnovo, togliere un iscritto) SHALL restituire prima un'anteprima di cosa cambierà, con chi
 riceverà un'email, senza cambiare nulla. L'azione SHALL partire con una seconda chiamata che riporta il codice
 dell'anteprima, dalla stessa persona, con gli stessi parametri, entro 10 minuti.
 
 #### Scenario: Cambio dell'ora di ritrovo
-- **WHEN** l'assistente chiede di spostare il ritrovo di un'uscita pubblicata
-- **THEN** riceve l'anteprima con vecchia e nuova ora e il numero di iscritti avvisati, e nulla cambia finché non
-  richiama con il codice
+- **WHEN** l'assistente chiede di spostare il ritrovo di un'uscita ancora senza iscritti
+- **THEN** riceve l'anteprima con vecchia e nuova ora, e nulla cambia finché non richiama con il codice
 
 ### Requirement: Conferma nel sito per le azioni irreversibili
 Le azioni irreversibili (email e comunicazioni, cancellazioni, Partiamo, unione di due soci, annullamento di

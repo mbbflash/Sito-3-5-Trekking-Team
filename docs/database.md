@@ -42,7 +42,7 @@ con `datetime('now')` (UTC), scadenze di sessione e tentativi in millisecondi.
 | `gradimenti` | Voto da 1 a 5 e nota dopo le uscite (change gradimento-uscite); il direttivo vede solo medie e note | evento_id, utente_id (cancellato dalla pulizia notturna 30 giorni dopo l'uscita), voto, nota, creato, aggiornato |
 | `registro_connettore` | Chiamate del connettore per assistenti AI (change connettore-mcp-direttivo), cancellate dopo 12 mesi | utente_id, client, strumento, livello, parametri (max 500 caratteri), esito, stato HTTP, creato |
 | `collegamenti_connettore` | Assistenti collegati, uno per persona e app; senza la riga il token non vale | utente_id, client_id, client, permesso (`lettura`/`modifiche`), creato e ultimo_uso in ms; cancellati dopo 30 giorni |
-| `conferme_connettore` | Anteprime e conferme nel sito delle modifiche del connettore (PR successive) | codice (hash), tipo, utente_id, strumento, impronta, parametri, riepilogo, stato, esito, scade (ms) |
+| `conferme_connettore` | Anteprime e conferme nel sito delle modifiche del connettore (PR successive) | codice (hash), tipo, utente_id, strumento, impronta, parametri, riepilogo, stato, esito, scade (ms), da_ritirare (1 = lettura approvata nel sito, dati non ancora presi dall'assistente) |
 | `modifiche_connettore` | Modifiche del connettore annullabili per 10 minuti (PR successive) | utente_id, strumento, prima, dopo, annullata, scade (ms) |
 
 ## Dati personali

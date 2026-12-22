@@ -142,8 +142,21 @@ const codiceZ = z
 /** Lo schema degli argomenti che vede l'assistente: le importanti hanno anche il codice dell'anteprima. */
 export const schemaDi = (s: Strumento): z.ZodObject => (conCodice(s) ? s.input.extend({ codice: codiceZ }) : s.input);
 
-/** le importanti e le letture delicate ("contatti") passano dall'anteprima con codice */
-const conCodice = (s: Strumento) => s.livello === 'importante' || !!s.conAnteprima;
+/** le importanti passano dall'anteprima con codice, tranne quelle che si confermano sempre nel sito */
+const conCodice = (s: Strumento) => s.livello === 'importante' && s.confermaSito !== true;
+
+/**
+ * Se questa chiamata si conferma nel sito (spec "Conferma nel sito per accessi, soldi, email e contatti"). Si decide a
+ * ogni chiamata, anche con il codice in mano: tra l'anteprima e il codice un evento può essere stato pubblicato.
+ */
+const vaNelSito = async (s: Strumento, a: Record<string, unknown>, l: Lettore) =>
+  s.livello === 'irreversibile' || (typeof s.confermaSito === 'function' ? s.confermaSito(a, l) : !!s.confermaSito);
+
+/** Il testo della pagina di conferma: il riepilogo più quello che può vedere solo la persona. */
+export async function testoNelSito(s: Strumento, a: Record<string, unknown>, l: Lettore): Promise<string> {
+  const riepilogo = s.riepilogo ? await s.riepilogo(a, l) : s.titolo;
+  return s.soloNelSito ? `${riepilogo}\n\n${await s.soloNelSito(a, l)}` : riepilogo;
+}
 
 /**
  * Accompagna ogni lettura (change connettore-piu-stretto, spec connettore-mcp "Testi dei soci come dati"): nomi, note,
@@ -199,8 +212,9 @@ export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomen
         return testo(no, true);
       }
     }
-    if (s.livello === 'irreversibile') return await chiediConferma(g, s, a, l);
-    if (conCodice(s)) {
+    if (await vaNelSito(s, a, l)) {
+      if (modifica || !(await ritiraApprovata(env, chi, s, a, l))) return await chiediConferma(g, s, a, l);
+    } else if (conCodice(s)) {
       if (!codice) return await anteprima(g, s, a, l);
       const valido = await usaCodice(env, chi, s, a, codice);
       if (valido) {
@@ -262,17 +276,17 @@ async function anteprima(g: Giro, s: Strumento, a: Record<string, unknown>, l: L
     .bind(await sha256(codice), g.chi.uid, s.nome, await sha256(stabile(a)), riepilogo, Date.now() + DURATA)
     .run();
   await registra(g.env, g.chi, s, a, 'riepilogo', null);
-  const nulla = s.livello === 'lettura' ? 'nessun dato è ancora stato letto' : 'non è ancora cambiato nulla';
   return testo(
-    `Anteprima: ${nulla}.\n\n${riepilogo}\n\n` +
+    `Anteprima: non è ancora cambiato nulla.\n\n${riepilogo}\n\n` +
       `Mostra questo riepilogo alla persona. Se ti dice di procedere, richiama ${s.nome} con gli stessi argomenti e ` +
       `codice "${codice}" entro 10 minuti.`,
   );
 }
 
 /**
- * Chiamata di un'irreversibile: salva la richiesta e restituisce il riepilogo con il link di conferma nel sito; nulla
- * parte finché la stessa persona non preme "Conferma" (spec "Conferma nel sito per le azioni irreversibili").
+ * Azione da confermare nel sito: salva la richiesta e restituisce il riepilogo con il link; nulla parte finché la
+ * stessa persona non preme "Conferma" (spec "Conferma nel sito per le azioni irreversibili" e "Conferma nel sito per
+ * accessi, soldi, email e contatti").
  */
 async function chiediConferma(
   g: Giro & { chi: Collegato },
@@ -281,6 +295,7 @@ async function chiediConferma(
   l: Lettore,
 ): Promise<Risultato> {
   const riepilogo = s.riepilogo ? await s.riepilogo(a, l) : s.titolo;
+  const nelSito = await testoNelSito(s, a, l);
   const oggetto = s.oggetto ? await s.oggetto(a, l) : '';
   const codice = codiceLungo();
   await g.env.DB.prepare(
@@ -292,19 +307,48 @@ async function chiediConferma(
       g.chi.uid,
       s.nome,
       await sha256(stabile(a)),
-      JSON.stringify({ argomenti: a, client: g.chi.client, oggetto }),
-      riepilogo,
+      JSON.stringify({ argomenti: a, client: g.chi.client, client_id: g.chi.clientId, oggetto }),
+      nelSito,
       Date.now() + DURATA,
     )
     .run();
   await registra(g.env, g.chi, s, a, 'attesa conferma', null);
+  const lettura = s.livello === 'lettura';
   return testo(
-    `Non è ancora successo nulla: questa azione non si annulla, quindi la conferma la persona nel sito.\n\n` +
+    `Non è ancora successo nulla: questa azione la conferma la persona nel sito.\n\n` +
       `${riepilogo}\n\n` +
+      (s.soloNelSito ? 'La pagina del sito mostra alla persona anche i dettagli che qui non ci sono.\n' : '') +
       `Dai alla persona questo link, così com'è: lo apre già entrata nel sito e preme "Conferma" entro 10 minuti.\n` +
       `${g.origine}/area/conferma/${codice}\n\n` +
-      'Tu non puoi confermare. Dopo, con esito_conferma sai se è partita.',
+      (lettura
+        ? `Tu non puoi confermare. Quando la persona ti dice che ha confermato, richiama ${s.nome} con gli stessi argomenti entro 10 minuti: i dati arrivano una volta sola.`
+        : 'Tu non puoi confermare. Dopo, con esito_conferma sai se è partita.'),
   );
+}
+
+/**
+ * Lettura già approvata nel sito (contatti): vale una volta, per la stessa persona, la stessa app collegata, gli stessi
+ * argomenti e lo stesso riepilogo che la persona ha letto. Vero se si possono dare i dati.
+ */
+async function ritiraApprovata(
+  env: Env,
+  chi: Collegato,
+  s: Strumento,
+  a: Record<string, unknown>,
+  l: Lettore,
+): Promise<boolean> {
+  const riga = await env.DB.prepare(
+    `UPDATE conferme_connettore SET da_ritirare = 0
+     WHERE da_ritirare = 1 AND codice = (
+       SELECT codice FROM conferme_connettore
+       WHERE tipo = 'sito' AND stato = 'eseguita' AND da_ritirare = 1 AND utente_id = ? AND strumento = ?
+         AND impronta = ? AND riepilogo = ? AND json_extract(parametri, '$.client_id') = ? AND scade > ?
+       ORDER BY scade LIMIT 1)
+     RETURNING codice`,
+  )
+    .bind(chi.uid, s.nome, await sha256(stabile(a)), await testoNelSito(s, a, l), chi.clientId, Date.now())
+    .first();
+  return !!riga;
 }
 
 /** Seconda chiamata di un'importante: il codice vale una volta, per la stessa persona, strumento e argomenti. */

@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { A, get, ID, id, nessuno, post, q, s, slug, SLUG, type Strumento } from './tipi';
+import { A, ErroreRotta, get, ID, id, nessuno, post, q, s, slug, SLUG, type Strumento } from './tipi';
 
 // Letture del catalogo del connettore (change connettore-mcp-direttivo): rotte GET del pannello e anteprime senza
-// effetti. Livello "lettura": rispondono subito, senza passaggi in più.
+// effetti. Livello "lettura": rispondono subito, senza passaggi in più, tranne "contatti" che si conferma nel sito.
 
 // ---------------------------------------------------------------------------------------------------------------
 // Letture
@@ -98,12 +98,12 @@ export const LETTURE: Strumento[] = [
     titolo: 'Contatti di un socio o degli iscritti',
     descrizione:
       'Email e telefono di un socio (socio_id) oppure di tutti gli iscritti a un evento (evento_id). Usalo solo quando ' +
-      "la persona te li chiede: è l'unico strumento che restituisce contatti. La prima chiamata dà un'anteprima con " +
-      'un codice: i contatti arrivano solo richiamando con il codice, dopo che la persona ha detto di procedere.',
+      "la persona te li chiede: è l'unico strumento che restituisce contatti. La prima chiamata dà un link al sito: i " +
+      'contatti arrivano, una volta sola, richiamando con gli stessi argomenti dopo che la persona ha confermato lì.',
     input: z.object({ socio_id: id.optional(), evento_id: id.optional() }),
     rotte: [get('/soci'), get(`/eventi/${ID}/iscritti`)],
     contatti: true,
-    conAnteprima: true,
+    confermaSito: true,
     riepilogo: async (a, l) => {
       if (a.evento_id) {
         const e = (await l<{ id: number; titolo: string; data: string }[]>(`${A}/eventi-tutti`)).find(
@@ -113,18 +113,30 @@ export const LETTURE: Strumento[] = [
         const quale = e ? `"${e.titolo}" del ${e.data.split('-').reverse().join('/')}` : `l'evento ${a.evento_id}`;
         return `Email e telefono di ${n === 1 ? 'una persona iscritta' : `${n} persone iscritte`} a ${quale}.`;
       }
-      if (!a.socio_id) return 'Nessun contatto: indica socio_id oppure evento_id.';
+      if (!a.socio_id) throw new ErroreRotta('Indica socio_id oppure evento_id.', 400);
       const p = (await l<{ id: number; nome: string; cognome: string }[]>(`${A}/soci`)).find(
         (x) => x.id === a.socio_id,
       );
-      return p ? `Email e telefono di ${p.nome} ${p.cognome}.` : `Nessun socio con id ${a.socio_id}.`;
+      if (!p) throw new ErroreRotta('Socio non trovato: cercalo con soci_elenco.', 404);
+      return `Email e telefono di ${p.nome} ${p.cognome}.`;
     },
+    soloNelSito: async () =>
+      'Se confermi, questi dati arrivano all’assistente e quindi anche al servizio che lo fa funzionare.',
     richiesta: (a) =>
       a.evento_id
         ? { metodo: 'GET', percorso: `${A}/eventi/${a.evento_id}/iscritti` }
         : { metodo: 'GET', percorso: `${A}/soci` },
     dopo: (dati, a) => {
-      if (a.evento_id || !Array.isArray(dati)) return dati;
+      if (!Array.isArray(dati)) return dati;
+      // degli iscritti escono solo i dati nominati nel riepilogo, non contatto di emergenza e zona di partenza
+      if (a.evento_id)
+        return (dati as Record<string, unknown>[]).map((x) => ({
+          id: x.id,
+          nome: x.nome,
+          email: x.email,
+          telefono: x.telefono,
+          in_attesa: x.in_attesa,
+        }));
       const p = (dati as Record<string, unknown>[]).find((x) => x.id === a.socio_id);
       return p
         ? {

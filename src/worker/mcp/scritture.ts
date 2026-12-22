@@ -23,6 +23,7 @@ import {
   unisciZ,
   differenzeWrappedZ,
 } from '../../shared/schemi';
+import { motivoDisattivato } from '../../shared/unione';
 import {
   A,
   dataIt,
@@ -46,7 +47,8 @@ import {
 
 // Scritture del catalogo del connettore (change connettore-mcp-direttivo, design decisione 4).
 // - scrittura: parte subito e si annulla per 10 minuti (`annulla`), oppure dice perché non si può (`annulla.no`);
-// - importante: prima un'anteprima (`riepilogo`) con un codice, poi l'azione con lo stesso codice;
+// - importante: prima un'anteprima (`riepilogo`) con un codice, poi l'azione con lo stesso codice; se dà un accesso,
+//   muove soldi o manda email agli iscritti, conferma nel sito (`confermaSito`, change connettore-conferme-nel-sito);
 // - irreversibile: l'assistente prepara, la persona conferma nel sito (`riepilogo`, `oggetto`; conferme.ts).
 // Ogni strumento chiama la stessa rotta del pannello, quindi controlli, registro, email e fogli restano quelli.
 
@@ -94,6 +96,10 @@ interface RigaSocio {
   cognome: string;
   tessera: string | null;
   quota_anno: number | null;
+  ruolo: string;
+  attivo: number;
+  disattivato_da: string | null;
+  google_email: string | null;
   socio: number;
   volontario: number;
   email: string;
@@ -127,6 +133,27 @@ async function socio(l: Lettore, idSocio: number): Promise<RigaSocio> {
 }
 
 const nomeSocio = (u: Pick<RigaSocio, 'nome' | 'cognome'>) => `${u.nome} ${u.cognome}`.trim();
+
+/** Gli accessi di chi è nel direttivo non passano mai dal connettore (spec "Azioni escluse dal connettore"). */
+function maiDirettivo(...persone: RigaSocio[]): void {
+  const d = persone.find((u) => u.ruolo === 'direttivo');
+  if (d) throw new ErroreRotta(`${nomeSocio(d)} ha il ruolo Direttivo: questa azione si fa solo dal pannello.`, 403);
+}
+
+/** Ruoli e stato di una persona, senza contatti. */
+const ruoliEStato = (u: RigaSocio) =>
+  `${[u.socio && 'Socio', u.volontario && 'Volontario'].filter(Boolean).join(', ') || 'nessun ruolo'}, ` +
+  (motivoDisattivato(u).toLowerCase() || 'attivo');
+
+/** Una modifica dell'evento che manda email agli iscritti o a chi è in lista d'attesa, come fa la rotta del pannello. */
+function emailDaModifica(e: RigaEvento, a: Record<string, unknown>): { cambio: boolean; subentri: boolean } {
+  const cambia = (k: 'data' | 'ora' | 'ritrovo') => a[k] !== undefined && (a[k] ?? '') !== (e[k] ?? '');
+  const piuPosti = a.posti !== undefined && e.posti !== null && (!a.posti || Number(a.posti) > e.posti);
+  return {
+    cambio: !e.bozza && e.iscritti + e.in_attesa > 0 && (cambia('data') || cambia('ora') || cambia('ritrovo')),
+    subentri: !e.bozza && e.in_attesa > 0 && piuPosti,
+  };
+}
 
 /** Avviso sulle email che partono, nella forma delle anteprime. */
 const email = (n: number, chi: string) =>
@@ -304,10 +331,14 @@ const EVENTI: Strumento[] = [
     titolo: 'Modifica i dati di un evento',
     descrizione:
       'Cambia solo i campi indicati, gli altri restano come sono. Se cambiano data, ora o ritrovo di un evento ' +
-      "pubblicato, iscritti e lista d'attesa ricevono un'email: l'anteprima dice quante persone.",
+      "pubblicato, iscritti e lista d'attesa ricevono un'email: in quel caso la persona conferma nel sito.",
     input: z.object({ id: id.describe("id dell'evento"), ...opzionali(campiEvento) }),
     rotte: [post('/eventi')],
     corpo: eventoZ,
+    confermaSito: async (a, l) => {
+      const { cambio, subentri } = emailDaModifica(await evento(l, a.id), a);
+      return cambio || subentri;
+    },
     riepilogo: async (a, l) => {
       const e = await evento(l, a.id);
       const nuovi = senza(a, 'id');
@@ -316,15 +347,13 @@ const EVENTI: Strumento[] = [
       if (a.iscrizioni_dal !== undefined)
         righe.push(`- apertura iscrizioni: ${a.iscrizioni_dal ? a.iscrizioni_dal.replace('T', ' alle ') : 'subito'}`);
       if (!righe.length) return `Nessun campo di ${nomeEvento(e)} cambia.`;
-      const avviso =
-        !e.bozza &&
-        ((a.data !== undefined && a.data !== e.data) ||
-          (a.ora !== undefined && a.ora !== (e.ora ?? '')) ||
-          (a.ritrovo !== undefined && a.ritrovo !== (e.ritrovo ?? '')));
+      const { cambio, subentri } = emailDaModifica(e, a);
       return [
         `Modifica di ${nomeEvento(e)}:`,
         ...righe,
-        avviso ? email(e.iscritti + e.in_attesa, "iscritti e lista d'attesa") : 'Nessuna email in partenza.',
+        ...(cambio ? [email(e.iscritti + e.in_attesa, "iscritti e lista d'attesa")] : []),
+        ...(subentri ? ["Chi è in lista d'attesa prende i posti liberi e riceve un'email."] : []),
+        ...(cambio || subentri ? [] : ['Nessuna email in partenza.']),
       ].join('\n');
     },
     richiesta: async (a, l) => {
@@ -395,11 +424,16 @@ const EVENTI: Strumento[] = [
     livello: 'importante',
     titolo: 'Rimanda un evento o lo rimette in programma',
     descrizione:
-      "Segna un evento come rimandato oppure di nuovo in programma. Iscritti e lista d'attesa ricevono un'email. " +
+      "Segna un evento come rimandato oppure di nuovo in programma. Iscritti e lista d'attesa ricevono un'email: se ce " +
+      'ne sono, la persona conferma nel sito. ' +
       'Per annullare un\'uscita usa "annulla_evento".',
     input: z.object({ id: id.describe("id dell'evento"), stato: z.enum(['rimandata', 'in_programma']) }),
     rotte: [post(`/eventi/${ID}/stato`)],
     corpo: statoUscitaZ,
+    confermaSito: async (a, l) => {
+      const e = await evento(l, a.id);
+      return !e.bozza && e.iscritti + e.in_attesa > 0 && (e.stato || 'in_programma') !== a.stato;
+    },
     riepilogo: async (a, l) => {
       const e = await evento(l, a.id);
       const nuovo = a.stato === 'rimandata' ? 'rimandato' : 'di nuovo in programma';
@@ -594,7 +628,7 @@ const SOCI: Strumento[] = [
     titolo: 'Crea un socio',
     descrizione:
       'Aggiunge una persona iscritta di persona. La password iniziale non passa dal connettore: per farla entrare ' +
-      "si usa l'email di primo accesso.",
+      "si usa l'email di primo accesso. Va confermato nel sito, perché chi ha quell'email potrà entrare.",
     input: z.object({
       nome: z.string().min(1).max(80),
       cognome: z.string().min(1).max(80),
@@ -603,9 +637,11 @@ const SOCI: Strumento[] = [
     }),
     rotte: [post('/soci')],
     corpo: nuovoSocioZ,
+    confermaSito: true,
+    oggetto: async () => 'un account nuovo',
     riepilogo: async (a) =>
       `Nasce l'account di ${a.nome} ${a.cognome} (${a.email}) con la quota dell'anno in corso, e la sua riga nel ` +
-      'foglio soci. Nessuna email in partenza.',
+      'foglio soci. Chi ha questa email potrà entrare con Google. Nessuna email in partenza.',
     richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/soci`, corpo: a }),
   }),
   s({
@@ -649,7 +685,7 @@ const SOCI: Strumento[] = [
     titolo: "Aggiunge un'email a un socio o cambia la principale",
     descrizione:
       'Con "aggiungi" la persona potrà entrare anche con questa email. Con "principale" una sua email secondaria ' +
-      'diventa quella a cui scrive il sito.',
+      'diventa quella a cui scrive il sito. Va confermato nel sito. Per chi è nel direttivo si fa solo dal pannello.',
     input: z.object({
       id: id.describe('id del socio'),
       azione: z.enum(['aggiungi', 'principale']),
@@ -657,17 +693,28 @@ const SOCI: Strumento[] = [
     }),
     rotte: [post(`/soci/${ID}/email`), post(`/soci/${ID}/email/principale`)],
     corpo: emailPersonaZ,
+    confermaSito: true,
+    oggetto: async (a, l) => nomeSocio(await socio(l, a.id)),
     riepilogo: async (a, l) => {
       const u = await socio(l, a.id);
+      maiDirettivo(u);
       return a.azione === 'aggiungi'
-        ? `${nomeSocio(u)} potrà entrare anche con ${a.email}.`
-        : `Le email del sito per ${nomeSocio(u)} andranno a ${a.email} invece che a ${u.email}.`;
+        ? `${nomeSocio(u)} potrà entrare anche con ${a.email}. Chi ha questa email vedrà i suoi dati.`
+        : `Le email del sito per ${nomeSocio(u)} andranno a ${a.email} invece che a quella principale di oggi.`;
     },
-    richiesta: (a) => ({
-      metodo: 'POST',
-      percorso: `${A}/soci/${a.id}/email${a.azione === 'principale' ? '/principale' : ''}`,
-      corpo: { email: a.email },
-    }),
+    soloNelSito: async (a, l) => {
+      const u = await socio(l, a.id);
+      return `Email di oggi: ${[u.email, ...u.email_altre].join(', ')}.`;
+    },
+    // il ruolo si ricontrolla al momento di agire: può essere cambiato dopo il riepilogo
+    richiesta: async (a, l) => {
+      maiDirettivo(await socio(l, a.id));
+      return {
+        metodo: 'POST',
+        percorso: `${A}/soci/${a.id}/email${a.azione === 'principale' ? '/principale' : ''}`,
+        corpo: { email: a.email },
+      };
+    },
   }),
   s({
     nome: 'scheda_socio',
@@ -748,7 +795,7 @@ const SOCI: Strumento[] = [
       if (!ric) throw new ErroreRotta('Richiesta non trovata: guarda adesioni_e_rinnovi.', 404);
       if (ric.stato !== 'nuova') return `La richiesta di ${ric.nome} ${ric.cognome} è già ${ric.stato}.`;
       return (
-        `Nasce il socio ${ric.nome} ${ric.cognome} (${ric.email}), tessera ${ric.tessera || 'partecipante'}, quota ` +
+        `Nasce il socio ${ric.nome} ${ric.cognome} (l'email è nel pannello, in Richieste), tessera ${ric.tessera || 'partecipante'}, quota ` +
         "dell'anno in corso. Il sito scrive la riga nel foglio soci con il numero di tessera."
       );
     },
@@ -845,6 +892,12 @@ const SOCI: Strumento[] = [
         }>(`${A}/foglio-soci`)
       ).modifiche.find((x) => x.id === a.id);
       if (!m) throw new ErroreRotta('Modifica non trovata o già decisa.', 404);
+      // i contatti escono solo dallo strumento "contatti"
+      if (['email', 'telefono'].includes(m.campo))
+        return (
+          `Per ${m.nome} ${m.cognome} la modifica del campo ${m.campo} viene ${a.azione === 'approva' ? 'approvata' : 'rifiutata'}. ` +
+          'Il valore vecchio e quello nuovo sono nel pannello, in Foglio soci.'
+        );
       return a.azione === 'approva'
         ? `Per ${m.nome} ${m.cognome} il campo ${m.campo} passa da ${m.precedente ?? '(vuoto)'} a ${m.valore ?? '(vuoto)'}.`
         : `La modifica di ${m.campo} per ${m.nome} ${m.cognome} viene rifiutata; resta ${m.precedente ?? '(vuoto)'}.`;
@@ -1113,9 +1166,12 @@ const SITO: Strumento[] = [
     area: 'sito',
     livello: 'importante',
     titolo: 'Nome paypal.me per le quote',
-    descrizione: 'Il nome paypal.me che i soci usano per pagare la quota; vuoto = toglie PayPal dai rinnovi.',
+    descrizione:
+      'Il nome paypal.me che i soci usano per pagare la quota; vuoto = toglie PayPal dai rinnovi. Va confermato nel sito.',
     input: z.object({ nome: z.string().max(200) }),
     rotte: [put('/impostazioni/paypal')],
+    confermaSito: true,
+    oggetto: async () => 'il conto su cui i soci pagano la quota',
     riepilogo: async (a, l) => {
       const ora = await l<{ nome: string | null }>(`${A}/impostazioni/paypal`);
       return a.nome
@@ -1476,7 +1532,7 @@ const IRREVERSIBILI: Strumento[] = [
     titolo: 'Unisce due persone',
     descrizione:
       'Unisce due righe della stessa persona: "id" resta, "altro" sparisce e le sue email, iscrizioni, presenze e ' +
-      'quote passano a "id". Va confermato nel sito.',
+      'quote passano a "id". Va confermato nel sito. Se una delle due è del direttivo si fa solo dal pannello.',
     input: z.object({
       id: id.describe('id della riga che resta'),
       altro: id.describe('id della riga da unire dentro la prima'),
@@ -1487,13 +1543,27 @@ const IRREVERSIBILI: Strumento[] = [
     riepilogo: async (a, l) => {
       if (a.id === a.altro) throw new ErroreRotta('Scegli due righe diverse.', 400);
       const [resta, va] = await Promise.all([socio(l, a.id), socio(l, a.altro)]);
+      maiDirettivo(resta, va);
+      const riga = (u: RigaSocio) =>
+        `${nomeSocio(u)} (id ${u.id}, tessera ${u.tessera ?? 'nessuna'}; ${ruoliEStato(u)})`;
       return (
-        `Unisce la riga di ${nomeSocio(va)} (id ${va.id}, tessera ${va.tessera ?? 'nessuna'}) dentro quella di ` +
-        `${nomeSocio(resta)} (id ${resta.id}, tessera ${resta.tessera ?? 'nessuna'}). Email, iscrizioni, presenze e ` +
-        'quote passano alla seconda; la prima sparisce e non si separa più.'
+        `Unisce la riga di ${riga(va)} dentro quella di ${riga(resta)}. Email, account Google, ruoli, iscrizioni, ` +
+        'presenze e quote passano alla seconda; la prima sparisce e non si separa più. Chi entra con una qualsiasi ' +
+        'delle email vedrà i dati di tutte e due.' +
+        (resta.attivo !== va.attivo ? ' Una delle due è disattivata: la riga unita sarà attiva.' : '')
       );
     },
-    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/soci/${a.id}/unisci`, corpo: { altro: a.altro } }),
+    soloNelSito: async (a, l) => {
+      const accessi = (u: RigaSocio) =>
+        `${nomeSocio(u)} (id ${u.id}): ${[...new Set([u.email, ...u.email_altre, ...(u.google_email ? [u.google_email] : [])])].join(', ')}`;
+      const [resta, va] = await Promise.all([socio(l, a.id), socio(l, a.altro)]);
+      return `Email che entreranno nella riga unita, controlla che siano della stessa persona:\n- ${accessi(resta)}\n- ${accessi(va)}`;
+    },
+    // il ruolo si ricontrolla al momento di agire: può essere cambiato dopo il riepilogo
+    richiesta: async (a, l) => {
+      maiDirettivo(...(await Promise.all([socio(l, a.id), socio(l, a.altro)])));
+      return { metodo: 'POST', percorso: `${A}/soci/${a.id}/unisci`, corpo: { altro: a.altro } };
+    },
   }),
   s({
     nome: 'invito_primo_accesso',

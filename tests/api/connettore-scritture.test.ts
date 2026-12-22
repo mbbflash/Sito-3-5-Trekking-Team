@@ -194,18 +194,19 @@ describe('Scritture normali e annulla', () => {
 });
 
 describe('Anteprima delle scritture importanti', () => {
-  it('spostare il ritrovo: anteprima con vecchio e nuovo e quante email, poi via con il codice', async () => {
+  it('spostare il ritrovo di un evento senza iscritti: anteprima con vecchio e nuovo, poi via con il codice', async () => {
     const { evento } = await uscitaConIscritto({
       data: traGiorni(4),
       bozza: 0,
       descrizione: 'Giro ad anello',
       posti: 20,
     });
+    await env.DB.prepare('DELETE FROM iscrizioni WHERE evento_id = ?').bind(evento).run();
     const args = { id: evento, ritrovo: 'Parcheggio del ponte' };
     const a = await strumento(token, 'modifica_evento', args);
     expect(a.errore).toBe(false);
     expect(a.testo).toContain('Piazza → Parcheggio del ponte');
-    expect(a.testo).toContain("Riceveranno un'email 1 persona");
+    expect(a.testo).toContain('Nessuna email in partenza');
     // nulla è cambiato
     expect(await env.DB.prepare('SELECT ritrovo FROM eventi WHERE id = ?').bind(evento).first('ritrovo')).toBe(
       'Piazza',

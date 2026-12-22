@@ -212,8 +212,8 @@ lascia passare); quelle di collegamento chiedono il ruolo Direttivo e la funzion
 | GET | `/api/collegamenti` | I propri assistenti collegati (permesso, creato, ultimo uso) |
 | PUT | `/api/collegamenti` | `{ client_id, permesso }`: cambia il permesso dalla chiamata successiva |
 | DELETE | `/api/collegamenti?client=` | Scollega un proprio assistente |
-| GET | `/api/conferme-connettore/:codice` | Pagina di conferma di un'azione irreversibile preparata dall'assistente: `{ titolo, riepilogo, client, scade }`, solo per la persona che l'ha chiesta (403 per le altre, 410 se scaduta, già usata o annullata) |
-| POST | `/api/conferme-connettore/:codice` | `{ azione }` con `conferma` o `annulla`: esegue l'azione con i parametri salvati, una volta sola, e risponde `{ messaggio, continua? }` (`continua`: rotta da richiamare finché ci sono email in coda) |
+| GET | `/api/conferme-connettore/:codice` | Pagina di conferma di un'azione preparata dall'assistente (irreversibili, accessi, pagamenti, email agli iscritti, contatti): `{ titolo, riepilogo, client, scade, definitiva }`, solo per la persona che l'ha chiesta (403 per le altre, 410 se scaduta, già usata o annullata) |
+| POST | `/api/conferme-connettore/:codice` | `{ azione }` con `conferma` o `annulla`: esegue l'azione con i parametri salvati, una volta sola (409 se nel frattempo i dati del riepilogo sono cambiati; per i contatti approva soltanto, i dati li prende l'assistente), e risponde `{ messaggio, continua? }` (`continua`: rotta da richiamare finché ci sono email in coda) |
 
 ## Quiz della serata (change quiz-annuale)
 

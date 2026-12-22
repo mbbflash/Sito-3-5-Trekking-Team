@@ -79,6 +79,17 @@ describe('catalogo del connettore', () => {
       expect(typeof s.riepilogo, s.nome).toBe('function');
   });
 
+  it('fa confermare nel sito accessi, soldi, contatti e le email agli iscritti', () => {
+    const di = (nome: string) => STRUMENTI.find((s) => s.nome === nome);
+    for (const nome of ['nuovo_socio', 'email_socio', 'paypal', 'contatti'])
+      expect(di(nome)?.confermaSito, nome).toBe(true);
+    for (const nome of ['modifica_evento', 'stato_evento'])
+      expect(typeof di(nome)?.confermaSito, nome).toBe('function');
+    // gli altri del direttivo ricevono l'avviso per accessi e pagamenti
+    for (const nome of ['nuovo_socio', 'email_socio', 'paypal'])
+      expect(typeof di(nome)?.oggetto, nome).toBe('function');
+  });
+
   it('manda alle rotte solo campi che il loro schema conosce', () => {
     // i campi che servono solo a trovare la rotta (id nel percorso) non arrivano nel corpo
     const soloPercorso = new Set(['id', 'evento_id', 'iscrizione_id', 'cosa', 'azione', 'da', 'codice']);

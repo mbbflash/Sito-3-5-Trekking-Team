@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { STRUMENTI } from '../../src/worker/mcp/catalogo';
 import { chiama } from './helpers';
-import { accendi, collega, strumento } from './connettore-aiuti';
+import { accendi, codiceLink, collega, decidi, strumento } from './connettore-aiuti';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
 
 // Scenario "Campi ammessi nelle risposte" della spec connettore-mcp (change connettore-piu-stretto): ogni lettura del
@@ -90,11 +90,11 @@ describe('Campi ammessi nelle risposte', () => {
 
     for (const [nome, args] of prove) await strumento(token, nome, args);
 
-    // contatti: dopo il codice escono i contatti, che sono classificati anche loro
+    // contatti: dopo la conferma nel sito escono i contatti, che sono classificati anche loro
     for (const args of [{ socio_id: socio.id }, { evento_id: ev }]) {
       const a = await strumento(token, 'contatti', args);
-      const codice = /codice "([A-Z0-9]+)"/.exec(a.testo)?.[1];
-      const c = await strumento(token, 'contatti', { ...args, codice });
+      expect((await decidi(codiceLink(a.testo), 'conferma', direttivo)).status).toBe(200);
+      const c = await strumento(token, 'contatti', args);
       expect(c.errore).toBe(false);
       expect(c.testo).toContain('esempio.it');
     }

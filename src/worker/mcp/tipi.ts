@@ -6,7 +6,7 @@ import { z } from 'zod';
 /**
  * - lettura: libera, senza effetti;
  * - scrittura: subito, con "Annulla" per 10 minuti;
- * - importante: anteprima in chat e codice da ripassare per eseguirla;
+ * - importante: anteprima in chat e codice da ripassare per eseguirla; con `confermaSito`, conferma nel sito;
  * - irreversibile: solo con il link di conferma aperto nel sito dalla persona.
  */
 export type Livello = 'lettura' | 'scrittura' | 'importante' | 'irreversibile';
@@ -73,10 +73,12 @@ export interface Strumento<S extends z.ZodObject = z.ZodObject> {
   /** lo strumento restituisce di proposito email e telefoni (solo "contatti") */
   contatti?: boolean;
   /**
-   * lettura che passa dall'anteprima con codice come le importanti, ma resta una lettura: vale anche con "Solo
-   * lettura" e non conta nei tetti delle modifiche (solo "contatti", change connettore-piu-stretto)
+   * importante o lettura che la persona conferma nel sito come le irreversibili, perché dà un accesso, muove soldi,
+   * manda email o fa uscire contatti (change connettore-conferme-nel-sito). Con una funzione dipende dagli argomenti e
+   * dallo stato di adesso: se risponde no, vale l'anteprima con codice. Una lettura ("contatti") resta una lettura: vale
+   * anche con "Solo lettura", non conta nei tetti e, dopo la conferma, l'assistente la richiama per avere i dati.
    */
-  conAnteprima?: boolean;
+  confermaSito?: true | ((a: z.infer<S>, l: Lettore) => Promise<boolean>);
   /** scrittura: come si annulla, oppure perché non si può (`{ no: motivo }`) */
   annulla?: Annulla<z.infer<S>> | { no: string };
   /**
@@ -85,8 +87,13 @@ export interface Strumento<S extends z.ZodObject = z.ZodObject> {
    */
   riepilogo?: (a: z.infer<S>, l: Lettore) => Promise<string>;
   /**
-   * irreversibile: su quale uscita, socio o pagina, in poche parole, per l'email di avviso agli altri del direttivo.
-   * Mai contatti né testi scritti dall'assistente.
+   * conferma nel sito: righe in più che vede solo la persona, nella pagina di conferma. Qui stanno i contatti già
+   * salvati nel sito, che nel riepilogo per l'assistente non devono comparire (change connettore-conferme-nel-sito).
+   */
+  soloNelSito?: (a: z.infer<S>, l: Lettore) => Promise<string>;
+  /**
+   * conferma nel sito: su quale uscita, socio o pagina, in poche parole, per l'email di avviso agli altri del
+   * direttivo. Mai contatti né testi scritti dall'assistente. Assente: nessun avviso.
    */
   oggetto?: (a: z.infer<S>, l: Lettore) => Promise<string>;
   /**

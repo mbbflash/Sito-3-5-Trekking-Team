@@ -6,5 +6,5 @@
 - [x] 1.4 Registro ed email degli errori, avviso del connettore, scarico dei dati
 - [x] 2.1 Modulo di adesione con "Non sono io, compilo a mano" e anteprima
 - [x] 3.1 Test e documenti
-- [ ] 3.2 Revisione di sicurezza e di design
+- [x] 3.2 Revisione di sicurezza e di design
 - [ ] 4.1 Pubblicazione

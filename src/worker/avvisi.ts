@@ -153,6 +153,8 @@ export async function accodaConfermaIscrizione(
 
 /** Tempo dell'ospite per confermare il posto, dall'email spedita (change ospite-conferma-posto). */
 const ORE_VERIFICA = 48;
+/** Oltre questi giorni con l'email ancora in coda il posto si libera lo stesso (change limiti-moduli-pubblici). */
+const GIORNI_IN_CODA = 4;
 /** Email con il link di conferma per la stessa iscrizione in 24 ore: la prima e una copia per chi l'ha persa. */
 const MAX_VERIFICHE_24H = 2;
 
@@ -176,16 +178,19 @@ export async function ripetiConfermaOspite(db: D1Database, iscrizioneId: number)
 /**
  * Giro orario: libera i posti degli ospiti che non hanno confermato in tempo e fa subentrare chi è in coda. Mai a meno
  * di due giorni dall'uscita, quando decide il direttivo, e mai se in questo momento le email non possono partire.
+ * Un'email ferma in coda da giorni, perché gli ospiti hanno finito il loro tetto, non tiene il posto per sempre.
  */
 export async function scadiOspiti(env: Env): Promise<number> {
   if (!(await verificaOspitiAttiva(env))) return 0;
   const { results } = await env.DB.prepare(
     `DELETE FROM iscrizioni WHERE utente_id IS NULL AND da_verificare = 1 AND disdetto IS NULL
-       AND verifica_entro < datetime('now')
-       AND evento_id IN (SELECT id FROM eventi WHERE data > date(?, '+2 days'))
+       AND (verifica_entro < datetime('now')
+         OR (verifica_entro IS NULL AND creato < datetime('now', ?2) AND EXISTS (
+              SELECT 1 FROM avvisi_email a WHERE a.iscrizione_id = iscrizioni.id AND a.tipo = 'iscrizione' AND a.stato = 'in_coda')))
+       AND evento_id IN (SELECT id FROM eventi WHERE data > date(?1, '+2 days'))
      RETURNING evento_id`,
   )
-    .bind(oggiRoma())
+    .bind(oggiRoma(), `-${GIORNI_IN_CODA} days`)
     .all<{ evento_id: number }>();
   for (const evento of new Set(results.map((r) => r.evento_id))) await promuoviDaCoda(env.DB, evento);
   return results.length;

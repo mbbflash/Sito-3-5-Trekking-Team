@@ -196,6 +196,25 @@ describe('Posto non confermato in tempo', () => {
       .bind(id)
       .run();
 
+  it("con l'email ferma in coda da più di 4 giorni il posto si libera (change limiti-moduli-pubblici)", async () => {
+    const id = await aperta();
+    await invia(id);
+    const creato = (giorni: number) =>
+      env.DB.prepare("UPDATE iscrizioni SET creato = datetime('now', ?) WHERE evento_id = ?")
+        .bind(`-${giorni} days`, id)
+        .run();
+    await creato(3);
+    expect(await scadiOspiti(env)).toBe(0);
+    await creato(5);
+    expect(await scadiOspiti(env)).toBe(1);
+    expect(await righe(id)).toEqual([]);
+    // con l'email saltata o non riuscita decide il direttivo
+    await invia(id);
+    await creato(5);
+    await env.DB.prepare("UPDATE avvisi_email SET stato = 'saltato' WHERE evento_id = ?").bind(id).run();
+    expect(await scadiOspiti(env)).toBe(0);
+  });
+
   it('le 48 ore partono dalla prima email spedita e una copia non le allunga', async () => {
     const id = await aperta();
     await invia(id);

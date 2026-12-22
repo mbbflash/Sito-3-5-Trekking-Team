@@ -194,7 +194,10 @@ describe('limiti delle email', () => {
   it('due domande diverse con la stessa email in un giorno: una sola email', async () => {
     await chiama('/api/richiesta', { method: 'POST', body: richiestaValida() });
     await chiama('/api/richiesta', { method: 'POST', body: richiestaValida({ telefono: '3339999999' }) });
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first('n')).toBe(2);
+    // la stessa casella scritta in un altro modo
+    const [nome, dominio] = String(richiestaValida().email).split('@');
+    await chiama('/api/richiesta', { method: 'POST', body: richiestaValida({ email: `${nome}+altra@${dominio}` }) });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM richieste').first('n')).toBe(3);
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM email_conferme').first('n')).toBe(1);
   });
 });

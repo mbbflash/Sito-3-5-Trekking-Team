@@ -20,7 +20,7 @@ import { ERRORE_RICEVUTA } from '../shared/ricevute';
 import { collegaRichiesta } from './amici';
 import { codiceFiscaleValido } from '../shared/codice-fiscale';
 import { corpoZ } from '../shared/schemi';
-import { nomeValido } from '../shared/testo';
+import { casella, nomeValido } from '../shared/testo';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -277,12 +277,12 @@ iscrizione.post('/api/richiesta', async (c) => {
     .bind(d.email, d.nome, d.cognome, d.codice_fiscale, d.data_nascita, d.telefono, d.tessera)
     .first();
   if (uguale && !file) return c.json(esito);
-  // una sola email al giorno allo stesso indirizzo, anche con dati diversi
-  const giaScritto = await c.env.DB.prepare(
-    "SELECT 1 FROM richieste WHERE email = ? AND creato > datetime('now', '-1 day')",
-  )
-    .bind(d.email)
-    .first();
+  // una sola email al giorno alla stessa casella, anche con dati diversi o con l'indirizzo scritto in un altro modo
+  const { results: diOggi } = await c.env.DB.prepare(
+    "SELECT email FROM richieste WHERE creato > datetime('now', '-1 day')",
+  ).all<{ email: string }>();
+  const stessa = casella(String(d.email));
+  const giaScritto = diOggi.some((r) => casella(r.email) === stessa);
 
   const chiaveRicevuta = file && contenuto ? await salvaRicevuta(c.env.FOTO, 'ricevute/', file.type, contenuto) : null;
   const ins = await c.env.DB.prepare(

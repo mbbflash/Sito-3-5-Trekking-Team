@@ -41,7 +41,7 @@ Una domanda con la stessa email di un'altra ancora da guardare SHALL essere una 
 
 ### Requirement: Email di ricevuta della richiesta di adesione
 Quando arriva una richiesta di adesione nuova il sito SHALL mandare a chi l'ha compilata un'email con tessera
-scelta, intestatario, IBAN e causale del bonifico, se la ricevuta è arrivata e cosa succede dopo. Allo stesso indirizzo
+scelta, intestatario, IBAN e causale del bonifico, se la ricevuta è arrivata e cosa succede dopo. Alla stessa casella
 SHALL partire al massimo un'email di ricevuta in 24 ore.
 
 #### Scenario: Richiesta con ricevuta

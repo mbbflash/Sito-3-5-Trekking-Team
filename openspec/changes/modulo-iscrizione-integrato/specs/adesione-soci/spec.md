@@ -15,6 +15,10 @@
 - **WHEN** la richiesta è stata salvata
 - **THEN** il visitatore vede il riepilogo, l'IBAN dell'associazione e la causale "Partecipante - Nome Cognome" o "Sostenitore - Nome Cognome" pronta da copiare
 
+#### Scenario: Nome con un indirizzo web
+- **WHEN** nel nome c'è un indirizzo web o altro che non siano lettere, spazi, punti, apostrofi e trattini
+- **THEN** la risposta è un errore sul campo nome e nulla viene salvato
+
 ## ADDED Requirements
 
 ### Requirement: Controlli sui dati anagrafici

@@ -6,4 +6,4 @@
 - [x] 2.2 Riga del telefono e riga della domanda
 - [x] 3.1 Test e documenti
 - [x] 3.2 Revisione di sicurezza
-- [ ] 4.1 Pubblicazione
+- [x] 4.1 Pubblicazione (22 dicembre 2026)

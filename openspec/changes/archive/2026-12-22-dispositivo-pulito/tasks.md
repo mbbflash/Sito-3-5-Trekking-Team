@@ -8,4 +8,4 @@
 - [x] 1.6 Indirizzi delle pagine controllati
 - [x] 2.1 Test e documenti
 - [x] 2.2 Revisione di sicurezza e di design
-- [ ] 3.1 Pubblicazione
+- [x] 3.1 Pubblicazione (22 dicembre 2026)

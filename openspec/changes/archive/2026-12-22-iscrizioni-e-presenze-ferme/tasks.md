@@ -7,4 +7,4 @@
 - [x] 1.5 Traccia GPX e CSV
 - [x] 2.1 Test e documenti
 - [x] 2.2 Revisione di sicurezza e di design
-- [ ] 3.1 Pubblicazione
+- [x] 3.1 Pubblicazione (22 dicembre 2026)

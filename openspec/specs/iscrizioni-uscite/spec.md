@@ -28,7 +28,7 @@ Un socio SHALL poter annullare la propria iscrizione con `DELETE /api/eventi/:id
 - **THEN** riceve "L'uscita è già passata: per cambiare la tua presenza scrivi al direttivo." e la sua iscrizione resta
 
 ### Requirement: Iscrizione ospite
-Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nome, email, telefono, note e consenso privacy (`POST /api/eventi/:id/ospite`). La stessa email SHALL NOT potersi iscrivere due volte alla stessa uscita. Valgono scadenza, posti e campo trappola anti-spam. Il consenso SHALL rimandare con un link a `/privacy` e i dati dell'ospite SHALL essere cancellati 12 mesi dopo l'uscita.
+Per le uscite con `aperto_non_soci = 1` chiunque SHALL potersi iscrivere con nome, email, telefono, note e consenso privacy (`POST /api/eventi/:id/ospite`). La stessa email SHALL NOT potersi iscrivere due volte alla stessa uscita. Il nome SHALL contenere solo lettere, spazi, punti, apostrofi e trattini. Valgono scadenza, posti e campo trappola anti-spam. Il consenso SHALL rimandare con un link a `/privacy` e i dati dell'ospite SHALL essere cancellati 12 mesi dopo l'uscita.
 
 #### Scenario: Uscita riservata
 - **WHEN** un ospite prova a iscriversi a un'uscita solo soci
@@ -231,14 +231,14 @@ Il cartello "Prossimo evento" della home SHALL mostrare a chi ha fatto l'accesso
 Quando un socio o un ospite si iscrive a un'uscita il sito SHALL mandargli un'email con titolo, data, ora, ritrovo e
 le scelte fatte. Se è iscritto l'email SHALL avere in allegato un file `.ics` dell'uscita; se è in lista d'attesa
 SHALL indicare la posizione in coda e nessun allegato. Se la persona disdice prima che l'email parta, l'email
-SHALL NOT partire.
+SHALL NOT partire. All'ospite che deve ancora confermare il posto SHALL andare prima l'email descritta in "Conferma del posto dell'ospite".
 
 #### Scenario: Socio iscritto
 - **WHEN** un socio si iscrive a un'uscita con posti liberi
 - **THEN** riceve un'email "Sei iscritto" con data, ritrovo, il file `.ics` e il link alle sue uscite
 
 #### Scenario: Ospite in lista d'attesa
-- **WHEN** un ospite si iscrive a un'uscita piena con lista d'attesa aperta a tutti
+- **WHEN** un ospite conferma l'iscrizione a un'uscita piena con lista d'attesa aperta a tutti
 - **THEN** riceve un'email con la sua posizione in coda e il link per togliere l'iscrizione
 
 ### Requirement: Email di conferma della modifica
@@ -350,7 +350,7 @@ Il controllo dei posti liberi e la scrittura dell'iscrizione (del socio, del soc
 - **THEN** uno solo ha il posto e gli altri tre sono in lista d'attesa
 
 ### Requirement: Ospite non iscritto due volte
-L'iscrizione dell'ospite MUST controllare nella stessa istruzione SQL che la sua email (senza distinguere maiuscole e minuscole) non sia già iscritta all'uscita.
+L'iscrizione dell'ospite MUST controllare nella stessa istruzione SQL che la sua email (senza distinguere maiuscole e minuscole) non sia già iscritta all'uscita. SHALL valere come la stessa email anche la stessa casella scritta con una parte dopo il "+" o, su Gmail, con i punti in posti diversi. Un'iscrizione segnata come disdetta SHALL NOT impedirne una nuova.
 
 #### Scenario: Doppio invio
 - **WHEN** lo stesso modulo ospite viene inviato due volte nello stesso momento
@@ -451,3 +451,106 @@ partire.
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne la funzione
 - **THEN** il pulsante sparisce, la richiesta viene rifiutata e il giro orario non manda email
+
+### Requirement: Conferma del posto dell'ospite
+Con le email di conferma accese e configurate, l'iscrizione di un ospite SHALL tenere il posto ma restare da confermare. Il sito SHALL mandare all'indirizzo indicato un'email con i dati dell'uscita, la scadenza e i pulsanti "Conferma il posto" e "Cancella iscrizione", senza nome, note o altri testi scritti nel modulo. Il link SHALL aprire `/conferma-posto`, dove serve il pulsante; aprire il link SHALL NOT confermare.
+
+#### Scenario: Ospite che conferma
+- **WHEN** l'ospite apre il link e preme "Conferma il posto"
+- **THEN** il posto è suo e riceve l'email con le scelte fatte e il file per il calendario
+
+#### Scenario: Email spente
+- **WHEN** le email di conferma sono spente o non configurate
+- **THEN** l'ospite è iscritto subito e il modulo dice "Iscrizione ricevuta"
+
+### Requirement: Riepilogo dopo la conferma
+Quando l'ospite conferma, il sito SHALL mandargli il riepilogo con le scelte fatte. Le note SHALL restare solo al direttivo.
+
+#### Scenario: Ospite con una nota
+- **WHEN** un ospite che ha scritto una nota conferma il posto
+- **THEN** il riepilogo ha data, ritrovo e scelta del ritrovo, e la nota si vede solo nell'elenco del direttivo
+
+### Requirement: Posto non confermato in tempo
+L'ospite SHALL avere 48 ore da quando l'email è partita. Passato il tempo, il giro orario SHALL togliere l'iscrizione e passare il posto al primo in lista d'attesa. SHALL NOT togliere niente a meno di due giorni dall'uscita, né quando le email non possono partire. Un ospite in lista d'attesa SHALL subentrare solo dopo aver confermato.
+
+#### Scenario: Tempo scaduto
+- **WHEN** sono passate 48 ore senza conferma e l'uscita è tra due settimane
+- **THEN** il posto passa al primo in lista d'attesa
+
+#### Scenario: Uscita vicina
+- **WHEN** il tempo scade il giorno prima dell'uscita
+- **THEN** l'iscrizione resta e decide il direttivo
+
+### Requirement: Avvisi solo a indirizzi confermati
+Promemoria, avvisi di annullamento, rinvio, cambio e subentro e le comunicazioni del direttivo SHALL NOT partire verso un ospite che non ha confermato.
+
+#### Scenario: Promemoria
+- **WHEN** alle 17 del giorno prima un ospite non ha ancora confermato
+- **THEN** non riceve il promemoria
+
+### Requirement: Stessa risposta per chi è già iscritto
+Con le email accese il modulo dell'ospite SHALL rispondere "Controlla l'email" sia a chi è nuovo sia a chi è già iscritto. Chi è già iscritto SHALL ricevere un'altra copia dell'email, al massimo due in 24 ore; la copia SHALL NOT allungare le 48 ore.
+
+#### Scenario: Seconda iscrizione
+- **WHEN** arriva un'iscrizione con un indirizzo già iscritto a quell'uscita
+- **THEN** la risposta è la stessa di una nuova e l'uscita ha una sola iscrizione
+
+### Requirement: Email di chi non ha un account entro un tetto
+Delle 400 email in 24 ore, al massimo 150 SHALL essere avviate da chi non ha un account (domanda di adesione, iscrizione e disdetta di un ospite). Oltre, quelle email SHALL restare in coda e partire più tardi, senza fermare le email ai soci e gli avvisi sulle uscite.
+
+#### Scenario: Tetto raggiunto
+- **WHEN** nelle ultime 24 ore sono partite 150 email avviate da ospiti e un socio si iscrive
+- **THEN** la conferma del socio parte subito e quella di un nuovo ospite resta in coda
+
+### Requirement: Posto con l'email ferma in coda
+Il posto di un ospite la cui email di conferma è ancora in coda dopo 4 giorni SHALL liberarsi, con le stesse eccezioni del posto non confermato in tempo.
+
+#### Scenario: Tetto degli ospiti finito da giorni
+- **WHEN** l'email di conferma di un ospite è in coda da più di 4 giorni e l'uscita è tra due settimane
+- **THEN** il giro orario libera il posto
+
+### Requirement: Conferme per socio
+Un socio SHALL ricevere al massimo 20 email al giorno tra conferme di iscrizione, modifica e disdetta. Oltre, l'azione SHALL riuscire senza email.
+
+#### Scenario: Iscrizioni ripetute
+- **WHEN** un socio si iscrive e disdice molte volte nello stesso giorno
+- **THEN** dopo 20 email le azioni continuano a riuscire e non parte altro
+
+### Requirement: Iscrizioni ferme dopo la partenza
+Dopo "Partiamo", e il giorno dell'evento per chi ha già la presenza segnata dal direttivo come mancante, soci e ospiti SHALL NOT potersi iscrivere, iscrivere di nuovo o togliere. Il sito SHALL rispondere "Le presenze di oggi sono già chiuse: per cambiare la tua iscrizione scrivi al direttivo." senza dire la presenza segnata. Il direttivo SHALL poter correggere sempre.
+
+#### Scenario: Disdetta dopo la partenza
+- **WHEN** dopo "Partiamo" un socio annulla l'iscrizione, o un ospite usa il link della sua email
+- **THEN** riceve quel messaggio e la sua iscrizione resta com'è
+
+#### Scenario: Evento spostato
+- **WHEN** un evento per cui era stato premuto "Partiamo" viene spostato a un altro giorno
+- **THEN** le iscrizioni si possono cambiare di nuovo
+
+### Requirement: Coda ferma per gli eventi non in programma
+Il subentro dalla coda e la scadenza della conferma SHALL valere solo per eventi in programma. Quando un evento torna in programma, chi doveva ancora confermare SHALL avere un tempo nuovo e i posti liberi SHALL andare alla coda.
+
+#### Scenario: Evento rimandato con un posto da confermare
+- **WHEN** un socio deve confermare il posto, l'evento viene rimandato e passano due giorni
+- **THEN** l'iscrizione resta e, quando l'evento torna in programma, il tempo per confermare riparte
+
+### Requirement: Precedenza alla coda
+Un'iscrizione nuova SHALL NOT prendere un posto libero se in quel momento c'è qualcuno in lista d'attesa che può subentrare. Il controllo SHALL stare nella stessa istruzione che scrive.
+
+#### Scenario: Posto appena liberato
+- **WHEN** si libera un posto e, prima che la coda si muova, arriva un'iscrizione nuova
+- **THEN** la nuova iscrizione va in lista d'attesa, o riceve "Posti esauriti." se non l'ha chiesta
+
+### Requirement: Contatto del giorno a chi ha il posto
+Il contatto per il giorno dell'uscita SHALL arrivare solo a chi ha il posto, non a chi è in lista d'attesa o ha disdetto.
+
+#### Scenario: Socio in coda
+- **WHEN** un socio in lista d'attesa apre "I miei eventi"
+- **THEN** vede l'evento senza il contatto
+
+### Requirement: Promemoria solo ai soci attivi
+Il promemoria della sera prima SHALL NOT partire verso un socio disattivato, anche se è stato disattivato dopo che l'email era in coda.
+
+#### Scenario: Socio disattivato
+- **WHEN** un socio iscritto a un evento di domani è stato disattivato
+- **THEN** non riceve il promemoria

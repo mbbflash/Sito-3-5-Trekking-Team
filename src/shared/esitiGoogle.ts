@@ -18,6 +18,10 @@ export const MESSAGGI_ACCESSO: Record<string, { testo: string; ok?: boolean }> =
     testo:
       'Per questo account il collegamento con Google è stato tolto. Entra con email e password, poi usa "Collega Google" nel Profilo.',
   },
+  'google-da-collegare': {
+    testo:
+      'La tua email non è gestita da Google, quindi la prima volta il collegamento lo fai tu. Entra con email e password e usa "Collega Google" nel Profilo; se non hai una password, chiedi al direttivo il link di primo accesso.',
+  },
   'google-troppi': {
     testo: 'Hai già collegato il numero massimo di account Google. Scollegali dal Profilo e ricollega quelli che usi.',
   },

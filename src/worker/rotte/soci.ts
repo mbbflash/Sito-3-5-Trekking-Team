@@ -16,7 +16,7 @@ import { idDa, leggi, type App } from '../app';
 import { chiudiAccessi } from '../lib/accessi';
 import { batchSe } from '../lib/batch';
 import { errore, json } from '../lib/risposte';
-import { COOKIE, hashToken, leggiCookie } from '../lib/sessione';
+import { improntaSessione } from '../lib/sessione';
 import { configSoci } from '../soci-foglio';
 import { PIENO_SQL, POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaConfermaIscrizione } from '../avvisi';
@@ -375,7 +375,7 @@ export function rotteSoci(app: App): void {
       c.env.DB,
       { sql: 'EXISTS (SELECT 1 FROM utenti WHERE id = ? AND ha_password = 1)', valori: [io.id] },
       chiudiAccessi(c.env.DB, io.id, {
-        tranne: await hashToken(leggiCookie(c.req.raw, COOKIE) ?? ''),
+        tranne: await improntaSessione(c.req.raw),
         google: 'tutti',
         inviti: true,
       }),

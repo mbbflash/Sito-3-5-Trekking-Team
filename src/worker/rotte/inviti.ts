@@ -130,7 +130,7 @@ export function rottePrimoAccesso(app: App): void {
       c.req.header('user-agent'),
     );
     if (!token) return json({ ok: false, codice: 'usato', errore: MESSAGGI_TOKEN.usato }, 400);
-    return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });
+    return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token, c.req.url) });
   });
 }
 

@@ -13,6 +13,11 @@ export interface IdentitaGoogle {
   sub: string;
   email: string | null;
   email_verificata: boolean;
+  /**
+   * Google gestisce davvero quella casella (Gmail o Google Workspace, change login-robusto). Per le altre l'email è
+   * stata verificata una volta sola e la casella può essere passata ad altri.
+   */
+  email_google: boolean;
   nome: string;
   cognome: string;
 }
@@ -142,10 +147,12 @@ export async function verificaIdToken(env: Env, token: string, nonce: string): P
   if (p.nonce !== nonce) return null;
   if (typeof p.sub !== 'string' || !p.sub) return null;
   const email = typeof p.email === 'string' ? p.email.trim().toLowerCase() : null;
+  const verificata = p.email_verified === true || p.email_verified === 'true';
   return {
     sub: p.sub,
     email,
-    email_verificata: p.email_verified === true || p.email_verified === 'true',
+    email_verificata: verificata,
+    email_google: verificata && (!!email?.endsWith('@gmail.com') || (typeof p.hd === 'string' && p.hd !== '')),
     nome: typeof p.given_name === 'string' ? p.given_name.slice(0, 80) : '',
     cognome: typeof p.family_name === 'string' ? p.family_name.slice(0, 80) : '',
   };

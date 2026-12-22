@@ -45,11 +45,14 @@ export type AzioneRegistro =
   | 'proposta'
   /**
    * accesso di un socio cambiato dal direttivo: nuova password, Google tolto, ruolo Direttivo dato o tolto,
-   * disattivazione, unione di due righe; nome del socio e cosa, mai la password (change accessi-robusti)
+   * disattivazione, email aggiunta, tolta o cambiata, unione di due righe; nome del socio e cosa, mai la password né
+   * l'indirizzo (change accessi-robusti e login-robusto)
    */
   | 'account'
   /** ricevuta di donazione o di quota emessa o annullata: numero ed esito, mai codice fiscale né importo (change ricevute-direttivo) */
-  | 'ricevuta';
+  | 'ricevuta'
+  /** nome paypal.me dell'associazione cambiato o tolto (change login-robusto) */
+  | 'paypal';
 
 /** Istruzione che aggiunge una voce al registro, da mettere nella batch della modifica. */
 export function voceRegistro(

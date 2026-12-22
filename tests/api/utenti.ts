@@ -17,9 +17,9 @@ export async function svuota(): Promise<void> {
 /** Estrae il cookie di sessione dalla risposta del login. */
 export function cookieDa(r: Response): string {
   const c = r.headers.get('set-cookie') ?? '';
-  const m = /tq_sessione=([^;]*)/.exec(c);
+  const m = /__Host-tq_sessione=([^;]*)/.exec(c);
   expect(m?.[1]).toBeTruthy();
-  return `tq_sessione=${m?.[1] ?? ''}`;
+  return `__Host-tq_sessione=${m?.[1] ?? ''}`;
 }
 
 export async function entra(email: string, password: string): Promise<string> {

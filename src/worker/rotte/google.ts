@@ -246,7 +246,7 @@ async function primoAccesso(c: Ctx, segreto: string, stato: StatoOAuth, id: Iden
   return vai(c, conEsito(AREA, 'collegato'), [
     via,
     viaInvito,
-    cookieSessione(token),
+    cookieSessione(token, c.req.url),
     await cookieRecente(segreto, inv.utente),
   ]);
 }
@@ -264,7 +264,7 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     const token = await creaSessione(c.env, uid, 'google', se, [...extra, temporanea], c.req.header('user-agent'));
     // tra la lettura e l'accesso il direttivo ha tolto il collegamento o disattivato la persona
     if (!token) return vai(c, conEsito(areaRitorno, 'errore'), [via]);
-    return vai(c, percorso, [via, cookieSessione(token), await cookieRecente(segreto, uid)]);
+    return vai(c, percorso, [via, cookieSessione(token, c.req.url), await cookieRecente(segreto, uid)]);
   };
 
   // account Google già collegato
@@ -279,7 +279,7 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     return entra(collegato.id, areaRitorno, googleCollegato(collegato.id, id.sub));
   }
 
-  // collegamento automatico solo con email verificata da Google uguale a una email della persona, principale o
+  // collegamento automatico solo con email di Gmail o Google Workspace, verificata e uguale a una email della persona, principale o
   // secondaria (change persone-email-ruoli); si aggiunge agli account Google che ha già, tranne se uno ha la stessa email
   if (id.email && id.email_verificata) {
     const uid = await utentePerEmail(c.env.DB, id.email);
@@ -297,6 +297,8 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     if (u && (u.stessa || u.quanti >= MAX_GOOGLE)) return vai(c, conEsito(areaRitorno, 'altro-google'), [via]);
     // il collegamento è stato tolto apposta: si rimette solo dal Profilo o con un invito (change accessi-chiusi-insieme)
     if (u && !u.google_auto) return vai(c, conEsito(areaRitorno, 'google-spento'), [via]);
+    // una casella non gestita da Google può essere passata ad altri dopo la verifica: serve un altro accesso prima
+    if (u && !id.email_google) return vai(c, conEsito(areaRitorno, 'google-da-collegare'), [via]);
     if (u) {
       const email = id.email.toLowerCase();
       const ancoraSua: Condizione = {

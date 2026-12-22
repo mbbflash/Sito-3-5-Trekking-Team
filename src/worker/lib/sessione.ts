@@ -4,7 +4,21 @@ import { batchSe, type Condizione } from './batch';
 import { utenteInterno } from './interne';
 import { nuovoToken } from './password';
 
-export const COOKIE = 'tq_sessione';
+/**
+ * Cookie della sessione. Con il prefisso __Host- il browser lo accetta solo dal sito stesso su https: un sottodominio
+ * non può impostarne uno suo (change login-robusto).
+ */
+export const COOKIE = '__Host-tq_sessione';
+/** Nome di prima, ancora usato in locale: su http://localhost il prefisso non funziona in tutti i browser. */
+export const COOKIE_SEMPLICE = 'tq_sessione';
+/**
+ * Passaggio al nome nuovo: il vecchio vale ancora fino a NOME_VECCHIO_FINO, solo per le sessioni nate prima di
+ * NOME_NUOVO_DAL, così nessuno deve rientrare. Passata la prima data si toglie la lettura anche dal codice.
+ */
+export const NOME_NUOVO_DAL = Date.UTC(2026, 11, 26);
+export const NOME_VECCHIO_FINO = Date.UTC(2027, 0, 31);
+
+const inLocale = (url: string): boolean => ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
 export const SESSIONE_GIORNI = 30;
 
 /**
@@ -19,8 +33,29 @@ export function leggiCookie(req: Request, nome: string): string | null {
   return trovati[0]?.[1] || null;
 }
 
-export const cookieSessione = (token: string): string =>
-  `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSIONE_GIORNI * 86400}`;
+/** Token della sessione nel cookie, con `vecchio` se arriva ancora con il nome di prima. */
+function cookieLetto(req: Request, ora = Date.now()): { token: string; vecchio: boolean } | null {
+  const locale = inLocale(req.url);
+  const token = leggiCookie(req, locale ? COOKIE_SEMPLICE : COOKIE);
+  if (token) return { token, vecchio: false };
+  const prima = !locale && ora < NOME_VECCHIO_FINO ? leggiCookie(req, COOKIE_SEMPLICE) : null;
+  return prima ? { token: prima, vecchio: true } : null;
+}
+
+export const tokenSessione = (req: Request): string | null => cookieLetto(req)?.token ?? null;
+
+/** Impronta della sessione di chi fa la richiesta, com'è salvata nel database (di una stringa vuota se non c'è). */
+export const improntaSessione = (req: Request): Promise<string> => hashToken(tokenSessione(req) ?? '');
+
+/** Cookie da togliere: quello di adesso e, sul sito, anche quello con il nome di prima. */
+export const cookieCancellati = (url: string): string[] =>
+  (inLocale(url) ? [COOKIE_SEMPLICE] : [COOKIE, COOKIE_SEMPLICE]).map(
+    (n) => `${n}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+  );
+
+/** Cookie di una sessione appena nata o rinnovata; `url` è l'indirizzo della richiesta. */
+export const cookieSessione = (token: string, url: string): string =>
+  `${inLocale(url) ? COOKIE_SEMPLICE : COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSIONE_GIORNI * 86400}`;
 /**
  * Hash SHA-256 (esadecimale) del token del cookie: nella tabella `sessioni` si salva solo questo (change rinforzi-sicurezza).
  * Il token è di 32 byte casuali, quindi non servono salt né un hash lento.
@@ -29,8 +64,6 @@ export async function hashToken(token: string): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
   return Array.from(h, (b) => b.toString(16).padStart(2, '0')).join('');
 }
-
-export const cookieCancellato = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
 /** Inattività dopo la quale una sessione scade: 30 giorni per i soci, 7 per il direttivo (change sessioni-protette). */
 export const INATTIVITA = { socio: 30 * 864e5, direttivo: 7 * 864e5 } as const;
@@ -87,9 +120,9 @@ export async function sessioneCorrente(req: Request, env: Env): Promise<Sessione
       .first<Utente>();
     return utente ? { utente, id: 0, metodo: 'connettore', creata: null } : null;
   }
-  const token = leggiCookie(req, COOKIE);
-  if (!token) return null;
-  const hash = await hashToken(token);
+  const letto = cookieLetto(req);
+  if (!letto) return null;
+  const hash = await hashToken(letto.token);
   const ora = Date.now();
   const r = await env.DB.prepare(
     `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.cambio_password, u.quota_anno, u.tessera,
@@ -109,6 +142,8 @@ export async function sessioneCorrente(req: Request, env: Env): Promise<Sessione
     >();
   if (!r) return null;
   const { s_id, s_creata, s_ultimo, s_scadenza, s_metodo, ...utente } = r;
+  // con il nome di prima valgono solo le sessioni aperte prima del passaggio
+  if (letto.vecchio && (s_creata ?? 0) >= NOME_NUOVO_DAL) return null;
   if (!sessioneValida(utente.ruolo, { creata: s_creata, ultimo_uso: s_ultimo, scadenza: s_scadenza }, ora)) {
     await env.DB.prepare('DELETE FROM sessioni WHERE rowid = ?').bind(s_id).run();
     return null;

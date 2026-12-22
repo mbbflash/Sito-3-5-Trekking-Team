@@ -17,6 +17,8 @@
     { "pattern": "quiz.trequintitrekking.it", "custom_domain": true },
   ],
   "workers_dev": false,
+  // entra nella chiave dei valori firmati: un cookie nato nell'anteprima non vale sul sito (change login-robusto)
+  "vars": { "AMBIENTE": "produzione" },
   // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto) e sincronizzazione oraria del foglio
   // soci (change sincronizzazione-soci); il gestore scheduled in src/worker/index.ts sceglie in base al cron
   "triggers": { "crons": ["30 3 * * *", "0 * * * *"] },
@@ -63,6 +65,7 @@
       "preview_urls": true,
       // routes si eredita: l'anteprima resta solo su workers.dev
       "routes": [],
+      "vars": { "AMBIENTE": "anteprima" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -90,6 +93,7 @@
       // I Durable Object (quiz e presenze in diretta) invece sono separati per ogni Preview, li crea Cloudflare:
       // ogni Preview occupa due namespace (limite 100 per account, change anteprime-pulite e presenze-in-diretta).
       "previews": {
+        "vars": { "AMBIENTE": "anteprima" },
         "d1_databases": [
           {
             "binding": "DB",

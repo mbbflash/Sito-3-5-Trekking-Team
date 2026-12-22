@@ -47,6 +47,7 @@ export const NOME_AZIONE: Record<string, string> = {
   account: 'account del socio',
   // numero ed esito, mai codice fiscale né importo (change ricevute-direttivo)
   ricevuta: 'ricevuta',
+  paypal: 'conto PayPal',
 };
 
 /** Voce della vecchia app senza account abbinato: chi ha agito è in fondo al dettaglio, dopo " · di ". */

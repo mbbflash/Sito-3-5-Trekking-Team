@@ -235,12 +235,13 @@ export function rotteRinnoviDirettivo(app: App): void {
     const nome = grezzo ? nomePaypal(grezzo) : '';
     if (nome === null)
       return errore('Il nome paypal.me può avere solo lettere e numeri, fino a 20 (oppure incolla il link).');
-    await c.env.DB.prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-      .bind(CHIAVE_PAYPAL_NOME, nome)
-      .run();
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
+         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
+      ).bind(CHIAVE_PAYPAL_NOME, nome),
+      voceRegistro(c.env.DB, c.var.io.id, 'paypal', 'Conto PayPal', nome ? `paypal.me/${nome}` : 'tolto'),
+    ]);
     return json({ nome: nome || null });
   });
 }

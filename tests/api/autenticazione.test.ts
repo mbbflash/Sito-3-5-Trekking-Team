@@ -50,7 +50,7 @@ describe('Login e sessione', () => {
     });
     expect(r.status).toBe(200);
     const c = r.headers.get('set-cookie') ?? '';
-    expect(c).toMatch(/^tq_sessione=[A-Za-z0-9]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000$/);
+    expect(c).toMatch(/^__Host-tq_sessione=[A-Za-z0-9]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000$/);
   });
 
   it('risponde 401 con un messaggio generico se la password è sbagliata', async () => {
@@ -176,7 +176,7 @@ describe('Token di sessione protetti', () => {
     const salvato = righe.results[0]?.token ?? '';
     expect(salvato).not.toBe(token);
     expect(salvato).toBe(await hashToken(token));
-    const me = await chiama('/api/me', { cookie: 'tq_sessione=' + salvato });
+    const me = await chiama('/api/me', { cookie: '__Host-tq_sessione=' + salvato });
     expect((await me.json<{ utente: unknown }>()).utente).toBeNull();
     expect((await (await chiama('/api/me', { cookie })).json<{ utente: unknown }>()).utente).not.toBeNull();
   });

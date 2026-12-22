@@ -19,7 +19,7 @@ import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, R
 import { corpoGrezzo, idDa, leggi, type App, type Ctx } from '../app';
 import { chiudiAccessi, direttivoAttivo } from '../lib/accessi';
 import { batchSe, tutte } from '../lib/batch';
-import { COOKIE, hashToken, leggiCookie } from '../lib/sessione';
+import { improntaSessione } from '../lib/sessione';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { contenutoCoerente } from '../lib/ricevute';
@@ -56,7 +56,7 @@ const mettiTemporanea = (db: D1Database, id: number, p: { hash: string; salt: st
 
 /** Impronta della sessione di chi agisce, se la modifica è sul suo stesso account: non si chiude da solo. */
 const miaSessione = async (c: Ctx, id: number): Promise<string | undefined> =>
-  id === c.var.io.id ? hashToken(leggiCookie(c.req.raw, COOKIE) ?? '') : undefined;
+  id === c.var.io.id ? improntaSessione(c.req.raw) : undefined;
 
 /** Scrittura nel foglio soci subito dopo un'approvazione, senza far aspettare la risposta (change libro-soci-dal-sito).
  * Gli errori restano nelle modifiche e la sincronizzazione oraria riprova. */
@@ -424,12 +424,17 @@ export function rotteDirettivo(app: App): void {
     const id = idDa(c);
     const { email } = await leggi(c, emailPersonaZ);
     if (!emailValida(email)) return errore('Scrivi un indirizzo email valido.');
-    if (!(await c.env.DB.prepare('SELECT id FROM utenti WHERE id = ?').bind(id).first()))
-      return errore('Socio non trovato.', 404);
+    const u = await c.env.DB.prepare('SELECT nome, cognome FROM utenti WHERE id = ?')
+      .bind(id)
+      .first<Pick<RigaUtente, 'nome' | 'cognome'>>();
+    if (!u) return errore('Socio non trovato.', 404);
     const di = await utentePerEmail(c.env.DB, email);
     if (di === id) return errore('Questa email è già sua.');
     if (di !== null) return errore("Questa email è già di un'altra persona: se è la stessa, usa Unisci.");
-    await c.env.DB.prepare('INSERT INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(email, id).run();
+    await c.env.DB.batch([
+      c.env.DB.prepare('INSERT INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(email, id),
+      voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'email secondaria aggiunta'),
+    ]);
     return json({ ok: true });
   });
 
@@ -475,7 +480,9 @@ export function rotteDirettivo(app: App): void {
   app.post(`/api/admin/soci/${ID}/email/principale`, async (c) => {
     const id = idDa(c);
     const { email } = await leggi(c, emailPersonaZ);
-    const u = await c.env.DB.prepare('SELECT email FROM utenti WHERE id = ?').bind(id).first<{ email: string }>();
+    const u = await c.env.DB.prepare('SELECT email, nome, cognome FROM utenti WHERE id = ?')
+      .bind(id)
+      .first<Pick<RigaUtente, 'email' | 'nome' | 'cognome'>>();
     if (!u) return errore('Socio non trovato.', 404);
     const sua = await c.env.DB.prepare('SELECT email FROM email_utenti WHERE email = ? AND utente_id = ?')
       .bind(email, id)
@@ -483,6 +490,7 @@ export function rotteDirettivo(app: App): void {
     if (!sua) return errore('Questa email non è tra le sue email secondarie.', 404);
     // scambio in un solo batch: la vecchia principale diventa secondaria
     await c.env.DB.batch([
+      voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'email principale cambiata'),
       c.env.DB.prepare('DELETE FROM email_utenti WHERE email = ?').bind(email),
       c.env.DB.prepare('UPDATE utenti SET email = ? WHERE id = ?').bind(email, id),
       c.env.DB.prepare('INSERT OR IGNORE INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(

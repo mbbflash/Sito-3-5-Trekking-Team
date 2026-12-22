@@ -26,9 +26,20 @@ export function daB64url(s: string): Uint8Array<ArrayBuffer> {
  */
 export const CHIAVE_VECCHIA_FINO = Date.UTC(2027, 0, 31);
 
+/** Il segreto legato all'ambiente: un valore firmato nell'anteprima non vale sul sito vero (change login-robusto). */
+const perAmbiente = (env: Env, segreto: string): string => `${env.AMBIENTE}:${segreto}`;
+
 /** Chiave con cui si firma: SESSION_SECRET; finché manca, il client secret di Google come prima. */
 export function chiaveFirma(env: Env): string | null {
-  return env.SESSION_SECRET || env.GOOGLE_CLIENT_SECRET || null;
+  const segreto = env.SESSION_SECRET || env.GOOGLE_CLIENT_SECRET;
+  return segreto ? perAmbiente(env, segreto) : null;
+}
+
+function segreti(env: Env, ora: number): string[] {
+  const nuova = env.SESSION_SECRET;
+  const vecchia = env.GOOGLE_CLIENT_SECRET;
+  if (!nuova) return vecchia ? [vecchia] : [];
+  return vecchia && vecchia !== nuova && ora < CHIAVE_VECCHIA_FINO ? [nuova, vecchia] : [nuova];
 }
 
 /**
@@ -36,10 +47,15 @@ export function chiaveFirma(env: Env): string | null {
  * ancora fino a CHIAVE_VECCHIA_FINO, poi solo la chiave propria (change firme-con-chiave-propria).
  */
 export function chiaviVerifica(env: Env, ora = Date.now()): string[] {
-  const nuova = env.SESSION_SECRET;
-  const vecchia = env.GOOGLE_CLIENT_SECRET;
-  if (!nuova) return vecchia ? [vecchia] : [];
-  return vecchia && vecchia !== nuova && ora < CHIAVE_VECCHIA_FINO ? [nuova, vecchia] : [nuova];
+  return segreti(env, ora).map((s) => perAmbiente(env, s));
+}
+
+/**
+ * Come chiaviVerifica, ma fino a CHIAVE_VECCHIA_FINO accetta anche i valori firmati prima che la chiave fosse legata
+ * all'ambiente. Solo per quelli che durano a lungo (link nelle email, cookie del quiz), mai per gli accessi.
+ */
+export function chiaviVerificaLunghe(env: Env, ora = Date.now()): string[] {
+  return [...chiaviVerifica(env, ora), ...(ora < CHIAVE_VECCHIA_FINO ? segreti(env, ora) : [])];
 }
 
 const chiaveHmac = (segreto: string): Promise<CryptoKey> =>

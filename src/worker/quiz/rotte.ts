@@ -10,7 +10,7 @@ import {
 } from '../../shared/quiz';
 import { corpoGrezzo, idDa, leggi, type App, type AppEnv, type Ctx } from '../app';
 import { testo } from '../comuni';
-import { chiaveFirma, chiaviVerifica, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
+import { chiaveFirma, chiaviVerificaLunghe, cookieTemporaneo, cookieVia, firma, verifica } from '../lib/firma';
 import { errore, json } from '../lib/risposte';
 import { leggiFunzioni } from '../funzioni';
 import { utentePerEmail } from '../persone';
@@ -112,7 +112,7 @@ const chiaveCookie = (env: Env, p: RigaPartita, chiave = chiaveFirma(env)): stri
 
 /** Chiavi con cui si verifica il cookie: nel passaggio a SESSION_SECRET anche la vecchia (change firme-con-chiave-propria). */
 const chiaviCookie = (env: Env, p: RigaPartita): string[] => {
-  const chiavi = chiaviVerifica(env);
+  const chiavi = chiaviVerificaLunghe(env);
   return chiavi.length ? chiavi.map((k) => chiaveCookie(env, p, k)) : [chiaveCookie(env, p)];
 };
 

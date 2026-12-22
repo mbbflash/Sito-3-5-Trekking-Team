@@ -292,7 +292,7 @@ describe('Richieste insieme', () => {
 
   it('una password temporanea spenta o un dispositivo appena uscito non bastano più per scrivere', async () => {
     const s = await creaSocio(dir, EMAIL);
-    const impronta = await hashToken(s.cookie.replace('tq_sessione=', ''));
+    const impronta = await hashToken(s.cookie.replace('__Host-tq_sessione=', ''));
     const vale = async () => [
       !!(await batchSe(env.DB, passwordAttiva(s.id), [])),
       !!(await batchSe(env.DB, sessioneAperta(s.id, impronta), [])),

@@ -13,11 +13,12 @@ import { errore, json } from '../lib/risposte';
 import { utentePerEmail } from '../persone';
 import { COOKIE_RECENTE, metodiAccesso } from './google';
 import {
-  COOKIE,
-  cookieCancellato,
+  cookieCancellati,
+  COOKIE_SEMPLICE,
   cookieSessione,
   creaSessione,
   hashToken,
+  improntaSessione,
   chiaveIp,
   contaInvio,
   FINESTRA,
@@ -25,6 +26,7 @@ import {
   leggiCookie,
   sessioneCorrente,
   sessioneValida,
+  tokenSessione,
   utenteCorrente,
 } from '../lib/sessione';
 import { PASSWORD_MASSIMA, PASSWORD_MINIMA, passwordMinima } from '../../shared/accesso';
@@ -32,6 +34,8 @@ import { PASSWORD_MASSIMA, PASSWORD_MINIMA, passwordMinima } from '../../shared/
 /** Tentativi di login per IP+email ogni 15 minuti e per sola email ogni ora (change accessi-robusti). */
 export const TENTATIVI_LOGIN = 8;
 export const TENTATIVI_LOGIN_EMAIL = 30;
+/** Accessi non riusciti ammessi ogni ora dalla stessa rete, con qualunque email (change login-robusto). */
+export const TENTATIVI_LOGIN_RETE = 60;
 
 // Spec autenticazione: primo avvio, login, logout, utente corrente.
 
@@ -80,13 +84,17 @@ export function rotteAccesso(app: App): void {
     if (!emailValida(b.email)) return errore('Email o password non corretti.', 401);
     // ogni tentativo si conta prima di provare la password, con un solo comando per contatore: anche richieste in
     // parallelo restano nel limite; oltre a IP+email c'è un limite per la sola email (change accessi-robusti)
-    const chiave = chiaveIp(c.req.header('cf-connecting-ip')) + '|' + b.email;
+    // l'ordine conta: chi è già fermo per la sua rete non consuma il limite dell'email, che è del socio
+    const ip = chiaveIp(c.req.header('cf-connecting-ip'));
+    const chiave = ip + '|' + b.email;
+    const chiaveRete = 'login-rete|' + ip;
     const chiaveEmail = 'login-email|' + b.email;
-    const [perIp, perEmail] = await Promise.all([
-      contaInvio(c.env, chiave, TENTATIVI_LOGIN, FINESTRA),
-      contaInvio(c.env, chiaveEmail, TENTATIVI_LOGIN_EMAIL, FINESTRA_MASSIMA),
-    ]);
-    if (!perIp || !perEmail) return errore('Troppi tentativi. Riprova tra 15 minuti.', 429);
+    if (
+      !(await contaInvio(c.env, chiave, TENTATIVI_LOGIN, FINESTRA)) ||
+      !(await contaInvio(c.env, chiaveRete, TENTATIVI_LOGIN_RETE, FINESTRA_MASSIMA)) ||
+      !(await contaInvio(c.env, chiaveEmail, TENTATIVI_LOGIN_EMAIL, FINESTRA_MASSIMA))
+    )
+      return errore('Troppi tentativi. Riprova tra 15 minuti.', 429);
     // l'email può essere la principale o una secondaria della persona (change persone-email-ruoli)
     const uid = await utentePerEmail(c.env.DB, b.email);
     const u = uid
@@ -97,7 +105,13 @@ export function rotteAccesso(app: App): void {
     // un socio solo Google (ha_password = 0) non entra con la password, come per credenziali errate
     if (!u || !u.ha_password || !confrontoSicuro(prova.hash, u.hash))
       return errore('Email o password non corretti.', 401);
-    const extra = [c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave IN (?, ?)').bind(chiave, chiaveEmail)];
+    const extra = [
+      c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave IN (?, ?)').bind(chiave, chiaveEmail),
+      // un accesso riuscito non conta per la rete, ma non cancella gli errori fatti con altre email
+      c.env.DB.prepare('UPDATE tentativi_login SET conteggio = conteggio - 1 WHERE chiave = ? AND conteggio > 0').bind(
+        chiaveRete,
+      ),
+    ];
     // chi è nel direttivo con una password più corta del minimo entra, ma deve sceglierne subito una nuova
     // (change sessioni-protette)
     if (b.password.length < passwordMinima(u.ruolo))
@@ -112,16 +126,17 @@ export function rotteAccesso(app: App): void {
     );
     // password cambiata o socio disattivato mentre si controllava
     if (!token) return errore('Email o password non corretti.', 401);
-    return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });
+    return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token, c.req.url) });
   });
 
   app.post('/api/logout', async (c) => {
-    const token = leggiCookie(c.req.raw, COOKIE);
-    if (token)
+    if (tokenSessione(c.req.raw))
       await c.env.DB.prepare('DELETE FROM sessioni WHERE token = ?')
-        .bind(await hashToken(token))
+        .bind(await improntaSessione(c.req.raw))
         .run();
-    return json({ ok: true }, 200, { 'set-cookie': cookieCancellato });
+    const r = json({ ok: true });
+    for (const x of cookieCancellati(c.req.url)) r.headers.append('set-cookie', x);
+    return r;
   });
 
   app.all('/api/me', async (c) => {
@@ -138,8 +153,14 @@ export function rotteAccesso(app: App): void {
         : null,
     };
     // il cookie si rimanda a ogni apertura dell'app: la scadenza del browser segue quella del server
-    const token = leggiCookie(c.req.raw, COOKIE);
-    return json(risposta, 200, sessione && token ? { 'set-cookie': cookieSessione(token) } : {});
+    // Chi ha ancora il cookie con il nome di prima riceve quello nuovo e l'altro si toglie (change login-robusto).
+    const token = tokenSessione(c.req.raw);
+    const r = json(risposta);
+    if (sessione && token) {
+      const [, vecchio] = leggiCookie(c.req.raw, COOKIE_SEMPLICE) ? cookieCancellati(c.req.url) : [];
+      for (const x of [cookieSessione(token, c.req.url), vecchio]) if (x) r.headers.append('set-cookie', x);
+    }
+    return r;
   });
 }
 
@@ -203,7 +224,7 @@ export function richiediLogin(app: App): void {
     const minima = passwordMinima(io.ruolo);
     if (b.nuova.length < minima) return errore(`La nuova password deve avere almeno ${minima} caratteri.`);
     const { hash, salt } = await hashPassword(b.nuova);
-    const token = await hashToken(leggiCookie(c.req.raw, COOKIE) ?? '');
+    const token = await improntaSessione(c.req.raw);
     // password e dispositivo devono valere ancora: se il direttivo li ha appena chiusi, vince quello che ha fatto lui
     const fatto = await batchSe(c.env.DB, tutte(passwordInvariata(io.id, u.hash), sessioneAperta(io.id, token)), [
       c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 0, ha_password = 1 WHERE id = ?').bind(
@@ -238,7 +259,7 @@ export function richiediLogin(app: App): void {
  * una sessione o da tutte le altre. L'id è il rowid: token e impronte non escono mai dal database.
  */
 function rotteSessioni(app: App): void {
-  const corrente = async (c: Ctx) => hashToken(leggiCookie(c.req.raw, COOKIE) ?? '');
+  const corrente = (c: Ctx) => improntaSessione(c.req.raw);
 
   app.get('/api/sessioni', async (c) => {
     const io = c.var.io;

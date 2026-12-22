@@ -100,6 +100,48 @@ interface RigaUnione {
 const forzaPassword = (u: RigaUnione) => (u.ha_password ? (u.cambio_password ? 1 : 2) : 0);
 
 /**
+ * Colonne che dicono chi ha fatto una cosa o a chi si riferisce, e che la cancellazione di una persona svuota
+ * (`ON DELETE SET NULL`): nell'unione passano alla riga che resta. Un test controlla che ci siano tutte quelle di
+ * schema.sql; `gradimenti.utente_id` ha la sua regola in `unisci`.
+ */
+export const COLONNE_FIRMATE = [
+  ['utenti', 'passaggio_abituale'],
+  ['richieste', 'aics_da'],
+  ['richieste', 'amico_di'],
+  ['eventi', 'in_modifica_da'],
+  ['eventi', 'presenze_da'],
+  ['iscrizioni', 'amico_di'],
+  ['wrapped_ignorate', 'autore_id'],
+  ['schede_soci', 'aggiornato_da'],
+  ['solleciti', 'autore_id'],
+  ['registro_direttivo', 'autore_id'],
+  ['richieste_dati', 'gestita_da'],
+  ['doppioni_scartati', 'autore_id'],
+  ['pagine', 'modificata_da'],
+  ['pagine', 'pubblicata_da'],
+  ['versioni_pagine', 'autore_id'],
+  ['comunicazioni', 'autore_id'],
+  ['rinnovi', 'deciso_da'],
+  ['badge_speciali', 'creato_da'],
+  ['riconoscimenti', 'creato_da'],
+  ['registro_connettore', 'utente_id'],
+  ['ricevute', 'utente_id'],
+  ['ricevute', 'emessa_da'],
+  ['ricevute', 'annullata_da'],
+] as const;
+
+/** Quelle dove la persona compare davvero: quasi sempre nessuna, così l'unione non fa scritture inutili. */
+async function colonneFirmate(db: D1Database, uid: number) {
+  const r = await db
+    .prepare(
+      `SELECT ${COLONNE_FIRMATE.map(([t, k], i) => `EXISTS (SELECT 1 FROM ${t} WHERE ${k} = ?1) AS c${i}`).join(', ')}`,
+    )
+    .bind(uid)
+    .first<Record<string, number>>();
+  return COLONNE_FIRMATE.filter((_, i) => r?.[`c${i}`]);
+}
+
+/**
  * Unisce la riga `altro` nella riga `id` (design "Unione di due persone"), in un solo batch D1 (transazione):
  * email, Google, iscrizioni, proposte, inviti, modifiche per il foglio, volontari, organizzatori del quiz, diario,
  * voti alle idee, scheda, solleciti, rinnovi, auto, voti di gradimento, riconoscimenti e ruoli passano a `id`; le
@@ -128,6 +170,8 @@ export async function unisci(
     )
     .bind(id, altro)
     .all<{ evento_id: number }>();
+
+  const firme = await colonneFirmate(db, altro);
 
   const quotaAltro = (a.quota_anno ?? 0) > (p.quota_anno ?? 0);
   const pw = forzaPassword(a) > forzaPassword(p) ? a : p;
@@ -170,6 +214,13 @@ export async function unisci(
     db.prepare('UPDATE OR IGNORE schede_soci SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE solleciti SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE rinnovi SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
+    // quello che ha fatto nel direttivo resta a suo nome (change login-robusto); nessuno viaggia di solito con se stesso
+    ...firme.map(([tabella, colonna]) =>
+      db.prepare(`UPDATE ${tabella} SET ${colonna} = ? WHERE ${colonna} = ?`).bind(id, altro),
+    ),
+    db
+      .prepare('UPDATE utenti SET passaggio_abituale = NULL WHERE id = ?1 AND passaggio_abituale IN (?1, ?2)')
+      .bind(id, altro),
     // 5. volontari (il foglio vince sul sito) e organizzatori del quiz
     db
       .prepare(

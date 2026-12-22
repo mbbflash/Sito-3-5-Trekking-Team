@@ -172,9 +172,9 @@ describe('Accesso con Google', () => {
     await collegaGoogle(s.id, 'g-123', 'mario@gmail.com');
     const r = await conGoogle({});
     expect(destinazione(r)).toBe('/area');
-    const sessione = cookieDi(r, 'tq_sessione') ?? '';
+    const sessione = cookieDi(r, '__Host-tq_sessione') ?? '';
     expect(r.headers.getSetCookie().join('\n')).toMatch(
-      /tq_sessione=[A-Za-z0-9]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000/,
+      /__Host-tq_sessione=[A-Za-z0-9]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000/,
     );
     const me = await (
       await chiama('/api/me', { cookie: sessione })
@@ -203,13 +203,13 @@ describe('Accesso con Google', () => {
     await collegaGoogle(s.id, 'g-123', 'mario@gmail.com');
     const r = await conGoogle({}, { state: 'state-di-un-altro-browser' });
     expect(destinazione(r)).toBe('/area?accesso=errore');
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
   });
 
   it('senza il cookie di avvio il ritorno è rifiutato', async () => {
     const r = await chiama('/api/auth/google/callback?code=x&state=y');
     expect(destinazione(r)).toBe('/area?accesso=errore');
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
   });
 
   it.each([
@@ -223,7 +223,7 @@ describe('Accesso con Google', () => {
     await collegaGoogle(s.id, 'g-123', 'mario@gmail.com');
     const r = await conGoogle({}, { claims });
     expect(destinazione(r)).toBe('/area?accesso=errore');
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
   });
 
   it('identità firmata con una chiave non di Google: rifiutata', async () => {
@@ -255,7 +255,7 @@ describe('Accesso con Google', () => {
     await env.DB.prepare('UPDATE utenti SET attivo = 0 WHERE id = ?').bind(s.id).run();
     const r = await conGoogle({});
     expect(destinazione(r)).toBe('/area?accesso=negato');
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
   });
 });
 
@@ -273,7 +273,7 @@ describe('Area amministrativa del quiz (change quiz-annuale)', () => {
     );
     const r = await conGoogle({}, { scopo: 'quiz', base: QUIZ });
     expect(r.headers.get('location')).toBe(`${QUIZ}/admin`);
-    const sessione = cookieDi(r, 'tq_sessione') ?? '';
+    const sessione = cookieDi(r, '__Host-tq_sessione') ?? '';
     const io = await chiama(`${QUIZ}/api/quiz/admin/io`, { cookie: sessione });
     expect(io.status).toBe(200);
   });
@@ -285,7 +285,7 @@ describe('Area amministrativa del quiz (change quiz-annuale)', () => {
   it('account Google di nessun socio: torna all area del quiz, niente modulo di adesione', async () => {
     const r = await conGoogle({ email: 'sconosciuto@gmail.com' }, { scopo: 'quiz', base: QUIZ });
     expect(r.headers.get('location')).toBe(`${QUIZ}/admin?accesso=non-socio`);
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
   });
 });
 
@@ -295,9 +295,29 @@ describe('Collegamento automatico per email verificata', () => {
     const s = await creaSocio(d, 'mario@gmail.com');
     const r = await conGoogle({ email: 'Mario@Gmail.com' });
     expect(destinazione(r)).toBe('/area?accesso=collegato');
-    expect(cookieDi(r, 'tq_sessione')).toBeTruthy();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeTruthy();
     const a = await env.DB.prepare('SELECT utente_id, soggetto FROM accessi_esterni').first();
     expect(a).toEqual({ utente_id: s.id, soggetto: 'g-123' });
+  });
+
+  it('casella non gestita da Google: la prima volta il collegamento si fa dal Profilo (change login-robusto)', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d, 'mario@esempio.it');
+    const r = await conGoogle({ email: 'mario@esempio.it' });
+    expect(destinazione(r)).toBe('/area?accesso=google-da-collegare');
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM accessi_esterni').first('n')).toBe(0);
+    // collegato dal Profilo, poi entra come tutti
+    const c = await conGoogle({ email: 'mario@esempio.it' }, { scopo: 'collega', cookie: s.cookie });
+    expect(destinazione(c)).toBe('/area/profilo?accesso=google-collegato');
+    expect(cookieDi(await conGoogle({ email: 'mario@esempio.it' }), '__Host-tq_sessione')).toBeTruthy();
+  });
+
+  it('casella di Google Workspace: si collega da sola (change login-robusto)', async () => {
+    const d = await creaDirettivo();
+    await creaSocio(d, 'mario@esempio.it');
+    const r = await conGoogle({ email: 'mario@esempio.it' }, { claims: { hd: 'esempio.it' } });
+    expect(destinazione(r)).toBe('/area?accesso=collegato');
   });
 
   it('email non verificata: non collega nulla', async () => {
@@ -305,7 +325,7 @@ describe('Collegamento automatico per email verificata', () => {
     await creaSocio(d, 'mario@gmail.com');
     const r = await conGoogle({ email_verified: false });
     expect(destinazione(r)).toBe('/associazione?accesso=non-socio#adesione');
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM accessi_esterni').first('n')).toBe(0);
   });
 
@@ -325,7 +345,7 @@ describe('Collegamento automatico per email verificata', () => {
     const s = await creaSocio(d, 'mario@gmail.com', { cambia: false });
     const r = await conGoogle({});
     expect(destinazione(r)).toBe('/area?accesso=collegato');
-    const cookie = [cookieDi(r, 'tq_sessione'), cookieDi(r, 'tq_google_recente')].join('; ');
+    const cookie = [cookieDi(r, '__Host-tq_sessione'), cookieDi(r, 'tq_google_recente')].join('; ');
     const me = await (
       await chiama('/api/me', { cookie })
     ).json<{
@@ -372,7 +392,7 @@ describe('Collegamento automatico per email verificata', () => {
       .all<{ soggetto: string }>();
     expect(g.results.map((x) => x.soggetto)).toEqual(['g-lavoro', 'g-personale']);
     const me = await (
-      await chiama('/api/me', { cookie: cookieDi(r, 'tq_sessione') ?? '' })
+      await chiama('/api/me', { cookie: cookieDi(r, '__Host-tq_sessione') ?? '' })
     ).json<{ accesso: unknown }>();
     expect(me.accesso).toEqual({
       password: true,
@@ -444,7 +464,7 @@ async function socioSoloGoogle(d: string) {
   expect(ap.status).toBe(200);
   const dentro = await conGoogle({});
   expect(destinazione(dentro)).toBe('/area');
-  const cookie = [cookieDi(dentro, 'tq_sessione'), cookieDi(dentro, 'tq_google_recente')].join('; ');
+  const cookie = [cookieDi(dentro, '__Host-tq_sessione'), cookieDi(dentro, 'tq_google_recente')].join('; ');
   const uid = await env.DB.prepare("SELECT id FROM utenti WHERE email = 'mario@gmail.com'").first<number>('id');
   return { uid: uid ?? 0, cookie, approvazione: await ap.json() };
 }
@@ -465,7 +485,7 @@ describe('Adesione e approvazione con Google', () => {
     expect(riga).toEqual({ email: 'mario@gmail.com', google_sub: 'g-123', google_email: 'mario@gmail.com' });
     const di_nuovo = await conGoogle({});
     expect(destinazione(di_nuovo)).toBe('/area?accesso=in-attesa');
-    expect(cookieDi(di_nuovo, 'tq_sessione')).toBeNull();
+    expect(cookieDi(di_nuovo, '__Host-tq_sessione')).toBeNull();
   });
 
   it('approvazione: collega Google, nessuna password temporanea', async () => {
@@ -534,7 +554,7 @@ describe('Account senza password', () => {
     });
     expect(r.status).toBe(403);
     // un cookie di un altro utente non vale
-    const altro = await firma('segreto-di-prova', 'recente', { uid: 999 }, 600);
+    const altro = await firma('produzione:segreto-di-prova', 'recente', { uid: 999 }, 600);
     const r2 = await chiama('/api/password', {
       method: 'POST',
       cookie: `${soloSessione}; tq_google_recente=${altro}`,
@@ -600,7 +620,7 @@ describe('Metodi di accesso nel pannello del direttivo', () => {
     expect(vecchia.status).toBe(401);
     const ancora = await conGoogle({});
     expect(destinazione(ancora)).toBe('/area?accesso=google-spento');
-    expect(cookieDi(ancora, 'tq_sessione')).toBeNull();
+    expect(cookieDi(ancora, '__Host-tq_sessione')).toBeNull();
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM accessi_esterni').first('n')).toBe(0);
     // dal Profilo, dopo aver scelto una password, Google si ricollega e torna quello di prima
     let cookie = await entra('mario@gmail.com', password);
@@ -642,7 +662,7 @@ describe('Primo accesso con Google dal link dell email (change email-primo-acces
     const { id, invito, token } = await invitato();
     const r = await conGoogle({ sub: 'g-777', email: 'mario@gmail.com' }, { scopo: 'invito', cookie: invito });
     expect(destinazione(r)).toBe('/area?accesso=collegato');
-    const cookie = cookieDi(r, 'tq_sessione') ?? '';
+    const cookie = cookieDi(r, '__Host-tq_sessione') ?? '';
     const me = await (await chiama('/api/me', { cookie })).json<{ utente: { id: number; cambio_password: number } }>();
     expect(me.utente).toMatchObject({ id, cambio_password: 0 });
     expect(await env.DB.prepare('SELECT stato FROM inviti').first('stato')).toBe('usato');
@@ -661,7 +681,7 @@ describe('Primo accesso con Google dal link dell email (change email-primo-acces
     await collegaGoogle(altro?.id ?? 0, 'g-altro', 'altro@gmail.com');
     const r = await conGoogle({ sub: 'g-altro', email: 'altro@gmail.com' }, { scopo: 'invito', cookie: invito });
     expect(destinazione(r)).toBe('/primo-accesso?accesso=google-gia-usato');
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
     expect((await chiama('/api/primo-accesso/verifica', { method: 'POST', body: { token } })).status).toBe(200);
   });
 
@@ -675,7 +695,7 @@ describe('Primo accesso con Google dal link dell email (change email-primo-acces
     await env.DB.prepare("UPDATE inviti SET scade = datetime('now', '-1 minute')").run();
     const r = await conGoogle({ sub: 'g-777' }, { scopo: 'invito', cookie: invito });
     expect(destinazione(r)).toBe('/primo-accesso?accesso=invito-scaduto');
-    expect(cookieDi(r, 'tq_sessione')).toBeNull();
+    expect(cookieDi(r, '__Host-tq_sessione')).toBeNull();
   });
 });
 

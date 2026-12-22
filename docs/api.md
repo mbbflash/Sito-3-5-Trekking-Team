@@ -2,7 +2,7 @@
 
 Tutte le API rispondono in JSON (`{ errore: "..." }` in caso di errore) con `cache-control: no-store`,
 salvo dove indicato. Le richieste non GET devono arrivare dallo stesso sito (controllo `Origin`, o `Sec-Fetch-Site` quando manca).
-L'autenticazione usa il cookie `tq_sessione`.
+L'autenticazione usa il cookie `__Host-tq_sessione` (`tq_sessione` su localhost; fino al 31 gennaio 2027 anche sul sito, per le sessioni aperte prima, change `login-robusto`).
 
 Le risposte pubbliche che il service worker può conservare per l'uso offline hanno l'intestazione
 `X-Offline: si`: `/api/eventi`, `/api/archivio`, `/api/numeri`, `/api/pagine/:slug`, `/api/menu` e
@@ -38,9 +38,9 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | POST | `/api/logout` | Chiude la sessione |
 | GET | `/api/me` | `{ utente, google, accesso }`: utente corrente (o `null`), `google` vero se l'accesso con Google è configurato, `accesso` con i metodi del socio (`{ password: boolean, google: email \| null }`); l'utente ha anche `avatar` (codice o `null`), `auto_abituale` e `posti_abituali`, solo per sé stesso |
 | GET | `/api/auth/google?scopo=login\|adesione\|collega\|invito` | Avvia l'accesso con Google (OpenID Connect con `state`, `nonce` e PKCE in un cookie firmato `tq_oauth` di 10 minuti) e reindirizza a Google; `collega` richiede la sessione, `invito` il cookie `tq_invito` della pagina di primo accesso |
-| GET | `/api/auth/google/callback` | Ritorno da Google: verifica `state` e `id_token`, poi sessione, collegamento o modulo di adesione. Torna al sito con `?accesso=<esito>` (`collegato`, `non-socio`, `in-attesa`, `negato`, `errore`, `annullato`, `google-collegato`, `google-gia-usato`...), mai con dati personali nell'URL |
+| GET | `/api/auth/google/callback` | Ritorno da Google: verifica `state` e `id_token`, poi sessione, collegamento o modulo di adesione. Torna al sito con `?accesso=<esito>` (`collegato`, `non-socio`, `in-attesa`, `negato`, `errore`, `annullato`, `google-collegato`, `google-gia-usato`, `google-da-collegare`...), mai con dati personali nell'URL |
 | POST | `/api/primo-accesso/verifica` | `{ token }` del link dell'email di primo accesso: `{ ok, nome, email, google }` senza consumarlo, e cookie firmato `tq_invito` (15 minuti) per il flusso Google; altrimenti 400 con `codice` `non-valido`, `scaduto`, `usato` o `ha-gia-accesso`. 20 token sbagliati ogni 15 minuti per IP |
-| POST | `/api/primo-accesso` | `{ token, password }` (almeno 10 caratteri): imposta la password, consuma il link e apre la sessione (cookie `tq_sessione`) |
+| POST | `/api/primo-accesso` | `{ token, password }` (almeno 10 caratteri): imposta la password, consuma il link e apre la sessione (cookie `__Host-tq_sessione`) |
 | GET | `/api/auth/google/adesione` | Nome, cognome ed email (se verificata) dell'account Google per precompilare il modulo, dal cookie firmato `tq_google_adesione` (15 minuti); `POST /api/richiesta` usa lo stesso cookie per salvare l'account Google con la richiesta |
 
 ## Soci (login richiesto)

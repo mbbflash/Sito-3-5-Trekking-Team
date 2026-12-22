@@ -174,7 +174,7 @@ describe('rotte del direttivo', () => {
     await env.DB.prepare('INSERT INTO sessioni (token, utente_id, scadenza) VALUES (?, ?, ?)')
       .bind(await hashToken('tok-' + ruolo), u?.id, Date.now() + 864e5)
       .run();
-    return 'tq_sessione=tok-' + ruolo;
+    return '__Host-tq_sessione=tok-' + ruolo;
   }
 
   it('Accesso alla ricevuta da un socio: 403', async () => {

@@ -4,7 +4,7 @@
 
 ```
 Browser (SPA React in src/app)
-   │  fetch JSON /api/*, cookie tq_sessione
+   │  fetch JSON /api/*, cookie __Host-tq_sessione
    ▼
 Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
    │                    │

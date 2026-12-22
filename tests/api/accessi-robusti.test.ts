@@ -40,6 +40,7 @@ describe('Limite ai tentativi di login', () => {
 
   it('un indirizzo non valido non entra e non occupa i contatori', async () => {
     await creaDirettivo();
+    await env.DB.prepare('DELETE FROM tentativi_login').run();
     const r = await login('presidente@esempio.it altro', PW_DIRETTIVO);
     expect(r.status).toBe(401);
     expect(await r.json()).toEqual({ errore: 'Email o password non corretti.' });
@@ -48,9 +49,13 @@ describe('Limite ai tentativi di login', () => {
 
   it('un accesso riuscito azzera i contatori', async () => {
     await creaDirettivo();
+    await env.DB.prepare('DELETE FROM tentativi_login').run();
     for (let i = 0; i < 5; i++) await login('presidente@esempio.it', 'no');
     expect((await login('presidente@esempio.it', PW_DIRETTIVO)).status).toBe(200);
-    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM tentativi_login').first('n')).toBe(0);
+    // restano solo gli errori della rete, che valgono per tutte le email (change login-robusto)
+    expect((await env.DB.prepare('SELECT chiave, conteggio FROM tentativi_login').all()).results).toEqual([
+      { chiave: 'login-rete|203.0.113.7', conteggio: 5 },
+    ]);
   });
 
   it('gli indirizzi IPv6 della stessa rete /64 contano insieme', () => {

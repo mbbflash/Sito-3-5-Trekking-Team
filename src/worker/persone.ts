@@ -1,6 +1,7 @@
 // Una persona, più email e ruoli combinabili (change persone-email-ruoli, spec gestione-direttivo e autenticazione).
 // Una riga di `utenti` è una persona: `utenti.email` è la principale, `email_utenti` contiene le altre.
 
+import { esitoUnione } from '../shared/unione';
 import { promuoviDaCoda } from './lista-attesa';
 
 /** Id della persona che ha questa email (principale o secondaria), oppure null. */
@@ -76,6 +77,7 @@ interface RigaUnione {
   quota_anno: number | null;
   tessera: string;
   attivo: number;
+  disattivato_da: string | null;
   hash: string;
   salt: string;
   ha_password: number;
@@ -111,7 +113,7 @@ export async function unisci(
   extra: D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const sel =
-    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono FROM utenti WHERE id = ?';
+    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, disattivato_da, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono FROM utenti WHERE id = ?';
   const p = await db.prepare(sel).bind(id).first<RigaUnione>();
   const a = await db.prepare(sel).bind(altro).first<RigaUnione>();
   if (!p || !a) return false;
@@ -130,6 +132,7 @@ export async function unisci(
   const recente = (a.ultimo_accesso ?? '') > (p.ultimo_accesso ?? '') ? a : p;
   const auto = p.auto_abituale || p.posti_abituali !== null ? p : a;
   const emergenza = p.emergenza_telefono ? p : a;
+  const esito = esitoUnione(p, a);
   const istr = [
     // 1. email: la principale e le secondarie dell'altra riga diventano secondarie di questa
     db.prepare('INSERT OR IGNORE INTO email_utenti (email, utente_id) VALUES (?, ?)').bind(a.email.toLowerCase(), id),
@@ -190,19 +193,20 @@ export async function unisci(
     // 6. dati della persona
     db
       .prepare(
-        `UPDATE utenti SET ruolo = ?, socio = ?, quota_anno = ?, tessera = ?, telefono = ?, attivo = ?,
+        `UPDATE utenti SET ruolo = ?, socio = ?, quota_anno = ?, tessera = ?, telefono = ?, attivo = ?, disattivato_da = ?,
            hash = ?, salt = ?, ha_password = ?, cambio_password = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?,
            nascondi_compagni = ?, avatar = ?, auto_abituale = ?, posti_abituali = ?, zona_partenza = ?,
            emergenza_nome = ?, emergenza_telefono = ?
          WHERE id = ?`,
       )
       .bind(
-        p.ruolo === 'direttivo' || a.ruolo === 'direttivo' ? 'direttivo' : 'socio',
+        esito.ruolo,
         p.socio || a.socio ? 1 : 0,
         quotaAltro ? a.quota_anno : p.quota_anno,
         quotaAltro ? a.tessera : p.tessera,
         p.telefono || a.telefono,
-        p.attivo || a.attivo ? 1 : 0,
+        esito.attivo,
+        esito.disattivato_da,
         pw.hash,
         pw.salt,
         pw.ha_password,

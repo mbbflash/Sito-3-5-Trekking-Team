@@ -43,6 +43,7 @@ import { ZAINO_PREDEFINITO, listeDa, type ListeZaino } from '../../shared/zaino'
 import { messaggioApertura, nonAncoraAperte, romaInUtc } from '../../shared/apertura';
 import { inRegola } from '../../shared/tessera';
 import { passwordMinima } from '../../shared/accesso';
+import { esitoUnione } from '../../shared/unione';
 import { avatarNormale } from '../../shared/quiz/avatar';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, RichiestaDati, Socio } from '../tipi';
 import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati';
@@ -2936,7 +2937,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     const quotaAltra = (a.quota_anno ?? 0) > (u.quota_anno ?? 0);
     Object.assign(u, {
       email_altre: [...(u.email_altre ?? []), a.email, ...(a.email_altre ?? [])].sort(),
-      ruolo: u.ruolo === 'direttivo' || a.ruolo === 'direttivo' ? 'direttivo' : 'socio',
+      ...esitoUnione(u, a),
       socio: u.socio || a.socio ? 1 : 0,
       volontario: u.volontario || a.volontario ? 1 : 0,
       volontario_foglio: u.volontario_foglio || a.volontario_foglio ? 1 : 0,
@@ -2969,6 +2970,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       tessera: b.tessera ?? u.tessera,
       quota_anno: b.quota_anno === undefined ? u.quota_anno : n(b.quota_anno),
       attivo: b.attivo === undefined ? u.attivo : b.attivo ? 1 : 0,
+      disattivato_da: b.attivo === undefined ? u.disattivato_da : b.attivo ? null : 'direttivo',
       socio: ruoli.socio ? 1 : 0,
       ruolo: ruoli.direttivo ? 'direttivo' : 'socio',
       volontario: ruoli.volontario ? 1 : 0,

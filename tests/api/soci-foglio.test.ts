@@ -174,6 +174,65 @@ describe('sincronizzazione', () => {
     expect((await utente('ugo@esempio.it'))?.attivo).toBe(1);
   });
 
+  it('chi è disattivato dal direttivo resta disattivato finché non lo riattiva il direttivo', async () => {
+    const dir = await creaDirettivo('presidente@esempio.it');
+    const valori = [INTESTAZIONE, ['Rossi', 'Mario', 'mario@esempio.it', '', '', '', '2025']];
+    await sincronizzaSoci(env, foglioFinto(valori));
+    const id = (await utente('mario@esempio.it'))?.id as number;
+    const cambia = (attivo: number) =>
+      chiama(`/api/admin/soci/${id}`, { method: 'POST', cookie: dir, body: { attivo } });
+    expect((await cambia(0)).status).toBe(200);
+    (valori[1] as string[])[6] = '2026';
+    expect(await sincronizzaSoci(env, foglioFinto(valori))).toMatchObject({ aggiornati: 1 });
+    expect(await utente('mario@esempio.it')).toMatchObject({
+      attivo: 0,
+      disattivato_da: 'direttivo',
+      quota_anno: 2026,
+    });
+    // un altro giro non ha niente da cambiare
+    expect(await sincronizzaSoci(env, foglioFinto(valori))).toMatchObject({ aggiornati: 0 });
+    // cambiare un altro campo dal pannello non tocca il motivo
+    await chiama(`/api/admin/soci/${id}`, { method: 'POST', cookie: dir, body: { tessera: 'sostenitore' } });
+    expect(await utente('mario@esempio.it')).toMatchObject({ attivo: 0, disattivato_da: 'direttivo' });
+    // riattivato: da qui in poi comanda di nuovo il foglio
+    await cambia(1);
+    expect(await utente('mario@esempio.it')).toMatchObject({ attivo: 1, disattivato_da: null, disattivato: null });
+    const riga = valori.pop() as string[];
+    valori.push(['Verdi', 'Ugo', 'ugo@esempio.it']);
+    await sincronizzaSoci(env, foglioFinto(valori));
+    expect(await utente('mario@esempio.it')).toMatchObject({ attivo: 0, disattivato_da: 'foglio' });
+    valori.push(riga);
+    await sincronizzaSoci(env, foglioFinto(valori));
+    expect(await utente('mario@esempio.it')).toMatchObject({ attivo: 1, disattivato_da: null });
+  });
+
+  it('un membro del direttivo disattivato non torna attivo con il foglio', async () => {
+    const dir = await creaDirettivo('presidente@esempio.it');
+    const s = await creaSocio(dir, 'ex@esempio.it');
+    await chiama(`/api/admin/soci/${s.id}`, { method: 'POST', cookie: dir, body: { direttivo: true } });
+    await chiama(`/api/admin/soci/${s.id}`, { method: 'POST', cookie: dir, body: { attivo: 0 } });
+    await sincronizzaSoci(env, foglioFinto([INTESTAZIONE, ['Socio', 'Mario', 'ex@esempio.it']]));
+    expect((await utente('ex@esempio.it'))?.attivo).toBe(0);
+    const login = await chiama('/api/login', {
+      method: 'POST',
+      body: { email: 'ex@esempio.it', password: s.password },
+    });
+    expect(login.status).toBe(401);
+  });
+
+  it('chi esce dal foglio perde le sessioni aperte', async () => {
+    const dir = await creaDirettivo('presidente@esempio.it');
+    const s = await creaSocio(dir, 'mario@esempio.it');
+    const valori = [INTESTAZIONE, ['Socio', 'Mario', 'mario@esempio.it'], ['Verdi', 'Ugo', 'ugo@esempio.it']];
+    await sincronizzaSoci(env, foglioFinto(valori));
+    const io = async () => (await (await chiama('/api/me', { cookie: s.cookie })).json<{ utente: unknown }>()).utente;
+    expect(await io()).not.toBeNull();
+    await sincronizzaSoci(env, foglioFinto([INTESTAZIONE, ['Verdi', 'Ugo', 'ugo@esempio.it']]));
+    await sincronizzaSoci(env, foglioFinto(valori));
+    expect((await utente('mario@esempio.it'))?.attivo).toBe(1);
+    expect(await io()).toBeNull();
+  });
+
   it('foglio senza soci validi: niente disattivato, errore nel riepilogo', async () => {
     await sincronizzaSoci(env, foglioFinto([INTESTAZIONE, ['Rossi', 'Mario', 'mario@esempio.it']]));
     const r = await sincronizzaSoci(env, foglioFinto([INTESTAZIONE]));
@@ -239,6 +298,21 @@ describe('modifiche dal sito al foglio', () => {
     const r = await sincronizzaSoci(env, foglioFinto(valori));
     expect(r).toMatchObject({ scritti: 1, disattivati: 0 });
     expect(valori.some((riga) => riga.includes('nuovo@esempio.it'))).toBe(true);
+    expect((await utente('nuovo@esempio.it'))?.attivo).toBe(1);
+  });
+
+  it('un socio nuovo disattivato dal direttivo entra nel foglio solo dopo la riattivazione', async () => {
+    const dir = await creaDirettivo('presidente@esempio.it');
+    const s = await creaSocio(dir, 'nuovo@esempio.it', { cambia: false });
+    const cambia = (attivo: number) =>
+      chiama(`/api/admin/soci/${s.id}`, { method: 'POST', cookie: dir, body: { attivo } });
+    await cambia(0);
+    const valori = [INTESTAZIONE, ['Rossi', 'Mario', 'mario@esempio.it']];
+    expect(await sincronizzaSoci(env, foglioFinto(valori))).toMatchObject({ scritti: 0 });
+    expect(valori).toHaveLength(2);
+    expect((await utente('nuovo@esempio.it'))?.attivo).toBe(0);
+    await cambia(1);
+    expect(await sincronizzaSoci(env, foglioFinto(valori))).toMatchObject({ scritti: 1 });
     expect((await utente('nuovo@esempio.it'))?.attivo).toBe(1);
   });
 

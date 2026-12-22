@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS utenti (
   email_promemoria INTEGER NOT NULL DEFAULT 1, -- 0 = niente promemoria della sera prima
   email_novita INTEGER NOT NULL DEFAULT 0,   -- 1 = riepilogo "Nuovi eventi" del lunedì (solo se chiesto)
   codice_amico TEXT,                         -- 8 caratteri casuali, creato alla prima apertura della card
-  disattivato TEXT                           -- quando attivo è passato a 0, UTC (change soglia-foglio-soci)
+  disattivato TEXT,                          -- quando attivo è passato a 0, UTC (change soglia-foglio-soci)
+  disattivato_da TEXT                        -- 'direttivo' | 'foglio', vuoto se attivo (change disattivazioni-del-direttivo)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_calendario ON utenti(calendario_token);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_utenti_codice_amico ON utenti(codice_amico);

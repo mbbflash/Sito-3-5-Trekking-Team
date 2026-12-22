@@ -54,7 +54,7 @@ acceso adesso aggiornati aggiornato aics al allinea altre anni anno aperto_non_s
 attivo auto auto_abituale autore autunno avatar avvisati avvisi avviso azione badge badge_id bozza calendario
 cambio_password campo candidati caricata chiave cognome colonneMancanti conferma_entro conferma_subentro configurato
 contatto_giorno controllate creati creato da da_invitare dal data dati deciso deciso_da_nome decorazione descrizione
-destinatari dettaglio di_base didascalia differenze difficolta dim dimensione diretta disattivati disdetto disl
+destinatari dettaglio di_base didascalia differenze difficolta dim dimensione diretta disattivati disattivato_da disdetto disl
 dislivello drive durata errore errori esito estate evento_id file fissa foglio foglio_errore foglio_id foto
 foto_riprese gestita gestita_da google ha_pagina ha_password icona id impostazioni in_attesa in_coda in_modifica
 inverno inviate inviati inviati_24h invito_data invito_stato iscritti iscrizione_id iscrizioni iscrizioni_dal km

@@ -243,7 +243,7 @@ export function rotteDirettivo(app: App): void {
   // ----- soci -----
   app.get('/api/admin/soci', async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.socio, u.quota_anno, u.tessera, u.attivo, u.cambio_password,
+      `SELECT u.id, u.email, u.nome, u.cognome, u.telefono, u.ruolo, u.socio, u.quota_anno, u.tessera, u.attivo, u.disattivato_da, u.cambio_password,
               v.utente_id IS NOT NULL AS volontario, COALESCE(v.origine = 'foglio', 0) AS volontario_foglio,
               (SELECT group_concat(e.email, ',') FROM email_utenti e WHERE e.utente_id = u.id) AS email_altre,
               u.ha_password, g.google_email, g.google_email IS NOT NULL AS google, u.ultimo_accesso, u.ultimo_metodo,
@@ -380,14 +380,17 @@ export function rotteDirettivo(app: App): void {
     ].filter(Boolean);
     const istruzioni = [
       c.env.DB.prepare(
-        `UPDATE utenti SET tessera = ?, quota_anno = ?, ruolo = ?, socio = ?, attivo = ?5,
-           disattivato = CASE WHEN ?5 = 0 THEN COALESCE(disattivato, datetime('now')) ELSE NULL END WHERE id = ?`,
+        `UPDATE utenti SET tessera = ?1, quota_anno = ?2, ruolo = ?3, socio = ?4, attivo = ?5,
+           disattivato = CASE WHEN ?5 = 0 THEN COALESCE(disattivato, datetime('now')) ELSE NULL END,
+           disattivato_da = CASE WHEN ?5 = 1 THEN NULL WHEN ?6 = 1 THEN 'direttivo' ELSE disattivato_da END WHERE id = ?7`,
       ).bind(
         b.tessera ?? u.tessera,
         b.quota_anno === undefined ? u.quota_anno : b.quota_anno,
         ruoli.direttivo ? 'direttivo' : 'socio',
         ruoli.socio ? 1 : 0,
         attivo,
+        // la disattivazione dal pannello resta finché non si riattiva (change disattivazioni-del-direttivo)
+        b.attivo === 0 ? 1 : 0,
         u.id,
       ),
     ];

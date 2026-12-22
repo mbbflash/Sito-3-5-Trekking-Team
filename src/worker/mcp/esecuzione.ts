@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { contaInvio } from '../lib/sessione';
 import { STRUMENTI, type Chiamata, type Lettore, type Strumento } from './catalogo';
-import { filtra } from './filtro';
+import { filtra, haContattiNascosti, nascondiContatti } from './filtro';
 import type { Collegato } from './oauth';
 import { chiamaRotta } from './sito';
 import { ErroreRotta } from './tipi';
@@ -43,6 +43,45 @@ export async function registra(
     'INSERT INTO registro_connettore (utente_id, client, strumento, livello, parametri, esito, stato) VALUES (?,?,?,?,?,?,?)',
   )
     .bind(chi.uid, chi.client, s.nome, s.livello, t.slice(0, MAX_PARAMETRI), esito, stato)
+    .run();
+}
+
+/**
+ * Prenota una modifica nel registro prima di farla (spec "Tetti di sicurezza sulle modifiche"): conteggio e riga nella
+ * stessa istruzione, così due chiamate insieme non superano il tetto (change connettore-limiti-e-contatti). Restituisce
+ * il numero della riga, da chiudere con `chiudi`, oppure null oltre il tetto. Se il Worker si ferma a metà la riga resta
+ * "in corso" e conta.
+ */
+export async function prenota(
+  env: Env,
+  chi: Chi,
+  s: Pick<Strumento, 'nome' | 'livello'>,
+  parametri: unknown,
+  gruppo = false,
+): Promise<number | null> {
+  return env.DB.prepare(
+    `INSERT INTO registro_connettore (utente_id, client, strumento, livello, parametri, esito, gruppo)
+     SELECT ?1, ?2, ?3, ?4, ?5, 'in corso', ?6
+     WHERE (SELECT COUNT(*) FROM registro_connettore WHERE ${CONTA_MODIFICHE}) < ?7
+       AND (?6 = 0 OR NOT EXISTS (SELECT 1 FROM registro_connettore WHERE ${CONTA_GRUPPI}))
+     RETURNING id`,
+  )
+    .bind(
+      chi.uid,
+      chi.client,
+      s.nome,
+      s.livello,
+      JSON.stringify(parametri ?? {}).slice(0, MAX_PARAMETRI),
+      gruppo ? 1 : 0,
+      MAX_MODIFICHE_ORA,
+    )
+    .first<number>('id');
+}
+
+/** Scrive com'è andata una modifica prenotata: quelle non riuscite non contano nei tetti. */
+export async function chiudi(env: Env, prenotazione: number, esito: string, stato: number | null): Promise<void> {
+  await env.DB.prepare('UPDATE registro_connettore SET esito = ?, stato = ? WHERE id = ?')
+    .bind(esito, stato, prenotazione)
     .run();
 }
 
@@ -101,24 +140,25 @@ function codiceBreve(): string {
   return [...crypto.getRandomValues(new Uint8Array(6))].map((b) => alfabeto[b % alfabeto.length]).join('');
 }
 
-/** Tetti sulle modifiche (spec "Tetti di sicurezza sulle modifiche"): null se si può procedere. */
-export async function oltreIlTetto(env: Env, chi: Chi, s: Strumento): Promise<string | null> {
-  const n = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM registro_connettore
-     WHERE utente_id = ? AND esito = 'ok' AND livello != 'lettura' AND creato > datetime('now', '-1 hour')`,
-  )
+// quello che conta nei tetti: le modifiche riuscite e quelle ancora in corso di ?1
+const CONTA_MODIFICHE =
+  "utente_id = ?1 AND esito IN ('ok', 'in corso') AND livello != 'lettura' AND creato > datetime('now', '-1 hour')";
+const CONTA_GRUPPI =
+  "utente_id = ?1 AND esito IN ('ok', 'in corso') AND gruppo = 1 AND creato > datetime('now', '-10 minutes')";
+
+/**
+ * Tetti sulle modifiche (spec "Tetti di sicurezza sulle modifiche"): null se si può procedere. È il controllo prima
+ * dell'anteprima, per dare subito il motivo; quello che vale è `prenota`, al momento di agire.
+ */
+export async function oltreIlTetto(env: Env, chi: Chi, gruppo: boolean): Promise<string | null> {
+  const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM registro_connettore WHERE ${CONTA_MODIFICHE}`)
     .bind(chi.uid)
     .first<number>('n');
   if ((n ?? 0) >= MAX_MODIFICHE_ORA)
     return `Hai già fatto ${MAX_MODIFICHE_ORA} modifiche dall'assistente nell'ultima ora: per sicurezza le prossime si fanno dal pannello del sito.`;
-  if (s.gruppo) {
-    const gruppi = STRUMENTI.filter((x) => x.gruppo).map((x) => x.nome);
-    const g = await env.DB.prepare(
-      `SELECT COUNT(*) AS n FROM registro_connettore
-       WHERE utente_id = ? AND esito = 'ok' AND creato > datetime('now', '-10 minutes')
-         AND strumento IN (SELECT value FROM json_each(?))`,
-    )
-      .bind(chi.uid, JSON.stringify(gruppi))
+  if (gruppo) {
+    const g = await env.DB.prepare(`SELECT COUNT(*) AS n FROM registro_connettore WHERE ${CONTA_GRUPPI}`)
+      .bind(chi.uid)
       .first<number>('n');
     if ((g ?? 0) >= 1)
       return "Un invio a un gruppo di persone c'è già stato negli ultimi 10 minuti: il prossimo si fa dal pannello del sito.";
@@ -152,6 +192,12 @@ const conCodice = (s: Strumento) => s.livello === 'importante' && s.confermaSito
 const vaNelSito = async (s: Strumento, a: Record<string, unknown>, l: Lettore) =>
   s.livello === 'irreversibile' || (typeof s.confermaSito === 'function' ? s.confermaSito(a, l) : !!s.confermaSito);
 
+/** Se questa chiamata manda email a un gruppo di persone, con i dati di adesso. */
+export const eUnGruppo = async (s: Strumento, a: Record<string, unknown>, l: Lettore) =>
+  typeof s.gruppo === 'function' ? s.gruppo(a, l) : !!s.gruppo;
+
+const OLTRE = "Hai raggiunto il limite di modifiche dall'assistente: per sicurezza le prossime si fanno dal pannello.";
+
 /** Il testo della pagina di conferma: il riepilogo più quello che può vedere solo la persona. */
 export async function testoNelSito(s: Strumento, a: Record<string, unknown>, l: Lettore): Promise<string> {
   const riepilogo = s.riepilogo ? await s.riepilogo(a, l) : s.titolo;
@@ -174,16 +220,27 @@ const notaOmessi = (omessi: string[]) =>
       'Se servono, la persona li vede nel pannello del sito.'
     : '';
 
+export const TROPPE = testo('Troppe richieste in poco tempo: riprova tra qualche minuto.', true);
+
+/** Il limite di chiamate vale per tutti gli strumenti, anche quelli fuori dal catalogo (server.ts). */
+export async function entroLeChiamate(
+  env: Env,
+  chi: Chi,
+  s: Pick<Strumento, 'nome' | 'livello'>,
+  argomenti: unknown,
+): Promise<boolean> {
+  if (await contaInvio(env, `connettore:${chi.uid}`, MAX_CHIAMATE, FINESTRA)) return true;
+  await registra(env, chi, s, argomenti, 'rifiutata: troppe chiamate', 429);
+  return false;
+}
+
 /**
  * Esegue uno strumento del catalogo per la persona collegata: limite, permesso, tetti, anteprima o annulla, rotta del
  * pannello, filtro dei contatti, registro.
  */
 export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomenti: unknown): Promise<Risultato> {
   const { env, chi } = g;
-  if (!(await contaInvio(env, `connettore:${chi.uid}`, MAX_CHIAMATE, FINESTRA))) {
-    await registra(env, chi, s, argomenti, 'rifiutata: troppe chiamate', 429);
-    return testo('Troppe richieste in poco tempo: riprova tra qualche minuto.', true);
-  }
+  if (!(await entroLeChiamate(env, chi, s, argomenti))) return TROPPE;
   if (!s.richiesta) {
     await registra(env, chi, s, argomenti, 'rifiutata: non attivo', null);
     return testo('Questa azione per ora si fa dal pannello del sito.', true);
@@ -203,10 +260,19 @@ export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomen
     return testo(erroriInput(p.error), true);
   }
   const { codice, ...a } = p.data as Record<string, unknown> & { codice?: string };
+  if (modifica && haContattiNascosti(a)) {
+    await registra(env, chi, s, a, 'errore: contatti nascosti', 400);
+    return testo(
+      'Nel testo ci sono contatti nascosti dal sito: salvandolo si perderebbero quelli veri. Manda solo gli altri campi, ' +
+        'oppure la persona lo cambia dal pannello.',
+      true,
+    );
+  }
   const l = lettore(g);
+  let prenotazione: number | null = null;
   try {
     if (modifica) {
-      const no = await oltreIlTetto(env, chi, s);
+      const no = await oltreIlTetto(env, chi, await eUnGruppo(s, a, l));
       if (no) {
         await registra(env, chi, s, a, 'limite', 429);
         return testo(no, true);
@@ -216,10 +282,17 @@ export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomen
       if (modifica || !(await ritiraApprovata(env, chi, s, a, l))) return await chiediConferma(g, s, a, l);
     } else if (conCodice(s)) {
       if (!codice) return await anteprima(g, s, a, l);
-      const valido = await usaCodice(env, chi, s, a, codice);
+      const valido = await usaCodice(env, chi, s, a, codice, l);
       if (valido) {
         await registra(env, chi, s, a, 'rifiutata: codice', 400);
         return testo(valido, true);
+      }
+    }
+    if (modifica) {
+      prenotazione = await prenota(env, chi, s, a, await eUnGruppo(s, a, l));
+      if (prenotazione === null) {
+        await registra(env, chi, s, a, 'limite', 429);
+        return testo(OLTRE, true);
       }
     }
     const annulla = s.livello === 'scrittura' && s.annulla && !('no' in s.annulla) ? s.annulla : null;
@@ -228,10 +301,13 @@ export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomen
     const r = await chiama(g, c);
     const ok = r.stato < 400;
     const f = ok ? filtra(s.dopo ? s.dopo(r.dati, a) : r.dati, s.contatti) : { dati: null, omessi: [] };
-    await registra(env, chi, s, a, ok ? 'ok' : 'errore', r.stato);
+    if (prenotazione === null) await registra(env, chi, s, a, ok ? 'ok' : 'errore', r.stato);
+    else await chiudi(env, prenotazione, ok ? 'ok' : 'errore', r.stato);
+    // da qui la modifica è fatta: un errore nella rilettura non la toglie dal conto
+    prenotazione = null;
     // solo i nomi dei campi, mai i valori: nei log del Worker per aggiungerli all'elenco di filtro.ts
     if (f.omessi.length) console.warn(`connettore: campi non classificati in ${s.nome}: ${f.omessi.join(', ')}`);
-    if (!ok) return testo(messaggio(r.dati, r.stato), true);
+    if (!ok) return testo(nascondiContatti(messaggio(r.dati, r.stato), JSON.stringify(a)), true);
     const dati = f.dati;
     if (!modifica)
       return {
@@ -260,8 +336,9 @@ export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomen
     return testo(JSON.stringify(dati ?? null) + notaOmessi(f.omessi) + nota);
   } catch (e) {
     if (!(e instanceof ErroreRotta)) throw e;
-    await registra(env, chi, s, a, 'errore', e.stato);
-    return testo(e.message, true);
+    if (prenotazione === null) await registra(env, chi, s, a, 'errore', e.stato);
+    else await chiudi(env, prenotazione, 'errore', e.stato);
+    return testo(nascondiContatti(e.message, JSON.stringify(a)), true);
   }
 }
 
@@ -277,7 +354,7 @@ async function anteprima(g: Giro, s: Strumento, a: Record<string, unknown>, l: L
     .run();
   await registra(g.env, g.chi, s, a, 'riepilogo', null);
   return testo(
-    `Anteprima: non è ancora cambiato nulla.\n\n${riepilogo}\n\n` +
+    `Anteprima: non è ancora cambiato nulla.\n\n${nascondiContatti(riepilogo, JSON.stringify(a))}\n\n` +
       `Mostra questo riepilogo alla persona. Se ti dice di procedere, richiama ${s.nome} con gli stessi argomenti e ` +
       `codice "${codice}" entro 10 minuti.`,
   );
@@ -316,7 +393,7 @@ async function chiediConferma(
   const lettura = s.livello === 'lettura';
   return testo(
     `Non è ancora successo nulla: questa azione la conferma la persona nel sito.\n\n` +
-      `${riepilogo}\n\n` +
+      `${nascondiContatti(riepilogo, JSON.stringify(a))}\n\n` +
       (s.soloNelSito ? 'La pagina del sito mostra alla persona anche i dettagli che qui non ci sono.\n' : '') +
       `Dai alla persona questo link, così com'è: lo apre già entrata nel sito e preme "Conferma" entro 10 minuti.\n` +
       `${g.origine}/area/conferma/${codice}\n\n` +
@@ -351,25 +428,30 @@ async function ritiraApprovata(
   return !!riga;
 }
 
-/** Seconda chiamata di un'importante: il codice vale una volta, per la stessa persona, strumento e argomenti. */
+/**
+ * Seconda chiamata di un'importante: il codice vale una volta, per la stessa persona, strumento e argomenti, e solo se il
+ * riepilogo rifatto adesso è ancora quello mostrato (change connettore-limiti-e-contatti).
+ */
 async function usaCodice(
   env: Env,
   chi: Chi,
   s: Strumento,
   a: Record<string, unknown>,
   codice: string,
+  l: Lettore,
 ): Promise<string | null> {
+  const riepilogo = s.riepilogo ? await s.riepilogo(a, l) : s.titolo;
   const riga = await env.DB.prepare(
     `UPDATE conferme_connettore SET stato = 'eseguita'
      WHERE codice = ? AND tipo = 'anteprima' AND utente_id = ? AND strumento = ? AND impronta = ?
-       AND stato = 'attesa' AND scade > ?
+       AND riepilogo = ? AND stato = 'attesa' AND scade > ?
      RETURNING codice`,
   )
-    .bind(await sha256(codice.toUpperCase()), chi.uid, s.nome, await sha256(stabile(a)), Date.now())
+    .bind(await sha256(codice.toUpperCase()), chi.uid, s.nome, await sha256(stabile(a)), riepilogo, Date.now())
     .first();
   return riga
     ? null
-    : 'Codice non valido: è scaduto, è già stato usato o gli argomenti sono cambiati. Chiedi una nuova anteprima ' +
+    : 'Codice non valido: è scaduto, è già stato usato, oppure gli argomenti o i dati sono cambiati. Chiedi una nuova anteprima ' +
         `chiamando ${s.nome} senza codice.`;
 }
 
@@ -386,7 +468,8 @@ interface RigaModifica {
 /**
  * Annulla una scrittura normale fatta dal connettore (spec "Annullare una scrittura normale"): rilegge lo stato; se
  * è ancora quello lasciato dalla modifica, rimette quello di prima con le rotte del pannello, a nome di `g.chi`.
- * `soloDi`: dall'assistente si annullano solo le proprie modifiche.
+ * `soloDi`: dall'assistente si annullano solo le proprie modifiche, con gli stessi tetti delle altre e una riga nel
+ * registro anche quando non si può.
  */
 export async function annullaModifica(
   g: Giro,
@@ -394,6 +477,11 @@ export async function annullaModifica(
   soloDi: number | null,
 ): Promise<{ ok: boolean; messaggio: string; stato: number }> {
   const { env } = g;
+  const voce = { nome: 'annulla_modifica', livello: 'scrittura' as const };
+  const no = async (messaggio: string, stato: number, modifica = idModifica) => {
+    if (soloDi !== null) await registra(env, g.chi, voce, { modifica }, 'rifiutata', stato);
+    return { ok: false, messaggio, stato };
+  };
   const m = await (
     idModifica
       ? env.DB.prepare('SELECT * FROM modifiche_connettore WHERE id = ?').bind(idModifica)
@@ -402,47 +490,55 @@ export async function annullaModifica(
         ).bind(soloDi)
   ).first<RigaModifica>();
   if (!m || (soloDi !== null && m.utente_id !== soloDi))
-    return { ok: false, messaggio: 'Modifica non trovata tra quelle fatte dal tuo assistente.', stato: 404 };
-  if (m.annullata) return { ok: false, messaggio: 'Questa modifica è già stata annullata.', stato: 409 };
+    return no('Modifica non trovata tra quelle fatte dal tuo assistente.', 404);
+  if (m.annullata) return no('Questa modifica è già stata annullata.', 409, m.id);
   if (m.scade <= Date.now())
-    return {
-      ok: false,
-      messaggio: 'Sono passati più di 10 minuti: ora si corregge dal pannello del sito.',
-      stato: 410,
-    };
+    return no('Sono passati più di 10 minuti: ora si corregge dal pannello del sito.', 410, m.id);
   const s = STRUMENTI.find((x) => x.nome === m.strumento);
-  if (!s?.annulla || 'no' in s.annulla) return { ok: false, messaggio: 'Questa modifica non si annulla.', stato: 400 };
+  if (!s?.annulla || 'no' in s.annulla) return no('Questa modifica non si annulla.', 400, m.id);
   const { argomenti, stato: prima } = JSON.parse(m.prima) as { argomenti: Record<string, unknown>; stato: unknown };
   const l = lettore(g);
-  const voce = { nome: 'annulla_modifica', livello: 'scrittura' as const };
+  const parametri = { modifica: m.id, strumento: s.nome };
+  let prenotazione: number | null = null;
+  const segna = (esito: string, stato: number) =>
+    prenotazione === null
+      ? registra(env, g.chi, voce, parametri, esito, stato)
+      : chiudi(env, prenotazione, esito, stato);
   try {
     const ora = await s.annulla.leggi(argomenti, l);
     if (stabile(ora) !== stabile(JSON.parse(m.dopo)))
-      return {
-        ok: false,
-        messaggio:
-          'Nel frattempo qualcuno ha cambiato di nuovo lo stesso dato: per non perdere il suo lavoro non annullo. ' +
+      return no(
+        'Nel frattempo qualcuno ha cambiato di nuovo lo stesso dato: per non perdere il suo lavoro non annullo. ' +
           'Guarda com’è adesso e correggi dal pannello o con una nuova modifica.',
-        stato: 409,
-      };
+        409,
+        m.id,
+      );
+    if (soloDi !== null) {
+      prenotazione = await prenota(env, g.chi, voce, parametri);
+      if (prenotazione === null) return no(OLTRE, 429, m.id);
+    }
     // segnata prima di toccare i dati: due "Annulla" insieme non rimettono le cose due volte
     const presa = await env.DB.prepare(
       'UPDATE modifiche_connettore SET annullata = 1 WHERE id = ? AND annullata = 0 RETURNING id',
     )
       .bind(m.id)
       .first();
-    if (!presa) return { ok: false, messaggio: 'Questa modifica è già stata annullata.', stato: 409 };
+    if (!presa) {
+      if (prenotazione !== null) await chiudi(env, prenotazione, 'rifiutata', 409);
+      return { ok: false, messaggio: 'Questa modifica è già stata annullata.', stato: 409 };
+    }
     for (const c of await s.annulla.inversa(prima, JSON.parse(m.dopo), argomenti, l)) {
       const r = await chiama(g, c);
       if (r.stato >= 400) {
-        await registra(env, g.chi, voce, { modifica: m.id, strumento: s.nome }, 'errore', r.stato);
+        await segna('errore', r.stato);
         return { ok: false, messaggio: `Annullamento non riuscito: ${messaggio(r.dati, r.stato)}`, stato: r.stato };
       }
     }
-    await registra(env, g.chi, voce, { modifica: m.id, strumento: s.nome }, 'ok', 200);
+    await segna('ok', 200);
     return { ok: true, messaggio: `Annullata: "${s.titolo}" è tornato com'era prima.`, stato: 200 };
   } catch (e) {
     if (!(e instanceof ErroreRotta)) throw e;
+    if (soloDi !== null) await segna('errore', e.stato);
     return { ok: false, messaggio: e.message, stato: e.stato };
   }
 }

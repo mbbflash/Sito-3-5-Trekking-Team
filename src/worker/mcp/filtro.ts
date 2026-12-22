@@ -2,7 +2,7 @@
 // richiesta" e "Campi ammessi nelle risposte"): una lista bianca. Ogni campo che esce verso l'assistente è
 // classificato qui; quello che non è classificato non esce, e la risposta dice quali campi sono stati omessi, così
 // chi lo nota sa che va aggiunto a questo elenco. Lo strumento "contatti" è l'unico che lascia passare i contatti; i
-// segreti non escono mai.
+// segreti non escono mai. Dentro i testi liberi email e telefoni si nascondono (change connettore-limiti-e-contatti).
 
 type Classe = 'sicuro' | 'contatto' | 'segreto' | 'contenuto';
 
@@ -103,6 +103,57 @@ export function classe(k: string): Classe | null {
   return CHIAVE_VALORE.test(k) ? 'sicuro' : null;
 }
 
+/** contenuti pubblici delle pagine del sito: i contatti scritti lì li vede già chiunque, e la bozza va risalvata intera */
+const PUBBLICI = new Set(['blocchi', 'pubblicati']);
+
+export const EMAIL_NASCOSTA = '[email nascosta]';
+export const TELEFONO_NASCOSTO = '[telefono nascosto]';
+
+// lunghezze limitate: un testo lungo senza spazi non deve far girare a vuoto il controllo
+const EMAIL = /[^\s@<>()[\]"',;:=/?&]{1,64}@[^\s@<>()[\]"',;:=/?&]{1,190}\.[a-z]{2,24}/gi;
+const INDIRIZZO_WEB = /https?:\/\/\S+/gi;
+const TELEFONO_IN_INDIRIZZO = /(wa\.me\/|phone=|tel:)(\+|%2B)?\d{6,15}/gi;
+// numeri con il prefisso internazionale, cellulari e fissi italiani, anche con spazi, punti o trattini; mai dentro un
+// codice o un numero con la virgola (coordinate, chilometri)
+const TELEFONO = new RegExp(
+  '(?<![\\da-f_])(?<!\\d[.,])(?:' +
+    [
+      String.raw`(?:\+|00)\d{1,3}(?:[\s./-]{0,3}\d){7,13}`,
+      String.raw`3\d{2}[\s./-]{0,3}\d(?:[\s./-]?\d){5,6}`,
+      String.raw`0\d{1,3}[\s./-]{0,3}\d{5,8}`,
+      String.raw`0\d{2,3}[\s./-]{1,3}\d{2,3}[\s.-]\d{2,3}(?:[\s.-]\d{2,3})?`,
+    ].join('|') +
+    ')(?![\\da-z_])',
+  'gi',
+);
+
+/**
+ * Sostituisce email e telefoni scritti dentro un testo (change connettore-limiti-e-contatti): la lista bianca guarda i
+ * nomi dei campi, questa guarda quello che c'è scritto. `gia` è il testo che l'assistente ha appena mandato: un contatto
+ * che conosce già gli resta leggibile nel riepilogo.
+ */
+export function nascondiContatti(t: string, gia = ''): string {
+  const con = (segno: string) => (x: string) => (gia.includes(x) ? x : segno);
+  const libero = (x: string) => x.replace(EMAIL, con(EMAIL_NASCOSTA)).replace(TELEFONO, con(TELEFONO_NASCOSTO));
+  let fuori = '';
+  let da = 0;
+  // negli indirizzi web i numeri lunghi sono quasi sempre codici: si toglie solo ciò che è di sicuro un contatto
+  for (const m of t.matchAll(INDIRIZZO_WEB)) {
+    fuori += libero(t.slice(da, m.index));
+    fuori += m[0]
+      .replace(EMAIL, con(EMAIL_NASCOSTA))
+      .replace(TELEFONO_IN_INDIRIZZO, (x, p: string) => (gia.includes(x) ? x : p + TELEFONO_NASCOSTO));
+    da = m.index + m[0].length;
+  }
+  return fuori + libero(t.slice(da));
+}
+
+/** Vero se negli argomenti c'è un segno messo da `nascondiContatti`: salvarlo cancellerebbe il contatto vero. */
+export function haContattiNascosti(argomenti: unknown): boolean {
+  const t = JSON.stringify(argomenti ?? null);
+  return t.includes(EMAIL_NASCOSTA) || t.includes(TELEFONO_NASCOSTO);
+}
+
 /** righe massime di ogni elenco: oltre, l'assistente riceve le prime e un avviso */
 export const MAX_RIGHE = 200;
 
@@ -114,28 +165,32 @@ export interface Filtrato {
 
 export function filtra(dati: unknown, conContatti = false): Filtrato {
   const omessi = new Set<string>();
-  const giro = (d: unknown, libero: boolean): unknown => {
+  const giro = (d: unknown, libero: boolean, pubblico: boolean): unknown => {
+    if (typeof d === 'string') return conContatti || pubblico ? d : nascondiContatti(d);
     if (Array.isArray(d)) {
-      const righe = d.slice(0, MAX_RIGHE).map((x) => giro(x, libero));
+      const righe = d.slice(0, MAX_RIGHE).map((x) => giro(x, libero, pubblico));
       return d.length > MAX_RIGHE
         ? { righe, nota: `Elenco tagliato: ${MAX_RIGHE} righe su ${d.length}. Restringi la richiesta.` }
         : righe;
     }
     if (d && typeof d === 'object') {
       const fuori: Record<string, unknown> = {};
+      // le modifiche del foglio soci hanno il nome del dato in "campo" e il dato in "valore" e "precedente"
+      const { campo } = d as { campo?: unknown };
+      const valoreContatto = typeof campo === 'string' && classe(campo) === 'contatto';
       for (const [k, v] of Object.entries(d)) {
-        const c = classe(k);
+        const c = valoreContatto && (k === 'valore' || k === 'precedente') ? 'contatto' : classe(k);
         if (c === 'segreto' || (c === 'contatto' && !conContatti)) continue;
         if (c === null && !libero) {
           omessi.add(k);
           continue;
         }
-        fuori[k] = giro(v, libero || c === 'contenuto');
+        fuori[k] = giro(v, libero || c === 'contenuto', pubblico || PUBBLICI.has(k));
       }
       return fuori;
     }
     return d;
   };
-  const fuori = giro(dati, false);
+  const fuori = giro(dati, false, false);
   return { dati: fuori, omessi: [...omessi].sort() };
 }

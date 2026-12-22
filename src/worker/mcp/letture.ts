@@ -362,7 +362,7 @@ export const LETTURE: Strumento[] = [
     livello: 'lettura',
     titolo: 'Anteprima delle importazioni',
     descrizione:
-      'Cosa verrebbe importato, senza importare nulla: lo storico delle presenze da un foglio Google (link) oppure ' +
+      'Cosa verrebbe importato, senza importare nulla: lo storico delle presenze da un foglio Google già collegato al sito (link) oppure ' +
       'il registro della vecchia app.',
     input: z.object({ da: z.enum(['storico_presenze', 'vecchia_app']), link: z.string().url().max(500).optional() }),
     rotte: [post('/storico-presenze/anteprima'), post('/vecchia-app/anteprima')],

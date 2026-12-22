@@ -18,7 +18,8 @@ import { promuoviDaCoda } from '../lista-attesa';
 import { errore, json, testoErrore } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
-import { anteprimaStorico, importaStorico } from '../storico-presenze';
+import { anteprimaStorico, daFoglioCollegato, importaStorico } from '../storico-presenze';
+import { utenteInterno } from '../lib/interne';
 import { allineaUscita, configFogliUscite } from '../fogli-uscite';
 import { uscitaFatta } from '../uscite-fatte';
 import { datiProfilo } from '../profilo';
@@ -404,9 +405,15 @@ export function rotteStrumenti(app: App): void {
   });
 
   // storico delle presenze da un foglio Google del direttivo (change storico-presenze)
+  // dal connettore per assistenti AI solo i fogli già collegati al sito (change connettore-limiti-e-contatti)
+  const NON_COLLEGATO =
+    'Dall’assistente si leggono solo i fogli già collegati al sito: per un altro foglio usa il pannello.';
+  const soloCollegati = (req: Request, env: Env, link: string) =>
+    utenteInterno(req) !== undefined && !daFoglioCollegato(env, link);
   app.post('/api/admin/storico-presenze/anteprima', async (c) => {
     const b = await leggi(c, storicoPresenzeZ);
     if (!b.link) return errore('Incolla il link del foglio.');
+    if (soloCollegati(c.req.raw, c.env, b.link)) return errore(NON_COLLEGATO, 403);
     try {
       return json(await anteprimaStorico(c.env, b.link));
     } catch (e) {
@@ -417,6 +424,7 @@ export function rotteStrumenti(app: App): void {
   app.post('/api/admin/storico-presenze/importa', async (c) => {
     const b = await leggi(c, storicoPresenzeZ);
     if (!b.link) return errore('Incolla il link del foglio.');
+    if (soloCollegati(c.req.raw, c.env, b.link)) return errore(NON_COLLEGATO, 403);
     try {
       return json(await importaStorico(c.env, b.link, b.scelte, c.var.io.id));
     } catch (e) {

@@ -156,6 +156,18 @@ function emailDaModifica(e: RigaEvento, a: Record<string, unknown>): { cambio: b
   };
 }
 
+/** modifica_evento manda email a più persone: si conferma nel sito e conta tra gli invii a un gruppo. */
+const scriveAgliIscritti = async (a: { id: number } & Record<string, unknown>, l: Lettore): Promise<boolean> => {
+  const { cambio, subentri } = emailDaModifica(await evento(l, a.id), a);
+  return cambio || subentri;
+};
+
+/** Lo stesso per stato_evento. */
+const avvisaDelloStato = async (a: { id: number; stato: string }, l: Lettore): Promise<boolean> => {
+  const e = await evento(l, a.id);
+  return !e.bozza && e.iscritti + e.in_attesa > 0 && (e.stato || 'in_programma') !== a.stato;
+};
+
 /** Avviso sulle email che partono, nella forma delle anteprime. */
 const email = (n: number, chi: string) =>
   n > 0 ? `Riceveranno un'email ${n} ${n === 1 ? 'persona' : 'persone'} (${chi}).` : 'Nessuna email in partenza.';
@@ -321,7 +333,12 @@ const EVENTI: Strumento[] = [
     richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/eventi`, corpo: { ...a, bozza: 1 } }),
     annulla: creazione(
       async (a: { titolo: string; data: string }, l) =>
-        (await l<RigaEvento[]>(`${A}/eventi-tutti`)).filter((e) => e.titolo === a.titolo && e.data === a.data),
+        // con la bozza della pagina: se intanto qualcuno l'ha scritta, l'annullamento la cancellerebbe
+        Promise.all(
+          (await l<RigaEvento[]>(`${A}/eventi-tutti`))
+            .filter((e) => e.titolo === a.titolo && e.data === a.data)
+            .map(async (e) => ({ ...e, pagina: await l<unknown>(`${A}/eventi/${e.id}/bozza`) })),
+        ),
       (e) => ({ metodo: 'DELETE', percorso: `${A}/eventi/${e.id}` }),
     ),
   }),
@@ -336,10 +353,8 @@ const EVENTI: Strumento[] = [
     input: z.object({ id: id.describe("id dell'evento"), ...opzionali(campiEvento) }),
     rotte: [post('/eventi')],
     corpo: eventoZ,
-    confermaSito: async (a, l) => {
-      const { cambio, subentri } = emailDaModifica(await evento(l, a.id), a);
-      return cambio || subentri;
-    },
+    confermaSito: scriveAgliIscritti,
+    gruppo: scriveAgliIscritti,
     riepilogo: async (a, l) => {
       const e = await evento(l, a.id);
       const nuovi = senza(a, 'id');
@@ -431,10 +446,8 @@ const EVENTI: Strumento[] = [
     input: z.object({ id: id.describe("id dell'evento"), stato: z.enum(['rimandata', 'in_programma']) }),
     rotte: [post(`/eventi/${ID}/stato`)],
     corpo: statoUscitaZ,
-    confermaSito: async (a, l) => {
-      const e = await evento(l, a.id);
-      return !e.bozza && e.iscritti + e.in_attesa > 0 && (e.stato || 'in_programma') !== a.stato;
-    },
+    confermaSito: avvisaDelloStato,
+    gruppo: avvisaDelloStato,
     riepilogo: async (a, l) => {
       const e = await evento(l, a.id);
       const nuovo = a.stato === 'rimandata' ? 'rimandato' : 'di nuovo in programma';
@@ -1283,10 +1296,19 @@ const STATISTICHE: Strumento[] = [
         : { metodo: 'POST', percorso: `${A}/badge-speciali`, corpo };
     },
     annulla: {
-      leggi: async (_a, l) =>
+      // per un badge nuovo anche a quanti è stato dato: annullare lo toglierebbe a tutti
+      leggi: async (a, l) =>
         (
-          await l<{ badge: { id: number; nome: string; descrizione: string; icona: string }[] }>(`${A}/gioco`)
-        ).badge.map(({ id: i, nome, descrizione, icona }) => ({ id: i, nome, descrizione, icona })),
+          await l<{ badge: { id: number; nome: string; descrizione: string; icona: string; assegnati: number }[] }>(
+            `${A}/gioco`,
+          )
+        ).badge.map(({ id: i, nome, descrizione, icona, assegnati }) => ({
+          id: i,
+          nome,
+          descrizione,
+          icona,
+          ...(a.id ? {} : { assegnati }),
+        })),
       inversa: (prima, dopo, a) => {
         type B = { id: number; nome: string; descrizione: string; icona: string };
         const vecchi = prima as B[];
@@ -1358,7 +1380,8 @@ const STRUMENTI_DIRETTIVO: Strumento[] = [
     livello: 'importante',
     titolo: 'Importa lo storico delle presenze o il registro della vecchia app',
     descrizione:
-      'Prima guarda cosa entra con anteprima_importazioni. Per lo storico servono il link del foglio e, per i nomi ' +
+      'Prima guarda cosa entra con anteprima_importazioni. Per lo storico servono il link del foglio, che deve essere ' +
+      'uno di quelli già collegati al sito, e, per i nomi ' +
       'con più soci possibili, le scelte (nome -> id del socio, null per saltarlo).',
     input: z.object({
       da: z.enum(['storico_presenze', 'vecchia_app']),
@@ -1369,7 +1392,7 @@ const STRUMENTI_DIRETTIVO: Strumento[] = [
     corpo: storicoPresenzeZ,
     riepilogo: async (a) =>
       a.da === 'storico_presenze'
-        ? `Le presenze del foglio indicato entrano nello storico del sito${a.scelte ? `, con ${Object.keys(a.scelte).length} scelte sui nomi` : ''}.`
+        ? `Le presenze del foglio ${a.link ?? '(manca il link)'} entrano nello storico del sito${a.scelte ? `, con ${Object.keys(a.scelte).length} scelte sui nomi` : ''}.`
         : 'Il registro della vecchia app entra nel registro del sito.',
     richiesta: (a) =>
       a.da === 'storico_presenze'
@@ -1775,14 +1798,21 @@ const IRREVERSIBILI: Strumento[] = [
     input: z.object({ id: id.describe('id del badge') }),
     rotte: [del(`/badge-speciali/${ID}`)],
     oggetto: async (a, l) => `badge "${(await badge(l, a.id)).nome}"`,
-    riepilogo: async (a, l) =>
-      `Elimina il badge speciale "${(await badge(l, a.id)).nome}": sparisce anche dai soci che lo avevano ricevuto.`,
+    riepilogo: async (a, l) => {
+      const b = await badge(l, a.id);
+      return (
+        `Elimina il badge speciale "${b.nome}" (id ${b.id}). ` +
+        (b.assegnati ? `Sparisce anche a ${persone(b.assegnati)} che lo avevano ricevuto.` : 'Non lo ha nessuno.')
+      );
+    },
     richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/badge-speciali/${a.id}` }),
   }),
 ];
 
 async function badge(l: Lettore, idBadge: number) {
-  const b = (await l<{ badge: { id: number; nome: string }[] }>(`${A}/gioco`)).badge.find((x) => x.id === idBadge);
+  const b = (await l<{ badge: { id: number; nome: string; assegnati: number }[] }>(`${A}/gioco`)).badge.find(
+    (x) => x.id === idBadge,
+  );
   if (!b) throw new ErroreRotta('Badge non trovato.', 404);
   return b;
 }

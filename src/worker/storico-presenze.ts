@@ -29,6 +29,21 @@ export function idFoglio(link: string): string | null {
   return /^[\w-]{20,}$/.test(t) ? t : null;
 }
 
+/** Vero se il link è di uno dei fogli scritti nei segreti del sito. */
+export function daFoglioCollegato(env: Env, link: string): boolean {
+  const id = idFoglio(link);
+  return (
+    !!id &&
+    [
+      env.FOGLIO_STATISTICHE_ID,
+      env.FOGLIO_DIRETTIVO_ID,
+      env.FOGLIO_SOCI_ID,
+      env.FOGLIO_SCHEDE_ID,
+      env.FOGLIO_ISCRIZIONI_ID,
+    ].some((x) => x?.trim() === id)
+  );
+}
+
 /** Chiave di un nome: minuscole, senza accenti, apostrofi e segni, parole in ordine alfabetico (così vale in
  * qualunque ordine, "Rossi Mario" come "Mario Rossi"). */
 export function chiaveNome(s: string): string {

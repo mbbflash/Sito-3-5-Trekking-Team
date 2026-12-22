@@ -5,6 +5,9 @@ import { api, BASE, ErroreApi } from '../api';
 import { MESSAGGI_ACCESSO } from '../../shared/esitiGoogle';
 import { ConfermaProvider, se, useConferma, type ClassiConferma } from '../../app/componenti/Conferma';
 import { LogoGoogle } from '../../app/componenti/LogoGoogle';
+import { useUscita } from '../../app/componenti/esci';
+import { sessioneFinita } from '../../app/pwa/dati-soci';
+import { annullaUscitaSospesa, chiudiSessione, pulisciDispositivo, uscitaInSospeso } from '../../app/pwa/dispositivo';
 import { Busto } from '../Escursionista';
 import { useConnessione, useRimasti } from '../connessione';
 
@@ -66,11 +69,22 @@ export default function Admin() {
 function AreaAdmin() {
   const [io, setIo] = useState<Io | null | undefined>(undefined);
   const [vietato, setVietato] = useState<string | null>(null);
+  const [sospesa, setSospesa] = useState(false);
+  const uscita = useUscita();
+  const esci = async () => {
+    if ((await uscita()) !== 'no') location.reload();
+  };
   const carica = async () => {
+    // "Esci" non ancora arrivato al sito: prima si chiude quell'accesso (change dispositivo-pulito)
+    const daChiudere = uscitaInSospeso() && !(await chiudiSessione());
+    setSospesa(daChiudere);
+    if (daChiudere) return;
     try {
       setIo(await api<Io>('/api/quiz/admin/io'));
       setVietato(null);
     } catch (e) {
+      if (e instanceof ErroreApi && e.stato === 401 && (await sessioneFinita()))
+        await pulisciDispositivo({ bozze: false });
       if (e instanceof ErroreApi && e.stato === 403) setVietato(e.message);
       setIo(null);
     }
@@ -84,24 +98,25 @@ function AreaAdmin() {
       <header className="flex items-center justify-between bg-bosco px-5 py-3 text-white">
         <p className="font-display text-xl font-bold">Quiz Tre Quinti, area amministrativa</p>
         {io && (
-          <button
-            className="text-sm underline"
-            onClick={() => void api('/api/logout', { method: 'POST' }).then(() => location.reload())}
-          >
+          <button className="text-sm underline" onClick={() => void esci()}>
             Esci ({io.nome})
           </button>
         )}
       </header>
       <div className="mx-auto grid max-w-5xl gap-5 p-5">
-        {io === undefined ? (
+        {sospesa ? (
+          <Riquadro titolo="Uscita da completare">
+            <p>Il sito non ha ancora chiuso l&apos;accesso di prima. Controlla la connessione e riprova.</p>
+            <button className={`${secondario} justify-self-start`} onClick={() => void carica()}>
+              Riprova
+            </button>
+          </Riquadro>
+        ) : io === undefined ? (
           <p>Carico…</p>
         ) : vietato ? (
           <Riquadro titolo="Accesso negato">
             <p>{vietato}</p>
-            <button
-              className={secondario}
-              onClick={() => void api('/api/logout', { method: 'POST' }).then(() => location.reload())}
-            >
+            <button className={secondario} onClick={() => void esci()}>
               Entra con un altro account
             </button>
           </Riquadro>
@@ -128,6 +143,7 @@ function Login({ fatto }: { fatto: () => void }) {
     const dati = Object.fromEntries(new FormData(e.currentTarget));
     try {
       await api('/api/login', { method: 'POST', body: dati });
+      annullaUscitaSospesa();
       fatto();
     } catch (x) {
       setErrore(messaggio(x));

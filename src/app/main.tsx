@@ -14,6 +14,7 @@ import { ConfermaProvider } from './componenti/Conferma';
 import { Avvisi } from './componenti/Avvisi';
 import { ErrorePagina } from './componenti/ErrorePagina';
 import { Layout } from './componenti/Layout';
+import { uscitaInSospeso } from './pwa/dispositivo';
 import { registraServiceWorker } from './pwa/registra';
 import { ErroreApi } from './api';
 import { avviaSegnalazioneErrori } from './segnala-errori';
@@ -188,6 +189,11 @@ const ANTEPRIMA = import.meta.env.MODE === 'anteprima';
 avviaTema();
 // codice del link "Porta un amico" nell'indirizzo, ricordato per i moduli ospite e adesione (change area-soci-nuove-funzioni)
 ricordaAmico();
+
+// "Esci" premuto senza rete: al ritorno del segnale /api/me chiude prima quell'accesso (change dispositivo-pulito)
+addEventListener('online', () => {
+  if (uscitaInSospeso()) void client.invalidateQueries({ queryKey: ['me'] });
+});
 
 function monta() {
   const router = ANTEPRIMA ? createHashRouter(rotte) : createBrowserRouter(rotte);

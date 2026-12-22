@@ -7,6 +7,7 @@ import { api, ErroreApi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt } from '../../date';
 import { useInLinea } from '../../pwa/rete';
+import { CHIAVE_NON_ORA } from '../../pwa/dispositivo';
 import { useFunzione } from '../../query';
 
 interface Domanda {
@@ -15,7 +16,6 @@ interface Domanda {
   data: string;
 }
 
-const CHIAVE_NON_ORA = 'tq-gradimento-non-ora';
 const VOTI: [number, string][] = [
   [1, 'Male'],
   [2, 'Così così'],

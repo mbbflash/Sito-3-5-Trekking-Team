@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RispostaPrimoAccesso } from '../../shared/tipi';
+import { annullaUscitaSospesa } from '../pwa/dispositivo';
 import { api, ErroreApi } from '../api';
 import { MESSAGGI_ACCESSO, PulsanteGoogle } from '../componenti/Google';
 import { Messaggio, Principale } from '../componenti/Pagina';
@@ -58,6 +59,7 @@ export function PrimoAccesso() {
     setInvio(true);
     try {
       await api('/api/primo-accesso', { method: 'POST', body: { token, password: f.password } });
+      annullaUscitaSospesa();
       await qc.invalidateQueries({ queryKey: ['me'] });
       void navigate('/area');
     } catch (e) {

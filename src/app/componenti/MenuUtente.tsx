@@ -2,12 +2,8 @@ import { avvisa } from './Avvisi';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../api';
-import { dimenticaSocio } from '../pwa/area-offline';
 import { useMe } from './Google';
-import { useConferma } from './Conferma';
-import { CHIAVE_NOVITA } from './Campanella';
-import { dimenticaNuovaUscita } from '../pagine/area/bozza-locale';
+import { useUscita } from './esci';
 import { AvatarSocio, iniziali } from './AvatarSocio';
 import { Icona } from './Icona';
 import { BolloQuota } from './BolloQuota';
@@ -28,63 +24,18 @@ function VoceAspetto({ chiave, nome }: { chiave: Scelta; nome: string }) {
 // Pulsante tondo stile immagine di profilo in fondo a destra della barra (change menu-utente):
 // avatar o iniziali del socio se ha fatto l'accesso (change area-socio-arricchita), sagoma di una persona altrimenti.
 
-// "Esci" senza rete: l'accesso sul server si chiude appena torna la connessione, finché la pagina resta aperta
-let uscitaSospesa: (() => void) | null = null;
-
-/** Un nuovo accesso dalla stessa pagina annulla la chiusura rimasta in sospeso, che altrimenti lo chiuderebbe. */
-export function annullaUscitaSospesa(): void {
-  if (uscitaSospesa) removeEventListener('online', uscitaSospesa);
-  uscitaSospesa = null;
-}
-
-/** Esci: chiude la sessione e cancella dal dispositivo i dati salvati del socio, anche senza rete. */
+/** Esci dal menu: chiude la sessione, pulisce il dispositivo e porta all'ingresso dell'area soci. */
 export function useEsci() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const chiedi = useConferma();
+  const uscita = useUscita();
   return async () => {
-    // modifiche fatte senza rete ancora da inviare (change uscita-senza-rete): con la rete partono adesso, altrimenti
-    // si chiede conferma, perché uscire le cancella insieme agli altri dati del dispositivo
-    const coda = await import('../pwa/coda');
-    if (navigator.onLine) await coda.invia().catch(() => undefined);
-    const restano = (await coda.azioni()).filter((a) => !a.errore).length;
-    if (
-      restano &&
-      !(await chiedi({
-        titolo: 'Uscire senza inviare le modifiche?',
-        testo:
-          restano === 1
-            ? 'C’è 1 modifica fatta senza rete che non è ancora partita: se esci adesso si perde.'
-            : `Ci sono ${restano} modifiche fatte senza rete che non sono ancora partite: se esci adesso si perdono.`,
-        conferma: 'Esci lo stesso',
-        pericolo: true,
-        spunta: false,
-      }))
-    )
-      return;
-    const chiusa = await api('/api/logout', { method: 'POST' }).then(
-      () => true,
-      () => false,
-    );
-    if (!chiusa) {
-      annullaUscitaSospesa();
-      const riprova = () => {
-        annullaUscitaSospesa();
-        void api('/api/logout', { method: 'POST' }).catch(() => undefined);
-      };
-      uscitaSospesa = riprova;
-      addEventListener('online', riprova);
+    const esito = await uscita();
+    if (esito === 'no') return;
+    if (esito === 'sospesa')
       avvisa(
-        'Sei uscito da questo dispositivo. Senza connessione l’accesso non si è chiuso anche sul sito: lo chiudiamo appena torna la rete, se tieni aperta questa pagina, altrimenti premi di nuovo Esci quando sei online.',
+        'Sei uscito da questo dispositivo. L’accesso non si è ancora chiuso anche sul sito: lo chiudiamo appena torna la rete, o la prossima volta che apri il sito da qui.',
       );
-    }
-    await dimenticaSocio();
-    try {
-      localStorage.removeItem(CHIAVE_NOVITA);
-    } catch {
-      // niente da cancellare
-    }
-    dimenticaNuovaUscita();
     qc.clear();
     void navigate('/area');
   };

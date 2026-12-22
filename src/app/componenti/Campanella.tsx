@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { notificaNovita, type Novita } from '../../shared/novita';
+import { CHIAVE_NOVITA } from '../pwa/dispositivo';
 import { Icona } from './Icona';
 
 // Campanella del direttivo (change strumenti-direttivo, spec registro-direttivo). Al primo clic chiede il permesso;
 // con le notifiche attive controlla le novità all'apertura e poi ogni 3 minuti, anche con la scheda in background.
 // Sul dispositivo resta solo l'istante dell'ultimo controllo (cancellato da Esci).
 
-export const CHIAVE_NOVITA = 'tq-novita-dal';
 const OGNI = 3 * 60_000;
 
 type Stato = NotificationPermission | 'assente';

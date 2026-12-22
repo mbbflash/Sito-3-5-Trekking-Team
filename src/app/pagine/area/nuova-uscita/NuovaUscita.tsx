@@ -9,7 +9,8 @@ import { api } from '../../../api';
 import { Messaggio } from '../../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
-import { CHIAVE_NUOVA_USCITA, dimenticaNuovaUscita } from '../bozza-locale';
+import { socioQui } from '../../../pwa/area-offline';
+import { CHIAVE_NUOVA_USCITA, salvaTesto, togliDalDispositivo } from '../../../pwa/dispositivo';
 import { modello } from '../editor-util';
 import { VUOTO, leggiSalvato, NOMI_PASSI, testoDi, messaggioDi, dueGiorniPrima, daEvento, erroriDel } from './comuni';
 import type { Lavoro } from './comuni';
@@ -66,11 +67,7 @@ export function NuovaUscita() {
   // il lavoro resta sul dispositivo a ogni modifica, finché non viene salvato
   useEffect(() => {
     if (modifica || !pronto || !lavoro.partenza) return;
-    try {
-      localStorage.setItem(CHIAVE_NUOVA_USCITA, JSON.stringify({ ...lavoro, passo }));
-    } catch {
-      // spazio pieno o navigazione privata: si continua senza copia
-    }
+    salvaTesto(CHIAVE_NUOVA_USCITA, socioQui(), { ...lavoro, passo });
   }, [lavoro, modifica, pronto, passo]);
   const cambia = (x: Partial<Lavoro>) => setLavoro((l) => ({ ...l, ...x }));
 
@@ -159,7 +156,7 @@ export function NuovaUscita() {
           pagina: modifica ? undefined : (l.pagina ?? undefined),
         },
       });
-      if (!modifica) dimenticaNuovaUscita();
+      if (!modifica) togliDalDispositivo(CHIAVE_NUOVA_USCITA);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['admin', 'eventi'] }),
         qc.invalidateQueries({ queryKey: ['eventi'] }),
@@ -213,7 +210,7 @@ export function NuovaUscita() {
             type="button"
             className="btn sec"
             onClick={() => {
-              dimenticaNuovaUscita();
+              togliDalDispositivo(CHIAVE_NUOVA_USCITA);
               setDaRiprendere(null);
               setCerca({});
             }}

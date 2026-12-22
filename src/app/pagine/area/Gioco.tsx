@@ -11,6 +11,7 @@ import { BarraGruppo, useGruppo } from '../../componenti/BarraGruppo';
 import { ICONE } from '../../componenti/icone-svg';
 import { dataIt, giornoRoma, oggiRoma } from '../../date';
 import { apiSocio } from '../../pwa/area-offline';
+import { PREFISSO_BADGE } from '../../pwa/dispositivo';
 import { useFunzione, useMie } from '../../query';
 import { calcolaGioco, LIVELLI, type Badge, type Gioco, type Riconoscimento } from '../../../shared/gioco';
 import { migliaia } from '../../../shared/traguardi';
@@ -389,7 +390,7 @@ export function SfideAnno({ g }: { g: Gioco }) {
 
 // ---------- badge nuovo ----------
 
-const chiaveVisti = (id: number) => `tq-badge-visti:${id}`;
+const chiaveVisti = (id: number) => PREFISSO_BADGE + id;
 function leggiVisti(id: number): Set<string> | null {
   try {
     const v = localStorage.getItem(chiaveVisti(id));

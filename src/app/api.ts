@@ -1,5 +1,6 @@
 // Chiamate alle API del Worker, stesso comportamento di api() del sito storico.
-import { cancellaDatiSoci } from './pwa/dati-soci';
+import { sessioneFinita } from './pwa/dati-soci';
+import { pulisciDispositivo } from './pwa/dispositivo';
 
 export const SERVE_RETE = 'Serve la connessione a internet per questa operazione.';
 
@@ -41,8 +42,8 @@ export async function api<T>(
     throw new ErroreApi(SERVE_RETE, 0, true);
   }
   if (r.headers.get('x-da-cache') === 'si') segnalaDatiSalvati(r.headers.get('x-tq-salvato'));
-  // sessione non più valida: via i dati dell'area soci salvati per l'uso offline (spec pwa)
-  if (r.status === 401) await cancellaDatiSoci();
+  // sessione non più valida, se lo conferma anche /api/me: via i dati della persona dal dispositivo (spec pwa)
+  if (r.status === 401 && (await sessioneFinita())) await pulisciDispositivo({ bozze: false });
   let d: unknown = {};
   try {
     d = await r.json();

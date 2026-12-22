@@ -34,7 +34,7 @@ export function Editor() {
   const bozza = useQuery({
     // numero, come in NuovaUscita: con una stringa l'invalidazione dell'altra pagina non arrivava
     queryKey: ['bozza', Number(id)],
-    queryFn: () => api<Bozza>(`/api/admin/eventi/${id}/bozza`),
+    queryFn: () => api<Bozza>(`/api/admin/eventi/${encodeURIComponent(id)}/bozza`),
     staleTime: 0,
     gcTime: 0,
   });

@@ -1,12 +1,13 @@
 // Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
 // Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|security-audit|openspec>
 // Confronta la versione installata con l'ultima ufficiale; se è più nuova aggiorna i file nella cartella di lavoro e
-// scrive il testo della PR. Non esegue mai il codice delle skill né gli script dei pacchetti, telemetria spenta.
-// Uscite per il workflow (GITHUB_OUTPUT): cambiato=si|no, versione=<nuova>, titolo=<titolo della PR>.
+// li raccoglie in un pacco. Non esegue mai il codice delle skill né gli script dei pacchetti, telemetria spenta; l'unico
+// programma esterno è `openspec update`.
+// Primo passaggio del workflow (change skill-aggiornate-isolate): gira senza token e scrive un solo file JSON (PACCO) con i
+// file cambiati. Il secondo passaggio (applica.ts), con il token, lo ricontrolla e prepara la PR.
 
 import { execFileSync } from 'node:child_process';
 import {
-  appendFileSync,
   cpSync,
   existsSync,
   lstatSync,
@@ -19,6 +20,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
+import { type FileCambiato, type Pacco, type TestoEsterno, fileDaStato } from './controlli.ts';
 import {
   type Guida,
   collegamentiNei,
@@ -36,8 +38,11 @@ import {
   versioneDaProporre,
 } from './testo.ts';
 
+// Ai programmi avviati qui passano solo le variabili che servono per funzionare: mai token o file del workflow.
+const PASSANO =
+  /^(PATH|HOME|TMPDIR|TEMP|TMP|LANG|LC_ALL|SSL_CERT_FILE|SSL_CERT_DIR|NODE_EXTRA_CA_CERTS|GIT_SSL_CAINFO|(https?|no)_proxy)$/i;
 const AMBIENTE = {
-  ...process.env,
+  ...Object.fromEntries(Object.entries(process.env).filter(([nome]) => PASSANO.test(nome))),
   DISABLE_TELEMETRY: '1',
   OPENSPEC_TELEMETRY: '0',
   DO_NOT_TRACK: '1',
@@ -104,10 +109,14 @@ function differenze(a: string, b: string): string {
   }
 }
 
-const blocco = (titolo: string, testo: string): string =>
-  testo
-    ? `<details><summary>${titolo}</summary>\n\n\`\`\`diff\n${testo.length > 20000 ? testo.slice(0, 20000) + '\n... (tagliato)' : testo}\n\`\`\`\n\n</details>\n`
-    : '';
+/** File cambiati nella cartella di lavoro, con il nome esatto. */
+const statoGit = () => fileDaStato(esegui('git', ['status', '--porcelain', '-z', '--untracked-files=all']));
+
+/** Contenuto in base64 di un file vero (mai un collegamento simbolico). */
+function contenutoVero(percorso: string): FileCambiato['contenuto'] {
+  if (!lstatSync(percorso).isFile()) throw new Error(`Non è un file: ${percorso}`);
+  return readFileSync(percorso).toString('base64');
+}
 
 /** Ultima versione npm uscita da almeno qualche giorno e più nuova dell'installata (quarantena in testo.ts). */
 function ultimaMatura(pacchetto: string, installata: string, salta: string[]): string | null {
@@ -121,22 +130,19 @@ function ultimaMatura(pacchetto: string, installata: string, salta: string[]): s
 interface Esito {
   prima: string;
   dopo: string;
-  note: string[];
-  /** repo GitHub del progetto originale, per le note di rilascio */
-  repo: string;
-  /** cartelle da riassumere nel riepilogo dei file cambiati */
-  cartelle: string[];
-  /** al posto delle note di rilascio, per i progetti che non ne pubblicano */
-  novita?: string;
-  /** true se il merge lo decide sempre chi cura la repo, anche per una versione minore */
-  decideChiCura?: boolean;
+  /** commit copiato, per le skill senza versioni */
+  commit?: string;
+  /** repo GitHub del progetto originale, se pubblica le note di rilascio */
+  repo?: string;
+  /** testi scritti da altri: nella PR stanno in fondo, chiusi, e si leggono come dati */
+  esterni: TestoEsterno[];
 }
 
 /**
  * Note di rilascio ufficiali delle versioni dopo l'installata fino alla nuova, dalle release GitHub del progetto
  * originale. Sono testo scritto da terzi: nella PR stanno chiuse e si leggono come dati, non come istruzioni.
  */
-async function noteDiRilascio(repo: string, prima: string, dopo: string): Promise<string> {
+async function noteDiRilascio(repo: string, prima: string, dopo: string): Promise<TestoEsterno> {
   const link = `https://github.com/${repo}/releases`;
   try {
     const intestazioni: Record<string, string> = { Accept: 'application/vnd.github+json' };
@@ -148,43 +154,18 @@ async function noteDiRilascio(repo: string, prima: string, dopo: string): Promis
       .map((x) => ({ ...x, versione: /(\d+(?:\.\d+)+)$/.exec(x.tag_name)?.[1] ?? '' }))
       .filter((x) => x.versione && confrontaVersioni(x.versione, prima) > 0 && confrontaVersioni(x.versione, dopo) <= 0)
       .toSorted((a, b) => confrontaVersioni(b.versione, a.versione));
-    if (scelte.length === 0) return `Nessuna nota di rilascio pubblicata per queste versioni: ${link}`;
-    let testo = '';
-    for (const x of scelte) {
-      const corpo = (x.body ?? '').trim();
-      testo += `### ${x.name || x.tag_name}\n\n${corpo.length > 3000 ? corpo.slice(0, 3000) + '\n\n(tagliato: ' + x.html_url + ')' : corpo || '(senza testo)'}\n\n`;
-      if (testo.length > 15000) {
-        testo += `(altre note: ${link})\n`;
-        break;
-      }
-    }
-    return `<details><summary>Note di rilascio ufficiali (${scelte.length}), testo dell'autore della skill</summary>\n\n${testo}</details>`;
+    if (scelte.length === 0)
+      return { titolo: 'Note di rilascio', testo: `Nessuna nota pubblicata per queste versioni: ${link}` };
+    const testo = scelte
+      .map((x) => {
+        const corpo = (x.body ?? '').trim();
+        return `### ${x.name || x.tag_name}\n\n${corpo.length > 3000 ? `${corpo.slice(0, 3000)}\n\n(tagliato: ${x.html_url})` : corpo || '(senza testo)'}`;
+      })
+      .join('\n\n');
+    return { titolo: `Note di rilascio (${scelte.length})`, testo: `${link}\n\n${testo}` };
   } catch {
-    return `Note di rilascio non lette in automatico: ${link}`;
+    return { titolo: 'Note di rilascio', testo: `Non lette in automatico: ${link}` };
   }
-}
-
-/** Riepilogo dei file cambiati: aggiunti, cambiati e tolti, per cartella. */
-function riepilogoFile(cartelle: string[]): string {
-  const righe = esegui('git', ['status', '--porcelain', '--untracked-files=all', '--', ...cartelle])
-    .split('\n')
-    .filter(Boolean)
-    .map((r) => ({ stato: r.slice(0, 2).trim(), file: r.slice(3) }));
-  const gruppi: Record<string, string[]> = { Aggiunti: [], Cambiati: [], Tolti: [] };
-  for (const { stato, file } of righe) {
-    const g = stato === '??' || stato === 'A' ? 'Aggiunti' : stato === 'D' ? 'Tolti' : 'Cambiati';
-    gruppi[g]?.push(file);
-  }
-  const parti = Object.entries(gruppi)
-    .filter(([, f]) => f.length)
-    .map(([nome, f]) => {
-      const elenco = f
-        .slice(0, 60)
-        .map((x) => `\`${x}\``)
-        .join(', ');
-      return `- **${nome} (${f.length})**: ${elenco}${f.length > 60 ? ', ...' : ''}`;
-    });
-  return parti.join('\n') || '- Nessun file cambiato nelle cartelle della skill';
 }
 
 function modernWebGuidance(): Esito | null {
@@ -221,16 +202,16 @@ function modernWebGuidance(): Esito | null {
   if (mancanti.length) throw new Error(`Rimandi a guide che non esistono: ${mancanti.join(', ')}`);
   scriviVersione('modern-web-guidance', dopo);
 
-  const note = [`Guide: ${Object.keys(file).length} file.`];
   const vecchio = join(scaricaPacchetto('modern-web-guidance', prima), 'skills/modern-web-guidance/SKILL.md');
   const diff = existsSync(vecchio) ? differenze(vecchio, join(nuovo, 'SKILL.md')) : '';
-  note.push(
-    diff
-      ? '**Il `SKILL.md` originale è cambiato**: il nostro `SKILL.md` è adattato a mano (ricerca in locale, niente `npx`), quindi prima del merge vanno riportate qui le novità utili, tenendo la sezione "Regole di questo progetto".\n\n' +
-          blocco('Differenze del SKILL.md originale', diff)
-      : 'Il `SKILL.md` originale non è cambiato: il nostro resta valido.',
-  );
-  return { prima, dopo, note, repo: 'GoogleChrome/modern-web-guidance', cartelle: [MWG] };
+  return {
+    prima,
+    dopo,
+    repo: 'GoogleChrome/modern-web-guidance',
+    esterni: [
+      { titolo: 'Differenze del SKILL.md originale', testo: diff || 'Nessuna: il nostro SKILL.md resta valido.' },
+    ],
+  };
 }
 
 /**
@@ -282,11 +263,7 @@ function impeccable(): Esito | null {
     prima,
     dopo,
     repo: 'pbakaus/impeccable',
-    cartelle: [IMPECCABLE],
-    note: [
-      `Copiati solo \`SKILL.md\` (con la nostra sezione "Regole di questo progetto") e \`reference/\`. Lasciati fuori come sempre: ${esclusi.map((f) => `\`${f}\``).join(', ') || 'niente'}.`,
-      'Se nel diff di `SKILL.md` compaiono nuovi comandi o istruzioni che rimandano agli script, controllare che la nostra sezione li copra ancora.',
-    ],
+    esterni: [{ titolo: 'File del progetto originale lasciati fuori', testo: esclusi.join('\n') || 'Nessuno.' }],
   };
 }
 
@@ -307,11 +284,7 @@ function humanizer(): Esito | null {
     prima,
     dopo,
     repo: 'blader/humanizer',
-    cartelle: [HUMANIZER],
-    note: [
-      'Copiati solo `SKILL.md` (con la nostra sezione "Regole di questo progetto") e `LICENSE`.',
-      'Se cambia la numerazione degli schemi (§1, §2...), correggere i rimandi nella nostra sezione.',
-    ],
+    esterni: [],
   };
 }
 
@@ -351,24 +324,16 @@ function securityAudit(): Esito | null {
   const dopo = versioneDaData(scelto.data);
   scriviVersione('security-audit', dopo, scelto.hash);
 
-  const script = esegui('git', ['status', '--porcelain', '--untracked-files=all', '--', AUDIT])
-    .split('\n')
-    .filter((r) => r.endsWith('.cjs'))
-    .map((r) => `\`${r.slice(3)}\``);
-  const titoli = nuovi.map((c) => `${c.hash.slice(0, 7)} ${c.titolo.replaceAll('`', "'")}`).join('\n');
   return {
     prima: installata?.versione ?? '0',
     dopo,
-    repo: 'cloudflare/security-audit-skill',
-    cartelle: [AUDIT],
-    decideChiCura: true,
-    novita: `<details><summary>Commit del progetto originale (${nuovi.length}), testo degli autori della skill</summary>\n\n\`\`\`text\n${titoli}\n\`\`\`\n\n</details>\n\nConfronto: ${url}/compare/${installata?.commit}...${scelto.hash}`,
-    note: [
-      script.length
-        ? `**Script cambiati (${script.length}), da leggere per intero**: ${script.join(', ')}. Gli assistenti li eseguono con Node: cercare connessioni a internet, programmi avviati e file scritti fuori dalla cartella di uscita.`
-        : 'Nessuno script cambiato.',
-      `Commit copiato: \`${scelto.hash}\`. Lasciati fuori come sempre: ${esclusi.map((f) => `\`${f}\``).join(', ') || 'niente'}.`,
-      'Controllare che la nostra sezione "Regole di questo progetto" valga ancora, soprattutto dove si salvano i risultati e quando serve `--yes`.',
+    commit: scelto.hash,
+    esterni: [
+      {
+        titolo: `Commit del progetto originale (${nuovi.length})`,
+        testo: nuovi.map((c) => `${c.hash.slice(0, 7)} ${c.titolo}`).join('\n'),
+      },
+      { titolo: 'File del progetto originale lasciati fuori', testo: esclusi.join('\n') || 'Nessuno.' },
     ],
   };
 }
@@ -389,31 +354,11 @@ function openSpec(): Esito | null {
     '--no-fund',
   ]);
   esegui('npx', ['--no-install', 'openspec', 'update']);
-  const cambiati = esegui('git', ['status', '--porcelain', '--untracked-files=all'])
-    .split('\n')
-    .filter(Boolean)
-    .map((r) => r.slice(3));
-  const fuori = fuoriDalleSkillOpenSpec(cambiati);
+  const fuori = fuoriDalleSkillOpenSpec(statoGit().map((f) => f.percorso));
   if (fuori.length) throw new Error(`openspec update ha cambiato file fuori dalle skill: ${fuori.join(', ')}`);
-  return {
-    prima,
-    dopo,
-    repo: 'Fission-AI/OpenSpec',
-    cartelle: ['package.json', 'package-lock.json', '.agents/skills'],
-    note: [
-      'Aggiornati `@fission-ai/openspec` in `package.json` e `package-lock.json`, e le skill rigenerate con `openspec update` (telemetria spenta).',
-      'La CI prova `spec:validate` con la versione nuova: se è rossa, la versione cambia il formato delle spec e serve una change.',
-    ],
-  };
+  return { prima, dopo, repo: 'Fission-AI/OpenSpec', esterni: [] };
 }
 
-const NOMI: Record<string, string> = {
-  'modern-web-guidance': 'Modern Web Guidance',
-  impeccable: 'Impeccable',
-  humanizer: 'Humanizer',
-  'security-audit': 'Security Audit',
-  openspec: 'OpenSpec',
-};
 const SKILL: Record<string, () => Esito | null> = {
   'modern-web-guidance': modernWebGuidance,
   impeccable,
@@ -429,79 +374,24 @@ if (!aggiorna) {
   process.exit(2);
 }
 const esito = aggiorna();
-const uscita = (chiave: string, valore: string) => {
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${chiave}=${valore}\n`);
-  console.log(`${chiave}=${valore}`);
-};
 if (!esito) {
-  uscita('cambiato', 'no');
+  console.log(`${skill}: nessuna versione nuova.`);
   process.exit(0);
 }
-const nome = NOMI[skill];
-const cambiati = esegui('git', ['status', '--porcelain', '--untracked-files=all']).split('\n').filter(Boolean).length;
-const titolo = `Skill ${nome}: ${esito.prima} -> ${esito.dopo}`;
-// versione maggiore (il primo numero cambia): può cambiare il modo di lavorare, il merge lo decide chi cura la repo
-const maggiore = esito.prima.split('.')[0] !== esito.dopo.split('.')[0];
-const chiDecide = esito.decideChiCura
-  ? '**Questa skill contiene script**: il merge lo decide sempre chi cura la repo, non un assistente da solo.'
-  : maggiore
-    ? '**Versione maggiore**: il merge lo decide chi cura la repo, non un assistente da solo.'
-    : 'Versione minore: dopo la lettura del diff, a CI verde, il merge lo può fare anche un assistente AI.';
-const testo = `## Cosa cambia
-
-Aggiornata la skill ${nome} per gli assistenti AI dalla versione ${esito.prima} alla ${esito.dopo}.
-
-PR aperta dal workflow mensile "Aggiorna le skill" (change \`skill-aggiornate\`, [docs/skill-agenti.md](https://github.com/${process.env.GITHUB_REPOSITORY ?? 'mbbflash/Sito-3-5-Trekking-Team'}/blob/main/docs/skill-agenti.md)). **Non si unisce da sola**: le skill sono istruzioni che gli assistenti seguono alla lettera, quindi prima del merge qualcuno legge il diff.
-
-## Da controllare prima del merge
-
-${chiDecide}
-
-- [ ] Ho letto il diff: nessuna istruzione sospetta (comandi da eseguire, link o servizi esterni nuovi, richieste di dati, inviti a saltare regole o controlli)
-- [ ] Le regole del progetto (\`AGENTS.md\`, \`DESIGN.md\`, sezione "Regole di questo progetto" delle skill) valgono ancora
-- [ ] Tutti i controlli della CI sono verdi
-
-Per saltare questa versione: chiudere la PR e aggiungere \`"salta": ["${esito.dopo}"]\` alla voce \`${skill}\` di \`.claude/skills/versioni.json\` (con una PR), altrimenti il controllo successivo la ripropone.
-
-## Dettagli
-
-- Versione installata: ${esito.prima}; nuova: ${esito.dopo}
-- File cambiati in tutto: ${cambiati}
-
-${riepilogoFile(esito.cartelle)}
-
-${esito.note.join('\n\n')}
-
-${esito.novita ?? (await noteDiRilascio(esito.repo, esito.prima, esito.dopo))}
-
-## Pro e contro (da scrivere prima del merge)
-
-<!-- Chi rivede la PR (persona o assistente AI) legge il diff e le note di rilascio e scrive qui, in italiano semplice,
-cosa cambia per noi. Senza questa sezione compilata la PR non si unisce (docs/skill-agenti.md). -->
-
-- **Cosa migliora**: …
-- **Cosa può peggiorare o cambiare nel nostro modo di lavorare**: …
-- **Tocca le nostre regole** (\`AGENTS.md\`, \`DESIGN.md\`, sezione "Regole di questo progetto")? …
-
-- [ ] Sezione "Pro e contro" compilata
-
-## Change OpenSpec
-
-- [x] Esente: aggiornamento di una skill senza cambi al sito (AGENTS.md, "Skill per gli assistenti AI")
-
-## Guide web moderne
-
-- [x] Non serve: la PR non tocca codice del browser
-
-## Revisione di design (Impeccable)
-
-- [x] Non serve: la PR non tocca l'interfaccia
-
-## Revisione di sicurezza
-
-- [x] Non serve: la PR non tocca login, sessioni, permessi, database, dati dei soci o intestazioni di sicurezza
-`;
-writeFileSync(process.env.TESTO_PR ?? join(tmpdir(), 'testo-pr.md'), testo);
-uscita('cambiato', 'si');
-uscita('versione', esito.dopo);
-uscita('titolo', titolo);
+if (esito.repo) esito.esterni.push(await noteDiRilascio(esito.repo, esito.prima, esito.dopo));
+const pacco: Pacco = {
+  skill,
+  prima: esito.prima,
+  dopo: esito.dopo,
+  commit: esito.commit,
+  file: statoGit().map(({ stato, percorso }) => ({
+    percorso,
+    contenuto: stato === 'D' ? null : contenutoVero(percorso),
+  })),
+  esterni: esito.esterni,
+};
+const destinazione = process.env.PACCO ?? join(tmpdir(), `pacco-${skill}.json`);
+writeFileSync(destinazione, JSON.stringify(pacco));
+console.log(
+  `${skill}: ${esito.prima} -> ${esito.dopo}, ${pacco.file.length} file cambiati, scritti in ${destinazione}`,
+);

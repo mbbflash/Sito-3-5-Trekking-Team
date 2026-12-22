@@ -3,8 +3,11 @@
 # versione ufficiale uscita da almeno 3 giorni e, se è più nuova, apre (o aggiorna) una sola PR per skill con i soli file
 # previsti: testi, e per Security Audit anche i suoi script, copiati ma mai eseguiti qui. La PR non si unisce mai
 # da sola: le skill sono istruzioni che gli assistenti seguono alla lettera, qualcuno legge il diff prima del merge.
-# Telemetria spenta, nessuno script dei pacchetti eseguito. Le scritture passano dal secret GH_SKILL_TOKEN (token
-# fine-grained solo su questa repo): con il GITHUB_TOKEN GitHub non avvierebbe la CI sulla PR.
+# Telemetria spenta, nessuno script dei pacchetti eseguito.
+# Due passaggi su macchine diverse (change skill-aggiornate-isolate): "Prepara" scarica le versioni nuove ed esegue
+# `openspec update` senza alcun segreto; "PR" ha il token ma non installa né esegue nulla di esterno, ricontrolla il
+# lavoro del primo e apre la PR. Le scritture passano dal secret GH_SKILL_TOKEN (token fine-grained solo su questa
+# repo): con il GITHUB_TOKEN GitHub non avvierebbe la CI sulla PR.
 name: Aggiorna le skill
 
 on:
@@ -16,6 +19,9 @@ on:
 
 permissions:
   contents: read
+
+# niente cache in comune con gli altri workflow: chi scarica programmi esterni non deve poterla scrivere
+cache-mode: none
 
 concurrency:
   group: aggiorna-skill
@@ -46,8 +52,8 @@ jobs:
             echo "procedi=false" >> "$GITHUB_OUTPUT"
           fi
 
-  aggiorna:
-    name: ${{ matrix.skill }}
+  prepara:
+    name: Prepara ${{ matrix.skill }}
     needs: giorno
     if: github.ref == 'refs/heads/main' && needs.giorno.outputs.procedi == 'true'
     runs-on: ubuntu-latest
@@ -56,19 +62,10 @@ jobs:
       matrix:
         skill: [modern-web-guidance, impeccable, humanizer, security-audit, openspec]
     steps:
-      - name: Token presente?
-        env:
-          TOKEN: ${{ secrets.GH_SKILL_TOKEN }}
-        run: |
-          if [ -z "$TOKEN" ]; then
-            echo "::error title=Manca il secret GH_SKILL_TOKEN::Crea un token fine-grained solo su questa repo (Contents e Pull requests in scrittura) e salvalo come repository secret GH_SKILL_TOKEN. Passi in docs/skill-agenti.md."
-            exit 1
-          fi
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
-          token: ${{ secrets.GH_SKILL_TOKEN }}
+          persist-credentials: false
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -78,20 +75,88 @@ jobs:
       - if: matrix.skill == 'openspec'
         run: npm ci
 
-      - name: Controlla e aggiorna
-        id: skill
+      - name: Cerca la versione nuova e prepara i file
         env:
-          TESTO_PR: ${{ runner.temp }}/testo-pr.md
-          # solo per leggere le note di rilascio pubbliche (meno limiti dell'API senza token)
+          PACCO: ${{ runner.temp }}/pacco.json
+          # permessi di sola lettura: serve alle note di rilascio pubbliche (meno limiti dell'API senza token)
           GH_TOKEN: ${{ github.token }}
         run: node scripts/aggiorna-skill/main.ts "${{ matrix.skill }}"
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: skill-${{ matrix.skill }}
+          path: ${{ runner.temp }}/pacco.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  pr:
+    name: PR ${{ matrix.skill }}
+    needs: [giorno, prepara]
+    # anche se una skill non si è potuta preparare, le altre proseguono
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.giorno.outputs.procedi == 'true' }}
+    runs-on: ubuntu-latest
+    # ambiente GitHub "skill": con la regola "solo dal branch main" il token non si legge da altri branch
+    environment: skill
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        skill: [modern-web-guidance, impeccable, humanizer, security-audit, openspec]
+    steps:
+      - name: C'è qualcosa di nuovo?
+        id: pacco
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKILL: ${{ matrix.skill }}
+          DOVE: ${{ runner.temp }}/pacco
+        run: |
+          N=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=skill-$SKILL" --jq .total_count)
+          if [ "$N" = 0 ]; then
+            echo "Nessuna versione nuova di $SKILL."
+            echo "nuovo=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "skill-$SKILL" --dir "$DOVE"
+          echo "nuovo=si" >> "$GITHUB_OUTPUT"
+
+      - name: Controlla il token
+        if: steps.pacco.outputs.nuovo == 'si'
+        env:
+          TOKEN: ${{ secrets.GH_SKILL_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error title=Manca il secret GH_SKILL_TOKEN::Crea un token fine-grained solo su questa repo (Contents e Pull requests in scrittura) e salvalo come GH_SKILL_TOKEN nell'ambiente skill. Passi in docs/skill-agenti.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.pacco.outputs.nuovo == 'si'
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.pacco.outputs.nuovo == 'si'
+        with:
+          node-version-file: .nvmrc
+
+      - name: Ricontrolla i file e scrivi il testo della PR
+        id: applica
+        if: steps.pacco.outputs.nuovo == 'si'
+        env:
+          SKILL: ${{ matrix.skill }}
+          PACCO: ${{ runner.temp }}/pacco/pacco.json
+          TESTO_PR: ${{ runner.temp }}/testo-pr.md
+        run: node scripts/aggiorna-skill/applica.ts "$SKILL" "$PACCO"
+
       - name: Apri o aggiorna la PR
-        if: steps.skill.outputs.cambiato == 'si'
+        if: steps.pacco.outputs.nuovo == 'si'
         env:
           GH_TOKEN: ${{ secrets.GH_SKILL_TOKEN }}
           SKILL: ${{ matrix.skill }}
-          TITOLO: ${{ steps.skill.outputs.titolo }}
+          TITOLO: ${{ steps.applica.outputs.titolo }}
           TESTO_PR: ${{ runner.temp }}/testo-pr.md
           REPO: ${{ github.repository }}
         run: |
@@ -105,7 +170,7 @@ jobs:
           if git fetch -q origin "$RAMO" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD; then
             echo "Il ramo $RAMO ha già questo aggiornamento."
           else
-            git push -q --force origin "$RAMO"
+            git -c credential.helper='!gh auth git-credential' push -q --force origin "$RAMO"
           fi
           PR=$(gh api "repos/$REPO/pulls?head=${REPO%%/*}:$RAMO&state=open" --jq '.[0].number // empty')
           if [ -n "$PR" ]; then

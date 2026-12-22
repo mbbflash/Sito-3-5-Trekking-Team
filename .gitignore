@@ -27,3 +27,8 @@ review-comment.md
 review-result.json
 baseline.json
 *.sarif
+
+# copie del database fatte a mano: contengono i dati dei soci, vanno salvate fuori dalla repo (docs/database.md)
+copia*.sql*
+tre-quinti-db*.sql*
+*.sqlite

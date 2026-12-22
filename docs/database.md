@@ -70,7 +70,8 @@ quello di prima. Nessun SQL da lanciare a mano.
 - Una migrazione già su `main` non si modifica: per correggerla se ne scrive una nuova.
 - Per tornare indietro di poco: dashboard Cloudflare > D1 > database > **Time Travel** (ripristino a un momento
   degli ultimi **7 giorni** sul piano gratuito, 30 solo sul piano a pagamento). Oltre, si usano le copie settimanali
-  (sezione sotto). Per una copia a mano: `npx wrangler d1 export tre-quinti-db --remote --output copia.sql`.
+  (sezione sotto). Una copia a mano va
+  salvata fuori dalla cartella della repo, che è pubblica: `npx wrangler d1 export tre-quinti-db --remote --output ~/copia.sql`.
 - In locale: `npx wrangler d1 migrations apply tre-quinti-db --local` su un database creato con le migrazioni.
 
 ## Copie settimanali del database
@@ -78,7 +79,8 @@ quello di prima. Nessun SQL da lanciare a mano.
 Change `copie-database`. Ogni domenica alle 02:30 UTC il workflow **Copia del database** esporta il database di
 produzione con `wrangler d1 export` e salva il file compresso nel bucket R2 privato `tre-quinti-foto`, sotto
 `copie-database/tre-quinti-db-AAAA-MM-GG.sql.gz`. Il sito non serve mai quel prefisso (le foto pubbliche stanno sotto
-`foto/`). Si può lanciare anche a mano: Actions > **Copia del database** > Run workflow. Il log mostra solo il nome e il
+`foto/`). Si può lanciare anche a mano: Actions > **Copia del database** > Run workflow. Usa gli strumenti dell'ultima
+versione pubblicata, non l'ultimo codice arrivato su `main`. Il log mostra solo il nome e il
 peso del file, mai il contenuto: la repo è pubblica.
 
 Ogni notte (03:30 UTC) la pulizia del Worker tiene in R2 le **8 copie più recenti** (circa due mesi) e, se c'è il

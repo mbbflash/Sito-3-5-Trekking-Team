@@ -14,6 +14,9 @@ on:
 permissions:
   contents: read
 
+# niente cache in comune con gli altri workflow: qui ci sono i segreti della produzione
+cache-mode: none
+
 # non insieme a Pubblica in produzione o Importa vecchio sito
 concurrency:
   group: produzione
@@ -32,14 +35,30 @@ jobs:
     environment: produzione
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Il codice che gira accanto ai segreti è quello dell'ultima versione pubblicata, non l'ultimo arrivato su main
+      - name: Usa l'ultima versione pubblicata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSIONE=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if ! [[ "$VERSIONE" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]{7}$ ]] ||
+            ! git merge-base --is-ancestor "refs/tags/$VERSIONE" origin/main; then
+            echo "::error title=Versione non valida::L'ultima release non è una versione pubblicata da main."
+            exit 1
+          fi
+          git checkout -q --detach "refs/tags/$VERSIONE"
+          echo "Copia fatta con gli strumenti della versione $VERSIONE."
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       - name: Installa
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Esporta e carica su R2
         env:
@@ -49,6 +68,7 @@ jobs:
           set -euo pipefail
           nome="tre-quinti-db-$(date -u +%F).sql.gz"
           file="$RUNNER_TEMP/copia.sql"
+          # l'uscita non va mai nel log, che è pubblico: contiene il link temporaneo per scaricare la copia
           npx wrangler d1 export tre-quinti-db --remote --output "$file" > /dev/null
           if [ ! -s "$file" ]; then
             echo "::error title=Copia vuota::L'export del database non ha prodotto dati."

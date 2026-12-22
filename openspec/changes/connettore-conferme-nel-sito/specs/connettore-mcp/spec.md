@@ -1,0 +1,91 @@
+## ADDED Requirements
+
+### Requirement: Conferma nel sito per accessi, soldi, email e contatti
+Creare un socio, aggiungere o cambiare l'email di un socio, cambiare il conto PayPal delle quote e leggere i contatti SHALL
+seguire la conferma nel sito delle azioni irreversibili: lo strumento prepara un riepilogo e un link, e nulla succede
+finché la stessa persona non preme "Conferma" con la propria sessione. Lo stesso SHALL valere per modificare un evento o il
+suo stato quando parte un'email agli iscritti o alla lista d'attesa. Un codice di anteprima SHALL NOT sostituire il link.
+
+#### Scenario: Email aggiunta a un socio
+- **WHEN** l'assistente chiede di aggiungere un'email a un socio
+- **THEN** riceve un riepilogo e un link, e l'email si aggiunge solo dopo la conferma nel sito
+
+#### Scenario: Ritrovo spostato con iscritti
+- **WHEN** l'assistente sposta il ritrovo di un evento pubblicato con iscritti
+- **THEN** riceve un link di conferma, e nessuna email parte prima della conferma
+
+#### Scenario: Ritrovo spostato senza iscritti
+- **WHEN** l'assistente sposta il ritrovo di un evento senza iscritti né lista d'attesa
+- **THEN** riceve l'anteprima con il codice, come le altre modifiche importanti
+
+#### Scenario: Evento pubblicato dopo l'anteprima
+- **WHEN** l'assistente usa il codice di un'anteprima e nel frattempo l'evento è diventato pubblico e ha un iscritto
+- **THEN** la modifica non parte e lo strumento restituisce il link di conferma
+
+### Requirement: Contatti con conferma nel sito
+Lo strumento dei contatti SHALL rispondere alla prima chiamata con un riepilogo di chi sono i contatti e un link di
+conferma, senza contatti. Dopo la conferma nel sito i contatti SHALL arrivare richiamando con gli stessi argomenti, entro
+10 minuti dalla conferma, una volta sola e solo alla stessa app della stessa persona.
+
+#### Scenario: Telefono di un socio
+- **WHEN** l'assistente chiede i contatti di un socio
+- **THEN** riceve "Email e telefono di" con il nome del socio e un link, e nessun contatto
+
+#### Scenario: Contatti dopo la conferma
+- **WHEN** la persona conferma nel sito e l'assistente richiama con lo stesso socio
+- **THEN** riceve email e telefono, e la chiamata compare nel registro
+
+#### Scenario: Conferma già usata o per un'altra persona
+- **WHEN** l'assistente richiama una seconda volta, oppure con un altro socio
+- **THEN** non riceve contatti ma un nuovo link di conferma
+
+### Requirement: Contatti come lettura
+Lo strumento dei contatti SHALL restare una lettura: vale anche con il permesso "Solo lettura" e non conta nei tetti delle
+modifiche. Per gli iscritti a un evento SHALL uscire soltanto nome, email e telefono.
+
+#### Scenario: Contatti degli iscritti
+- **WHEN** la persona conferma i contatti degli iscritti a un evento con un collegamento in sola lettura
+- **THEN** l'assistente riceve nome, email e telefono, senza contatto di emergenza né zona di partenza
+
+### Requirement: Accessi del direttivo solo dal pannello
+Il connettore SHALL NOT aggiungere o cambiare le email di chi ha il ruolo Direttivo né unire una riga che ha quel ruolo. Il
+controllo SHALL ripetersi al momento della conferma.
+
+#### Scenario: Email di un membro del direttivo
+- **WHEN** l'assistente chiede di aggiungere un'email a chi ha il ruolo Direttivo
+- **THEN** lo strumento rifiuta e dice di farlo dal pannello, senza link
+
+#### Scenario: Ruolo dato dopo il riepilogo
+- **WHEN** una delle due persone da unire riceve il ruolo Direttivo prima della conferma
+- **THEN** alla conferma l'unione non parte
+
+### Requirement: Riepiloghi senza contatti
+I riepiloghi restituiti all'assistente SHALL NOT contenere email o telefoni già salvati nel sito. La pagina di conferma
+SHALL mostrarli alla persona quando servono per decidere, e per l'unione di due persone SHALL mostrare email, ruoli e stato
+di entrambe.
+
+#### Scenario: Unione di due righe
+- **WHEN** l'assistente prepara l'unione di due soci
+- **THEN** in chat arrivano nomi, ruoli e stato, e la pagina di conferma mostra anche tutte le email delle due righe
+
+### Requirement: Riepilogo ancora valido alla conferma
+Alla conferma il sito SHALL rifare il riepilogo con i dati di quel momento. Se è diverso da quello letto dalla persona,
+l'azione SHALL NOT partire e la richiesta SHALL chiudersi.
+
+#### Scenario: Iscrizione arrivata dopo il riepilogo
+- **WHEN** l'eliminazione di un evento è stata preparata senza iscritti e qualcuno si iscrive prima della conferma
+- **THEN** l'evento non si elimina e la pagina dice di preparare di nuovo l'azione
+
+### Requirement: Avviso al direttivo su accessi e pagamenti
+Quando un nuovo socio, un'email di un socio o il conto PayPal cambiano tramite un assistente, gli altri membri attivi del
+direttivo SHALL ricevere la stessa email breve delle azioni irreversibili, senza contatti.
+
+#### Scenario: Conto PayPal cambiato
+- **WHEN** una persona conferma nel sito il nuovo conto PayPal preparato dall'assistente
+- **THEN** gli altri del direttivo ricevono un'email con chi l'ha fatto e quando
+
+## REMOVED Requirements
+
+### Requirement: Contatti con anteprima e codice
+**Reason**: i contatti si confermano nel sito, non più con un codice in chat.
+**Migration**: vale "Contatti con conferma nel sito".

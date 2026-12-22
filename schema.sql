@@ -657,7 +657,7 @@ CREATE TABLE IF NOT EXISTS collegamenti_connettore (
   PRIMARY KEY (utente_id, client_id)
 );
 
--- Anteprime delle modifiche importanti e conferme nel sito delle azioni irreversibili: codice salvato come hash,
+-- Anteprime delle modifiche importanti e conferme nel sito (irreversibili, accessi, soldi, email, contatti): codice salvato come hash,
 -- 10 minuti, una volta sola; le righe si cancellano un giorno dopo la scadenza.
 CREATE TABLE IF NOT EXISTS conferme_connettore (
   codice TEXT PRIMARY KEY,
@@ -669,7 +669,8 @@ CREATE TABLE IF NOT EXISTS conferme_connettore (
   riepilogo TEXT NOT NULL,
   stato TEXT NOT NULL DEFAULT 'attesa' CHECK (stato IN ('attesa', 'eseguita', 'annullata', 'errore')),
   esito TEXT,
-  scade INTEGER NOT NULL
+  scade INTEGER NOT NULL,
+  da_ritirare INTEGER NOT NULL DEFAULT 0 -- 1 = lettura approvata nel sito, dati non ancora presi dall'assistente
 );
 CREATE INDEX IF NOT EXISTS conferme_connettore_scade ON conferme_connettore (scade);
 

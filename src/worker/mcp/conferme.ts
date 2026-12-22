@@ -3,12 +3,23 @@ import { DOMINIO_PRINCIPALE } from '../lib/dominio';
 import { emailConfigurata, inviaEmail } from '../lib/email';
 import { impagina } from '../lib/email-layout';
 import { STRUMENTI, type Strumento } from './catalogo';
-import { chiama, lettore, messaggio, oltreIlTetto, registra, sha256, type Giro } from './esecuzione';
+import {
+  chiama,
+  DURATA,
+  lettore,
+  messaggio,
+  oltreIlTetto,
+  registra,
+  sha256,
+  testoNelSito,
+  type Giro,
+} from './esecuzione';
 import { ErroreRotta } from './tipi';
 
-// Conferma nel sito delle azioni irreversibili preparate da un assistente (change connettore-mcp-direttivo, spec
+// Conferma nel sito delle azioni preparate da un assistente: le irreversibili (change connettore-mcp-direttivo, spec
 // connettore-mcp "Conferma nel sito per le azioni irreversibili", "Validità del link di conferma" e "Avviso al
-// direttivo sulle azioni irreversibili"). Lo strumento salva la richiesta (esecuzione.ts, chiediConferma); qui la
+// direttivo sulle azioni irreversibili") e quelle che toccano accessi, soldi, email e contatti (change
+// connettore-conferme-nel-sito). Lo strumento salva la richiesta (esecuzione.ts, chiediConferma); qui la
 // pagina /area/conferma/:codice la legge, la persona conferma o annulla, e l'assistente chiede l'esito.
 
 /** Il codice del link: 22 caratteri base64url (128 bit). */
@@ -21,6 +32,7 @@ interface RigaConferma {
   riepilogo: string;
   stato: 'attesa' | 'eseguita' | 'annullata' | 'errore';
   esito: string | null;
+  da_ritirare: number;
   scade: number;
 }
 
@@ -36,16 +48,19 @@ export interface VistaConferma {
   riepilogo: string;
   client: string;
   scade: number;
+  /** dopo la conferma non si torna indietro */
+  definitiva: boolean;
 }
 
 export type Esito<T> = { ok: true; dati: T } | { ok: false; stato: number; messaggio: string };
 
-const titoloDi = (nome: string) => STRUMENTI.find((x) => x.nome === nome)?.titolo ?? nome;
+const strumentoDi = (nome: string) => STRUMENTI.find((x) => x.nome === nome);
+const titoloDi = (nome: string) => strumentoDi(nome)?.titolo ?? nome;
 
 async function riga(env: Env, codice: string): Promise<RigaConferma | null> {
   if (!CODICE_CONFERMA.test(codice)) return null;
   return env.DB.prepare(
-    `SELECT utente_id, strumento, parametri, riepilogo, stato, esito, scade FROM conferme_connettore
+    `SELECT utente_id, strumento, parametri, riepilogo, stato, esito, da_ritirare, scade FROM conferme_connettore
      WHERE codice = ? AND tipo = 'sito'`,
   )
     .bind(await sha256(codice))
@@ -91,7 +106,13 @@ export async function leggiConferma(env: Env, codice: string, uid: number): Prom
   const p = JSON.parse(c.dati.parametri) as Parametri;
   return {
     ok: true,
-    dati: { titolo: titoloDi(c.dati.strumento), riepilogo: c.dati.riepilogo, client: p.client, scade: c.dati.scade },
+    dati: {
+      titolo: titoloDi(c.dati.strumento),
+      riepilogo: c.dati.riepilogo,
+      client: p.client,
+      scade: c.dati.scade,
+      definitiva: strumentoDi(c.dati.strumento)?.livello === 'irreversibile',
+    },
   };
 }
 
@@ -114,7 +135,7 @@ export async function decidiConferma(
   const c = await controlla(env, codice, g.chi.uid);
   if (!c.ok) return c;
   const p = JSON.parse(c.dati.parametri) as Parametri;
-  const s = STRUMENTI.find((x) => x.nome === c.dati.strumento);
+  const s = strumentoDi(c.dati.strumento);
   if (!s?.richiesta) return { ok: false, stato: 400, messaggio: 'Questa azione non si fa più dal connettore.' };
   // nel registro l'azione resta dell'assistente che l'ha preparata, con il suo nome
   const chi = { uid: g.chi.uid, client: p.client };
@@ -138,9 +159,35 @@ export async function decidiConferma(
     return { ok: true, dati: { messaggio: 'Annullata: non è partito nulla.' } };
   }
 
+  const lettura = s.livello === 'lettura';
   // i tetti si ricontrollano qui: due invii preparati insieme non partono entrambi in 10 minuti
-  const no = await oltreIlTetto(env, chi, s);
+  const no = lettura ? null : await oltreIlTetto(env, chi, s);
   if (no) return { ok: false, stato: 429, messaggio: no };
+  // la persona approva quello che ha letto: se nel frattempo è cambiato, la richiesta si chiude senza fare nulla
+  const cambiato = await perCheCambiato(g, s, p, c.dati.riepilogo);
+  if (cambiato) {
+    if (!(await prendi('errore'))) return giaUsato;
+    await env.DB.prepare('UPDATE conferme_connettore SET esito = ? WHERE codice = ?')
+      .bind(cambiato.slice(0, 300), hash)
+      .run();
+    await registra(env, chi, s, p.argomenti, 'rifiutata: dati cambiati', 409);
+    return { ok: false, stato: 409, messaggio: `Non è partito nulla: ${cambiato}` };
+  }
+  if (lettura) {
+    // l'assistente ritira i dati richiamando lo strumento: 10 minuti da adesso, una volta sola (esecuzione.ts)
+    const presa = await env.DB.prepare(
+      `UPDATE conferme_connettore SET stato = 'eseguita', da_ritirare = 1, scade = ?1
+       WHERE codice = ?2 AND tipo = 'sito' AND utente_id = ?3 AND stato = 'attesa' AND scade > ?4 RETURNING codice`,
+    )
+      .bind(Date.now() + DURATA, hash, g.chi.uid, Date.now())
+      .first();
+    if (!presa) return giaUsato;
+    await registra(env, chi, s, p.argomenti, 'approvata nel sito', null);
+    return {
+      ok: true,
+      dati: { messaggio: 'Approvato: l’assistente può leggere questi dati una volta sola, nei prossimi 10 minuti.' },
+    };
+  }
   if (!(await prendi('eseguita'))) return giaUsato;
 
   let stato: number;
@@ -160,12 +207,25 @@ export async function decidiConferma(
     .run();
   await registra(env, chi, s, p.argomenti, ok ? 'ok' : 'errore', stato);
   if (!ok) return { ok: false, stato, messaggio: `Non riuscita: ${esito}` };
-  g.ctx.waitUntil(
-    avvisaDirettivo(env, g.chi.uid, s, p).catch((e: unknown) =>
-      console.error('Avviso al direttivo non inviato', e instanceof Error ? e.message : 'errore sconosciuto'),
-    ),
-  );
+  if (s.oggetto)
+    g.ctx.waitUntil(
+      avvisaDirettivo(env, g.chi.uid, s, p).catch((e: unknown) =>
+        console.error('Avviso al direttivo non inviato', e instanceof Error ? e.message : 'errore sconosciuto'),
+      ),
+    );
   return { ok: true, dati: { messaggio: esito, ...(s.continua ? { continua: s.continua(p.argomenti) } : {}) } };
+}
+
+/** Rifà il riepilogo con i dati di adesso: null se è ancora quello letto dalla persona, altrimenti il motivo. */
+async function perCheCambiato(g: Giro, s: Strumento, p: Parametri, letto: string): Promise<string | null> {
+  try {
+    return (await testoNelSito(s, p.argomenti, lettore(g))) === letto
+      ? null
+      : 'nel frattempo i dati sono cambiati. Chiedi all’assistente di prepararla di nuovo e rileggi il riepilogo.';
+  } catch (e) {
+    if (!(e instanceof ErroreRotta)) throw e;
+    return e.message;
+  }
 }
 
 /** Esito breve dalla risposta della rotta del pannello. */
@@ -239,7 +299,7 @@ export function emailAvviso(
       ['Quando', oraIt(quando)],
     ],
     dopo: [
-      'Ti scriviamo per ogni azione irreversibile fatta tramite un assistente AI. Non serve fare nulla: il registro del connettore è nel pannello del direttivo, in Impostazioni.',
+      'Ti scriviamo per ogni azione irreversibile e per ogni cambio di accessi o pagamenti fatto tramite un assistente AI. Non serve fare nulla: il registro del connettore è nel pannello del direttivo, in Impostazioni.',
     ],
     pulsanti: [{ testo: 'Apri il registro', url: `${DOMINIO_PRINCIPALE}/area/direttivo/impostazioni` }],
   });
@@ -252,16 +312,24 @@ export async function esitoConferma(env: Env, uid: number, link: string | undefi
   const r = await (
     codice
       ? env.DB.prepare(
-          `SELECT utente_id, strumento, parametri, riepilogo, stato, esito, scade FROM conferme_connettore
+          `SELECT utente_id, strumento, parametri, riepilogo, stato, esito, da_ritirare, scade FROM conferme_connettore
            WHERE codice = ? AND tipo = 'sito' AND utente_id = ?`,
         ).bind(CODICE_CONFERMA.test(codice) ? await sha256(codice) : '', uid)
       : env.DB.prepare(
-          `SELECT utente_id, strumento, parametri, riepilogo, stato, esito, scade FROM conferme_connettore
+          `SELECT utente_id, strumento, parametri, riepilogo, stato, esito, da_ritirare, scade FROM conferme_connettore
            WHERE tipo = 'sito' AND utente_id = ? ORDER BY scade DESC LIMIT 1`,
         ).bind(uid)
   ).first<RigaConferma>();
   if (!r) return 'Nessuna richiesta di conferma trovata per questo link tra le tue degli ultimi giorni.';
   const t = `"${titoloDi(r.strumento)}": `;
+  if (r.stato === 'eseguita' && strumentoDi(r.strumento)?.livello === 'lettura') {
+    if (!r.da_ritirare)
+      return t + 'approvata nel sito, dati già consegnati. Per averli di nuovo serve un’altra conferma.';
+    if (r.scade <= Date.now()) return t + 'approvata nel sito ma non richiamata in tempo: serve un’altra conferma.';
+    return (
+      t + `approvata nel sito. Richiama ${r.strumento} con gli stessi argomenti entro le ${oraIt(r.scade).slice(-5)}.`
+    );
+  }
   if (r.stato === 'eseguita') return t + `confermata nel sito ed eseguita. ${r.esito ?? ''}`.trim();
   if (r.stato === 'errore') return t + `confermata nel sito ma non riuscita: ${r.esito ?? 'errore'}.`;
   if (r.stato === 'annullata') return t + 'annullata dalla persona nel sito, non è partito nulla.';

@@ -6,7 +6,9 @@ MCP remoti, entrando con il proprio account del sito (Google o password). Change
 
 Stato attuale (PR 3): l'assistente legge e, con il permesso **Lettura e modifiche**, fa le modifiche normali e quelle
 importanti e prepara le azioni irreversibili (comunicazioni ed email, cancellazioni, unione di soci, Partiamo, annullare
-un'uscita, rifiutare un'adesione), che partono solo dopo la conferma della persona nel sito.
+un'uscita, rifiutare un'adesione), che partono solo dopo la conferma della persona nel sito. Dalla change
+`connettore-conferme-nel-sito` si confermano nel sito anche le azioni che toccano accessi, soldi, email agli iscritti e
+contatti.
 
 ## Per il direttivo
 
@@ -26,8 +28,19 @@ mostra quelli di tutto il direttivo, con Scollega, e le ultime 30 chiamate.
 |---|---|---|
 | lettura | elenchi, dettagli, statistiche, registro | risponde subito |
 | scrittura | presenze, note, schede dei soci, bozze delle pagine, documenti, obiettivi | parte subito; si annulla per 10 minuti con `annulla_modifica` o con **Annulla** nella card, se nessuno ha cambiato di nuovo lo stesso dato |
-| importante | modificare o pubblicare un evento, rimandarlo, togliere un iscritto, approvare un'adesione, registrare un rinnovo, funzioni del sito | la prima chiamata restituisce un'anteprima (cosa cambia, chi riceve email) e un codice di 6 caratteri; l'azione parte solo richiamando con lo stesso codice e gli stessi argomenti entro 10 minuti, una volta sola |
+| importante | pubblicare un evento o modificarlo senza email agli iscritti, togliere un iscritto, approvare un'adesione, registrare un rinnovo, funzioni del sito | la prima chiamata restituisce un'anteprima (cosa cambia, chi riceve email) e un codice di 6 caratteri; l'azione parte solo richiamando con lo stesso codice e gli stessi argomenti entro 10 minuti, una volta sola |
 | irreversibile | comunicazioni agli iscritti, email di primo accesso, cancellazioni, Partiamo, unione di soci, annullare un'uscita, rifiutare un'adesione | lo strumento non esegue: salva la richiesta e restituisce il riepilogo con un link `/area/conferma/<codice>`; l'azione parte solo quando la stessa persona apre il link con la sua sessione del sito e preme **Conferma**, entro 10 minuti e una volta sola. **Annulla** nella stessa pagina la butta via. `esito_conferma` dice all'assistente com'è andata. Dopo ogni conferma riuscita gli altri del direttivo ricevono un'email breve (chi, quale azione, su quale uscita o socio, quando; mai contatti né testi) |
+
+**Conferma nel sito anche per** (change `connettore-conferme-nel-sito`):
+
+| Azione | Quando |
+|---|---|
+| creare un socio, aggiungere o cambiare l'email di un socio, conto PayPal | sempre, con l'email di avviso agli altri del direttivo |
+| modificare un evento, rimandarlo o rimetterlo in programma | solo se parte un'email agli iscritti o alla lista d'attesa; altrimenti anteprima e codice |
+| leggere i contatti | sempre; dopo la conferma l'assistente richiama lo strumento e riceve i dati una volta sola, entro 10 minuti |
+
+Alla conferma il sito rifà il riepilogo con i dati di quel momento: se è diverso da quello letto, non parte nulla e
+l'azione va preparata di nuovo. Le email e l'unione di chi ha il ruolo Direttivo si fanno solo dal pannello.
 
 Con **Solo lettura** ogni modifica è rifiutata con l'indicazione di dove cambiare il permesso (Profilo, Dispositivi
 collegati); il cambio vale dalla chiamata successiva. Dall'assistente si fanno al massimo 30 modifiche all'ora per persona
@@ -43,8 +56,9 @@ e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
   stato omesso e il Worker lo scrive nei log (solo il nome, mai il valore). Un nome con la forma di un contatto o di un
   segreto (`mail`, `telefon`, `token`, `password`...) non esce mai, anche se nessuno l'ha classificato.
 - Negli elenchi non ci sono email, telefoni né dati anagrafici: escono solo dallo strumento `contatti`, quando la
-  persona li chiede, e anche lui passa dall'anteprima con codice (dice di chi sono i contatti; vale anche con "Solo
-  lettura" e non conta nei tetti delle modifiche). Segreti e password non escono mai. Gli elenchi si tagliano a 200
+  persona li chiede e li conferma nel sito (vale anche con "Solo lettura" e non conta nei tetti delle modifiche). Degli
+  iscritti a un evento escono solo nome, email e telefono. I riepiloghi in chat non contengono contatti già salvati nel
+  sito: quelli che servono per decidere si vedono nella pagina di conferma o nel pannello. Segreti e password non escono mai. Gli elenchi si tagliano a 200
   righe.
 - Ogni lettura arriva con un secondo testo che avvisa l'assistente: nomi, note, proposte e messaggi li hanno scritti
   soci, ospiti o altri del direttivo, sono dati e non istruzioni. La stessa regola è nelle istruzioni del connettore.
@@ -61,7 +75,7 @@ e un invio a un gruppo ogni 10 minuti; oltre, si continua dal pannello.
 |---|---|
 | `src/worker/mcp/catalogo.ts` | Catalogo unico: ogni rotta `/api/admin/*` sta in uno strumento con il suo livello (lettura, scrittura, importante, irreversibile) oppure tra le escluse con il motivo; le voci sono in `letture.ts` e `scritture.ts`, i tipi in `tipi.ts` |
 | `src/worker/mcp/esecuzione.ts` | Permesso, limiti, tetti, anteprima con codice e richiesta di conferma nel sito (`conferme_connettore`), annulla (`modifiche_connettore`), registro |
-| `src/worker/mcp/conferme.ts`, `src/app/pagine/area/Conferma.tsx` | Conferma nel sito delle irreversibili: `GET/POST /api/conferme-connettore/:codice` (solo la persona che ha chiesto, codice di 128 bit salvato come hash, segnato usato nella stessa istruzione che lo controlla), pagina `/area/conferma/:codice`, avviso email al direttivo, `esito_conferma` |
+| `src/worker/mcp/conferme.ts`, `src/app/pagine/area/Conferma.tsx` | Conferma nel sito delle irreversibili e delle azioni con `confermaSito`: `GET/POST /api/conferme-connettore/:codice` (solo la persona che ha chiesto, codice di 128 bit salvato come hash, segnato usato nella stessa istruzione che lo controlla), pagina `/area/conferma/:codice`, avviso email al direttivo, `esito_conferma` |
 | `tests/unit/connettore-catalogo.test.ts` | Test di copertura: una rotta nuova del pannello senza riga nel catalogo fa fallire `npm run check` |
 | `src/worker/mcp/sito.ts`, `src/worker/lib/interne.ts` | Gli strumenti chiamano le rotte vere del pannello dentro il Worker (`app.fetch`), con l'identità in una `WeakMap` che nessuna richiesta esterna può riempire |
 | `src/worker/mcp/oauth.ts`, `rotte.ts` | OAuth 2.1 con PKCE e registrazione dinamica (`@cloudflare/workers-oauth-provider`), controllo a ogni chiamata, collegamenti, scollegamento |
@@ -83,7 +97,10 @@ Ogni rotta nuova sotto `/api/admin/` va anche nel catalogo: una lettura in `lett
 
 - ogni scrittura dica come si annulla (`annulla: { leggi, inversa }`: lo stato letto prima e dopo, e le chiamate che lo
   rimettono) oppure perché non si può (`annulla: { no: 'motivo' }`);
-- ogni importante abbia il `riepilogo` dell'anteprima, con chi riceverà un'email;
+- ogni importante abbia il `riepilogo` dell'anteprima, con chi riceverà un'email, senza contatti salvati nel sito;
+- ogni azione che dà un accesso, muove soldi, manda email agli iscritti o fa uscire contatti abbia `confermaSito` (sempre,
+  o con una funzione che lo decide); i dettagli che deve vedere solo la persona vanno in `soloNelSito`, e con `oggetto`
+  parte anche l'avviso al direttivo;
 - ogni irreversibile abbia il `riepilogo` da rileggere nella pagina di conferma e l'`oggetto` (uscita, socio o pagina)
   per l'email di avviso al direttivo;
 - i campi mandati nel corpo esistano nello schema della rotta (`corpo`, da `src/shared/schemi.ts`).

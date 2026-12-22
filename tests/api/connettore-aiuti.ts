@@ -61,6 +61,13 @@ export async function autorizza(clientId: string, challenge: string) {
   return { handle: dove.searchParams.get('h') ?? '', legame: cookieDa(r) };
 }
 
+/** Il codice del link di conferma nel testo di uno strumento, vuoto se non c'è. */
+export const codiceLink = (t: string) => /\/area\/conferma\/([A-Za-z0-9_-]{22})/.exec(t)?.[1] ?? '';
+
+/** "Conferma" o "Annulla" nella pagina del sito, con la sessione di chi ha il cookie. */
+export const decidi = (codice: string, azione: 'conferma' | 'annulla', cookie: string) =>
+  chiama(`/api/conferme-connettore/${codice}`, { method: 'POST', cookie, body: { azione } });
+
 /** Collegamento completo: registra l'app, la persona sceglie il permesso, l'app ottiene il token. */
 export async function collega(cookie: string, permesso: 'lettura' | 'modifiche' = 'lettura') {
   const app = await (await registra()).json<{ client_id: string }>();

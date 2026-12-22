@@ -4,6 +4,8 @@ import { BASE, chiama } from './helpers';
 import {
   accendi as accendiCon,
   autorizza,
+  codiceLink,
+  decidi,
   leggiRpc,
   collega as collegaCon,
   mcp,
@@ -131,27 +133,38 @@ describe('Letture, contatti e registro', () => {
     expect(elenco.errore).toBe(false);
     expect(elenco.testo).toContain('Mario');
     expect(elenco.testo).not.toContain('socio-contatti@esempio.it');
-    // contatti: prima un'anteprima con il codice, anche con un collegamento in sola lettura
+    // contatti: prima un link di conferma nel sito, anche con un collegamento in sola lettura
     const prima = await strumento(token, 'contatti', { socio_id: socio.id });
     expect(prima.errore).toBe(false);
     expect(prima.testo).toContain('Email e telefono di Mario');
     expect(prima.testo).not.toContain('socio-contatti@esempio.it');
-    const codice = /codice "([A-Z0-9]+)"/.exec(prima.testo)?.[1] ?? '';
-    expect(codice).toHaveLength(6);
-    const altro = await strumento(token, 'contatti', { socio_id: socio.id + 1000, codice });
+    const link = codiceLink(prima.testo);
+    expect(link).toHaveLength(22);
+    // richiamare senza la conferma della persona, o con un codice inventato, dà solo un altro link
+    const ancora = await strumento(token, 'contatti', { socio_id: socio.id, codice: 'ABC234' });
+    expect(ancora.testo).not.toContain('socio-contatti@esempio.it');
+    expect(codiceLink(ancora.testo)).toHaveLength(22);
+    const ok = await decidi(link, 'conferma', direttivo);
+    expect(ok.status).toBe(200);
+    // la pagina di conferma non restituisce i contatti
+    expect(await ok.text()).not.toContain('socio-contatti@esempio.it');
+    const altro = await strumento(token, 'contatti', { socio_id: socio.id + 1000 });
     expect(altro.errore).toBe(true);
-    const c = await strumento(token, 'contatti', { socio_id: socio.id, codice });
+    const c = await strumento(token, 'contatti', { socio_id: socio.id });
     expect(c.testo).toContain('socio-contatti@esempio.it');
-    expect((await strumento(token, 'contatti', { socio_id: socio.id, codice })).errore).toBe(true);
+    const bis = await strumento(token, 'contatti', { socio_id: socio.id });
+    expect(bis.testo).not.toContain('socio-contatti@esempio.it');
     const { results } = await env.DB.prepare(
       'SELECT strumento, esito, client FROM registro_connettore ORDER BY id',
     ).all();
     expect(results).toEqual([
       { strumento: 'soci_elenco', esito: 'ok', client: 'Claude' },
-      { strumento: 'contatti', esito: 'riepilogo', client: 'Claude' },
-      { strumento: 'contatti', esito: 'rifiutata: codice', client: 'Claude' },
+      { strumento: 'contatti', esito: 'attesa conferma', client: 'Claude' },
+      { strumento: 'contatti', esito: 'attesa conferma', client: 'Claude' },
+      { strumento: 'contatti', esito: 'approvata nel sito', client: 'Claude' },
+      { strumento: 'contatti', esito: 'errore', client: 'Claude' },
       { strumento: 'contatti', esito: 'ok', client: 'Claude' },
-      { strumento: 'contatti', esito: 'rifiutata: codice', client: 'Claude' },
+      { strumento: 'contatti', esito: 'attesa conferma', client: 'Claude' },
     ]);
   });
 

@@ -7,8 +7,8 @@ import { useTitolo } from '../../titolo';
 import { titoloPagina } from '../../../shared/titoli';
 import './connettore.css';
 
-// Conferma nel sito di un'azione irreversibile preparata da un assistente AI (change connettore-mcp-direttivo, spec
-// connettore-mcp "Conferma nel sito per le azioni irreversibili"). Una schermata sola, pensata per il telefono:
+// Conferma nel sito di un'azione preparata da un assistente AI (change connettore-mcp-direttivo e
+// connettore-conferme-nel-sito, spec connettore-mcp). Una schermata sola, pensata per il telefono:
 // riepilogo in alto, poi Conferma e Annulla. Solo chi ha chiesto l'azione la vede; il riepilogo è testo semplice.
 
 interface Vista {
@@ -16,6 +16,8 @@ interface Vista {
   riepilogo: string;
   client: string;
   scade: number;
+  /** dopo la conferma non si torna indietro */
+  definitiva: boolean;
 }
 
 interface Decisione {
@@ -111,13 +113,15 @@ export function Conferma() {
             {inCoda !== null && (
               <p className="meta">{inCoda ? `Email ancora in coda: ${inCoda}.` : 'Tutte le email sono partite.'}</p>
             )}
-            <p className="meta">Puoi tornare all’assistente: sa già com’è andata.</p>
+            <p className="meta">Ora torna dall’assistente e diglielo: l’esito lo legge da solo.</p>
           </div>
           {torna}
         </>
       ) : (
         <>
-          <p className="meta">Dopo non si annulla. Il link vale fino alle {ora(v.scade)}, una volta sola.</p>
+          <p className="meta">
+            {v.definitiva && 'Dopo non si annulla. '}Il link vale fino alle {ora(v.scade)}, una volta sola.
+          </p>
           {errore && <Messaggio testo={errore} />}
           <div className="azioni-modale">
             <button type="button" className="btn" disabled={occupato} onClick={() => void decidi('conferma')}>

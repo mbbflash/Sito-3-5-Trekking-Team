@@ -116,7 +116,7 @@ export function Collega() {
               <b>Lettura e modifiche</b>
               <br />
               Può anche modificare: le modifiche normali si annullano per 10 minuti, quelle importanti ti chiedono un sì
-              in chat, quelle irreversibili le confermi tu nel sito.
+              in chat. Quelle irreversibili e quelle che toccano accessi, pagamenti o email le confermi tu nel sito.
             </span>
           </label>
         </div>

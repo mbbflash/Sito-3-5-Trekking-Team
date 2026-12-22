@@ -206,6 +206,25 @@ describe('Unione di due persone', () => {
     ).toBe('unita la riga di Mario Socio');
   });
 
+  it('il ruolo Direttivo passa solo da una riga attiva', async () => {
+    const socio = await creaSocio(d, 'mario@gmail.com', { cambia: false });
+    const ex = await creaSocio(d, 'mario@associazione.it', { cambia: false });
+    await chiama(`/api/admin/soci/${ex.id}`, { method: 'POST', cookie: d, body: { direttivo: true } });
+    await chiama(`/api/admin/soci/${ex.id}`, { method: 'POST', cookie: d, body: { attivo: 0 } });
+    // anche tenendo la riga disattivata
+    expect((await unisci(ex.id, socio.id)).status).toBe(200);
+    expect(await riga(ex.id)).toMatchObject({ ruolo: 'socio', attivo: 1, disattivato: null, disattivato_da: null });
+  });
+
+  it('due righe disattivate restano disattivate, dal direttivo se lo era una delle due', async () => {
+    const a = await creaSocio(d, 'mario@gmail.com', { cambia: false });
+    const b = await creaSocio(d, 'mario@esempio.it', { cambia: false });
+    await env.DB.prepare("UPDATE utenti SET attivo = 0, disattivato_da = 'foglio' WHERE id = ?").bind(a.id).run();
+    await chiama(`/api/admin/soci/${b.id}`, { method: 'POST', cookie: d, body: { attivo: 0 } });
+    expect((await unisci(a.id, b.id)).status).toBe(200);
+    expect(await riga(a.id)).toMatchObject({ attivo: 0, disattivato_da: 'direttivo' });
+  });
+
   it('rinnovi, solleciti e diario dell’altra riga passano alla persona unita', async () => {
     const a = await creaSocio(d, 'anna@esempio.it');
     const b = await creaSocio(d, 'anna@gmail.com', { cambia: false });

@@ -589,7 +589,10 @@ async function scriviApprovate(
             r.id AS richiesta_id, r.creato AS r_creato, r.deciso AS r_deciso, r.email AS r_email, r.foglio_stato AS r_foglio
      FROM modifiche_foglio m JOIN utenti u ON u.id = m.utente_id
      LEFT JOIN richieste r ON m.campo = 'nuovo' AND m.valore = 'richiesta:' || r.id
-     WHERE m.stato = 'approvata' ORDER BY COALESCE(r.creato, m.creato), m.id`,
+     WHERE m.stato = 'approvata'
+       -- un socio nuovo disattivato dal direttivo aspetta di essere riattivato (change disattivazioni-del-direttivo)
+       AND NOT (m.campo = 'nuovo' AND u.attivo = 0 AND u.disattivato_da IS 'direttivo')
+     ORDER BY COALESCE(r.creato, m.creato), m.id`,
   ).all<Modifica>();
   if (!results.length) return 0;
   const preso = await prendiBlocco(env.DB);
@@ -748,6 +751,7 @@ interface UtenteDb {
   scadenza: string | null;
   numero_tessera: string | null;
   attivo: number;
+  disattivato_da: string | null;
   ruolo: string;
   socio: number;
 }
@@ -794,7 +798,7 @@ export async function sincronizzaSoci(
     if (!soci.length) throw new Error('nessun socio valido nel foglio: niente modificato');
 
     const { results: utenti } = await env.DB.prepare(
-      'SELECT id, email, nome, cognome, telefono, tessera, quota_anno, scadenza, numero_tessera, attivo, ruolo, socio FROM utenti',
+      'SELECT id, email, nome, cognome, telefono, tessera, quota_anno, scadenza, numero_tessera, attivo, disattivato_da, ruolo, socio FROM utenti',
     ).all<UtenteDb>();
     // una persona si riconosce da qualunque sua email, principale o secondaria (change persone-email-ruoli)
     const perId = new Map(utenti.map((u) => [u.id, u]));
@@ -843,7 +847,8 @@ export async function sincronizzaSoci(
         quota_anno: s.quota === undefined ? u.quota_anno : s.quota,
         scadenza: s.scadenza === undefined ? u.scadenza : s.scadenza,
         numero_tessera: s.numero === undefined ? u.numero_tessera : s.numero,
-        attivo: 1,
+        // chi è stato disattivato dal direttivo lo riattiva solo il direttivo (change disattivazioni-del-direttivo)
+        attivo: u.attivo === 0 && u.disattivato_da === 'direttivo' ? 0 : 1,
       };
       // chi è nel Libro Soci è socio (spec sincronizzazione-soci, "Socio dal Libro Soci")
       const cambia =
@@ -854,12 +859,12 @@ export async function sincronizzaSoci(
         nuovo.quota_anno !== u.quota_anno ||
         nuovo.scadenza !== u.scadenza ||
         nuovo.numero_tessera !== u.numero_tessera ||
-        u.attivo !== 1 ||
+        nuovo.attivo !== u.attivo ||
         u.socio !== 1;
       if (cambia) {
         istr.push(
           env.DB.prepare(
-            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, scadenza = ?, numero_tessera = ?, attivo = 1, disattivato = NULL, socio = 1 WHERE id = ?',
+            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, scadenza = ?, numero_tessera = ?, socio = 1 WHERE id = ?',
           ).bind(
             nuovo.nome,
             nuovo.cognome,
@@ -871,6 +876,13 @@ export async function sincronizzaSoci(
             u.id,
           ),
         );
+        // il controllo si ripete nell'istruzione: una disattivazione dal pannello durante la lettura del foglio resta
+        if (nuovo.attivo !== u.attivo)
+          istr.push(
+            env.DB.prepare(
+              "UPDATE utenti SET attivo = 1, disattivato = NULL, disattivato_da = NULL WHERE id = ? AND disattivato_da IS NOT 'direttivo'",
+            ).bind(u.id),
+          );
         rie.aggiornati++;
       }
     }
@@ -887,7 +899,10 @@ export async function sincronizzaSoci(
     if (!troppi)
       for (const u of daDisattivare) {
         istr.push(
-          env.DB.prepare("UPDATE utenti SET attivo = 0, disattivato = datetime('now') WHERE id = ?").bind(u.id),
+          env.DB.prepare(
+            "UPDATE utenti SET attivo = 0, disattivato = datetime('now'), disattivato_da = 'foglio' WHERE id = ? AND attivo = 1",
+          ).bind(u.id),
+          env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(u.id),
         );
         rie.disattivati++;
       }

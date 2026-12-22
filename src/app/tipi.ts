@@ -216,6 +216,8 @@ export interface Socio {
   quota_anno: number | null;
   tessera: 'partecipante' | 'sostenitore';
   attivo: number;
+  /** chi l'ha disattivato, vuoto se attivo (change disattivazioni-del-direttivo) */
+  disattivato_da?: 'direttivo' | 'foglio' | null;
   cambio_password: number;
   /** avatar da escursionista: in /api/me per il socio stesso, nell'anteprima anche per l'elenco iscritti */
   avatar?: string | null;

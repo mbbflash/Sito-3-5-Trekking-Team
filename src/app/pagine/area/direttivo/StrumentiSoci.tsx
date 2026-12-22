@@ -5,6 +5,7 @@ import { se, useConferma } from '../../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EsitoEmailProva, RiepilogoInviti } from '../../../../shared/tipi';
 import { chiaveCoppia, possibiliDoppioni } from '../../../../shared/persone';
+import { esitoUnione, motivoDisattivato } from '../../../../shared/unione';
 import { api } from '../../../api';
 import { useMe } from '../../../componenti/Google';
 import { Icona } from '../../../componenti/Icona';
@@ -353,6 +354,11 @@ export function UnisciPersone({
     }
   };
   const nome = (x: Socio) => `${x.cognome} ${x.nome} (${x.email})`;
+  const ruoli = (x: Socio) =>
+    [x.ruolo === 'direttivo' && 'Direttivo', x.socio !== 0 && 'Socio', !!x.volontario && 'Volontario']
+      .filter(Boolean)
+      .join(', ');
+  const esito = resta && sparisce ? esitoUnione(resta, sparisce) : null;
   return (
     <Modale chiudi={chiudi}>
       <h3>Unisci due righe della stessa persona</h3>
@@ -380,18 +386,37 @@ export function UnisciPersone({
         </>
       ) : (
         <>
-          <p>Quale riga tieni? La sua email resta la principale.</p>
-          {[prima, seconda].map((x) => (
-            <label key={x.id} style={{ display: 'block' }}>
-              <input type="radio" name="tieni" checked={tieni === x.id} onChange={() => setTieni(x.id)} /> {nome(x)}
-            </label>
-          ))}
+          <fieldset className="scelta-unione">
+            <legend>Quale riga tieni? La sua email resta la principale.</legend>
+            {[prima, seconda].map((x) => (
+              <label key={x.id}>
+                <input type="radio" name="tieni" checked={tieni === x.id} onChange={() => setTieni(x.id)} />
+                {/* tutto quello che si sta per mettere insieme (change disattivazioni-del-direttivo) */}
+                <span>
+                  {nome(x)}
+                  {(x.email_altre ?? []).length > 0 && <small>Altre email: {(x.email_altre ?? []).join(', ')}</small>}
+                  <small>
+                    {ruoli(x) || 'Nessun ruolo'}. {motivoDisattivato(x) || 'Attivo'}.
+                  </small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {esito?.ruolo === 'direttivo' && (
+            <p className="avviso" data-testid="unione-direttivo">
+              La riga unita avrà il ruolo Direttivo. Chi entra con una qualsiasi di queste email vedrà i dati di tutti i
+              soci; prima di unire, controlla che siano tutte della stessa persona.
+            </p>
+          )}
           {resta && sparisce && (
             <p data-testid="riepilogo-unione">
               <small>
                 Su {resta.nome} {resta.cognome} arrivano email, account Google, iscrizioni alle uscite, proposte e ruoli
-                di {sparisce.email}; resta la quota più recente. La riga di {sparisce.email} viene cancellata. Non si
-                può annullare con un pulsante.
+                di {sparisce.email}; resta la quota più recente.{' '}
+                {[resta, sparisce].some((x) => x.ruolo === 'direttivo') &&
+                  esito?.ruolo !== 'direttivo' &&
+                  'Il ruolo Direttivo non passa, perché la riga che lo aveva è disattivata. '}
+                La riga di {sparisce.email} viene cancellata. Non si può annullare con un pulsante.
               </small>
             </p>
           )}

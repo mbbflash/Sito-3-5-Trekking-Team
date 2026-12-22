@@ -15,6 +15,7 @@ import {
 import { dataIt as dataItIso, NOME_CANALE, type CanaleSollecito } from '../../../../shared/solleciti';
 import { oggiRoma } from '../../../../shared/testo';
 import { inRegola } from '../../../../shared/tessera';
+import { motivoDisattivato } from '../../../../shared/unione';
 import { api } from '../../../api';
 import { Icona } from '../../../componenti/Icona';
 import { CON_POPOVER, useMenuSopra } from '../../../componenti/menuSopra';
@@ -302,8 +303,7 @@ export function Soci() {
                 return (
                   <tr
                     key={x.id}
-                    className={espansi.has(x.id) ? 'riga-socio aperta' : 'riga-socio'}
-                    style={x.attivo ? undefined : { opacity: 0.5 }}
+                    className={`riga-socio${espansi.has(x.id) ? ' aperta' : ''}${x.attivo ? '' : ' disattivata'}`}
                   >
                     <td data-etichetta="Socio" className="col-socio">
                       <button
@@ -323,6 +323,13 @@ export function Soci() {
                           <span className="tag" title={x.nota}>
                             nota
                           </span>
+                        </>
+                      )}
+                      {/* mai solo la trasparenza della riga: il motivo si legge (change disattivazioni-del-direttivo) */}
+                      {!x.attivo && (
+                        <>
+                          {' '}
+                          <span className="tag dato">{motivoDisattivato(x)}</span>
                         </>
                       )}
                       {/* contatti sotto il nome, uno per riga e mai spezzati a metà (change tabella-soci-leggibile) */}

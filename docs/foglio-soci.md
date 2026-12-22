@@ -10,7 +10,7 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
 |---|---|---|
 | nome, cognome, email, tessera, quota | foglio | si cambiano nel foglio, il sito li riprende entro un'ora |
 | telefono | foglio | il socio può chiederne il cambio dal Profilo; vale solo dopo l'approvazione del direttivo |
-| presenza nel foglio | foglio | chi viene tolto non può più entrare (resta lo storico); rimesso nel foglio torna attivo |
+| presenza nel foglio | foglio | chi viene tolto non può più entrare (resta lo storico) e i suoi dispositivi vengono scollegati; rimesso nel foglio torna attivo, salvo che l'abbia disattivato il direttivo |
 | password, ruolo Direttivo, email secondarie, iscrizioni | sito | mai nel foglio |
 | avatar, preferenze per le auto, zona di partenza, contatto di emergenza, scelta sui compagni di viaggio | socio, dal Profilo | solo sul sito, mai nel foglio né nelle schede `Sito_*`; valgono subito (change `area-socio-arricchita`) |
 | casella Socio | foglio | chi ha almeno una email nel foglio viene spuntato Socio |
@@ -18,6 +18,9 @@ socio; il sito lo legge ogni ora con lo stesso account di servizio del modulo d'
 - Nuovo socio approvato sul sito (richiesta di adesione o aggiunta dal pannello): finisce in fondo al foglio alla
   sincronizzazione successiva. L'approvazione dell'adesione vale anche per la riga nel foglio.
 - Il direttivo non viene mai disattivato dalla sincronizzazione.
+- Chi viene disattivato dal pannello resta disattivato anche se è nel foglio, finché qualcuno non preme "Riattiva"
+  (change `disattivazioni-del-direttivo`). I suoi dati continuano ad aggiornarsi. Un socio nuovo disattivato prima di
+  essere scritto nel foglio non viene aggiunto finché resta disattivato.
 - Una persona si riconosce da qualunque sua email (principale o secondaria, change `persone-email-ruoli`): una riga del
   foglio con l'email secondaria aggiorna la sua riga sul sito e non crea un account nuovo. Se due righe del foglio
   portano alla stessa persona vale quella con la quota più recente.

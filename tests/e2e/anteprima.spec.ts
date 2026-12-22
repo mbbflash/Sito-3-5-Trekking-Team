@@ -154,6 +154,9 @@ test('una persona, più email e ruoli: caselle, email in più e unione dei doppi
     .getByLabel(/paolo\.doppio@esempio\.it/)
     .check();
   await expect(page.getByTestId('riepilogo-unione')).toContainText('paolo.lavoro@esempio.it');
+  // prima di unire si vedono ruoli e stato, e l'avviso sul ruolo Direttivo (change disattivazioni-del-direttivo)
+  await expect(page.getByRole('group', { name: /Quale riga tieni/ })).toContainText('Direttivo. Attivo.');
+  await expect(page.getByTestId('unione-direttivo')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Unisci' }).click();
   await expect(page.locator('tbody tr', { hasText: 'Doppio Paolo' })).toHaveCount(1);
   const paolo = riga('Doppio Paolo');

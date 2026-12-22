@@ -1,12 +1,12 @@
 // Coda delle azioni fatte senza rete (change uscita-senza-rete, spec pwa "Azioni senza rete inviate da sole" e
-// "Stato delle modifiche in attesa"). Sta nel database dei soci (dati-soci.ts), quindi si cancella al logout e su 401.
+// "Stato delle modifiche in attesa"). Sta nel database dei soci (dati-soci.ts), quindi si cancella al logout e a sessione finita.
 //
 // - Una voce per cosa toccata: la chiave ("diario:12", "presenza:345") è la chiave primaria, l'ultima azione vince.
 // - L'invio è ripetibile: le rotte usate (PUT del diario, presenza del direttivo) sono idempotenti.
 // - Un solo invio alla volta tra schede e service worker, con il lucchetto "tq-coda" (Web Locks) dove esiste.
 // - Lo usa anche il service worker (evento "sync"): niente DOM qui.
 
-import { cancellaDatiSoci, CODA, leggiCopia, operazioneSu } from './dati-soci';
+import { cancellaDatiSoci, CODA, COPIA_ME, leggiCopia, operazioneSu, sessioneFinita } from './dati-soci';
 import { esito } from './esito-coda';
 
 export interface Azione {
@@ -74,7 +74,7 @@ export async function togli(chiave: string): Promise<void> {
 
 /** Socio collegato secondo la copia di /api/me (null se nessuno). */
 async function socioCollegato(): Promise<number | null> {
-  return (await leggiCopia<unknown>('/api/me'))?.utente ?? null;
+  return (await leggiCopia<unknown>(COPIA_ME))?.utente ?? null;
 }
 
 async function giro(): Promise<Giro> {
@@ -101,7 +101,8 @@ async function giro(): Promise<Giro> {
     const e = esito(r.status);
     if (e === 'riprova') break;
     if (e === 'sessione') {
-      // sessione finita: come per ogni 401, via tutti i dati del socio dal dispositivo (spec pwa)
+      // come per ogni 401: se il sito conferma che la sessione è finita, via tutti i dati del socio (spec pwa)
+      if (!(await sessioneFinita())) break;
       await cancellaDatiSoci();
       g.sessione = true;
       break;

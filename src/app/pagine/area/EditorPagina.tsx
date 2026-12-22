@@ -45,7 +45,7 @@ export function EditorPagina() {
   const { slug = '' } = useParams();
   const q = useQuery({
     queryKey: ['bozza-pagina', slug],
-    queryFn: () => api<BozzaPagina>(`/api/admin/pagine-sito/${slug}/bozza`),
+    queryFn: () => api<BozzaPagina>(`/api/admin/pagine-sito/${encodeURIComponent(slug)}/bozza`),
     staleTime: 0,
     gcTime: 0,
     retry: false,

@@ -1,6 +1,6 @@
 import { FUNZIONI, type ChiaveFunzione } from '../shared/funzioni';
 import { useQuery } from '@tanstack/react-query';
-import { api } from './api';
+import { api, ErroreApi } from './api';
 import { apiSocio } from './pwa/area-offline';
 import type {
   EventoPubblico,
@@ -18,8 +18,16 @@ export const useEventi = () => useQuery({ queryKey: ['eventi'], queryFn: () => a
 export const useArchivio = () =>
   useQuery({ queryKey: ['archivio'], queryFn: () => api<VoceArchivio[]>('/api/archivio') });
 export const useNumeri = () => useQuery({ queryKey: ['numeri'], queryFn: () => api<Numeri>('/api/numeri') });
+/** Pagina di un evento: l'id viene dall'indirizzo, quindi si accetta solo un numero (change dispositivo-pulito). */
 export const usePagina = (id: string) =>
-  useQuery({ queryKey: ['pagina', id], queryFn: () => api<PaginaUscita>(`/api/eventi/${id}/pagina`), retry: false });
+  useQuery({
+    queryKey: ['pagina', id],
+    queryFn: () =>
+      /^[0-9]{1,9}$/.test(id)
+        ? api<PaginaUscita>(`/api/eventi/${id}/pagina`)
+        : Promise.reject(new ErroreApi('Pagina non trovata', 404)),
+    retry: false,
+  });
 /** Pulsante "Quiz" acceso dal direttivo (change quiz-annuale). */
 export const useImpostazioni = () =>
   useQuery({ queryKey: ['impostazioni'], queryFn: () => api<Impostazioni>('/api/impostazioni') });
@@ -31,7 +39,7 @@ export const useFunzione = (chiave: ChiaveFunzione): boolean =>
 export const usePaginaSito = (slug: string, iniziale?: PaginaSito) =>
   useQuery({
     queryKey: ['pagina-sito', slug],
-    queryFn: () => api<PaginaSito>(`/api/pagine/${slug}`),
+    queryFn: () => api<PaginaSito>(`/api/pagine/${encodeURIComponent(slug)}`),
     retry: false,
     placeholderData: iniziale,
   });

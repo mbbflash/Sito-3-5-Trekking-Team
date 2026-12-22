@@ -7,6 +7,7 @@ import { linkMaps } from '../../componenti/StrumentiEvento';
 import { dataIt } from '../../date';
 import { useFunzione, useMie } from '../../query';
 import { apiSocio } from '../../pwa/area-offline';
+import { PREFISSO_ZAINO as PREFISSO } from '../../pwa/dispositivo';
 import { preparaUscite, statoPronta, type StatoPronta } from '../../pwa/prepara-uscita';
 import type { MiaIscrizione } from '../../tipi';
 import { conIlPosto, quandoScheda, telefonoIn } from '../../../shared/giorno-uscita';
@@ -15,8 +16,6 @@ import { NOMI_STAGIONE, stagioneDi, type ListeZaino } from '../../../shared/zain
 
 // Scheda "Il giorno dell'uscita" in cima alla Bacheca, con la lista dello zaino da spuntare (change
 // giorno-uscita-zaino, spec area-soci "Il giorno dell'uscita in Bacheca" e "Lista dello zaino").
-
-const PREFISSO = 'zaino:';
 
 function leggiSpunte(id: number): string[] {
   try {

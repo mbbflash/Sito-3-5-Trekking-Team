@@ -5,7 +5,7 @@ import { MESSAGGI_ACCESSO, paginaDopoAccesso, PulsanteGoogle, useEsitoAccesso, u
 import type { Utente } from '../../../shared/tipi';
 import { api, ErroreApi } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
-import { annullaUscitaSospesa } from '../../componenti/MenuUtente';
+import { annullaUscitaSospesa } from '../../pwa/dispositivo';
 import { BolloQuota } from '../../componenti/BolloQuota';
 import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
@@ -153,9 +153,14 @@ export function Area() {
           ) : (
             <Messaggio testo={me.error.message} />
           )}
-          <Link className="btn sec" to="/eventi">
-            Vai agli eventi
-          </Link>
+          <p className="avviso-google-azioni">
+            <button className="btn" type="button" disabled={me.isFetching} onClick={() => void me.refetch()}>
+              Riprova
+            </button>{' '}
+            <Link className="btn sec" to="/eventi">
+              Vai agli eventi
+            </Link>
+          </p>
         </Riquadro>
       </Principale>
     );
@@ -351,8 +356,8 @@ function Accesso({
   const entra = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     try {
-      annullaUscitaSospesa();
       await api('/api/login', { method: 'POST', body: valori(ev.currentTarget) });
+      annullaUscitaSospesa();
       // dopo una sessione scaduta in memoria possono restare i dati di chi era entrato prima
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'setup' });
       fatto();

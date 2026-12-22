@@ -32,6 +32,8 @@ import { nomeBlocco, nuovoDa, type VoceCatalogo } from './catalogo';
 import { BarraFormato, Contenuto, SceltaIcona, type AzioniInline } from './inline';
 import { PannelloAggiungi, PannelloImpostazioni } from './pannelli';
 import { quandoRoma } from '../../../date';
+import { socioQui } from '../../../pwa/area-offline';
+import { leggiTesto, PREFISSO_BOZZA, salvaTesto, togliDalDispositivo } from '../../../pwa/dispositivo';
 import { nuovoId, useStoria, type Voce } from './stato';
 import { ElencoConfronto, PannelloStorico, type FunzioniStorico } from './storico';
 import { useBloccaScorrimento } from '../../../componenti/bloccaScorrimento';
@@ -129,7 +131,7 @@ export function EditorBlocchi(p: PropsEditor) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attuali = useRef(voci);
   attuali.current = voci;
-  const chiaveRiserva = 'tq-bozza:' + p.chiave;
+  const chiaveRiserva = PREFISSO_BOZZA + p.chiave;
   const salvaFn = useRef(p.salva);
   salvaFn.current = p.salva;
 
@@ -144,7 +146,7 @@ export function EditorBlocchi(p: PropsEditor) {
     try {
       const r = await salvaFn.current(blocchi);
       ultimiSalvati.current = testo;
-      localStorage.removeItem(chiaveRiserva);
+      togliDalDispositivo(chiaveRiserva);
       setStatoPagina((s) => (s === 'bozza' ? 'bozza' : r.modifiche ? 'modifiche' : 'pubblicata'));
       const ancora = JSON.stringify(attuali.current.map((v) => v.b)) !== testo;
       setSalvataggio(ancora ? { stato: 'attesa' } : { stato: 'ok', ora: oraDi() });
@@ -155,11 +157,7 @@ export function EditorBlocchi(p: PropsEditor) {
         return false;
       }
       const offline = !(e instanceof ErroreApi) || e.offline || e.stato === 0;
-      try {
-        localStorage.setItem(chiaveRiserva, JSON.stringify({ blocchi, quando: Date.now() }));
-      } catch {
-        // spazio del browser esaurito: resta l'avviso
-      }
+      salvaTesto(chiaveRiserva, socioQui(), { blocchi });
       setSalvataggio({
         stato: offline ? 'offline' : 'errore',
         testo: offline
@@ -205,26 +203,17 @@ export function EditorBlocchi(p: PropsEditor) {
 
   // bozza rimasta su questo dispositivo da una volta precedente
   useEffect(() => {
-    try {
-      const r = JSON.parse(localStorage.getItem(chiaveRiserva) ?? 'null') as { blocchi?: Blocco[] } | null;
-      if (r?.blocchi && JSON.stringify(r.blocchi) !== ultimiSalvati.current) setRiserva(r.blocchi);
-    } catch {
-      // copia illeggibile: si ignora
-    }
+    const r = leggiTesto<{ blocchi?: Blocco[] }>(chiaveRiserva, socioQui());
+    if (r?.blocchi && JSON.stringify(r.blocchi) !== ultimiSalvati.current) setRiserva(r.blocchi);
   }, [chiaveRiserva]);
 
   const nonSalvato = salvataggio.stato !== 'ok';
   useEffect(() => {
     if (!nonSalvato) return;
     const avviso = (ev: BeforeUnloadEvent) => {
-      try {
-        localStorage.setItem(
-          chiaveRiserva,
-          JSON.stringify({ blocchi: attuali.current.map((v) => v.b), quando: Date.now() }),
-        );
-      } catch {
-        // niente spazio: resta la domanda del browser
-      }
+      // uscita da un'altra scheda: la pagina si ricarica senza domande e senza lasciare il testo sul dispositivo
+      if (socioQui() === null) return;
+      salvaTesto(chiaveRiserva, socioQui(), { blocchi: attuali.current.map((v) => v.b) });
       ev.preventDefault();
     };
     addEventListener('beforeunload', avviso);
@@ -380,7 +369,7 @@ export function EditorBlocchi(p: PropsEditor) {
     setScelto(null);
   };
   const ricarica = () => {
-    localStorage.removeItem(chiaveRiserva);
+    togliDalDispositivo(chiaveRiserva);
     location.reload();
   };
 
@@ -589,7 +578,7 @@ export function EditorBlocchi(p: PropsEditor) {
             type="button"
             className="btn sec pic"
             onClick={() => {
-              localStorage.removeItem(chiaveRiserva);
+              togliDalDispositivo(chiaveRiserva);
               setRiserva(null);
             }}
           >

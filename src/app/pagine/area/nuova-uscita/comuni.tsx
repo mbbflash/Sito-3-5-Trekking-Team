@@ -9,7 +9,8 @@ import { ErroreApi } from '../../../api';
 import { Icona } from '../../../componenti/Icona';
 import { oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
-import { CHIAVE_NUOVA_USCITA } from '../bozza-locale';
+import { socioQui } from '../../../pwa/area-offline';
+import { CHIAVE_NUOVA_USCITA, leggiTesto } from '../../../pwa/dispositivo';
 
 export type Partenza = 'scheda' | 'rifai' | 'zero';
 
@@ -87,12 +88,8 @@ export const VUOTO: Lavoro = {
 };
 
 export function leggiSalvato(): Lavoro | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHIAVE_NUOVA_USCITA) ?? 'null') as Partial<Lavoro> | null;
-    return v && typeof v === 'object' && v.partenza ? { ...VUOTO, ...v } : null;
-  } catch {
-    return null;
-  }
+  const v = leggiTesto<Partial<Lavoro>>(CHIAVE_NUOVA_USCITA, socioQui());
+  return v?.partenza ? { ...VUOTO, ...v } : null;
 }
 
 export const NOMI_PASSI = ['Da dove parti', 'Quando e dove', 'Iscrizioni', 'Pagina e anteprima'];

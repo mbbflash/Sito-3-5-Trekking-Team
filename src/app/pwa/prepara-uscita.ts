@@ -8,13 +8,13 @@ import { fileTraccia } from '../../shared/traccia';
 import { oggiRoma } from '../date';
 import type { MiaIscrizione } from '../tipi';
 import { apiSocio } from './area-offline';
+import { PREFISSO_PRONTA as PREFISSO } from './dispositivo';
 
 /** Ogni quanto si rinfresca la copia di un'uscita. */
 const OGNI_MS = 6 * 60 * 60 * 1000;
 /** Foto della pagina scaricate in anticipo: le prime, quelle che si vedono aprendola. */
 const FOTO = 6;
 /** Ora dell'ultima preparazione di un'uscita (nessun dato personale: solo l'id dell'evento). */
-const PREFISSO = 'pronta:';
 
 const paginaDi = (id: number) => `/api/eventi/${id}/pagina`;
 

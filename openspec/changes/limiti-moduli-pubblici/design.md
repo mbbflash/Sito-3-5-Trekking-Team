@@ -21,8 +21,7 @@ anche verso gli ospiti.
 Il limite delle conferme per socio usa `tentativi_login` con una finestra di 24 ore. La pulizia notturna toglie le righe più
 vecchie di un'ora, quindi in pratica riparte ogni notte; va bene per lo scopo.
 
-Un posto da confermare parte a contare dall'email spedita: se l'email resta in coda 4 giorni il posto si libera lo stesso,
-altrimenti molte iscrizioni finte lo terrebbero fino all'uscita.
+Un posto da confermare parte a contare dall'email spedita: se l'email resta in coda 4 giorni il posto si libera lo stesso.
 
 Prima di ogni invio si rileggono gli interruttori e le righe di quelli spenti diventano `saltato`, senza indirizzo né testo.
 Un ospite che aspettava l'email per confermare resta "da confermare" e lo conferma il direttivo.

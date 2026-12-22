@@ -2,9 +2,9 @@
 
 ## Why
 
-I moduli aperti a tutti (domanda di adesione, iscrizione da ospite, segnalazione degli errori) hanno limiti diversi tra
-loro e dividono con i soci le email della giornata. La domanda di adesione, poi, si fida di dati che il browser può avere
-da prima.
+I moduli aperti a tutti (domanda di adesione, iscrizione da ospite, segnalazione degli errori) sono nati in momenti diversi e
+hanno limiti diversi tra loro. Questa change li rende uguali, dà alle loro email un tetto a parte e rende più chiara la
+domanda di adesione con Google.
 
 ## What Changes
 

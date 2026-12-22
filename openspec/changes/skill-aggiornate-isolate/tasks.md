@@ -7,6 +7,6 @@
 - [x] 2.2 `produzione.yml`, `copia-database.yml`, `importa-vecchio-sito.yml` senza cache
 - [x] 2.3 `copia-database.yml` dall'ultima versione pubblicata
 - [x] 3.1 `.gitignore`, `docs/database.md`, `docs/contributi-e-segreti.md`, `docs/skill-agenti.md`
-- [ ] 4.1 Avvio a mano di Aggiorna le skill dopo il merge, tutto verde
+- [x] 4.1 Avvio a mano di Aggiorna le skill dopo il merge, tutto verde
 - [ ] 4.2 Prima copia settimanale dopo il merge riuscita
 - [ ] 4.3 (persona) Token nuovo nell'ambiente `skill` limitato a `main`, repository secret cancellato

@@ -7,4 +7,4 @@
 - [x] 2.1 Modulo di adesione con "Non sono io, compilo a mano" e anteprima
 - [x] 3.1 Test e documenti
 - [x] 3.2 Revisione di sicurezza e di design
-- [ ] 4.1 Pubblicazione
+- [x] 4.1 Pubblicazione (22 dicembre 2026)

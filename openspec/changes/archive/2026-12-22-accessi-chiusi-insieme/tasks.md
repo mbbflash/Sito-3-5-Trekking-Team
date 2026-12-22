@@ -8,4 +8,4 @@
 - [x] 3.1 Test per ogni riga della tabella e per le richieste insieme
 - [x] 3.2 `docs/api.md`, `docs/database.md`
 - [x] 3.3 Revisione di sicurezza e di design
-- [ ] 4.1 Pubblicazione
+- [x] 4.1 Pubblicazione (22 dicembre 2026)

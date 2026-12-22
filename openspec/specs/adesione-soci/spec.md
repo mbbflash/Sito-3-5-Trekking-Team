@@ -6,7 +6,7 @@ Percorso con cui una persona chiede di diventare socia dal sito e il direttivo l
 ## Requirements
 
 ### Requirement: Richiesta di adesione
-`POST /api/richiesta` SHALL accettare nome, cognome, email valida, telefono, tipo di tessera (`partecipante` o `sostenitore`), note e consenso privacy obbligatorio, salvando la richiesta con stato `nuova`. Una seconda richiesta con la stessa email ancora in stato `nuova` SHALL essere ignorata rispondendo comunque `ok`.
+`POST /api/richiesta` SHALL accettare nome, cognome, email valida, telefono, tipo di tessera (`partecipante` o `sostenitore`), note e consenso privacy obbligatorio, salvando la richiesta con stato `nuova`. Nome e cognome SHALL contenere solo lettere, spazi, punti, apostrofi e trattini.
 
 #### Scenario: Privacy non accettata
 - **WHEN** il modulo viene inviato senza consenso privacy
@@ -15,6 +15,10 @@ Percorso con cui una persona chiede di diventare socia dal sito e il direttivo l
 #### Scenario: Bot che compila il campo trappola
 - **WHEN** il campo nascosto `sito` è compilato
 - **THEN** la risposta è `ok` ma nulla viene salvato
+
+#### Scenario: Nome con un indirizzo web
+- **WHEN** nel nome c'è un indirizzo web
+- **THEN** la risposta è un errore sul campo nome e nulla viene salvato
 
 ### Requirement: Approvazione o rifiuto
 Il direttivo SHALL poter approvare o rifiutare una richiesta. L'approvazione SHALL creare l'utente con quota dell'anno corrente e tessera scelta. Per una richiesta senza account Google SHALL impostare `cambio_password = 1` e restituire una sola volta una password temporanea leggibile (formato `xxxx-xxxx-xxxx`, senza caratteri ambigui). Se esiste già un utente con la stessa email l'approvazione SHALL fallire.
@@ -105,23 +109,12 @@ mostrare solo il bonifico e salvare `bonifico`.
 
 ### Requirement: Email di ricevuta della richiesta di adesione
 Quando arriva una richiesta di adesione nuova il sito SHALL mandare a chi l'ha compilata un'email con tessera
-scelta, intestatario, IBAN e causale del bonifico, se la ricevuta è arrivata e cosa succede dopo. Una richiesta
-ripetuta mentre la prima è in attesa SHALL NOT generare una seconda email.
+scelta, intestatario, IBAN e causale del bonifico, se la ricevuta è arrivata e cosa succede dopo. Alla stessa casella
+SHALL partire al massimo un'email di ricevuta in 24 ore.
 
 #### Scenario: Richiesta con ricevuta
 - **WHEN** una persona manda la richiesta di adesione con la ricevuta del bonifico
 - **THEN** riceve un'email che conferma la richiesta, la tessera scelta e che la ricevuta è arrivata
-
-### Requirement: Ricevuta inviata con una domanda già aperta
-Se arriva una domanda di adesione con la stessa email di una domanda ancora da guardare, il sito SHALL salvare la ricevuta allegata su quella domanda solo se non ne ha già una, e la risposta MUST dire con `ricevuta_caricata` se il file è stato salvato. Un file non salvato MUST NOT restare nello spazio delle ricevute.
-
-#### Scenario: Ricevuta aggiunta dopo
-- **WHEN** chi ha mandato la domanda senza ricevuta la rimanda con la ricevuta
-- **THEN** la ricevuta compare sulla prima domanda e la risposta ha `ricevuta_caricata: true`
-
-#### Scenario: Ricevuta già presente
-- **WHEN** la domanda aperta ha già una ricevuta e ne arriva un'altra
-- **THEN** la prima resta, la seconda non si salva e la risposta ha `ricevuta_caricata: false`
 
 ### Requirement: Dati di Google nei campi vuoti
 Quando arrivano i dati dell'account Google, il modulo di adesione SHALL riempire nome e cognome solo se sono ancora vuoti e SHALL impostare l'email di Google, senza perdere quello che si è già scritto negli altri campi.
@@ -129,3 +122,25 @@ Quando arrivano i dati dell'account Google, il modulo di adesione SHALL riempire
 #### Scenario: Campi già compilati
 - **WHEN** i dati di Google arrivano dopo che il visitatore ha scritto il telefono
 - **THEN** il telefono resta e l'email diventa quella di Google
+
+### Requirement: Account Google mostrato nel modulo
+Il modulo SHALL mostrare l'indirizzo dell'account Google che sta usando, con "Non sono io, compilo a mano", che svuota i dati presi da Google e rende di nuovo libera l'email. Il server SHALL collegare l'account Google alla domanda solo se il modulo lo dichiara e se l'email è quella verificata da Google; con un'email diversa SHALL rispondere con un errore.
+
+#### Scenario: Computer condiviso
+- **WHEN** una persona compila il modulo a mano su un computer dove un'altra aveva scelto il suo account Google
+- **THEN** la domanda tiene l'email scritta e nessun account Google è collegato
+
+#### Scenario: Non sono io
+- **WHEN** chi compila preme "Non sono io, compilo a mano"
+- **THEN** l'email presa da Google sparisce, il campo si può scrivere e il modulo offre di nuovo "Compila con Google"
+
+### Requirement: Domande ripetute con la stessa email
+Una domanda con la stessa email di un'altra ancora da guardare SHALL essere una domanda nuova; la prima MUST NOT cambiare. Lo stesso modulo rimandato senza ricevuta SHALL NOT creare righe. La risposta SHALL essere la stessa in tutti i casi e `ricevuta_caricata` SHALL dire solo se il file appena mandato è stato salvato.
+
+#### Scenario: Ricevuta mandata dopo
+- **WHEN** chi ha mandato la domanda senza ricevuta la rimanda con la ricevuta
+- **THEN** il direttivo vede due domande con l'etichetta "email ripetuta", la seconda con la ricevuta
+
+#### Scenario: Doppio invio
+- **WHEN** lo stesso modulo senza ricevuta arriva due volte
+- **THEN** resta una sola domanda e le due risposte sono uguali

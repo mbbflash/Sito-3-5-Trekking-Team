@@ -383,8 +383,8 @@ iscritti MUST NOT tornare bozza.
 
 ### Requirement: Ripresa del lavoro interrotto
 Il percorso SHALL salvare i campi sul dispositivo a ogni passo e, se viene chiuso prima della fine, SHALL proporre
-alla riapertura di riprendere o ricominciare. I dati salvati sul dispositivo SHALL essere cancellati alla
-pubblicazione, al salvataggio come bozza e all'uscita dall'account.
+alla stessa persona, entro 30 giorni, di riprendere o ricominciare. I dati salvati sul dispositivo SHALL essere cancellati alla
+pubblicazione, al salvataggio come bozza, all'uscita dall'account e quando entra un'altra persona.
 
 #### Scenario: Finestra chiusa per sbaglio
 - **WHEN** il direttivo chiude il browser al terzo passo e poi riapre "Nuova uscita"
@@ -479,7 +479,8 @@ nome valido.
 ### Requirement: Interruttori delle email di conferma
 Il direttivo SHALL poter accendere e spegnere separatamente le email di conferma (iscrizione, modifica, disdetta,
 ricevuta dell'adesione), il promemoria della sera prima e il file per il calendario allegato. All'inizio SHALL essere
-tutti accesi. Con un interruttore spento il sito SHALL NOT accodare nuove email di quel tipo.
+tutti accesi. Con un interruttore spento il sito SHALL NOT accodare nuove email di quel tipo e SHALL segnare saltate quelle
+già in coda, senza spedirle.
 
 #### Scenario: Promemoria spento
 - **WHEN** il direttivo spegne "Promemoria la sera prima"
@@ -488,6 +489,10 @@ tutti accesi. Con un interruttore spento il sito SHALL NOT accodare nuove email 
 #### Scenario: Calendario spento
 - **WHEN** il direttivo spegne "File per il calendario"
 - **THEN** le email di conferma partono senza allegato
+
+#### Scenario: Conferme spente con la coda piena
+- **WHEN** ci sono conferme in coda e il direttivo spegne "Email di conferma"
+- **THEN** quelle conferme non partono
 
 ### Requirement: Interruttori del registro errori e del riepilogo
 La card "Funzioni del sito" SHALL avere gli interruttori "Registro e avviso degli errori" e "Riepilogo settimanale per email", accesi finché il direttivo non li spegne.
@@ -865,3 +870,67 @@ riga unita avrà il ruolo Direttivo SHALL dirlo prima della conferma.
 #### Scenario: Una delle due righe è del direttivo
 - **WHEN** il direttivo sceglie due righe attive e una ha il ruolo Direttivo
 - **THEN** la finestra avvisa che tutte le email elencate potranno entrare nel pannello
+
+### Requirement: Accessi chiusi dal pannello
+"Nuova password" e "Rimuovi Google" SHALL lasciare come unico modo di entrare la password temporanea mostrata al direttivo.
+Disattivare una persona, darle o toglierle il ruolo Direttivo SHALL chiudere i suoi dispositivi e scollegare i suoi
+assistenti AI, che MUST NOT tornare validi riattivandola.
+
+#### Scenario: Nuova password a un account compromesso
+- **WHEN** il direttivo genera una nuova password per un socio
+- **THEN** dispositivi, Google, inviti, assistenti AI, vecchio link del calendario e vecchia password non valgono più
+
+### Requirement: Accessi legati a un'email tolta
+Togliere un'email SHALL chiudere i dispositivi, annullare gli inviti e togliere il Google con quell'indirizzo; se la
+persona aveva ancora la password temporanea, o non le resta un altro modo di entrare, SHALL nascerne una nuova.
+
+#### Scenario: Email sbagliata tolta
+- **WHEN** il direttivo toglie un'email a cui era partito un invito
+- **THEN** il link di quell'invito non vale più
+
+### Requirement: Modifiche contemporanee dello stesso socio
+La modifica di un socio SHALL cambiare solo i campi inviati e MUST avvenire solo se chi la fa è ancora nel direttivo e, quando
+toglie un membro del direttivo, se ne resta almeno un altro attivo.
+
+#### Scenario: Due modifiche insieme
+- **WHEN** un membro del direttivo disattiva un socio mentre un altro ne cambia la tessera
+- **THEN** valgono entrambe le modifiche
+
+#### Scenario: Due direttivi che si tolgono a vicenda
+- **WHEN** gli ultimi due membri del direttivo si tolgono il ruolo nello stesso momento
+- **THEN** uno dei due resta nel direttivo
+
+### Requirement: Ospiti da confermare nell'elenco
+Nell'elenco degli iscritti e nella lista d'attesa un ospite che non ha ancora confermato SHALL avere l'etichetta "email da confermare", con la scadenza quando c'è, e il pulsante "Conferma posto" con cui il direttivo conferma al suo posto. Le comunicazioni ai partecipanti SHALL escluderlo finché non ha confermato.
+
+#### Scenario: Ospite che non trova l'email
+- **WHEN** l'ospite telefona e il direttivo preme "Conferma posto"
+- **THEN** l'etichetta sparisce e il posto non scade più
+
+### Requirement: Ospiti confermati solo da una persona
+Il connettore per assistenti AI SHALL NOT poter confermare un ospite.
+
+#### Scenario: Conferma chiesta da un assistente
+- **WHEN** un assistente collegato usa "Conferma il posto" su un ospite da confermare
+- **THEN** l'ospite resta da confermare
+
+### Requirement: Email tolta e rimessa
+Quando il direttivo toglie un'email secondaria il sito SHALL ricordare che è stata tolta da quella persona. Unire due righe MUST NOT rimetterla. Aggiungerla di nuovo a mano, creare un socio con quell'indirizzo o approvare una domanda che lo usa SHALL farla valere come le altre.
+
+#### Scenario: Email rimessa
+- **WHEN** il direttivo toglie un'email e poi crea un socio con lo stesso indirizzo
+- **THEN** la sincronizzazione riconosce il socio nuovo da quell'email
+
+### Requirement: Comunicazioni solo ai soci attivi
+Le comunicazioni inviate dal sito SHALL NOT avere tra i destinatari i soci disattivati, né nella conferma né al momento dell'invio.
+
+#### Scenario: Disattivato con l'email in coda
+- **WHEN** un socio viene disattivato mentre la sua email è ancora in coda
+- **THEN** l'email non parte
+
+### Requirement: CSV con qualsiasi separatore
+Nei CSV scaricati dal direttivo un segno da formula (`=`, `+`, `-`, `@`) dopo una virgola, un punto e virgola, una tabulazione o un a capo dentro una cella SHALL ricevere un apostrofo davanti. Fanno eccezione i numeri, come un telefono con il prefisso.
+
+#### Scenario: File aperto con la virgola
+- **WHEN** una nota contiene `ciao,=1+1` e il file si apre con la virgola come separatore
+- **THEN** il foglio di calcolo mostra testo e non un risultato

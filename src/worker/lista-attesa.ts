@@ -80,7 +80,9 @@ export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<
     .prepare(
       `UPDATE iscrizioni SET in_attesa = 0, subentrato = datetime('now'),
               conferma_entro = CASE WHEN utente_id IS NOT NULL THEN ?3 END
-       WHERE id IN (SELECT id FROM iscrizioni WHERE evento_id = ?1 AND in_attesa = 1 ORDER BY creato, id
+       WHERE id IN (SELECT id FROM iscrizioni WHERE evento_id = ?1 AND in_attesa = 1
+                      -- l'ospite che non ha ancora confermato l'email aspetta (change ospite-conferma-posto)
+                      AND da_verificare = 0 ORDER BY creato, id
                     LIMIT CASE WHEN ?2 IS NULL THEN -1 ELSE max(0, ?2 - (SELECT COUNT(*) FROM iscrizioni
                                                                          WHERE evento_id = ?1 AND in_attesa = 0 AND disdetto IS NULL)) END)
        RETURNING id`,

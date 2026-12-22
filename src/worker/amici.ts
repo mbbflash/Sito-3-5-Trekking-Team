@@ -76,7 +76,8 @@ export async function collegaRichiesta(
     const r = await db
       .prepare(
         `SELECT i.amico_di FROM iscrizioni i JOIN utenti u ON u.id = i.amico_di
-         WHERE i.utente_id IS NULL AND lower(i.email_ospite) = ? AND lower(u.email) <> ? ORDER BY i.id DESC LIMIT 1`,
+         WHERE i.utente_id IS NULL AND lower(i.email_ospite) = ? AND lower(u.email) <> ?
+           AND i.da_verificare = 0 ORDER BY i.id DESC LIMIT 1`,
       )
       .bind(em, em)
       .first<{ amico_di: number }>();
@@ -95,7 +96,7 @@ export function rotteAmici(app: App): void {
       codiceDelSocio(c.env.DB, id),
       c.env.DB.prepare(
         `SELECT COUNT(DISTINCT lower(email_ospite)) AS n FROM iscrizioni
-         WHERE amico_di = ? AND utente_id IS NULL AND in_attesa = 0 AND disdetto IS NULL`,
+         WHERE amico_di = ? AND utente_id IS NULL AND in_attesa = 0 AND disdetto IS NULL AND da_verificare = 0`,
       )
         .bind(id)
         .first<{ n: number }>(),

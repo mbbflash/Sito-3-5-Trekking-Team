@@ -43,7 +43,8 @@ export function Comunicazioni({
   const [testo, setTesto] = useState(modelli[0]?.testo ?? '');
   const [msg, setMsg] = useState<{ testo: string; ok: boolean } | null>(null);
   const dalSito = useFunzione('comunicazioni_sito');
-  const email = attivi.map((x) => x.email);
+  // non a chi deve ancora confermare l'indirizzo (change ospite-conferma-posto)
+  const email = attivi.filter((x) => !x.da_verificare).map((x) => x.email);
   const posta = postaInCcn(email, oggetto, testo);
   const avvisa = (t: string, ok = true) => setMsg({ testo: t, ok });
   const apriPosta = async () => {
@@ -342,7 +343,27 @@ function conteggi(c: StatoComunicazioni['inviate'][number]): string {
     .join(', ');
 }
 
-export function Coda({ coda, togli }: { coda: Iscritto[]; togli: (x: Iscritto) => void }) {
+/** Ospite che non ha ancora confermato il posto dall'email (change ospite-conferma-posto). */
+export function DaVerificare({ x }: { x: Iscritto }) {
+  return (
+    <>
+      {' '}
+      <span className="tag attenzione">
+        email da confermare{x.verifica_entro ? ` entro ${quandoRoma(x.verifica_entro)}` : ''}
+      </span>
+    </>
+  );
+}
+
+export function Coda({
+  coda,
+  togli,
+  conferma,
+}: {
+  coda: Iscritto[];
+  togli: (x: Iscritto) => void;
+  conferma: (x: Iscritto) => void;
+}) {
   return (
     <>
       <h3 style={{ marginTop: '1.2rem' }}>Lista d&apos;attesa ({coda.length})</h3>
@@ -369,6 +390,7 @@ export function Coda({ coda, togli }: { coda: Iscritto[]; togli: (x: Iscritto) =
                       <span className="tag">ospite</span>
                     </>
                   )}
+                  {!!x.da_verificare && <DaVerificare x={x} />}
                   {x.email && (
                     <>
                       <br />
@@ -379,6 +401,11 @@ export function Coda({ coda, togli }: { coda: Iscritto[]; togli: (x: Iscritto) =
                 <td>{x.telefono ?? ''}</td>
                 <td>{x.creato ? quandoRoma(x.creato) : ''}</td>
                 <td>
+                  {!!x.da_verificare && (
+                    <button className="btn pic" onClick={() => conferma(x)}>
+                      Conferma posto
+                    </button>
+                  )}{' '}
                   <button className="btn sec pic" aria-label="Togli dalla lista d'attesa" onClick={() => togli(x)}>
                     ✕
                   </button>

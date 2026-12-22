@@ -328,6 +328,9 @@ export interface Iscritto {
   posizione?: number | null;
   subentrato?: string | null;
   conferma_entro?: string | null;
+  /** 1 = ospite che non ha ancora confermato il posto dall'email (change ospite-conferma-posto) */
+  da_verificare?: number;
+  verifica_entro?: string | null;
   creato?: string;
   /** Strumenti del direttivo (change strumenti-direttivo). */
   utente_id?: number | null;

@@ -48,10 +48,14 @@ Partono da sole anche queste (change `email-conferme-iscrizioni`), con la stessa
 etichetta di stato, riquadro con i dati e pulsante.
 
 - **Iscrizione a un'uscita**, socio od ospite: riepilogo (data, ora, ritrovo, ritrovo o partenza, auto e posti,
-  note). Chi è in lista d'attesa riceve la posizione. Chi ha il posto riceve in allegato il file `.ics` per il
+  note; quelle dell'ospite restano solo al direttivo). Chi è in lista d'attesa riceve la posizione. Chi ha il posto riceve in allegato il file `.ics` per il
   calendario, con lo stesso codice del calendario pubblico, così non si duplica. Anche l'email di subentro ha l'allegato.
 - **Modifica** dell'iscrizione da parte del socio: le scelte aggiornate. Più modifiche ravvicinate fanno una sola email.
 - **Cancellazione** dell'iscrizione: conferma, e se il posto è passato a chi era in coda lo dice.
+- **Conferma del posto dell'ospite** (change `ospite-conferma-posto`): la prima email a un ospite ha solo i dati
+  dell'uscita e il pulsante "Conferma il posto" (pagina `/conferma-posto`). Ha 48 ore da quando l'email parte, poi il giro
+  orario libera il posto; non succede negli ultimi due giorni prima dell'uscita né con le email spente. Fino alla conferma
+  non riceve altro. Il direttivo può confermarlo a mano dall'elenco degli iscritti.
 - **Link per gli ospiti**: le email agli ospiti hanno il pulsante "Cancella iscrizione", che apre la pagina
   `/disdici` del sito. Aprire il link non cancella niente (i filtri antispam aprono da soli i link): serve il pulsante.
   Il link è firmato con `SESSION_SECRET`, vale solo per quella iscrizione e scade il giorno dopo l'uscita.

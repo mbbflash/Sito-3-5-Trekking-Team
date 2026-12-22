@@ -6,8 +6,26 @@
  */
 export const testo = (v: unknown, max = 500): string => (typeof v === 'string' ? v.trim().slice(0, max).trimEnd() : '');
 
+/** Un solo indirizzo, senza i caratteri che nelle intestazioni di un'email separano o racchiudono altri indirizzi. */
 export const emailValida = (e: unknown): e is string =>
-  typeof e === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length < 200;
+  typeof e === 'string' &&
+  /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]+$/.test(e) &&
+  e.length < 200;
+
+/** Nome di persona: lettere di ogni alfabeto, spazi, punti, apostrofi e trattini (change ospite-conferma-posto). */
+export const nomeValido = (n: string): boolean => /^[\p{L}\p{M} .'’-]+$/u.test(n) && /\p{L}/u.test(n);
+
+/**
+ * Casella a cui arriva davvero un indirizzo, per confrontare due email e mai per scrivere: senza la parte dopo il "+"
+ * e, su Gmail, senza i punti (change ospite-conferma-posto).
+ */
+export function casella(email: string): string {
+  const [nome = '', dominio = ''] = email.trim().toLowerCase().split('@');
+  const base = nome.replace(/(?!^)\+.*$/, '');
+  return dominio === 'gmail.com' || dominio === 'googlemail.com'
+    ? `${base.replaceAll('.', '')}@gmail.com`
+    : `${base}@${dominio}`;
+}
 
 /** URL ammessi nelle pagine delle uscite: https esterni o foto caricate su R2. */
 export const urlSicuro = (u: unknown): u is string =>

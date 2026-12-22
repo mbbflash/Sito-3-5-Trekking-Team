@@ -3,9 +3,7 @@ import type { Context } from 'hono';
 import type { AppEnv } from './index';
 import { utenteCorrente } from './lib/sessione';
 
-export { testo } from '../shared/testo';
-
-export const emailValida = (e: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length < 200;
+export { emailValida, testo } from '../shared/testo';
 
 export const errore = (
   c: Context<AppEnv>,

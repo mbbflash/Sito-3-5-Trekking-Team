@@ -10,7 +10,7 @@ export const statoIscritto = (x: Iscritto): string =>
     ? 'disdetto'
     : x.in_attesa
       ? `in attesa (${x.posizione ?? ''})`
-      : x.conferma_entro
+      : x.conferma_entro || x.da_verificare
         ? 'da confermare'
         : x.subentrato
           ? 'subentrato'

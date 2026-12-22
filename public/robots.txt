@@ -6,6 +6,7 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /area
 Disallow: /api/
 Disallow: /primo-accesso
+Disallow: /conferma-posto
 Disallow: /disdici
 
 # Mappa del sito (change anteprima-link-e-ricerca)

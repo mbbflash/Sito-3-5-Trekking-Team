@@ -17,6 +17,7 @@ const PUBBLICHE = [
   'sostienici',
   'privacy',
   'statuto',
+  'conferma-posto',
   'disdici',
   'primo-accesso',
   'pagina-che-non-esiste',

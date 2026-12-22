@@ -53,7 +53,7 @@ const SICURI = `
 acceso adesso aggiornati aggiornato aics al allinea altre anni anno aperto_non_soci arrivi assegnati assente attiva
 attivo auto auto_abituale autore autunno avatar avvisati avvisi avviso azione badge badge_id bozza calendario
 cambio_password campo candidati caricata chiave cognome colonneMancanti conferma_entro conferma_subentro configurato
-contatto_giorno controllate creati creato da da_invitare dal data dati deciso deciso_da_nome decorazione descrizione
+contatto_giorno controllate creati creato da da_invitare da_verificare dal data dati deciso deciso_da_nome decorazione descrizione
 destinatari dettaglio di_base didascalia differenze difficolta dim dimensione diretta disattivati disattivato_da disdetto disl
 dislivello drive durata errore errori esito estate evento_id file fissa foglio foglio_errore foglio_id foto
 foto_riprese gestita gestita_da google ha_pagina ha_password icona id impostazioni in_attesa in_coda in_modifica
@@ -66,7 +66,7 @@ pubblicata_da pubblicata_il pubblicati pubblicazione punti quando quanti quota_a
 richieste riga rinnovi ritrovo ritrovo_abituale ruolo salvate scadenza scartate schede scritti senzaQuota
 senzaScadenza sito slug socio sollecito_autore sollecito_canale sollecito_data spazio spesa statistiche stato stile
 subentrato tentativo tessera tessera_consegnata tessera_preparata testo tipo titolo totale totali ultima
-ultimo_accesso ultimo_metodo unita url uscite uscite_fatte uso utente_id validi valore versione voci volontari
+ultimo_accesso ultimo_metodo unita url uscite uscite_fatte uso utente_id validi valore verifica_entro versione voci volontari
 volontario volontario_foglio voti wrapped
 accetta_condizioni altro amico_di canale categoria chiesto_il con_auto confermato conteggio corretta creata da_cognome
 da_nome direttamente_alla_partenza email_inviata_il email_novita email_promemoria escursioni fatta giorno idea

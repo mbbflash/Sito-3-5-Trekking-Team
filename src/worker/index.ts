@@ -30,7 +30,7 @@ import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { contaChiamate, emailNelGiro, inviaCoda, pulisciInviti } from './inviti';
 import { pulisciContatoreEmail } from './lib/email';
-import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi } from './avvisi';
+import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi, scadiOspiti } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
 import { inviaAvvisami, pulisciAvvisami } from './avvisami';
 import { pulisciComunicazioni } from './comunicazioni';
@@ -316,6 +316,8 @@ async function giroOrario(env: Env): Promise<void> {
     // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite): prima la coda
     // dei cambiamenti, poi a turno le altre con quel che resta delle uscite per giro (change fogli-da-allineare)
     scadiConferme(env.DB)
+      // prima si liberano anche i posti degli ospiti che non hanno confermato (change ospite-conferma-posto)
+      .then(() => scadiOspiti(env))
       .then(() => allineaCoda(env, conta.f))
       .then((n) => allineaTutte(env, conta.f, USCITE_PER_GIRO - n)),
     copiaSuiFogli(env, { subito: true, f: conta.f }),

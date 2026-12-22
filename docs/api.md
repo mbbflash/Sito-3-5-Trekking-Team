@@ -29,8 +29,9 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/api/pagine/:slug` | Pagina del sito a blocchi, versione pubblicata (per le pagine di base senza modifiche il contenuto di partenza); 404 per bozze e pagine inesistenti; cache 60 s |
 | GET | `/api/menu` | Pagine nuove pubblicate con "Mostra nel menu", in ordine; cache 60 s |
 | POST | `/api/richiesta` | Richiesta di iscrizione (JSON o `multipart/form-data` con la ricevuta facoltativa: PDF, JPG, PNG o WebP fino a 5 MB, controllata anche dai primi byte; `pagamento: paypal` vale solo con PayPal acceso). Se c'è già una domanda nuova con la stessa email la ricevuta va su quella, ma solo se non ne ha già una (`ricevuta_caricata` dice se è stata salvata); la copia nel foglio Google: [foglio-iscrizioni.md](foglio-iscrizioni.md) |
-| POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti" |
+| POST | `/api/eventi/:id/ospite` | Iscrizione di un non socio a un'uscita aperta (anche con `partenza`); con `attesa: true` entra in lista d'attesa se l'uscita è piena e la lista è "Per tutti". Con le email accese risponde `da_confermare: true`, uguale anche per chi è già iscritto |
 | GET | `/api/ospite/iscrizione?t=` | Uscita e stato dell'iscrizione dell'ospite dal link firmato delle email (non cambia nulla) |
+| POST | `/api/ospite/conferma` | Conferma il posto dell'ospite con lo stesso link firmato (`t`); se era in coda e c'è posto subentra |
 | POST | `/api/ospite/disdici` | Cancella l'iscrizione dell'ospite con il link firmato (`t`), fa subentrare il primo in coda e manda la conferma |
 | GET | `/api/setup` | `{ serve: true }` se non esiste ancora nessun utente |
 | POST | `/api/setup` | Crea il primo account del direttivo |
@@ -150,7 +151,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/eventi/:id/partiamo` | `{ quando }`: segna assenti nel registro gli iscritti non arrivati e presenti gli arrivati; ripetibile, voce di registro solo la prima volta |
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
-| POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa |
+| POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa; con `ospite: true` conferma anche l'ospite che non ha usato il link dell'email |
 | GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche, in_modifica }` |
 | PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi }` senza toccare la versione pubblicata |
 | POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza `{ nota }` e la salva nello storico; 400 se un controllo bloccante non passa |

@@ -43,7 +43,7 @@ function invia(percorso: string, body: unknown, ip = '203.0.113.7'): Promise<Res
 }
 
 const ospite = (n: number, extra: Record<string, unknown> = {}) => ({
-  nome: 'Ospite ' + n,
+  nome: 'Ospite ' + String.fromCharCode(64 + n),
   email: `ospite${n}@esempio.it`,
   privacy: true,
   ...extra,

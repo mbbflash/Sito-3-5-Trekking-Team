@@ -261,6 +261,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
   const [inviato, setInviato] = useState(false);
   const [posizione, setPosizione] = useState(0);
   const [conEmail, setConEmail] = useState(false);
+  const [daConfermare, setDaConfermare] = useState('');
   const [partenza, setPartenza] = useState(false);
   const attesa = puoAttendereOspite(e);
   // controllo anti-robot (change moduli-anti-robot); giro cambia dopo un invio non riuscito
@@ -280,10 +281,12 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
     // un secondo tocco mentre il primo invio è in corso non manda un doppione
     setInvio(true);
     try {
-      const r = await api<{ in_attesa?: boolean; posizione?: number; email?: boolean }>(`/api/eventi/${e.id}/ospite`, {
-        method: 'POST',
-        body: f,
-      });
+      const r = await api<{ in_attesa?: boolean; posizione?: number; email?: boolean; da_confermare?: boolean }>(
+        `/api/eventi/${e.id}/ospite`,
+        { method: 'POST', body: f },
+      );
+      // con le email accese il posto si conferma dal link ricevuto (change ospite-conferma-posto)
+      setDaConfermare(r.da_confermare ? String(f.email).trim() : '');
       setPosizione(r.in_attesa ? (r.posizione ?? 1) : 0);
       setConEmail(!!r.email);
       setInviato(true);
@@ -297,7 +300,20 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
   };
   return (
     <Modale chiudi={chiudi}>
-      {inviato && posizione ? (
+      {inviato && daConfermare ? (
+        <>
+          <h2>Controlla l&apos;email</h2>
+          <p>
+            Abbiamo scritto a <b style={{ overflowWrap: 'anywhere' }}>{daConfermare}</b>. Apri il messaggio e premi
+            &quot;Conferma il posto&quot; entro 48 ore, altrimenti{' '}
+            {attesa ? 'esci dalla lista d’attesa' : 'il posto può passare a un’altra persona'}.
+          </p>
+          <p>Se non lo trovi, guarda nello spam.</p>
+          <button className="btn" onClick={chiudi}>
+            Chiudi
+          </button>
+        </>
+      ) : inviato && posizione ? (
         <>
           <h2>Sei in lista d&apos;attesa</h2>
           <p>

@@ -23,10 +23,20 @@ avvia altri agenti, entrambi solo con `--yes`. Provenienza e licenze sono nella 
 Workflow **Aggiorna le skill** (`.github/workflows/aggiorna-skill.yml`), il primo venerdì del mese alle 19 (alle 20 con
 l'ora legale) e a mano quando serve, da Actions > Aggiorna le skill > Run workflow: per esempio se si sa che è
 uscita una versione con una novità utile. Ogni mese e non ogni settimana perché le skill sono istruzioni, non
-correzioni di sicurezza, e alcune escono con piccole versioni quasi ogni giorno: così le si rilegge in una PR sola. Lo script è `scripts/aggiorna-skill/main.ts`.
+correzioni di sicurezza, e alcune escono con piccole versioni quasi ogni giorno: così le si rilegge in una PR sola. Gli script sono in `scripts/aggiorna-skill/`.
+
+Il lavoro è diviso in due passaggi su macchine diverse (change `skill-aggiornate-isolate`):
+
+1. **Prepara** (`main.ts`) scarica le versioni nuove e, per OpenSpec, esegue `openspec update`. Non ha segreti: se una
+   versione contiene codice malevolo, lì non trova niente da rubare.
+2. **PR** (`applica.ts`) ha il token ma non installa né esegue nulla di esterno. Accetta solo i file previsti per quella
+   skill, controlla `package.json`, lockfile, `versioni.json` e le intestazioni dei `SKILL.md`, e scrive il testo della PR.
+   Se qualcosa non torna si ferma e la PR non si apre.
 
 - Per ogni skill guarda l'ultima versione **uscita da almeno 3 giorni** (quarantena: le versioni sbagliate o malevole
-  di solito vengono ritirate nei primi giorni) e più nuova di quella installata.
+  di solito vengono ritirate nei primi giorni) e più nuova di quella installata. Per Impeccable, Humanizer e Security
+  Audit la data la scrive l'autore, che potrebbe falsificarla: la PR dice quindi **"Non unire prima del..."**, tre giorni
+  dopo che il nostro controllo ha visto la versione.
 - Se c'è, aggiorna solo i file previsti e apre una PR sul ramo `skill/<nome>`. **Una sola PR per skill**: se esce
   un'altra versione prima del merge, il controllo successivo aggiorna la stessa PR.
   - Modern Web Guidance: sostituisce `guides/` e rigenera `INDICE.md`. Se cambia lo `SKILL.md` originale la PR lo
@@ -41,8 +51,11 @@ correzioni di sicurezza, e alcune escono con piccole versioni quasi ogni giorno:
 - Non esegue mai il codice delle skill né gli script dei pacchetti, tiene spenta la telemetria e si ferma se nelle
   cartelle delle skill arriva un file che non è markdown (per Security Audit, un file fuori dall'elenco) o un
   collegamento simbolico, o se `openspec update` tocca file fuori dalle skill.
-- La PR contiene le note di rilascio ufficiali (per Security Audit i titoli dei commit), l'elenco dei file aggiunti, cambiati e tolti e una sezione **"Pro e
-  contro"** da compilare.
+- La PR contiene l'elenco dei file aggiunti, cambiati e tolti, gli script e i pacchetti npm cambiati, gli eventuali
+  comandi che partirebbero da soli e una sezione **"Pro e contro"** da compilare. Note di rilascio, titoli dei commit e
+  altri testi del progetto originale stanno in fondo, chiusi e senza formattazione.
+- Una chiave nuova nell'intestazione di un `SKILL.md` (`hooks`, `model`, permessi in `allowed-tools`...) ferma
+  l'aggiornamento: se è innocua si aggiunge all'elenco in `controlli.ts` con una change.
 
 ## Come si rivede la PR
 
@@ -54,7 +67,7 @@ La PR **non si unisce mai da sola**. Chi la rivede (persona o assistente AI):
    ce n'è uno la PR resta aperta e si avvisa chi cura la repo;
 3. scrive nella PR la sezione **"Pro e contro"**: cosa migliora, cosa può peggiorare o cambiare nel nostro modo di
    lavorare, se tocca le regole di `AGENTS.md`, `DESIGN.md` o la sezione "Regole di questo progetto";
-4. con la CI verde fa il merge come per le altre PR. **Versione minore** (cambia solo il secondo o il terzo numero): può
+4. con la CI verde, e non prima della data indicata nella PR, fa il merge come per le altre PR. **Versione minore** (cambia solo il secondo o il terzo numero): può
    farlo anche un assistente AI. **Versione maggiore** (cambia il primo numero, per esempio OpenSpec 3.0): decide chi
    cura la repo. **Security Audit**: decide sempre chi cura la repo, perché gli assistenti eseguono i suoi script; quelli
    cambiati si leggono per intero.
@@ -77,8 +90,10 @@ Actions, e senza "Esito CI" verde non si può fare il merge. Senza il token il w
    solo questa repo.
 3. Repository permissions: **Contents: Read and write** e **Pull requests: Read and write** (Metadata: Read si aggiunge
    da sola). Nient'altro: il workflow non tocca mai `.github/workflows/`.
-4. Nella repo: Settings > Secrets and variables > Actions > New repository secret, nome **`GH_SKILL_TOKEN`**, valore il
-   token. Il token non va scritto da nessun'altra parte.
+4. Nella repo: Settings > Environments > **skill** (lo crea da solo il primo avvio del workflow; altrimenti *New
+   environment*). In *Deployment branches and tags* scegliere *Selected branches and tags* e aggiungere `main`. In
+   *Environment secrets* aggiungere **`GH_SKILL_TOKEN`** con il token. Se c'è ancora un repository secret con lo stesso
+   nome va cancellato: lo leggerebbe qualunque branch. Il token non va scritto da nessun'altra parte.
 5. Prova: Actions > Aggiorna le skill > Run workflow.
 
 Alla scadenza il workflow si ferma con un errore: si crea un token nuovo con gli stessi permessi e si sostituisce il

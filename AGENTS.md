@@ -274,7 +274,7 @@ Tabella delle skill, token e procedura in [docs/skill-agenti.md](docs/skill-agen
   il merge a CI verde. Versione minore: anche un assistente AI. Versione maggiore: decide chi cura la repo.
   **Security Audit contiene script**, quindi il merge lo decide sempre chi cura la repo, dopo aver letto quelli cambiati.
 - Mai aggiornare una skill a mano scaricando "l'ultima versione", mai usare i loro comandi `npx` con telemetria: si
-  usa lo script `scripts/aggiorna-skill/main.ts` o si lancia il workflow a mano.
+  usano gli script `scripts/aggiorna-skill/` (`main.ts` prepara, `applica.ts` controlla) o si lancia il workflow a mano.
 
 ## Regole del progetto
 

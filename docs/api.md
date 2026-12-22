@@ -47,8 +47,8 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 
 | Metodo | Percorso | Descrizione |
 |---|---|---|
-| POST | `/api/password` | Cambio password (chiude le altre sessioni). Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
-| DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password |
+| POST | `/api/password` | `{ vecchia, nuova, scollega?, nuovo_calendario? }`: cambio password; chiude le altre sessioni, gli inviti e gli assistenti AI, toglie gli account Google indicati in `scollega` (id di `accesso.google_elenco`). Al massimo 8 tentativi in 15 minuti. Un socio solo Google imposta la prima password senza `vecchia`, entro 10 minuti da un accesso con Google (cookie firmato `tq_google_recente`) |
+| DELETE | `/api/collegamenti/google` | Scollega Google dal proprio account, solo se resta la password; gli altri dispositivi escono e Google non si ricollega da solo |
 | POST | `/api/profilo` | Aggiorna il telefono |
 | GET | `/api/rinnovo` | `{ rinnovo }`: ultimo rinnovo della tessera del socio (`creato`, `tessera`, `pagamento`, `stato` `da_controllare`/`registrato`/`scartato`, `ricevuta_caricata`) oppure `null` |
 | POST | `/api/rinnovo` | `multipart/form-data` con `tessera`, `pagamento` e `ricevuta` obbligatoria (stesse regole del modulo di adesione); solo soci, solo con il rinnovo dal sito acceso. Sostituisce il rinnovo ancora da controllare; con il freno R2 si salva senza file (`ricevuta_caricata: false`) |
@@ -103,7 +103,7 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/inviti/tutti` | Mette in coda l'email per tutti i soci in regola mai entrati senza un invito valido (`{ in_coda }`); partono al massimo 400 email in 24 ore (con avvisi e conferme), 30 per volta, poi con il cron orario |
 | POST | `/api/admin/soci/:id` | Modifica tessera, quota, attivo e le caselle `socio`, `direttivo`, `volontario` (almeno una vera; `ruolo` accettato ancora per Direttivo) |
 | POST | `/api/admin/soci/:id/email` | `{ email }`: aggiunge un'email secondaria, se nessuna persona la usa già |
-| DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria |
+| DELETE | `/api/admin/soci/:id/email` | `{ email }`: toglie un'email secondaria, chiude dispositivi, inviti e il Google con quell'indirizzo; se la password era ancora temporanea ne restituisce una nuova |
 | POST | `/api/admin/soci/:id/email/principale` | `{ email }`: rende principale una secondaria; la vecchia principale diventa secondaria |
 | POST | `/api/admin/soci/:id/unisci` | `{ altro }`: porta tutto della riga `altro` (email, Google, iscrizioni, ruoli, sessioni...) su `:id` e la cancella; non sulla propria riga |
 | GET | `/api/admin/doppioni-scartati` | coppie `[{ a, b }]` segnate come "non doppioni" (change doppioni-scartati); `[]` se la tabella non c'è ancora |
@@ -130,8 +130,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | POST | `/api/admin/eventi/:id/foglio` | Crea (anche per uscite fuori dalla finestra dei 7 giorni) o riprova il foglio Google degli iscritti dell'uscita (`FOGLI_USCITE_CARTELLA`): 200 con `foglio_id` (null se un altro aggiornamento è in corso), 502 con il motivo, 400 senza secret o per una bozza. Il foglio si aggiorna da solo dopo iscrizioni, disiscrizioni e modifiche del direttivo e ogni ora dal cron; `GET /api/admin/eventi` dà `foglio_id` e `foglio_errore` ([fogli-uscite.md](fogli-uscite.md)) |
 | POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note`, `Solleciti` e `Log` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome (per il `Log`, chi ha fatto la modifica per email o nome): `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con tipo `tessera`, `nota`, `sollecito` o `registro` ed esito `importa`, `gia_presente`, `senza_socio`, `non_valida` o `troppo_vecchia` (Log oltre 24 mesi) |
 | POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale, righe del `Log` come voci `vecchia_app` con la loro data, la chiave `tessera_N` tradotta nel nome del socio, chi abbinato per nome (o per email se manca il nome), senza il valore se parla di note o supera 60 caratteri, mai due volte) e lascia una voce `importazione` nel registro: `{ tessere, note, solleciti, registro, saltate }` |
-| POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google) |
-| DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google e chiude le sessioni; se il socio non ha una password ne restituisce una temporanea |
+| POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google); chiude dispositivi, Google, inviti, assistenti AI e link del calendario |
+| DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google, chiude dispositivi, inviti e assistenti AI e restituisce una password temporanea nuova |
 | GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
 | GET | `/api/admin/eventi` | Uscite future con le bozze, iscritti e lista d'attesa; `?passate=1` tutte (max 300) |
 | POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica); `bozza` 1/0, `pagina` (blocchi, solo alla creazione); restituisce `id`. Con iscritti non torna bozza |

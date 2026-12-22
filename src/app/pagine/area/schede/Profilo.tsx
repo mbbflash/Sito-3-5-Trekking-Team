@@ -99,7 +99,13 @@ export function Profilo() {
           <CambioPassword
             livello={3}
             prima={me.data?.accesso?.password === false}
-            fatto={() => void qc.invalidateQueries({ queryKey: ['me'] })}
+            fatto={() =>
+              void Promise.all(
+                [['me'], ['sessioni'], ['collegamenti'], ['calendario-personale']].map((queryKey) =>
+                  qc.invalidateQueries({ queryKey }),
+                ),
+              )
+            }
           />
         </div>
       </SezioneProfilo>
@@ -511,14 +517,15 @@ function MetodiAccesso() {
   const scollega = async () => {
     const ok = await chiedi({
       titolo: 'Scollegare i tuoi account Google?',
-      testo: 'Potrai ancora entrare con email e password, e ricollegare Google quando vuoi.',
+      testo:
+        'Gli altri dispositivi usciranno. Potrai ancora entrare con email e password, e ricollegare Google da qui quando vuoi.',
       conferma: 'Scollega',
     });
     if (!ok) return;
     try {
       await api('/api/collegamenti/google', { method: 'DELETE' });
       setMsg('');
-      await qc.invalidateQueries({ queryKey: ['me'] });
+      await Promise.all([qc.invalidateQueries({ queryKey: ['me'] }), qc.invalidateQueries({ queryKey: ['sessioni'] })]);
     } catch (e) {
       setMsg(messaggioDi(e));
     }

@@ -168,6 +168,16 @@ const anno = oggi.getFullYear();
 const s = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
 const n = (v: unknown) => (v === '' || v === undefined || v === null ? null : Number(v));
 
+/** Account Google di un socio con un id finto, il posto nell'elenco (change accessi-chiusi-insieme). */
+const googleDi = (u: Socio) =>
+  u.google ? (u.google_email ?? '').split(', ').map((email, i) => ({ id: i + 1, email })) : [];
+const togliGoogle = (u: Socio, ids: unknown) => {
+  if (!Array.isArray(ids) || !ids.length) return;
+  const restano = googleDi(u).filter((g) => !ids.includes(g.id));
+  u.google = restano.length ? 1 : 0;
+  u.google_email = restano.map((g) => g.email).join(', ') || null;
+};
+
 const socio = (u: Partial<Socio> & Pick<Socio, 'id' | 'email' | 'nome' | 'cognome'>): Socio => ({
   telefono: '',
   ruolo: 'socio',
@@ -1417,7 +1427,8 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
         ? {
             password: S.io.ha_password !== 0,
             google: S.io.google ? (S.io.google_email?.split(', ')[0] ?? '') : null,
-            google_tutti: S.io.google ? (S.io.google_email ?? '').split(', ') : [],
+            google_tutti: googleDi(S.io).map((g) => g.email),
+            google_elenco: googleDi(S.io),
             email_altre: S.io.email_altre ?? [],
           }
         : null,
@@ -1529,11 +1540,6 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
 
   // dispositivi collegati del Profilo (change sessioni-protette): tre sessioni di esempio
   if (p === '/api/sessioni') return ris(SESSIONI);
-  if (p === '/api/sessioni/esci-altre') {
-    const prima = SESSIONI.length;
-    SESSIONI.splice(0, SESSIONI.length, ...SESSIONI.filter((x) => x.questa));
-    return ris({ ok: true, chiuse: prima - SESSIONI.length });
-  }
   const esci = /^\/api\/sessioni\/(\d+)\/esci$/.exec(p);
   if (esci) {
     const i = SESSIONI.findIndex((x) => x.id === Number(esci[1]) && !x.questa);
@@ -1603,9 +1609,21 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     });
     return ris({ ok: true, ricevuta_caricata: true, rinnovo: mio() });
   }
+  if (p === '/api/sessioni/esci-altre') {
+    if (io.ha_password === 0 && Array.isArray(b.scollega) && b.scollega.length >= googleDi(io).length)
+      return err('Google è il tuo unico metodo di accesso: imposta prima una password, poi potrai scollegarlo.');
+    togliGoogle(io, b.scollega);
+    ASSISTENTI.length = 0;
+    const prima = SESSIONI.length;
+    SESSIONI.splice(0, SESSIONI.length, ...SESSIONI.filter((x) => x.questa));
+    return ris({ ok: true, chiuse: prima - SESSIONI.length });
+  }
   if (p === '/api/password') {
     io.cambio_password = 0;
     io.ha_password = 1;
+    togliGoogle(io, b.scollega);
+    ASSISTENTI.length = 0;
+    SESSIONI.splice(0, SESSIONI.length, ...SESSIONI.filter((x) => x.questa));
     return ris({ ok: true });
   }
   if (p === '/api/collegamenti/google' && m === 'DELETE') {
@@ -2830,7 +2848,6 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     if (!u) return err('Socio non trovato.', 404);
     u.google = 0;
     u.google_email = null;
-    if (u.ha_password !== 0) return ris({ ok: true });
     u.ha_password = 1;
     u.cambio_password = 1;
     return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
@@ -2888,7 +2905,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
   if ((x = p.match(/^\/api\/admin\/soci\/(\d+)\/reset$/))) {
     const u = trova(S.utenti, x[1]);
     if (!u) return err('Socio non trovato.', 404);
-    u.cambio_password = 1;
+    Object.assign(u, { cambio_password: 1, ha_password: 1, google: 0, google_email: null });
     return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
   }
   // email e unione di una persona (change persone-email-ruoli), con le stesse regole del Worker
@@ -2905,6 +2922,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       if (!altre.includes(email))
         return err("Email non trovata tra le secondarie: la principale si toglie dopo averne scelta un'altra.", 404);
       u.email_altre = altre.filter((e) => e !== email);
+      if (u.cambio_password) return ris({ ok: true, email: u.email, nome: u.nome, password: pw() });
     } else {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Scrivi un indirizzo email valido.');
       const di = perEmail(email);

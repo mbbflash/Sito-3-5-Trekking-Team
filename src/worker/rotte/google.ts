@@ -9,10 +9,12 @@ import {
   verificaIdToken,
   type IdentitaGoogle,
 } from '../lib/google';
-import { COOKIE_INVITO, consumaInvito, invitoUsabile, PERCORSO_PRIMO_ACCESSO } from '../inviti';
+import { COOKIE_INVITO, invitoUsabile, invitoValido, PERCORSO_PRIMO_ACCESSO, usaInvito } from '../inviti';
+import { chiudiAccessi, googleCollegato } from '../lib/accessi';
+import { batchSe, tutte, type Condizione } from '../lib/batch';
 import { json } from '../lib/risposte';
 import { emailAltre, utentePerEmail } from '../persone';
-import { cookieSessione, creaSessione, leggiCookie, sessioneCorrente, utenteCorrente } from '../lib/sessione';
+import { cookieSessione, creaSessione, leggiCookie, sessioneCorrente } from '../lib/sessione';
 
 // Spec autenticazione e adesione-soci, change accesso-google: avvio del flusso, ritorno da Google e
 // dati per precompilare il modulo di adesione. Ogni esito torna al sito con un codice nell'URL,
@@ -66,15 +68,16 @@ export async function metodiAccesso(env: Env, utenteId: number): Promise<MetodiA
     .bind(utenteId)
     .first<{ ha_password: number }>();
   const { results } = await env.DB.prepare(
-    "SELECT email FROM accessi_esterni WHERE utente_id = ? AND provider = 'google' ORDER BY id",
+    "SELECT id, email FROM accessi_esterni WHERE utente_id = ? AND provider = 'google' ORDER BY id",
   )
     .bind(utenteId)
-    .all<{ email: string | null }>();
+    .all<{ id: number; email: string | null }>();
   const google = results.map((g) => g.email ?? '');
   return {
     password: !!r?.ha_password,
     google: google.length ? (google[0] ?? '') : null,
     google_tutti: google,
+    google_elenco: results.map((g) => ({ id: g.id, email: g.email ?? '' })),
     email_altre: await emailAltre(env.DB, utenteId),
   };
 }
@@ -171,8 +174,9 @@ export function rotteGoogle(app: App): void {
 }
 
 async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaGoogle, via: string) {
-  const io = await utenteCorrente(c.req.raw, c.env);
-  if (!io || io.id !== stato.uid || io.cambio_password) return vai(c, conEsito(AREA, 'errore'), [via]);
+  const s = await sessioneCorrente(c.req.raw, c.env);
+  const io = s?.utente;
+  if (!s || !io || io.id !== stato.uid || io.cambio_password) return vai(c, conEsito(AREA, 'errore'), [via]);
   const gia = await c.env.DB.prepare("SELECT utente_id FROM accessi_esterni WHERE provider = 'google' AND soggetto = ?")
     .bind(id.sub)
     .first<{ utente_id: number }>();
@@ -185,11 +189,18 @@ async function collega(c: Ctx, segreto: string, stato: StatoOAuth, id: IdentitaG
       .bind(io.id)
       .first<{ n: number }>();
     if ((n?.n ?? 0) >= MAX_GOOGLE) return vai(c, conEsito(PROFILO, 'google-troppi'), [via]);
-    await c.env.DB.prepare(
-      "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
-    )
-      .bind(io.id, id.sub, id.email)
-      .run();
+    // la sessione deve esserci ancora: se nel frattempo il direttivo ha chiuso gli accessi, non si collega niente
+    const fatto = await batchSe(
+      c.env.DB,
+      { sql: 'EXISTS (SELECT 1 FROM sessioni WHERE rowid = ? AND utente_id = ?)', valori: [s.id, io.id] },
+      [
+        c.env.DB.prepare(
+          "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
+        ).bind(io.id, id.sub, id.email),
+        c.env.DB.prepare('UPDATE utenti SET google_auto = 1 WHERE id = ?').bind(io.id),
+      ],
+    );
+    if (!fatto) return vai(c, conEsito(AREA, 'errore'), [via]);
   }
   return vai(c, conEsito(PROFILO, 'google-collegato'), [via, await cookieRecente(segreto, io.id)]);
 }
@@ -207,24 +218,31 @@ async function primoAccesso(c: Ctx, segreto: string, stato: StatoOAuth, id: Iden
     .first<{ utente_id: number }>();
   // l'invito resta valido: il socio può riprovare con un altro account o scegliere la password
   if (gia && gia.utente_id !== inv.utente) return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'google-gia-usato'), [via]);
-  if (!(await consumaInvito(c.env, stato.invito)))
-    return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'), [via, viaInvito]);
-  // prima si chiudono le sessioni vecchie (per esempio con la password temporanea), poi nasce quella nuova
-  await c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(inv.utente).run();
+  // tutto insieme, solo se l'invito vale ancora: si consuma, si chiudono gli accessi vecchi (per esempio una sessione
+  // con la password temporanea) e nasce la sessione nuova
   const token = await creaSessione(
     c.env,
     inv.utente,
     'google',
+    tutte(invitoValido(stato.invito, inv.utente), {
+      sql: "NOT EXISTS (SELECT 1 FROM accessi_esterni WHERE provider = 'google' AND soggetto = ? AND utente_id != ?)",
+      valori: [id.sub, inv.utente],
+    }),
     [
+      usaInvito(c.env.DB, stato.invito),
+      ...chiudiAccessi(c.env.DB, inv.utente, { inviti: true, assistenti: true }),
       // si aggiunge agli account Google che la persona ha già (change persone-email-ruoli)
       c.env.DB.prepare(
         "INSERT OR IGNORE INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
       ).bind(inv.utente, id.sub, id.email),
       // la password temporanea mai usata smette di valere, come nel primo accesso con Google
-      c.env.DB.prepare('UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ?').bind(inv.utente),
+      c.env.DB.prepare('UPDATE utenti SET cambio_password = 0, ha_password = 0, google_auto = 1 WHERE id = ?').bind(
+        inv.utente,
+      ),
     ],
     c.req.header('user-agent'),
   );
+  if (!token) return vai(c, conEsito(PERCORSO_PRIMO_ACCESSO, 'invito-scaduto'), [via, viaInvito]);
   return vai(c, conEsito(AREA, 'collegato'), [
     via,
     viaInvito,
@@ -236,14 +254,16 @@ async function primoAccesso(c: Ctx, segreto: string, stato: StatoOAuth, id: Iden
 async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle, via: string) {
   // dal quiz si torna sempre all'area amministrativa, che controlla da sé direttivo e organizzatori
   const areaRitorno = scopo === 'quiz' ? adminQuiz(c.req.url) : AREA;
-  const entra = async (uid: number, percorso: string, extra: D1PreparedStatement[] = []) => {
+  const entra = async (uid: number, percorso: string, se: Condizione, extra: D1PreparedStatement[] = []) => {
     // chi ha ancora solo la password temporanea (per esempio un socio creato dal foglio soci, che non l'ha mai
     // ricevuta) entra con Google senza doverla cambiare: la temporanea smette di valere e dal Profilo può
     // impostare una password sua entro 10 minuti
     const temporanea = c.env.DB.prepare(
       'UPDATE utenti SET cambio_password = 0, ha_password = 0 WHERE id = ? AND cambio_password = 1',
     ).bind(uid);
-    const token = await creaSessione(c.env, uid, 'google', [...extra, temporanea], c.req.header('user-agent'));
+    const token = await creaSessione(c.env, uid, 'google', se, [...extra, temporanea], c.req.header('user-agent'));
+    // tra la lettura e l'accesso il direttivo ha tolto il collegamento o disattivato la persona
+    if (!token) return vai(c, conEsito(areaRitorno, 'errore'), [via]);
     return vai(c, percorso, [via, cookieSessione(token), await cookieRecente(segreto, uid)]);
   };
 
@@ -256,7 +276,7 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     .first<{ id: number; attivo: number }>();
   if (collegato) {
     if (!collegato.attivo) return vai(c, conEsito(areaRitorno, 'negato'), [via]);
-    return entra(collegato.id, areaRitorno);
+    return entra(collegato.id, areaRitorno, googleCollegato(collegato.id, id.sub));
   }
 
   // collegamento automatico solo con email verificata da Google uguale a una email della persona, principale o
@@ -265,22 +285,31 @@ async function accedi(c: Ctx, segreto: string, scopo: Scopo, id: IdentitaGoogle,
     const uid = await utentePerEmail(c.env.DB, id.email);
     const u = uid
       ? await c.env.DB.prepare(
-          `SELECT u.id, u.attivo, (SELECT COUNT(*) FROM accessi_esterni a WHERE a.utente_id = u.id AND a.provider = 'google'
+          `SELECT u.id, u.attivo, u.google_auto, (SELECT COUNT(*) FROM accessi_esterni a WHERE a.utente_id = u.id AND a.provider = 'google'
              AND lower(a.email) = ?) AS stessa,
              (SELECT COUNT(*) FROM accessi_esterni a WHERE a.utente_id = u.id AND a.provider = 'google') AS quanti
            FROM utenti u WHERE u.id = ?`,
         )
           .bind(id.email.toLowerCase(), uid)
-          .first<{ id: number; attivo: number; stessa: number; quanti: number }>()
+          .first<{ id: number; attivo: number; google_auto: number; stessa: number; quanti: number }>()
       : null;
     if (u && !u.attivo) return vai(c, conEsito(areaRitorno, 'negato'), [via]);
     if (u && (u.stessa || u.quanti >= MAX_GOOGLE)) return vai(c, conEsito(areaRitorno, 'altro-google'), [via]);
-    if (u)
-      return entra(u.id, conEsito(areaRitorno, 'collegato'), [
+    // il collegamento è stato tolto apposta: si rimette solo dal Profilo o con un invito (change accessi-chiusi-insieme)
+    if (u && !u.google_auto) return vai(c, conEsito(areaRitorno, 'google-spento'), [via]);
+    if (u) {
+      const email = id.email.toLowerCase();
+      const ancoraSua: Condizione = {
+        sql: `EXISTS (SELECT 1 FROM utenti WHERE id = ?1 AND attivo = 1 AND google_auto = 1 AND (lower(email) = ?2
+              OR EXISTS (SELECT 1 FROM email_utenti WHERE utente_id = ?1 AND email = ?2)))`,
+        valori: [u.id, email],
+      };
+      return entra(u.id, conEsito(areaRitorno, 'collegato'), ancoraSua, [
         c.env.DB.prepare(
           "INSERT INTO accessi_esterni (utente_id, provider, soggetto, email) VALUES (?, 'google', ?, ?)",
         ).bind(u.id, id.sub, id.email),
       ]);
+    }
   }
 
   // richiesta di adesione ancora da approvare

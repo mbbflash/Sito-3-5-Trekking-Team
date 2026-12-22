@@ -13,7 +13,10 @@ import {
 import { oggiRoma } from '../../shared/testo';
 import type { RigaEvento } from '../../shared/tipi';
 import { idDa, leggi, type App } from '../app';
+import { chiudiAccessi } from '../lib/accessi';
+import { batchSe } from '../lib/batch';
 import { errore, json } from '../lib/risposte';
+import { COOKIE, hashToken, leggiCookie } from '../lib/sessione';
 import { configSoci } from '../soci-foglio';
 import { PIENO_SQL, POSIZIONE_SQL, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaConfermaIscrizione } from '../avvisi';
@@ -366,14 +369,19 @@ export function rotteSoci(app: App): void {
 
   // scollegamento di Google dal Profilo, solo se resta la password (change accesso-google)
   app.delete('/api/collegamenti/google', async (c) => {
-    const u = await c.env.DB.prepare('SELECT ha_password FROM utenti WHERE id = ?')
-      .bind(c.var.io.id)
-      .first<{ ha_password: number }>();
-    if (!u?.ha_password)
+    // chiude anche gli altri dispositivi, che potrebbero essere entrati con quell'account (change accessi-chiusi-insieme)
+    const io = c.var.io;
+    const fatto = await batchSe(
+      c.env.DB,
+      { sql: 'EXISTS (SELECT 1 FROM utenti WHERE id = ? AND ha_password = 1)', valori: [io.id] },
+      chiudiAccessi(c.env.DB, io.id, {
+        tranne: await hashToken(leggiCookie(c.req.raw, COOKIE) ?? ''),
+        google: 'tutti',
+        inviti: true,
+      }),
+    );
+    if (!fatto)
       return errore('Google è il tuo unico metodo di accesso: imposta prima una password, poi potrai scollegarlo.');
-    await c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'")
-      .bind(c.var.io.id)
-      .run();
     return json({ ok: true });
   });
 

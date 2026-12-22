@@ -3,6 +3,7 @@
 // Le modifiche nate sul sito arrivano al foglio solo dopo l'approvazione del direttivo (tabella modifiche_foglio).
 // Nei log e nel riepilogo finiscono solo conteggi e numeri di riga, mai dati dei soci.
 
+import { chiudiAccessi } from './lib/accessi';
 import { backupFoglioSoci } from './backup-foglio-soci';
 import { registraErrore } from './errori';
 import { configDaEnv, copiaRichiesta, dataOraFoglio, tokenGoogle } from './foglio';
@@ -902,7 +903,7 @@ export async function sincronizzaSoci(
           env.DB.prepare(
             "UPDATE utenti SET attivo = 0, disattivato = datetime('now'), disattivato_da = 'foglio' WHERE id = ? AND attivo = 1",
           ).bind(u.id),
-          env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(u.id),
+          ...chiudiAccessi(env.DB, u.id, { inviti: true, assistenti: true }),
         );
         rie.disattivati++;
       }

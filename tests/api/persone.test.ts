@@ -113,7 +113,10 @@ describe('Ruoli combinabili', () => {
     const s = await creaSocio(d);
     expect((await cambia(s.id, { socio: true, direttivo: true })).status).toBe(200);
     expect(await riga(s.id)).toMatchObject({ ruolo: 'direttivo', socio: 1 });
-    expect((await chiama('/api/admin/soci', { cookie: s.cookie })).status).toBe(200);
+    // chi entra nel direttivo deve rientrare una volta (change accessi-chiusi-insieme)
+    expect((await chiama('/api/admin/soci', { cookie: s.cookie })).status).toBe(401);
+    const dentro = await entra('socio@esempio.it', s.password);
+    expect((await chiama('/api/admin/soci', { cookie: dentro })).status).toBe(200);
     // togliere Socio lascia il direttivo
     await cambia(s.id, { socio: false });
     expect(await riga(s.id)).toMatchObject({ ruolo: 'direttivo', socio: 0 });

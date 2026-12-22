@@ -122,7 +122,9 @@ describe('Direttivo e account', () => {
     const r1 = await chiama(`/api/admin/soci/${io}`, { method: 'POST', cookie: s.cookie, body: { direttivo: false } });
     expect(r1.status).toBe(200);
     const r2 = await chiama(`/api/admin/soci/${s.id}`, { method: 'POST', cookie: d, body: { direttivo: false } });
-    expect(r2.status).toBe(403);
+    // chi perde il ruolo esce subito da tutti i dispositivi (change accessi-chiusi-insieme)
+    expect(r2.status).toBe(401);
+    expect(await env.DB.prepare('SELECT ruolo FROM utenti WHERE id = ?').bind(s.id).first('ruolo')).toBe('direttivo');
   });
 
   it('la nuova password temporanea finisce nel registro, senza la password', async () => {

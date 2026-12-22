@@ -70,7 +70,15 @@ export const setupZ = z.object({
 });
 
 export const loginZ = z.object({ email: emailZ, password: passwordZ });
-export const cambioPasswordZ = z.object({ vecchia: passwordZ, nuova: passwordZ });
+/** Account Google da togliere insieme (change accessi-chiusi-insieme): id di `google_elenco`, valori strani ignorati. */
+const scollegaZ = z.array(z.number().int()).max(20).catch([]);
+export const cambioPasswordZ = z.object({
+  vecchia: passwordZ,
+  nuova: passwordZ,
+  scollega: scollegaZ,
+  nuovo_calendario: siNoZ,
+});
+export const esciAltreZ = z.object({ scollega: scollegaZ });
 /** Primo accesso dal link dell'email (change email-primo-accesso): token del link e, per la password, la password scelta. */
 export const primoAccessoZ = z.object({ token: testoZ(200), password: passwordZ });
 export const profiloZ = z.object({ telefono: testoZ(30) });

@@ -1,5 +1,6 @@
 import type { Utente } from '../../shared/tipi';
 import { etichettaDispositivo } from './dispositivo';
+import { batchSe, type Condizione } from './batch';
 import { utenteInterno } from './interne';
 import { nuovoToken } from './password';
 
@@ -197,6 +198,9 @@ export type MetodoLogin = 'password' | 'google';
 /**
  * Crea una sessione per l'utente (login con password o con Google) e restituisce il token. Scade dopo 30 giorni di
  * inattività per i soci, 7 per il direttivo (vedi scadenzaRinnovata).
+ * `se` è quello che dà diritto a entrare (password letta, Google collegato, invito): si ricontrolla nella stessa
+ * transazione, e se nel frattempo è cambiato non succede niente e restituisce null (change accessi-chiusi-insieme).
+ * Le istruzioni in `extra` si eseguono prima della nascita della sessione.
  * Poi registra data e metodo dell'ultimo accesso (change accessi-soci-direttivo): a parte e senza bloccare il
  * login, così una colonna mancante (ALTER TABLE non ancora eseguito) non impedisce a nessuno di entrare.
  */
@@ -204,14 +208,16 @@ export async function creaSessione(
   env: Env,
   utenteId: number,
   metodo: MetodoLogin,
+  se: Condizione,
   extra: D1PreparedStatement[] = [],
   /** User-Agent del browser: se ne salva solo l'etichetta, per "Dispositivi collegati" (change sessioni-protette) */
   userAgent?: string | null,
-): Promise<string> {
+): Promise<string | null> {
   const token = nuovoToken();
   const ora = Date.now();
-  await env.DB.batch([
+  const fatto = await batchSe(env.DB, se, [
     env.DB.prepare('DELETE FROM sessioni WHERE scadenza < ?').bind(ora),
+    ...extra,
     env.DB.prepare(
       'INSERT INTO sessioni (token, utente_id, scadenza, creata, ultimo_uso, dispositivo, metodo) VALUES (?,?,?,?,?,?,?)',
     ).bind(
@@ -223,8 +229,8 @@ export async function creaSessione(
       etichettaDispositivo(userAgent),
       metodo,
     ),
-    ...extra,
   ]);
+  if (!fatto) return null;
   try {
     await env.DB.prepare("UPDATE utenti SET ultimo_accesso = datetime('now'), ultimo_metodo = ? WHERE id = ?")
       .bind(metodo, utenteId)

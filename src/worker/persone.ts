@@ -2,6 +2,7 @@
 // Una riga di `utenti` è una persona: `utenti.email` è la principale, `email_utenti` contiene le altre.
 
 import { esitoUnione } from '../shared/unione';
+import { chiudiAccessi } from './lib/accessi';
 import { promuoviDaCoda } from './lista-attesa';
 
 /** Id della persona che ha questa email (principale o secondaria), oppure null. */
@@ -82,6 +83,7 @@ interface RigaUnione {
   salt: string;
   ha_password: number;
   cambio_password: number;
+  google_auto: number;
   ultimo_accesso: string | null;
   ultimo_metodo: string | null;
   creato: string;
@@ -113,7 +115,7 @@ export async function unisci(
   extra: D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const sel =
-    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, disattivato_da, hash, salt, ha_password, cambio_password, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono FROM utenti WHERE id = ?';
+    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, disattivato_da, hash, salt, ha_password, cambio_password, google_auto, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono FROM utenti WHERE id = ?';
   const p = await db.prepare(sel).bind(id).first<RigaUnione>();
   const a = await db.prepare(sel).bind(altro).first<RigaUnione>();
   if (!p || !a) return false;
@@ -159,6 +161,8 @@ export async function unisci(
     db.prepare('UPDATE modifiche_foglio SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('UPDATE richieste_dati SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
     db.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(altro),
+    // anche quelle della riga che resta, se con l'unione cambia cosa può fare o con quale password entra
+    ...(esito.ruolo !== p.ruolo || pw !== p ? chiudiAccessi(db, id, { assistenti: true }) : []),
     // diario, voti alle idee, scheda del direttivo, solleciti e rinnovi (con le ricevute su R2) non si perdono
     // nella cancellazione a cascata; dove la persona ha già la sua riga vince quella della riga principale
     db.prepare('UPDATE OR IGNORE diario SET utente_id = ? WHERE utente_id = ?').bind(id, altro),
@@ -194,7 +198,7 @@ export async function unisci(
     db
       .prepare(
         `UPDATE utenti SET ruolo = ?, socio = ?, quota_anno = ?, tessera = ?, telefono = ?, attivo = ?, disattivato_da = ?,
-           hash = ?, salt = ?, ha_password = ?, cambio_password = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?,
+           hash = ?, salt = ?, ha_password = ?, cambio_password = ?, google_auto = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?,
            nascondi_compagni = ?, avatar = ?, auto_abituale = ?, posti_abituali = ?, zona_partenza = ?,
            emergenza_nome = ?, emergenza_telefono = ?
          WHERE id = ?`,
@@ -211,6 +215,8 @@ export async function unisci(
         pw.salt,
         pw.ha_password,
         pw.cambio_password,
+        // se in una delle due Google era stato tolto apposta, non si ricollega da solo
+        p.google_auto && a.google_auto ? 1 : 0,
         recente.ultimo_accesso,
         recente.ultimo_metodo,
         a.creato < p.creato ? a.creato : p.creato,

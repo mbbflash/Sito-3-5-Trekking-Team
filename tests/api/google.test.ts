@@ -4,7 +4,7 @@ import { b64url, firma, verifica } from '../../src/worker/lib/firma';
 import { CHIAVI, TOKEN, svuotaCacheChiavi } from '../../src/worker/lib/google';
 import { hashToken } from '../../src/worker/lib/sessione';
 import { chiama } from './helpers';
-import { cookieDa, creaDirettivo, creaSocio, richiestaValida, svuota } from './utenti';
+import { cookieDa, creaDirettivo, creaSocio, entra, richiestaValida, svuota } from './utenti';
 
 // Scenari dalle spec autenticazione, adesione-soci, area-soci e gestione-direttivo (change accesso-google).
 // Google è simulato: chiavi RSA generate nel test, endpoint del token e delle chiavi sostituiti da un fetch finto.
@@ -187,6 +187,7 @@ describe('Accesso con Google', () => {
       password: true,
       google: 'mario@gmail.com',
       google_tutti: ['mario@gmail.com'],
+      google_elenco: [{ id: expect.any(Number) as number, email: 'mario@gmail.com' }],
       email_altre: [],
     });
     const u = await env.DB.prepare('SELECT ultimo_accesso, ultimo_metodo FROM utenti WHERE id = ?')
@@ -336,6 +337,7 @@ describe('Collegamento automatico per email verificata', () => {
       password: false,
       google: 'mario@gmail.com',
       google_tutti: ['mario@gmail.com'],
+      google_elenco: [{ id: expect.any(Number) as number, email: 'mario@gmail.com' }],
       email_altre: [],
     });
     // le API dell'area soci non chiedono più il cambio della temporanea, che non vale più
@@ -376,6 +378,10 @@ describe('Collegamento automatico per email verificata', () => {
       password: true,
       google: 'mario@associazione.it',
       google_tutti: ['mario@associazione.it', 'mario@gmail.com'],
+      google_elenco: [
+        { id: expect.any(Number) as number, email: 'mario@associazione.it' },
+        { id: expect.any(Number) as number, email: 'mario@gmail.com' },
+      ],
       email_altre: ['mario@gmail.com'],
     });
   });
@@ -392,6 +398,7 @@ describe('Collegamento e scollegamento dal Profilo', () => {
       password: true,
       google: 'mario@gmail.com',
       google_tutti: ['mario@gmail.com'],
+      google_elenco: [{ id: expect.any(Number) as number, email: 'mario@gmail.com' }],
       email_altre: [],
     });
   });
@@ -435,9 +442,9 @@ async function socioSoloGoogle(d: string) {
   const id = await env.DB.prepare('SELECT id FROM richieste').first<number>('id');
   const ap = await chiama(`/api/admin/richieste/${id}/approva`, { method: 'POST', cookie: d });
   expect(ap.status).toBe(200);
-  const entra = await conGoogle({});
-  expect(destinazione(entra)).toBe('/area');
-  const cookie = [cookieDi(entra, 'tq_sessione'), cookieDi(entra, 'tq_google_recente')].join('; ');
+  const dentro = await conGoogle({});
+  expect(destinazione(dentro)).toBe('/area');
+  const cookie = [cookieDi(dentro, 'tq_sessione'), cookieDi(dentro, 'tq_google_recente')].join('; ');
   const uid = await env.DB.prepare("SELECT id FROM utenti WHERE email = 'mario@gmail.com'").first<number>('id');
   return { uid: uid ?? 0, cookie, approvazione: await ap.json() };
 }
@@ -473,6 +480,7 @@ describe('Adesione e approvazione con Google', () => {
       password: false,
       google: 'mario@gmail.com',
       google_tutti: ['mario@gmail.com'],
+      google_elenco: [{ id: expect.any(Number) as number, email: 'mario@gmail.com' }],
       email_altre: [],
     });
   });
@@ -577,13 +585,31 @@ describe('Metodi di accesso nel pannello del direttivo', () => {
     expect(login.status).toBe(200);
   });
 
-  it('rimozione per un socio con password: niente password temporanea', async () => {
+  it('rimozione per un socio con password: la vecchia smette di valere e Google non si ricollega da solo', async () => {
     const d = await creaDirettivo();
-    const s = await creaSocio(d);
-    await collegaGoogle(s.id, 'g-9', 'socio@gmail.com');
+    const s = await creaSocio(d, 'mario@gmail.com');
+    expect(destinazione(await conGoogle({}))).toBe('/area?accesso=collegato');
     const r = await chiama(`/api/admin/soci/${s.id}/collegamenti/google`, { method: 'DELETE', cookie: d });
-    expect(await r.json()).toEqual({ ok: true });
+    const { password } = await r.json<{ password: string }>();
+    expect(password).toMatch(/^[a-zA-Z2-9]{4}-/);
     expect(await (await chiama('/api/me', { cookie: s.cookie })).json()).toMatchObject({ utente: null });
+    const vecchia = await chiama('/api/login', {
+      method: 'POST',
+      body: { email: 'mario@gmail.com', password: s.password },
+    });
+    expect(vecchia.status).toBe(401);
+    const ancora = await conGoogle({});
+    expect(destinazione(ancora)).toBe('/area?accesso=google-spento');
+    expect(cookieDi(ancora, 'tq_sessione')).toBeNull();
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM accessi_esterni').first('n')).toBe(0);
+    // dal Profilo, dopo aver scelto una password, Google si ricollega e torna quello di prima
+    let cookie = await entra('mario@gmail.com', password);
+    await chiama('/api/password', { method: 'POST', cookie, body: { vecchia: password, nuova: 'nuova-password-1' } });
+    cookie = await entra('mario@gmail.com', 'nuova-password-1');
+    expect(destinazione(await conGoogle({}, { scopo: 'collega', cookie }))).toBe(
+      '/area/profilo?accesso=google-collegato',
+    );
+    expect(await env.DB.prepare('SELECT google_auto FROM utenti WHERE id = ?').bind(s.id).first('google_auto')).toBe(1);
   });
 
   it('"Nuova password" funziona anche per chi ha solo Google', async () => {

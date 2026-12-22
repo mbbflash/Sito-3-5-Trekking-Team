@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Richiesta di adesione
-`POST /api/richiesta` SHALL accettare le stesse domande del modulo di iscrizione dell'associazione (dati anagrafici, residenza, codice fiscale, contatti, tessera, dichiarazioni, consensi e conferma del bonifico) più una ricevuta facoltativa; tutte le domande SHALL essere obbligatorie. La richiesta SHALL essere salvata con stato `nuova`; una seconda richiesta con la stessa email ancora `nuova` SHALL essere ignorata rispondendo comunque `ok`. Nome e cognome SHALL contenere solo lettere, spazi, punti, apostrofi e trattini.
+`POST /api/richiesta` SHALL accettare le stesse domande del modulo di iscrizione dell'associazione (dati anagrafici, residenza, codice fiscale, contatti, tessera, dichiarazioni, consensi e conferma del bonifico) più una ricevuta facoltativa; tutte le domande SHALL essere obbligatorie. La richiesta SHALL essere salvata con stato `nuova`; una seconda richiesta con la stessa email ancora `nuova` SHALL essere ignorata rispondendo comunque `ok`.
 
 #### Scenario: Privacy non accettata
 - **WHEN** il modulo viene inviato senza accettare statuto, regolamento e trattamento dei dati
@@ -16,7 +16,7 @@
 - **THEN** il visitatore vede il riepilogo, l'IBAN dell'associazione e la causale "Partecipante - Nome Cognome" o "Sostenitore - Nome Cognome" pronta da copiare
 
 #### Scenario: Nome con un indirizzo web
-- **WHEN** nel nome c'è un indirizzo web
+- **WHEN** nel nome c'è un indirizzo web o altro che non siano lettere, spazi, punti, apostrofi e trattini
 - **THEN** la risposta è un errore sul campo nome e nulla viene salvato
 
 ## ADDED Requirements

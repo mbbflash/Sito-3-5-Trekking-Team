@@ -9,7 +9,7 @@ import { useUscita } from '../../app/componenti/esci';
 import { sessioneFinita } from '../../app/pwa/dati-soci';
 import { annullaUscitaSospesa, chiudiSessione, pulisciDispositivo, uscitaInSospeso } from '../../app/pwa/dispositivo';
 import { Busto } from '../Escursionista';
-import { useConnessione, useRimasti } from '../connessione';
+import { FINE, useConnessione, useRimasti } from '../connessione';
 
 // Area amministrativa del quiz (spec quiz-serata, "Area amministrativa" e "Gestione della stanza"), caricata a parte.
 // Login con l'account del sito; entrano il direttivo e gli organizzatori che il direttivo nomina.
@@ -560,6 +560,15 @@ function Regia({ p }: { p: Dettaglio }) {
   const rimasti = useRimasti(v?.domanda?.restaMs, v?.domanda?.indice);
   const link = `${location.origin}${BASE || ''}/#accesso=${encodeURIComponent(p.codice)}`;
   const qr = `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(link, { border: 2 }))}`;
+  if (c.fine === FINE.regia)
+    return (
+      <Riquadro titolo="Conduzione">
+        <p role="alert">Il tuo accesso alla conduzione è stato chiuso. Entra di nuovo per continuare.</p>
+        <button className={`${primario} justify-self-start`} onClick={() => location.reload()}>
+          Entra di nuovo
+        </button>
+      </Riquadro>
+    );
   if (!v) return <Riquadro titolo="Conduzione">{c.fine ? 'Partita chiusa.' : 'Mi collego alla partita…'}</Riquadro>;
   const prossima = v.indice + 1;
   return (

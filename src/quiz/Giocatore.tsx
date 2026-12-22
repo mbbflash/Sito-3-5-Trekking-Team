@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { AVATAR_BASE, codificaAvatar, type VistaGiocatore } from '../shared/quiz';
-import { Codice, NessunQuiz, Schermata, usePartita, type PartitaAperta } from './Accesso';
+import {
+  ApertoAltrove,
+  Codice,
+  CodiceCambiato,
+  NessunQuiz,
+  Schermata,
+  usePartita,
+  type PartitaAperta,
+} from './Accesso';
 import { Escursionista } from './Escursionista';
-import { useConnessione, useRimasti } from './connessione';
+import { FINE, useConnessione, useRimasti } from './connessione';
 import { EditorAvatar } from './EditorAvatar';
 import { Foglie, Paesaggio, Pillola, Podio, Salita, Segnavia } from './Mondo';
 import { condividiStory, creaStory } from './story';
@@ -14,21 +22,25 @@ import { impostaMuto, muto, suona, sveglia } from './suoni';
 const LETTERE = ['A', 'B', 'C', 'D'];
 
 export function Giocatore() {
-  const { partita, errore, ricarica } = usePartita();
+  const { partita, errore, ricarica, ricontrolla } = usePartita();
   if (errore) return <Schermata>{errore}</Schermata>;
   if (partita === undefined) return <Schermata>Carico il sentiero…</Schermata>;
   if (partita === null) return <NessunQuiz riprova={() => void ricarica()} />;
   if (!partita.accesso) return <Codice partita={partita} entrato={() => void ricarica()} />;
-  return <Partita partita={partita} />;
+  return <Partita partita={partita} ricontrolla={() => void ricontrolla()} />;
 }
 
-function Partita({ partita }: { partita: PartitaAperta }) {
+function Partita({ partita, ricontrolla }: { partita: PartitaAperta; ricontrolla: () => void }) {
   const chiave = `tq-quiz-${partita.id}`;
   const gettone = useRef(localStorage.getItem(chiave));
-  const c = useConnessione<VistaGiocatore>(`/api/quiz/partite/${partita.id}/ws`, () => {
-    // ricollegandosi con il gettone si ritrova lo stesso giocatore
-    if (gettone.current) c.manda({ tipo: 'entra', nome: '', avatar: '', gettone: gettone.current });
-  });
+  const c = useConnessione<VistaGiocatore>(
+    `/api/quiz/partite/${partita.id}/ws`,
+    () => {
+      // ricollegandosi con il gettone si ritrova lo stesso giocatore
+      if (gettone.current) c.manda({ tipo: 'entra', nome: '', avatar: '', gettone: gettone.current });
+    },
+    ricontrolla,
+  );
 
   useEffect(() => {
     if (c.benvenuto) {
@@ -47,14 +59,16 @@ function Partita({ partita }: { partita: PartitaAperta }) {
     }
   }, [errore, vista, pulisciErrore, chiave]);
 
-  if (c.fine === 4000)
+  if (c.fine === FINE.codice) return <CodiceCambiato ricontrolla={ricontrolla} />;
+  if (c.fine === FINE.altrove) return <ApertoAltrove />;
+  if (c.fine === FINE.partita)
     return (
       <Schermata>
         <h1 className="font-display text-3xl font-bold">Il quiz è finito</h1>
         <p>Grazie di aver camminato con noi! Ci vediamo alla prossima serata.</p>
       </Schermata>
     );
-  if (c.fine === 4001 || c.errore === 'Sei stato tolto da questa partita.')
+  if (c.fine === FINE.tolto || c.errore === 'Sei stato tolto da questa partita.')
     return (
       <Schermata>
         <h1 className="font-display text-3xl font-bold">Sei fuori dalla partita</h1>

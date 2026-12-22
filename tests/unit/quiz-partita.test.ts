@@ -383,3 +383,59 @@ describe('quiz sicuro', () => {
     expect(terzo?.giocatore).not.toBe('g5');
   });
 });
+
+// change quiz-robusto
+describe('nomi e identificativi', () => {
+  const base = () =>
+    giro(nuovaPartita(1, 'Prova', 20, DOMANDE), [
+      [entra('Camoscio', 1), T0],
+      [entra('Volpe', 2), T0],
+    ]);
+
+  it('nomi che si leggono uguali contano come lo stesso', () => {
+    for (const nome of [
+      'Camo\u200bscio',
+      'CAMOSCIO',
+      '\u202eCamoscio',
+      'Ｃａｍｏｓｃｉｏ',
+      'Camoscio\u2800',
+      'Camo\u00adscio\ufe0f',
+    ])
+      expect(applica(base(), entra(nome, 3), T0).errore, nome).toBe(
+        'Questo nome è già in gara: aggiungi un soprannome.',
+      );
+    expect(applica(base(), { tipo: 'rinomina', giocatore: 'g2', nome: 'Camo\u200bscio' }, T0).errore).toBe(
+      'Questo nome è già in gara.',
+    );
+    expect(applica(base(), entra('Camoscio 2', 3), T0).errore).toBeUndefined();
+    expect(applica(base(), entra('Zoë 🏔️', 3), T0).stato.giocatori['g3']?.nome).toBe('Zoë 🏔️');
+  });
+
+  it('un nome fatto di caratteri invisibili è rifiutato', () => {
+    for (const nome of ['\u200b\u200b', '\u3164', '\u2800'])
+      expect(applica(base(), entra(nome, 3), T0).errore).toBe('Scrivi il tuo nome o un soprannome.');
+  });
+
+  it('la regia agisce solo su giocatori in partita', () => {
+    for (const giocatore of ['__proto__', 'constructor', 'toString']) {
+      expect(leggi(daRegiaZ, JSON.stringify({ tipo: 'rinomina', giocatore, nome: 'x' }))).toBeNull();
+      for (const a of [{ tipo: 'rinomina', giocatore, nome: 'x' } as const, { tipo: 'togli', giocatore } as const])
+        expect(applica(base(), a, T0).errore).toBe('Giocatore sconosciuto.');
+    }
+    expect(({} as { nome?: string }).nome).toBeUndefined();
+  });
+
+  it('chi rientra con il gettone non cambia lo stato', () => {
+    const s = base();
+    expect(applica(s, { ...entra('', 9), gettone: '1'.repeat(32) }, T0 + 10).stato).toBe(s);
+  });
+
+  it('la meta si cambia al massimo 20 volte', () => {
+    let s = base();
+    for (let i = 0; i < 20; i++) s = giro(s, [[{ tipo: 'meta', giocatore: 'g1', testo: `Cima ${i}` }, T0]]);
+    expect(applica(s, { tipo: 'meta', giocatore: 'g1', testo: 'Altra' }, T0).errore).toBe(
+      'Hai già cambiato la meta troppe volte.',
+    );
+    expect(s.giocatori['g1']?.meta).toBe('Cima 19');
+  });
+});

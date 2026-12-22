@@ -52,7 +52,7 @@ export function chiaviVerifica(env: Env, ora = Date.now()): string[] {
 
 /**
  * Come chiaviVerifica, ma fino a CHIAVE_VECCHIA_FINO accetta anche i valori firmati prima che la chiave fosse legata
- * all'ambiente. Solo per quelli che durano a lungo (link nelle email, cookie del quiz), mai per gli accessi.
+ * all'ambiente. Solo per quelli che durano a lungo (link nelle email), mai per gli accessi.
  */
 export function chiaviVerificaLunghe(env: Env, ora = Date.now()): string[] {
   return [...chiaviVerifica(env, ora), ...(ora < CHIAVE_VECCHIA_FINO ? segreti(env, ora) : [])];
@@ -79,7 +79,7 @@ export async function firma(
 /**
  * Contenuto di un valore firmato, oppure null se la firma non torna, è scaduto, è illeggibile o è nato per un altro
  * scopo. `senzaScopo` accetta anche i valori firmati prima della change accessi-robusti, che non hanno lo scopo: serve
- * solo per quelli che durano a lungo (link di cancellazione già spediti, cookie del quiz di una serata in corso).
+ * solo per quelli che durano a lungo (link di cancellazione già spediti).
  */
 export async function verifica<T extends Record<string, unknown>>(
   segreto: string | readonly string[],

@@ -6,6 +6,7 @@ import {
   daRegiaZ,
   leggi,
   limitaSecondi,
+  MESSAGGIO_MAX,
   nuovaPartita,
   riconoscimenti,
   vistaGiocatore,
@@ -18,7 +19,9 @@ import {
   type RigaClassifica,
   type Ruolo,
   type StatoPartita,
+  type Vista,
 } from '../../shared/quiz';
+import { sessioneValida, type DatiSessione } from '../lib/sessione';
 
 // Durable Object di una partita del quiz (change quiz-annuale, design "Durable Object PartitaQuiz").
 // Un oggetto per partita, nome "partita-<id>". Tiene lo stato in memoria e nello storage, calcola tempi e punti
@@ -31,6 +34,10 @@ interface Legame {
   /** giocatore: telefono dal cookie del codice; regia: utente del sito (change quiz-sicuro) */
   dispositivo?: string;
   utente?: number;
+  /** regia: impronta della sessione con cui si è collegata, com'è nel database (change quiz-robusto) */
+  sessione?: string;
+  /** quando si è collegato */
+  dal?: number;
 }
 
 export interface Risultati {
@@ -41,12 +48,20 @@ export interface Risultati {
 
 /** Intestazione interna con il ruolo già verificato dal Worker: il browser non può impostarla. */
 export const INTESTAZIONE_RUOLO = 'x-quiz-ruolo';
-/** Intestazioni interne, impostate dal Worker dopo i controlli: telefono del giocatore e utente della regia. */
+/** Intestazioni interne, impostate dal Worker dopo i controlli: telefono e codice del giocatore, utente e sessione della regia. */
 export const INTESTAZIONE_DISPOSITIVO = 'x-quiz-dispositivo';
+export const INTESTAZIONE_CODICE = 'x-quiz-codice';
 export const INTESTAZIONE_UTENTE = 'x-quiz-utente';
+export const INTESTAZIONE_SESSIONE = 'x-quiz-sessione';
 
-/** Messaggi accettati da una connessione in un secondo: oltre si ignorano (change quiz-sicuro). */
+/** Messaggi accettati da un telefono in un secondo, tra tutte le sue connessioni: oltre si ignorano. */
 const MESSAGGI_AL_SECONDO = 10;
+/** Tetti alle connessioni (change quiz-robusto): per telefono, di giocatori e proiettori insieme, di soli proiettori. */
+export const CONNESSIONI_PER_TELEFONO = 6;
+const CONNESSIONI = 250;
+const PROIETTORI = 20;
+/** Ogni quanto si rilegge dal database che chi conduce possa ancora farlo. */
+export const RICONTROLLO_MS = 30_000;
 /** Dopo la chiusura della partita giocatori, mete e risposte restano solo per salvare i risultati, poi si cancellano. */
 export const GIORNI_DOPO_CHIUSURA = 30;
 
@@ -55,35 +70,73 @@ const esadecimale = (byte: number): string => {
   return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 };
 
+const legameDi = (ws: WebSocket): Legame => ws.deserializeAttachment() as Legame;
+
+const testoStato = (vista: Vista): string => JSON.stringify({ tipo: 'stato', vista } satisfies DalServer);
+
+function chiudiWs(ws: WebSocket, codice: number, motivo: string): void {
+  try {
+    ws.close(codice, motivo);
+  } catch {
+    // già chiusa
+  }
+}
+
 export class PartitaQuiz extends DurableObject<Env> {
   private stato: StatoPartita | null = null;
-  /** Messaggi recenti per connessione, solo in memoria: con l'ibernazione si riparte da zero, va bene così. */
-  private ritmo = new WeakMap<WebSocket, { dal: number; n: number }>();
+  /** Partita chiusa: quando cancellare i dati. Finché c'è, niente connessioni né messaggi (change quiz-robusto). */
+  private cancellaDopo: number | null = null;
+  /** Impronta del codice della serata: chi arriva con un'altra non entra. */
+  private codice: string | null = null;
+  /** Messaggi recenti per telefono, solo in memoria: con l'ibernazione si riparte da zero, va bene così. */
+  private ritmo = new Map<string, { dal: number; n: number }>();
+  /** Ultimo controllo riuscito dei permessi delle regie collegate. */
+  private controllate = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     void ctx.blockConcurrencyWhile(async () => {
-      this.stato = (await ctx.storage.get<StatoPartita>('stato')) ?? null;
+      const dati = await ctx.storage.get(['stato', 'cancellaDopo', 'codice']);
+      this.stato = (dati.get('stato') as StatoPartita | undefined) ?? null;
+      this.cancellaDopo = (dati.get('cancellaDopo') as number | undefined) ?? null;
+      this.codice = (dati.get('codice') as string | undefined) ?? null;
     });
   }
 
   /**
    * Carica titolo, tempo e domande all'apertura. Se la partita era già avviata tiene giocatori, risposte, domande e
    * tempo di prima (cambia solo il titolo): domande e tempo nuovi valgono dopo "Azzera" o "Svuota" (change quiz-sicuro).
+   * Con un codice diverso da prima giocatori e proiettori escono e rimettono quello nuovo (change quiz-robusto).
    */
-  async prepara(partitaId: number, titolo: string, secondi: number, domande: Domanda[]): Promise<{ avviata: boolean }> {
+  async prepara(
+    partitaId: number,
+    titolo: string,
+    secondi: number,
+    domande: Domanda[],
+    codice: string,
+  ): Promise<{ avviata: boolean }> {
     // partita riaperta: niente cancellazione programmata
+    this.cancellaDopo = null;
+    const cambiato = this.codice !== codice;
+    this.codice = codice;
+    if (cambiato)
+      for (const ws of this.ctx.getWebSockets())
+        if (legameDi(ws).ruolo !== 'regia') chiudiWs(ws, 4004, 'Codice cambiato');
     await this.ctx.storage.delete('cancellaDopo');
+    await this.ctx.storage.put('codice', codice);
     const s = this.stato;
     const avviata = s && s.partitaId === partitaId && (s.indice >= 0 || s.fase !== 'attesa');
     if (avviata) this.stato = { ...s, titolo };
     else {
       const nuovo = nuovaPartita(partitaId, titolo, secondi, domande);
-      if (s?.partitaId === partitaId) nuovo.giocatori = s.giocatori;
+      if (s?.partitaId === partitaId) {
+        nuovo.giocatori = s.giocatori;
+        nuovo.bloccati = s.bloccati;
+      }
       this.stato = nuovo;
     }
     await this.salva();
-    this.diffondi();
+    await this.diffondi();
     return { avviata: !!avviata };
   }
 
@@ -93,35 +146,24 @@ export class PartitaQuiz extends DurableObject<Env> {
    */
   async chiudi(): Promise<void> {
     const quando = Date.now() + GIORNI_DOPO_CHIUSURA * 86_400_000;
+    // il segno per primo: un messaggio che sta aspettando il database lo trova e si ferma
+    this.cancellaDopo = quando;
+    for (const ws of this.ctx.getWebSockets()) chiudiWs(ws, 4000, 'Partita chiusa');
     await this.ctx.storage.put('cancellaDopo', quando);
     await this.ctx.storage.setAlarm(quando);
-    for (const ws of this.ctx.getWebSockets()) {
-      try {
-        ws.close(4000, 'Partita chiusa');
-      } catch {
-        // già chiusa
-      }
-    }
   }
 
   /** Partita cancellata dall'area amministrativa: via tutto, subito. */
   async cancella(): Promise<void> {
-    await this.chiudi();
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
     this.stato = null;
+    await this.chiudi();
+    await this.svuotaStorage();
   }
 
   /** Organizzatore tolto: le sue regie aperte si chiudono. */
   async chiudiRegia(utente: number): Promise<void> {
-    for (const ws of this.ctx.getWebSockets('regia')) {
-      if ((ws.deserializeAttachment() as Legame).utente !== utente) continue;
-      try {
-        ws.close(4003, 'Non sei più tra gli organizzatori');
-      } catch {
-        // già chiusa
-      }
-    }
+    for (const ws of this.ctx.getWebSockets('regia'))
+      if (legameDi(ws).utente === utente) chiudiWs(ws, 4003, 'Non sei più tra gli organizzatori');
   }
 
   async risultati(): Promise<Risultati | null> {
@@ -140,34 +182,77 @@ export class PartitaQuiz extends DurableObject<Env> {
       !['giocatore', 'schermo', 'regia'].includes(ruolo)
     )
       return new Response('Serve un WebSocket.', { status: 426 });
-    if (!this.stato) return new Response('Partita non pronta.', { status: 409 });
+    const legame: Legame = { ruolo, dal: Date.now() };
+    if (ruolo === 'regia') {
+      legame.utente = Number(richiesta.headers.get(INTESTAZIONE_UTENTE));
+      legame.sessione = richiesta.headers.get(INTESTAZIONE_SESSIONE) ?? '';
+      // si rilegge anche se il Worker l'ha appena fatto: nel frattempo il permesso può essere stato tolto
+      const valide = await this.sessioniValide([legame.sessione]);
+      if (!valide) return new Response('Riprova tra poco.', { status: 503 });
+      if (!valide.has(legame.sessione)) return new Response('Accesso chiuso.', { status: 403 });
+    } else {
+      legame.dispositivo = richiesta.headers.get(INTESTAZIONE_DISPOSITIVO) ?? '';
+      if (this.codice && richiesta.headers.get(INTESTAZIONE_CODICE) !== this.codice)
+        return new Response('Serve il codice della serata.', { status: 401 });
+    }
+    // da qui in poi nessuna attesa: niente può cambiare tra i controlli e l'ingresso
+    if (!this.stato || this.cancellaDopo !== null) return new Response('Partita non pronta.', { status: 409 });
+    if (ruolo !== 'regia' && !this.faiPosto(ruolo, legame.dispositivo ?? ''))
+      return new Response('Troppi collegamenti, riprova tra poco.', { status: 503 });
     const [cliente, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server, [ruolo]);
-    const legame: Legame = { ruolo };
-    const dispositivo = richiesta.headers.get(INTESTAZIONE_DISPOSITIVO);
-    const utente = Number(richiesta.headers.get(INTESTAZIONE_UTENTE));
-    if (ruolo === 'giocatore' && dispositivo) legame.dispositivo = dispositivo;
-    if (ruolo === 'regia' && utente > 0) legame.utente = utente;
     server.serializeAttachment(legame);
     this.manda(server, { tipo: 'stato', vista: this.vista({ ruolo }) });
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
+  /**
+   * Fa posto a una nuova connessione di giocatore o proiettore. Lo stesso telefono perde la sua più vecchia; a tetto
+   * raggiunto esce il telefono che da più tempo è collegato senza essere in gara. False se non c'è nessuno da far uscire.
+   */
+  private faiPosto(ruolo: Ruolo, dispositivo: string): boolean {
+    const aperti = this.ctx
+      .getWebSockets()
+      .filter((ws) => ws.readyState === WebSocket.OPEN)
+      .map((ws) => ({ ws, l: legameDi(ws) }))
+      .filter(({ l }) => l.ruolo !== 'regia')
+      .sort((a, b) => (a.l.dal ?? 0) - (b.l.dal ?? 0));
+    const suoi = aperti.filter(({ l }) => l.dispositivo === dispositivo);
+    const via = suoi.slice(0, Math.max(0, suoi.length - CONNESSIONI_PER_TELEFONO + 1));
+    for (const { ws } of via) chiudiWs(ws, 4005, 'Quiz aperto troppe volte da questo telefono');
+    const restano = aperti.filter((x) => !via.includes(x));
+    if (ruolo === 'schermo' && restano.filter(({ l }) => l.ruolo === 'schermo').length >= PROIETTORI) return false;
+    if (restano.length < CONNESSIONI) return true;
+    const fermo = restano.find(({ l }) => l.ruolo === 'giocatore' && !l.giocatore);
+    if (!fermo) return false;
+    chiudiWs(fermo.ws, 1013, 'Riprova tra poco');
+    return true;
+  }
+
   override async webSocketMessage(ws: WebSocket, dati: string | ArrayBuffer): Promise<void> {
-    const legame = ws.deserializeAttachment() as Legame;
-    const s = this.stato;
-    if (!s) return;
-    if (this.troppi(ws)) return;
+    // un messaggio partito prima della chiusura non conta più
+    if (ws.readyState !== WebSocket.OPEN) return;
+    const legame = legameDi(ws);
+    if ((typeof dati === 'string' ? dati.length : dati.byteLength) > MESSAGGIO_MAX)
+      return chiudiWs(ws, 1009, 'Messaggio troppo lungo');
+    if (this.troppi(legame)) return;
+    if (!this.stato || this.cancellaDopo !== null) return;
     const azione = this.azione(legame, dati);
     if (!azione) return this.manda(ws, { tipo: 'errore', testo: 'Messaggio non valido.' });
+    if (legame.ruolo === 'regia' && !(await this.controllaRegie()))
+      return this.manda(ws, { tipo: 'errore', testo: 'Il comando non è partito, riprova tra poco.' });
+    // Azzera e Svuota ripartono da domande e tempo salvati, anche se sono stati cambiati a partita avviata
+    const salvate =
+      azione.tipo === 'azzera' || azione.tipo === 'svuota' ? await this.domandeSalvate(this.stato.partitaId) : null;
+    // le attese sono finite: si riparte da com'è la partita adesso
+    const s = this.stato as StatoPartita | null;
+    if (!s || this.cancellaDopo !== null || (ws.readyState as number) !== WebSocket.OPEN) return;
     // una connessione, un giocatore: un secondo "entra" non crea altri giocatori
     if (azione.tipo === 'entra' && legame.giocatore && s.giocatori[legame.giocatore])
       return this.manda(ws, { tipo: 'errore', testo: 'Sei già in gara.' });
-    let esito = applica(s, azione, Date.now());
-    // Azzera e Svuota ripartono da domande e tempo salvati, anche se sono stati cambiati a partita avviata
-    if (!esito.errore && (azione.tipo === 'azzera' || azione.tipo === 'svuota'))
-      esito = { stato: await this.conDomandeSalvate(esito.stato) };
+    const esito = applica(s, azione, Date.now());
     if (esito.errore) return this.manda(ws, { tipo: 'errore', testo: esito.errore });
+    if (salvate) esito.stato = { ...esito.stato, ...salvate };
     if (azione.tipo === 'entra' && esito.giocatore) {
       legame.giocatore = esito.giocatore.id;
       ws.serializeAttachment(legame);
@@ -177,10 +262,15 @@ export class PartitaQuiz extends DurableObject<Env> {
       this.chiudiGiocatori(azione.giocatore, 4001, "L'organizzazione ti ha tolto dalla partita.");
     if (azione.tipo === 'svuota')
       this.chiudiGiocatori(null, 4002, "L'organizzazione ha svuotato la stanza: rientra con nome e avatar.");
-    if (esito.stato === s) return this.manda(ws, { tipo: 'stato', vista: this.vista(legame) });
+    if (esito.stato === s) {
+      this.manda(ws, { tipo: 'stato', vista: this.vista(legame) });
+      // chi è rientrato torna "collegato" nella regia
+      if (azione.tipo === 'entra') await this.diffondiRegie();
+      return;
+    }
     this.stato = esito.stato;
     await this.salva();
-    this.diffondi();
+    await this.diffondi();
   }
 
   override async webSocketClose(ws: WebSocket, codice: number): Promise<void> {
@@ -190,20 +280,14 @@ export class PartitaQuiz extends DurableObject<Env> {
       // già chiusa
     }
     // la regia vede subito chi si è scollegato
-    if ((ws.deserializeAttachment() as Legame).ruolo === 'giocatore' && this.stato) {
-      for (const regia of this.ctx.getWebSockets('regia'))
-        this.manda(regia, { tipo: 'stato', vista: this.vista({ ruolo: 'regia' }) });
-    }
+    if (legameDi(ws).ruolo === 'giocatore') await this.diffondiRegie();
   }
 
   /** Scadenza della domanda: passa da sola alla rivelazione. Dopo la chiusura, cancellazione dei dati. */
   override async alarm(): Promise<void> {
-    const cancellaDopo = await this.ctx.storage.get<number>('cancellaDopo');
-    if (cancellaDopo !== undefined) {
-      if (Date.now() >= cancellaDopo) {
-        await this.ctx.storage.deleteAll();
-        this.stato = null;
-      } else await this.ctx.storage.setAlarm(cancellaDopo);
+    if (this.cancellaDopo !== null) {
+      if (Date.now() >= this.cancellaDopo) await this.svuotaStorage();
+      else await this.ctx.storage.setAlarm(this.cancellaDopo);
       return;
     }
     if (!this.stato) return;
@@ -215,7 +299,15 @@ export class PartitaQuiz extends DurableObject<Env> {
     }
     this.stato = esito.stato;
     await this.salva();
-    this.diffondi();
+    await this.diffondi();
+  }
+
+  private async svuotaStorage(): Promise<void> {
+    this.stato = null;
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.cancellaDopo = null;
+    this.codice = null;
   }
 
   private azione(legame: Legame, dati: string | ArrayBuffer): Azione | null {
@@ -246,45 +338,68 @@ export class PartitaQuiz extends DurableObject<Env> {
   /** Chiude le connessioni di un giocatore (o di tutti, con `id` null) con un messaggio. */
   private chiudiGiocatori(id: string | null, codice: number, testo: string): void {
     for (const ws of this.ctx.getWebSockets('giocatore')) {
-      const legame = ws.deserializeAttachment() as Legame;
+      const legame = legameDi(ws);
       if (id === null ? legame.giocatore !== undefined : legame.giocatore === id) {
         this.manda(ws, { tipo: 'errore', testo });
-        try {
-          ws.close(codice, 'Fuori dalla partita');
-        } catch {
-          // già chiusa
-        }
+        chiudiWs(ws, codice, 'Fuori dalla partita');
       }
     }
   }
 
-  /** Troppi messaggi da questa connessione nell'ultimo secondo. */
-  private troppi(ws: WebSocket): boolean {
+  /** Troppi messaggi da questo telefono (o da chi conduce) nell'ultimo secondo. */
+  private troppi(legame: Legame): boolean {
     const ora = Date.now();
-    const r = this.ritmo.get(ws);
-    if (!r || ora - r.dal >= 1000) {
-      this.ritmo.set(ws, { dal: ora, n: 1 });
-      return false;
+    const chi = legame.ruolo === 'regia' ? `regia:${legame.utente}` : (legame.dispositivo ?? '');
+    const r = this.ritmo.get(chi);
+    if (r && ora - r.dal < 1000) {
+      r.n += 1;
+      return r.n > MESSAGGI_AL_SECONDO;
     }
-    r.n += 1;
-    return r.n > MESSAGGI_AL_SECONDO;
+    if (this.ritmo.size >= CONNESSIONI) for (const [k, v] of this.ritmo) if (ora - v.dal >= 1000) this.ritmo.delete(k);
+    this.ritmo.set(chi, { dal: ora, n: 1 });
+    return false;
   }
 
-  /** Domande e tempo come sono ora nel database. */
-  private async conDomandeSalvate(s: StatoPartita): Promise<StatoPartita> {
+  /** Quali di queste sessioni possono condurre adesso (direttivo o organizzatore attivo); null se il database non risponde. */
+  private async sessioniValide(sessioni: string[]): Promise<Set<string> | null> {
+    try {
+      const { results } = await this.env.DB.prepare(
+        `SELECT s.token, s.creata, s.ultimo_uso, s.scadenza, u.ruolo FROM sessioni s JOIN utenti u ON u.id = s.utente_id
+         WHERE s.token IN (SELECT value FROM json_each(?)) AND u.attivo = 1 AND u.cambio_password = 0
+           AND (u.ruolo = 'direttivo' OR EXISTS (SELECT 1 FROM quiz_organizzatori o WHERE o.utente_id = u.id))`,
+      )
+        .bind(JSON.stringify(sessioni))
+        .all<DatiSessione & { token: string; ruolo: string }>();
+      return new Set(results.filter((r) => sessioneValida(r.ruolo, r)).map((r) => r.token));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Chiude le regie di chi non può più condurre, al massimo una lettura ogni 30 secondi. False se non si è potuto sapere. */
+  private async controllaRegie(): Promise<boolean> {
+    const ora = Date.now();
+    const regie = this.ctx.getWebSockets('regia').filter((ws) => ws.readyState === WebSocket.OPEN);
+    if (!regie.length || ora - this.controllate < RICONTROLLO_MS) return true;
+    const valide = await this.sessioniValide([...new Set(regie.map((ws) => legameDi(ws).sessione ?? ''))]);
+    if (!valide) return false;
+    for (const ws of regie) if (!valide.has(legameDi(ws).sessione ?? '')) chiudiWs(ws, 4003, 'Accesso chiuso');
+    this.controllate = ora;
+    return true;
+  }
+
+  /** Domande e tempo come sono ora nel database; null se la partita non ne ha più. */
+  private async domandeSalvate(partitaId: number): Promise<Pick<StatoPartita, 'secondi' | 'domande'> | null> {
     const [p, { results }] = await Promise.all([
-      this.env.DB.prepare('SELECT secondi FROM quiz_partite WHERE id = ?')
-        .bind(s.partitaId)
-        .first<{ secondi: number }>(),
+      this.env.DB.prepare('SELECT secondi FROM quiz_partite WHERE id = ?').bind(partitaId).first<{ secondi: number }>(),
       this.env.DB.prepare(
         'SELECT categoria, testo, opzioni, corretta, nota FROM quiz_domande WHERE partita_id = ? ORDER BY ordine',
       )
-        .bind(s.partitaId)
+        .bind(partitaId)
         .all<{ categoria: string; testo: string; opzioni: string; corretta: number; nota: string }>(),
     ]);
-    if (!p || results.length === 0) return s;
+    if (!p || results.length === 0) return null;
     return {
-      ...s,
       secondi: limitaSecondi(p.secondi),
       domande: results.map((d) => ({ ...d, opzioni: JSON.parse(d.opzioni) as string[] })),
     };
@@ -294,11 +409,14 @@ export class PartitaQuiz extends DurableObject<Env> {
     const s = this.stato;
     if (!s) return;
     await this.ctx.storage.put('stato', s);
-    if (s.fase === 'domanda' && s.modalita === 'diretta' && s.scadenza) await this.ctx.storage.setAlarm(s.scadenza);
+    // a partita chiusa l'allarme è quello della cancellazione, e resta
+    if (this.cancellaDopo !== null) await this.ctx.storage.setAlarm(this.cancellaDopo);
+    else if (s.fase === 'domanda' && s.modalita === 'diretta' && s.scadenza)
+      await this.ctx.storage.setAlarm(s.scadenza);
     else await this.ctx.storage.deleteAlarm();
   }
 
-  private vista(legame: Legame) {
+  private vista(legame: Legame): Vista {
     const s = this.stato as StatoPartita;
     const adesso = Date.now();
     if (legame.ruolo === 'regia') return vistaRegia(s, adesso, this.collegati());
@@ -309,35 +427,44 @@ export class PartitaQuiz extends DurableObject<Env> {
   private collegati(): Set<string> {
     const ids = new Set<string>();
     for (const ws of this.ctx.getWebSockets('giocatore')) {
-      const g = (ws.deserializeAttachment() as Legame).giocatore;
+      const g = legameDi(ws).giocatore;
       if (g && ws.readyState === WebSocket.OPEN) ids.add(g);
     }
     return ids;
   }
 
-  private diffondi(): void {
-    // schermo e regia hanno la stessa vista per tutti: si calcola una volta sola
-    const comuni = new Map<Ruolo, string>();
+  /** Lo stato a tutti: giocatori e proiettori subito, la regia dopo il controllo dei permessi. */
+  private async diffondi(): Promise<void> {
+    if (!this.stato) return;
+    // il proiettore ha la stessa vista per tutti: si calcola una volta sola
+    let schermo: string | undefined;
     for (const ws of this.ctx.getWebSockets()) {
-      const legame = ws.deserializeAttachment() as Legame;
-      let testo = legame.ruolo === 'giocatore' ? undefined : comuni.get(legame.ruolo);
-      if (!testo) {
-        testo = JSON.stringify({ tipo: 'stato', vista: this.vista(legame) } satisfies DalServer);
-        if (legame.ruolo !== 'giocatore') comuni.set(legame.ruolo, testo);
-      }
-      try {
-        ws.send(testo);
-      } catch {
-        // connessione caduta: la chiude il runtime
-      }
+      const legame = legameDi(ws);
+      if (legame.ruolo === 'regia' || ws.readyState !== WebSocket.OPEN) continue;
+      if (legame.ruolo === 'giocatore') this.manda(ws, { tipo: 'stato', vista: this.vista(legame) });
+      else this.spedisci(ws, (schermo ??= testoStato(this.vista(legame))));
     }
+    await this.diffondiRegie();
+  }
+
+  /** La vista della regia, solo a chi può ancora condurre. */
+  private async diffondiRegie(): Promise<void> {
+    if (!(await this.controllaRegie()) || !this.stato) return;
+    const regie = this.ctx.getWebSockets('regia').filter((ws) => ws.readyState === WebSocket.OPEN);
+    if (!regie.length) return;
+    const testo = testoStato(this.vista({ ruolo: 'regia' }));
+    for (const ws of regie) this.spedisci(ws, testo);
   }
 
   private manda(ws: WebSocket, messaggio: DalServer): void {
+    this.spedisci(ws, JSON.stringify(messaggio));
+  }
+
+  private spedisci(ws: WebSocket, testo: string): void {
     try {
-      ws.send(JSON.stringify(messaggio));
+      ws.send(testo);
     } catch {
-      // connessione caduta
+      // connessione caduta: la chiude il runtime
     }
   }
 }

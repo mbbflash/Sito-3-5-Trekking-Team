@@ -1,8 +1,16 @@
 import type { ReactNode } from 'react';
 import type { VistaSchermo } from '../shared/quiz';
-import { Codice, NessunQuiz, Schermata, usePartita, type PartitaAperta } from './Accesso';
+import {
+  ApertoAltrove,
+  Codice,
+  CodiceCambiato,
+  NessunQuiz,
+  Schermata,
+  usePartita,
+  type PartitaAperta,
+} from './Accesso';
 import { Escursionista } from './Escursionista';
-import { useConnessione, useRimasti } from './connessione';
+import { FINE, useConnessione, useRimasti } from './connessione';
 import { Paesaggio, Pillola, Podio, Salita, Segnavia } from './Mondo';
 
 // Vista da proiettore (spec quiz-serata, "Vista da proiettore"): domanda, timer, risposte arrivate, distribuzione
@@ -11,20 +19,22 @@ import { Paesaggio, Pillola, Podio, Salita, Segnavia } from './Mondo';
 const LETTERE = ['A', 'B', 'C', 'D'];
 
 export function Schermo() {
-  const { partita, errore, ricarica } = usePartita();
+  const { partita, errore, ricarica, ricontrolla } = usePartita();
   if (errore) return <Schermata>{errore}</Schermata>;
   if (partita === undefined) return <Schermata>Carico…</Schermata>;
   if (partita === null) return <NessunQuiz riprova={() => void ricarica()} />;
   if (!partita.accesso) return <Codice partita={partita} entrato={() => void ricarica()} />;
-  return <Proiettore partita={partita} />;
+  return <Proiettore partita={partita} ricontrolla={() => void ricontrolla()} />;
 }
 
-function Proiettore({ partita }: { partita: PartitaAperta }) {
-  const c = useConnessione<VistaSchermo>(`/api/quiz/partite/${partita.id}/ws?ruolo=schermo`);
+function Proiettore({ partita, ricontrolla }: { partita: PartitaAperta; ricontrolla: () => void }) {
+  const c = useConnessione<VistaSchermo>(`/api/quiz/partite/${partita.id}/ws?ruolo=schermo`, undefined, ricontrolla);
   const v = c.vista;
   const d = v?.domanda ?? null;
   const rimasti = useRimasti(d?.restaMs, d?.indice);
-  if (c.fine === 4000) return <Grande titolo="Il quiz è finito">Grazie a tutti, alla prossima serata!</Grande>;
+  if (c.fine === FINE.codice) return <CodiceCambiato proiettore ricontrolla={ricontrolla} />;
+  if (c.fine === FINE.altrove) return <ApertoAltrove />;
+  if (c.fine === FINE.partita) return <Grande titolo="Il quiz è finito">Grazie a tutti, alla prossima serata!</Grande>;
   if (!v) return <Grande titolo={partita.titolo}>Mi collego…</Grande>;
 
   const sole = rimasti === null ? null : rimasti / v.secondi;

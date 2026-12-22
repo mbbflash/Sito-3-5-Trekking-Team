@@ -841,3 +841,22 @@ test('post social: testo proposto, carosello e didascalia (change post-social)',
   expect(await img.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1080, 1350]);
   expect(errori).toEqual([]);
 });
+
+test('uscendo dagli altri dispositivi si toglie anche un account Google (change accessi-chiusi-insieme)', async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('paolo.lavoro@esempio.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.getByRole('navigation', { name: 'Sezione' }).waitFor();
+  await page.goto(base + '#/area/profilo');
+  await apriProfilo(page);
+  await page.getByRole('button', { name: 'Esci da tutti gli altri dispositivi' }).click();
+  const finestra = page.getByRole('alertdialog').or(page.getByRole('dialog'));
+  await finestra.getByLabel('paolo.lavoro@esempio.it').check();
+  await finestra.getByRole('button', { name: 'Fai uscire' }).click();
+  await expect(finestra).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Esci da tutti gli altri dispositivi' })).toHaveCount(0);
+  await expect(page.getByText('Togli gli account Google che non riconosci')).toHaveCount(0);
+});

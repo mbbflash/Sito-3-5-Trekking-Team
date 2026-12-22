@@ -11,6 +11,7 @@ import { Campanella } from '../../componenti/Campanella';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio, Principale } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
+import { SceltaGoogle } from './SceltaGoogle';
 import { StatoCoda } from './SenzaRete';
 import { titoloPagina } from '../../../shared/titoli';
 import { PASSWORD_MINIMA } from '../../../shared/accesso';
@@ -465,6 +466,8 @@ export function CambioPassword({
 }) {
   const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const inLinea = useInLinea();
+  const [scollega, setScollega] = useState<number[]>([]);
+  const calendario = useFunzione('calendario_personale');
   // 14 caratteri per il direttivo, 10 per i soci (change sessioni-protette)
   const me = useMe();
   const minima = me.data?.utente?.password_minima ?? PASSWORD_MINIMA.socio;
@@ -475,15 +478,18 @@ export function CambioPassword({
     const f = valori(form);
     if (f.nuova !== f.ripeti) return setMsg({ testo: 'Le due password non coincidono.' });
     try {
-      await api('/api/password', { method: 'POST', body: f });
+      await api('/api/password', { method: 'POST', body: { ...f, scollega } });
       if (obbligatorio) fatto?.();
       else {
         form.reset();
+        setScollega([]);
         setMsg({
-          testo: prima ? 'Password impostata: ora puoi entrare anche con email e password.' : 'Password aggiornata.',
+          testo: prima
+            ? 'Password impostata, ora puoi entrare anche con email e password.'
+            : 'Password aggiornata. Gli altri dispositivi sono usciti.',
           ok: true,
         });
-        if (prima) fatto?.();
+        fatto?.();
       }
     } catch (e) {
       setMsg({ testo: messaggioDi(e) });
@@ -517,6 +523,27 @@ export function CambioPassword({
         <input id="p-nuova" name="nuova" type="password" minLength={minima} required autoComplete="new-password" />
         <label htmlFor="p-ripeti">Ripeti nuova password</label>
         <input id="p-ripeti" name="ripeti" type="password" required autoComplete="new-password" />
+        {!obbligatorio && !prima && (
+          <>
+            <p className="meta">
+              {direttivo
+                ? 'Gli altri dispositivi e gli assistenti AI collegati dovranno rientrare con la password nuova.'
+                : 'Gli altri dispositivi dovranno rientrare con la password nuova.'}
+            </p>
+            <SceltaGoogle scelti={scollega} cambia={setScollega} />
+            {calendario && (
+              <div className="scelta-unione">
+                <label>
+                  <input type="checkbox" name="nuovo_calendario" value="1" />
+                  <span>
+                    Cambia anche il link del mio calendario
+                    <small>Se l&apos;hai aggiunto al telefono dovrai aggiungerlo di nuovo.</small>
+                  </span>
+                </label>
+              </div>
+            )}
+          </>
+        )}
         {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
         {!inLinea && <p className="meta">Serve la connessione a internet per cambiare la password.</p>}
         <button className="btn" style={{ marginTop: '1rem' }} disabled={!inLinea}>

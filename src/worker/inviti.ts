@@ -4,6 +4,7 @@
 // Workers). Invio con Gmail di Google Workspace (change email-con-gmail).
 
 import { confermeUltime24h } from './conferme';
+import type { Condizione } from './lib/batch';
 import { b64url } from './lib/firma';
 import { emailConfigurata, emailContate24h, emailPrimoAccesso, inviaEmail } from './lib/email';
 import { casuale } from './lib/password';
@@ -247,16 +248,16 @@ export async function invitoUsabile(env: Env, id: number): Promise<{ utente: num
   return { utente: r.utente_id };
 }
 
-/** Segna l'invito come usato (l'impronta resta, per dire "link già usato"); false se nel frattempo è già stato usato o non vale più (uso singolo). */
-export async function consumaInvito(env: Env, id: number): Promise<boolean> {
-  const r = await env.DB.prepare(
-    `UPDATE inviti SET stato = 'usato', usato = datetime('now')
-     WHERE id = ? AND stato = 'inviato' AND scade > datetime('now')`,
-  )
-    .bind(id)
-    .run();
-  return (r.meta.changes ?? 0) === 1;
-}
+/** L'invito vale ancora e il socio è attivo: da ricontrollare nella transazione che lo usa (uso singolo). */
+export const invitoValido = (id: number, utente: number): Condizione => ({
+  sql: `EXISTS (SELECT 1 FROM inviti i JOIN utenti u ON u.id = i.utente_id
+        WHERE i.id = ? AND u.id = ? AND i.stato = 'inviato' AND i.scade > datetime('now') AND u.attivo = 1)`,
+  valori: [id, utente],
+});
+
+/** Segna l'invito come usato (l'impronta resta, per dire "link già usato"). */
+export const usaInvito = (db: D1Database, id: number): D1PreparedStatement =>
+  db.prepare("UPDATE inviti SET stato = 'usato', usato = datetime('now') WHERE id = ?").bind(id);
 
 /** Pulizia giornaliera (spec privacy): via gli inviti chiusi creati da più di 12 mesi. */
 export async function pulisciInviti(env: Env): Promise<number> {

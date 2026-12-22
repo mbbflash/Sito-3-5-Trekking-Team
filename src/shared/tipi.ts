@@ -54,6 +54,8 @@ export interface MetodiAccesso {
   google: string | null;
   /** email di tutti gli account Google collegati (change persone-email-ruoli) */
   google_tutti: string[];
+  /** gli stessi account con il loro id, per scegliere quali togliere (change accessi-chiusi-insieme) */
+  google_elenco: { id: number; email: string }[];
   /** email secondarie della persona, oltre alla principale */
   email_altre: string[];
 }

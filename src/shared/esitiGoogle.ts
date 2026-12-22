@@ -14,6 +14,10 @@ export const MESSAGGI_ACCESSO: Record<string, { testo: string; ok?: boolean }> =
     testo:
       'Al tuo account è già collegato un altro account Google con questa email. Entra con quello, oppure con email e password, e controlla i collegamenti dal Profilo.',
   },
+  'google-spento': {
+    testo:
+      'Per questo account il collegamento con Google è stato tolto. Entra con email e password, poi usa "Collega Google" nel Profilo.',
+  },
   'google-troppi': {
     testo: 'Hai già collegato il numero massimo di account Google. Scollegali dal Profilo e ricollega quelli che usi.',
   },

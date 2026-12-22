@@ -1,8 +1,10 @@
-import { cambioPasswordZ, loginZ, setupZ } from '../../shared/schemi';
+import { cambioPasswordZ, esciAltreZ, loginZ, setupZ } from '../../shared/schemi';
 import { emailValida } from '../../shared/testo';
 import type { RigaUtente, RispostaMe, SessioneAperta, Utente } from '../../shared/tipi';
 import { idDa, leggi, type App, type Ctx } from '../app';
 import { datiProfilo } from '../profilo';
+import { chiudiAccessi, passwordAttiva, passwordInvariata, sessioneAperta } from '../lib/accessi';
+import { batchSe, tutte } from '../lib/batch';
 import { chiaviVerifica, verifica } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
 import { chiaveTurnstile } from '../lib/turnstile';
@@ -100,7 +102,16 @@ export function rotteAccesso(app: App): void {
     // (change sessioni-protette)
     if (b.password.length < passwordMinima(u.ruolo))
       extra.push(c.env.DB.prepare('UPDATE utenti SET cambio_password = 1 WHERE id = ?').bind(u.id));
-    const token = await creaSessione(c.env, u.id, 'password', extra, c.req.header('user-agent'));
+    const token = await creaSessione(
+      c.env,
+      u.id,
+      'password',
+      tutte(passwordInvariata(u.id, u.hash), passwordAttiva(u.id)),
+      extra,
+      c.req.header('user-agent'),
+    );
+    // password cambiata o socio disattivato mentre si controllava
+    if (!token) return errore('Email o password non corretti.', 401);
     return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });
   });
 
@@ -173,7 +184,11 @@ export function richiediLogin(app: App): void {
       .bind(io.id)
       .first<Pick<RigaUtente, 'hash' | 'salt' | 'ha_password'>>();
     if (!u) return errore('Accesso richiesto.', 401);
+    const tentativi = 'password|' + io.id;
     if (u.ha_password) {
+      // stesso limite del login: con una sessione aperta non si prova la password all'infinito
+      if (!(await contaInvio(c.env, tentativi, TENTATIVI_LOGIN, FINESTRA)))
+        return errore('Troppi tentativi. Riprova tra 15 minuti.', 429);
       const prova = await hashPassword(b.vecchia, u.salt);
       if (!confrontoSicuro(prova.hash, u.hash)) return errore('La password attuale non è corretta.');
     } else {
@@ -189,14 +204,23 @@ export function richiediLogin(app: App): void {
     if (b.nuova.length < minima) return errore(`La nuova password deve avere almeno ${minima} caratteri.`);
     const { hash, salt } = await hashPassword(b.nuova);
     const token = await hashToken(leggiCookie(c.req.raw, COOKIE) ?? '');
-    await c.env.DB.batch([
+    // password e dispositivo devono valere ancora: se il direttivo li ha appena chiusi, vince quello che ha fatto lui
+    const fatto = await batchSe(c.env.DB, tutte(passwordInvariata(io.id, u.hash), sessioneAperta(io.id, token)), [
       c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 0, ha_password = 1 WHERE id = ?').bind(
         hash,
         salt,
         io.id,
       ),
-      c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ? AND token != ?').bind(io.id, token),
+      c.env.DB.prepare('DELETE FROM tentativi_login WHERE chiave = ?').bind(tentativi),
+      ...chiudiAccessi(c.env.DB, io.id, {
+        tranne: token,
+        google: b.scollega,
+        inviti: true,
+        assistenti: true,
+        calendario: b.nuovo_calendario,
+      }),
     ]);
+    if (!fatto) return errore('La password è cambiata nel frattempo: esci e rientra.', 409);
     return json({ ok: true });
   });
 
@@ -247,10 +271,21 @@ function rotteSessioni(app: App): void {
   });
 
   app.post('/api/sessioni/esci-altre', async (c) => {
-    const r = await c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ? AND token != ?')
-      .bind(c.var.io.id, await corrente(c))
-      .run();
-    return json({ ok: true, chiuse: r.meta.changes ?? 0 });
+    const io = c.var.io;
+    const { scollega } = await leggi(c, esciAltreZ);
+    const r = await batchSe(
+      c.env.DB,
+      {
+        // chi entra solo con Google ne tiene almeno uno
+        sql: `EXISTS (SELECT 1 FROM utenti WHERE id = ?1 AND ha_password = 1) OR EXISTS (SELECT 1 FROM accessi_esterni
+              WHERE utente_id = ?1 AND provider = 'google' AND id NOT IN (SELECT value FROM json_each(?2)))`,
+        valori: [io.id, JSON.stringify(scollega)],
+      },
+      chiudiAccessi(c.env.DB, io.id, { tranne: await corrente(c), google: scollega, assistenti: true }),
+    );
+    if (!r)
+      return errore('Google è il tuo unico metodo di accesso: imposta prima una password, poi potrai scollegarlo.');
+    return json({ ok: true, chiuse: r[0]?.meta.changes ?? 0 });
   });
 
   app.post('/api/sessioni/:id{[0-9]+}/esci', async (c) => {

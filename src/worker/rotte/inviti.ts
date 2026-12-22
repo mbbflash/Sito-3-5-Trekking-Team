@@ -6,17 +6,19 @@ import {
   accodaInvito,
   accodaTutti,
   COOKIE_INVITO,
-  consumaInvito,
   DURATA_INVITO,
   contaDaInvitare,
   inviaCoda,
   inviatiUltime24h,
+  invitoValido,
   LIMITE_24H,
   leggiToken,
   origineLink,
   riepilogoInviti,
   senzaAccesso,
+  usaInvito,
 } from '../inviti';
+import { chiudiAccessi } from '../lib/accessi';
 import { emailConfigurata, emailDiProva, inviaEmail } from '../lib/email';
 import { chiaveFirma, cookieTemporaneo, firma } from '../lib/firma';
 import { googleConfigurato } from '../lib/google';
@@ -111,18 +113,23 @@ export function rottePrimoAccesso(app: App): void {
     const minima = passwordMinima(await ruoloDi(c.env, t.utente));
     if (b.password.length < minima) return errore(`La password deve avere almeno ${minima} caratteri.`);
     const { hash, salt } = await hashPassword(b.password);
-    if (!(await consumaInvito(c.env, t.invito)))
-      return json({ ok: false, codice: 'usato', errore: MESSAGGI_TOKEN.usato }, 400);
-    // prima si chiudono le sessioni vecchie (per esempio con la password temporanea), poi nasce quella nuova
-    await c.env.DB.batch([
-      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 0, ha_password = 1 WHERE id = ?').bind(
-        hash,
-        salt,
-        t.utente,
-      ),
-      c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(t.utente),
-    ]);
-    const token = await creaSessione(c.env, t.utente, 'password', [], c.req.header('user-agent'));
+    // tutto insieme, solo se l'invito vale ancora: si consuma, si chiudono gli accessi vecchi (per esempio una
+    // sessione con la password temporanea o un altro invito) e nasce la sessione nuova
+    const token = await creaSessione(
+      c.env,
+      t.utente,
+      'password',
+      invitoValido(t.invito, t.utente),
+      [
+        usaInvito(c.env.DB, t.invito),
+        c.env.DB.prepare(
+          'UPDATE utenti SET hash = ?, salt = ?, cambio_password = 0, ha_password = 1 WHERE id = ?',
+        ).bind(hash, salt, t.utente),
+        ...chiudiAccessi(c.env.DB, t.utente, { inviti: true, assistenti: true }),
+      ],
+      c.req.header('user-agent'),
+    );
+    if (!token) return json({ ok: false, codice: 'usato', errore: MESSAGGI_TOKEN.usato }, 400);
     return json({ ok: true }, 200, { 'set-cookie': cookieSessione(token) });
   });
 }

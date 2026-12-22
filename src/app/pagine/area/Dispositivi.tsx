@@ -5,6 +5,7 @@ import { se, useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
 import { useMe } from '../../componenti/Google';
+import { SceltaGoogle } from './SceltaGoogle';
 import type { SessioneAperta } from '../../../shared/tipi';
 
 const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
@@ -36,12 +37,16 @@ export function DispositiviCollegati() {
   const [occupato, setOccupato] = useState(false);
   const chiedi = useConferma();
   const elenco = useQuery({ queryKey: ['sessioni'], queryFn: () => api<SessioneAperta[]>('/api/sessioni') });
-  const esegui = async (percorso: string, fatto: string) => {
+  const esegui = async (percorso: string, fatto: string, body?: { scollega: number[] }) => {
     setOccupato(true);
     setMsg(null);
     try {
-      await api(percorso, { method: 'POST' });
-      await qc.invalidateQueries({ queryKey: ['sessioni'] });
+      await api(percorso, { method: 'POST', body });
+      await Promise.all(
+        [['sessioni'], ...(body ? [['me'], ['collegamenti']] : [])].map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      );
       setMsg({ testo: fatto, ok: true });
     } catch (e) {
       setMsg({ testo: messaggioDi(e) });
@@ -102,13 +107,14 @@ export function DispositiviCollegati() {
           type="button"
           className="btn sec"
           disabled={!inLinea || occupato}
-          onClick={() =>
+          onClick={() => {
+            const scelte = { scollega: [] as number[] };
             void chiedi({
               titolo: 'Far uscire tutti gli altri dispositivi?',
-              testo: `Su ${altre} dispositivi bisognerà rientrare. Questo resta collegato.`,
+              testo: <CosaSiChiude altre={altre} scelte={scelte} />,
               conferma: 'Fai uscire',
-            }).then(se(() => esegui('/api/sessioni/esci-altre', 'Tutti gli altri dispositivi sono usciti.')))
-          }
+            }).then(se(() => esegui('/api/sessioni/esci-altre', 'Tutti gli altri dispositivi sono usciti.', scelte)));
+          }}
         >
           Esci da tutti gli altri dispositivi
         </button>
@@ -116,6 +122,27 @@ export function DispositiviCollegati() {
       {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
       <AssistentiCollegati />
     </div>
+  );
+}
+
+/** Testo della conferma, con gli account Google da togliere insieme; la scelta torna in `scelte`. */
+function CosaSiChiude({ altre, scelte }: { altre: number; scelte: { scollega: number[] } }) {
+  const [scelti, setScelti] = useState<number[]>([]);
+  const direttivo = useMe().data?.utente?.ruolo === 'direttivo';
+  return (
+    <>
+      <p>
+        Su {altre} dispositivi bisognerà rientrare. Questo resta collegato.
+        {direttivo && ' Anche gli assistenti AI andranno ricollegati.'}
+      </p>
+      <SceltaGoogle
+        scelti={scelti}
+        cambia={(ids) => {
+          setScelti(ids);
+          scelte.scollega = ids;
+        }}
+      />
+    </>
   );
 }
 

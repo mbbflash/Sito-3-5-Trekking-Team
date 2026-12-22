@@ -17,6 +17,9 @@ import {
 import { annoRoma, emailValida, oggiRoma } from '../../shared/testo';
 import type { AvvisiFoglioSoci, Credenziali, CredenzialiGoogle, RigaRichiesta, RigaUtente } from '../../shared/tipi';
 import { corpoGrezzo, idDa, leggi, type App, type Ctx } from '../app';
+import { chiudiAccessi, direttivoAttivo } from '../lib/accessi';
+import { batchSe, tutte } from '../lib/batch';
+import { COOKIE, hashToken, leggiCookie } from '../lib/sessione';
 import { b64, casuale, hashPassword, passwordTemporanea } from '../lib/password';
 import { errore, json } from '../lib/risposte';
 import { contenutoCoerente } from '../lib/ricevute';
@@ -44,6 +47,16 @@ async function credenzialiNuove(): Promise<{ password: string; hash: string; sal
   const password = passwordTemporanea();
   return { password, ...(await hashPassword(password)) };
 }
+
+/** Password temporanea nuova al posto di qualunque altra, anche per chi entrava solo con Google. */
+const mettiTemporanea = (db: D1Database, id: number, p: { hash: string; salt: string }) =>
+  db
+    .prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1, ha_password = 1 WHERE id = ?')
+    .bind(p.hash, p.salt, id);
+
+/** Impronta della sessione di chi agisce, se la modifica è sul suo stesso account: non si chiude da solo. */
+const miaSessione = async (c: Ctx, id: number): Promise<string | undefined> =>
+  id === c.var.io.id ? hashToken(leggiCookie(c.req.raw, COOKIE) ?? '') : undefined;
 
 /** Scrittura nel foglio soci subito dopo un'approvazione, senza far aspettare la risposta (change libro-soci-dal-sito).
  * Gli errori restano nelle modifiche e la sincronizzazione oraria riprova. */
@@ -299,42 +312,27 @@ export function rotteDirettivo(app: App): void {
     const { password, hash, salt } = await credenzialiNuove();
     await c.env.DB.batch([
       voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'nuova password temporanea'),
-      // vale anche per i soci solo Google: da ora hanno anche una password
-      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1, ha_password = 1 WHERE id = ?').bind(
-        hash,
-        salt,
-        id,
-      ),
-      c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(id),
+      // si usa quando un account è compromesso: resta solo la password nuova (change accessi-chiusi-insieme)
+      mettiTemporanea(c.env.DB, id, { hash, salt }),
+      ...chiudiAccessi(c.env.DB, id, { google: 'tutti', inviti: true, assistenti: true, calendario: true }),
     ]);
     return json({ ok: true, email: u.email, nome: u.nome, password } satisfies Credenziali);
   });
 
-  // rimozione del collegamento Google (account compromesso): sessioni chiuse e, se manca la password, una temporanea
+  // rimozione del collegamento Google (account compromesso): accessi chiusi e sempre una password temporanea nuova,
+  // perché chi è entrato con Google poteva averne impostata una sua (change accessi-chiusi-insieme)
   app.delete(`/api/admin/soci/${ID}/collegamenti/google`, async (c) => {
     const id = idDa(c);
-    const u = await c.env.DB.prepare('SELECT email, nome, cognome, ha_password FROM utenti WHERE id = ?')
+    const u = await c.env.DB.prepare('SELECT email, nome, cognome FROM utenti WHERE id = ?')
       .bind(id)
-      .first<Pick<RigaUtente, 'email' | 'nome' | 'cognome' | 'ha_password'>>();
+      .first<Pick<RigaUtente, 'email' | 'nome' | 'cognome'>>();
     if (!u) return errore('Socio non trovato.', 404);
-    const istruzioni = [
-      voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'collegamento Google tolto'),
-      c.env.DB.prepare("DELETE FROM accessi_esterni WHERE utente_id = ? AND provider = 'google'").bind(id),
-      c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(id),
-    ];
-    if (u.ha_password) {
-      await c.env.DB.batch(istruzioni);
-      return json({ ok: true });
-    }
     const { password, hash, salt } = await credenzialiNuove();
-    istruzioni.push(
-      c.env.DB.prepare('UPDATE utenti SET hash = ?, salt = ?, cambio_password = 1, ha_password = 1 WHERE id = ?').bind(
-        hash,
-        salt,
-        id,
-      ),
-    );
-    await c.env.DB.batch(istruzioni);
+    await c.env.DB.batch([
+      voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'collegamento Google tolto'),
+      mettiTemporanea(c.env.DB, id, { hash, salt }),
+      ...chiudiAccessi(c.env.DB, id, { google: 'tutti', inviti: true, assistenti: true }),
+    ]);
     return json({ ok: true, email: u.email, nome: u.nome, password } satisfies Credenziali);
   });
 
@@ -379,18 +377,20 @@ export function rotteDirettivo(app: App): void {
       attivo !== u.attivo ? (attivo ? 'riattivato' : 'disattivato') : '',
     ].filter(Boolean);
     const istruzioni = [
+      // solo i campi arrivati: due modifiche insieme non si annullano a vicenda (change accessi-chiusi-insieme). La
+      // disattivazione dal pannello resta finché non si riattiva (change disattivazioni-del-direttivo)
       c.env.DB.prepare(
-        `UPDATE utenti SET tessera = ?1, quota_anno = ?2, ruolo = ?3, socio = ?4, attivo = ?5,
-           disattivato = CASE WHEN ?5 = 0 THEN COALESCE(disattivato, datetime('now')) ELSE NULL END,
-           disattivato_da = CASE WHEN ?5 = 1 THEN NULL WHEN ?6 = 1 THEN 'direttivo' ELSE disattivato_da END WHERE id = ?7`,
+        `UPDATE utenti SET tessera = COALESCE(?1, tessera), quota_anno = CASE WHEN ?2 = 1 THEN ?3 ELSE quota_anno END,
+           ruolo = COALESCE(?4, ruolo), socio = COALESCE(?5, socio), attivo = COALESCE(?6, attivo),
+           disattivato = CASE WHEN ?6 IS NULL THEN disattivato WHEN ?6 = 0 THEN COALESCE(disattivato, datetime('now')) END,
+           disattivato_da = CASE WHEN ?6 IS NULL THEN disattivato_da WHEN ?6 = 0 THEN 'direttivo' END WHERE id = ?7`,
       ).bind(
-        b.tessera ?? u.tessera,
-        b.quota_anno === undefined ? u.quota_anno : b.quota_anno,
-        ruoli.direttivo ? 'direttivo' : 'socio',
-        ruoli.socio ? 1 : 0,
-        attivo,
-        // la disattivazione dal pannello resta finché non si riattiva (change disattivazioni-del-direttivo)
-        b.attivo === 0 ? 1 : 0,
+        b.tessera ?? null,
+        b.quota_anno === undefined ? 0 : 1,
+        b.quota_anno ?? null,
+        direttivo === undefined ? null : direttivo ? 'direttivo' : 'socio',
+        b.socio === undefined ? null : b.socio ? 1 : 0,
+        b.attivo ?? null,
         u.id,
       ),
     ];
@@ -400,9 +400,22 @@ export function rotteDirettivo(app: App): void {
       istruzioni.push(c.env.DB.prepare("INSERT INTO volontari (utente_id, origine) VALUES (?, 'sito')").bind(u.id));
     if (b.volontario === false && u.volontario_origine === 'sito')
       istruzioni.push(c.env.DB.prepare('DELETE FROM volontari WHERE utente_id = ?').bind(u.id));
-    // chi viene disattivato esce da tutti i dispositivi, qualunque valore "falso" sia arrivato
-    if (b.attivo === 0) istruzioni.push(c.env.DB.prepare('DELETE FROM sessioni WHERE utente_id = ?').bind(u.id));
-    await c.env.DB.batch(istruzioni);
+    // chi viene disattivato, entra nel direttivo o ne esce lascia tutti i dispositivi e gli assistenti AI
+    const cambiaRuolo = ruoli.direttivo !== (u.ruolo === 'direttivo');
+    if (b.attivo === 0 || cambiaRuolo)
+      istruzioni.push(...chiudiAccessi(c.env.DB, u.id, { inviti: b.attivo === 0, assistenti: true }));
+    // si ricontrolla tutto al momento di scrivere: due richieste insieme non lasciano il sito senza direttivo
+    const resta = {
+      sql: "EXISTS (SELECT 1 FROM utenti WHERE ruolo = 'direttivo' AND attivo = 1 AND id != ?)",
+      valori: [u.id],
+    };
+    const toglie = direttivo === false || b.attivo === 0;
+    const fatto = await batchSe(
+      c.env.DB,
+      toglie ? tutte(direttivoAttivo(c.var.io.id), resta) : direttivoAttivo(c.var.io.id),
+      istruzioni,
+    );
+    if (!fatto) return errore('Qualcosa è cambiato nel frattempo: ricarica la pagina e riprova.', 409);
     return json({ ok: true });
   });
 
@@ -423,12 +436,40 @@ export function rotteDirettivo(app: App): void {
   app.delete(`/api/admin/soci/${ID}/email`, async (c) => {
     const id = idDa(c);
     const { email } = await leggi(c, emailPersonaZ);
-    const tolta = await c.env.DB.prepare('DELETE FROM email_utenti WHERE email = ? AND utente_id = ? RETURNING email')
+    const u = await c.env.DB.prepare(
+      `SELECT email, nome, cognome, cambio_password, ha_password, (SELECT COUNT(*) FROM accessi_esterni a
+         WHERE a.utente_id = u.id AND a.provider = 'google' AND lower(COALESCE(a.email, '')) != ?) AS altri_google
+       FROM utenti u WHERE id = ?`,
+    )
       .bind(email, id)
-      .first();
-    if (!tolta)
-      return errore("Email non trovata tra le secondarie: la principale si toglie dopo averne scelta un'altra.", 404);
-    return json({ ok: true });
+      .first<RigaUtente & { altri_google: number }>();
+    const nonTrovata = () =>
+      errore("Email non trovata tra le secondarie: la principale si toglie dopo averne scelta un'altra.", 404);
+    if (!u) return nonTrovata();
+    // chi aveva quella casella può aver ricevuto un invito o la password temporanea: si annullano, e se non resta un
+    // altro modo di entrare se ne crea una nuova (change accessi-chiusi-insieme)
+    const nuove = u.cambio_password || (!u.ha_password && !u.altri_google) ? await credenzialiNuove() : null;
+    const fatto = await batchSe(
+      c.env.DB,
+      { sql: 'EXISTS (SELECT 1 FROM email_utenti WHERE email = ? AND utente_id = ?)', valori: [email, id] },
+      [
+        c.env.DB.prepare('DELETE FROM email_utenti WHERE email = ? AND utente_id = ?').bind(email, id),
+        voceRegistro(c.env.DB, c.var.io.id, 'account', `${u.nome} ${u.cognome}`, 'email secondaria tolta'),
+        ...(nuove ? [mettiTemporanea(c.env.DB, id, nuove)] : []),
+        ...chiudiAccessi(c.env.DB, id, {
+          tranne: await miaSessione(c, id),
+          google: { email },
+          inviti: true,
+          assistenti: true,
+        }),
+      ],
+    );
+    if (!fatto) return nonTrovata();
+    return json(
+      nuove
+        ? ({ ok: true, email: u.email, nome: u.nome, password: nuove.password } satisfies Credenziali)
+        : { ok: true },
+    );
   });
 
   app.post(`/api/admin/soci/${ID}/email/principale`, async (c) => {
@@ -448,6 +489,10 @@ export function rotteDirettivo(app: App): void {
         u.email.toLowerCase(),
         id,
       ),
+      // un invito ancora valido era partito per la vecchia principale
+      c.env.DB.prepare(
+        "UPDATE inviti SET stato = 'annullato', token_hash = NULL WHERE utente_id = ? AND stato IN ('in_coda', 'inviato')",
+      ).bind(id),
     ]);
     return json({ ok: true });
   });

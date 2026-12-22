@@ -10,8 +10,8 @@ import { api } from '../../../api';
 import { useMe } from '../../../componenti/Google';
 import { Icona } from '../../../componenti/Icona';
 import { Messaggio, Modale } from '../../../componenti/Pagina';
-import type { Socio } from '../../../tipi';
-import { messaggioDi, avvisaErrore } from './comuni';
+import type { Credenziali, Socio } from '../../../tipi';
+import { CredenzialiCreate, messaggioDi, avvisaErrore } from './comuni';
 
 const PASSO_EMAIL = {
   chiave: "Il sito non riesce a leggere la chiave dell'account di servizio.",
@@ -229,9 +229,15 @@ export function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (
 export function EmailPersona({ p, aggiorna, chiudi }: { p: Socio; aggiorna: () => Promise<void>; chiudi: () => void }) {
   const chiedi = useConferma();
   const [msg, setMsg] = useState('');
+  const [cred, setCred] = useState<Credenziali | null>(null);
   const fai = async (percorso: string, method: 'POST' | 'DELETE', email: string) => {
     try {
-      await api(`/api/admin/soci/${p.id}/email${percorso}`, { method, body: { email } });
+      const r = await api<Partial<Credenziali>>(`/api/admin/soci/${p.id}/email${percorso}`, {
+        method,
+        body: { email },
+      });
+      // la password temporanea poteva essere arrivata a quella casella: ce n'è una nuova
+      if (r.password) setCred(r as Credenziali);
       setMsg('');
       await aggiorna();
       return true;
@@ -246,6 +252,7 @@ export function EmailPersona({ p, aggiorna, chiudi }: { p: Socio; aggiorna: () =
     const email = String(new FormData(form).get('email') ?? '');
     if (await fai('', 'POST', email)) form.reset();
   };
+  if (cred) return <CredenzialiCreate d={cred} chiudi={() => setCred(null)} />;
   return (
     <Modale chiudi={chiudi}>
       <h3>
@@ -272,7 +279,8 @@ export function EmailPersona({ p, aggiorna, chiudi }: { p: Socio; aggiorna: () =
               onClick={() =>
                 void chiedi({
                   titolo: `Togliere ${e}?`,
-                  testo: 'Con questa email non si potrà più entrare.',
+                  testo:
+                    'Con questa email non si potrà più entrare. I dispositivi della persona escono e gli inviti già spediti non valgono più.',
                   conferma: "Togli l'email",
                   pericolo: true,
                 }).then(se(() => fai('', 'DELETE', e)))

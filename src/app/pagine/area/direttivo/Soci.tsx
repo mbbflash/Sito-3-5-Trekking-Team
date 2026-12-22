@@ -101,12 +101,14 @@ export function Soci() {
   const reset = async (id: number) => {
     const ok = await chiedi({
       titolo: 'Generare una nuova password temporanea?',
-      testo: 'Quella attuale smette subito di funzionare.',
+      testo:
+        'Serve anche se qualcuno è entrato al posto suo. Smettono di valere la password attuale, i dispositivi collegati, Google, gli inviti e il link del calendario; Google si ricollega dal Profilo.',
       conferma: 'Genera password',
     });
     if (!ok) return;
     try {
       setCred(await api<Credenziali>(`/api/admin/soci/${id}/reset`, { method: 'POST' }));
+      await aggiorna();
     } catch (e) {
       avvisaErrore(e);
     }
@@ -114,16 +116,18 @@ export function Soci() {
   const rimuoviGoogle = async (id: number) => {
     const ok = await chiedi({
       titolo: 'Rimuovere il collegamento Google?',
-      testo: 'Le sessioni aperte del socio vengono chiuse; potrà ricollegare Google dal suo Profilo.',
+      testo:
+        'I dispositivi del socio escono e la sua password viene sostituita da una temporanea, che vedrai subito dopo. Potrà ricollegare Google dal suo Profilo.',
       conferma: 'Rimuovi',
       pericolo: true,
     });
     if (!ok) return;
     try {
-      const r = await api<Credenziali & { ok: true }>(`/api/admin/soci/${id}/collegamenti/google`, {
-        method: 'DELETE',
-      });
-      if (r.password) setCred(r);
+      setCred(
+        await api<Credenziali>(`/api/admin/soci/${id}/collegamenti/google`, {
+          method: 'DELETE',
+        }),
+      );
       await aggiorna();
     } catch (e) {
       avvisaErrore(e);
@@ -443,7 +447,7 @@ export function Soci() {
                               ? `Dare a ${x.nome} ${x.cognome} l'accesso al direttivo?`
                               : `Togliere ${x.nome} ${x.cognome} dal direttivo?`,
                             testo: v
-                              ? 'Vedrà i dati di tutti i soci, le richieste e le impostazioni del sito, e potrà modificarli.'
+                              ? 'Vedrà i dati di tutti i soci, le richieste e le impostazioni del sito, e potrà modificarli. Dovrà rientrare una volta.'
                               : "Non vedrà più l'area del direttivo. Puoi ridare l'accesso in qualsiasi momento.",
                             conferma: v ? "Dai l'accesso" : 'Togli dal direttivo',
                           })}

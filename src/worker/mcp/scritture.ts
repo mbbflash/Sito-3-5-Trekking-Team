@@ -99,6 +99,7 @@ interface RigaSocio {
   ruolo: string;
   attivo: number;
   disattivato_da: string | null;
+  cambio_password: number;
   google_email: string | null;
   socio: number;
   volontario: number;
@@ -1521,7 +1522,13 @@ const IRREVERSIBILI: Strumento[] = [
           "Email non trovata tra le secondarie: la principale si toglie dopo averne scelta un'altra.",
           404,
         );
-      return `Toglie l'email ${email} da ${nomeSocio(u)}: con quell'indirizzo non potrà più entrare nel sito.`;
+      return (
+        `Toglie l'email ${email} da ${nomeSocio(u)}: con quell'indirizzo non potrà più entrare nel sito. I suoi ` +
+        'dispositivi escono e gli inviti già spediti non valgono più.' +
+        (u.cambio_password
+          ? " Smette di valere anche la password temporanea: poi mandagli l'email di primo accesso."
+          : '')
+      );
     },
     richiesta: (a) => ({ metodo: 'DELETE', percorso: `${A}/soci/${a.id}/email`, corpo: { email: a.email } }),
   }),

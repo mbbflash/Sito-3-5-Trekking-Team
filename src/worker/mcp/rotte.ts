@@ -163,6 +163,8 @@ export function rotteCollegamento(app: App): void {
         metadata: { client: d.client },
         scope: [SCOPE],
         props: { uid },
+        // un collegamento per persona e app: i token di quelli di prima non tornano validi ricollegandosi
+        revokeExistingGrants: true,
       });
       await c.env.DB.prepare(
         `INSERT INTO collegamenti_connettore (utente_id, client_id, client, permesso, creato) VALUES (?1, ?2, ?3, ?4, ?5)

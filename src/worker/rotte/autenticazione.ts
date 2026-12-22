@@ -74,6 +74,8 @@ export function rotteAccesso(app: App): void {
     const b = await leggi(c, loginZ);
     // una password lunghissima non arriva nemmeno all'hash: costerebbe solo tempo di calcolo
     if (b.password.length > PASSWORD_MASSIMA) return errore('Email o password non corretti.', 401);
+    // un indirizzo non valido non è di nessuno: stessa risposta delle credenziali errate, senza occupare un contatore
+    if (!emailValida(b.email)) return errore('Email o password non corretti.', 401);
     // ogni tentativo si conta prima di provare la password, con un solo comando per contatore: anche richieste in
     // parallelo restano nel limite; oltre a IP+email c'è un limite per la sola email (change accessi-robusti)
     const chiave = chiaveIp(c.req.header('cf-connecting-ip')) + '|' + b.email;

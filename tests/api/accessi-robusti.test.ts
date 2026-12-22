@@ -29,6 +29,23 @@ describe('Limite ai tentativi di login', () => {
     expect((await login('presidente@esempio.it', PW_DIRETTIVO, '192.0.2.200')).status).toBe(429);
   });
 
+  it('i contatori valgono per l’account, comunque sia scritta l’email', async () => {
+    await creaDirettivo();
+    const base = 'presidente@esempio.it';
+    const scritta = (i: number) => ' '.repeat(i % 3) + base + '\u2003'.repeat(i) + ' '.repeat(220) + 'z';
+    for (let i = 0; i < 8; i++) expect((await login(scritta(i), 'no')).status).toBe(401);
+    expect((await login(base, PW_DIRETTIVO)).status).toBe(429);
+    expect((await login(scritta(9), PW_DIRETTIVO)).status).toBe(429);
+  });
+
+  it('un indirizzo non valido non entra e non occupa i contatori', async () => {
+    await creaDirettivo();
+    const r = await login('presidente@esempio.it altro', PW_DIRETTIVO);
+    expect(r.status).toBe(401);
+    expect(await r.json()).toEqual({ errore: 'Email o password non corretti.' });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM tentativi_login').first('n')).toBe(0);
+  });
+
   it('un accesso riuscito azzera i contatori', async () => {
     await creaDirettivo();
     for (let i = 0; i < 5; i++) await login('presidente@esempio.it', 'no');

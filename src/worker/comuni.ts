@@ -3,8 +3,7 @@ import type { Context } from 'hono';
 import type { AppEnv } from './index';
 import { utenteCorrente } from './lib/sessione';
 
-/** Testo pulito e limitato, come `testo()` del Worker storico. */
-export const testo = (v: unknown, max = 500): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+export { testo } from '../shared/testo';
 
 export const emailValida = (e: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length < 200;
 

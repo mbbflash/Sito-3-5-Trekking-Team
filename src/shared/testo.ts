@@ -1,7 +1,10 @@
 // Utilità comuni a Worker e (in futuro) frontend React.
 
-/** Testo pulito e limitato: tutto ciò che non è una stringa diventa ''. */
-export const testo = (v: unknown, max = 500): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+/**
+ * Testo pulito e limitato: tutto ciò che non è una stringa diventa ''. Gli spazi si tolgono anche dopo il taglio, così
+ * lo stesso valore ha sempre la stessa forma.
+ */
+export const testo = (v: unknown, max = 500): string => (typeof v === 'string' ? v.trim().slice(0, max).trimEnd() : '');
 
 export const emailValida = (e: unknown): e is string =>
   typeof e === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length < 200;

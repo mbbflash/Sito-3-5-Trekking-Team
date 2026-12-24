@@ -13,6 +13,7 @@ import {
   nonMarkdown,
   rimandiMancanti,
   smistaFileAudit,
+  smistaFileCloudflare,
   ultimaVersione,
   usciteDaiTag,
   versioneDaData,
@@ -188,5 +189,21 @@ describe('elenco chiuso dei file di security-audit', () => {
 
   it('segnala ogni altro tipo di file', () => {
     expect(smistaFileAudit(['install.sh', 'deps/scan.py', 'altro.json', 'bin/tool']).imprevisti).toHaveLength(4);
+  });
+});
+
+describe('elenco chiuso dei file delle skill di Cloudflare', () => {
+  it('copia SKILL.md e le guide, lascia fuori le segnalazioni pubbliche e segnala il resto', () => {
+    const esito = smistaFileCloudflare([
+      'SKILL.md',
+      'references/rules.md',
+      'references/skill-feedback.md',
+      'references/altro/nota.md',
+      'scripts/prova.sh',
+      'README.md',
+    ]);
+    expect(esito.copia).toEqual(['SKILL.md', 'references/rules.md']);
+    expect(esito.esclusi).toEqual(['references/skill-feedback.md']);
+    expect(esito.imprevisti).toEqual(['references/altro/nota.md', 'scripts/prova.sh', 'README.md']);
   });
 });

@@ -58,6 +58,8 @@ Le regole complete sono in [AGENTS.md](AGENTS.md). In breve:
 - branch nuovo da `main` aggiornato, mai lavorare su `main`;
 - change OpenSpec prima del codice per ogni nuova feature, partendo sempre da `/openspec-explore` e poi `/openspec-propose`, approvata da chi la scrive;
 - zone sensibili (database, login, segreti, workflow, configurazione Cloudflare, dipendenze) solo se la change lo dice;
+- skill obbligatorie già nella repo, in `.claude/skills/`, senza niente da installare: guide web moderne e Impeccable per
+  le pagine, `workers-best-practices` e `durable-objects` per il backend, `security-audit` per le PR sensibili;
 - `README.md` aggiornato nella stessa PR se cambiano comportamento, architettura, comandi o pubblicazione;
 - `npm run check` verde prima della PR, poi merge in autonomia a CI verde (sotto);
 - mai segreti o dati reali dei soci nel codice.

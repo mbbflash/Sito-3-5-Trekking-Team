@@ -1,5 +1,6 @@
 // Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|security-audit|openspec>
+// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|security-audit|workers-best-practices|
+// durable-objects|openspec>
 // Confronta la versione installata con l'ultima ufficiale; se è più nuova aggiorna i file nella cartella di lavoro e
 // li raccoglie in un pacco. Non esegue mai il codice delle skill né gli script dei pacchetti, telemetria spenta; l'unico
 // programma esterno è `openspec update`.
@@ -33,6 +34,7 @@ import {
   nonMarkdown,
   rimandiMancanti,
   smistaFileAudit,
+  smistaFileCloudflare,
   usciteDaiTag,
   versioneDaData,
   versioneDaProporre,
@@ -52,7 +54,6 @@ const VERSIONI = '.claude/skills/versioni.json';
 const MWG = '.claude/skills/modern-web-guidance';
 const IMPECCABLE = '.claude/skills/impeccable';
 const HUMANIZER = '.claude/skills/humanizer';
-const AUDIT = '.claude/skills/security-audit';
 
 const esegui = (comando: string, argomenti: string[], cwd?: string): string =>
   execFileSync(comando, argomenti, { cwd, env: AMBIENTE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
@@ -288,41 +289,44 @@ function humanizer(): Esito | null {
   };
 }
 
-function securityAudit(): Esito | null {
-  const installata = leggiVersioni()['security-audit'];
-  const url = 'https://github.com/cloudflare/security-audit-skill';
-  // il progetto non ha tag: la versione è la data dell'ultimo commit che tocca la cartella della skill
-  const dove = mkdtempSync(join(tmpdir(), 'security-audit-'));
-  esegui('git', ['clone', '--quiet', '--no-checkout', '--branch', 'main', url, dove]);
-  const elenco = esegui('git', ['log', '--first-parent', '--format=%H %cI %s', '--', 'skills/security-audit'], dove);
-  const proposta = commitDaProporre(
-    commitDaElenco(elenco),
-    installata?.commit ?? '',
-    daSaltare('security-audit'),
-    new Date(),
-  );
+/**
+ * Per le skill copiate da una repo GitHub senza tag: la versione è la data dell'ultimo commit che tocca la cartella.
+ * `smista` divide i file tra quelli da copiare, quelli lasciati fuori e quelli imprevisti, che fermano tutto.
+ */
+function daCommit(
+  skill: string,
+  repo: string,
+  smista: (percorsi: string[]) => { copia: string[]; esclusi: string[]; imprevisti: string[] },
+): Esito | null {
+  const installata = leggiVersioni()[skill];
+  const nostra = `.claude/skills/${skill}`;
+  const cartella = `skills/${skill}`;
+  const dove = mkdtempSync(join(tmpdir(), `${skill}-`));
+  esegui('git', ['clone', '--quiet', '--no-checkout', '--branch', 'main', repo, dove]);
+  const elenco = esegui('git', ['log', '--first-parent', '--format=%H %cI %s', '--', cartella], dove);
+  const proposta = commitDaProporre(commitDaElenco(elenco), installata?.commit ?? '', daSaltare(skill), new Date());
   if (!proposta) return null;
   const { scelto, nuovi } = proposta;
   esegui('git', ['checkout', '--quiet', '--detach', scelto.hash], dove);
 
-  const sorgente = join(dove, 'skills/security-audit');
-  soloFileVeri(dove, ['LICENSE', 'skills/security-audit']);
-  const { copia, esclusi, imprevisti } = smistaFileAudit(fileSotto(sorgente));
-  if (imprevisti.length) throw new Error(`File non previsti in security-audit: ${imprevisti.join(', ')}`);
+  const sorgente = join(dove, cartella);
+  soloFileVeri(dove, ['LICENSE', cartella]);
+  const { copia, esclusi, imprevisti } = smista(fileSotto(sorgente));
+  if (imprevisti.length) throw new Error(`File non previsti in ${skill}: ${imprevisti.join(', ')}`);
   soloFileVeri(sorgente, copia);
   const nuovoSkill = innestaRegole(
     readFileSync(join(sorgente, 'SKILL.md'), 'utf8'),
-    readFileSync(join(AUDIT, 'SKILL.md'), 'utf8'),
+    readFileSync(join(nostra, 'SKILL.md'), 'utf8'),
   );
-  for (const f of fileSotto(AUDIT)) if (f !== 'PROVENIENZA.md') rmSync(join(AUDIT, f));
+  for (const f of fileSotto(nostra)) if (f !== 'PROVENIENZA.md') rmSync(join(nostra, f));
   for (const f of copia) {
-    mkdirSync(dirname(join(AUDIT, f)), { recursive: true });
-    writeFileSync(join(AUDIT, f), readFileSync(join(sorgente, f)));
+    mkdirSync(dirname(join(nostra, f)), { recursive: true });
+    writeFileSync(join(nostra, f), readFileSync(join(sorgente, f)));
   }
-  writeFileSync(join(AUDIT, 'SKILL.md'), nuovoSkill);
-  writeFileSync(join(AUDIT, 'LICENSE'), readFileSync(join(dove, 'LICENSE')));
+  writeFileSync(join(nostra, 'SKILL.md'), nuovoSkill);
+  writeFileSync(join(nostra, 'LICENSE'), readFileSync(join(dove, 'LICENSE')));
   const dopo = versioneDaData(scelto.data);
-  scriviVersione('security-audit', dopo, scelto.hash);
+  scriviVersione(skill, dopo, scelto.hash);
 
   return {
     prima: installata?.versione ?? '0',
@@ -337,6 +341,11 @@ function securityAudit(): Esito | null {
     ],
   };
 }
+
+const securityAudit = () =>
+  daCommit('security-audit', 'https://github.com/cloudflare/security-audit-skill', smistaFileAudit);
+const cloudflare = (skill: string) => () =>
+  daCommit(skill, 'https://github.com/cloudflare/skills', smistaFileCloudflare);
 
 function openSpec(): Esito | null {
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
@@ -364,6 +373,8 @@ const SKILL: Record<string, () => Esito | null> = {
   impeccable,
   humanizer,
   'security-audit': securityAudit,
+  'workers-best-practices': cloudflare('workers-best-practices'),
+  'durable-objects': cloudflare('durable-objects'),
   openspec: openSpec,
 };
 

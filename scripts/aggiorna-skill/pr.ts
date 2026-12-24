@@ -20,6 +20,14 @@ const NOTE: Record<string, string[]> = {
   'security-audit': [
     'Controllare che la nostra sezione "Regole di questo progetto" valga ancora, soprattutto dove si salvano i risultati e quando serve `--yes`.',
   ],
+  'workers-best-practices': [
+    'Copiati solo `SKILL.md` (con la nostra sezione "Regole di questo progetto"), `references/` e `LICENSE`, senza la guida per mandare segnalazioni.',
+    'Controllare che la nostra sezione valga ancora, soprattutto se compaiono comandi verso la produzione, servizi a pagamento o altre skill da installare.',
+  ],
+  'durable-objects': [
+    'Copiati solo `SKILL.md` (con la nostra sezione "Regole di questo progetto"), `references/` e `LICENSE`, senza la guida per mandare segnalazioni.',
+    'Controllare che la nostra sezione valga ancora, soprattutto se compaiono comandi verso la produzione, servizi a pagamento o altre skill da installare.',
+  ],
   openspec: [
     'Aggiornati `@fission-ai/openspec` in `package.json` e `package-lock.json`, e le skill rigenerate con `openspec update` (telemetria spenta).',
     'La CI prova `spec:validate` con la versione nuova: se è rossa, la versione cambia il formato delle spec e serve una change.',
@@ -27,7 +35,13 @@ const NOTE: Record<string, string[]> = {
 };
 
 /** Skill copiate da una repo git: le date di tag e commit le scrive l'autore, quindi non bastano per la quarantena. */
-const DATE_NON_SICURE = new Set(['impeccable', 'humanizer', 'security-audit']);
+const DATE_NON_SICURE = new Set([
+  'impeccable',
+  'humanizer',
+  'security-audit',
+  'workers-best-practices',
+  'durable-objects',
+]);
 
 export const titoloPr = (p: Pacco): string => `Skill ${NOMI[p.skill]}: ${p.prima} -> ${p.dopo}`;
 
@@ -47,8 +61,9 @@ export function testoPr(p: Pacco, leggi: (percorso: string) => string | null, ad
     .filter(([, f]) => f.length)
     .map(([nome, f]) => `- **${nome} (${f.length})**: ${elenco(f)}`);
 
-  // versione maggiore (il primo numero cambia): può cambiare il modo di lavorare, il merge lo decide chi cura la repo
-  const maggiore = p.prima.split('.')[0] !== p.dopo.split('.')[0];
+  // versione maggiore (il primo numero cambia): può cambiare il modo di lavorare, il merge lo decide chi cura la repo.
+  // Con un commit la versione è una data: il primo numero è l'anno e non dice niente
+  const maggiore = !p.commit && p.prima.split('.')[0] !== p.dopo.split('.')[0];
   const avvisi = [
     p.skill === 'security-audit'
       ? '**Questa skill contiene script**: il merge lo decide sempre chi cura la repo, non un assistente da solo.'
@@ -132,6 +147,10 @@ ${(NOTE[p.skill] ?? []).join('\n\n')}
 ## Guide web moderne
 
 - [x] Non serve: la PR non tocca codice del browser
+
+## Skill Cloudflare (backend)
+
+- [x] Non serve: la PR non tocca il backend
 
 ## Revisione di design (Impeccable)
 

@@ -1,6 +1,6 @@
 # Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-# Il primo venerdì del mese, la sera, confronta OpenSpec, Impeccable, Modern Web Guidance, Humanizer e Security Audit con l'ultima
-# versione ufficiale uscita da almeno 3 giorni e, se è più nuova, apre (o aggiorna) una sola PR per skill con i soli file
+# Il primo venerdì del mese, la sera, confronta OpenSpec, Impeccable, Modern Web Guidance, Humanizer, Security Audit e le
+# due skill di Cloudflare (Workers Best Practices e Durable Objects) con l'ultima versione ufficiale uscita da almeno 3 giorni e, se è più nuova, apre (o aggiorna) una sola PR per skill con i soli file
 # previsti: testi, e per Security Audit anche i suoi script, copiati ma mai eseguiti qui. La PR non si unisce mai
 # da sola: le skill sono istruzioni che gli assistenti seguono alla lettera, qualcuno legge il diff prima del merge.
 # Telemetria spenta, nessuno script dei pacchetti eseguito.
@@ -60,7 +60,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        skill: [modern-web-guidance, impeccable, humanizer, security-audit, openspec]
+        skill:
+          [
+            modern-web-guidance,
+            impeccable,
+            humanizer,
+            security-audit,
+            workers-best-practices,
+            durable-objects,
+            openspec,
+          ]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -103,7 +112,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        skill: [modern-web-guidance, impeccable, humanizer, security-audit, openspec]
+        skill:
+          [
+            modern-web-guidance,
+            impeccable,
+            humanizer,
+            security-audit,
+            workers-best-practices,
+            durable-objects,
+            openspec,
+          ]
     steps:
       - name: C'è qualcosa di nuovo?
         id: pacco

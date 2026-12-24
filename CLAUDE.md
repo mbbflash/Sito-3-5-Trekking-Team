@@ -15,6 +15,9 @@ In sintesi:
 - **ogni modifica al codice del browser segue le guide web moderne** (Modern Web Guidance): si cercano in
   `.claude/skills/modern-web-guidance/INDICE.md`, si leggono prima di scrivere il codice, si citano nella change e
   nel template della PR; mai il comando `npx modern-web-guidance` (AGENTS.md, sezione "Guide web moderne");
+- **ogni modifica al backend segue le skill di Cloudflare**: `workers-best-practices` per `src/worker/` e `wrangler.jsonc`,
+  in più `durable-objects` se si toccano quiz o presenze in diretta; si leggono prima di scrivere il codice in
+  `.claude/skills/` e si citano nel template della PR (AGENTS.md, sezione "Skill Cloudflare");
 - **ogni PR che tocca l'interfaccia passa dalla revisione di design con Impeccable** (`/impeccable critique` e
   `/impeccable audit` sulle schermate toccate, P0 e P1 corretti, esito nel template della PR; AGENTS.md, sezione
   "Skill di design");

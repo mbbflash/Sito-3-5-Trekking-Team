@@ -36,11 +36,16 @@ describe('percorsi previsti', () => {
     expect(percorsoPrevisto('impeccable', VERSIONI)).toBe(true);
     expect(percorsoPrevisto('security-audit', '.claude/skills/security-audit/deps/scan.cjs')).toBe(true);
     expect(percorsoPrevisto('openspec', '.agents/skills/openspec/references/cli.md')).toBe(true);
+    expect(percorsoPrevisto('durable-objects', '.claude/skills/durable-objects/references/rules.md')).toBe(true);
+    expect(percorsoPrevisto('workers-best-practices', '.claude/skills/workers-best-practices/LICENSE')).toBe(true);
     for (const [skill, p] of [
       ['impeccable', '.claude/skills/humanizer/SKILL.md'],
       ['impeccable', '.claude/skills/impeccable/scripts/live.mjs'],
       ['impeccable', '.claude/skills/impeccable/reference/../../../settings.md'],
       ['impeccable', '.claude/skills/impeccable/PROVENIENZA.md'],
+      ['durable-objects', '.claude/skills/workers-best-practices/SKILL.md'],
+      ['durable-objects', '.claude/skills/durable-objects/scripts/x.cjs'],
+      ['workers-best-practices', '.claude/skills/workers-best-practices/references/skill-feedback.md'],
       ['openspec', '.github/workflows/ci.yml'],
       ['openspec', 'AGENTS.md'],
       ['openspec', '.claude/skills/openspec/SKILL.md'],
@@ -59,6 +64,17 @@ describe('intestazione dei SKILL.md', () => {
     expect(intestazioneInattesa('---\nname: x\nhooks:\n  PreToolUse: []\n---\n')).toEqual(['hooks:']);
     expect(intestazioneInattesa('---\nname: x\n"hooks": {}\n---\n')).toHaveLength(1);
     expect(intestazioneInattesa('# niente')).toHaveLength(1);
+  });
+
+  it('le skill obbligatorie ci sono, con le nostre regole', () => {
+    for (const nome of [
+      'impeccable',
+      'modern-web-guidance',
+      'security-audit',
+      'workers-best-practices',
+      'durable-objects',
+    ])
+      expect(installate[`../../.claude/skills/${nome}/SKILL.md`], nome).toContain('Regole di questo progetto');
   });
 
   it('le skill installate oggi passano', () => {
@@ -154,6 +170,13 @@ describe('pacco completo', () => {
     expect(testo).toContain('<summary>Notesummaryb</summary>');
     expect(testo.indexOf('## Pro e contro (da scrivere')).toBeLessThan(testo.indexOf(finto));
     expect(testo).toContain('Non unire prima del 2027-01-04');
+  });
+
+  it('una versione per data che cambia anno non è una versione maggiore', () => {
+    const p = pacco({ skill: 'durable-objects', prima: '2026.12.14', dopo: '2027.01.08', commit: 'a'.repeat(40) });
+    const testo = testoPr(p, leggi, new Date('2027-02-05T18:00:00Z'));
+    expect(testo).toContain('Versione minore');
+    expect(testo).toContain('Non unire prima del 2027-02-08');
   });
 
   it('avvisa di script cambiati e di comandi che partono da soli', () => {

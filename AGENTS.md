@@ -15,7 +15,9 @@ Le PR servono per avere lo storico, non per chiedere permesso.
 2. **Explore e change OpenSpec** (se serve, vedi sotto): prima `/openspec-explore`, poi la change, auto-approvata da chi la scrive.
 3. **Codice**, seguendo `tasks.md` della change e spuntando i task. Se il codice gira nel browser, prima si leggono le
    **guide web moderne** pertinenti, obbligatorie come OpenSpec: vedi
-   [Guide web moderne](#guide-web-moderne-modern-web-guidance-obbligatorie-per-il-codice-del-browser).
+   [Guide web moderne](#guide-web-moderne-modern-web-guidance-obbligatorie-per-il-codice-del-browser). Se il codice
+   gira sul server, prima si leggono le **skill di Cloudflare**, obbligatorie allo stesso modo: vedi
+   [Skill Cloudflare](#skill-cloudflare-workers-e-durable-objects-obbligatorie-per-il-backend).
 4. **Controlli in locale**: `npm run check` deve passare. Se si tocca l'interfaccia anche `npm run test:e2e` e la
    **revisione di design con Impeccable** (`critique` + `audit` sulle schermate toccate), obbligatoria come OpenSpec:
    vedi [Skill di design](#skill-di-design-impeccable-obbligatoria-per-linterfaccia). Se si toccano login, sessioni,
@@ -123,6 +125,9 @@ quando la richiesta è vaga. Queste regole valgono sempre, anche se la persona c
 - Rileggere `README.md` prima della PR e aggiornarlo se la modifica cambia qualcosa che descrive.
 - Se la modifica cambia codice che gira nel browser, cercare e leggere le guide web moderne pertinenti prima di
   scrivere il codice, citarle in `design.md` della change e nel template (sezione "Guide web moderne").
+- Se la modifica cambia il backend (`src/worker/`, `wrangler.jsonc`), leggere `workers-best-practices` prima di scrivere
+  il codice; se tocca i Durable Object (quiz, presenze in diretta) anche `durable-objects`. Citarle nel template
+  (sezione "Skill Cloudflare").
 - Se la PR cambia file dell'interfaccia, fare `critique` e `audit` di Impeccable sulle schermate toccate prima della PR,
   correggere i P0 e P1 e riportare l'esito nel template (sezione "Revisione di design").
 - Se la PR tocca login, sessioni, permessi, database, dati dei soci o intestazioni di sicurezza, fare la revisione di
@@ -230,6 +235,32 @@ Altre regole:
 - **Ammodernare codice esistente** è una modifica come le altre: si propone alla persona, poi change OpenSpec, branch,
   PR. Non si cambia codice che funziona solo per togliere un modello vecchio.
 
+## Skill Cloudflare (Workers e Durable Objects): obbligatorie per il backend
+
+Il backend gira su Cloudflare Workers. Per scriverlo si seguono due [skill ufficiali di Cloudflare](https://github.com/cloudflare/skills)
+(Apache 2.0), copiate nella repo. Change `skill-cloudflare`.
+
+| Skill | Quando è obbligatoria |
+| --- | --- |
+| `.claude/skills/workers-best-practices/` | ogni modifica al codice in `src/worker/` o a `wrangler.jsonc` |
+| `.claude/skills/durable-objects/` | in più, solo se si tocca un Durable Object: `PartitaQuiz` (quiz), `PresenzeUscita` (presenze in diretta), le rotte che li chiamano, le loro voci in `wrangler.jsonc` o una classe nuova |
+
+Esenti solo le correzioni di refusi. Non servono per frontend, test, CI e documenti.
+
+1. **Explore e design**: leggere `SKILL.md`, a partire dalla sezione "Regole di questo progetto", e le guide di
+   `references/` che riguardano la modifica. Citarle in `design.md` della change.
+2. **Codice**: scriverlo seguendole. Dopo, ripassare la modifica con l'elenco "Anti-Patterns" della skill e correggere
+   nella stessa PR i difetti introdotti.
+3. **PR**: nel template, sezione **"Skill Cloudflare (backend)"**, le guide usate oppure "non serve".
+
+Altre regole:
+- **Non c'è niente da installare**: arrivano con la repo. Chi ha anche il plugin Cloudflare segue comunque queste copie.
+  Gli assistenti diversi da Claude Code leggono gli stessi `SKILL.md`.
+- **Le regole di questo file prevalgono**: un consiglio della skill non basta per cambiare `wrangler.jsonc`, aggiungere un
+  servizio o uscire dal piano gratuito. Mai lanciare i comandi delle guide verso la produzione.
+- **Non sostituiscono la revisione di sicurezza**, che resta obbligatoria per le PR sensibili.
+- **Codice esistente** che funziona non si riscrive solo per seguirle: si propone alla persona, come modifica a parte.
+
 ## Skill di sicurezza (Security Audit): obbligatoria per le PR sensibili
 
 Per cercare falle si usa [Security Audit](https://github.com/cloudflare/security-audit-skill) di Cloudflare (MIT), in
@@ -263,7 +294,8 @@ documenti) è consigliata la skill [Humanizer](https://github.com/blader/humaniz
 
 ## Skill per gli assistenti AI: provenienza e aggiornamento
 
-OpenSpec, Impeccable, Modern Web Guidance, Humanizer e Security Audit sono istruzioni che gli assistenti seguono alla lettera: si aggiornano solo
+OpenSpec, Impeccable, Modern Web Guidance, Humanizer, Security Audit e le due skill di Cloudflare sono istruzioni che gli
+assistenti seguono alla lettera: si aggiornano solo
 con il controllo mensile **Aggiorna le skill** (il primo venerdì del mese, la sera, oppure a mano), che apre una PR per skill con i soli file di testo
 (per Security Audit anche i suoi script).
 Tabella delle skill, token e procedura in [docs/skill-agenti.md](docs/skill-agenti.md) (change `skill-aggiornate`).

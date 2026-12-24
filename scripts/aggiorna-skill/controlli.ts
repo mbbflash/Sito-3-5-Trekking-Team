@@ -2,7 +2,7 @@
 // niente file, rete o processi. Chi prepara esegue anche un programma esterno (OpenSpec), quindi il passaggio che ha il
 // token non si fida di nulla: percorsi, pacchetti, versioni e intestazioni si ricontrollano qui.
 
-import { smistaFileAudit } from './testo.ts';
+import { smistaFileAudit, smistaFileCloudflare } from './testo.ts';
 
 /** Testo di un file nel pacco. Senza Buffer, che nei test (runtime dei Worker) non c'è. */
 export const testoDaBase64 = (b: string) =>
@@ -13,6 +13,8 @@ export const NOMI: Record<string, string> = {
   impeccable: 'Impeccable',
   humanizer: 'Humanizer',
   'security-audit': 'Security Audit',
+  'workers-best-practices': 'Workers Best Practices',
+  'durable-objects': 'Durable Objects',
   openspec: 'OpenSpec',
 };
 
@@ -60,7 +62,8 @@ export function percorsoPrevisto(skill: string, percorso: string): boolean {
   if (skill === 'modern-web-guidance') return f === 'INDICE.md' || /^guides\/.+\.md$/.test(f);
   if (skill === 'impeccable') return f === 'SKILL.md' || /^reference\/.+\.md$/.test(f);
   if (skill === 'humanizer') return f === 'SKILL.md' || f === 'LICENSE';
-  return f === 'LICENSE' || smistaFileAudit([f]).copia.length === 1;
+  const smista = skill === 'security-audit' ? smistaFileAudit : smistaFileCloudflare;
+  return f === 'LICENSE' || smista([f]).copia.length === 1;
 }
 
 const CHIAVI = new Set([

@@ -121,6 +121,24 @@ export function smistaFileAudit(percorsi: string[]): { copia: string[]; esclusi:
   return esito;
 }
 
+/**
+ * Elenco chiuso dei file delle due skill di Cloudflare (change skill-cloudflare): SKILL.md e le guide in references/. La
+ * guida per mandare segnalazioni apre issue pubbliche, quindi resta fuori; tutto il resto ferma l'aggiornamento.
+ */
+export function smistaFileCloudflare(percorsi: string[]): {
+  copia: string[];
+  esclusi: string[];
+  imprevisti: string[];
+} {
+  const esito = { copia: [] as string[], esclusi: [] as string[], imprevisti: [] as string[] };
+  for (const p of percorsi) {
+    if (p === 'references/skill-feedback.md') esito.esclusi.push(p);
+    else if (p === 'SKILL.md' || /^references\/[^/]+\.md$/.test(p)) esito.copia.push(p);
+    else esito.imprevisti.push(p);
+  }
+  return esito;
+}
+
 export interface Guida {
   id: string;
   description: string;

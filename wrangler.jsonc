@@ -54,12 +54,12 @@
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "9f919897bc144957881eec8b3ff7ba67" }],
   // logo, icone, manifest e service worker da public/, più il frontend React (index.html e assets/) dopo il build.
   // Il binding ASSETS serve al Worker per rispondere con index.html agli indirizzi del frontend (/uscite, /area/...).
-  // run_worker_first: anche i file statici passano dal Worker per la protezione della beta (change beta-protetta),
-  // tranne quelli senza dati che il browser scarica senza credenziali.
+  // run_worker_first: pagine, API e /sw.js passano dal Worker; i file senza dati li serve Cloudflare e non contano tra le
+  // richieste gratuite, con le intestazioni di public/_headers (change file-statici-diretti).
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/*", "!/img/*", "!/fonts/*", "!/manifest.webmanifest"],
+    "run_worker_first": ["/*", "!/assets/*", "!/img/*", "!/fonts/*", "!/manifest.webmanifest"],
   },
   // Anteprime delle PR (docs/contributi-e-segreti.md): Worker "tre-quinti-trekking-anteprima"
   // con database e bucket separati dalla produzione e solo dati finti.

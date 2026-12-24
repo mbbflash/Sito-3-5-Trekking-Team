@@ -5,6 +5,8 @@ declare namespace Cloudflare {
     TEST_MIGRAZIONI: { nome: string; sql: string }[];
     /** Testo di wrangler.jsonc: tests/unit/anteprima-separata.test.ts controlla che l'anteprima non usi la produzione. */
     TEST_WRANGLER: string;
+    /** Testo di public/_headers (change file-statici-diretti). */
+    TEST_INTESTAZIONI_FILE: string;
     /** Fogli di stile di src/ per percorso: tests/unit/stili-vivi.test.ts cerca le regole morte. */
     TEST_FOGLI_STILE: Record<string, string>;
     /** SHA-256 dei file di src/worker/pdf/risorse/: tests/unit/pdf.test.ts controlla il modulo generato. */

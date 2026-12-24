@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { chiama } from './helpers';
+import { BASE, chiama } from './helpers';
 import { richiestaValida, svuotaCache } from './utenti';
 
 // Scenari dalle spec sito-pubblico e piattaforma-sicurezza.
@@ -154,6 +154,17 @@ describe('Pagina e calendario', () => {
     });
     await svuotaCache();
     expect(await (await chiama('/calendario.ics')).text()).toContain('Appena creato');
+  });
+
+  // in produzione Cloudflare restituiva dalla cache una durata di 4 ore, quella impostata sul dominio
+  it('la durata per i browser resta 5 minuti anche quando la cache ne restituisce una più lunga', async () => {
+    await caches.default.put(
+      BASE + '/calendario.ics',
+      new Response('BEGIN:VCALENDAR', { headers: { 'cache-control': 'public, max-age=14400' } }),
+    );
+    const r = await chiama('/calendario.ics');
+    expect(await r.text()).toBe('BEGIN:VCALENDAR');
+    expect(r.headers.get('cache-control')).toBe('public, max-age=300');
   });
 
   // change pagina-evento-strumenti: file .ics di un solo evento, link alla pagina, annullate

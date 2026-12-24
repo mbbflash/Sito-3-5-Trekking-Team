@@ -117,7 +117,7 @@ docs/                 Documentazione tecnica
 DESIGN.md             Regole grafiche
 LEGGIMI.md            Guida alla pubblicazione e all'uso per il direttivo
 AGENTS.md, CLAUDE.md  Regole per chi sviluppa (persone e agenti AI)
-.claude/skills/       Skill per gli assistenti AI: OpenSpec, Impeccable (design), guide web moderne (codice del browser), Security Audit (sicurezza delle PR sensibili) e Humanizer (testi naturali, consigliata), regole in AGENTS.md
+.claude/skills/       Skill per gli assistenti AI: OpenSpec, Impeccable (design), guide web moderne (codice del browser), skill di Cloudflare (backend: Workers e Durable Objects), Security Audit (sicurezza delle PR sensibili) e Humanizer (testi naturali, consigliata), regole in AGENTS.md
 CONTRIBUTING.md       Guida semplice per contribuire con un assistente AI
 PREREQUISITI.md       Versioni, installazione e regole da seguire prima di lavorare (persone e agenti AI)
 .devcontainer/        Ambiente pronto per GitHub Codespaces
@@ -184,7 +184,9 @@ con licenza Apache 2.0, guide con licenza [CC BY 4.0](https://creativecommons.or
 (provenienza nella sua cartella). La skill in `.claude/skills/humanizer/` viene da
 [Humanizer](https://github.com/blader/humanizer) di Siqi Chen, con licenza MIT. La skill in
 `.claude/skills/security-audit/` viene da [Security Audit](https://github.com/cloudflare/security-audit-skill) di
-Cloudflare, con licenza MIT.
+Cloudflare, con licenza MIT. Le skill in `.claude/skills/workers-best-practices/` e `.claude/skills/durable-objects/`
+vengono da [cloudflare/skills](https://github.com/cloudflare/skills), con licenza Apache 2.0; le aggiunte nostre sono segnate
+nei file.
 
 *The MIT license covers the source code only. Photos and images, the "Tre Quinti Trekking" name, logo and marks,
 and the association's texts are not licensed and remain all rights reserved.*
@@ -204,7 +206,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/aics.md](docs/aics.md): inserire un nuovo socio sul portale AICS con il segnalibro "Compila AICS"
 - [docs/anti-robot.md](docs/anti-robot.md): protezione dei moduli pubblici (campo trappola, limite per IP, Cloudflare Turnstile e come attivarlo)
 - [docs/connettore-mcp.md](docs/connettore-mcp.md): connettore per assistenti AI del direttivo (MCP), come collegarlo, regole e catalogo delle rotte
-- [docs/skill-agenti.md](docs/skill-agenti.md): le skill per gli assistenti AI (OpenSpec, Impeccable, Modern Web Guidance, Security Audit, Humanizer), da dove vengono e come si aggiornano ogni mese
+- [docs/skill-agenti.md](docs/skill-agenti.md): le skill per gli assistenti AI (OpenSpec, Impeccable, Modern Web Guidance, Workers Best Practices, Durable Objects, Security Audit, Humanizer), da dove vengono e come si aggiornano ogni mese
 - [docs/ricevute.md](docs/ricevute.md): ricevute di donazione e di quota dal pannello del direttivo, firma, diciture e conservazione
 - [docs/punti-aperti.md](docs/punti-aperti.md): problemi noti e miglioramenti da valutare
 - [SECURITY.md](SECURITY.md): come segnalare una falla di sicurezza in privato
@@ -219,7 +221,7 @@ senza approvazioni: chi la apre (persona o assistente AI) fa da solo squash merg
 
 1. Si parte sempre da `/openspec-explore "cosa voglio fare"`: si ragiona sull'idea, si leggono il codice e le spec coinvolte, si confrontano le alternative e si chiariscono i dubbi, senza creare file né scrivere codice.
 2. Su un branch nuovo, `/openspec-propose "cosa voglio fare"` crea `openspec/changes/<nome>/` con proposta, design, task e delta spec. La approva chi la scrive.
-3. `/openspec-apply-change` implementa seguendo i task; se il codice gira nel browser, prima si cercano e si leggono le guide web moderne pertinenti (`.claude/skills/modern-web-guidance/INDICE.md`, obbligatorie come OpenSpec, mai con il comando `npx`). `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README. Se la modifica tocca l'interfaccia, prima della PR si fa la revisione di design con Impeccable (`/impeccable critique` e `/impeccable audit` sulle schermate toccate, cioè tutte quelle che mostrano un file cambiato), obbligatoria come OpenSpec. In più un test end-to-end (`tests/e2e/impaginazione.spec.ts`) fa il giro di tutte le schermate a 390 e 1440 px e ferma la CI se trova colonne schiacciate o pagine più larghe dello schermo.
+3. `/openspec-apply-change` implementa seguendo i task; se il codice gira nel browser, prima si cercano e si leggono le guide web moderne pertinenti (`.claude/skills/modern-web-guidance/INDICE.md`, obbligatorie come OpenSpec, mai con il comando `npx`); se cambia il backend, prima si leggono le skill di Cloudflare (`workers-best-practices`, e `durable-objects` per quiz e presenze in diretta). `npm run check` deve passare. Se cambia qualcosa che questo README descrive, si aggiorna anche il README. Se la modifica tocca l'interfaccia, prima della PR si fa la revisione di design con Impeccable (`/impeccable critique` e `/impeccable audit` sulle schermate toccate, cioè tutte quelle che mostrano un file cambiato), obbligatoria come OpenSpec. In più un test end-to-end (`tests/e2e/impaginazione.spec.ts`) fa il giro di tutte le schermate a 390 e 1440 px e ferma la CI se trova colonne schiacciate o pagine più larghe dello schermo.
 4. Si apre la PR: compaiono i controlli della CI (circa un minuto e mezzo: controlli, test API e test end-to-end in 3 parti girano in parallelo; quello che conta è **Esito CI**, verde se nessun controllo è rosso) e il link all'anteprima su Cloudflare. Le PR di soli documenti (`*.md`, `docs/`, `openspec/`) fanno solo lockfile, lint e spec, senza test e senza anteprima.
 5. A CI verde, merge in autonomia (`gh pr merge --squash --delete-branch`). Il [registro](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md) si aggiorna da solo.
 6. `/openspec-archive-change` aggiorna le spec principali e archivia la change.

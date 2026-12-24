@@ -20,6 +20,7 @@ la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e 
 | **Change OpenSpec** | Una breve scheda che descrive cosa vuoi cambiare, scritta prima del codice |
 | **Guide web moderne** | Le guide di Chrome, Edge, Firefox e MDN su come si scrive oggi il codice del browser (finestre, moduli, accessibilità, velocità). L'AI le legge prima di scrivere il codice delle pagine |
 | **Impeccable** | La guida di design dell'AI: prima della PR controlla che le schermate toccate siano belle, leggibili e accessibili, seguendo [DESIGN.md](DESIGN.md) |
+| **Skill Cloudflare** | Le guide di Cloudflare per la parte del sito che gira sul server (iscrizioni, email, dati) e per quiz e presenze in diretta. L'AI le legge prima di scrivere quel codice; sono già nella repo, non devi installare niente |
 | **Humanizer** | La guida di scrittura dell'AI, consigliata per i testi nuovi: toglie le frasi che sembrano scritte da un programma |
 | **Security Audit** | La guida di sicurezza dell'AI: prima del merge controlla le modifiche che toccano accessi, permessi, database o dati dei soci. Quello che trova lo dice solo a te, mai nella PR, perché la repo è pubblica |
 | **Merge** | Il momento in cui la tua PR entra in `main` |
@@ -49,6 +50,8 @@ perché, cosa resta fuori) e te la mostra. Leggila: se va bene, dille di andare 
 Se la modifica tocca le pagine del sito, prima di scrivere il codice l'AI legge le **guide web moderne** che
 riguardano quello che sta facendo (per esempio come si fa una finestra o un modulo oggi) e le segue. È obbligatorio
 come la change OpenSpec: se l'AI non le cita, chiediglielo.
+
+Se la modifica tocca la parte che gira sul server, l'AI legge anche le **skill di Cloudflare**, obbligatorie allo stesso modo.
 
 L'AI scrive il codice e lancia `npm run check`. Se qualcosa non passa, deve correggerlo lei; non accettare mai
 che "salti" un test.
@@ -101,8 +104,8 @@ con /openspec-propose e mostramela spiegandomela in parole semplici prima di scr
 
 **Dopo aver letto la proposta**
 ```
-La proposta va bene, procedi. Se tocchi il codice delle pagine, prima cerca e leggi le guide web moderne come dice
-AGENTS.md. Implementa seguendo tasks.md, poi lancia npm run check e correggi tutti gli errori senza disattivare test.
+La proposta va bene, procedi. Se tocchi il codice delle pagine, prima cerca e leggi le guide web moderne; se tocchi il
+backend, prima leggi le skill di Cloudflare. Segui quello che dice AGENTS.md. Implementa seguendo tasks.md, poi lancia npm run check e correggi tutti gli errori senza disattivare test.
 Alla fine spiegami cosa hai cambiato e quali guide hai seguito.
 ```
 

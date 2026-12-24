@@ -19,6 +19,17 @@ Le guide si cercano in .claude/skills/modern-web-guidance/INDICE.md, senza usare
 
 Guide usate (o "nessuna pertinente"): …
 
+## Skill Cloudflare (backend)
+
+<!-- Obbligatoria se la PR cambia src/worker/ o wrangler.jsonc: workers-best-practices, e durable-objects se tocca quiz o
+presenze in diretta (AGENTS.md, sezione "Skill Cloudflare"). Sono in .claude/skills/. Altrimenti spunta "Non serve". -->
+
+- [ ] Letta `workers-best-practices` prima di scrivere il codice, e difetti introdotti dalla PR corretti
+- [ ] Letta anche `durable-objects`: la PR tocca un Durable Object
+- [ ] Non serve: la PR non tocca il backend, oppure è un refuso
+
+Guide usate: …
+
 ## Revisione di design (Impeccable)
 
 <!-- Obbligatoria se la PR cambia file in src/app/, src/quiz/, index.html, quiz.html, anteprima.html o public/img/

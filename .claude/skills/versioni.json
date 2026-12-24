@@ -18,5 +18,15 @@
     "versione": "2026.12.17",
     "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
     "salta": []
+  },
+  "workers-best-practices": {
+    "versione": "2026.12.14",
+    "commit": "26a7b484ceb2a820a38febe110d190e8cefc7913",
+    "salta": []
+  },
+  "durable-objects": {
+    "versione": "2026.10.30",
+    "commit": "83a27eb901c2c63f6caaf0eca6168993a322d268",
+    "salta": []
   }
 }

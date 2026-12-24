@@ -432,8 +432,6 @@ export async function llmsFullTxt(env: Env, indirizzo: string): Promise<Response
     ...pagine.flat(),
     ...eventi.results.flatMap((e) => parte(e.titolo, `/eventi/${e.id}`, testoEvento(e))),
   ];
-  // 5 minuti: resta nella cache di Cloudflare (lib/cache.ts) e una pagina corretta si vede presto
-  return new Response(parti.join('\n\n---\n\n') + '\n', {
-    headers: { ...TESTO, 'cache-control': 'public, max-age=300' },
-  });
+  // la durata in cache la decide dallaCache (lib/cache.ts)
+  return new Response(parti.join('\n\n---\n\n') + '\n', { headers: TESTO });
 }

@@ -53,7 +53,7 @@ export function rottePubbliche(app: App): void {
           "SELECT * FROM eventi_pubblicati WHERE data >= date('now','-60 day') ORDER BY data",
         ).all<RigaEvento>();
         return new Response(ics(results, new URL(c.req.url).origin), {
-          headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=300' },
+          headers: { 'content-type': 'text/calendar; charset=utf-8' },
         });
       },
     ),

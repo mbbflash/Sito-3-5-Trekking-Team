@@ -81,6 +81,7 @@ async function collega(percorso: string, cookie: string) {
   };
 }
 
+type Tel = Awaited<ReturnType<typeof collega>>;
 const giocatore = (id: number, cookie: string) => collega(`/api/quiz/partite/${id}/ws`, cookie);
 const regiaDi = (id: number, cookie = direttivo) => collega(`/api/quiz/admin/partite/${id}/ws`, cookie);
 const vista = <T>(m: DalServer): T | null => (m.tipo === 'stato' ? (m as unknown as { vista: T }).vista : null);
@@ -98,6 +99,7 @@ interface Interno {
   sessioniValide: (s: string[]) => Promise<Set<string> | null>;
   salva: () => Promise<void>;
   troppi: (legame: object) => boolean;
+  diffuso: number;
 }
 const oggetto = (id: number) => env.PARTITE.get(env.PARTITE.idFromName(`partita-${id}`));
 const dentro = <R>(id: number, f: (i: Interno, s: DurableObjectState) => R | Promise<R>) =>
@@ -314,5 +316,54 @@ describe('tetti', () => {
       expect(esiti[10]).toBe(true);
       expect(i.troppi(collegamento('due'))).toBe(false);
     });
+  });
+});
+
+// Change quiz-sala-piena, spec quiz-serata "Sala piena" e "Apertura e chiusura senza stati a metà".
+describe('sala piena', () => {
+  it('chi risponde lo vede subito, agli altri i conteggi arrivano insieme e la rivelazione non aspetta', async () => {
+    const id = await nuovaPartita();
+    const regia = await regiaDi(id);
+    const sala = [];
+    for (let i = 0; i < 4; i++) sala.push(await giocatore(id, await telefono()));
+    for (const [i, g] of sala.entries()) await entra(g, `Escursionista ${i}`);
+    const [uno, due, tre, quattro] = sala as [Tel, Tel, Tel, Tel];
+    // un secondo invio a tutti nello stesso mezzo secondo si rimanda
+    await dentro(id, (i) => void (i.diffuso = 0));
+    regia.manda({ tipo: 'lancia', indice: 0 });
+    for (const g of sala) await g.aspetta((m) => vista<VistaGiocatore>(m)?.fase === 'domanda');
+    const primaDi = quattro.arrivati().length;
+    const mia = (g: Tel) => g.aspetta((m) => vista<VistaGiocatore>(m)?.io?.risposta?.scelta === 0);
+    for (const g of [uno, due, tre]) {
+      g.manda({ tipo: 'rispondi', domanda: 0, scelta: 0 });
+      await mia(g);
+    }
+    await quattro.aspetta((m) => vista<VistaGiocatore>(m)?.risposteDate === 3);
+    expect(quattro.arrivati().length - primaDi).toBeLessThan(3);
+    const aTutti = await dentro(id, (i) => i.diffuso);
+    quattro.manda({ tipo: 'rispondi', domanda: 0, scelta: 1 });
+    await uno.aspetta((m) => vista<VistaGiocatore>(m)?.fase === 'rivelazione');
+    expect((await dentro(id, (i) => i.diffuso)) - aTutti).toBeLessThan(400);
+    for (const x of [regia, ...sala]) x.chiudi();
+  });
+});
+
+describe('apertura che si ferma a metà', () => {
+  it('se il database rifiuta, la partita non risulta aperta e la cancellazione dei dati resta in programma', async () => {
+    const id = await nuovaPartita();
+    await apri(`/api/quiz/admin/partite/${id}/chiudi`, { method: 'POST', cookie: direttivo });
+    await env.DB.prepare(
+      "CREATE TRIGGER ferma BEFORE UPDATE ON quiz_partite WHEN NEW.stato = 'aperta' BEGIN SELECT RAISE(ABORT, 'prova'); END",
+    ).run();
+    const riapri = () => apri(`/api/quiz/admin/partite/${id}/apri`, { method: 'POST', cookie: direttivo });
+    try {
+      expect((await riapri()).status).toBe(500);
+    } finally {
+      await env.DB.prepare('DROP TRIGGER ferma').run();
+    }
+    expect(await dentro(id, (_, s) => s.storage.getAlarm())).toBeGreaterThan(Date.now() + 29 * 86_400_000);
+    expect((await accedi(CODICE)).status).toBe(503);
+    expect((await riapri()).status).toBe(200);
+    expect(await dentro(id, (_, s) => s.storage.getAlarm())).toBeNull();
   });
 });

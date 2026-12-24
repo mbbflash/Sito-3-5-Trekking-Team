@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
   applica,
   classifica,
+  condiviso,
   daGiocatoreZ,
   daRegiaZ,
   leggi,
@@ -13,6 +14,7 @@ import {
   vistaRegia,
   vistaSchermo,
   type Azione,
+  type Condiviso,
   type DalServer,
   type Domanda,
   type Riconoscimento,
@@ -62,6 +64,12 @@ const CONNESSIONI = 250;
 const PROIETTORI = 20;
 /** Ogni quanto si rilegge dal database che chi conduce possa ancora farlo. */
 export const RICONTROLLO_MS = 30_000;
+/**
+ * Risposte, ingressi e mete non cambiano la schermata degli altri, solo i conteggi: a tutti arrivano al massimo due volte al
+ * secondo, chi ha fatto la mossa la vede subito (change quiz-sala-piena).
+ */
+export const RITMO_CONTEGGI_MS = 500;
+const SOLO_CONTEGGI = new Set<Azione['tipo']>(['entra', 'rispondi', 'prossima', 'meta']);
 /** Dopo la chiusura della partita giocatori, mete e risposte restano solo per salvare i risultati, poi si cancellano. */
 export const GIORNI_DOPO_CHIUSURA = 30;
 
@@ -92,6 +100,9 @@ export class PartitaQuiz extends DurableObject<Env> {
   private ritmo = new Map<string, { dal: number; n: number }>();
   /** Ultimo controllo riuscito dei permessi delle regie collegate. */
   private controllate = 0;
+  /** Ultimo invio a tutti, e quello dei conteggi già in programma. Solo in memoria: ogni invio porta lo stato intero. */
+  private diffuso = 0;
+  private inArrivo: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -122,8 +133,6 @@ export class PartitaQuiz extends DurableObject<Env> {
     if (cambiato)
       for (const ws of this.ctx.getWebSockets())
         if (legameDi(ws).ruolo !== 'regia') chiudiWs(ws, 4004, 'Codice cambiato');
-    await this.ctx.storage.delete('cancellaDopo');
-    await this.ctx.storage.put('codice', codice);
     const s = this.stato;
     const avviata = s && s.partitaId === partitaId && (s.indice >= 0 || s.fase !== 'attesa');
     if (avviata) this.stato = { ...s, titolo };
@@ -135,7 +144,7 @@ export class PartitaQuiz extends DurableObject<Env> {
       }
       this.stato = nuovo;
     }
-    await this.salva();
+    await Promise.all([this.ctx.storage.delete('cancellaDopo'), this.salva({ codice })]);
     await this.diffondi();
     return { avviata: !!avviata };
   }
@@ -149,8 +158,8 @@ export class PartitaQuiz extends DurableObject<Env> {
     // il segno per primo: un messaggio che sta aspettando il database lo trova e si ferma
     this.cancellaDopo = quando;
     for (const ws of this.ctx.getWebSockets()) chiudiWs(ws, 4000, 'Partita chiusa');
-    await this.ctx.storage.put('cancellaDopo', quando);
-    await this.ctx.storage.setAlarm(quando);
+    // insieme: il segno senza l'allarme lascerebbe i dati lì per sempre
+    await Promise.all([this.ctx.storage.put('cancellaDopo', quando), this.ctx.storage.setAlarm(quando)]);
   }
 
   /** Partita cancellata dall'area amministrativa: via tutto, subito. */
@@ -270,7 +279,8 @@ export class PartitaQuiz extends DurableObject<Env> {
     }
     this.stato = esito.stato;
     await this.salva();
-    await this.diffondi();
+    if (SOLO_CONTEGGI.has(azione.tipo) && esito.stato.fase === s.fase) await this.diffondiConteggi(ws);
+    else await this.diffondi();
   }
 
   override async webSocketClose(ws: WebSocket, codice: number): Promise<void> {
@@ -304,8 +314,7 @@ export class PartitaQuiz extends DurableObject<Env> {
 
   private async svuotaStorage(): Promise<void> {
     this.stato = null;
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
+    await Promise.all([this.ctx.storage.deleteAlarm(), this.ctx.storage.deleteAll()]);
     this.cancellaDopo = null;
     this.codice = null;
   }
@@ -405,23 +414,24 @@ export class PartitaQuiz extends DurableObject<Env> {
     };
   }
 
-  private async salva(): Promise<void> {
+  /** Stato e allarme partono insieme, senza attese in mezzo: nello storage arrivano tutti e due o nessuno. */
+  private async salva(altro: { codice?: string } = {}): Promise<void> {
     const s = this.stato;
     if (!s) return;
-    await this.ctx.storage.put('stato', s);
     // a partita chiusa l'allarme è quello della cancellazione, e resta
-    if (this.cancellaDopo !== null) await this.ctx.storage.setAlarm(this.cancellaDopo);
-    else if (s.fase === 'domanda' && s.modalita === 'diretta' && s.scadenza)
-      await this.ctx.storage.setAlarm(s.scadenza);
-    else await this.ctx.storage.deleteAlarm();
+    const allarme =
+      this.cancellaDopo ?? (s.fase === 'domanda' && s.modalita === 'diretta' && s.scadenza ? s.scadenza : null);
+    await Promise.all([
+      this.ctx.storage.put({ stato: s, ...altro }),
+      allarme === null ? this.ctx.storage.deleteAlarm() : this.ctx.storage.setAlarm(allarme),
+    ]);
   }
 
-  private vista(legame: Legame): Vista {
+  private vista(legame: Legame, adesso = Date.now(), insieme?: Condiviso): Vista {
     const s = this.stato as StatoPartita;
-    const adesso = Date.now();
     if (legame.ruolo === 'regia') return vistaRegia(s, adesso, this.collegati());
     if (legame.ruolo === 'schermo') return vistaSchermo(s, adesso);
-    return vistaGiocatore(s, legame.giocatore ?? null, adesso);
+    return vistaGiocatore(s, legame.giocatore ?? null, adesso, insieme);
   }
 
   private collegati(): Set<string> {
@@ -433,16 +443,30 @@ export class PartitaQuiz extends DurableObject<Env> {
     return ids;
   }
 
+  /** Dopo una mossa che cambia solo i conteggi: subito a chi l'ha fatta, agli altri al massimo due volte al secondo. */
+  private async diffondiConteggi(ws: WebSocket): Promise<void> {
+    const attesa = this.diffuso + RITMO_CONTEGGI_MS - Date.now();
+    if (attesa <= 0 && !this.inArrivo) return this.diffondi();
+    this.manda(ws, { tipo: 'stato', vista: this.vista(legameDi(ws)) });
+    // se l'oggetto si ferma prima, il conteggio arriva con l'invio successivo: lo stato è già salvato
+    this.inArrivo ??= setTimeout(() => void this.diffondi().catch(() => undefined), Math.max(0, attesa));
+  }
+
   /** Lo stato a tutti: giocatori e proiettori subito, la regia dopo il controllo dei permessi. */
   private async diffondi(): Promise<void> {
-    if (!this.stato) return;
+    if (this.inArrivo) clearTimeout(this.inArrivo);
+    this.inArrivo = null;
+    if (!this.stato || this.cancellaDopo !== null) return;
+    const adesso = Date.now();
+    this.diffuso = adesso;
+    const insieme = condiviso(this.stato, adesso);
     // il proiettore ha la stessa vista per tutti: si calcola una volta sola
     let schermo: string | undefined;
     for (const ws of this.ctx.getWebSockets()) {
       const legame = legameDi(ws);
       if (legame.ruolo === 'regia' || ws.readyState !== WebSocket.OPEN) continue;
-      if (legame.ruolo === 'giocatore') this.manda(ws, { tipo: 'stato', vista: this.vista(legame) });
-      else this.spedisci(ws, (schermo ??= testoStato(this.vista(legame))));
+      if (legame.ruolo === 'giocatore') this.manda(ws, { tipo: 'stato', vista: this.vista(legame, adesso, insieme) });
+      else this.spedisci(ws, (schermo ??= testoStato(this.vista(legame, adesso))));
     }
     await this.diffondiRegie();
   }

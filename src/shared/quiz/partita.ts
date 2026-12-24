@@ -113,8 +113,20 @@ const chiudi = (s: StatoPartita) => {
   s.scadenza = null;
 };
 
+/**
+ * Copia dello stato da modificare: i giocatori e l'elenco delle risposte sono nuovi, domande e risposte già date restano
+ * le stesse perché nessuna azione le cambia sul posto (un test lo controlla con uno stato congelato). Una copia completa a
+ * ogni messaggio, con la sala piena, costava più dell'azione (change quiz-sala-piena).
+ */
+const copia = (s: StatoPartita): StatoPartita => ({
+  ...s,
+  giocatori: Object.fromEntries(Object.entries(s.giocatori).map(([id, g]) => [id, { ...g }])),
+  risposte: { ...s.risposte },
+  bloccati: [...s.bloccati],
+});
+
 export function applica(stato: StatoPartita, azione: Azione, adesso: number): Esito {
-  const s: StatoPartita = structuredClone(stato);
+  const s = copia(stato);
   switch (azione.tipo) {
     case 'entra': {
       const esistente = azione.gettone

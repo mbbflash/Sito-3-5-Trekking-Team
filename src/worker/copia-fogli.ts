@@ -11,6 +11,10 @@ import { MESI_REGISTRO, voceRegistro } from './registro';
 
 const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 const CHIAVE_ESITO = 'copia_fogli_esito';
+/** Impronta dei dati dell'ultima copia riuscita: se non cambia il giro orario non riscrive niente. */
+const CHIAVE_IMPRONTA = 'copia_fogli_impronta';
+/** Dopo tante ore si riscrive comunque, così tornano a posto le celle corrette a mano. Meno di un giorno: vedi CopiaFogli. */
+const ORE_IMPRONTA = 23;
 /** Secondi minimi tra due copie partite da salvataggi del direttivo. */
 const INTERVALLO = 60;
 
@@ -67,11 +71,13 @@ const NOME_CANALE: Record<string, string> = {
 
 type Riga = (string | number)[];
 
-/** Righe di tutte le schede Sito_*, intestazione compresa, lette da D1. */
-export async function righeDaCopiare(db: D1Database, adesso = ora()): Promise<Record<string, Riga[]>> {
+type Letture = Record<string, unknown>[][];
+
+/** Dati da copiare, come escono da D1: soci, solleciti, iscritti e registro. */
+async function datiDaCopiare(db: D1Database): Promise<Letture> {
   const SOCIO = "TRIM(u.cognome || ' ' || u.nome)";
   const AUTORE = "TRIM(a.nome || ' ' || a.cognome)";
-  const [schede, solleciti, iscritti, registro] = await db.batch([
+  const letture = await db.batch<Record<string, unknown>>([
     db.prepare(
       `SELECT s.utente_id, u.numero_tessera, ${SOCIO} AS socio, s.tessera_preparata, s.tessera_consegnata, s.nota,
               s.aggiornato, ${AUTORE} AS autore
@@ -103,6 +109,17 @@ export async function righeDaCopiare(db: D1Database, adesso = ora()): Promise<Re
        ORDER BY r.creato, r.id`,
     ),
   ]);
+  return letture.map((r) => r.results);
+}
+
+/** SHA-256 dei dati, in esadecimale. */
+async function impronta(dati: Letture): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(dati)));
+  return Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Righe di tutte le schede Sito_*, intestazione compresa. */
+function righeDaCopiare([schede, solleciti, iscritti, registro]: Letture, adesso: string): Record<string, Riga[]> {
   type Scheda = {
     utente_id: number;
     numero_tessera: string | null;
@@ -134,10 +151,10 @@ export async function righeDaCopiare(db: D1Database, adesso = ora()): Promise<Re
     passaggio: string | null;
   };
   type Voce = { creato: string; autore: string | null; azione: string; oggetto: string; dettaglio: string | null };
-  const sc = (schede?.results ?? []) as Scheda[];
-  const so = (solleciti?.results ?? []) as Sollecito[];
-  const is = (iscritti?.results ?? []) as Iscritto[];
-  const re = (registro?.results ?? []) as Voce[];
+  const sc = (schede ?? []) as Scheda[];
+  const so = (solleciti ?? []) as Sollecito[];
+  const is = (iscritti ?? []) as Iscritto[];
+  const re = (registro ?? []) as Voce[];
   const intestazione = (n: string) => [SCHEDE_SITO[n] ?? []];
   return {
     Sito_Tessere: [
@@ -223,10 +240,10 @@ async function chiamaGoogle(f: typeof fetch, token: string, url: string, corpo?:
 const tra = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 /** Copia completa nelle schede Sito_*: crea quelle che mancano, svuota e riscrive. Non tocca le altre schede. */
-export async function scriviCopia(env: Env, f: typeof fetch = fetch, adesso = ora()): Promise<void> {
+export async function scriviCopia(env: Env, f: typeof fetch = fetch, adesso = ora(), dati?: Letture): Promise<void> {
   const cfg = config(env);
   if (!cfg) throw new Error('Copia sui Fogli non configurata');
-  const righe = await righeDaCopiare(env.DB, adesso);
+  const righe = righeDaCopiare(dati ?? (await datiDaCopiare(env.DB)), adesso);
   const token = await tokenGoogle(cfg, f);
   const base = `${API}/${encodeURIComponent(cfg.id)}`;
   const info = (await chiamaGoogle(
@@ -285,21 +302,34 @@ export async function leggiEsito(db: D1Database): Promise<EsitoCopia> {
   }
 }
 
-const salvaEsito = (db: D1Database, e: EsitoCopia) =>
+const salvaImpostazione = (db: D1Database, chiave: string, valore: string) =>
   db
     .prepare(
       `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
        ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
     )
-    .bind(CHIAVE_ESITO, JSON.stringify(e))
+    .bind(chiave, valore)
     .run();
+
+const salvaEsito = (db: D1Database, e: EsitoCopia) => salvaImpostazione(db, CHIAVE_ESITO, JSON.stringify(e));
+
+/** Impronta dell'ultima copia riuscita, se non è troppo vecchia. */
+const improntaRecente = (db: D1Database) =>
+  db
+    .prepare("SELECT valore FROM impostazioni WHERE chiave = ? AND aggiornato > datetime('now', ?)")
+    .bind(CHIAVE_IMPRONTA, `-${ORE_IMPRONTA} hours`)
+    .first<string>('valore');
 
 /**
  * Copia con esito salvato in `impostazioni`. `subito`: dal pulsante Copia ora o dalla pulizia oraria;
  * altrimenti (dopo un salvataggio) se l'ultimo tentativo è di meno di un minuto fa segna solo che ne serve un'altra.
+ * `seCambiata`: dal giro orario, non scrive se i dati sono quelli dell'ultima copia (change giro-orario-leggero).
  * Non lancia mai: un errore di Google non tocca i dati già salvati in D1.
  */
-export async function copiaSuiFogli(env: Env, opz: { subito?: boolean; f?: typeof fetch } = {}): Promise<EsitoCopia> {
+export async function copiaSuiFogli(
+  env: Env,
+  opz: { subito?: boolean; seCambiata?: boolean; f?: typeof fetch } = {},
+): Promise<EsitoCopia> {
   if (!config(env)) return {};
   const prima = await leggiEsito(env.DB);
   const adesso = ora();
@@ -312,10 +342,21 @@ export async function copiaSuiFogli(env: Env, opz: { subito?: boolean; f?: typeo
     await salvaEsito(env.DB, e);
     return e;
   }
+  const dati = await datiDaCopiare(env.DB);
+  const nuova = await impronta(dati);
+  if (opz.seCambiata && nuova === (await improntaRecente(env.DB))) {
+    if (!prima.sospesa) return prima;
+    const e = { ...prima, sospesa: false };
+    await salvaEsito(env.DB, e);
+    return e;
+  }
   await salvaEsito(env.DB, { ...prima, tentativo: adesso, sospesa: false });
+  // via l'impronta prima di scrivere: se Google si ferma a metà il giro dopo riscrive tutto
+  await env.DB.prepare('DELETE FROM impostazioni WHERE chiave = ?').bind(CHIAVE_IMPRONTA).run();
   let esito: EsitoCopia;
   try {
-    await scriviCopia(env, opz.f ?? fetch, adesso);
+    await scriviCopia(env, opz.f ?? fetch, adesso, dati);
+    await salvaImpostazione(env.DB, CHIAVE_IMPRONTA, nuova);
     esito = { ultima: adesso, tentativo: adesso };
   } catch (e) {
     esito = { ...prima, tentativo: adesso, errore: e instanceof Error ? e.message.slice(0, 200) : 'errore' };

@@ -14,9 +14,9 @@ circa 10 minuti. Finché non è fatta il sito funziona come prima e non crea nes
   trigger del database, che mettono l'uscita nella tabella `fogli_da_allineare`; dopo ogni richiesta che scrive il
   sito prende al massimo 6 uscite da lì e aggiorna solo quei fogli (change `fogli-da-allineare`). Presenze, note del
   direttivo e passaggi in auto non toccano il foglio e non lo fanno ripartire.
-- A ogni giro orario prima svuota la stessa coda, poi con le uscite che restano delle 6 per giro riallinea le altre a
-  turno: prima quelle mai create, poi quelle aggiornate da più tempo, così restano chiamate per le email dello stesso
-  giro (change `coda-email-ordinata`).
+- Ogni ora, ai minuti 20, prima svuota la stessa coda, poi ricontrolla a turno al massimo 3 uscite anche senza
+  cambiamenti: prima quelle mai create, poi quelle aggiornate da più tempo. Così ritrova un foglio cestinato o una
+  tessera scaduta nel frattempo (change `giro-orario-leggero`).
 - Colonne da A a J, come le domande del vecchio modulo: Informazioni cronologiche, Indirizzo email, tesserato/a con
   tessera attiva (SI per i soci con tessera non scaduta), Nome e Cognome, Città da dove parti (la zona di partenza del
   Profilo; vuota per gli ospiti), automunito/a, mezzo a disposizione (SI se offre almeno un posto), ritrovo con un altro

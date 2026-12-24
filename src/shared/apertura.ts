@@ -21,22 +21,21 @@ const MESI = [
   'dicembre',
 ];
 
+// uno solo: crearlo a ogni data costa molto più che usarlo
+const PARTI_ROMA = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Rome',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  weekday: 'short',
+  hourCycle: 'h23',
+});
+
 /** Parti di un istante in ora italiana. */
 function partiRoma(d: Date): { a: number; m: number; g: number; h: number; min: number; gs: number } {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Rome',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      weekday: 'short',
-      hourCycle: 'h23',
-    })
-      .formatToParts(d)
-      .map((x) => [x.type, x.value]),
-  ) as Record<string, string>;
+  const p = Object.fromEntries(PARTI_ROMA.formatToParts(d).map((x) => [x.type, x.value])) as Record<string, string>;
   const gs = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday ?? '');
   return { a: +(p.year ?? 0), m: +(p.month ?? 0), g: +(p.day ?? 0), h: +(p.hour ?? 0), min: +(p.minute ?? 0), gs };
 }

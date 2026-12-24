@@ -195,9 +195,14 @@ async function chiama(f: typeof fetch, token: string, url: string, metodo = 'GET
 
 /**
  * Uscite allineate in un giro: ognuna costa da 2 a 5 chiamate a Google, e nello stesso giro (50 sottorichieste nel
- * piano gratuito) devono restare chiamate per foglio soci, copia sui Fogli ed email (change coda-email-ordinata).
+ * piano gratuito) devono restare chiamate per foglio soci, copia sui Fogli e Wrapped (change coda-email-ordinata).
  */
 export const USCITE_PER_GIRO = 6;
+/**
+ * Uscite ricontrollate a turno nel giro orario anche senza cambiamenti in coda: ritrovano un file cestinato o una tessera
+ * scaduta nel frattempo (change giro-orario-leggero).
+ */
+export const USCITE_DI_CONTROLLO = 3;
 
 /**
  * Uscite della finestra: pubblicate, da GIORNI_DOPO giorni fa in poi (fuso Europe/Rome). Con `max`, le prime `max`

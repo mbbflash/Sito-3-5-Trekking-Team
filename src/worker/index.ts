@@ -2,20 +2,18 @@ import { rotteGiocoDirettivo, rotteGiocoPubbliche, rotteGiocoSoci } from './gioc
 import { rotteIdeeDirettivo, rotteIdeeSoci } from './idee';
 import { rotteDiario } from './diario';
 import { rotteAmici } from './amici';
-import { accodaNovita } from './novita';
 import { pulisciBackupFoglioSoci } from './backup-foglio-soci';
 import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-personale';
+import { CRON_AVVISI, CRON_FOGLI, giroAvvisi, giroFogli } from './giri';
 import { rotteFunzioni } from './funzioni';
 import { rotteStagioni } from './stagioni';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { rotteRinnoviDirettivo, rotteRinnoviSoci } from './rinnovi';
 import { pulisciRicevute, rotteRicevute } from './rotte/ricevute';
-import { scadiConferme } from './lista-attesa';
 import { pulisciRegistro } from './registro';
 import { copiaConfigurata, copiaSuiFogli } from './copia-fogli';
-import { sincronizzaSoci } from './soci-foglio';
-import { allineaCoda, allineaTutte, configFogliUscite, USCITE_PER_GIRO } from './fogli-uscite';
+import { allineaCoda, configFogliUscite } from './fogli-uscite';
 import { salvaAutoUscite } from './viaggi-auto';
 import { pulisciProfili } from './profilo';
 import { pulisciRichiesteDati } from './dati-personali';
@@ -29,24 +27,24 @@ import { richiediLogin, rotteAccesso } from './rotte/autenticazione';
 import { rotteDirettivo } from './rotte/direttivo';
 import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
-import { contaChiamate, emailNelGiro, inviaCoda, pulisciInviti } from './inviti';
+import { pulisciInviti } from './inviti';
 import { pulisciContatoreEmail } from './lib/email';
-import { accodaPromemoria, avvisiDaSpedire, pulisciAvvisi, scadiOspiti } from './avvisi';
+import { avvisiDaSpedire, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
-import { inviaAvvisami, pulisciAvvisami } from './avvisami';
+import { pulisciAvvisami } from './avvisami';
 import { pulisciComunicazioni } from './comunicazioni';
 import { anonimizzaGradimenti } from './gradimento';
-import { avvisaErroriNuovi, pulisciErrori, registraErrore, riepilogoSettimanale, rotteErrori } from './errori';
+import { pulisciErrori, registraErrore, rotteErrori } from './errori';
 import { rottePagineDirettivo, rottePaginePubbliche } from './rotte/pagine';
 import { rottePagineUscite } from './rotte/pagine-uscite';
 import { rotteStorico } from './rotte/storico';
 import { pulisciVersioni } from './versioni';
 import { rottePubbliche } from './rotte/pubbliche';
 import { rotteSoci } from './rotte/soci';
-import { contaDifferenzeWrapped, pulisciIgnorate, riprovaWrapped } from './wrapped';
+import { contaDifferenzeWrapped, pulisciIgnorate } from './wrapped';
 import { rotteStatistiche } from './rotte/statistiche';
 import { rotteStrumenti } from './rotte/strumenti';
-import { inviaPromemoriaPresenze, rottePresenze } from './presenze';
+import { rottePresenze } from './presenze';
 import { rottePresenzeDiretta } from './presenze-diretta';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
@@ -302,68 +300,6 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
 impostaApp(app);
 impostaGestoreMcp(serviMcp);
 
-/** Deve coincidere con il secondo cron di triggers.crons in wrangler.jsonc. */
-const CRON_SOCI = '0 * * * *';
-
-/** Chiamate esterne del riepilogo settimanale oltre alle email (consumi Cloudflare e GitHub, copie, token). */
-const LETTURE_RIEPILOGO = 10;
-
-/**
- * Giro orario. Prima i fogli Google (soci, uscite dopo i subentri scaduti dalla lista d'attesa, vecchia app), poi le
- * email in coda (primo accesso, poi conferme e avvisi agli iscritti) con quello che resta delle 50 sottorichieste
- * dell'esecuzione: con tante uscite da allineare partono meno email e le altre aspettano il giro dopo.
- */
-async function giroOrario(env: Env): Promise<void> {
-  const conta = contaChiamate();
-  const [, , , , direttivo] = await Promise.allSettled([
-    sincronizzaSoci(env, conta.f),
-    // i fogli delle uscite dopo i subentri scaduti dalla lista d'attesa (change fogli-iscritti-uscite): prima la coda
-    // dei cambiamenti, poi a turno le altre con quel che resta delle uscite per giro (change fogli-da-allineare)
-    scadiConferme(env.DB)
-      // prima si liberano anche i posti degli ospiti che non hanno confermato (change ospite-conferma-posto)
-      .then(() => scadiOspiti(env))
-      .then(() => allineaCoda(env, conta.f))
-      .then((n) => allineaTutte(env, conta.f, USCITE_PER_GIRO - n)),
-    copiaSuiFogli(env, { subito: true, f: conta.f }),
-    // presenze non ancora finite nel foglio Wrapped, una uscita per giro (change wrapped-dal-sito)
-    riprovaWrapped(env, conta.f).catch((e: unknown) => {
-      console.error('Foglio Wrapped non scritto', e instanceof Error ? e.message : 'errore sconosciuto');
-      return 0;
-    }),
-    // avviso degli errori nuovi e, il lunedì alle 8, riepilogo settimanale (change errori-e-riepilogo): le loro
-    // chiamate non passano dal contatore, si contano le email partite più le letture del riepilogo
-    avvisaErroriNuovi(env)
-      .then(async (n) => {
-        const r = await riepilogoSettimanale(env);
-        return n + (r > 0 ? r + LETTURE_RIEPILOGO : 0);
-      })
-      .catch((e: unknown) => {
-        console.error('Avviso errori o riepilogo non inviato', e instanceof Error ? e.message : 'errore sconosciuto');
-        return LETTURE_RIEPILOGO;
-      }),
-  ]);
-  const altre = direttivo.status === 'fulfilled' ? direttivo.value : LETTURE_RIEPILOGO;
-  const max = emailNelGiro(conta.usate() + altre);
-  const r = await inviaCoda(env, { max });
-  // promemoria delle presenze al direttivo, la mattina dopo le uscite (change registro-presenze)
-  const resto = max - r.inviati - r.errori;
-  const p = await inviaPromemoriaPresenze(env, { max: resto }).catch((e: unknown) => {
-    console.error('Promemoria presenze non inviato', e);
-    return { inviati: 0, errori: 0 };
-  });
-  // avviso all'apertura delle iscrizioni, nell'ora prima (change avvisami-iscrizioni)
-  const a = await inviaAvvisami(env, { max: resto - p.inviati - p.errori }).catch((e: unknown) => {
-    console.error('Avvisi di apertura non inviati', e);
-    return { inviati: 0, errori: 0 };
-  });
-  // promemoria della sera prima, dalle 17 (change email-conferme-iscrizioni), poi conferme e avvisi agli iscritti
-  // rimasti in coda (change avvisi-email-iscritti)
-  await accodaPromemoria(env).catch((e: unknown) => console.error('Promemoria non accodati', e));
-  // riepilogo "Nuovi eventi" del lunedì per chi l'ha chiesto (change area-soci-nuove-funzioni)
-  await accodaNovita(env).catch((e: unknown) => console.error('Riepilogo nuovi eventi non accodato', e));
-  await inviaEmailInCoda(env, { max: resto - p.inviati - p.errori - a.inviati - a.errori });
-}
-
 /**
  * Pulizia giornaliera dei dati scaduti. Ogni compito va per conto suo (change coda-email-ordinata): l'errore di uno
  * non nasconde gli esiti degli altri e finisce nel registro errori del sito.
@@ -424,31 +360,30 @@ async function puliziaGiornaliera(env: Env): Promise<void> {
       await registraErrore(env, 'server', `Pulizia giornaliera, ${nome}: ${messaggio}`, '').catch(() => false);
     }
   }
-  console.log('Pulizia dati scaduti', JSON.stringify(riepilogo));
+  console.log({ messaggio: 'Pulizia dati scaduti', giro: 'pulizia', passi: riepilogo });
 }
 
 /** Copia dei file nel bucket europeo, finché ne mancano (change archivio-in-ue). */
 async function spostaFile(env: Env): Promise<void> {
   if (!env.FOTO_PRECEDENTE) return;
   const r = await spostaArchivio(env.DB, env.FOTO, env.FOTO_PRECEDENTE);
-  if (r.copiati) console.log('Archivio dei file', JSON.stringify(r));
+  if (r.copiati) console.log({ messaggio: 'Archivio dei file', ...r });
 }
 
 export default {
   // le rotte vedono un archivio solo anche durante il passaggio al bucket europeo (change archivio-in-ue)
   fetch: (richiesta, env, ctx) => app.fetch(richiesta, conArchivio(env), ctx),
-  // pulizia giornaliera dei dati scaduti (triggers.crons in wrangler.jsonc, change privacy-e-statuto)
-  // sincronizzazione oraria con il foglio soci (change sincronizzazione-soci): non fa nulla senza i secret
+  // triggers.crons in wrangler.jsonc: ogni ora scadenze ed email, venti minuti dopo i fogli Google (change
+  // giro-orario-leggero), ogni notte la pulizia dei dati scaduti (change privacy-e-statuto)
   scheduled(controllo, env, ctx) {
-    // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
-    // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
-    if (controllo.cron === CRON_SOCI) {
-      ctx.waitUntil(giroOrario(conArchivio(env)));
+    if (controllo.cron === CRON_AVVISI) {
+      ctx.waitUntil(giroAvvisi(conArchivio(env)));
       ctx.waitUntil(
         spostaFile(env).catch((e: unknown) =>
           console.error('Archivio dei file non copiato', e instanceof Error ? e.message : 'errore sconosciuto'),
         ),
       );
-    } else ctx.waitUntil(puliziaGiornaliera(conArchivio(env)));
+    } else if (controllo.cron === CRON_FOGLI) ctx.waitUntil(giroFogli(conArchivio(env)));
+    else ctx.waitUntil(puliziaGiornaliera(conArchivio(env)));
   },
 } satisfies ExportedHandler<Env>;

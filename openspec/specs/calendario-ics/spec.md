@@ -6,7 +6,7 @@ Feed iCalendar delle uscite da sottoscrivere in Google Calendar, Apple Calendari
 ## Requirements
 
 ### Requirement: Feed pubblico
-`GET /calendario.ics` SHALL restituire un `VCALENDAR` con fuso `Europe/Rome` contenente le uscite dagli ultimi 60 giorni in poi, una `VEVENT` per uscita con UID stabile `evento-<id>@trequinti`, titolo, luogo di ritrovo e descrizione (difficoltà, km, dislivello, testo, link alla pagina dell'evento `/eventi/<id>`). Un'uscita annullata SHALL avere `STATUS:CANCELLED`.
+`GET /calendario.ics` SHALL restituire un `VCALENDAR` con fuso `Europe/Rome` contenente le uscite dagli ultimi 60 giorni in poi, una `VEVENT` per uscita con UID stabile `evento-<id>@trequinti`, titolo, luogo di ritrovo e descrizione (difficoltà, km, dislivello, testo, link alla pagina dell'evento `/eventi/<id>`). Un'uscita annullata SHALL avere `STATUS:CANCELLED`. La risposta SHALL restare in cache al massimo 5 minuti, la stessa per qualunque parametro dell'indirizzo.
 
 #### Scenario: Uscita con orario
 - **WHEN** un'uscita ha ora di ritrovo 08:30
@@ -18,7 +18,7 @@ Feed iCalendar delle uscite da sottoscrivere in Google Calendar, Apple Calendari
 
 #### Scenario: Uscita annullata
 - **WHEN** il direttivo annulla un'uscita
-- **THEN** alla successiva lettura del feed il calendario la mostra come annullata
+- **THEN** entro 5 minuti il feed la mostra come annullata
 
 ### Requirement: File di un singolo evento
 `GET /eventi/<id>.ics` SHALL restituire un `VCALENDAR` con la sola `VEVENT` di quell'evento, nello stesso formato del feed, con `content-disposition: attachment` e nome file `evento-<id>.ics`. Un evento inesistente o in bozza SHALL dare 404.

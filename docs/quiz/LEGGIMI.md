@@ -17,7 +17,7 @@ organizzatori stanno in D1; il foglio Google si usa con l'account di servizio de
 | Foglio Google (schede Domandev2 e Risultativ2; Domande, Risultati e Config restano all'app vecchia) | `src/worker/quiz/foglio.ts` |
 | Interfaccia React (telefono, proiettore facoltativo, area amministrativa) | `src/quiz/`, pagina `quiz.html` |
 | Pulsante "Quiz" nel sito e interruttore del direttivo | `src/app/componenti/Layout.tsx`, `src/app/pagine/Home.tsx`, `src/app/pagine/area/Direttivo.tsx` |
-| Test | `tests/unit/quiz-*.test.ts`, `tests/api/quiz.test.ts` |
+| Test | `tests/unit/quiz-*.test.ts`, `tests/api/quiz*.test.ts` |
 
 ## Provarlo in locale
 
@@ -55,6 +55,13 @@ npm run dev                          # http://localhost:5173
 - Dopo la chiusura i dati della partita nel Durable Object (nomi, mete, risposte) restano 30 giorni per salvare i
   risultati, poi si cancellano; cancellando la partita si cancellano subito. "Salva i risultati" copia nel foglio
   una volta sola per partita.
+
+## Sala piena (change quiz-sala-piena)
+
+- Chi risponde vede subito la sua risposta; agli altri i conteggi arrivano al massimo due volte al secondo. Domanda,
+  rivelazione, classifica e podio arrivano subito a tutti.
+- "Apri" prepara prima il server di gioco e poi segna la partita aperta nel database; "Chiudi" ferma prima il gioco. Se si vede un
+  errore basta premere di nuovo lo stesso pulsante.
 
 ## Passi dalla dashboard prima del primo uso (Matteo)
 

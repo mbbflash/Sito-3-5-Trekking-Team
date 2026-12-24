@@ -390,20 +390,30 @@ export function rotteQuiz(app: App): void {
     const { results: altre } = await c.env.DB.prepare("SELECT id FROM quiz_partite WHERE stato = 'aperta' AND id != ?")
       .bind(p.id)
       .all<{ id: number }>();
-    await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE quiz_partite SET stato = 'chiusa' WHERE stato = 'aperta' AND id != ?").bind(p.id),
-      c.env.DB.prepare("UPDATE quiz_partite SET stato = 'aperta' WHERE id = ?").bind(p.id),
-    ]);
-    await Promise.all(altre.map((a) => stub(c.env, a.id).chiudi()));
-    await stub(c.env, p.id).prepara(p.id, p.titolo, p.secondi, domande, await improntaCodice(p));
+    // prima il server di gioco, poi il database: se qualcosa non risponde la partita non risulta aperta senza esserlo, e
+    // premendo di nuovo "Apri" si riparte da capo (change quiz-sala-piena)
+    const gioco = stub(c.env, p.id);
+    await gioco.prepara(p.id, p.titolo, p.secondi, domande, await improntaCodice(p));
+    try {
+      await Promise.all(altre.map((a) => stub(c.env, a.id).chiudi()));
+      await c.env.DB.batch([
+        c.env.DB.prepare("UPDATE quiz_partite SET stato = 'chiusa' WHERE stato = 'aperta' AND id != ?").bind(p.id),
+        c.env.DB.prepare("UPDATE quiz_partite SET stato = 'aperta' WHERE id = ?").bind(p.id),
+      ]);
+    } catch (e) {
+      // se era chiusa torna chiusa, con la cancellazione dei dati in programma
+      if (p.stato !== 'aperta') await gioco.chiudi();
+      throw e;
+    }
     return json({ ok: true });
   });
 
   app.post(`/api/quiz/admin/partite/${ID}/chiudi`, async (c) => {
     const p = await leggiPartita(c.env, idDa(c));
     if (!p) return errore('Partita non trovata.', 404);
-    await c.env.DB.prepare("UPDATE quiz_partite SET stato = 'chiusa' WHERE id = ?").bind(p.id).run();
+    // prima il server di gioco: se si ferma a metà il pulsante "Chiudi" c'è ancora e si riprova
     await stub(c.env, p.id).chiudi();
+    await c.env.DB.prepare("UPDATE quiz_partite SET stato = 'chiusa' WHERE id = ?").bind(p.id).run();
     return json({ ok: true });
   });
 

@@ -96,8 +96,10 @@ function domandaVista(s: StatoPartita, indice: number, aperta: number | null, ad
 
 function comune(s: StatoPartita, adesso: number, svelaSempre: boolean): VistaComune {
   const mostraClassifica = s.fase === 'classifica' || s.fase === 'podio';
-  const righe = classifica(s);
-  const diretta = s.modalita === 'diretta' && s.indice >= 0 && s.fase !== 'attesa' && s.fase !== 'podio';
+  const podio = s.fase === 'podio';
+  // la classifica si calcola solo se qualcuno la vede: in sala questa vista parte a ogni risposta
+  const righe = mostraClassifica || svelaSempre ? classifica(s) : null;
+  const diretta = s.modalita === 'diretta' && s.indice >= 0 && s.fase !== 'attesa' && !podio;
   return {
     partitaId: s.partitaId,
     titolo: s.titolo,
@@ -108,13 +110,43 @@ function comune(s: StatoPartita, adesso: number, svelaSempre: boolean): VistaCom
     giocatori: Object.keys(s.giocatori).length,
     risposteDate: s.indice >= 0 ? Object.keys(s.risposte[s.indice] ?? {}).length : 0,
     domanda: diretta ? domandaVista(s, s.indice, s.apertaIl, adesso, svelaSempre || s.fase !== 'domanda') : null,
-    classifica: mostraClassifica || svelaSempre ? righe : null,
-    riconoscimenti: s.fase === 'podio' ? riconoscimenti(s, righe) : null,
+    classifica: righe,
+    riconoscimenti: podio && righe ? riconoscimenti(s, righe) : null,
   };
 }
 
-export function vistaGiocatore(s: StatoPartita, id: string | null, adesso: number): VistaGiocatore {
-  const base = comune(s, adesso, false);
+/** Quello che le viste dei giocatori hanno in comune, da calcolare una volta per invio (change quiz-sala-piena). */
+export interface Condiviso {
+  base: VistaComune;
+  /** Punti e posizione di un giocatore contando solo le domande svelate; chi ha svelato le stesse condivide il conto. */
+  riga: (id: string, svelate: (indice: number) => boolean) => RigaClassifica | undefined;
+}
+
+export function condiviso(s: StatoPartita, adesso: number): Condiviso {
+  const conti = new Map<string, Map<string, RigaClassifica>>();
+  return {
+    base: comune(s, adesso, false),
+    riga(id, svelate) {
+      const quali = s.domande.map((_, i) => svelate(i));
+      const chiave = quali.map(Number).join('');
+      let righe = conti.get(chiave);
+      if (!righe) {
+        righe = new Map(classifica(s, (i) => quali[i] === true).map((r) => [r.id, r]));
+        conti.set(chiave, righe);
+      }
+      return righe.get(id);
+    },
+  };
+}
+
+/** `insieme`: da passare quando si preparano le viste di molti giocatori, con lo stesso stato e la stessa ora. */
+export function vistaGiocatore(
+  s: StatoPartita,
+  id: string | null,
+  adesso: number,
+  insieme: Condiviso = condiviso(s, adesso),
+): VistaGiocatore {
+  const { base } = insieme;
   const g = id ? s.giocatori[id] : undefined;
   const compagni =
     s.fase === 'attesa'
@@ -133,7 +165,7 @@ export function vistaGiocatore(s: StatoPartita, id: string | null, adesso: numbe
         (i === g.indiceLibero && g.apertaLibera !== null && !inTempo(adesso - g.apertaLibera, s.secondi)) ||
         s.fase === 'podio' ||
         s.fase === 'classifica';
-  const riga = classifica(s, svelate).find((r) => r.id === g.id);
+  const riga = insieme.riga(g.id, svelate);
   let domanda = base.domanda;
   let indiceMio = s.indice;
   if (s.modalita === 'libera' && s.fase === 'domanda') {

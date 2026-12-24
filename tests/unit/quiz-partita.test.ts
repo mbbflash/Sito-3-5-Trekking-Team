@@ -4,6 +4,7 @@ import {
   avatarNormale,
   classifica,
   codificaAvatar,
+  condiviso,
   AVATAR_BASE,
   avatarACaso,
   decodificaAvatar,
@@ -438,4 +439,66 @@ describe('nomi e identificativi', () => {
     );
     expect(s.giocatori['g1']?.meta).toBe('Cima 19');
   });
+});
+
+// Change quiz-sala-piena, spec quiz-serata "Sala piena".
+describe('sala piena', () => {
+  /** Lo stato di prima non si può toccare: se un'azione lo cambia sul posto, qui dà errore. */
+  const congela = <T>(v: T): T => {
+    if (v && typeof v === 'object' && !Object.isFrozen(v)) {
+      Object.freeze(v);
+      Object.values(v).forEach(congela);
+    }
+    return v;
+  };
+  const rispondi = (n: number, domanda: number, scelta: number): Azione => ({
+    tipo: 'rispondi',
+    giocatore: `g${n}`,
+    domanda,
+    scelta,
+  });
+  const DIRETTA: Azione[] = [
+    entra('Camoscio', 1),
+    entra('Marmotta', 2),
+    entra('Aquila', 3),
+    { tipo: 'meta', giocatore: 'g1', testo: 'Pania' },
+    { tipo: 'rinomina', giocatore: 'g2', nome: 'Tasso' },
+    { tipo: 'lancia', indice: 0 },
+    rispondi(1, 0, 0),
+    rispondi(2, 0, 1),
+    { tipo: 'scadenza' },
+    { tipo: 'rivela' },
+    { tipo: 'classifica' },
+    { tipo: 'lancia', indice: 1 },
+    rispondi(2, 1, 0),
+    { tipo: 'togli', giocatore: 'g3' },
+    { tipo: 'podio' },
+    { tipo: 'azzera' },
+  ];
+  const LIBERA: Azione[] = [
+    entra('Camoscio', 1),
+    entra('Marmotta', 2),
+    entra('Aquila', 3),
+    { tipo: 'modalita', modalita: 'libera' },
+    rispondi(1, 0, 0),
+    { tipo: 'prossima', giocatore: 'g1' },
+    rispondi(1, 1, 1),
+    rispondi(2, 0, 0),
+    { tipo: 'prossima', giocatore: 'g2' },
+    { tipo: 'classifica' },
+    { tipo: 'attesa' },
+    { tipo: 'svuota' },
+  ];
+
+  for (const [nome, azioni] of Object.entries({ diretta: DIRETTA, libera: LIBERA }))
+    it(`${nome}: nessuna azione cambia lo stato di prima e le viste preparate insieme sono quelle di sempre`, () => {
+      let s = congela(nuovaPartita(1, 'Cena 2026', 20, DOMANDE));
+      azioni.forEach((a, i) => {
+        const ora = T0 + i * 1000;
+        s = congela(applica(s, a, ora).stato);
+        const insieme = condiviso(s, ora);
+        for (const id of [...Object.keys(s.giocatori), null])
+          expect(vistaGiocatore(s, id, ora, insieme), `${a.tipo} ${id}`).toEqual(vistaGiocatore(s, id, ora));
+      });
+    });
 });

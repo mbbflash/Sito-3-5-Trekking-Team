@@ -2,6 +2,9 @@
 // Passo Regolare, Spirito Terzo Tempo). Calcolati sempre dal server.
 import type { Riconoscimento, RigaClassifica, StatoPartita } from './tipi';
 
+// uno solo per tutti: crearlo a ogni confronto costa molto più del confronto
+const alfabeto = new Intl.Collator('it');
+
 /** `conta`: domande da contare (per il giocatore, solo quelle già svelate); senza, tutte. */
 export function classifica(stato: StatoPartita, conta: (indice: number) => boolean = () => true): RigaClassifica[] {
   const righe = Object.values(stato.giocatori).map((g) => {
@@ -29,8 +32,7 @@ export function classifica(stato: StatoPartita, conta: (indice: number) => boole
     return { id: g.id, nome: g.nome, avatar: g.avatar, punti, corrette, risposte, tempoMs, serie, posizione: 0 };
   });
   righe.sort(
-    (a, b) =>
-      b.punti - a.punti || b.corrette - a.corrette || a.tempoMs - b.tempoMs || a.nome.localeCompare(b.nome, 'it'),
+    (a, b) => b.punti - a.punti || b.corrette - a.corrette || a.tempoMs - b.tempoMs || alfabeto.compare(a.nome, b.nome),
   );
   // a pari punti, corrette e tempo stessa posizione
   righe.forEach((r, i) => {

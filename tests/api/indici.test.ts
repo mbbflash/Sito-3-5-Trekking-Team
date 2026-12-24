@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SCADUTA_SQL } from '../../src/worker/lista-attesa';
 import { svuota } from './utenti';
 
 // Change indici-database: le query più frequenti usano un indice e c'è una sola partita del quiz aperta.
@@ -23,6 +24,15 @@ describe('indici del database', () => {
     expect(await piano("SELECT id FROM richieste WHERE email = 'a@b.it' AND stato = 'nuova'")).toContain(
       'richieste_email',
     );
+  });
+
+  // change rifiniture-backend: si cercano a ogni lettura degli eventi
+  it('i subentri non confermati in tempo usano il loro indice, per cercarli e per toglierli', async () => {
+    for (const sql of [
+      `SELECT 1 FROM iscrizioni WHERE ${SCADUTA_SQL} LIMIT 1`,
+      `DELETE FROM iscrizioni WHERE ${SCADUTA_SQL}`,
+    ])
+      expect(await piano(sql)).toContain('iscrizioni_conferma');
   });
 
   it('una sola partita del quiz aperta', async () => {

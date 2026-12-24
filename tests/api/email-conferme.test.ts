@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONFERME_SOCIO_GIORNO, accodaPromemoria } from '../../src/worker/avvisi';
+import { CONFERME_SOCIO_GIORNO, accodaAvvisi, accodaPromemoria, segnalaInvio } from '../../src/worker/avvisi';
 import { inviaEmailInCoda, pulisciConferme } from '../../src/worker/conferme';
 import { LIMITE_ESTRANEI_24H } from '../../src/worker/inviti';
 import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
@@ -448,5 +448,33 @@ describe('email di ricevuta della richiesta di adesione', () => {
     expect(m?.testo).toContain('Causale: Partecipante - Mario Rossi');
     expect(m?.testo).toMatch(/IBAN: IT\d\d [A-Z0-9 ]+/);
     expect(m?.testo).toContain('Ricevuta: mandala a ');
+  });
+});
+
+// change rifiniture-backend, spec iscrizioni-uscite "Avvisi della propria richiesta"
+describe('invio subito dopo la richiesta', () => {
+  it("l'email parte dalla richiesta che l'ha accodata", async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(6) });
+    await spedisci(); // prepara il Gmail finto
+    segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
+    // una lettura senza niente da spedire non fa partire niente
+    await chiama('/api/eventi');
+    expect((await iscrivi(0, id)).status).toBe(200);
+    await vi.waitFor(() => expect(inviate).toHaveLength(1));
+    expect(inviate[0]?.a).toBe('socio1@esempio.it');
+  });
+
+  it('due richieste servite insieme non si scambiano il segnale, e fuori da una richiesta non succede niente', async () => {
+    const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    segnalaInvio();
+    const esiti = await Promise.all([
+      accodaAvvisi(async () => {
+        await pausa(5);
+        segnalaInvio();
+        await pausa(20);
+      }),
+      accodaAvvisi(() => pausa(10).then(() => undefined)),
+    ]);
+    expect(esiti).toEqual([true, false]);
   });
 });

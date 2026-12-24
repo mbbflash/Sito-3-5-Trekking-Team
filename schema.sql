@@ -166,6 +166,8 @@ CREATE INDEX IF NOT EXISTS iscrizioni_coda ON iscrizioni(evento_id, in_attesa, c
 CREATE INDEX IF NOT EXISTS iscrizioni_utente ON iscrizioni (utente_id);
 CREATE INDEX IF NOT EXISTS iscrizioni_email_ospite ON iscrizioni (lower(email_ospite)) WHERE utente_id IS NULL;
 CREATE INDEX IF NOT EXISTS iscrizioni_passaggio ON iscrizioni (passaggio_id) WHERE passaggio_id IS NOT NULL;
+-- change rifiniture-backend: subentri non confermati in tempo, cercati a ogni lettura degli eventi
+CREATE INDEX IF NOT EXISTS iscrizioni_conferma ON iscrizioni (conferma_entro) WHERE conferma_entro IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS sessioni (
   token TEXT PRIMARY KEY,

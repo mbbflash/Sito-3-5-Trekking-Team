@@ -472,7 +472,11 @@ const AZIONI: Record<DifferenzaWrapped['tipo'], AzioneDifferenza[]> = {
   numeri: ['aggiorna_evento', 'ignora'],
 };
 
-/** Applica le scelte del direttivo sulle differenze di adesso (foglio riletto). Torna i numeri per il registro. */
+/**
+ * Applica le scelte del direttivo sulle differenze di adesso (foglio riletto). Torna i numeri per il registro.
+ * Prima si raccolgono tutte, poi una scrittura per tipo, tutte insieme: o valgono tutte o nessuna, e 500 scelte non sono
+ * 500 comandi al database (change rifiniture-backend).
+ */
 export async function applicaDifferenze(
   env: Env,
   scelte: { chiave: string; azione: AzioneDifferenza; socio?: number | null }[],
@@ -486,9 +490,16 @@ export async function applicaDifferenze(
   const { results: soci } = await db.prepare('SELECT id FROM utenti WHERE socio = 1').all<{ id: number }>();
   const sociOk = new Set(soci.map((s) => s.id));
   let applicate = 0;
-  let ignorate = 0;
   let saltate = 0;
-  const nuoviEventi = new Map<string, number>();
+  const ignorate = new Set<string>();
+  // due escursioni nuove nello stesso giorno restano due eventi: la chiave è data e nome
+  const nuoviEventi = new Map<string, Pick<DifferenzaWrapped, 'titolo' | 'data' | 'numeri'>>();
+  const presenze: { evento: number | null; titolo: string; data: string; socio: number }[] = [];
+  const assenti: { evento: number; socio: number }[] = [];
+  const numeri = { ore: [], km: [], dislivello: [] } as Record<
+    NonNullable<DifferenzaWrapped['campo']>,
+    { evento: number; valore: number | null }[]
+  >;
   const daScrivere = new Map<number, number[]>();
   for (const s of scelte.slice(0, 500)) {
     const x = perChiave.get(s.chiave);
@@ -497,11 +508,7 @@ export async function applicaDifferenze(
       continue;
     }
     if (s.azione === 'ignora') {
-      await db
-        .prepare('INSERT OR IGNORE INTO wrapped_ignorate (chiave, autore_id) VALUES (?, ?)')
-        .bind(x.chiave, autoreId)
-        .run();
-      ignorate++;
+      ignorate.add(x.chiave);
       continue;
     }
     if (x.tipo === 'solo_foglio') {
@@ -510,52 +517,70 @@ export async function applicaDifferenze(
         saltate++;
         continue;
       }
-      // due escursioni nuove nello stesso giorno restano due eventi: la chiave è data e nome
-      const chiaveEvento = `${x.data}|${x.titolo}`;
-      let evento = x.evento_id ?? nuoviEventi.get(chiaveEvento);
-      if (!evento) {
-        // escursione che sul sito non c'è: la si crea passata e già a posto, come nell'importazione dello storico
-        const r = await db
-          .prepare(
-            `INSERT INTO eventi (titolo, tipo, data, ore, km, dislivello, auto_salvate, presenze_controllate, presenze_da,
-               promemoria_presenze, wrapped_scritto)
-             VALUES (?, 'escursione', ?, ?, ?, ?, datetime('now'), datetime('now'), ?, datetime('now'), datetime('now'))
-             RETURNING id`,
-          )
-          .bind(x.titolo, x.data, x.numeri?.ore ?? null, x.numeri?.km ?? null, x.numeri?.dislivello ?? null, autoreId)
-          .first<{ id: number }>();
-        evento = r?.id;
-        if (evento) nuoviEventi.set(chiaveEvento, evento);
-      }
-      if (!evento) {
-        saltate++;
-        continue;
-      }
-      await db
-        .prepare(
-          `INSERT INTO iscrizioni (evento_id, utente_id, confermato, creato) VALUES (?, ?, 1, ?)
-           ON CONFLICT(evento_id, utente_id) DO UPDATE SET assente = 0, in_attesa = 0, disdetto = NULL`,
-        )
-        .bind(evento, socio, `${x.data} 08:00:00`)
-        .run();
+      if (!x.evento_id && !nuoviEventi.has(`${x.data}|${x.titolo}`)) nuoviEventi.set(`${x.data}|${x.titolo}`, x);
+      presenze.push({ evento: x.evento_id ?? null, titolo: x.titolo, data: x.data, socio });
       applicate++;
     } else if (x.tipo === 'solo_sito' && x.evento_id && x.utente_id) {
       if (s.azione === 'segna_assente') {
-        await db
-          .prepare('UPDATE iscrizioni SET assente = 1 WHERE evento_id = ? AND utente_id = ?')
-          .bind(x.evento_id, x.utente_id)
-          .run();
+        assenti.push({ evento: x.evento_id, socio: x.utente_id });
         applicate++;
       } else daScrivere.set(x.evento_id, [...(daScrivere.get(x.evento_id) ?? []), x.utente_id]);
     } else if (x.tipo === 'numeri' && x.evento_id && x.campo) {
-      const colonna = { ore: 'ore', km: 'km', dislivello: 'dislivello' }[x.campo];
-      await db
-        .prepare(`UPDATE eventi SET ${colonna} = ? WHERE id = ?`)
-        .bind(x.foglio ?? null, x.evento_id)
-        .run();
+      numeri[x.campo].push({ evento: x.evento_id, valore: x.foglio ?? null });
       applicate++;
     }
   }
+  const comandi: D1PreparedStatement[] = [];
+  if (ignorate.size)
+    comandi.push(
+      db
+        .prepare('INSERT OR IGNORE INTO wrapped_ignorate (chiave, autore_id) SELECT value, ?2 FROM json_each(?1)')
+        .bind(JSON.stringify([...ignorate]), autoreId),
+    );
+  // escursioni che sul sito non ci sono: si creano passate e già a posto, come nell'importazione dello storico
+  if (nuoviEventi.size)
+    comandi.push(
+      db
+        .prepare(
+          `INSERT INTO eventi (titolo, tipo, data, ore, km, dislivello, auto_salvate, presenze_controllate, presenze_da,
+             promemoria_presenze, wrapped_scritto)
+           SELECT value->>'titolo', 'escursione', value->>'data', value->>'$.numeri.ore', value->>'$.numeri.km', value->>'$.numeri.dislivello',
+                  datetime('now'), datetime('now'), ?2, datetime('now'), datetime('now') FROM json_each(?1)`,
+        )
+        .bind(JSON.stringify([...nuoviEventi.values()]), autoreId),
+    );
+  // l'evento appena creato è l'ultimo con quella data e quel nome
+  if (presenze.length)
+    comandi.push(
+      db
+        .prepare(
+          `INSERT INTO iscrizioni (evento_id, utente_id, confermato, creato)
+           SELECT COALESCE(value->>'evento', (SELECT MAX(e.id) FROM eventi e
+                                              WHERE e.data = value->>'data' AND e.titolo = value->>'titolo')),
+                  value->>'socio', 1, value->>'data' || ' 08:00:00' FROM json_each(?) WHERE true
+           ON CONFLICT(evento_id, utente_id) DO UPDATE SET assente = 0, in_attesa = 0, disdetto = NULL`,
+        )
+        .bind(JSON.stringify(presenze)),
+    );
+  if (assenti.length)
+    comandi.push(
+      db
+        .prepare(
+          `UPDATE iscrizioni SET assente = 1
+           WHERE (evento_id, utente_id) IN (SELECT value->>'evento', value->>'socio' FROM json_each(?))`,
+        )
+        .bind(JSON.stringify(assenti)),
+    );
+  for (const campo of ['ore', 'km', 'dislivello'] as const)
+    if (numeri[campo].length)
+      comandi.push(
+        db
+          .prepare(
+            `UPDATE eventi SET ${campo} = j.value->>'valore' FROM json_each(?) AS j WHERE eventi.id = j.value->>'evento'`,
+          )
+          .bind(JSON.stringify(numeri[campo])),
+      );
+  if (comandi.length) await db.batch(comandi);
   // al massimo 4 uscite per volta: ogni scrittura usa fino a 9 sottorichieste (piano gratuito, 50 per richiesta)
   for (const [i, [evento, utenti]] of [...daScrivere].entries()) {
     if (i >= MAX_USCITE_SCRITTE) {
@@ -565,13 +590,13 @@ export async function applicaDifferenze(
     const r = await scriviPresenzeWrapped(env, evento, { autoreId, soloUtenti: utenti, f });
     applicate += r.scritte;
   }
-  if (applicate || ignorate)
+  if (applicate || ignorate.size)
     await voceRegistro(
       db,
       autoreId,
       'foglio_statistiche',
       'Differenze del foglio Wrapped',
-      `${applicate} applicate, ${ignorate} ignorate`,
+      `${applicate} applicate, ${ignorate.size} ignorate`,
     ).run();
-  return { applicate, ignorate, saltate };
+  return { applicate, ignorate: ignorate.size, saltate };
 }

@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chiama } from './helpers';
-import { richiestaValida } from './utenti';
+import { richiestaValida, svuotaCache } from './utenti';
 
 // Scenari dalle spec sito-pubblico e piattaforma-sicurezza.
 // Questi test girano oggi sul Worker storico e devono restare verdi dopo il porting in Hono (fase 1).
@@ -11,6 +11,7 @@ const traGiorni = (n: number) => new Date(Date.now() + n * 864e5).toISOString().
 
 beforeEach(async () => {
   await env.DB.exec('DELETE FROM iscrizioni; DELETE FROM eventi;');
+  await svuotaCache();
 });
 
 describe('GET /api/eventi', () => {
@@ -138,6 +139,21 @@ describe('Pagina e calendario', () => {
     expect(testo).toContain('UID:evento-7@trequinti');
     expect(testo).toMatch(/DTSTART;TZID=Europe\/Rome:\d{8}T083000/);
     expect(testo).toMatch(/DTEND;TZID=Europe\/Rome:\d{8}T163000/);
+  });
+
+  it('tiene il feed 5 minuti in cache, qualunque siano i parametri (change rifiniture-backend)', async () => {
+    const prima = await chiama('/calendario.ics');
+    expect(prima.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(await prima.text()).not.toContain('Appena creato');
+    await env.DB.prepare("INSERT INTO eventi (titolo, data) VALUES ('Appena creato', ?)").bind(oggi()).run();
+    await vi.waitFor(async () => {
+      const r = await chiama('/calendario.ics?t=1');
+      expect(r.headers.get('content-type')).toContain('text/calendar');
+      expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(await r.text()).not.toContain('Appena creato');
+    });
+    await svuotaCache();
+    expect(await (await chiama('/calendario.ics')).text()).toContain('Appena creato');
   });
 
   // change pagina-evento-strumenti: file .ics di un solo evento, link alla pagina, annullate

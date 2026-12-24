@@ -133,17 +133,24 @@ export async function riprendiCoda(db: D1Database, eventoId: number): Promise<vo
 }
 
 /**
+ * Subentri non confermati in tempo. Il + davanti a evento_id fa partire SQLite dall'indice iscrizioni_conferma, dove di
+ * solito non c'è niente, invece che da tutti gli eventi (change rifiniture-backend).
+ */
+export const SCADUTA_SQL = `conferma_entro IS NOT NULL AND conferma_entro < datetime('now')
+         AND +evento_id IN (SELECT id FROM eventi_pubblicati WHERE stato = '')`;
+
+/**
  * Cancella i subentri non confermati in tempo e passa il posto al successivo. Restituisce quanti ne ha tolti. Solo per le
  * uscite in programma: con una rimandata nessuno perde il posto (change iscrizioni-e-presenze-ferme).
  */
 export async function scadiConferme(db: D1Database): Promise<number> {
+  // ci passa ogni lettura degli eventi: quasi sempre non c'è niente da togliere, e così non si apre una scrittura
+  const scaduta = await db.prepare(`SELECT 1 FROM iscrizioni WHERE ${SCADUTA_SQL} LIMIT 1`).first();
+  if (!scaduta) return 0;
   // un solo comando: le uscite da riempire sono proprio quelle delle iscrizioni tolte (conteggio da RETURNING,
   // meta.changes conterebbe anche gli avvisi email cancellati a cascata)
   const { results } = await db
-    .prepare(
-      `DELETE FROM iscrizioni WHERE conferma_entro IS NOT NULL AND conferma_entro < datetime('now')
-         AND evento_id IN (SELECT id FROM eventi_pubblicati WHERE stato = '') RETURNING evento_id`,
-    )
+    .prepare(`DELETE FROM iscrizioni WHERE ${SCADUTA_SQL} RETURNING evento_id`)
     .all<{ evento_id: number }>();
   for (const evento of new Set(results.map((r) => r.evento_id))) await promuoviDaCoda(db, evento);
   return results.length;

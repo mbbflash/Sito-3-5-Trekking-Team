@@ -24,7 +24,7 @@ import { arrivoZ, partiamoZ } from '../shared/schemi';
 import { oggiRoma } from '../shared/testo';
 import type { PresenzeOggi } from '../shared/tipi';
 import { idDa, leggi, type App, type Ctx } from './app';
-import { funzioneAccesa } from './funzioni';
+import { funzioneAccesa, leggiFunzioni } from './funzioni';
 import { errore, json } from './lib/risposte';
 import { improntaSessione, sessioneValida, type DatiSessione } from './lib/sessione';
 import { voceRegistro } from './registro';
@@ -223,11 +223,8 @@ const oggetto = (env: Env, id: number) => env.PRESENZE.get(env.PRESENZE.idFromNa
 
 /** Con "Uscita senza rete" e "Presenze in diretta" accese (la card in diretta è dentro quella del ritrovo). */
 export async function direttaAccesa(db: D1Database): Promise<boolean> {
-  const [offline, diretta] = await Promise.all([
-    funzioneAccesa(db, 'uscita_offline'),
-    funzioneAccesa(db, 'presenze_diretta'),
-  ]);
-  return offline && diretta;
+  const f = await leggiFunzioni(db);
+  return f.uscita_offline && f.presenze_diretta;
 }
 
 /** Uscita di oggi, pubblicata e non annullata o rimandata. */

@@ -4,6 +4,10 @@
   "name": "tre-quinti-trekking",
   "main": "./src/worker/index.ts",
   "compatibility_date": "2026-11-01",
+  // il Worker lavora vicino al database (regione EEUR, sull'anteprima risponde da Francoforte): ogni lettura costa pochi
+  // millisecondi invece di un viaggio (change risposte-piu-veloci). I file statici partono comunque dal punto più vicino a
+  // chi guarda, i giri programmati girano dove decide Cloudflare. Vale anche per l'anteprima.
+  "placement": { "region": "aws:eu-central-1" },
   // log e tracce tenuti 7 giorni da Cloudflare (dashboard > Workers > tre-quinti-trekking > Observability): le tracce
   // dicono quanto dura ogni passaggio (change giro-orario-leggero). Quota gratuita condivisa di 500 MB al giorno: se finisce
   // Cloudflare smette di registrare fino al giorno dopo, il sito continua. Nei log mai dati dei soci.

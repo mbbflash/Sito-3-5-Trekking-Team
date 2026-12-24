@@ -64,21 +64,20 @@ const conEsito = (base: string, esito: string): string => `${base}?accesso=${esi
 
 /** Metodi di accesso di un utente: password sì o no, account Google collegati, email secondarie. */
 export async function metodiAccesso(env: Env, utenteId: number): Promise<MetodiAccesso> {
-  const r = await env.DB.prepare('SELECT ha_password FROM utenti WHERE id = ?')
-    .bind(utenteId)
-    .first<{ ha_password: number }>();
-  const { results } = await env.DB.prepare(
-    "SELECT id, email FROM accessi_esterni WHERE utente_id = ? AND provider = 'google' ORDER BY id",
-  )
-    .bind(utenteId)
-    .all<{ id: number; email: string | null }>();
+  const [r, { results }, altre] = await Promise.all([
+    env.DB.prepare('SELECT ha_password FROM utenti WHERE id = ?').bind(utenteId).first<{ ha_password: number }>(),
+    env.DB.prepare("SELECT id, email FROM accessi_esterni WHERE utente_id = ? AND provider = 'google' ORDER BY id")
+      .bind(utenteId)
+      .all<{ id: number; email: string | null }>(),
+    emailAltre(env.DB, utenteId),
+  ]);
   const google = results.map((g) => g.email ?? '');
   return {
     password: !!r?.ha_password,
     google: google.length ? (google[0] ?? '') : null,
     google_tutti: google,
     google_elenco: results.map((g) => ({ id: g.id, email: g.email ?? '' })),
-    email_altre: await emailAltre(env.DB, utenteId),
+    email_altre: altre,
   };
 }
 

@@ -142,11 +142,15 @@ export function rotteAccesso(app: App): void {
   app.all('/api/me', async (c) => {
     const sessione = await sessioneCorrente(c.req.raw, c.env);
     const io = sessione?.utente ?? null;
+    // tutte insieme, dopo la sessione: due viaggi verso il database in tutto (change risposte-piu-veloci)
+    const [utente, accesso] = io
+      ? await Promise.all([conProfilo(c.env.DB, io), metodiAccesso(c.env, io.id)])
+      : [null, null];
     const risposta: RispostaMe = {
       // avatar e preferenze per le auto: solo per il socio stesso, letti a parte, fuori dalla sessione
-      utente: io ? await conProfilo(c.env.DB, io) : null,
+      utente,
       google: googleConfigurato(c.env),
-      accesso: io ? await metodiAccesso(c.env, io.id) : null,
+      accesso,
       turnstile: chiaveTurnstile(c.env),
       sessione: sessione
         ? { metodo: sessione.metodo === 'google' || sessione.metodo === 'password' ? sessione.metodo : null }

@@ -3,9 +3,6 @@ import { z } from 'zod';
 import { leggi, type App, type AppEnv } from '../app';
 import { errore, json } from '../lib/risposte';
 import { frenoKV } from '../consumi';
-import { STRUMENTI } from './catalogo';
-import { annullaModifica } from './esecuzione';
-import { decidiConferma, leggiConferma } from './conferme';
 import { funzioneAccesa } from '../funzioni';
 import { contaInvio, reteDi } from '../lib/sessione';
 import {
@@ -27,6 +24,8 @@ import {
 // - pubbliche, prima della protezione della beta e del login: metadati OAuth, token, registrazione, /mcp;
 // - /oauth/autorizza porta alla pagina /area/collega, dove la persona entra con il suo account e sceglie il permesso;
 // - /api/collega e /api/collegamenti per la persona collegata, /api/admin/connettore per la card del direttivo.
+// Il catalogo degli strumenti e chi lo usa si caricano solo quando servono (change risposte-piu-veloci): mai un import
+// normale di ./catalogo, ./esecuzione, ./conferme o ./server da qui.
 
 /** collegamenti iniziati per rete ogni ora: ognuno scrive in KV (change connettore-limiti-e-contatti) */
 const MAX_AUTORIZZAZIONI = 20;
@@ -188,6 +187,7 @@ export function rotteCollegamento(app: App): void {
   app.get(CONFERMA, async (c) => {
     if (!soloDirettivo(c)) return errore('Il connettore per assistenti AI è riservato al direttivo.', 403);
     if (!(await funzioneAccesa(c.env.DB, 'connettore_mcp'))) return errore('Il connettore è spento.', 403);
+    const { leggiConferma } = await import('./conferme');
     const r = await leggiConferma(c.env, c.req.param('codice'), c.var.io.id);
     return r.ok ? json(r.dati) : errore(r.messaggio, r.stato);
   });
@@ -196,6 +196,7 @@ export function rotteCollegamento(app: App): void {
     if (!soloDirettivo(c)) return errore('Il connettore per assistenti AI è riservato al direttivo.', 403);
     if (!(await funzioneAccesa(c.env.DB, 'connettore_mcp'))) return errore('Il connettore è spento.', 403);
     const { azione } = await leggi(c, decisioneZ);
+    const { decidiConferma } = await import('./conferme');
     const r = await decidiConferma(
       { env: c.env, ctx: ctxDi(c), origine: origineDi(c), chi: { uid: c.var.io.id, client: 'sito' } },
       c.req.param('codice'),
@@ -257,6 +258,7 @@ export function rotteConnettoreDirettivo(app: App): void {
         .bind(Date.now())
         .all<{ strumento: string }>(),
     ]);
+    const { STRUMENTI } = await import('./catalogo');
     const titoli = new Map(STRUMENTI.map((x) => [x.nome, x.titolo]));
     return json({
       attivo: await funzioneAccesa(c.env.DB, 'connettore_mcp'),
@@ -269,6 +271,7 @@ export function rotteConnettoreDirettivo(app: App): void {
 
   // "Annulla" della card: rimette i dati com'erano, a nome di chi preme il pulsante
   app.post(`/api/admin/connettore/modifiche/:id{[0-9]+}/annulla`, async (c) => {
+    const { annullaModifica } = await import('./esecuzione');
     const r = await annullaModifica(
       { env: c.env, ctx: ctxDi(c), origine: origineDi(c), chi: { uid: c.var.io.id, client: 'sito' } },
       Number(c.req.param('id')),

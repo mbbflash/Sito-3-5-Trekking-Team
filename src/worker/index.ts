@@ -49,14 +49,13 @@ import { rottePresenzeDiretta } from './presenze-diretta';
 import { dominioQuiz, rotteImpostazioniQuiz, rotteQuiz } from './quiz/rotte';
 import { pulisciRisultatiQuiz } from './quiz/foglio';
 import { sistemaCopie } from './copie-database';
-import { conMeta, metaPerIndirizzo } from './meta-pagine';
+import { conMeta, metaPerIndirizzo, senzaTesto } from './meta-pagine';
 import { mappaDelSito } from './sitemap';
 import { contenutoPerIndirizzo, htmlContenuto, llmsFullTxt, llmsTxt, pagineDelSito } from './contenuti-pubblici';
 import { conArchivio, spostaArchivio } from './archivio';
 import { impostaApp } from './mcp/sito';
 import { impostaGestoreMcp } from './mcp/oauth';
 import { rotteCollegamento, rotteConnettoreDirettivo, rotteConnettorePubbliche } from './mcp/rotte';
-import { serviMcp } from './mcp/server';
 import { pulisciConnettore } from './mcp/pulizia';
 
 export { PartitaQuiz } from './quiz/partita';
@@ -263,8 +262,24 @@ app.notFound((c) => {
  * (change anteprima-link-e-ricerca); se il database non risponde parte la pagina semplice.
  */
 async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
-  // si chiede "/" e non "/index.html", che gli assets reindirizzerebbero a "/"
-  const r = await env.ASSETS.fetch(new URL('/', indirizzo));
+  // tutto insieme e non in fila: chi apre la pagina aspetta un viaggio solo (change risposte-piu-veloci). Il testo per chi
+  // non esegue JavaScript, come i lettori AI (change sito-leggibile-ai), si prepara solo per le pagine pubbliche.
+  const [r, m, testo] = await Promise.all([
+    // si chiede "/" e non "/index.html", che gli assets reindirizzerebbero a "/"
+    env.ASSETS.fetch(new URL('/', indirizzo)),
+    metaPerIndirizzo(env, indirizzo).catch((e: unknown) => {
+      console.error('metadati della pagina', e);
+      return null;
+    }),
+    senzaTesto(indirizzo)
+      ? null
+      : Promise.all([contenutoPerIndirizzo(env, indirizzo), pagineDelSito(env)])
+          .then(([c, pagine]) => (c ? htmlContenuto(c, pagine) : null))
+          .catch((e: unknown) => {
+            console.error('testo della pagina', e);
+            return null;
+          }),
+  ]);
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'content-security-policy': CSP,
@@ -272,21 +287,9 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
     'x-frame-options': 'DENY',
   };
   if (!r.ok) return new Response(r.body, { status: r.status, headers });
-  const m = await metaPerIndirizzo(env, indirizzo).catch((e: unknown) => {
-    console.error('metadati della pagina', e);
-    return null;
-  });
   if (!m) return new Response(r.body, { status: r.status, headers });
   const pagina = conMeta(new Response(r.body, { status: m.stato, headers }), m, indirizzo);
-  // testo della pagina per chi non esegue JavaScript, come i lettori AI (change sito-leggibile-ai): solo pagine pubbliche
-  if (m.stato !== 200 || m.noindex) return pagina;
-  const testo = await Promise.all([contenutoPerIndirizzo(env, indirizzo), pagineDelSito(env)])
-    .then(([c, pagine]) => (c ? htmlContenuto(c, pagine) : null))
-    .catch((e: unknown) => {
-      console.error('testo della pagina', e);
-      return null;
-    });
-  if (!testo) return pagina;
+  if (!testo || m.stato !== 200 || m.noindex) return pagina;
   return new HTMLRewriter()
     .on('#radice', {
       element(e) {
@@ -298,7 +301,9 @@ async function paginaApp(env: Env, indirizzo: string): Promise<Response> {
 
 // il connettore per assistenti AI chiama le rotte del pannello dentro il Worker (change connettore-mcp-direttivo)
 impostaApp(app);
-impostaGestoreMcp(serviMcp);
+// server e strumenti si caricano alla prima chiamata a /mcp: le altre richieste non li aspettano (change
+// risposte-piu-veloci)
+impostaGestoreMcp(async (...a) => (await import('./mcp/server')).serviMcp(...a));
 
 /**
  * Pulizia giornaliera dei dati scaduti. Ogni compito va per conto suo (change coda-email-ordinata): l'errore di uno

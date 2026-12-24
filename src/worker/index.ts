@@ -54,6 +54,7 @@ import { sistemaCopie } from './copie-database';
 import { conMeta, metaPerIndirizzo } from './meta-pagine';
 import { mappaDelSito } from './sitemap';
 import { contenutoPerIndirizzo, htmlContenuto, llmsFullTxt, llmsTxt, pagineDelSito } from './contenuti-pubblici';
+import { conArchivio, spostaArchivio } from './archivio';
 import { impostaApp } from './mcp/sito';
 import { impostaGestoreMcp } from './mcp/oauth';
 import { rotteCollegamento, rotteConnettoreDirettivo, rotteConnettorePubbliche } from './mcp/rotte';
@@ -426,14 +427,28 @@ async function puliziaGiornaliera(env: Env): Promise<void> {
   console.log('Pulizia dati scaduti', JSON.stringify(riepilogo));
 }
 
+/** Copia dei file nel bucket europeo, finché ne mancano (change archivio-in-ue). */
+async function spostaFile(env: Env): Promise<void> {
+  if (!env.FOTO_PRECEDENTE) return;
+  const r = await spostaArchivio(env.DB, env.FOTO, env.FOTO_PRECEDENTE);
+  if (r.copiati) console.log('Archivio dei file', JSON.stringify(r));
+}
+
 export default {
-  fetch: app.fetch,
+  // le rotte vedono un archivio solo anche durante il passaggio al bucket europeo (change archivio-in-ue)
+  fetch: (richiesta, env, ctx) => app.fetch(richiesta, conArchivio(env), ctx),
   // pulizia giornaliera dei dati scaduti (triggers.crons in wrangler.jsonc, change privacy-e-statuto)
   // sincronizzazione oraria con il foglio soci (change sincronizzazione-soci): non fa nulla senza i secret
   scheduled(controllo, env, ctx) {
     // ogni ora scadono anche le conferme dei subentri dalla lista d'attesa (change lista-attesa)
     // e partono le email di primo accesso rimaste in coda (change email-primo-accesso)
-    if (controllo.cron === CRON_SOCI) ctx.waitUntil(giroOrario(env));
-    else ctx.waitUntil(puliziaGiornaliera(env));
+    if (controllo.cron === CRON_SOCI) {
+      ctx.waitUntil(giroOrario(conArchivio(env)));
+      ctx.waitUntil(
+        spostaFile(env).catch((e: unknown) =>
+          console.error('Archivio dei file non copiato', e instanceof Error ? e.message : 'errore sconosciuto'),
+        ),
+      );
+    } else ctx.waitUntil(puliziaGiornaliera(conArchivio(env)));
   },
 } satisfies ExportedHandler<Env>;

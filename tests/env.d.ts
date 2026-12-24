@@ -10,5 +10,7 @@ declare namespace Cloudflare {
     /** SHA-256 dei file di src/worker/pdf/risorse/: tests/unit/pdf.test.ts controlla il modulo generato. */
     TEST_RISORSE_PDF: Record<string, string>;
     DB_MIGRAZIONI: D1Database;
+    /** Bucket vuoto per provare il passaggio dell'archivio (change archivio-in-ue). */
+    ARCHIVIO_DI_PRIMA: R2Bucket;
   }
 }

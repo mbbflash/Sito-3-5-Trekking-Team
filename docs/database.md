@@ -78,7 +78,7 @@ quello di prima. Nessun SQL da lanciare a mano.
 ## Copie settimanali del database
 
 Change `copie-database`. Ogni domenica alle 02:30 UTC il workflow **Copia del database** esporta il database di
-produzione con `wrangler d1 export` e salva il file compresso nel bucket R2 privato `tre-quinti-foto`, sotto
+produzione con `wrangler d1 export` e salva il file compresso nel bucket R2 privato `tre-quinti-foto` (giurisdizione UE), sotto
 `copie-database/tre-quinti-db-AAAA-MM-GG.sql.gz`. Il sito non serve mai quel prefisso (le foto pubbliche stanno sotto
 `foto/`). Si può lanciare anche a mano: Actions > **Copia del database** > Run workflow. Usa gli strumenti dell'ultima
 versione pubblicata, non l'ultimo codice arrivato su `main`. Il log mostra solo il nome e il
@@ -105,7 +105,7 @@ sospende i workflow pianificati dopo 60 giorni senza attività nella repo: in qu
 
 Il ripristino si fa a mano, di proposito. Prima di tutto, se l'errore è degli ultimi 7 giorni, conviene Time Travel.
 
-1. Scarica la copia: da Cloudflare (R2 > `tre-quinti-foto` > cartella `copie-database/`) oppure dal Drive.
+1. Scarica la copia: da Cloudflare (R2 > `tre-quinti-foto` con l'etichetta EU > cartella `copie-database/`) oppure dal Drive.
 2. Decomprimi: `gunzip tre-quinti-db-AAAA-MM-GG.sql.gz`.
 3. Prova sempre prima su un database nuovo: `npx wrangler d1 create tre-quinti-ripristino`, poi
    `npx wrangler d1 execute tre-quinti-ripristino --remote --file tre-quinti-db-AAAA-MM-GG.sql` e controlla i dati con

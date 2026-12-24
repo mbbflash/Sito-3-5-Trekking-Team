@@ -1,6 +1,6 @@
 # Copia settimanale del database di produzione (change copie-database, spec piattaforma-sicurezza
 # "Copia settimanale del database"). Ogni domenica alle 02:30 UTC, oppure a mano da Actions > Copia del database.
-# Esporta tre-quinti-db con l'export di D1 e salva il file compresso nel bucket R2 privato, sotto copie-database/
+# Esporta tre-quinti-db con l'export di D1 e salva il file compresso nel bucket R2 privato (UE), sotto copie-database/
 # (il sito serve solo foto/). La pulizia notturna del Worker tiene le ultime 8 copie e le porta anche nel Drive
 # condiviso (BACKUP_CARTELLA, sottocartella "Copie database").
 # La repo è pubblica: il contenuto della copia non va MAI nei log (niente cat, niente artifact). Si stampa solo il peso.
@@ -76,6 +76,6 @@ jobs:
           fi
           gzip -9 "$file"
           npx wrangler r2 object put "tre-quinti-foto/copie-database/$nome" --file "$file.gz" \
-            --content-type application/gzip --remote > /dev/null
+            --jurisdiction eu --content-type application/gzip --remote > /dev/null
           echo "Copia salvata: copie-database/$nome ($(du -h "$file.gz" | cut -f1))" | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f "$file.gz"

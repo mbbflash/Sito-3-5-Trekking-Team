@@ -35,7 +35,7 @@ pagine nuove; `/associazione`, `/convenzioni`, `/contatti` e `/faq` hanno lo ste
 | Parte | Tecnologia | Stato |
 |---|---|---|
 | Backend | [Hono](https://hono.dev) su Cloudflare Workers, TypeScript strict, input validati con Zod | completo (fase 1) |
-| Database e file | Cloudflare D1 (SQLite, `schema.sql`), R2 per le foto, KV per i token del connettore per assistenti AI | |
+| Database e file | Cloudflare D1 (SQLite, `schema.sql`), R2 per foto, ricevute e copie del database (come il database, nella giurisdizione UE), KV per i token del connettore per assistenti AI | |
 | Frontend | React 19 + Vite + Tailwind 4 + TanStack Query, servito su `/` | in uso (il frontend storico `src/pagina.html` è stato rimosso nella fase 4) |
 | App installabile | service worker generato dal build (`src/app/pwa/sw.ts`, Workbox) e manifest | attivo |
 | Build e test | Vite con `@cloudflare/vite-plugin`, Vitest nel runtime Workers, Playwright con axe | |

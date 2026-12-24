@@ -113,8 +113,9 @@ export function CopiaFogli() {
         <>
           <p className="meta">
             Tessere cartacee, note, solleciti, conferme e registro vengono copiati nelle schede Sito_ del foglio dopo
-            ogni modifica e comunque ogni ora. Le schede della vecchia app non vengono toccate; quello che si corregge a
-            mano nelle schede Sito_ viene sovrascritto alla copia successiva.
+            ogni modifica. Ogni ora il sito controlla se è cambiato altro e almeno una volta al giorno riscrive tutto.
+            Le schede della vecchia app non vengono toccate; quello che si corregge a mano nelle schede Sito_ viene
+            sovrascritto alla copia successiva.
           </p>
           <p>
             {d.ultima ? <>Ultima copia sui Fogli: {quandoRoma(d.ultima)}</> : 'Nessuna copia ancora riuscita.'}

@@ -201,20 +201,10 @@ export async function inviaCoda(
 
 /**
  * Email che il giro orario può ancora spedire: al massimo PER_GIRO e comunque dentro le SOTTORICHIESTE
- * dell'esecuzione, dopo quelle già usate dai fogli Google (soci, uscite, vecchia app) nello stesso giro.
+ * dell'esecuzione, dopo quelle già usate (avviso degli errori e riepilogo settimanale). I fogli Google hanno un giro loro.
  */
 export function emailNelGiro(usate: number): number {
   return Math.max(0, Math.min(PER_GIRO, SOTTORICHIESTE - RISERVA - usate));
-}
-
-/** `fetch` che conta le chiamate, per sapere quante sottorichieste ha usato una parte del giro. */
-export function contaChiamate(f: typeof fetch = fetch): { f: typeof fetch; usate: () => number } {
-  let n = 0;
-  const contato = ((...a: Parameters<typeof fetch>) => {
-    n++;
-    return f(...a);
-  }) as typeof fetch;
-  return { f: contato, usate: () => n };
 }
 
 export type EsitoToken =

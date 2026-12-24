@@ -38,6 +38,19 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
    - API `/api/admin/*` solo per ruolo `direttivo`.
 4. Errori non gestiti: log del Worker e 500 generico.
 
+## Giri programmati
+
+Tre cron in `wrangler.jsonc` (il piano gratuito ne concede 5 per account, gli altri 2 sono dell'anteprima). Ogni esecuzione ha i
+suoi limiti di tempo di calcolo e di chiamate esterne, quindi il lavoro è diviso (change `giro-orario-leggero`, `src/worker/giri.ts`):
+
+- **ogni ora in punto**, `giroAvvisi`: conferme e ospiti scaduti, avviso degli errori, riepilogo del lunedì ed email in coda;
+- **ogni ora ai 20**, `giroFogli`: foglio soci, fogli delle uscite, copia sulla vecchia app, Wrapped, uno dopo l'altro con un solo
+  accesso a Google per tipo di permesso;
+- **ogni notte alle 3:30 UTC**, `puliziaGiornaliera`: dati scaduti.
+
+Ogni giro scrive una riga nei log con i passi, la durata e l'esito, senza dati di persone. Log e tracce restano 7 giorni in
+Cloudflare > Workers > tre-quinti-trekking > Observability; le tracce dicono quanto dura ogni chiamata a D1, R2 e Google.
+
 ## App installabile (PWA)
 
 - `public/manifest.webmanifest` e le icone in `public/img/` (`icona-192.png`, `icona-512.png`, `icona-maskable-512.png`, `apple-touch-icon.png`) rendono il sito installabile.

@@ -4,7 +4,10 @@
   "name": "tre-quinti-trekking",
   "main": "./src/worker/index.ts",
   "compatibility_date": "2026-11-01",
-  "observability": { "enabled": true },
+  // log e tracce tenuti 7 giorni da Cloudflare (dashboard > Workers > tre-quinti-trekking > Observability): le tracce
+  // dicono quanto dura ogni passaggio (change giro-orario-leggero). Quota gratuita condivisa di 500 MB al giorno: se finisce
+  // Cloudflare smette di registrare fino al giorno dopo, il sito continua. Nei log mai dati dei soci.
+  "observability": { "enabled": true, "traces": { "enabled": true } },
   // produzione su trequintitrekking.it (change dominio-principale), senza indirizzo workers.dev.
   // www. e beta. arrivano allo stesso Worker, che li rimanda al dominio principale (src/worker/lib/dominio.ts).
   // Un custom domain non si crea se l'host ha già un record DNS: vedi LEGGIMI.md, "Dominio trequintitrekking.it".
@@ -19,9 +22,10 @@
   "workers_dev": false,
   // entra nella chiave dei valori firmati: un cookie nato nell'anteprima non vale sul sito (change login-robusto)
   "vars": { "AMBIENTE": "produzione" },
-  // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto) e sincronizzazione oraria del foglio
-  // soci (change sincronizzazione-soci); il gestore scheduled in src/worker/index.ts sceglie in base al cron
-  "triggers": { "crons": ["30 3 * * *", "0 * * * *"] },
+  // pulizia giornaliera dei dati scaduti alle 3:30 UTC (change privacy-e-statuto); ogni ora in punto scadenze ed email,
+  // venti minuti dopo i fogli Google (change giro-orario-leggero, src/worker/giri.ts); il gestore scheduled in
+  // src/worker/index.ts sceglie in base al cron. Il piano gratuito ne concede 5 per account: 3 qui e 2 nell'anteprima.
+  "triggers": { "crons": ["30 3 * * *", "0 * * * *", "20 * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
@@ -71,6 +75,8 @@
       // routes si eredita: l'anteprima resta solo su workers.dev
       "routes": [],
       "vars": { "AMBIENTE": "anteprima" },
+      // niente giro dei fogli Google: l'anteprima non ha i secret per leggerli, e i cron gratuiti sono 5 in tutto
+      "triggers": { "crons": ["30 3 * * *", "0 * * * *"] },
       "d1_databases": [
         {
           "binding": "DB",

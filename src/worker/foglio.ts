@@ -67,19 +67,21 @@ export function configDaEnv(env: Env): ConfigFoglio | null {
   return { email: GOOGLE_SA_EMAIL, chiave: GOOGLE_SA_KEY, foglioId: FOGLIO_ISCRIZIONI_ID, gid: FOGLIO_ISCRIZIONI_GID };
 }
 
+// uno solo per tutte le righe: crearlo costa molto più che usarlo, e un foglio ha migliaia di date
+const ORA_FOGLIO = new Intl.DateTimeFormat('it-IT', {
+  timeZone: 'Europe/Rome',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
 /** Ora italiana nel formato del modulo Google: "gg/mm/aaaa h.mm.ss". */
 export function dataOraFoglio(utc: string): string {
-  const d = new Date(utc.replace(' ', 'T') + 'Z');
-  const p = new Intl.DateTimeFormat('it-IT', {
-    timeZone: 'Europe/Rome',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(d);
+  const p = ORA_FOGLIO.formatToParts(new Date(utc.replace(' ', 'T') + 'Z'));
   const v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
   return `${v('day')}/${v('month')}/${v('year')} ${Number(v('hour'))}.${v('minute')}.${v('second')}`;
 }
@@ -182,15 +184,38 @@ async function dettaglioToken(r: Response): Promise<string> {
   }
 }
 
+// Token dei fogli in memoria, per l'isolate: Google li dà per un'ora, qui valgono 50 minuti. La firma della richiesta è la
+// parte che costa di più (change giro-orario-leggero). Divisi per `fetch`, così ogni test ha i suoi. Quelli di Gmail li
+// tiene lib/email.ts.
+const DURATA_TOKEN = 50 * 60_000;
+const tokenInMemoria = new WeakMap<typeof fetch, Map<string, { token: string; scade: number }>>();
+
+/** Token dell'account di servizio, dalla memoria se c'è ancora: vedi `chiediToken`. */
+export async function tokenGoogle(
+  cfg: Pick<ConfigFoglio, 'email' | 'chiave'>,
+  f: typeof fetch,
+  opz: { scope?: string | string[]; sub?: string } = {},
+): Promise<string> {
+  if (opz.sub) return chiediToken(cfg, f, opz);
+  const chiave = JSON.stringify([cfg.email, cfg.chiave, opz.scope]);
+  const miei = tokenInMemoria.get(f) ?? new Map<string, { token: string; scade: number }>();
+  tokenInMemoria.set(f, miei);
+  const pronto = miei.get(chiave);
+  if (pronto && pronto.scade > Date.now()) return pronto.token;
+  const token = await chiediToken(cfg, f, opz);
+  miei.set(chiave, { token, scade: Date.now() + DURATA_TOKEN });
+  return token;
+}
+
 /**
  * Token OAuth dell'account di servizio (JWT firmato RS256 con Web Crypto). Di base per i fogli; `sub` impersona
  * un utente Workspace con la delega a livello di dominio (email con Gmail, change email-con-gmail). `scope` può essere
  * un elenco: per i fogli delle uscite anche Drive limitato ai file creati dal sito (change fogli-iscritti-uscite).
  */
-export async function tokenGoogle(
+async function chiediToken(
   cfg: Pick<ConfigFoglio, 'email' | 'chiave'>,
   f: typeof fetch,
-  opz: { scope?: string | string[]; sub?: string } = {},
+  opz: { scope?: string | string[]; sub?: string },
 ): Promise<string> {
   const scope = opz.scope ?? 'https://www.googleapis.com/auth/spreadsheets';
   const der = derDaChiave(cfg.chiave);

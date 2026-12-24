@@ -64,7 +64,7 @@ const VECCHIE = {
 
 beforeEach(async () => {
   await svuota();
-  await env.DB.prepare("DELETE FROM impostazioni WHERE chiave = 'copia_fogli_esito'").run();
+  await env.DB.prepare("DELETE FROM impostazioni WHERE chiave LIKE 'copia_fogli_%'").run();
   segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
   segreti.GOOGLE_SA_KEY = await chiaveDiProva();
   segreti.FOGLIO_DIRETTIVO_ID = 'VECCHIA';
@@ -181,6 +181,35 @@ describe('copia sui Fogli', () => {
     const n = richieste.length;
     expect((await copiaSuiFogli(env, { f })).sospesa).toBe(true);
     expect(richieste.length).toBe(n);
+  });
+
+  it('al giro orario riscrive solo se i dati sono cambiati, dopo un errore o dopo quasi un giorno', async () => {
+    const d = await creaDirettivo();
+    const s = await creaSocio(d);
+    const giro = async (rotto = false) => {
+      const g = foglioFinto(VECCHIE, { rotto });
+      const e = await copiaSuiFogli(env, { subito: true, seCambiata: true, f: g.f });
+      return { e, chiamate: g.richieste.length };
+    };
+    const prima = await giro();
+    expect(prima.chiamate).toBeGreaterThan(0);
+    expect(await giro()).toEqual({ e: prima.e, chiamate: 0 });
+    // il pulsante Copia ora riscrive sempre
+    const { f, richieste } = foglioFinto(VECCHIE);
+    await copiaSuiFogli(env, { subito: true, f });
+    expect(richieste.length).toBeGreaterThan(0);
+
+    await env.DB.prepare('INSERT INTO schede_soci (utente_id, nota) VALUES (?, ?)').bind(s.id, 'Nota').run();
+    expect((await giro(true)).e.errore).toContain('500');
+    // la copia fallita si rifà anche se i dati tornano quelli dell'ultima riuscita
+    await env.DB.prepare('DELETE FROM schede_soci').run();
+    expect((await giro()).chiamate).toBeGreaterThan(0);
+    expect((await giro()).chiamate).toBe(0);
+
+    await env.DB.prepare(
+      "UPDATE impostazioni SET aggiornato = datetime('now', '-24 hours') WHERE chiave = 'copia_fogli_impronta'",
+    ).run();
+    expect((await giro()).chiamate).toBeGreaterThan(0);
   });
 
   it('senza secret la copia è spenta; i soci ricevono 403', async () => {

@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { contaChiamate, emailNelGiro, inviaCoda, LIMITE_24H, PER_GIRO, pulisciInviti } from '../../src/worker/inviti';
+import { emailNelGiro, inviaCoda, LIMITE_24H, PER_GIRO, pulisciInviti } from '../../src/worker/inviti';
 import { GMAIL_URL, SCOPE_GMAIL, svuotaCacheToken } from '../../src/worker/lib/email';
 import { chiama } from './helpers';
 import { cookieDa, creaDirettivo, creaSocio, entra, svuota, traGiorni } from './utenti';
@@ -389,10 +389,6 @@ describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
     expect(emailNelGiro(17)).toBe(30);
     expect(emailNelGiro(27)).toBe(20);
     expect(emailNelGiro(60)).toBe(0);
-    const conta = contaChiamate(() => Promise.resolve(new Response('ok')));
-    await conta.f('https://esempio.it/a');
-    await conta.f('https://esempio.it/b');
-    expect(conta.usate()).toBe(2);
   });
 
   it('giro orario: con un margine ridotto parte solo una parte della coda', async () => {

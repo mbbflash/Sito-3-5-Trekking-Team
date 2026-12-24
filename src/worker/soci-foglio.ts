@@ -1004,7 +1004,7 @@ export async function sincronizzaSoci(
       rie.errore ?? null,
     )
     .run();
-  console.log('Sincronizzazione soci', JSON.stringify({ ...rie, scartate: rie.scartate.length }));
+  console.log({ messaggio: 'Sincronizzazione soci', ...rie, scartate: rie.scartate.length });
   return rie;
 }
 

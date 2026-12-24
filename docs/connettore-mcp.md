@@ -87,7 +87,7 @@ gruppo anche i cambi di un evento che mandano email. Il posto si prenota nel reg
 | `tests/unit/connettore-catalogo.test.ts` | Test di copertura: una rotta nuova del pannello senza riga nel catalogo fa fallire `npm run check` |
 | `src/worker/mcp/sito.ts`, `src/worker/lib/interne.ts` | Gli strumenti chiamano le rotte vere del pannello dentro il Worker (`app.fetch`), con l'identità in una `WeakMap` che nessuna richiesta esterna può riempire |
 | `src/worker/mcp/oauth.ts`, `rotte.ts` | OAuth 2.1 con PKCE e registrazione dinamica (`@cloudflare/workers-oauth-provider`), controllo a ogni chiamata, collegamenti, scollegamento |
-| `src/worker/mcp/server.ts` | Server MCP senza stato (`@modelcontextprotocol/server`, `createMcpHandler`): strumenti del catalogo, `annulla_modifica`, guide e prompt |
+| `src/worker/mcp/server.ts` | Server MCP senza stato (`@modelcontextprotocol/server`, `createMcpHandler`): strumenti del catalogo, `annulla_modifica`, guide e prompt. Server, catalogo, esecuzione e conferme si caricano con `import()` alla prima richiesta che li usa, mai all'avvio del Worker (`tests/unit/avvio-worker.test.ts`) |
 | `src/worker/mcp/filtro.ts` | Lista bianca dei campi nelle risposte: sicuri, contatti, segreti, contenuti |
 | `src/worker/mcp/guide.ts` | Istruzioni del server, guide per area (`guida://eventi` e le altre) e prompt |
 | `src/app/pagine/area/Collega.tsx`, `ConnettoreAI.tsx` | Pagina `/area/collega` e card nelle Impostazioni |

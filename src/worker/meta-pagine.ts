@@ -149,6 +149,12 @@ const PAGINE_FISSE: Record<string, { titolo: string; descrizione: string }> = {
 /** Indirizzi dell'app che non vanno nei motori di ricerca. */
 const PRIVATE = /^\/(area|primo-accesso)(\/|$)/;
 
+/** Pagine senza testo per chi non esegue JavaScript: area soci e link personali delle email. */
+export const senzaTesto = (indirizzo: string): boolean => {
+  const percorso = new URL(indirizzo).pathname.replace(/\/+$/, '');
+  return PRIVATE.test(percorso) || percorso === '/conferma-posto' || percorso === '/disdici';
+};
+
 function meta(p: Partial<MetaPagina> & { titolo: string }): MetaPagina {
   return { descrizione: DESCRIZIONE_SITO, foto: FOTO_SITO, tipo: 'website', stato: 200, noindex: false, ...p };
 }
@@ -240,14 +246,17 @@ const leggiPagina = (env: Env, slug: string) =>
  */
 export async function paginaPubblica(env: Env, slug: string): Promise<{ titolo: string; blocchi: Blocco[] } | null> {
   if (slug === 'home' || eStagioneGuida(slug)) return null;
-  const g = slug === GUIDA ? await impostazioniGuida(env.DB) : null;
-  const vero = g ? slugGuida(versioneDellaGuida(g, oggiRoma())) : slug;
-  const r = await leggiPagina(env, vero);
-  // pagina Sostienici solo con l'interruttore "donazioni" acceso (change sostienici-donazioni)
-  const spenta =
-    (g !== null && !(await funzioneAccesa(env.DB, 'guida_prima_uscita'))) ||
-    (slug === 'sostienici' && !(await funzioneAccesa(env.DB, 'donazioni')));
-  const blocchi = spenta ? null : pubblicataDi(vero, r);
+  const leggi = async () => {
+    const vero = slug === GUIDA ? slugGuida(versioneDellaGuida(await impostazioniGuida(env.DB), oggiRoma())) : slug;
+    return { vero, r: await leggiPagina(env, vero) };
+  };
+  // la guida e la pagina Sostienici si vedono solo con il loro interruttore acceso (change sostienici-donazioni)
+  const interruttore = slug === GUIDA ? 'guida_prima_uscita' : slug === 'sostienici' ? 'donazioni' : null;
+  const [{ vero, r }, accesa] = await Promise.all([
+    leggi(),
+    interruttore ? funzioneAccesa(env.DB, interruttore) : true,
+  ]);
+  const blocchi = accesa ? pubblicataDi(vero, r) : null;
   if (!blocchi) return null;
   const titolo = slug === GUIDA ? TITOLI_BASE[GUIDA] : (r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug));
   return { titolo, blocchi };

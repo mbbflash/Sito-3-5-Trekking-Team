@@ -12,7 +12,10 @@ export async function leggiFunzioni(db: D1Database): Promise<Record<ChiaveFunzio
   return valoriFunzioni(results);
 }
 
-/** Una funzione è accesa? Per le rotte del Worker che devono rispettare l'interruttore. */
+/**
+ * Una funzione è accesa? Per le rotte del Worker che devono rispettare l'interruttore. Ogni chiamata legge il database:
+ * chi ne guarda più di una nella stessa richiesta usa `leggiFunzioni` una volta sola (change risposte-piu-veloci).
+ */
 export async function funzioneAccesa(db: D1Database, chiave: ChiaveFunzione): Promise<boolean> {
   return (await leggiFunzioni(db))[chiave];
 }

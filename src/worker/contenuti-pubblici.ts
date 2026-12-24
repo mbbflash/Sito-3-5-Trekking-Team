@@ -13,7 +13,7 @@ import { TITOLI_BASE } from '../shared/pagine-predefinite';
 import { oggiRoma } from '../shared/testo';
 import { dataLunga } from '../shared/titoli';
 import type { RigaEvento } from '../shared/tipi';
-import { funzioneAccesa } from './funzioni';
+import { leggiFunzioni } from './funzioni';
 import { IBAN, INTESTATARIO } from '../shared/conto';
 import { blocchiHome, origineCanonica, paginaPubblica } from './meta-pagine';
 import { leggiBlocchi } from './rotte/pubbliche';
@@ -238,14 +238,13 @@ export function nodiDaBlocchi(blocchi: Blocco[], eventi: () => Nodo[] = () => []
 
 /** Pagine pubbliche del sito, per la navigazione del testo semplice e per llms.txt. */
 export async function pagineDelSito(env: Env): Promise<{ percorso: string; titolo: string }[]> {
-  const [altre, guida, donazioni] = await Promise.all([
+  const [altre, funzioni] = await Promise.all([
     env.DB.prepare(
       'SELECT slug, titolo FROM pagine WHERE di_base = 0 AND pubblicata IS NOT NULL ORDER BY ordine, slug LIMIT ?',
     )
       .bind(MAX_PAGINE)
       .all<{ slug: string; titolo: string }>(),
-    funzioneAccesa(env.DB, 'guida_prima_uscita'),
-    funzioneAccesa(env.DB, 'donazioni'),
+    leggiFunzioni(env.DB),
   ]);
   return [
     { percorso: '/', titolo: 'Home' },
@@ -255,9 +254,9 @@ export async function pagineDelSito(env: Env): Promise<{ percorso: string; titol
       percorso: `/${s}`,
       titolo: TITOLI_BASE[s],
     })),
-    ...(guida ? [{ percorso: `/${GUIDA}`, titolo: TITOLI_BASE[GUIDA] }] : []),
+    ...(funzioni.guida_prima_uscita ? [{ percorso: `/${GUIDA}`, titolo: TITOLI_BASE[GUIDA] }] : []),
     // change sostienici-donazioni
-    ...(donazioni ? [{ percorso: '/sostienici', titolo: TITOLI_BASE.sostienici }] : []),
+    ...(funzioni.donazioni ? [{ percorso: '/sostienici', titolo: TITOLI_BASE.sostienici }] : []),
     ...altre.results.map((p) => ({ percorso: `/${p.slug}`, titolo: p.titolo || p.slug })),
     { percorso: '/privacy', titolo: 'Informativa privacy' },
     { percorso: '/statuto', titolo: 'Statuto' },

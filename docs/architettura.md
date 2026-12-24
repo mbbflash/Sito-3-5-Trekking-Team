@@ -23,6 +23,7 @@ Cloudflare Worker (src/worker, Hono) ── assets statici (public/)
   - il build mette il frontend in `dist/client/` (`index.html` e `assets/`); gli indirizzi che non sono API né file li gestisce il Worker, che risponde con `index.html` (binding `ASSETS`) e una CSP senza script inline. I vecchi link con hash (`/#uscite`) e quelli della beta (`/nuovo/...`) non vengono convertiti: portano alla home o a "Pagina non trovata";
   - il modulo di adesione è `src/app/componenti/ModuloAdesione.tsx` (invio a `/api/richiesta`); l'area soci è in `src/app/pagine/area/` con un indirizzo per scheda; il pannello del direttivo è `Direttivo.tsx`, con l'editor delle pagine (`Editor.tsx`, scaricato a parte solo quando si apre, per non appesantire il primo caricamento).
 - **Assets**: i file in `public/` sono serviti direttamente da Cloudflare (`[assets]`), senza passare dal codice.
+- **Posizione**: il Worker gira vicino al database (`placement` in `wrangler.jsonc`, change `risposte-piu-veloci`), così più letture nella stessa risposta costano pochi millisecondi; l'intestazione `cf-placement` dice dove ha lavorato. Le letture che non dipendono l'una dall'altra partono insieme.
 - **Database**: D1, cioè SQLite gestito da Cloudflare. Schema in `schema.sql`, nessun ORM.
 - **Foto**: R2, caricate dall'editor delle pagine, salvate come `foto/<uuid>.<ext>` e servite su `/foto/<uuid>.<ext>`.
 

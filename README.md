@@ -107,6 +107,7 @@ seed.sql              Contenuti iniziali presi dal vecchio sito
 public/img/           Logo, icone dell'app e foto (servite come assets statici)
 src/app/pwa/          Service worker della PWA (sw.ts, diventa /sw.js nel build), registrazione, copie offline, coda delle azioni senza rete e pulizia del dispositivo (dispositivo.ts)
 public/manifest.webmanifest  Manifest dell'app installabile
+public/_headers       Intestazioni di sicurezza dei file serviti senza passare dal Worker (/assets/, /img/, /fonts/)
 public/robots.txt     Indicazioni per motori di ricerca e AI (Content-Signal tutto sì; fuori area soci, API e primo accesso; indirizzo della sitemap)
 wrangler.jsonc        Configurazione Cloudflare: produzione su trequintitrekking.it (più www. e beta., che rimandano lì) e quiz.trequintitrekking.it, Durable Object PartitaQuiz e PresenzeUscita (arrivi al ritrovo in diretta), ambiente anteprima, D1, R2, KV OAUTH_KV del connettore per assistenti AI, cron
 vite.config.ts        Build con Vite, React, Tailwind e @cloudflare/vite-plugin
@@ -140,7 +141,7 @@ Controlli (gli stessi della CI su ogni PR):
 ```bash
 npm run check        # tipi, lint, test API, spec OpenSpec
 npm run test:e2e     # test end-to-end con Playwright
-npm run bundle:check # dopo `npm run build`: peso del primo caricamento del frontend React (avviso sopra 180 KB, limite 200 KB gzip; vale anche prima di pubblicare)
+npm run bundle:check # dopo `npm run build`: peso del primo caricamento del frontend React (avviso sopra 180 KB, limite 200 KB gzip; vale anche prima di pubblicare) e file salvati per l'uso senza rete
 npm run build:anteprima # anteprima del sito con dati di esempio, file statici in dist-anteprima/
 ```
 

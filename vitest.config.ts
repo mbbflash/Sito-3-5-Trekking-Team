@@ -13,6 +13,9 @@ const MIGRAZIONI = readdirSync('migrations')
   .sort()
   .map((nome) => ({ nome, sql: readFileSync(join('migrations', nome), 'utf8') }));
 
+// Le intestazioni dei file serviti senza il Worker (change file-statici-diretti): devono essere quelle del Worker.
+const INTESTAZIONI_FILE = readFileSync(new URL('./public/_headers', import.meta.url), 'utf8');
+
 // La configurazione del Worker (change pubblicazione-protetta): l'anteprima non deve puntare ai dati di produzione.
 const WRANGLER = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
 
@@ -45,6 +48,7 @@ export default defineConfig({
           TEST_SCHEMA: SCHEMA,
           TEST_MIGRAZIONI: MIGRAZIONI,
           TEST_WRANGLER: WRANGLER,
+          TEST_INTESTAZIONI_FILE: INTESTAZIONI_FILE,
           TEST_FOGLI_STILE: FOGLI_STILE,
           TEST_RISORSE_PDF: RISORSE_PDF,
           SETUP_CODE: 'codice-test',

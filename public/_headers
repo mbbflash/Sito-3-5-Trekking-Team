@@ -1,0 +1,8 @@
+# Intestazioni dei file che Cloudflare serve senza passare dal Worker (change file-statici-diretti): le stesse di
+# INTESTAZIONI_SICUREZZA in src/worker/index.ts, un test controlla che restino uguali.
+# Niente cache lunga per /assets/: varrebbe anche per la risposta "non trovato" di un file chiesto mentre esce una versione
+# nuova, e quel browser resterebbe senza il file.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

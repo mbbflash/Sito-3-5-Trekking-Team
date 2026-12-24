@@ -11,7 +11,7 @@ anteprima e produzione consumano la stessa quota.
 
 | Servizio | Quota gratuita | Se si supera |
 |---|---|---|
-| Workers (richieste) | 100.000 al giorno; i file statici (logo, icone, frontend) sono esclusi e illimitati | il sito risponde con un errore fino a mezzanotte UTC; **nessun addebito** |
+| Workers (richieste) | 100.000 al giorno; i file di `/assets/`, `/img/` e `/fonts/` sono esclusi e illimitati, pagine e API contano | il sito risponde con un errore fino a mezzanotte UTC; **nessun addebito** |
 | D1 (righe lette) | 5 milioni al giorno | errore fino alle 00:00 UTC; **nessun addebito** |
 | D1 (righe scritte) | 100.000 al giorno | errore fino alle 00:00 UTC; **nessun addebito** |
 | D1 (spazio) | 5 GB | nuove scritture rifiutate; **nessun addebito** |

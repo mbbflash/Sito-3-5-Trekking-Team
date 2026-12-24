@@ -24,6 +24,8 @@ if (!dove) {
   process.exit(1);
 }
 const DOVE: string = dove;
+// il bucket di produzione ha la giurisdizione europea (change archivio-in-ue)
+const ZONA = DOVE === '--remote' ? ['--jurisdiction', 'eu'] : [];
 
 function wrangler(...argomenti: string[]): void {
   const r = spawnSync('npx', ['wrangler', ...argomenti], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
@@ -37,7 +39,18 @@ const tipoFile = (est: string): string => (est === 'png' ? 'image/png' : 'image/
 
 function carica(file: string, nome: string): void {
   const est = extname(file).slice(1).toLowerCase();
-  wrangler('r2', 'object', 'put', `${BUCKET}/foto/${nome}`, '--file', file, '--content-type', tipoFile(est), DOVE);
+  wrangler(
+    'r2',
+    'object',
+    'put',
+    `${BUCKET}/foto/${nome}`,
+    '--file',
+    file,
+    '--content-type',
+    tipoFile(est),
+    ...ZONA,
+    DOVE,
+  );
 }
 
 const archivio = JSON.parse(readFileSync('import/vecchio-sito/archivio.json', 'utf8')) as VoceArchivio[];

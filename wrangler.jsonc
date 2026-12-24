@@ -42,8 +42,13 @@
     { "tag": "v1", "new_sqlite_classes": ["PartitaQuiz"] },
     { "tag": "v2", "new_sqlite_classes": ["PresenzeUscita"] },
   ],
-  // foto caricate dall'editor delle pagine (npx wrangler r2 bucket create tre-quinti-foto)
-  "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tre-quinti-foto" }],
+  // foto, tracce, ricevute, firme e copie del database, nella stessa giurisdizione del database (change archivio-in-ue;
+  // npx wrangler r2 bucket create tre-quinti-foto --jurisdiction eu). FOTO_PRECEDENTE è il bucket usato prima, collegato
+  // solo finché il giro orario non ha copiato tutti i file (src/worker/archivio.ts).
+  "r2_buckets": [
+    { "binding": "FOTO", "bucket_name": "tre-quinti-foto", "jurisdiction": "eu" },
+    { "binding": "FOTO_PRECEDENTE", "bucket_name": "tre-quinti-foto" },
+  ],
   // collegamenti degli assistenti AI al connettore del direttivo (change connettore-mcp-direttivo): client registrati,
   // codici e token OAuth, salvati dalla libreria solo come hash. Namespace "tre-quinti-oauth".
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "9f919897bc144957881eec8b3ff7ba67" }],

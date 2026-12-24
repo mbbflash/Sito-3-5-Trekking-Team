@@ -9,7 +9,7 @@ Il sito vero è su **https://trequintitrekking.it** (change `dominio-principale`
 **Pubblica in produzione** su GitHub: nessun merge pubblica da solo.
 
 Preparazione già fatta a dicembre 2026, da rifare solo se si ricrea tutto da zero: database D1 `tre-quinti-db`
-(id in `wrangler.jsonc`), bucket R2 `tre-quinti-foto`, token Cloudflare usato da GitHub con i permessi
+(id in `wrangler.jsonc`), bucket R2 `tre-quinti-foto` con giurisdizione UE, token Cloudflare usato da GitHub con i permessi
 **Zone > Workers Routes > Edit**, **Zone > DNS > Edit** e **Account > Workers R2 Storage > Edit**, secret GitHub
 `SETUP_CODE_PRODUZIONE` e primo account del direttivo creato da `/area` ("Primo avvio").
 

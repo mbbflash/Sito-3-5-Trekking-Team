@@ -51,6 +51,9 @@ export default defineConfig({
         },
         // secondo database, vuoto, su cui il test applica le migrazioni
         d1Databases: ['DB_MIGRAZIONI'],
+        // in locale i due bucket di produzione hanno lo stesso nome e quindi gli stessi file: per provare il passaggio
+        // serve un bucket a parte (change archivio-in-ue)
+        r2Buckets: ['ARCHIVIO_DI_PRIMA'],
         assets: { directory: ASSETS, binding: 'ASSETS' },
       },
     }),

@@ -5,6 +5,7 @@
 // dell'invio, così l'email dice sempre come stanno le cose adesso e nessun indirizzo viene copiato. Gli avvisi
 // partono subito dopo la richiesta che li crea (middleware in index.ts) e i restanti al giro orario.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { oggiRoma } from '../shared/testo';
 import type { RiepilogoAvvisi, RigaEvento } from '../shared/tipi';
 import { FUNZIONE_CALENDARIO, FUNZIONE_CONFERME, FUNZIONE_PROMEMORIA, linkCancella } from './conferme';
@@ -40,18 +41,20 @@ const TIPI_STATO = ['annullata', 'rimandata', 'in_programma'] as const;
 /** Ora italiana da cui parte il promemoria del giorno prima (change email-conferme-iscrizioni). */
 export const ORA_PROMEMORIA = 17;
 
-// Segnale nell'isolate: qualcuno ha appena accodato avvisi. Il middleware lo legge a risposta pronta e lancia
-// l'invio; se va perso (per esempio un altro isolate), ci pensa il giro orario.
-let daSpedire = false;
+// Segnale della singola richiesta: qualcuno ha appena accodato avvisi. Sta nel suo contesto e non in una variabile del
+// modulo, che le richieste servite insieme si dividerebbero (change rifiniture-backend). Fuori da una richiesta, per
+// esempio nel giro orario, non fa nulla: lì l'invio è un passo del giro.
+const richiesta = new AsyncLocalStorage<{ daSpedire: boolean }>();
 /** Segnala che c'è qualcosa da spedire subito dopo la richiesta (anche per le conferme di conferme.ts). */
 export function segnalaInvio(): void {
-  daSpedire = true;
+  const r = richiesta.getStore();
+  if (r) r.daSpedire = true;
 }
-/** Vero se dall'ultima chiamata sono stati accodati avvisi; azzera il segnale. */
-export function avvisiDaSpedire(): boolean {
-  const v = daSpedire;
-  daSpedire = false;
-  return v;
+/** Esegue il lavoro di una richiesta e dice se intanto ha accodato avvisi da spedire. */
+export async function accodaAvvisi(lavoro: () => Promise<void>): Promise<boolean> {
+  const r = { daSpedire: false };
+  await richiesta.run(r, lavoro);
+  return r.daSpedire;
 }
 
 /**
@@ -75,7 +78,7 @@ export async function accodaSubentri(db: D1Database, iscrizioni: number[]): Prom
     .bind(JSON.stringify(iscrizioni))
     .run();
   const n = r.meta.changes ?? 0;
-  if (n) daSpedire = true;
+  if (n) segnalaInvio();
   return n;
 }
 
@@ -118,7 +121,7 @@ export async function accodaUscita(
     .bind(eventoId, tipo)
     .run();
   const nuovi = r.meta.changes ?? 0;
-  if (nuovi) daSpedire = true;
+  if (nuovi) segnalaInvio();
   // chi aveva già un avviso uguale in coda lo riceve comunque: conta anche lui
   const tot = await db
     .prepare("SELECT COUNT(*) AS n FROM avvisi_email WHERE evento_id = ? AND tipo = ? AND stato = 'in_coda'")
@@ -147,7 +150,7 @@ export async function accodaConfermaIscrizione(
     .bind(iscrizioneId, tipo)
     .run();
   const n = r.meta.changes ?? 0;
-  if (n) daSpedire = true;
+  if (n) segnalaInvio();
   return n > 0;
 }
 

@@ -8,6 +8,7 @@ import { ics } from '../lib/ics';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { contaInvio, indirizzoDi, reteDi, utenteCorrente } from '../lib/sessione';
 import { CAMPO_TURNSTILE, ERRORE_TURNSTILE, passaTurnstile } from '../lib/turnstile';
+import { dallaCache } from '../lib/cache';
 import { PIENO_SQL, alCompleto, lunghezzaCoda, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { PRESENZE_CHIUSE, iscrizioneFerma } from '../uscite-fatte';
 import { accodaConfermaIscrizione, ripetiConfermaOspite, verificaOspitiAttiva } from '../avvisi';
@@ -42,14 +43,21 @@ export function rottePubbliche(app: App): void {
     });
   });
 
-  app.all('/calendario.ics', async (c) => {
-    const { results } = await c.env.DB.prepare(
-      "SELECT * FROM eventi_pubblicati WHERE data >= date('now','-60 day') ORDER BY data",
-    ).all<RigaEvento>();
-    return new Response(ics(results, new URL(c.req.url).origin), {
-      headers: { 'content-type': 'text/calendar; charset=utf-8' },
-    });
-  });
+  // i calendari dei telefoni lo rileggono di continuo, uguale per tutti: 5 minuti in cache (change rifiniture-backend)
+  app.on(['GET', 'HEAD'], '/calendario.ics', (c) =>
+    dallaCache(
+      c.req.raw,
+      (p) => c.executionCtx.waitUntil(p),
+      async () => {
+        const { results } = await c.env.DB.prepare(
+          "SELECT * FROM eventi_pubblicati WHERE data >= date('now','-60 day') ORDER BY data",
+        ).all<RigaEvento>();
+        return new Response(ics(results, new URL(c.req.url).origin), {
+          headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=300' },
+        });
+      },
+    ),
+  );
 
   // File .ics di un solo evento, dal pulsante "Aggiungi al calendario" della sua pagina (change pagina-evento-strumenti)
   app.on(['GET', 'HEAD'], '/eventi/:file{[0-9]+\\.ics}', async (c) => {

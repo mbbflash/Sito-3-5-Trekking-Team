@@ -18,6 +18,7 @@ import { salvaAutoUscite } from './viaggi-auto';
 import { pulisciProfili } from './profilo';
 import { pulisciRichiesteDati } from './dati-personali';
 import { protezioneBeta } from './lib/beta';
+import { dallaCache } from './lib/cache';
 import { CorpoTroppoGrande } from './lib/corpo';
 import { dominioPrincipale } from './lib/dominio';
 import { errore } from './lib/risposte';
@@ -29,7 +30,7 @@ import { rotteGoogle } from './rotte/google';
 import { rotteInviti, rottePrimoAccesso } from './rotte/inviti';
 import { pulisciInviti } from './inviti';
 import { pulisciContatoreEmail } from './lib/email';
-import { avvisiDaSpedire, pulisciAvvisi } from './avvisi';
+import { accodaAvvisi, pulisciAvvisi } from './avvisi';
 import { inviaEmailInCoda, pulisciConferme } from './conferme';
 import { pulisciAvvisami } from './avvisami';
 import { pulisciComunicazioni } from './comunicazioni';
@@ -173,8 +174,7 @@ app.use('/api/*', async (c, next) => {
 // richieste di adesione): partono a risposta pronta, i restanti al giro orario (change avvisi-email-iscritti e
 // email-conferme-iscrizioni)
 app.use('/api/*', async (c, next) => {
-  await next();
-  if (avvisiDaSpedire()) c.executionCtx.waitUntil(inviaEmailInCoda(c.env).catch(() => undefined));
+  if (await accodaAvvisi(next)) c.executionCtx.waitUntil(inviaEmailInCoda(c.env).catch(() => undefined));
 });
 
 // Modulo d'iscrizione (change modulo-iscrizione-integrato): POST /api/richiesta, foglio e ricevute.
@@ -242,7 +242,13 @@ app.get('/sitemap.xml', (c) => mappaDelSito(c.env, c.req.url));
 
 // Indice e testo completo per gli assistenti AI, dal database (change sito-leggibile-ai).
 app.get('/llms.txt', (c) => llmsTxt(c.env, c.req.url));
-app.get('/llms-full.txt', (c) => llmsFullTxt(c.env, c.req.url));
+app.get('/llms-full.txt', (c) =>
+  dallaCache(
+    c.req.raw,
+    (p) => c.executionCtx.waitUntil(p),
+    () => llmsFullTxt(c.env, c.req.url),
+  ),
+);
 
 // Fuori da /api/ gli indirizzi senza rotta sono file statici (sw.js, img, assets/...) e li servono gli assets,
 // oppure pagine del frontend React (/uscite, /area/...), che ricevono index.html (change migrazione-stack, fase 4).

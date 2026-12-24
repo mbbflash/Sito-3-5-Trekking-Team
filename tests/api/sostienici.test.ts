@@ -3,7 +3,7 @@ import type { Blocco } from '../../src/shared/blocchi';
 import { IBAN } from '../../src/shared/conto';
 import { blocchiPredefiniti } from '../../src/shared/pagine-predefinite';
 import { chiama } from './helpers';
-import { creaDirettivo, svuota } from './utenti';
+import { creaDirettivo, svuota, svuotaCache } from './utenti';
 
 // Scenari della spec donazioni (change sostienici-donazioni). Solo dati inventati.
 
@@ -47,6 +47,7 @@ describe('Pagina Sostienici', () => {
     expect(p.blocchi.some((b) => b.tipo === 'donazione')).toBe(true);
     expect((await chiama(`${SITO}/sostienici`)).status).toBe(200);
     expect(await (await chiama(`${SITO}/sitemap.xml`)).text()).toContain(`<loc>${SITO}/sostienici</loc>`);
+    await svuotaCache();
     const llms = await (await chiama(`${SITO}/llms-full.txt`)).text();
     expect(llms).toContain(`${SITO}/sostienici`);
     expect(llms).toContain(`IBAN: ${IBAN}`);

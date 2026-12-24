@@ -12,6 +12,13 @@ export async function svuota(): Promise<void> {
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations'",
   ).all<{ name: string }>();
   await env.DB.batch(results.map((r) => env.DB.prepare(`DELETE FROM "${r.name}"`)));
+  await svuotaCache();
+}
+
+/** Toglie le risposte pubbliche tenute qualche minuto nella cache (change rifiniture-backend). */
+export async function svuotaCache(): Promise<void> {
+  for (const origine of [BASE, 'https://trequintitrekking.it'])
+    for (const p of ['/calendario.ics', '/llms-full.txt']) await caches.default.delete(origine + p);
 }
 
 /** Estrae il cookie di sessione dalla risposta del login. */

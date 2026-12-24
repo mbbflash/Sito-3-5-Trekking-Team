@@ -271,7 +271,10 @@ async function contenutoEvento(env: Env, id: number): Promise<Contenuto | null> 
   const e = await env.DB.prepare('SELECT * FROM eventi_pubblicati WHERE id = ? AND pagina_pubblicata = 1')
     .bind(id)
     .first<RigaEvento>();
-  if (!e) return null;
+  return e && testoEvento(e);
+}
+
+function testoEvento(e: RigaEvento): Contenuto {
   const nodi: Nodo[] = [{ p: dettagliEvento(e) }];
   if (e.ritrovo) nodi.push({ p: `Ritrovo: ${e.ritrovo}` });
   if (e.prezzo != null) nodi.push({ p: `Quota: ${numero(e.prezzo)} euro` });
@@ -402,20 +405,35 @@ export async function llmsTxt(env: Env, indirizzo: string): Promise<Response> {
 /** /llms-full.txt: testo completo di home, pagine del sito pubblicate e prossimi eventi con pagina pubblicata. */
 export async function llmsFullTxt(env: Env, indirizzo: string): Promise<Response> {
   const origine = origineCanonica(indirizzo);
-  const pagine = await pagineDelSito(env);
-  const parti: string[] = [];
-  const aggiungi = (titolo: string, percorso: string, c: Contenuto | null) => {
-    if (c) parti.push(`# ${titolo}\n\nIndirizzo: ${origine}${percorso}\n\n${markdown(c.nodi, origine)}`);
-  };
-  for (const p of pagine) {
-    if (p.percorso === '/privacy' || p.percorso === '/statuto' || p.percorso.includes('?')) continue;
-    aggiungi(
-      p.titolo === 'Home' ? NOME_ASSOCIAZIONE : p.titolo,
-      p.percorso,
-      await contenutoPerIndirizzo(env, origine + p.percorso),
-    );
-  }
-  const conPagina = (await prossimiEventi(env)).filter((e) => e.pagina_pubblicata).slice(0, MAX_EVENTI_COMPLETI);
-  for (const e of conPagina) aggiungi(e.titolo, `/eventi/${e.id}`, await contenutoEvento(env, e.id));
-  return new Response(parti.join('\n\n---\n\n') + '\n', { headers: TESTO });
+  const parte = (titolo: string, percorso: string, c: Contenuto | null) =>
+    c ? [`# ${titolo}\n\nIndirizzo: ${origine}${percorso}\n\n${markdown(c.nodi, origine)}`] : [];
+  // pagine insieme ed eventi con una lettura sola, invece di una alla volta (change rifiniture-backend)
+  const [pagine, eventi] = await Promise.all([
+    pagineDelSito(env).then((tutte) =>
+      Promise.all(
+        tutte
+          .filter((p) => p.percorso !== '/privacy' && p.percorso !== '/statuto' && !p.percorso.includes('?'))
+          .map(async (p) =>
+            parte(
+              p.titolo === 'Home' ? NOME_ASSOCIAZIONE : p.titolo,
+              p.percorso,
+              await contenutoPerIndirizzo(env, origine + p.percorso),
+            ),
+          ),
+      ),
+    ),
+    env.DB.prepare(
+      'SELECT * FROM eventi_pubblicati WHERE data >= ? AND pagina_pubblicata = 1 ORDER BY data, ora LIMIT ?',
+    )
+      .bind(oggiRoma(), MAX_EVENTI_COMPLETI)
+      .all<RigaEvento>(),
+  ]);
+  const parti = [
+    ...pagine.flat(),
+    ...eventi.results.flatMap((e) => parte(e.titolo, `/eventi/${e.id}`, testoEvento(e))),
+  ];
+  // 5 minuti: resta nella cache di Cloudflare (lib/cache.ts) e una pagina corretta si vede presto
+  return new Response(parti.join('\n\n---\n\n') + '\n', {
+    headers: { ...TESTO, 'cache-control': 'public, max-age=300' },
+  });
 }

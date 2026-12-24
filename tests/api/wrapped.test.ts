@@ -332,6 +332,40 @@ describe('controllo del foglio Wrapped', () => {
     ]);
   });
 
+  it('se una scrittura non riesce non resta niente a metà (change rifiniture-backend)', async () => {
+    const data = traGiorni(-15);
+    wrappedFinto({
+      [scheda(data)]: [
+        INTESTAZIONE,
+        ['Anna Prova', '', delFoglio(data), 'Giro corto', 2, 5, 200],
+        ['Ospite Sconosciuto', '', delFoglio(data), 'Giro corto', 2, 5, 200],
+      ],
+    });
+    const d = await creaDirettivo();
+    await socio(d, 'a@esempio.it', 'Anna', 'Prova');
+    await accendi(d);
+    const dd = await (
+      await chiama('/api/admin/wrapped/differenze?aggiorna=1', { cookie: d })
+    ).json<DifferenzeWrapped>();
+    const scelte = dd.differenze.map((x) => ({
+      chiave: x.chiave,
+      azione: x.nome === 'Anna Prova' ? 'porta_sul_sito' : 'ignora',
+    }));
+    const applica = () => chiama('/api/admin/wrapped/differenze', { method: 'POST', cookie: d, body: { scelte } });
+    const quanti = async (tabella: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${tabella}`).first<number>('n');
+    await env.DB.prepare(
+      "CREATE TRIGGER ferma BEFORE INSERT ON iscrizioni BEGIN SELECT RAISE(ABORT, 'prova'); END",
+    ).run();
+    try {
+      expect((await applica()).status).toBe(400);
+    } finally {
+      await env.DB.prepare('DROP TRIGGER ferma').run();
+    }
+    expect([await quanti('eventi'), await quanti('wrapped_ignorate')]).toEqual([0, 0]);
+    expect(await (await applica()).json()).toMatchObject({ applicate: 1, ignorate: 1, differenze: [] });
+    expect([await quanti('eventi'), await quanti('iscrizioni'), await quanti('wrapped_ignorate')]).toEqual([1, 1, 1]);
+  });
+
   it('scrive nel foglio le presenze che mancano e non mostra più le differenze ignorate', async () => {
     const data = traGiorni(-10);
     const { schede } = wrappedFinto({

@@ -15,13 +15,13 @@ Le risposte pubbliche che il service worker può conservare per l'uso offline ha
 | GET | `/` | Pagina del sito (SPA) |
 | GET | `/foto/<uuid>.(jpg\|png\|webp)` | Foto da R2, cache 1 anno nel browser e nella cache di Cloudflare |
 | GET | `/api/gruppo` | Totali del gruppo per l'obiettivo annuale e il badge del mese (change livelli-badge-sfide): `anno`, `obiettivo` (metri o `null`), `salita` (metri saliti sommando le presenze alle escursioni fatte), `presenze`, `mesi` con presenze e obiettivo di ogni mese dall'anno prima; solo numeri, mai nomi; cache 10 minuti |
-| GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni) |
+| GET | `/calendario.ics` | Feed iCalendar (uscite dagli ultimi 60 giorni), 5 minuti in cache |
 | GET | `/tracce/<nome>.gpx` | File GPX di un blocco Traccia GPX, sempre come allegato (`application/gpx+xml`) |
 | GET | `/eventi/<id>.ics` | File iCalendar del solo evento pubblicato (404 per bozze e inesistenti) |
 | GET | `/calendario/<codice>.ics` | Calendario personale del socio: le sue uscite, dagli ultimi 60 giorni (404 se il codice non esiste, socio disattivato o funzione spenta) |
 | GET | `/sitemap.xml` | Mappa del sito per i motori di ricerca: home, eventi, pagine pubblicate e pagine degli eventi |
 | GET | `/llms.txt` | Indice per gli assistenti AI (llmstxt.org): chi siamo, pagine pubbliche e prossimi eventi |
-| GET | `/llms-full.txt` | Testo completo in Markdown di home, pagine pubblicate e prossimi eventi con pagina |
+| GET | `/llms-full.txt` | Testo completo in Markdown di home, pagine pubblicate e prossimi eventi con pagina, 5 minuti in cache |
 | GET | `/api/eventi` | Uscite da oggi in poi, con numero di iscritti |
 | GET | `/api/numeri` | Soci attivi, escursioni fatte, presenze, anno della prima escursione (`uscite_dal`) e della prima presenza (`presenze_dal`) (cache 10 min) |
 | GET | `/api/archivio` | Uscite passate (max 300) |

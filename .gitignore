@@ -8,6 +8,9 @@ src/worker/worker-configuration.d.ts
 test-results/
 playwright-report/
 
+# elenco dei componenti (npm run sbom, change sbom-release): sta sulle release, non nella repo
+*.cdx.json
+
 # import del vecchio sito (change import-vecchio-sito): foto dal branch claude/foto-vecchio-sito, dati privati mai in git
 import/vecchio-sito/foto/
 import/privato/

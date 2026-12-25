@@ -53,6 +53,18 @@ Su una repo pubblica GitHub offre gratis questi controlli. Si attivano da
 
 Per la protezione di `main` vedi la sezione sopra.
 
+**Elenco dei componenti (SBOM).** Ogni release ha in allegato `sbom-tre-quinti-trekking-<versione>.cdx.json`, in formato
+CycloneDX, con tutti i pacchetti del lockfile di quella versione (change `sbom-release`). Serve a capire se una versione
+pubblicata contiene una libreria con una falla nota. I pacchetti che finiscono nel sito hanno `scope: required`, gli
+strumenti di sviluppo `optional`. Il file si può dare a uno strumento che cerca le vulnerabilità, per esempio
+OWASP Dependency-Track. Se una pubblicazione mostra l'avviso "SBOM non allegato", si rifà dal commit pubblicato:
+
+```bash
+git fetch --tags && git checkout v<versione>
+npm run sbom -- <versione> sbom-tre-quinti-trekking-<versione>.cdx.json
+gh release upload v<versione> sbom-tre-quinti-trekking-<versione>.cdx.json
+```
+
 **Storia di git.** La storia non si riscrive: le copie resterebbero comunque (GitHub conserva i commit delle PR,
 cloni e cache) e si romperebbero link delle PR, release e registro. Nella storia restano gli autori dei commit con
 le loro email e il codice del vecchio quiz (progetto Firebase e script Google): se non servono più, conviene spegnere

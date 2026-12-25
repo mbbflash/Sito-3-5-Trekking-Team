@@ -65,5 +65,8 @@ export default defineConfig({
   test: {
     include: ['tests/api/**/*.test.ts', 'tests/unit/**/*.test.ts'],
     setupFiles: ['./tests/setup.ts'],
+    // il primo test di ogni file carica tutto il Worker: da solo ci mette circa 3 secondi, su un computer occupato
+    // superava i 5 concessi di norma e risultava rosso senza un difetto
+    testTimeout: 15_000,
   },
 });

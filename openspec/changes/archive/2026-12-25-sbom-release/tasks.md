@@ -18,4 +18,4 @@
 
 - [x] 4.1 Confronto con lo SBOM fatto a mano il 25 dicembre 2026 e controllo con lo schema CycloneDX
 - [x] 4.2 `npm run check` verde
-- [ ] 4.3 Alla prima pubblicazione, controllare che il file sia allegato alla release (poi archiviare la change)
+- [x] 4.3 Alla prima pubblicazione, controllare che il file sia allegato alla release (poi archiviare la change)

@@ -11,6 +11,7 @@
     "build": "vite build",
     "build:anteprima": "vite build --config vite.anteprima.config.ts",
     "bundle:check": "node scripts/peso-bundle.mjs && node scripts/file-offline.mjs",
+    "sbom": "node scripts/sbom/main.ts",
     "preview": "vite preview",
     "typecheck": "npm run cf-typegen && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.sw.json",
     "lint": "eslint . && prettier --check .",

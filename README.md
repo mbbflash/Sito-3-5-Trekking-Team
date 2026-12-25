@@ -100,7 +100,7 @@ src/app/anteprima/    Server finto per l'anteprima statica del frontend React
 index.html            Pagina d'ingresso del frontend React
 quiz.html             Pagina dell'app del quiz della serata (React in src/quiz/, server in src/worker/quiz/, logica in src/shared/quiz/)
 anteprima.html        Pagina d'ingresso dell'anteprima React con dati di esempio (vite.anteprima.config.ts)
-scripts/              Controllo del peso del bundle, import dell'archivio del vecchio sito e aggiornamento mensile delle skill (aggiorna-skill/)
+scripts/              Controllo del peso del bundle, import dell'archivio del vecchio sito, aggiornamento mensile delle skill (aggiorna-skill/) ed elenco dei componenti per le release (sbom/)
 schema.sql            Tabelle del database D1 (fotografia completa dello schema)
 migrations/           Migrazioni D1 applicate dai workflow, una volta per database
 seed.sql              Contenuti iniziali presi dal vecchio sito
@@ -142,6 +142,7 @@ Controlli (gli stessi della CI su ogni PR):
 npm run check        # tipi, lint, test API, spec OpenSpec
 npm run test:e2e     # test end-to-end con Playwright
 npm run bundle:check # dopo `npm run build`: peso del primo caricamento del frontend React (avviso sopra 180 KB, limite 200 KB gzip; vale anche prima di pubblicare) e file salvati per l'uso senza rete
+npm run sbom         # elenco dei componenti (SBOM CycloneDX) in sbom.cdx.json, lo stesso allegato alle release
 npm run build:anteprima # anteprima del sito con dati di esempio, file statici in dist-anteprima/
 ```
 
@@ -157,7 +158,7 @@ AGENTS.md). Parte solo da `main` e usa l'ambiente GitHub `produzione`. Il workfl
 se il commit arriva da una PR con **Esito CI** e **Test API** verdi e con gli stessi file di `main`), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
-l'avviso). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
+l'avviso), con allegato l'elenco dei componenti di quella versione in formato CycloneDX (SBOM, change `sbom-release`). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
 [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Se serve, il sito può mostrare alla prima visita la pagina "Vetta in costruzione" con un
 pulsante OK, senza parola segreta, accesa o spenta dalla scheda `Sito` del foglio soci (change
 `beta-avviso-costruzione`, passi in [LEGGIMI.md](LEGGIMI.md)). Il quiz su `quiz.trequintitrekking.it`

@@ -83,6 +83,10 @@ jobs:
         run: npm run typecheck
       - if: needs.cambiamenti.outputs.codice == 'si'
         run: npm run build
+      # Lo SBOM che la pubblicazione allega alla release (change sbom-release): qui si prova solo che si generi.
+      - name: Elenco dei componenti (SBOM)
+        if: needs.cambiamenti.outputs.codice == 'si'
+        run: npm run sbom
       # Soglie in scripts/peso-bundle.mjs (change peso-sorvegliato): sopra 180 KB avviso, sopra 200 KB errore.
       - name: Peso del primo caricamento del frontend React (avviso sopra 180 KB, limite 200 KB gzip)
         id: peso

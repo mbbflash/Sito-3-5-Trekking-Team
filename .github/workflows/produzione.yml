@@ -1,7 +1,7 @@
 # Pubblicazione del sito vero su trequintitrekking.it (change pubblicazione-beta e dominio-principale).
 # Solo manuale: Actions > Pubblica in produzione > Run workflow, scrivendo PUBBLICA. Passi in LEGGIMI.md.
 # Un assistente AI può lanciarlo solo se una persona glielo chiede nella sessione (AGENTS.md, change versione-pubblicazione).
-# A ogni pubblicazione: versione nel piè di pagina e release GitHub, che avvisa chi segue la repo.
+# A ogni pubblicazione: versione nel piè di pagina e release GitHub, che avvisa chi segue la repo, con lo SBOM allegato.
 # Non carica mai dati finti nel database di produzione.
 name: Pubblica in produzione
 
@@ -189,3 +189,33 @@ jobs:
           gh release create "v${VITE_VERSIONE_SITO}" --target "$GITHUB_SHA" \
             --title "Sito pubblicato: versione ${VITE_VERSIONE_SITO}" --generate-notes --notes-file note-quiz.md --latest \
             || echo "::warning title=Release non creata::Il sito è pubblicato, ma la release non è stata creata."
+
+      # SBOM CycloneDX della versione pubblicata (change sbom-release), dal lockfile di questo stesso commit. Viene dopo la
+      # release e non blocca: se fallisce resta un avviso. Niente npm ci, così accanto al permesso di scrittura non gira
+      # codice delle dipendenze.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        id: node
+        continue-on-error: true
+        with:
+          node-version-file: .nvmrc
+
+      - name: Genera l'elenco dei componenti (SBOM)
+        id: sbom
+        if: steps.node.outcome == 'success'
+        continue-on-error: true
+        env:
+          VERSIONE: ${{ needs.pubblica.outputs.versione }}
+        run: npm run sbom -- "$VERSIONE" "sbom-tre-quinti-trekking-$VERSIONE.cdx.json"
+
+      - name: Allega lo SBOM alla release
+        id: allega
+        if: steps.sbom.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIONE: ${{ needs.pubblica.outputs.versione }}
+        run: gh release upload "v$VERSIONE" "sbom-tre-quinti-trekking-$VERSIONE.cdx.json" --clobber
+
+      - name: Avviso se manca lo SBOM
+        if: steps.allega.outcome != 'success'
+        run: echo "::warning title=SBOM non allegato::Il sito è pubblicato, ma la release non ha l'elenco dei componenti. Vedi docs/contributi-e-segreti.md"

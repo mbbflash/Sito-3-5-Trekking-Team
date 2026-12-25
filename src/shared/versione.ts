@@ -1,5 +1,5 @@
 // Versione del sito mostrata nel piè di pagina (change versione-pubblicazione).
-// Il workflow "Pubblica in produzione" passa al build VITE_VERSIONE_SITO (data-sha, es. 2026.12.09-a1b2c3d)
+// Il workflow "Pubblica in produzione" passa al build VITE_VERSIONE_SITO (es. 1.19.0, da CHANGELOG.md)
 // e VITE_DATA_SITO (AAAA-MM-GG). In sviluppo e nei test mancano e si mostra "sviluppo".
 
 const MESI = [
@@ -17,7 +17,7 @@ const MESI = [
   'dicembre',
 ];
 
-/** Testo della versione: "Versione 2026.12.09-a1b2c3d, aggiornato il 9 dicembre 2026". */
+/** Testo della versione: "Versione 1.19.0, aggiornato il 9 gennaio 2027". */
 export function testoVersione(versione?: string, data?: string): string {
   if (!versione) return 'Versione di sviluppo';
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data ?? '');

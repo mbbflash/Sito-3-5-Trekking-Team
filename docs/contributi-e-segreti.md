@@ -157,6 +157,10 @@ file toccati. `package-lock.json` non viene contato perché gonfierebbe i numeri
 Sta su un branch a parte perché nessuna PR lo deve modificare (niente conflitti) e perché continua a funzionare
 anche se un giorno `main` verrà protetto. Non va modificato a mano: viene riscritto ogni volta.
 
+Il registro elenca ogni PR unita. Per sapere cosa è andato online, in quale versione e chi l'ha fatto c'è
+[CHANGELOG.md](../CHANGELOG.md), che si prepara con `npm run versione` prima di pubblicare (AGENTS.md, sezione
+"Pubblicazione", change `versioni-semantiche`).
+
 ## Segreti
 
 **Regola**: i segreti stanno solo in due posti.

@@ -33,7 +33,8 @@ In sintesi:
 - peso del primo caricamento: sopra 180 KB gzip si apre una change di alleggerimento, sopra 200 KB CI e pubblicazione
   si fermano (AGENTS.md, sezione "Peso del sito");
 - la pubblicazione su beta (workflow "Pubblica in produzione") si lancia solo se la persona lo chiede esplicitamente, con
-  `main` verde, mai dopo un merge di propria iniziativa (AGENTS.md, sezione "Pubblicazione").
+  `main` verde, mai dopo un merge di propria iniziativa; prima si prepara la versione `x.y.z` con `npm run versione`, e le
+  altre PR non toccano `CHANGELOG.md` (AGENTS.md, sezione "Pubblicazione").
 
 Le spec del comportamento attuale sono in `openspec/specs/`. La guida per chi inizia è [CONTRIBUTING.md](CONTRIBUTING.md).
 

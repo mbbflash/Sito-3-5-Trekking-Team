@@ -13,7 +13,80 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 > **Vuoi contribuire?** Leggi [CONTRIBUTING.md](CONTRIBUTING.md): si lavora con un assistente AI, si apre una PR,
 > si guarda l'anteprima e si fa il merge da soli, senza approvazioni. Ogni nuova feature passa prima da una change **OpenSpec**.
-> Regole complete in [AGENTS.md](AGENTS.md), storico in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
+> Regole complete in [AGENTS.md](AGENTS.md), versioni pubblicate in [CHANGELOG.md](CHANGELOG.md), storico di ogni PR in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
+
+## Ultime versioni
+
+<!-- versioni: inizio, scritto da npm run versione -->
+
+| Versione | Data | In breve | Di |
+|---|---|---|---|
+| 1.18.3 | 26 dicembre 2026 | Calendario sempre aggiornato e componenti alle ultime versioni. | [mbbflash](https://github.com/mbbflash) |
+| 1.18.2 | 24 dicembre 2026 | Sito e quiz più veloci. | [mbbflash](https://github.com/mbbflash) |
+| 1.18.1 | 22 dicembre 2026 | Quiz più robusto. | [mbbflash](https://github.com/mbbflash) |
+| 1.18.0 | 22 dicembre 2026 | Conferma del posto per gli ospiti e accessi più protetti. | [mbbflash](https://github.com/mbbflash) |
+| 1.17.1 | 21 dicembre 2026 | Causale delle donazioni corretta. | [mbbflash](https://github.com/mbbflash) |
+
+<details>
+<summary>Le 48 versioni precedenti</summary>
+
+| Versione | Data | In breve | Di |
+|---|---|---|---|
+| 1.17.0 | 21 dicembre 2026 | Ricevute dal pannello del direttivo. | [mbbflash](https://github.com/mbbflash) |
+| 1.16.0 | 20 dicembre 2026 | Pagina Sostienici e sito leggibile dagli assistenti AI. | [mbbflash](https://github.com/mbbflash) |
+| 1.15.1 | 20 dicembre 2026 | Numeri della home più chiari. | [mbbflash](https://github.com/mbbflash) |
+| 1.15.0 | 20 dicembre 2026 | Nuovo menu da telefono. | [mbbflash](https://github.com/mbbflash) |
+| 1.14.0 | 20 dicembre 2026 | Finestre e menu più accessibili, apertura più rapida. | [mbbflash](https://github.com/mbbflash) |
+| 1.13.0 | 18 dicembre 2026 | Uscite annullate e rimandate riconoscibili ovunque. | [mbbflash](https://github.com/mbbflash) |
+| 1.12.1 | 18 dicembre 2026 | Annullamenti più coerenti e permessi più solidi. | [mbbflash](https://github.com/mbbflash) |
+| 1.12.0 | 18 dicembre 2026 | Gli assistenti AI del direttivo possono anche fare modifiche. | [mbbflash](https://github.com/mbbflash) |
+| 1.11.0 | 18 dicembre 2026 | Storia animata dell'anno, primo collegamento con gli assistenti AI e grafica rifinita. | [mbbflash](https://github.com/mbbflash) |
+| 1.10.0 | 18 dicembre 2026 | Il sito funziona in montagna senza segnale. | [mbbflash](https://github.com/mbbflash) |
+| 1.9.1 | 17 dicembre 2026 | Corretto l'elenco delle pagine nel pannello del direttivo. | [mbbflash](https://github.com/mbbflash) |
+| 1.9.0 | 17 dicembre 2026 | Area soci compatta e curiosità firmate dalla guida. | [mattia307](https://github.com/mattia307) |
+| 1.8.0 | 17 dicembre 2026 | Generatore di post per i social. | [mattia307](https://github.com/mattia307) |
+| 1.7.0 | 17 dicembre 2026 | Pannello del direttivo più snello. | [mattia307](https://github.com/mattia307) |
+| 1.6.1 | 17 dicembre 2026 | Correzioni dalla revisione completa del codice. | [mbbflash](https://github.com/mbbflash) |
+| 1.6.0 | 16 dicembre 2026 | Calendario del mese per i social e uscite più rapide da creare. | [mattia307](https://github.com/mattia307), [petrux8](https://github.com/petrux8), [mbbflash](https://github.com/mbbflash) |
+| 1.5.0 | 15 dicembre 2026 | Giorno dell'uscita, avvisi di apertura iscrizioni e idee da votare. | [mbbflash](https://github.com/mbbflash) |
+| 1.4.0 | 15 dicembre 2026 | Livelli, badge e sfide per i soci. | [mbbflash](https://github.com/mbbflash) |
+| 1.3.0 | 15 dicembre 2026 | Email di conferma, pagina dell'evento più completa e riepilogo dell'anno. | [mbbflash](https://github.com/mbbflash) |
+| 1.2.0 | 15 dicembre 2026 | Email agli iscritti, nuovi soci nel Libro Soci e anteprime dei link. | [mbbflash](https://github.com/mbbflash) |
+| 1.1.0 | 14 dicembre 2026 | Copia di sicurezza settimanale e pagine più veloci. | [mbbflash](https://github.com/mbbflash) |
+| 1.0.0 | 14 dicembre 2026 | Il sito nuovo arriva su trequintitrekking.it. | [mbbflash](https://github.com/mbbflash) |
+| 0.19.0 | 14 dicembre 2026 | Testi delle uscite più facili da completare. | [mbbflash](https://github.com/mbbflash) |
+| 0.18.1 | 14 dicembre 2026 | Email più chiare. | [mbbflash](https://github.com/mbbflash) |
+| 0.18.0 | 14 dicembre 2026 | Fogli Google degli iscritti e iscrizione più diretta. | [mbbflash](https://github.com/mbbflash), [mattia307](https://github.com/mattia307) |
+| 0.17.0 | 14 dicembre 2026 | Testo per Telegram insieme alla copertina. | [mattia307](https://github.com/mattia307) |
+| 0.16.0 | 14 dicembre 2026 | Copertine per i social. | [mattia307](https://github.com/mattia307) |
+| 0.15.0 | 14 dicembre 2026 | Editor di tutte le pagine del sito, uscite guidate e area del socio più ricca. | [mbbflash](https://github.com/mbbflash) |
+| 0.14.0 | 14 dicembre 2026 | Storico della vecchia app nel Registro del direttivo. | [mbbflash](https://github.com/mbbflash) |
+| 0.13.0 | 14 dicembre 2026 | Doppioni dell'elenco soci più facili da gestire. | [mbbflash](https://github.com/mbbflash) |
+| 0.12.1 | 13 dicembre 2026 | Interruttori al posto delle caselle. | [mbbflash](https://github.com/mbbflash) |
+| 0.12.0 | 13 dicembre 2026 | Una sola scheda per persona e strumenti della vecchia app del direttivo. | [mbbflash](https://github.com/mbbflash) |
+| 0.11.1 | 13 dicembre 2026 | Area soci più facile da trovare. | [mbbflash](https://github.com/mbbflash) |
+| 0.11.0 | 13 dicembre 2026 | Email di primo accesso ai soci. | [mbbflash](https://github.com/mbbflash) |
+| 0.10.1 | 12 dicembre 2026 | Parola segreta subito visibile. | [mbbflash](https://github.com/mbbflash) |
+| 0.10.0 | 12 dicembre 2026 | Pagina "Vetta in costruzione" per il sito in prova. | [mbbflash](https://github.com/mbbflash) |
+| 0.9.1 | 12 dicembre 2026 | Direttivo aggiornato con le foto e quiz più curato. | [mbbflash](https://github.com/mbbflash) |
+| 0.9.0 | 12 dicembre 2026 | Il direttivo vede come e quando entrano i soci. | [mbbflash](https://github.com/mbbflash) |
+| 0.8.0 | 12 dicembre 2026 | Il quiz della cena sociale entra nel sito. | [mbbflash](https://github.com/mbbflash) |
+| 0.7.1 | 12 dicembre 2026 | Rinforzi di sicurezza. | [mbbflash](https://github.com/mbbflash) |
+| 0.7.0 | 10 dicembre 2026 | Lista d'attesa per le uscite piene. | [mbbflash](https://github.com/mbbflash) |
+| 0.6.0 | 10 dicembre 2026 | Il nuovo sito prende il posto di quello storico. | [mbbflash](https://github.com/mbbflash) |
+| 0.5.1 | 10 dicembre 2026 | Caricamento più chiaro e rinnovi letti bene dal foglio soci. | [mbbflash](https://github.com/mbbflash) |
+| 0.5.0 | 9 dicembre 2026 | Anche il nuovo sito si installa come app. | [mbbflash](https://github.com/mbbflash) |
+| 0.4.0 | 9 dicembre 2026 | Si entra anche con Google. | [mbbflash](https://github.com/mbbflash), [mattia307](https://github.com/mattia307) |
+| 0.3.0 | 9 dicembre 2026 | Foglio dei soci collegato al sito, archivio e foto del vecchio sito. | [mbbflash](https://github.com/mbbflash) |
+| 0.2.0 | 9 dicembre 2026 | Versione in fondo al sito, consumi sotto controllo e accesso alla beta con password. | [mbbflash](https://github.com/mbbflash) |
+| 0.1.0 | 9 dicembre 2026 | Primo sito pubblicato in prova, su beta.trequintitrekking.it. | [mattia307](https://github.com/mattia307), [mbbflash](https://github.com/mbbflash) |
+
+</details>
+
+<!-- versioni: fine -->
+
+Tutte le versioni, con ogni modifica e chi l'ha creata, sono in **[CHANGELOG.md](CHANGELOG.md)**. Il numero online si legge in
+fondo al sito.
 
 ## Dove si vede
 
@@ -100,7 +173,7 @@ src/app/anteprima/    Server finto per l'anteprima statica del frontend React
 index.html            Pagina d'ingresso del frontend React
 quiz.html             Pagina dell'app del quiz della serata (React in src/quiz/, server in src/worker/quiz/, logica in src/shared/quiz/)
 anteprima.html        Pagina d'ingresso dell'anteprima React con dati di esempio (vite.anteprima.config.ts)
-scripts/              Controllo del peso del bundle, import dell'archivio del vecchio sito, aggiornamento mensile delle skill (aggiorna-skill/) ed elenco dei componenti per le release (sbom/)
+scripts/              Controllo del peso del bundle, import dell'archivio del vecchio sito, aggiornamento mensile delle skill (aggiorna-skill/), versioni e changelog (versione/) ed elenco dei componenti per le release (sbom/)
 schema.sql            Tabelle del database D1 (fotografia completa dello schema)
 migrations/           Migrazioni D1 applicate dai workflow, una volta per database
 seed.sql              Contenuti iniziali presi dal vecchio sito
@@ -142,6 +215,7 @@ Controlli (gli stessi della CI su ogni PR):
 npm run check        # tipi, lint, test API, spec OpenSpec
 npm run test:e2e     # test end-to-end con Playwright
 npm run bundle:check # dopo `npm run build`: peso del primo caricamento del frontend React (avviso sopra 180 KB, limite 200 KB gzip; vale anche prima di pubblicare) e file salvati per l'uso senza rete
+npm run versione     # prepara la prossima versione: PR nuove nel changelog, numero e tabella qui sopra
 npm run sbom         # elenco dei componenti (SBOM CycloneDX) in sbom.cdx.json, lo stesso allegato alle release
 npm run build:anteprima # anteprima del sito con dati di esempio, file statici in dist-anteprima/
 ```
@@ -157,8 +231,11 @@ Il sito vero è su `https://trequintitrekking.it` e si pubblica solo a mano, da 
 AGENTS.md). Parte solo da `main` e usa l'ambiente GitHub `produzione`. Il workflow esegue i controlli (li salta solo
 se il commit arriva da una PR con **Esito CI** e **Test API** verdi e con gli stessi file di `main`), applica le migrazioni nuove di `migrations/` prima al database di anteprima e poi a quello
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
+Prima di pubblicare si prepara la versione: `npm run versione` mette le PR nuove in `CHANGELOG.md`, calcola il numero `x.y.z` e
+aggiorna questo README, poi si unisce la PR (change `versioni-semantiche`). Il workflow legge da lì il numero e si ferma
+subito se la versione manca o è incompleta.
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
-l'avviso), con allegato l'elenco dei componenti di quella versione in formato CycloneDX (SBOM, change `sbom-release`). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
+l'avviso) con le novità di quella versione e, in allegato, l'elenco dei componenti di quella versione in formato CycloneDX (SBOM, change `sbom-release`). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
 [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Se serve, il sito può mostrare alla prima visita la pagina "Vetta in costruzione" con un
 pulsante OK, senza parola segreta, accesa o spenta dalla scheda `Sito` del foglio soci (change
 `beta-avviso-costruzione`, passi in [LEGGIMI.md](LEGGIMI.md)). Il quiz su `quiz.trequintitrekking.it`

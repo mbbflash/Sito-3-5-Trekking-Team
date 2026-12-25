@@ -2,6 +2,7 @@
 # Solo manuale: Actions > Pubblica in produzione > Run workflow, scrivendo PUBBLICA. Passi in LEGGIMI.md.
 # Un assistente AI può lanciarlo solo se una persona glielo chiede nella sessione (AGENTS.md, change versione-pubblicazione).
 # A ogni pubblicazione: versione nel piè di pagina e release GitHub, che avvisa chi segue la repo, con lo SBOM allegato.
+# Il numero (x.y.z) è quello in cima a CHANGELOG.md, preparato con npm run versione (change versioni-semantiche).
 # Non carica mai dati finti nel database di produzione.
 name: Pubblica in produzione
 
@@ -39,6 +40,7 @@ jobs:
     environment: produzione
     outputs:
       versione: ${{ steps.versione.outputs.versione }}
+      nuova: ${{ steps.versione.outputs.nuova }}
     steps:
       - name: Solo da main
         run: |
@@ -57,6 +59,9 @@ jobs:
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # storia e tag: la versione si controlla con le PR arrivate dopo l'ultima pubblicata
+          fetch-depth: 0
 
       - name: Controlla la configurazione
         env:
@@ -75,6 +80,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+
+      # Si ferma qui, prima di toccare qualsiasi cosa, se la versione non è stata preparata o se nel changelog manca una PR
+      - name: Versione
+        id: versione
+        run: npm run versione -- pubblica
 
       - name: Installa
         run: npm ci
@@ -114,16 +124,10 @@ jobs:
         if: steps.pr.outputs.verde != 'si'
         run: npm run check
 
-      - name: Versione
-        id: versione
-        run: |
-          VERSIONE="$(TZ=Europe/Rome date +%Y.%m.%d)-${GITHUB_SHA::7}"
-          echo "versione=$VERSIONE" >> "$GITHUB_OUTPUT"
-          echo "VITE_VERSIONE_SITO=$VERSIONE" >> "$GITHUB_ENV"
-          echo "VITE_DATA_SITO=$(TZ=Europe/Rome date +%F)" >> "$GITHUB_ENV"
-
       - name: Costruisci
-        run: npx vite build
+        env:
+          VITE_VERSIONE_SITO: ${{ steps.versione.outputs.versione }}
+        run: VITE_DATA_SITO="$(TZ=Europe/Rome date +%F)" npx vite build
 
       # Peso del primo caricamento (change peso-sorvegliato): sopra 200 KB gzip la pubblicazione si ferma qui, prima di
       # toccare i database; sopra 180 KB passa con un avviso nel riepilogo della run.
@@ -163,11 +167,14 @@ jobs:
           fi
           printf '%s' "$SETUP" | npx wrangler secret put SETUP_CODE --name tre-quinti-trekking
 
-  # Release con le note generate dai commit: chi ha Watch > Custom > Releases sulla repo riceve l'avviso.
+  # Release con la voce del changelog: chi ha Watch > Custom > Releases sulla repo riceve l'avviso.
   # Job a parte, l'unico con il permesso di scrittura (change pubblicazione-protetta), solo dopo una pubblicazione riuscita.
+  # Se fallisce si rilancia solo questo job ("Re-run failed jobs"): il tag segna quale versione è già uscita. Se si
+  # ripubblica lo stesso codice la versione resta quella e non serve un'altra release.
   release:
     name: Release della versione pubblicata
     needs: pubblica
+    if: needs.pubblica.outputs.nuova == 'si'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -177,31 +184,33 @@ jobs:
           # storia completa: la sezione "Quiz" della release elenca i commit del quiz dall'ultima pubblicazione
           fetch-depth: 0
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
       - name: Release della versione pubblicata
         env:
           GH_TOKEN: ${{ github.token }}
-          VITE_VERSIONE_SITO: ${{ needs.pubblica.outputs.versione }}
+          VERSIONE: ${{ needs.pubblica.outputs.versione }}
         run: |
+          if gh release view "v$VERSIONE" > /dev/null 2>&1; then
+            echo "La release v$VERSIONE c'è già."
+            exit 0
+          fi
+          node scripts/versione/main.ts note > note.md
           # sezione "Quiz" (change quiz-annuale): commit che toccano il quiz dall'ultima release
           PRIMA=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           QUIZ=$(git log --format='- %s' ${PRIMA:+"$PRIMA"..}HEAD -- src/quiz src/worker/quiz src/shared/quiz quiz.html)
-          if [ -n "$QUIZ" ]; then printf '## Quiz\n\n%s\n' "$QUIZ" > note-quiz.md; else printf '' > note-quiz.md; fi
-          gh release create "v${VITE_VERSIONE_SITO}" --target "$GITHUB_SHA" \
-            --title "Sito pubblicato: versione ${VITE_VERSIONE_SITO}" --generate-notes --notes-file note-quiz.md --latest \
-            || echo "::warning title=Release non creata::Il sito è pubblicato, ma la release non è stata creata."
+          if [ -n "$QUIZ" ]; then printf '\n### Quiz\n\n%s\n' "$QUIZ" >> note.md; fi
+          gh release create "v$VERSIONE" --target "$GITHUB_SHA" \
+            --title "Sito pubblicato: versione $VERSIONE" --notes-file note.md --latest \
+            || { echo "::error title=Release non creata::Il sito è pubblicato, ma la release no. Premi Re-run failed jobs: riparte solo questo job."; exit 1; }
 
       # SBOM CycloneDX della versione pubblicata (change sbom-release), dal lockfile di questo stesso commit. Viene dopo la
       # release e non blocca: se fallisce resta un avviso. Niente npm ci, così accanto al permesso di scrittura non gira
       # codice delle dipendenze.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        id: node
-        continue-on-error: true
-        with:
-          node-version-file: .nvmrc
-
       - name: Genera l'elenco dei componenti (SBOM)
         id: sbom
-        if: steps.node.outcome == 'success'
         continue-on-error: true
         env:
           VERSIONE: ${{ needs.pubblica.outputs.versione }}

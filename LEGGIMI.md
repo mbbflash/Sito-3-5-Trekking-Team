@@ -18,7 +18,8 @@ controlli, applica le migrazioni nuove del database (cartella `migrations/`, pri
 finti), pubblica e imposta `SETUP_CODE`. Nessun SQL da lanciare a mano nella console D1.
 In alternativa chiedi a un assistente AI che lavora sulla repo di pubblicare: lo lancia lui, solo su tua richiesta.
 Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9
-dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche.
+dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche
+e, in allegato, l'elenco dei componenti software di quella versione (file `sbom-...cdx.json`, utile per la sicurezza).
 Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
 dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
 

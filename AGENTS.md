@@ -65,7 +65,7 @@ Il numero `x.y.z` in fondo al sito è quello in cima a [CHANGELOG.md](CHANGELOG.
    Il **quiz** ha un numero suo, che il comando calcola con le stesse regole dalle sole voci che iniziano con "Quiz:"
    (change `versione-del-quiz`). Il prefisso lo mette da solo alle PR che toccano i file del quiz; si toglie se per chi
    gioca o conduce non cambia niente, si aggiunge se una PR del sito cambia anche il quiz. Il primo numero del quiz sale
-   solo su richiesta, con `npm run versione -- quiz-grande`.
+   solo su richiesta, con `npm run versione -- quiz-grande`; la 1.0.0 arriva con la prima serata giocata.
 4. PR "Versione x.y.z", merge come le altre, poi il lancio del workflow. Se nel frattempo entra un'altra PR con codice
    il workflow si ferma prima di toccare il sito: si riparte dal punto 1, sulla stessa versione.
 

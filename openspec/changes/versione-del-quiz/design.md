@@ -2,7 +2,7 @@
 
 ## Dove sta il numero
 
-- **Scelta: una riga "Con il quiz 1.1.0." nella versione del sito che lo porta online**, calcolata dalle voci "Quiz:". Una PR
+- **Scelta: una riga "Con il quiz 0.2.0." nella versione del sito che lo porta online**, calcolata dalle voci "Quiz:". Una PR
   sola, un comando solo, nessun file in più da tenere allineato.
 - **Un changelog separato per il quiz**: scartato. Le stesse PR andrebbero scritte due volte.
 - **Tag e release del quiz**: scartati. Sito e quiz sono lo stesso Worker e il tag serve alla copia del database e allo SBOM.
@@ -18,8 +18,9 @@ modifica del sito si vede anche nel quiz. Il codice in comune e le librerie non 
 
 ## Da dove parte
 
-1.0.0 è la prima versione su quiz.trequintitrekking.it, uscita con il sito 0.8.0: già completa e sull'indirizzo definitivo, il
-criterio usato per la 1.0.0 del sito. Il quiz precedente era un'altra app in un'altra repo. Le otto versioni dopo seguono i
+0.1.0 è la prima versione su quiz.trequintitrekking.it, uscita con il sito 0.8.0. La 1.0.0 arriva con la prima serata giocata
+sul quiz nuovo, che finora non c'è stata: quando si prepara quella versione si usa `quiz-grande`. Partire dalla 1.0.0, perché
+già completo e sull'indirizzo definitivo, è stato scartato da chi cura il quiz. Il quiz precedente era un'altra app in un'altra repo. Le otto versioni dopo seguono i
 gruppi del changelog già pubblicato, dove erano tutte correzioni e miglioramenti. I numeri del sito non cambiano.
 
 ## Piè di pagina

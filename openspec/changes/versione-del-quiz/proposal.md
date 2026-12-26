@@ -8,10 +8,10 @@ vuole un numero che sia del quiz e non del sito.
 ## What Changes
 
 - **Numero del quiz**, con le stesse regole del sito, che sale solo quando cambia il quiz. Si legge in fondo alle pagine del
-  quiz con la data del suo ultimo cambiamento, per esempio "Quiz 1.1.0, aggiornato il 9 gennaio 2027".
+  quiz con la data del suo ultimo cambiamento, per esempio "Quiz 0.2.0, aggiornato il 9 gennaio 2027".
 - **Stesso changelog e stessa pubblicazione**: il numero si ricava dalle voci "Quiz:" di `CHANGELOG.md`. `npm run versione`
   mette il prefisso alle PR che toccano i file del quiz e calcola i due numeri insieme. Tag e release restano del sito.
-- **Storia ricostruita** dalla 1.0.0 (12 dicembre 2026) alla 1.0.8, nel changelog e nel README.
+- **Storia ricostruita** dalla 0.1.0 (12 dicembre 2026) alla 0.1.8, nel changelog e nel README.
 - La release dice quale quiz è uscito; sparisce la sezione "Quiz" fatta con i titoli dei commit, che ripeterebbe le voci.
 
 ## Capabilities

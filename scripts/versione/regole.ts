@@ -9,8 +9,8 @@ export const GRUPPI = [NOVITA, 'Correzioni e miglioramenti', 'Dietro le quinte']
 const RIASSUNTO_DA_SCRIVERE = '_Riassunto da scrivere._';
 const NEL_README = 5;
 const QUIZ = 'Quiz: ';
-/** Prima versione del quiz: è nato già completo sul suo indirizzo. */
-const PRIMA_DEL_QUIZ = '1.0.0';
+/** Prima versione del quiz; la 1.0.0 arriva con la prima serata giocata (npm run versione -- quiz-grande). */
+const PRIMA_DEL_QUIZ = '0.1.0';
 
 export interface Versione {
   /** null per la sezione "Prossima versione", ancora senza numero */

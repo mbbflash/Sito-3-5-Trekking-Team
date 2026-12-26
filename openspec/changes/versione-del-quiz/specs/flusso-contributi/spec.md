@@ -6,12 +6,12 @@ sole voci che iniziano con "Quiz:": il secondo sale con almeno una novità del q
 richiesta esplicita. Una versione senza voci del quiz MUST NOT cambiarne il numero.
 
 #### Scenario: Cambia solo il sito
-- **WHEN** il quiz è alla 1.0.8 e la versione nuova del sito non ha voci "Quiz:"
-- **THEN** il quiz resta alla 1.0.8 con la sua data
+- **WHEN** il quiz è alla 0.1.8 e la versione nuova del sito non ha voci "Quiz:"
+- **THEN** il quiz resta alla 0.1.8 con la sua data
 
 #### Scenario: Novità nel quiz
-- **WHEN** il quiz è alla 1.0.8 e una voce "Quiz:" è tra le novità
-- **THEN** la versione preparata porta il quiz 1.1.0
+- **WHEN** il quiz è alla 0.1.8 e una voce "Quiz:" è tra le novità
+- **THEN** la versione preparata porta il quiz 0.2.0
 
 #### Scenario: Novità solo del sito
 - **WHEN** la versione ha una novità del sito e una correzione del quiz

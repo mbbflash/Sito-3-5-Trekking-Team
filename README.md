@@ -84,22 +84,22 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 </details>
 
-Il quiz della serata ha un numero suo, che sale solo quando cambia il quiz. Ora è alla 1.0.8.
+Il quiz della serata ha un numero suo, che sale solo quando cambia il quiz. Ora è alla 0.1.8.
 
 <details>
 <summary>Le versioni del quiz</summary>
 
 | Quiz | Data | Uscito con il sito | Cosa è cambiato | Di |
 |---|---|---|---|---|
-| 1.0.8 | 24 dicembre 2026 | 1.18.2 | Più leggero con la sala piena | [mbbflash](https://github.com/mbbflash) |
-| 1.0.7 | 22 dicembre 2026 | 1.18.1 | Regge meglio errori, rientri e cambi di codice | [mbbflash](https://github.com/mbbflash) |
-| 1.0.6 | 22 dicembre 2026 | 1.18.0 | "Esci" toglie i dati dal dispositivo anche a chi conduce | [mbbflash](https://github.com/mbbflash) |
-| 1.0.5 | 17 dicembre 2026 | 1.6.1 | Più difficile da imbrogliare | [mbbflash](https://github.com/mbbflash) |
-| 1.0.4 | 15 dicembre 2026 | 1.4.0 | Conferma prima delle azioni che non si annullano | [mbbflash](https://github.com/mbbflash) |
-| 1.0.3 | 13 dicembre 2026 | 0.11.0 | Informativa privacy sua | [mbbflash](https://github.com/mbbflash) |
-| 1.0.2 | 12 dicembre 2026 | 0.10.0 | Podio con la cima del primo più alta | [mbbflash](https://github.com/mbbflash) |
-| 1.0.1 | 12 dicembre 2026 | 0.9.1 | Escursionista a figura intera e accesso con Google per chi conduce; avvisi sempre nella parte di schermo che si guarda | [mbbflash](https://github.com/mbbflash) |
-| 1.0.0 | 12 dicembre 2026 | 0.8.0 | Serata in diretta su un indirizzo suo, con codice d'ingresso, avatar e regia dall'area amministrativa | [mbbflash](https://github.com/mbbflash) |
+| 0.1.8 | 24 dicembre 2026 | 1.18.2 | Più leggero con la sala piena | [mbbflash](https://github.com/mbbflash) |
+| 0.1.7 | 22 dicembre 2026 | 1.18.1 | Regge meglio errori, rientri e cambi di codice | [mbbflash](https://github.com/mbbflash) |
+| 0.1.6 | 22 dicembre 2026 | 1.18.0 | "Esci" toglie i dati dal dispositivo anche a chi conduce | [mbbflash](https://github.com/mbbflash) |
+| 0.1.5 | 17 dicembre 2026 | 1.6.1 | Più difficile da imbrogliare | [mbbflash](https://github.com/mbbflash) |
+| 0.1.4 | 15 dicembre 2026 | 1.4.0 | Conferma prima delle azioni che non si annullano | [mbbflash](https://github.com/mbbflash) |
+| 0.1.3 | 13 dicembre 2026 | 0.11.0 | Informativa privacy sua | [mbbflash](https://github.com/mbbflash) |
+| 0.1.2 | 12 dicembre 2026 | 0.10.0 | Podio con la cima del primo più alta | [mbbflash](https://github.com/mbbflash) |
+| 0.1.1 | 12 dicembre 2026 | 0.9.1 | Escursionista a figura intera e accesso con Google per chi conduce; avvisi sempre nella parte di schermo che si guarda | [mbbflash](https://github.com/mbbflash) |
+| 0.1.0 | 12 dicembre 2026 | 0.8.0 | Serata in diretta su un indirizzo suo, con codice d'ingresso, avatar e regia dall'area amministrativa | [mbbflash](https://github.com/mbbflash) |
 
 </details>
 

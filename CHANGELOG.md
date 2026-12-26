@@ -9,8 +9,8 @@ Come si leggono i numeri, per esempio 1.18.3:
 - il **terzo** cambia quando ci sono solo correzioni e miglioramenti.
 
 Il quiz della serata si pubblica insieme al sito ma ha un numero suo, con le stesse regole, che sale solo quando cambia il
-quiz. Le sue voci iniziano con "Quiz:" e la versione che le contiene dice quale quiz è uscito. La 1.0.0 è quella nata su
-quiz.trequintitrekking.it.
+quiz. Le sue voci iniziano con "Quiz:" e la versione che le contiene dice quale quiz è uscito. La 0.1.0 è quella nata su
+quiz.trequintitrekking.it; la 1.0.0 arriverà con la prima serata giocata.
 
 Fino alla 1.18.3 il sito mostrava data e codice, per esempio `2026.12.26-da8be6c`: qui sotto ogni versione riporta il nome
 di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le date sono in ora italiana.
@@ -45,7 +45,7 @@ Pubblicata come [v2026.12.26-da8be6c](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Sito e quiz più veloci.
 
-Con il quiz 1.0.8.
+Con il quiz 0.1.8.
 
 Pubblicata come [v2026.12.24-edf1e1e](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.24-edf1e1e), commit `edf1e1e`.
 
@@ -66,7 +66,7 @@ Pubblicata come [v2026.12.24-edf1e1e](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Quiz più robusto.
 
-Con il quiz 1.0.7.
+Con il quiz 0.1.7.
 
 Pubblicata come [v2026.12.22-15ca10c](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.22-15ca10c), commit `15ca10c`.
 
@@ -78,7 +78,7 @@ Pubblicata come [v2026.12.22-15ca10c](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Conferma del posto per gli ospiti e accessi più protetti.
 
-Con il quiz 1.0.6.
+Con il quiz 0.1.6.
 
 Pubblicata come [v2026.12.22-272acb7](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.22-272acb7), commit `272acb7`.
 
@@ -293,7 +293,7 @@ Pubblicata come [v2026.12.17-3942992](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Correzioni dalla revisione completa del codice.
 
-Con il quiz 1.0.5.
+Con il quiz 0.1.5.
 
 Pubblicata come [v2026.12.17-5c24b06](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.17-5c24b06), commit `5c24b06`.
 
@@ -362,7 +362,7 @@ Pubblicata come [v2026.12.15-0221e91](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Livelli, badge e sfide per i soci.
 
-Con il quiz 1.0.4.
+Con il quiz 0.1.4.
 
 Pubblicata come [v2026.12.15-c05f63a](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.15-c05f63a), commit `c05f63a`.
 
@@ -624,7 +624,7 @@ Pubblicata come [v2026.12.13-47a1b5e](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Email di primo accesso ai soci.
 
-Con il quiz 1.0.3.
+Con il quiz 0.1.3.
 
 Pubblicata come [v2026.12.13-f030987](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.13-f030987), commit `f030987`.
 
@@ -652,7 +652,7 @@ Pubblicata come [v2026.12.12-033bac7](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Pagina "Vetta in costruzione" per il sito in prova.
 
-Con il quiz 1.0.2.
+Con il quiz 0.1.2.
 
 Pubblicata come [v2026.12.12-3d61134](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.12-3d61134), commit `3d61134`.
 
@@ -672,7 +672,7 @@ Pubblicata come [v2026.12.12-3d61134](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Direttivo aggiornato con le foto e quiz più curato.
 
-Con il quiz 1.0.1.
+Con il quiz 0.1.1.
 
 Pubblicata come [v2026.12.12-479ef96](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.12-479ef96), commit `479ef96`.
 
@@ -700,7 +700,7 @@ Pubblicata come [v2026.12.12-035e637](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Il quiz della cena sociale entra nel sito.
 
-Con il quiz 1.0.0.
+Con il quiz 0.1.0.
 
 Pubblicata come [v2026.12.12-dacb474](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.12-dacb474), commit `dacb474`.
 

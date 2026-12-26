@@ -90,21 +90,21 @@ describe('versione del quiz', () => {
       '1.0.9',
     );
     expect(prossimoQuiz(versione(null, { 'Dietro le quinte': [delQuiz(3)] }), [conQuiz], true)).toBe('2.0.0');
-    expect(prossimoQuiz(versione(null, { Novità: [delQuiz(2)] }), [prima])).toBe('1.0.0');
+    expect(prossimoQuiz(versione(null, { Novità: [delQuiz(2)] }), [prima])).toBe('0.1.0');
   });
   it('una versione senza quiz lascia numero e data di prima', () => {
     const dopo = { ...versione('1.19.0', { Novità: [voce(2)] }), data: '20 gennaio 2027' };
     expect(quizAttuale([dopo, conQuiz])).toEqual({ numero: '1.0.8', data: '9 gennaio 2027' });
   });
   it('numero mancante, sbagliato o di troppo viene segnalato', () => {
-    // la prima versione del quiz è sempre la 1.0.0
-    const nata = { ...conQuiz, quiz: '1.0.0' };
+    // la prima versione del quiz è sempre la 0.1.0
+    const nata = { ...conQuiz, quiz: '0.1.0' };
     const nuova = versione('1.19.0', { Novità: [delQuiz(2)] });
-    expect(problemi([{ ...nuova, quiz: '1.1.0' }, nata])).toEqual([]);
-    expect(problemi([{ ...nuova, quiz: '2.0.0' }, nata])).toEqual([]);
+    expect(problemi([{ ...nuova, quiz: '0.2.0' }, nata])).toEqual([]);
+    expect(problemi([{ ...nuova, quiz: '1.0.0' }, nata])).toEqual([]);
     expect(problemi([nuova, nata])).toHaveLength(1);
-    expect(problemi([{ ...nuova, quiz: '1.0.1' }, nata])).toHaveLength(1);
-    expect(problemi([{ ...versione('1.19.0', { Novità: [voce(2)] }), quiz: '1.1.0' }, nata])).toHaveLength(1);
+    expect(problemi([{ ...nuova, quiz: '0.1.1' }, nata])).toHaveLength(1);
+    expect(problemi([{ ...versione('1.19.0', { Novità: [voce(2)] }), quiz: '0.2.0' }, nata])).toHaveLength(1);
   });
   it('le PR del quiz si riconoscono dai file e prendono il prefisso una volta sola', () => {
     expect(toccaQuiz(['README.md', 'src/worker/quiz/rotte.ts'])).toBe(true);

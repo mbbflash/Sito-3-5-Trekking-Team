@@ -21,17 +21,18 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.19.0 | 26 dicembre 2026 | Versioni leggibili e changelog con gli autori. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.3 | 26 dicembre 2026 | Calendario sempre aggiornato e componenti alle ultime versioni. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.2 | 24 dicembre 2026 | Sito e quiz più veloci. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.1 | 22 dicembre 2026 | Quiz più robusto. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.0 | 22 dicembre 2026 | Conferma del posto per gli ospiti e accessi più protetti. | [mbbflash](https://github.com/mbbflash) |
-| 1.17.1 | 21 dicembre 2026 | Causale delle donazioni corretta. | [mbbflash](https://github.com/mbbflash) |
 
 <details>
-<summary>Le 48 versioni precedenti</summary>
+<summary>Le 49 versioni precedenti</summary>
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.17.1 | 21 dicembre 2026 | Causale delle donazioni corretta. | [mbbflash](https://github.com/mbbflash) |
 | 1.17.0 | 21 dicembre 2026 | Ricevute dal pannello del direttivo. | [mbbflash](https://github.com/mbbflash) |
 | 1.16.0 | 20 dicembre 2026 | Pagina Sostienici e sito leggibile dagli assistenti AI. | [mbbflash](https://github.com/mbbflash) |
 | 1.15.1 | 20 dicembre 2026 | Numeri della home più chiari. | [mbbflash](https://github.com/mbbflash) |

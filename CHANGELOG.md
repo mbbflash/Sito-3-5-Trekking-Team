@@ -14,6 +14,14 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
+## 1.19.0 (26 dicembre 2026)
+
+Versioni leggibili e changelog con gli autori.
+
+### Novità
+
+- Numero di versione leggibile in fondo al sito e changelog con chi ha creato ogni modifica ([#301](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/301)) · [mbbflash]
+
 ## 1.18.3 (26 dicembre 2026)
 
 Calendario sempre aggiornato e componenti alle ultime versioni.

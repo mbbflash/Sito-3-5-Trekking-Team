@@ -10,8 +10,11 @@ import {
   noteRelease,
   problemi,
   prossimoNumero,
+  prossimoQuiz,
+  quizAttuale,
   scrivi,
   soloDocumenti,
+  toccaQuiz,
   voceDaPr,
 } from '../../scripts/versione/regole';
 import changelog from '../../CHANGELOG.md?raw';
@@ -21,6 +24,7 @@ const voce = (pr: number, autore = 'tizio') => voceDaPr({ numero: pr, titolo: `M
 const versione = (numero: string | null, gruppi: Record<string, string[]>): Versione => ({
   numero,
   data: '9 gennaio 2027',
+  quiz: null,
   riassunto: 'Riassunto.',
   origine: '',
   gruppi: new Map(Object.entries(gruppi)),
@@ -75,6 +79,43 @@ describe('voci del changelog', () => {
   });
 });
 
+describe('versione del quiz', () => {
+  const delQuiz = (pr: number) => voceDaPr({ numero: pr, titolo: `Modifica ${pr}`, autore: 'tizio' }, true);
+  const conQuiz = { ...versione('1.18.3', { 'Correzioni e miglioramenti': [delQuiz(1)] }), quiz: '1.0.8' };
+
+  it('sale solo con le voci del quiz: il secondo numero con una novità del quiz, altrimenti il terzo', () => {
+    expect(prossimoQuiz(versione(null, { Novità: [voce(2)] }), [conQuiz])).toBeNull();
+    expect(prossimoQuiz(versione(null, { Novità: [delQuiz(2)] }), [conQuiz])).toBe('1.1.0');
+    expect(prossimoQuiz(versione(null, { Novità: [voce(2)], 'Dietro le quinte': [delQuiz(3)] }), [conQuiz])).toBe(
+      '1.0.9',
+    );
+    expect(prossimoQuiz(versione(null, { 'Dietro le quinte': [delQuiz(3)] }), [conQuiz], true)).toBe('2.0.0');
+    expect(prossimoQuiz(versione(null, { Novità: [delQuiz(2)] }), [prima])).toBe('0.1.0');
+  });
+  it('una versione senza quiz lascia numero e data di prima', () => {
+    const dopo = { ...versione('1.19.0', { Novità: [voce(2)] }), data: '20 gennaio 2027' };
+    expect(quizAttuale([dopo, conQuiz])).toEqual({ numero: '1.0.8', data: '9 gennaio 2027' });
+  });
+  it('numero mancante, sbagliato o di troppo viene segnalato', () => {
+    // la prima versione del quiz è sempre la 0.1.0
+    const nata = { ...conQuiz, quiz: '0.1.0' };
+    const nuova = versione('1.19.0', { Novità: [delQuiz(2)] });
+    expect(problemi([{ ...nuova, quiz: '0.2.0' }, nata])).toEqual([]);
+    expect(problemi([{ ...nuova, quiz: '1.0.0' }, nata])).toEqual([]);
+    expect(problemi([nuova, nata])).toHaveLength(1);
+    expect(problemi([{ ...nuova, quiz: '0.1.1' }, nata])).toHaveLength(1);
+    expect(problemi([{ ...versione('1.19.0', { Novità: [voce(2)] }), quiz: '0.2.0' }, nata])).toHaveLength(1);
+  });
+  it('le PR del quiz si riconoscono dai file e prendono il prefisso una volta sola', () => {
+    expect(toccaQuiz(['README.md', 'src/worker/quiz/rotte.ts'])).toBe(true);
+    expect(toccaQuiz(['src/app/main.tsx', 'tests/e2e/quiz.spec.ts'])).toBe(false);
+    expect(voceDaPr({ numero: 7, titolo: 'Quiz: podio', autore: 'tizio' }, true)).toMatch(/^Quiz: podio \(/);
+  });
+  it('la release dice quale quiz è uscito', () => {
+    expect(noteRelease(conQuiz, 'a1b2c3d')).toContain('Con il quiz 1.0.8.');
+  });
+});
+
 describe('file della repo', () => {
   const { testa, versioni } = leggi(changelog);
   it('il changelog segue le regole e si riscrive identico', () => {
@@ -85,6 +126,7 @@ describe('file della repo', () => {
     const vecchie = versioni.slice(versioni.findIndex((v) => v.numero === '1.18.3'));
     expect(vecchie).toHaveLength(53);
     expect(vecchie.at(-1)?.numero).toBe('0.1.0');
+    expect(vecchie.filter((v) => v.quiz)).toHaveLength(9);
     expect(vecchie.every((v) => commitOrigine(v) && autori(v).length)).toBe(true);
   });
   it('il README ha le ultime versioni del changelog', () => {

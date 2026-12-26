@@ -84,6 +84,25 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 </details>
 
+Il quiz della serata ha un numero suo, che sale solo quando cambia il quiz. Ora è alla 0.1.8.
+
+<details>
+<summary>Le versioni del quiz</summary>
+
+| Quiz | Data | Uscito con il sito | Cosa è cambiato | Di |
+|---|---|---|---|---|
+| 0.1.8 | 24 dicembre 2026 | 1.18.2 | Più leggero con la sala piena | [mbbflash](https://github.com/mbbflash) |
+| 0.1.7 | 22 dicembre 2026 | 1.18.1 | Regge meglio errori, rientri e cambi di codice | [mbbflash](https://github.com/mbbflash) |
+| 0.1.6 | 22 dicembre 2026 | 1.18.0 | "Esci" toglie i dati dal dispositivo anche a chi conduce | [mbbflash](https://github.com/mbbflash) |
+| 0.1.5 | 17 dicembre 2026 | 1.6.1 | Più difficile da imbrogliare | [mbbflash](https://github.com/mbbflash) |
+| 0.1.4 | 15 dicembre 2026 | 1.4.0 | Conferma prima delle azioni che non si annullano | [mbbflash](https://github.com/mbbflash) |
+| 0.1.3 | 13 dicembre 2026 | 0.11.0 | Informativa privacy sua | [mbbflash](https://github.com/mbbflash) |
+| 0.1.2 | 12 dicembre 2026 | 0.10.0 | Podio con la cima del primo più alta | [mbbflash](https://github.com/mbbflash) |
+| 0.1.1 | 12 dicembre 2026 | 0.9.1 | Escursionista a figura intera e accesso con Google per chi conduce; avvisi sempre nella parte di schermo che si guarda | [mbbflash](https://github.com/mbbflash) |
+| 0.1.0 | 12 dicembre 2026 | 0.8.0 | Serata in diretta su un indirizzo suo, con codice d'ingresso, avatar e regia dall'area amministrativa | [mbbflash](https://github.com/mbbflash) |
+
+</details>
+
 <!-- versioni: fine -->
 
 Tutte le versioni, con ogni modifica e chi l'ha creata, sono in **[CHANGELOG.md](CHANGELOG.md)**. Il numero online si legge in
@@ -234,7 +253,8 @@ se il commit arriva da una PR con **Esito CI** e **Test API** verdi e con gli st
 di produzione (niente SQL a mano, change `migrazioni-database`), fa il build e pubblica.
 Prima di pubblicare si prepara la versione: `npm run versione` mette le PR nuove in `CHANGELOG.md`, calcola il numero `x.y.z` e
 aggiorna questo README, poi si unisce la PR (change `versioni-semantiche`). Il workflow legge da lì il numero e si ferma
-subito se la versione manca o è incompleta.
+subito se la versione manca o è incompleta. Il quiz esce insieme al sito ma ha un numero suo, ricavato dalle voci "Quiz:" del
+changelog e mostrato in fondo alla sua pagina (change `versione-del-quiz`).
 Ogni pubblicazione mostra versione e data nel piè di pagina e crea una release GitHub (Watch > Custom > Releases per
 l'avviso) con le novità di quella versione e, in allegato, l'elenco dei componenti di quella versione in formato CycloneDX (SBOM, change `sbom-release`). Passi della prima configurazione (database, bucket, token, codice del primo avvio) in
 [LEGGIMI.md](LEGGIMI.md), tutti dalla dashboard. Se serve, il sito può mostrare alla prima visita la pagina "Vetta in costruzione" con un

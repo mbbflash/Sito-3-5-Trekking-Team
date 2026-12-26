@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBloccaScorrimento } from '../app/componenti/bloccaScorrimento';
+import { VERSIONE_QUIZ } from '../shared/versione';
 import { INFORMATIVA_QUIZ, INFORMATIVA_QUIZ_AGGIORNATA } from './informativa';
 
 // Riferimenti legali nel quiz (change privacy-senza-terzi): nome, codice fiscale e informativa del quiz, che è
@@ -14,6 +15,7 @@ export function PiedeLegale() {
       <button type="button" onClick={() => setAperta(true)} className="font-semibold text-bordeaux underline">
         Privacy
       </button>
+      <p className="mt-1">{VERSIONE_QUIZ}</p>
       {aperta && <Informativa chiudi={() => setAperta(false)} />}
     </footer>
   );

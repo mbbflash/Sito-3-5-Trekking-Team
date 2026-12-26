@@ -16,16 +16,17 @@ usate dall'area amministrativa, i file del build, le immagini e i caratteri.
 
 ### Requirement: Versione del quiz nelle release
 Il quiz SHALL pubblicarsi con il sito, dal workflow "Pubblica in produzione". Quando una pubblicazione contiene
-modifiche al quiz, la release GitHub SHALL elencarle in una sezione "Quiz". Il piè di pagina del quiz SHALL mostrare
-versione e data della pubblicazione.
+modifiche al quiz, la release GitHub SHALL indicare la versione del quiz ed elencarle con il prefisso "Quiz:". Il piè di
+pagina del quiz SHALL mostrare il numero del quiz e la data del suo ultimo cambiamento, per esempio
+"Quiz 0.2.0, aggiornato il 9 gennaio 2027"; fuori dalla produzione SHALL mostrare "Quiz, versione di sviluppo".
 
 #### Scenario: Pubblicazione con modifiche al quiz
 - **WHEN** si pubblica una versione che contiene una PR sul quiz
-- **THEN** la release ha la sezione "Quiz" con quella PR
+- **THEN** la release indica la versione del quiz e quella PR tra le voci "Quiz:"
 
 #### Scenario: Pubblicazione senza modifiche al quiz
 - **WHEN** si pubblica una versione che non tocca il quiz
-- **THEN** la release non ha la sezione "Quiz"
+- **THEN** la release non parla del quiz e il quiz tiene numero e data di prima
 
 ### Requirement: Mondo del quiz
 Il quiz SHALL avere un tono grafico proprio, più giocoso del sito, a tema escursione: paesaggio di montagna animato,

@@ -65,6 +65,7 @@ test('partita completa: codice, avatar, domanda, rivelazione con distribuzione, 
   await expect(tel.getByRole('heading', { name: /Questo sentiero si apre solo a chi c/ })).toBeVisible();
   // change privacy-senza-terzi: codice fiscale e informativa del quiz in fondo alla schermata
   await expect(tel.getByText('C.F. 92073950468')).toBeVisible();
+  await expect(tel.getByText('Quiz, versione di sviluppo')).toBeVisible();
   await tel.getByRole('button', { name: 'Privacy' }).click();
   await expect(tel.getByRole('heading', { name: 'Informativa privacy del quiz' })).toBeVisible();
   await expect(tel.getByText(/restano 2 anni/)).toBeVisible();

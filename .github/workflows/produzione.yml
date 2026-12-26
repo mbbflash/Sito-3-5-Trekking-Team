@@ -3,6 +3,7 @@
 # Un assistente AI può lanciarlo solo se una persona glielo chiede nella sessione (AGENTS.md, change versione-pubblicazione).
 # A ogni pubblicazione: versione nel piè di pagina e release GitHub, che avvisa chi segue la repo, con lo SBOM allegato.
 # Il numero (x.y.z) è quello in cima a CHANGELOG.md, preparato con npm run versione (change versioni-semantiche).
+# Il quiz si pubblica insieme ma ha un numero suo, scritto nello stesso changelog (change versione-del-quiz).
 # Non carica mai dati finti nel database di produzione.
 name: Pubblica in produzione
 
@@ -127,6 +128,8 @@ jobs:
       - name: Costruisci
         env:
           VITE_VERSIONE_SITO: ${{ steps.versione.outputs.versione }}
+          VITE_VERSIONE_QUIZ: ${{ steps.versione.outputs.quiz }}
+          VITE_DATA_QUIZ: ${{ steps.versione.outputs.data_quiz }}
         run: VITE_DATA_SITO="$(TZ=Europe/Rome date +%F)" npx vite build
 
       # Peso del primo caricamento (change peso-sorvegliato): sopra 200 KB gzip la pubblicazione si ferma qui, prima di
@@ -180,9 +183,6 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # storia completa: la sezione "Quiz" della release elenca i commit del quiz dall'ultima pubblicazione
-          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -198,10 +198,6 @@ jobs:
             exit 0
           fi
           node scripts/versione/main.ts note > note.md
-          # sezione "Quiz" (change quiz-annuale): commit che toccano il quiz dall'ultima release
-          PRIMA=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
-          QUIZ=$(git log --format='- %s' ${PRIMA:+"$PRIMA"..}HEAD -- src/quiz src/worker/quiz src/shared/quiz quiz.html)
-          if [ -n "$QUIZ" ]; then printf '\n### Quiz\n\n%s\n' "$QUIZ" >> note.md; fi
           gh release create "v$VERSIONE" --target "$GITHUB_SHA" \
             --title "Sito pubblicato: versione $VERSIONE" --notes-file note.md --latest \
             || { echo "::error title=Release non creata::Il sito è pubblicato, ma la release no. Premi Re-run failed jobs: riparte solo questo job."; exit 1; }

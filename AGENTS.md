@@ -48,7 +48,7 @@ scrivendo `PUBBLICA`), oppure un assistente AI **solo se una persona glielo chie
 - Poi seguire la run (`gh run watch`, oppure `gh api "repos/mbbflash/Sito-3-5-Trekking-Team/actions/runs?per_page=5"`)
   e riferire alla persona l'esito, la versione pubblicata e il link della release.
 
-A ogni pubblicazione il piè di pagina mostra versione e data, e il workflow crea una release GitHub che avvisa chi
+A ogni pubblicazione il piè di pagina mostra versione e data (quello del quiz il numero e la data del quiz), e il workflow crea una release GitHub che avvisa chi
 segue la repo (Watch > Custom > Releases).
 
 ### Versione e changelog
@@ -62,6 +62,10 @@ Il numero `x.y.z` in fondo al sito è quello in cima a [CHANGELOG.md](CHANGELOG.
    stesso autore sulla stessa cosa possono stare in una voce sola.
 3. Di nuovo `npm run versione`: calcola il numero e aggiorna il README. Sale il secondo numero se c'è una novità,
    altrimenti il terzo. Il primo sale solo se la persona lo chiede, con `npm run versione -- grande`.
+   Il **quiz** ha un numero suo, che il comando calcola con le stesse regole dalle sole voci che iniziano con "Quiz:"
+   (change `versione-del-quiz`). Il prefisso lo mette da solo alle PR che toccano i file del quiz; si toglie se per chi
+   gioca o conduce non cambia niente, si aggiunge se una PR del sito cambia anche il quiz. Il primo numero del quiz sale
+   solo su richiesta, con `npm run versione -- quiz-grande`.
 4. PR "Versione x.y.z", merge come le altre, poi il lancio del workflow. Se nel frattempo entra un'altra PR con codice
    il workflow si ferma prima di toccare il sito: si riparte dal punto 1, sulla stessa versione.
 

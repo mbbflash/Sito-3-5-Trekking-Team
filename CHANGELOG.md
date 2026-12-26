@@ -8,6 +8,10 @@ Come si leggono i numeri, per esempio 1.18.3:
 - il **secondo** cambia quando arriva almeno una novità;
 - il **terzo** cambia quando ci sono solo correzioni e miglioramenti.
 
+Il quiz della serata si pubblica insieme al sito ma ha un numero suo, con le stesse regole, che sale solo quando cambia il
+quiz. Le sue voci iniziano con "Quiz:" e la versione che le contiene dice quale quiz è uscito. La 1.0.0 è quella nata su
+quiz.trequintitrekking.it.
+
 Fino alla 1.18.3 il sito mostrava data e codice, per esempio `2026.12.26-da8be6c`: qui sotto ogni versione riporta il nome
 di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le date sono in ora italiana.
 
@@ -41,12 +45,14 @@ Pubblicata come [v2026.12.26-da8be6c](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Sito e quiz più veloci.
 
+Con il quiz 1.0.8.
+
 Pubblicata come [v2026.12.24-edf1e1e](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.24-edf1e1e), commit `edf1e1e`.
 
 ### Correzioni e miglioramenti
 
 - Pagine e area soci più rapide ([#289](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/289)) · [mbbflash]
-- Quiz più leggero con la sala piena ([#290](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/290)) · [mbbflash]
+- Quiz: più leggero con la sala piena ([#290](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/290)) · [mbbflash]
 - Foto, stili e caratteri serviti più in fretta ([#287](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/287)) · [mbbflash]
 - Lavori automatici e calendario più leggeri ([#288](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/288), [#291](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/291)) · [mbbflash]
 - Nome aggiornato del cookie di accesso nell'informativa ([#283](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/283)) · [mbbflash]
@@ -60,15 +66,19 @@ Pubblicata come [v2026.12.24-edf1e1e](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Quiz più robusto.
 
+Con il quiz 1.0.7.
+
 Pubblicata come [v2026.12.22-15ca10c](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.22-15ca10c), commit `15ca10c`.
 
 ### Correzioni e miglioramenti
 
-- Il quiz regge meglio errori, rientri e cambi di codice ([#281](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/281)) · [mbbflash]
+- Quiz: regge meglio errori, rientri e cambi di codice ([#281](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/281)) · [mbbflash]
 
 ## 1.18.0 (22 dicembre 2026)
 
 Conferma del posto per gli ospiti e accessi più protetti.
+
+Con il quiz 1.0.6.
 
 Pubblicata come [v2026.12.22-272acb7](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.22-272acb7), commit `272acb7`.
 
@@ -83,6 +93,7 @@ Pubblicata come [v2026.12.22-272acb7](https://github.com/mbbflash/Sito-3-5-Trekk
 - Email tolte dal pannello che non tornano dal foglio soci ([#277](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/277)) · [mbbflash]
 - Quota dei soci nuovi sull'anno giusto anche a Capodanno ([#267](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/267)) · [mbbflash]
 - "Esci" toglie i dati della persona dal dispositivo ([#280](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/280)) · [mbbflash]
+- Quiz: "Esci" toglie i dati dal dispositivo anche a chi conduce ([#280](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/280)) · [mbbflash]
 - Accessi e moduli pubblici più protetti ([#269](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/269), [#273](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/273), [#274](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/274), [#276](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/276)) · [mbbflash]
 - Più conferme e più riservatezza con gli assistenti AI ([#271](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/271), [#278](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/278)) · [mbbflash]
 
@@ -282,13 +293,15 @@ Pubblicata come [v2026.12.17-3942992](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Correzioni dalla revisione completa del codice.
 
+Con il quiz 1.0.5.
+
 Pubblicata come [v2026.12.17-5c24b06](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.17-5c24b06), commit `5c24b06`.
 
 ### Correzioni e miglioramenti
 
 - L'ultimo posto va a una persona sola anche se ci si iscrive insieme ([#197](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/197)) · [mbbflash]
 - Quello che si scrive nei moduli non si perde più ([#201](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/201)) · [mbbflash]
-- Quiz più difficile da imbrogliare ([#202](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/202)) · [mbbflash]
+- Quiz: più difficile da imbrogliare ([#202](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/202)) · [mbbflash]
 - Date e ore giuste nel calendario e con il fuso di Roma ([#203](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/203)) · [mbbflash]
 - Import dello storico delle presenze più preciso ([#205](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/205)) · [mbbflash]
 - Ricerche del database più veloci ([#204](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/204)) · [mbbflash]
@@ -349,6 +362,8 @@ Pubblicata come [v2026.12.15-0221e91](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Livelli, badge e sfide per i soci.
 
+Con il quiz 1.0.4.
+
 Pubblicata come [v2026.12.15-c05f63a](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.15-c05f63a), commit `c05f63a`.
 
 ### Novità
@@ -360,6 +375,7 @@ Pubblicata come [v2026.12.15-c05f63a](https://github.com/mbbflash/Sito-3-5-Trekk
 
 - Registro delle presenze più chiaro, con promemoria al direttivo ([#166](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/166)) · [mbbflash]
 - Conferma del sito prima di ogni azione che non si annulla ([#168](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/168)) · [mbbflash]
+- Quiz: conferma prima delle azioni che non si annullano ([#168](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/168)) · [mbbflash]
 - Email degli avvisi più rapide ([#174](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/174)) · [mbbflash]
 
 ## 1.3.0 (15 dicembre 2026)
@@ -608,6 +624,8 @@ Pubblicata come [v2026.12.13-47a1b5e](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Email di primo accesso ai soci.
 
+Con il quiz 1.0.3.
+
 Pubblicata come [v2026.12.13-f030987](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.13-f030987), commit `f030987`.
 
 ### Novità
@@ -616,7 +634,8 @@ Pubblicata come [v2026.12.13-f030987](https://github.com/mbbflash/Sito-3-5-Trekk
 
 ### Correzioni e miglioramenti
 
-- Foto solo dal sito e informativa privacy del quiz ([#74](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/74)) · [mbbflash]
+- Foto solo dal sito ([#74](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/74)) · [mbbflash]
+- Quiz: informativa privacy sua ([#74](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/74)) · [mbbflash]
 - Sito in prova: basta premere OK, senza parola segreta ([#75](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/75)) · [mbbflash]
 
 ## 0.10.1 (12 dicembre 2026)
@@ -632,6 +651,8 @@ Pubblicata come [v2026.12.12-033bac7](https://github.com/mbbflash/Sito-3-5-Trekk
 ## 0.10.0 (12 dicembre 2026)
 
 Pagina "Vetta in costruzione" per il sito in prova.
+
+Con il quiz 1.0.2.
 
 Pubblicata come [v2026.12.12-3d61134](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.12-3d61134), commit `3d61134`.
 
@@ -650,6 +671,8 @@ Pubblicata come [v2026.12.12-3d61134](https://github.com/mbbflash/Sito-3-5-Trekk
 ## 0.9.1 (12 dicembre 2026)
 
 Direttivo aggiornato con le foto e quiz più curato.
+
+Con il quiz 1.0.1.
 
 Pubblicata come [v2026.12.12-479ef96](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.12-479ef96), commit `479ef96`.
 
@@ -677,11 +700,13 @@ Pubblicata come [v2026.12.12-035e637](https://github.com/mbbflash/Sito-3-5-Trekk
 
 Il quiz della cena sociale entra nel sito.
 
+Con il quiz 1.0.0.
+
 Pubblicata come [v2026.12.12-dacb474](https://github.com/mbbflash/Sito-3-5-Trekking-Team/releases/tag/v2026.12.12-dacb474), commit `dacb474`.
 
 ### Novità
 
-- Quiz della serata su un indirizzo suo, con codice d'ingresso, avatar e regia dall'area amministrativa ([#60](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/60), [#61](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/61)) · [mbbflash]
+- Quiz: serata in diretta su un indirizzo suo, con codice d'ingresso, avatar e regia dall'area amministrativa ([#60](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/60), [#61](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/61)) · [mbbflash]
 
 ## 0.7.1 (12 dicembre 2026)
 

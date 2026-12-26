@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { testoVersione } from '../../src/shared/versione';
+import { testoVersione, testoVersioneQuiz } from '../../src/shared/versione';
 
 describe('testo della versione nel piè di pagina', () => {
   it('versione e data di pubblicazione', () => {
@@ -10,5 +10,14 @@ describe('testo della versione nel piè di pagina', () => {
   });
   it('in sviluppo', () => {
     expect(testoVersione()).toBe('Versione di sviluppo');
+  });
+});
+
+describe('testo della versione nel quiz', () => {
+  it('numero del quiz e data del suo ultimo cambiamento', () => {
+    expect(testoVersioneQuiz('1.1.0', '9 gennaio 2027')).toBe('Quiz 1.1.0, aggiornato il 9 gennaio 2027');
+  });
+  it('in sviluppo', () => {
+    expect(testoVersioneQuiz('', '')).toBe('Quiz, versione di sviluppo');
   });
 });

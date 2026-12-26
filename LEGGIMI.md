@@ -24,6 +24,7 @@ In alternativa chiedi a un assistente AI che lavora sulla repo di pubblicare: lo
 Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 1.19.0, aggiornato il 9
 gennaio 2027") e su GitHub compare una release con le novità, chi le ha fatte
 e, in allegato, l'elenco dei componenti software di quella versione (file `sbom-...cdx.json`, utile per la sicurezza).
+Il quiz ha un numero suo in fondo alla sua pagina (per esempio "Quiz 1.1.0"), che cambia solo quando cambia il quiz.
 Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
 dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).
 

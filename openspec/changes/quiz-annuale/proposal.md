@@ -29,8 +29,8 @@ il quiz del prossimo anno. Decisioni di Matteo dello stesso giorno:
 - **Stesso Worker del sito, secondo dominio**: `quiz.trequintitrekking.it` sostituisce `quiz.beta` del ponte. Sul
   dominio del quiz il Worker serve solo il quiz; sugli altri indirizzi (anteprime delle PR, locale) il quiz è sotto
   `/quiz`. Stessa pubblicazione, stessa CI, stesse anteprime.
-- **Release**: una sola serie di versioni. Quando una pubblicazione contiene modifiche al quiz, la release GitHub le
-  elenca in una sezione "Quiz" a parte; il piè di pagina del quiz mostra versione e data.
+- **Release**: una sola release per sito e quiz. Dal 26 dicembre 2026 il quiz ha un numero di versione suo (change
+  `versione-del-quiz`), mostrato nel suo piè di pagina con la data.
 - **Quiz in React e TypeScript strict**, nello stesso build del sito, con caratteri e icone del sito ma con un
   **mondo grafico suo**: classifica come salita verso la vetta con gli avatar sul sentiero, podio a tre cime, timer a
   sole che tramonta dietro il crinale, domande come tappe con segnavia, montagne in parallasse, coriandoli di foglie

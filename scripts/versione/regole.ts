@@ -1,5 +1,5 @@
 // Versioni del sito e changelog (change versioni-semantiche): parti pure, provate in tests/unit/changelog.test.ts.
-// main.ts legge i file, git e GitHub.
+// main.ts legge i file, git e GitHub. Il quiz ha un numero suo, ricavato dalle voci "Quiz: ..." (change versione-del-quiz).
 
 export const REPO = 'https://github.com/mbbflash/Sito-3-5-Trekking-Team';
 export const PROSSIMA = 'Prossima versione';
@@ -8,11 +8,16 @@ export const NOVITA = 'Novità';
 export const GRUPPI = [NOVITA, 'Correzioni e miglioramenti', 'Dietro le quinte'];
 const RIASSUNTO_DA_SCRIVERE = '_Riassunto da scrivere._';
 const NEL_README = 5;
+const QUIZ = 'Quiz: ';
+/** Prima versione del quiz: è nato già completo sul suo indirizzo. */
+const PRIMA_DEL_QUIZ = '1.0.0';
 
 export interface Versione {
   /** null per la sezione "Prossima versione", ancora senza numero */
   numero: string | null;
   data: string;
+  /** versione del quiz uscita con questa versione del sito; null se il quiz non è cambiato */
+  quiz: string | null;
   riassunto: string;
   /** solo nelle versioni ricostruite: nome di allora e commit pubblicato */
   origine: string;
@@ -26,6 +31,7 @@ export interface Pr {
 }
 
 const TITOLO = /^## (?:(\d+\.\d+\.\d+) \((.+)\)|Prossima versione)$/;
+const RIGA_QUIZ = /^Con il quiz (\d+\.\d+\.\d+)\.$/;
 
 /** Divide il changelog in intestazione, versioni (dalla più recente) e link agli autori in fondo. */
 export function leggi(testo: string): { testa: string; versioni: Versione[]; coda: string } {
@@ -41,6 +47,7 @@ function leggiVersione(sezione: string): Versione {
   const v: Versione = {
     numero: titolo[1] ?? null,
     data: titolo[2] ?? '',
+    quiz: null,
     riassunto: '',
     origine: '',
     gruppi: new Map(),
@@ -50,6 +57,7 @@ function leggiVersione(sezione: string): Versione {
     if (riga.startsWith('### ')) v.gruppi.set(riga.slice(4), (voci = []));
     else if (riga.startsWith('- ') && voci) voci.push(riga.slice(2));
     else if (voci) throw new Error(`Riga fuori posto nella versione ${v.numero ?? PROSSIMA}: "${riga}"`);
+    else if (RIGA_QUIZ.test(riga)) v.quiz = RIGA_QUIZ.exec(riga)?.[1] ?? null;
     else if (riga.startsWith('Pubblicata come ')) v.origine = riga;
     else v.riassunto = `${v.riassunto} ${riga}`.trim();
   }
@@ -58,6 +66,7 @@ function leggiVersione(sezione: string): Versione {
 
 export function scriviVersione(v: Versione): string {
   const pezzi = [v.numero ? `## ${v.numero} (${v.data})` : `## ${PROSSIMA}`, v.riassunto || RIASSUNTO_DA_SCRIVERE];
+  if (v.quiz) pezzi.push(`Con il quiz ${v.quiz}.`);
   if (v.origine) pezzi.push(v.origine);
   const ordine = [DA_ORDINARE, ...GRUPPI];
   for (const [gruppo, voci] of [...v.gruppi].sort(([a], [b]) => ordine.indexOf(a) - ordine.indexOf(b)))
@@ -98,6 +107,21 @@ export function prossimoNumero(precedente: string, novita: boolean, grande = fal
   return novita ? `${x}.${y + 1}.0` : `${x}.${y}.${z + 1}`;
 }
 
+const vociQuiz = (voci: string[] | undefined) => (voci ?? []).filter((x) => x.startsWith(QUIZ));
+
+/** L'ultima versione del quiz tra quelle date, con la data in cui è uscita. */
+export function quizAttuale(versioni: Versione[]): { numero: string; data: string } | null {
+  const v = versioni.find((x) => x.quiz);
+  return v?.quiz ? { numero: v.quiz, data: v.data } : null;
+}
+
+/** Numero del quiz per una versione, con le regole del sito applicate alle sole voci del quiz; null se non ne ha. */
+export function prossimoQuiz(v: Versione, precedenti: Versione[], grande = false): string | null {
+  if (!vociQuiz(tutteLeVoci(v)).length) return null;
+  const prima = quizAttuale(precedenti);
+  return prima ? prossimoNumero(prima.numero, vociQuiz(v.gruppi.get(NOVITA)).length > 0, grande) : PRIMA_DEL_QUIZ;
+}
+
 /** Problemi del changelog: numeri fuori regola, voci da ordinare o senza PR e autore, PR ripetute. Vuoto se è a posto. */
 export function problemi(versioni: Versione[]): string[] {
   const trovati: string[] = [];
@@ -118,6 +142,16 @@ export function problemi(versioni: Versione[]): string[] {
       if (viste.has(pr)) trovati.push(`La PR ${pr} compare sia nella ${viste.get(pr)} sia nella ${nome}.`);
       viste.set(pr, nome);
     }
+    if (v.numero) {
+      const precedenti = versioni.slice(i + 1);
+      const quiz = prossimoQuiz(v, precedenti);
+      if (v.quiz !== quiz && v.quiz !== prossimoQuiz(v, precedenti, true))
+        trovati.push(
+          quiz
+            ? `${nome}: ha voci del quiz, ci si aspetta la riga "Con il quiz ${quiz}."`
+            : `${nome}: indica il quiz ${v.quiz} ma non ha voci che iniziano con "${QUIZ.trim()}".`,
+        );
+    }
     const prima = versioni[i + 1]?.numero;
     if (!v.numero || !prima) return;
     const ammessi = [prossimoNumero(prima, haNovita(v)), prossimoNumero(prima, false, true)];
@@ -137,9 +171,10 @@ const pulito = (t: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export function voceDaPr(pr: Pr): string {
+export function voceDaPr(pr: Pr, quiz = false): string {
+  const titolo = pulito(pr.titolo);
   const autore = pr.autore.endsWith('[bot]') ? 'automatico' : `[${pr.autore}]`;
-  return `${pulito(pr.titolo)} ([#${pr.numero}](${REPO}/pull/${pr.numero})) · ${autore}`;
+  return `${quiz && !titolo.startsWith(QUIZ) ? QUIZ : ''}${titolo} ([#${pr.numero}](${REPO}/pull/${pr.numero})) · ${autore}`;
 }
 
 /** Autore di una PR: il login scritto nel commento di attribuzione, se c'è, altrimenti chi l'ha aperta. */
@@ -150,6 +185,10 @@ export function autoreDellaPr(login: string, corpo: string | null): string {
 
 /** Stessa regola della CI: una PR di soli documenti non cambia il sito e non richiede una versione. */
 export const soloDocumenti = (file: string[]) => file.every((f) => /\.md$|^docs\/|^openspec\//.test(f));
+
+/** Una PR riguarda il quiz se cambia i suoi file; il codice in comune con il sito non conta. */
+export const toccaQuiz = (file: string[]) =>
+  file.some((f) => /^(?:quiz\.html$|src\/quiz\/|src\/(?:shared|worker)\/quiz\/)/.test(f));
 
 const INIZIO = '<!-- versioni: inizio, scritto da npm run versione -->';
 const FINE = '<!-- versioni: fine -->';
@@ -162,6 +201,17 @@ function tabella(versioni: Versione[]): string {
   return ['| Versione | Data | In breve | Di |', '|---|---|---|---|', ...righe].join('\n');
 }
 
+/** Versioni del quiz: il riassunto sono le sue voci, senza link. */
+function tabellaQuiz(versioni: Versione[]): string {
+  const righe = versioni.map((v) => {
+    const voci = vociQuiz(tutteLeVoci(v));
+    const breve = voci.map((x) => x.slice(QUIZ.length).replace(/ \(\[.*$/, '')).join('; ');
+    const chi = autori({ ...v, gruppi: new Map([[NOVITA, voci]]) }).map((a) => `[${a}](https://github.com/${a})`);
+    return `| ${v.quiz} | ${v.data} | ${v.numero} | ${(breve.charAt(0).toUpperCase() + breve.slice(1)).replaceAll('|', '\\|')} | ${chi.join(', ')} |`;
+  });
+  return ['| Quiz | Data | Uscito con il sito | Cosa è cambiato | Di |', '|---|---|---|---|---|', ...righe].join('\n');
+}
+
 /** README con le tabelle delle versioni rifatte dal changelog: le ultime in vista, le altre in un riquadro chiuso. */
 export function aggiornaReadme(readme: string, versioni: Versione[]): string {
   const da = readme.indexOf(INIZIO);
@@ -171,7 +221,15 @@ export function aggiornaReadme(readme: string, versioni: Versione[]): string {
   const prime = uscite.slice(NEL_README);
   // le più vecchie restano nel README, ma chiuse: si aprono con un clic
   const chiuse = `<details>\n<summary>Le ${prime.length} versioni precedenti</summary>\n\n${tabella(prime)}\n\n</details>`;
-  const testo = [tabella(uscite.slice(0, NEL_README)), ...(prime.length ? [chiuse] : [])].join('\n\n');
+  const conQuiz = uscite.filter((v) => v.quiz);
+  const quiz = `Il quiz della serata ha un numero suo, che sale solo quando cambia il quiz. Ora è alla ${conQuiz[0]?.quiz}.
+
+<details>\n<summary>Le versioni del quiz</summary>\n\n${tabellaQuiz(conQuiz)}\n\n</details>`;
+  const testo = [
+    tabella(uscite.slice(0, NEL_README)),
+    ...(prime.length ? [chiuse] : []),
+    ...(conQuiz.length ? [quiz] : []),
+  ].join('\n\n');
   return `${readme.slice(0, da + INIZIO.length)}\n\n${testo}\n\n${readme.slice(a)}`;
 }
 

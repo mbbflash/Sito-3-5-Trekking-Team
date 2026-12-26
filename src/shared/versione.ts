@@ -25,8 +25,20 @@ export function testoVersione(versione?: string, data?: string): string {
   return `Versione ${versione}${quando}`;
 }
 
+/** Il quiz ha un numero suo e la data del suo ultimo cambiamento, già scritta per esteso (change versione-del-quiz). */
+export function testoVersioneQuiz(versione?: string, data?: string): string {
+  if (!versione) return 'Quiz, versione di sviluppo';
+  return `Quiz ${versione}${data ? `, aggiornato il ${data}` : ''}`;
+}
+
 /** Versione di questo build. */
 export const VERSIONE_SITO = testoVersione(
   import.meta.env.VITE_VERSIONE_SITO as string | undefined,
   import.meta.env.VITE_DATA_SITO as string | undefined,
+);
+
+/** Versione del quiz in questo build, dalle variabili VITE_VERSIONE_QUIZ e VITE_DATA_QUIZ del workflow. */
+export const VERSIONE_QUIZ = testoVersioneQuiz(
+  import.meta.env.VITE_VERSIONE_QUIZ as string | undefined,
+  import.meta.env.VITE_DATA_QUIZ as string | undefined,
 );

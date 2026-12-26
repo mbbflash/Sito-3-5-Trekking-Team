@@ -55,7 +55,7 @@ serve anche al comando per ripartire dalla 1.18.3, che non ha un tag suo.
 
 ## Chi legge la versione
 
-- Piè di pagina di sito e quiz: `VITE_VERSIONE_SITO` e `VITE_DATA_SITO`, come prima.
+- Piè di pagina del sito (il quiz per ora non la mostra): `VITE_VERSIONE_SITO` e `VITE_DATA_SITO`, come prima.
 - SBOM: riceve il numero nuovo; il commit c'è già nel file.
 - Copia settimanale del database: parte dal tag dell'ultima release e accettava solo data e codice. Senza una correzione
   si sarebbe fermata alla prima versione nuova: ora accetta i due formati. La release resta segnata come `--latest`.

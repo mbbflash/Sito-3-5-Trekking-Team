@@ -107,12 +107,17 @@ CI di `main` sia verde.
 - **THEN** l'assistente non lancia il workflow
 
 ### Requirement: Avviso a ogni pubblicazione
-Dopo ogni pubblicazione riuscita il workflow SHALL creare una release GitHub `v<versione>` sul commit pubblicato, con
-le note generate dai commit, così chi segue le release della repo riceve una notifica.
+Dopo ogni pubblicazione riuscita di una versione nuova il workflow SHALL creare una release GitHub `v<versione>` sul commit
+pubblicato, così chi segue le release della repo riceve una notifica. Il testo SHALL essere la voce del changelog di
+quella versione con il commit pubblicato. Se la release non si crea, il job MUST risultare fallito e SHALL potersi rilanciare da solo.
 
 #### Scenario: Pubblicazione riuscita
-- **WHEN** il workflow pubblica la versione `2026.12.09-a1b2c3d`
-- **THEN** esiste la release `v2026.12.09-a1b2c3d` che punta a quel commit
+- **WHEN** il workflow pubblica la versione `1.19.0`
+- **THEN** esiste la release `v1.19.0` che punta a quel commit, con le novità e gli autori scritti nel changelog
+
+#### Scenario: Release non creata
+- **WHEN** il sito è pubblicato ma GitHub rifiuta la release
+- **THEN** il job della release è rosso e rilanciandolo la release nasce senza ripubblicare il sito
 
 ### Requirement: Avviso sito in costruzione
 Quando l'avviso è acceso il Worker SHALL mostrare, a ogni pagina aperta dal browser senza il cookie `tq_beta`, la
@@ -387,8 +392,8 @@ considera strumenti di sviluppo. Un errore nella generazione o nel caricamento M
 togliere la release, e SHALL lasciare un avviso nella run. Il file MUST NOT essere salvato nella repo.
 
 #### Scenario: Pubblicazione riuscita
-- **WHEN** il workflow pubblica la versione `2026.12.09-a1b2c3d`
-- **THEN** la release `v2026.12.09-a1b2c3d` ha l'allegato `sbom-tre-quinti-trekking-2026.12.09-a1b2c3d.cdx.json`, che riporta quella versione e quel commit
+- **WHEN** il workflow pubblica la versione `1.19.0`
+- **THEN** la release `v1.19.0` ha l'allegato `sbom-tre-quinti-trekking-1.19.0.cdx.json`, che riporta quella versione e quel commit
 
 #### Scenario: Libreria del service worker
 - **WHEN** `src/` importa un pacchetto elencato in `devDependencies`, come `workbox-core`
@@ -401,3 +406,29 @@ togliere la release, e SHALL lasciare un avviso nella run. Il file MUST NOT esse
 #### Scenario: Guasto scoperto prima
 - **WHEN** una PR che tocca codice rende impossibile generare lo SBOM
 - **THEN** la CI della PR è rossa
+
+### Requirement: Numero di versione controllato prima di pubblicare
+La versione pubblicata SHALL essere quella in cima a `CHANGELOG.md`, nella forma `x.y.z`. Prima di installare dipendenze e di
+toccare database e Worker, il workflow di pubblicazione MUST fermarsi, spiegando come rimediare, se quella versione è già uscita e
+ci sono PR con codice nuovo, se una PR con codice manca dal changelog, se il numero non segue le regole o se manca la
+release della versione precedente. Le PR che cambiano solo `*.md`, `docs/` o `openspec/` SHALL NOT richiedere una versione.
+
+#### Scenario: Versione non preparata
+- **WHEN** qualcuno lancia la pubblicazione con PR nuove e in cima al changelog c'è ancora la versione già online
+- **THEN** il workflow si ferma prima di toccare il sito e dice di lanciare `npm run versione`
+
+#### Scenario: PR unita dopo la preparazione
+- **WHEN** una PR con codice arriva su `main` dopo la PR della versione
+- **THEN** il workflow si ferma e indica il numero della PR che manca
+
+#### Scenario: Ripubblicazione dello stesso codice
+- **WHEN** si pubblica di nuovo senza codice nuovo dall'ultima versione
+- **THEN** il sito mantiene lo stesso numero e non nasce una seconda release
+
+### Requirement: Copia del database con i tag delle versioni
+La copia settimanale del database SHALL accettare come ultima versione pubblicata sia un tag `vX.Y.Z` sia un tag del formato
+precedente con data e commit, e MUST fermarsi con qualsiasi altro nome.
+
+#### Scenario: Ultima release con il formato nuovo
+- **WHEN** l'ultima release è `v1.19.0` e il suo commit viene da `main`
+- **THEN** la copia parte con gli strumenti di quella versione

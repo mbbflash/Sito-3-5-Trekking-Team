@@ -98,8 +98,8 @@ I vecchi indirizzi con hash (`/#uscite`, `/#uscita-<id>`, ...) e quelli provviso
 - **THEN** vede "Pagina non trovata" con il link alla home
 
 ### Requirement: Versione nel piè di pagina
-Il piè di pagina del sito, storico e nuovo, SHALL mostrare la versione pubblicata e la data di pubblicazione, per
-esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9 dicembre 2026". Fuori dalla produzione SHALL mostrare
+Il piè di pagina del sito SHALL mostrare il numero della versione pubblicata, nella forma `x.y.z`, e la data di pubblicazione, per
+esempio "Versione 1.19.0, aggiornato il 9 gennaio 2027". Fuori dalla produzione SHALL mostrare
 "Versione di sviluppo" oppure, nelle anteprime con dati di esempio, "Versione di anteprima".
 
 #### Scenario: Sito pubblicato

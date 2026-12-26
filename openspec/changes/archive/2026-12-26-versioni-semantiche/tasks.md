@@ -22,5 +22,5 @@
 ## 5. Verifica
 
 - [x] 5.1 `npm run check` verde e prova del comando nei casi degli scenari
-- [ ] 5.2 Via libera della persona su numeri e testi, prima del merge
-- [ ] 5.3 Alla prima pubblicazione, controllare piè di pagina, release e SBOM (poi archiviare la change)
+- [x] 5.2 Via libera della persona su numeri e testi, prima del merge
+- [x] 5.3 Alla prima pubblicazione, controllare piè di pagina, release e SBOM (poi archiviare la change)

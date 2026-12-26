@@ -13,12 +13,16 @@ Preparazione già fatta a dicembre 2026, da rifare solo se si ricrea tutto da ze
 **Zone > Workers Routes > Edit**, **Zone > DNS > Edit** e **Account > Workers R2 Storage > Edit**, secret GitHub
 `SETUP_CODE_PRODUZIONE` e primo account del direttivo creato da `/area` ("Primo avvio").
 
+Prima di pubblicare va preparata la versione, cioè il numero e l'elenco delle novità in [CHANGELOG.md](CHANGELOG.md). Lo fa
+un assistente AI quando gli chiedi di pubblicare (comando `npm run versione`, change `versioni-semantiche`). Se manca, il
+workflow si ferma all'inizio e il sito resta com'è.
+
 A ogni pubblicazione: GitHub > **Actions > Pubblica in produzione > Run workflow**, scrivi `PUBBLICA` e conferma. Il workflow esegue i
 controlli, applica le migrazioni nuove del database (cartella `migrations/`, prima anteprima e poi produzione, mai dati
 finti), pubblica e imposta `SETUP_CODE`. Nessun SQL da lanciare a mano nella console D1.
 In alternativa chiedi a un assistente AI che lavora sulla repo di pubblicare: lo lancia lui, solo su tua richiesta.
-Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 2026.12.09-a1b2c3d, aggiornato il 9
-dicembre 2026") e su GitHub compare una release con l'elenco delle modifiche
+Alla fine il piè di pagina mostra la nuova versione (per esempio "Versione 1.19.0, aggiornato il 9
+gennaio 2027") e su GitHub compare una release con le novità, chi le ha fatte
 e, in allegato, l'elenco dei componenti software di quella versione (file `sbom-...cdx.json`, utile per la sicurezza).
 Per ricevere l'avviso a ogni pubblicazione: nella pagina della repo **Watch > Custom > Releases > Apply** (ognuno
 dal proprio account GitHub; l'avviso arriva per email o nell'app, secondo le impostazioni di notifica).

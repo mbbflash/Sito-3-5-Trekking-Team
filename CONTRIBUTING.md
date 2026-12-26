@@ -84,9 +84,12 @@ Se vuoi guardare prima l'anteprima, diglielo all'inizio ("aspetta il mio ok prim
 
 Se lo fai a mano: quando tutti i controlli in fondo alla PR sono verdi premi **Squash and merge**, poi
 **Delete branch**. Fatto: la modifica è nello storico e nel registro.
-Il merge non pubblica il sito vero. Per pubblicare: GitHub > **Actions > Pubblica in produzione > Run workflow**,
-scrivi `PUBBLICA`; oppure chiedi all'AI "pubblica la nuova versione su beta": lo fa solo se glielo chiedi tu.
-In fondo al sito compaiono versione e data dell'ultima pubblicazione.
+Il merge non pubblica il sito vero. Per pubblicare chiedi all'AI "pubblica la nuova versione": prepara il numero e il
+[changelog](CHANGELOG.md), unisce quella PR e lancia la pubblicazione. Lo fa solo se glielo chiedi tu.
+Se la versione è già preparata puoi farlo a mano: GitHub > **Actions > Pubblica in produzione > Run workflow**, scrivi
+`PUBBLICA`. Se manca, il workflow si ferma subito e te lo dice, senza toccare il sito.
+In fondo al sito compaiono versione e data dell'ultima pubblicazione. Il tuo nome GitHub finisce nel changelog accanto
+alle modifiche che hai fatto.
 
 **Se un controllo è rosso non fare il merge.** Chiedi all'AI di leggere l'errore e correggerlo.
 

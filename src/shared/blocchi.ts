@@ -316,6 +316,8 @@ function pulisciUno(b: Grezzo, sito: boolean): Blocco {
   }
 }
 
+export const MASSIMO_BLOCCHI = 80;
+
 /**
  * Tiene al massimo 80 blocchi dei tipi ammessi, con campi limitati e URL sicure. `sito` = pagina del sito
  * (blocchi in più, link a pagine del sito e foto di /img/), altrimenti pagina di un'uscita.
@@ -324,7 +326,7 @@ export function pulisciBlocchi(arr: unknown, sito = false): Blocco[] {
   if (!Array.isArray(arr)) return [];
   const ammessi: readonly unknown[] = sito ? TIPI_SITO : TIPI_BLOCCO;
   return (arr as unknown[])
-    .slice(0, 80)
+    .slice(0, MASSIMO_BLOCCHI)
     .filter((b): b is Grezzo => !!b && typeof b === 'object' && ammessi.includes((b as Grezzo).tipo))
     .map((b) => {
       const r = pulisciUno(b, sito);

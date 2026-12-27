@@ -22,7 +22,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { type Blocco } from '../../../../shared/blocchi';
 import { confronta, riassunto } from '../../../../shared/confronto-blocchi';
-import { controllaPagina } from '../../../../shared/controlli-pagina';
+import { controllaPagina, nonSalvati } from '../../../../shared/controlli-pagina';
 import { ErroreApi } from '../../../api';
 import { Blocchi } from '../../../componenti/Blocchi';
 import { BloccoSito, usciteInCima } from '../../../componenti/BlocchiSito';
@@ -134,6 +134,8 @@ export function EditorBlocchi(p: PropsEditor) {
   const chiaveRiserva = PREFISSO_BOZZA + p.chiave;
   const salvaFn = useRef(p.salva);
   salvaFn.current = p.salva;
+  const sito = p.sito;
+  const avvisoLimiti = useRef('');
 
   const salvaUnaVolta = useCallback(async (): Promise<boolean> => {
     const blocchi = attuali.current.map((v) => v.b);
@@ -150,6 +152,11 @@ export function EditorBlocchi(p: PropsEditor) {
       setStatoPagina((s) => (s === 'bozza' ? 'bozza' : r.modifiche ? 'modifiche' : 'pubblicata'));
       const ancora = JSON.stringify(attuali.current.map((v) => v.b)) !== testo;
       setSalvataggio(ancora ? { stato: 'attesa' } : { stato: 'ok', ora: oraDi() });
+      // il salvataggio taglia ciò che supera i limiti: si dice subito, e l'avviso sparisce quando è sistemato
+      const [primo] = nonSalvati(blocchi, sito);
+      const nuovo = primo ? `Blocco "${nomeBlocco(blocchi[primo.indice] as Blocco)}". ${primo.testo}.` : '';
+      setAvviso((a) => nuovo || (a === avvisoLimiti.current ? '' : a));
+      avvisoLimiti.current = nuovo;
       return true;
     } catch (e) {
       if (e instanceof ErroreApi && e.stato === 409) {
@@ -166,7 +173,7 @@ export function EditorBlocchi(p: PropsEditor) {
       });
       return false;
     }
-  }, [chiaveRiserva]);
+  }, [chiaveRiserva, sito]);
 
   const salvaOra = useCallback((): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
@@ -772,6 +779,7 @@ export function EditorBlocchi(p: PropsEditor) {
 
       {apri === 'pubblica' && (
         <Pubblicazione
+          sito={p.sito}
           blocchi={blocchi}
           pubblicati={pubblicati}
           chiudi={() => setApri(null)}
@@ -909,12 +917,14 @@ function VoceBlocco({
 
 /** Riepilogo e controlli prima di pubblicare: gli avvisi non bloccano, gli errori sì. */
 function Pubblicazione({
+  sito,
   blocchi,
   pubblicati,
   chiudi,
   vai,
   pubblica,
 }: {
+  sito: boolean;
   blocchi: Blocco[];
   pubblicati: Blocco[] | null;
   chiudi: () => void;
@@ -922,6 +932,7 @@ function Pubblicazione({
   pubblica: (nota: string) => Promise<void>;
 }) {
   const c = controllaPagina(blocchi, pubblicati ?? []);
+  const errori = [...c.errori, ...nonSalvati(blocchi, sito)];
   const righe = pubblicati ? confronta(pubblicati, blocchi) : [];
   const cosa = riassunto(righe);
   const [errore, setErrore] = useState('');
@@ -942,11 +953,11 @@ function Pubblicazione({
       ) : (
         <p>È la prima pubblicazione: la pagina diventa visibile a tutti.</p>
       )}
-      {c.errori.length > 0 && (
+      {errori.length > 0 && (
         <div className="msg err">
           <b>Da sistemare prima di pubblicare</b>
           <ul className="ed-controlli">
-            {c.errori.map((x, k) => (
+            {errori.map((x, k) => (
               <li key={k}>
                 {x.testo}{' '}
                 <button type="button" className="btn sec pic" onClick={() => vai(x.indice)}>
@@ -986,7 +997,7 @@ function Pubblicazione({
         <button
           type="button"
           className="btn"
-          disabled={c.errori.length > 0 || attendo}
+          disabled={errori.length > 0 || attendo}
           onClick={() => {
             setAttendo(true);
             setErrore('');

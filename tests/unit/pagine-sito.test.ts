@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linkSicuro, pulisciBlocchi, pulisciPagina, type Blocco } from '../../src/shared/blocchi';
-import { controllaPagina, differenze } from '../../src/shared/controlli-pagina';
+import { controllaPagina, nonSalvati, differenze } from '../../src/shared/controlli-pagina';
 import { PAGINE_BASE, blocchiPredefiniti, indirizzoValido } from '../../src/shared/pagine-predefinite';
 
 // change pagine-modificabili: regole dei blocchi del sito, contenuto di partenza e controlli prima di pubblicare.
@@ -110,5 +110,33 @@ describe('controlli prima di pubblicare', () => {
       '1 blocco modificato',
       '1 blocco tolto',
     ]);
+  });
+});
+
+// change editor-che-non-perde
+describe('parti che il salvataggio taglierebbe', () => {
+  const foto = (n: number) => Array.from({ length: n }, () => ({ url: '/foto/a.webp', didascalia: '' }));
+  it('testo lungo, troppe foto, link non valido e troppi blocchi si segnalano', () => {
+    const b = [
+      { tipo: 'testo', testo: 'a'.repeat(6002), allinea: '', dim: '' },
+      { tipo: 'galleria', foto: foto(42) },
+      { tipo: 'pulsante', testo: 'Apri', url: 'www.esempio.it' },
+    ] as Blocco[];
+    expect(nonSalvati(b, false).map((x) => x.testo)).toEqual([
+      'Testo troppo lungo: gli ultimi 2 caratteri non si salvano',
+      'Sono più di 40: gli ultimi 2 non si salvano',
+      'Link non valido, non si salva: serve un indirizzo completo, che inizia con https://',
+    ]);
+    const tanti = Array.from({ length: 81 }, () => ({ tipo: 'separatore' }) as Blocco);
+    expect(nonSalvati(tanti, true)).toEqual([{ indice: 80, testo: expect.stringContaining('più di 80') }]);
+  });
+  it('ciò che si salva intero non dà avvisi', () => {
+    const b = [
+      { tipo: 'testo', testo: ' con spazi attorno ', allinea: '', dim: '' },
+      { tipo: 'pulsante', testo: '', url: '' },
+      { tipo: 'contatti', email: 'a@example.com', telefono: 'Tel. 333', pec: '', nota: '', canali: [] },
+      { tipo: 'galleria', foto: foto(40) },
+    ] as Blocco[];
+    expect(nonSalvati(b, true)).toEqual([]);
   });
 });

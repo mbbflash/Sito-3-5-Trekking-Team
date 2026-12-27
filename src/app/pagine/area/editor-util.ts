@@ -7,45 +7,8 @@ import { leggiGpx } from '../../gpx';
 
 export type TipoBlocco = Blocco['tipo'];
 
-export const NOMI_BLOCCO: Partial<Record<TipoBlocco, string>> = {
-  titolo: 'Titolo',
-  testo: 'Testo',
-  foto: 'Foto',
-  galleria: 'Galleria',
-  pulsante: 'Pulsante',
-  dati: 'Dati tecnici',
-  separatore: 'Separatore',
-};
-
-export const TIPI_AGG: [TipoBlocco, string][] = [
-  ['testo', 'Testo'],
-  ['titolo', 'Titolo'],
-  ['riquadro', 'Riquadro'],
-  ['foto', 'Foto'],
-  ['galleria', 'Galleria'],
-  ['pulsante', 'Pulsante'],
-  ['dati', 'Dati tecnici'],
-  ['grafica', 'Grafica'],
-  ['separatore', 'Separatore'],
-];
-
 /** Completa i campi mancanti con le stesse regole del Worker. */
 const completa = (grezzi: Record<string, unknown>[]): Blocco[] => pulisciBlocchi(grezzi);
-
-export function nuovoBlocco(t: TipoBlocco): Blocco {
-  const base: Partial<Record<TipoBlocco, Record<string, unknown>>> = {
-    titolo: { testo: '' },
-    testo: { testo: '' },
-    foto: { url: '', didascalia: '' },
-    galleria: { foto: [] },
-    pulsante: { testo: 'Apri', url: '' },
-    dati: { durata: '', quota_max: '', quota_min: '' },
-    separatore: {},
-    riquadro: { stile: 'attenzione', icona: 'attenzione', testo: '' },
-    grafica: { nome: 'montagne' },
-  };
-  return completa([{ tipo: t, ...base[t] }])[0] as Blocco;
-}
 
 /** Dati dell'uscita e della scheda tecnica che riempiono il modello (change uscite-guidate). */
 export interface DatiModello {

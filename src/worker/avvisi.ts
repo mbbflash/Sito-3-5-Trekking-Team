@@ -28,7 +28,6 @@ import { LIMITE_24H, inviatiUltime24h, margineEstranei } from './inviti';
 import { spedisciCoda } from './lib/coda-email';
 import { POSIZIONE_SQL, oraRomaInUtc, promuoviDaCoda, sqlUtc } from './lista-attesa';
 
-export type { TipoAvviso };
 /**
  * Email per ogni invio subito dopo una richiesta. La stessa richiesta può aggiornare anche il foglio dell'uscita e i
  * Fogli della vecchia app: 15 email più il token lasciano margine nelle 50 sottorichieste del piano gratuito. Il giro

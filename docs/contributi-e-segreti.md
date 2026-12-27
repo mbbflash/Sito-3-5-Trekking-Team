@@ -133,7 +133,7 @@ pubblica la produzione. I workflow sono già pronti; restano due passi da fare u
 1. Settings > Environments: aprire **produzione** (lo crea da solo la prima pubblicazione; altrimenti *New
    environment* con quel nome). In *Deployment branches and tags* scegliere *Selected branches and tags* e aggiungere
    `main`. In *Environment secrets* aggiungere `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` e
-   `SETUP_CODE_PRODUZIONE`. Li usano Pubblica in produzione, Copia del database e Importa vecchio sito.
+   `SETUP_CODE_PRODUZIONE`. Li usano Pubblica in produzione e Copia del database.
 2. Creare un secondo token Cloudflare come al punto 4, da usare solo per le anteprime, e salvarlo come repository
    secret `CLOUDFLARE_API_TOKEN_ANTEPRIMA`. Poi cancellare il repository secret `CLOUDFLARE_API_TOKEN` (resta solo
    nell'ambiente). Finché `CLOUDFLARE_API_TOKEN_ANTEPRIMA` non c'è, le anteprime usano ancora il token di sempre.

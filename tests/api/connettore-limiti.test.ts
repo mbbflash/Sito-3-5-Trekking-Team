@@ -188,7 +188,7 @@ describe('Collegamento e importazioni', () => {
 
   it('dall’assistente si leggono solo i fogli già collegati, dal pannello qualsiasi', async () => {
     const link = 'https://docs.google.com/spreadsheets/d/FoglioDiUnAltroQualsiasi123/edit';
-    const r = await strumento(token, 'anteprima_importazioni', { da: 'storico_presenze', link });
+    const r = await strumento(token, 'anteprima_importazioni', { link });
     expect(r.errore).toBe(true);
     expect(r.testo).toContain('già collegati');
     const p = await chiama('/api/admin/storico-presenze/anteprima', {

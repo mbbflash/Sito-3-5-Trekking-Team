@@ -1,6 +1,7 @@
 // Registro degli errori del sito, avviso degli errori nuovi e riepilogo settimanale per email
 // (change errori-e-riepilogo, spec piattaforma-sicurezza). Solo numeri e testi tecnici, mai nomi o contatti dei soci.
 
+import { salvaImpostazione } from './lib/impostazioni';
 import { daIgnorare, pulisciMessaggio, pulisciPagina, tipoErrore } from '../shared/errori';
 import { esc } from '../shared/formatta';
 import type { App } from './app';
@@ -101,16 +102,6 @@ async function leggiImpostazione(db: D1Database, chiave: string): Promise<string
     .bind(chiave)
     .first<{ valore: string }>();
   return r?.valore ?? null;
-}
-
-async function scriviImpostazione(db: D1Database, chiave: string, valore: string): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-    .bind(chiave, valore)
-    .run();
 }
 
 /** Manda la stessa email a tutti i destinatari, se c'è margine nelle 24 ore. Restituisce quante sono partite. */
@@ -222,7 +213,7 @@ export async function avvisaErroriNuovi(env: Env, ora = Date.now()): Promise<num
   const inviate = await spedisci(env, oggetto, righe, html);
   if (inviate)
     for (const o of new Set(nuovi.map((e) => e.origine as OrigineErrore)))
-      await scriviImpostazione(env.DB, CHIAVE_AVVISO[o], String(ora));
+      await salvaImpostazione(env.DB, CHIAVE_AVVISO[o], String(ora)).run();
   return inviate;
 }
 

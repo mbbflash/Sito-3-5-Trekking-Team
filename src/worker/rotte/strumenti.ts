@@ -17,7 +17,7 @@ import { accodaUscita } from '../avvisi';
 import { promuoviDaCoda, riprendiCoda } from '../lista-attesa';
 import { errore, json, testoErrore } from '../lib/risposte';
 import { voceRegistro } from '../registro';
-import { anteprimaVecchiaApp, copiaConfigurata, copiaSuiFogli, importaVecchiaApp, leggiEsito } from '../copia-fogli';
+import { copiaConfigurata, copiaSuiFogli, leggiEsito } from '../copia-fogli';
 import { anteprimaStorico, daFoglioCollegato, importaStorico } from '../storico-presenze';
 import { utenteInterno } from '../lib/interne';
 import { allineaUscita, configFogliUscite } from '../fogli-uscite';
@@ -371,7 +371,7 @@ export function rotteStrumenti(app: App): void {
     return json({ ok: true });
   });
 
-  // ----- copia sui Fogli della vecchia app e importazione (gruppo 6) -----
+  // ----- copia sui Fogli della vecchia app (gruppo 6) -----
 
   app.get('/api/admin/copia-fogli', async (c) =>
     json({ configurato: copiaConfigurata(c.env), ...(await leggiEsito(c.env.DB)) }),
@@ -424,24 +424,6 @@ export function rotteStrumenti(app: App): void {
       return json(await importaStorico(c.env, b.link, b.scelte, c.var.io.id));
     } catch (e) {
       return errore(`Foglio non leggibile: ${testoErrore(e, 'riprova tra poco')}`, 502);
-    }
-  });
-
-  app.post('/api/admin/vecchia-app/anteprima', async (c) => {
-    if (!copiaConfigurata(c.env)) return errore('Manca il secret FOGLIO_DIRETTIVO_ID.', 400);
-    try {
-      return json({ righe: await anteprimaVecchiaApp(c.env) });
-    } catch (e) {
-      return errore(`Foglio della vecchia app non leggibile: ${testoErrore(e, 'riprova tra poco')}`, 502);
-    }
-  });
-
-  app.post('/api/admin/vecchia-app/importa', async (c) => {
-    if (!copiaConfigurata(c.env)) return errore('Manca il secret FOGLIO_DIRETTIVO_ID.', 400);
-    try {
-      return json(await importaVecchiaApp(c.env, c.var.io.id));
-    } catch (e) {
-      return errore(`Foglio della vecchia app non leggibile: ${testoErrore(e, 'riprova tra poco')}`, 502);
     }
   });
 }

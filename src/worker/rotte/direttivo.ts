@@ -761,11 +761,6 @@ export function rotteDirettivo(app: App): void {
     return json({ ok: true });
   });
 
-  app.get('/api/admin/eventi-tutti', async (c) => {
-    const { results } = await c.env.DB.prepare(`${ELENCO_ADMIN} ORDER BY e.data DESC LIMIT 300`).all();
-    return json(results);
-  });
-
   // ----- pagine delle uscite e foto -----
   app.post(`/api/admin/eventi/${ID}/pagina`, async (c) => {
     const b = await leggi(c, paginaZ);

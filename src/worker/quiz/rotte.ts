@@ -1,3 +1,4 @@
+import { salvaImpostazione } from '../lib/impostazioni';
 import type { MiddlewareHandler } from 'hono';
 import {
   CODICE_MIN,
@@ -502,9 +503,6 @@ export function rotteQuiz(app: App): void {
   app.use('/api/quiz/admin/organizzatori/*', async (c, next) =>
     c.var.io.ruolo === 'direttivo' ? next() : errore('Riservato al direttivo.', 403),
   );
-  app.use('/api/quiz/admin/organizzatori', async (c, next) =>
-    c.var.io.ruolo === 'direttivo' ? next() : errore('Riservato al direttivo.', 403),
-  );
 
   app.get('/api/quiz/admin/organizzatori', async (c) => {
     const { results } = await c.env.DB.prepare(
@@ -544,12 +542,7 @@ export function rotteQuiz(app: App): void {
 export function rotteImpostazioniQuiz(app: App): void {
   app.put('/api/admin/impostazioni/quiz', async (c) => {
     const acceso = Boolean((await corpoGrezzo(c)).acceso);
-    await c.env.DB.prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES ('quiz_pulsante', ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-      .bind(acceso ? '1' : '0')
-      .run();
+    await salvaImpostazione(c.env.DB, 'quiz_pulsante', acceso ? '1' : '0').run();
     return json({ quizPulsante: acceso });
   });
 }

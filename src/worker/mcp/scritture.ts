@@ -113,7 +113,7 @@ interface RigaSocio {
 }
 
 async function evento(l: Lettore, idEvento: number): Promise<RigaEvento> {
-  const e = (await l<RigaEvento[]>(`${A}/eventi-tutti`)).find((x) => x.id === idEvento);
+  const e = (await l<RigaEvento[]>(`${A}/eventi?passate=1`)).find((x) => x.id === idEvento);
   if (!e) throw new ErroreRotta('Evento non trovato: cercalo con eventi_elenco.', 404);
   return e;
 }
@@ -335,7 +335,7 @@ const EVENTI: Strumento[] = [
       async (a: { titolo: string; data: string }, l) =>
         // con la bozza della pagina: se intanto qualcuno l'ha scritta, l'annullamento la cancellerebbe
         Promise.all(
-          (await l<RigaEvento[]>(`${A}/eventi-tutti`))
+          (await l<RigaEvento[]>(`${A}/eventi?passate=1`))
             .filter((e) => e.titolo === a.titolo && e.data === a.data)
             .map(async (e) => ({ ...e, pagina: await l<unknown>(`${A}/eventi/${e.id}/bozza`) })),
         ),
@@ -1378,30 +1378,24 @@ const STRUMENTI_DIRETTIVO: Strumento[] = [
     nome: 'importa',
     area: 'strumenti',
     livello: 'importante',
-    titolo: 'Importa lo storico delle presenze o il registro della vecchia app',
+    titolo: 'Importa lo storico delle presenze',
     descrizione:
-      'Prima guarda cosa entra con anteprima_importazioni. Per lo storico servono il link del foglio, che deve essere ' +
+      'Prima guarda cosa entra con anteprima_importazioni. Servono il link del foglio, che deve essere ' +
       'uno di quelli già collegati al sito, e, per i nomi ' +
       'con più soci possibili, le scelte (nome -> id del socio, null per saltarlo).',
     input: z.object({
-      da: z.enum(['storico_presenze', 'vecchia_app']),
-      link: z.string().url().max(500).optional(),
+      link: z.string().url().max(500),
       scelte: z.record(z.string().max(120), id.nullable()).optional(),
     }),
-    rotte: [post('/storico-presenze/importa'), post('/vecchia-app/importa')],
+    rotte: [post('/storico-presenze/importa')],
     corpo: storicoPresenzeZ,
     riepilogo: async (a) =>
-      a.da === 'storico_presenze'
-        ? `Le presenze del foglio ${a.link ?? '(manca il link)'} entrano nello storico del sito${a.scelte ? `, con ${Object.keys(a.scelte).length} scelte sui nomi` : ''}.`
-        : 'Il registro della vecchia app entra nel registro del sito.',
-    richiesta: (a) =>
-      a.da === 'storico_presenze'
-        ? {
-            metodo: 'POST',
-            percorso: `${A}/storico-presenze/importa`,
-            corpo: { link: a.link ?? '', scelte: a.scelte ?? {} },
-          }
-        : { metodo: 'POST', percorso: `${A}/vecchia-app/importa`, corpo: {} },
+      `Le presenze del foglio ${a.link} entrano nello storico del sito${a.scelte ? `, con ${Object.keys(a.scelte).length} scelte sui nomi` : ''}.`,
+    richiesta: (a) => ({
+      metodo: 'POST',
+      percorso: `${A}/storico-presenze/importa`,
+      corpo: { link: a.link, scelte: a.scelte ?? {} },
+    }),
   }),
 ];
 

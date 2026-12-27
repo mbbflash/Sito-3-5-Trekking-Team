@@ -2,16 +2,20 @@
 
 ## Purpose
 
-Tenere traccia di chi nel direttivo ha cambiato cosa e quando, avvisare il direttivo delle novità con la campanella e conservare una copia dei dati di gestione sul foglio della vecchia app, con l'importazione una tantum dei suoi dati.
+Tenere traccia di chi nel direttivo ha cambiato cosa e quando, avvisare il direttivo delle novità con la campanella e conservare una copia dei dati di gestione sul foglio della vecchia app.
 
 ## Requirements
 
 ### Requirement: Registro delle modifiche
-Ogni modifica fatta dal direttivo a tessera cartacea, note, solleciti, conferme, note e disdette degli iscritti, stato delle uscite e righe scritte nel foglio statistiche SHALL essere registrata con chi, quando, azione e oggetto, nella stessa operazione della modifica. Il registro MUST NOT contenere il testo delle note. La scheda Registro SHALL mostrare le modifiche dalla più recente, 100 per pagina.
+Ogni modifica fatta dal direttivo a tessera cartacea, note, solleciti, conferme, note e disdette degli iscritti, stato delle uscite e righe scritte nel foglio statistiche SHALL essere registrata con chi, quando, azione e oggetto, nella stessa operazione della modifica. Il registro MUST NOT contenere il testo delle note. La scheda Registro SHALL mostrare le modifiche dalla più recente per data della modifica, 100 per pagina.
 
 #### Scenario: Nota modificata
 - **WHEN** un membro del direttivo modifica la nota di un socio
 - **THEN** il registro mostra chi, quando e "nota modificata" con il nome del socio, senza il testo della nota
+
+#### Scenario: Voce importata più vecchia
+- **WHEN** dopo una modifica fatta oggi si importa dalla vecchia app una voce di un mese fa
+- **THEN** la modifica di oggi resta in cima e la voce importata compare dopo, alla sua data
 
 ### Requirement: Notifiche con la campanella
 Il pannello direttivo SHALL avere una campanella che al primo clic chiede il permesso delle notifiche. Con le notifiche attive e il sito aperto, anche in background, il sistema SHALL controllare ogni 3 minuti e avvisare di ogni nuova iscrizione a un'uscita (titolo e totale iscritti), nuova richiesta di adesione e nuova proposta di uscita.
@@ -45,10 +49,3 @@ Con `FOGLIO_DIRETTIVO_ID` impostato, il sistema SHALL copiare tessere cartacee, 
 #### Scenario: Google non risponde
 - **WHEN** la copia fallisce
 - **THEN** la nota resta salvata nel sito, la scheda Foglio soci mostra l'ora dell'ultima copia riuscita e la copia viene ritentata entro un'ora
-
-### Requirement: Importazione dalla vecchia app
-Il direttivo SHALL poter importare una volta spunte delle tessere, note e solleciti dalla vecchia app, abbinati per numero di tessera o per cognome e nome, dopo un'anteprima con le righe senza abbinamento. L'importazione MUST NOT sovrascrivere dati già presenti nel sito.
-
-#### Scenario: Nota già presente
-- **WHEN** un socio ha già una nota nel sito e una diversa nella vecchia app
-- **THEN** l'importazione lascia quella del sito e la segnala nell'anteprima

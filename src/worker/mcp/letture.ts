@@ -26,17 +26,14 @@ export const LETTURE: Strumento[] = [
     area: 'eventi',
     livello: 'lettura',
     titolo: 'Elenco degli eventi',
-    descrizione:
-      'Eventi e uscite del pannello, bozze comprese: da oggi in poi, oppure anche quelli passati. Con "tutti" ' +
-      "l'elenco breve di tutti gli eventi (id, titolo, data) per trovarne uno.",
+    descrizione: 'Eventi e uscite del pannello, bozze comprese: da oggi in poi, oppure anche quelli passati.',
     input: z.object({
       passate: z.boolean().optional().describe('anche gli eventi già passati'),
-      tutti: z.boolean().optional().describe('elenco breve di tutti gli eventi'),
     }),
-    rotte: [get('/eventi'), get('/eventi-tutti')],
+    rotte: [get('/eventi')],
     richiesta: (a) => ({
       metodo: 'GET',
-      percorso: a.tutti ? `${A}/eventi-tutti` : `${A}/eventi${q({ passate: a.passate })}`,
+      percorso: `${A}/eventi${q({ passate: a.passate })}`,
     }),
   }),
   s({
@@ -106,7 +103,7 @@ export const LETTURE: Strumento[] = [
     confermaSito: true,
     riepilogo: async (a, l) => {
       if (a.evento_id) {
-        const e = (await l<{ id: number; titolo: string; data: string }[]>(`${A}/eventi-tutti`)).find(
+        const e = (await l<{ id: number; titolo: string; data: string }[]>(`${A}/eventi?passate=1`)).find(
           (x) => x.id === a.evento_id,
         );
         const n = (await l<unknown[]>(`${A}/eventi/${a.evento_id}/iscritti`)).length;
@@ -362,13 +359,9 @@ export const LETTURE: Strumento[] = [
     livello: 'lettura',
     titolo: 'Anteprima delle importazioni',
     descrizione:
-      'Cosa verrebbe importato, senza importare nulla: lo storico delle presenze da un foglio Google già collegato al sito (link) oppure ' +
-      'il registro della vecchia app.',
-    input: z.object({ da: z.enum(['storico_presenze', 'vecchia_app']), link: z.string().url().max(500).optional() }),
-    rotte: [post('/storico-presenze/anteprima'), post('/vecchia-app/anteprima')],
-    richiesta: (a) =>
-      a.da === 'storico_presenze'
-        ? { metodo: 'POST', percorso: `${A}/storico-presenze/anteprima`, corpo: { link: a.link ?? '' } }
-        : { metodo: 'POST', percorso: `${A}/vecchia-app/anteprima`, corpo: {} },
+      'Cosa verrebbe importato, senza importare nulla: lo storico delle presenze da un foglio Google già collegato al sito (link).',
+    input: z.object({ link: z.string().url().max(500) }),
+    rotte: [post('/storico-presenze/anteprima')],
+    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/storico-presenze/anteprima`, corpo: { link: a.link } }),
   }),
 ];

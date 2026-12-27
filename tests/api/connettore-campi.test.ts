@@ -45,7 +45,6 @@ describe('Campi ammessi nelle risposte', () => {
     const prove: [string, Record<string, unknown>][] = [
       ['eventi_elenco', {}],
       ['eventi_elenco', { passate: true }],
-      ['eventi_elenco', { tutti: true }],
       ...['iscritti', 'presenze', 'bozza', 'avvisi', 'avvisi_email', 'comunicazioni', 'versioni'].map(
         (vista): [string, Record<string, unknown>] => ['evento_dettaglio', { id: ev, vista }],
       ),
@@ -79,7 +78,7 @@ describe('Campi ammessi nelle risposte', () => {
       ]),
       ['registro_e_novita', { vista: 'registro' }],
       ['registro_e_novita', { vista: 'novita' }],
-      ['anteprima_importazioni', { da: 'vecchia_app' }],
+      ['anteprima_importazioni', { link: 'https://docs.google.com/spreadsheets/d/FoglioDiProva123/edit' }],
       ['ricevute_elenco', {}],
       ['ricevute_elenco', { anno: 2026 }],
     ];

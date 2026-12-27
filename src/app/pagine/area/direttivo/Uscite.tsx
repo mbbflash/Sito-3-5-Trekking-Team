@@ -109,7 +109,7 @@ export function GestioneUscite() {
   useEffect(() => {
     if (!daAprire) return;
     let fermo = false;
-    void api<EventoPubblico[]>('/api/admin/eventi-tutti')
+    void api<EventoPubblico[]>('/api/admin/eventi?passate=1')
       .then((l) => {
         const e = l.find((x) => x.id === daAprire);
         if (!fermo && e) setIscritti(e);

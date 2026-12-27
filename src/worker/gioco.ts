@@ -2,6 +2,7 @@
 // Il calcolo personale lo fa il browser (src/shared/gioco.ts); qui solo quello che il browser non può sapere:
 // i totali del gruppo (mai dati per persona), i badge speciali e i punti dati dal direttivo, gli obiettivi.
 
+import { salvaImpostazione } from './lib/impostazioni';
 import { ICONE_BADGE, type AnnoGruppo, type Gruppo, type Riconoscimento } from '../shared/gioco';
 import { badgeSpecialeZ, obiettiviZ, riconoscimentoZ } from '../shared/schemi';
 import { oggiRoma } from '../shared/testo';
@@ -292,12 +293,7 @@ export function rotteGiocoDirettivo(app: App): void {
     const db = c.env.DB;
     const salva = (chiave: string, valore: number | null) =>
       valore && valore > 0
-        ? db
-            .prepare(
-              `INSERT INTO impostazioni (chiave, valore) VALUES (?, ?)
-               ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = datetime('now')`,
-            )
-            .bind(chiave, String(valore))
+        ? salvaImpostazione(db, chiave, String(valore))
         : db.prepare('DELETE FROM impostazioni WHERE chiave = ?').bind(chiave);
     const obiettivo = b.obiettivo !== null && b.obiettivo > 0 ? Math.min(b.obiettivo, 100_000_000) : null;
     await db.batch([

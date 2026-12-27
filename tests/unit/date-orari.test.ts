@@ -83,6 +83,8 @@ describe('ora dell’uscita', () => {
     expect(e.ora).toBe('08:30');
     expect(e.km).toBe(12.5);
     expect(e.prezzo).toBe(15.5);
+    // "1.200" sono milleduecento metri
+    expect(eventoZ.parse({ titolo: 'Prova', data: '2026-12-20', dislivello: '1.200' }).dislivello).toBe(1200);
     const sbagliata = eventoZ.parse({ titolo: 'Prova', data: '2026-12-20', ora: '25', km: 'tanti' });
     expect(sbagliata.ora).toBeNull();
     expect(sbagliata.km).toBeNull();

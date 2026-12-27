@@ -29,11 +29,14 @@ function caricaTurnstile(): Promise<Turnstile> {
     const s = document.createElement('script');
     s.src = scriptFidato(SCRIPT);
     s.async = true;
-    s.onload = () => (window.turnstile ? ok(window.turnstile) : ko(new Error('Turnstile assente')));
-    s.onerror = () => {
+    // una promessa respinta non si tiene: il tentativo dopo riscarica lo script
+    const fallito = () => {
       caricamento = null;
+      s.remove();
       ko(new Error('Turnstile non caricato'));
     };
+    s.onload = () => (window.turnstile ? ok(window.turnstile) : fallito());
+    s.onerror = fallito;
     document.head.appendChild(s);
   });
   return caricamento;

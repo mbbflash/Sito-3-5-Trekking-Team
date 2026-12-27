@@ -334,3 +334,10 @@ SHALL offrire "Togli la pagina dal sito" solo se la pagina è online.
 #### Scenario: Pagina tolta dal sito
 - **WHEN** il direttivo toglie la pagina dal sito dall'editor
 - **THEN** l'etichetta diventa "Bozza" e la voce per toglierla sparisce dal menu
+
+### Requirement: Dislivello con il punto delle migliaia
+Il dislivello di un'uscita scritto con il punto delle migliaia SHALL essere salvato per intero.
+
+#### Scenario: Milleduecento metri
+- **WHEN** il direttivo scrive "1.200" come dislivello
+- **THEN** l'uscita ha 1200 metri di dislivello

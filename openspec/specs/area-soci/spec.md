@@ -237,3 +237,10 @@ Se il contatto del giorno contiene più numeri, la chiamata e l'SMS della posizi
 #### Scenario: Due telefoni
 - **WHEN** il contatto del giorno è "Mario 333 1234567 / 338 7654321"
 - **THEN** la chiamata e l'SMS vanno al 3331234567
+
+### Requirement: Prossimo obiettivo con il nome giusto
+In Bacheca il prossimo obiettivo SHALL nominare il grado del badge che manca, non quello già preso.
+
+#### Scenario: Badge a gradi
+- **WHEN** un socio ha 22 uscite e il badge delle 10
+- **THEN** legge "ancora 3 per il badge “25 uscite”"

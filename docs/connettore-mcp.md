@@ -61,7 +61,7 @@ gruppo anche i cambi di un evento che mandano email. Il posto si prenota nel reg
   persona li chiede e li conferma nel sito (vale anche con "Solo lettura" e non conta nei tetti delle modifiche). Degli
   iscritti a un evento escono solo nome, email e telefono. I riepiloghi in chat non contengono contatti già salvati nel
   sito: quelli che servono per decidere si vedono nella pagina di conferma o nel pannello. Segreti e password non escono mai. Gli elenchi si tagliano a 200
-  righe.
+  righe; quello dei soci si può restringere per nome o cognome.
 - Email e telefoni scritti dentro un testo (note, registro, riepiloghi, contatto del giorno) arrivano come
   `[email nascosta]` e `[telefono nascosto]`, tranne che nei blocchi delle pagine del sito, che sono pubblici. Un testo
   con quei segni non si può risalvare dall'assistente.

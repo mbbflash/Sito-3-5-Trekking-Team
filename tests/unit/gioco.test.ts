@@ -200,6 +200,20 @@ describe('prossimo obiettivo', () => {
     const g = calcolaGioco({ iscrizioni: serie(5, '2026-05-01'), oggi: '2026-06-15' });
     expect(g.prossimo).toBe('ancora 1 uscita per la sfida “Presente”');
   });
+
+  // change dettagli-interfaccia
+  it('di un badge a gradi dice il nome di quello che manca', () => {
+    expect(calcolaGioco({ iscrizioni: serie(22, '2024-04-01'), oggi: '2026-06-15' }).prossimo).toBe(
+      'ancora 3 per il badge “25 uscite”',
+    );
+  });
+
+  it('per i 1.000 metri in un giorno dice che escursione serve', () => {
+    const una = serie(1, '2024-05-04', { dislivello: 990 });
+    expect(calcolaGioco({ iscrizioni: una, oggi: '2026-06-15' }).prossimo).toBe(
+      'un’escursione con almeno 1.000 m di salita per il badge “1.000 m in un giorno”',
+    );
+  });
 });
 
 // change area-soci-nuove-funzioni: badge "Cicerone" e "Idea in cammino" (spec porta-un-amico e idee-soci)

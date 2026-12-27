@@ -4,13 +4,10 @@ import { accodaSubentri } from './avvisi';
 
 // Change lista-attesa: coda per le uscite piene, subentro automatico e conferma a tempo.
 
-export type ModoLista = 'no' | 'tutti' | 'soci';
-
 interface UscitaCoda {
   id: number;
   data: string;
   posti: number | null;
-  lista_attesa: ModoLista;
   conferma_subentro: number;
   stato: string;
   partiti: string | null;
@@ -85,9 +82,7 @@ export async function lunghezzaCoda(db: D1Database, eventoId: number): Promise<n
  */
 export async function promuoviDaCoda(db: D1Database, eventoId: number): Promise<number> {
   const ev = await db
-    .prepare(
-      'SELECT id, data, posti, lista_attesa, conferma_subentro, stato, partiti FROM eventi_pubblicati WHERE id = ?',
-    )
+    .prepare('SELECT id, data, posti, conferma_subentro, stato, partiti FROM eventi_pubblicati WHERE id = ?')
     .bind(eventoId)
     .first<UscitaCoda>();
   // anche con la lista spenta dal direttivo chi era già in coda subentra quando c'è posto: spegnerla ferma solo

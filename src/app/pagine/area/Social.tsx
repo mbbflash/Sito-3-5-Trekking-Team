@@ -45,6 +45,7 @@ export function Social() {
   const [foto, setFoto] = useState<ImageBitmap | null>(null);
   const [immagini, setImmagini] = useState<Immagine[]>([]);
   const [copiato, setCopiato] = useState(false);
+  const [erroreFoto, setErroreFoto] = useState('');
   const campoFoto = useRef<HTMLInputElement>(null);
 
   const scegliModello = (id: string, t: TipoPost = tipo, f: boolean = conFirma) => {
@@ -62,6 +63,15 @@ export function Social() {
     setTipo(t);
     setConFirma(firmaPredefinita(t));
     scegliModello(MODELLI.find((m) => m.tipo === t)?.id ?? '', t, firmaPredefinita(t));
+  };
+  const scegliFoto = async (f: File | undefined) => {
+    if (!f) return;
+    setErroreFoto('');
+    try {
+      setFoto(await createImageBitmap(f));
+    } catch {
+      setErroreFoto('Questa foto non si riesce ad aprire: prova con un JPG o un PNG.');
+    }
   };
   const cambiaTesto = (i: number, v: Partial<TestoScheda>) =>
     setTesti((l) => l.map((s, k) => (k === i ? { ...s, ...v } : s)));
@@ -254,11 +264,17 @@ export function Social() {
             hidden
             aria-label="Scegli la foto del post"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void createImageBitmap(f).then(setFoto, () => undefined);
+              void scegliFoto(e.target.files?.[0]);
+              // dopo "Senza foto" si può riprendere la stessa
+              e.target.value = '';
             }}
           />
         </div>
+        {erroreFoto && (
+          <p className="msg err" role="alert">
+            {erroreFoto}
+          </p>
+        )}
       </div>
 
       <div className="card">

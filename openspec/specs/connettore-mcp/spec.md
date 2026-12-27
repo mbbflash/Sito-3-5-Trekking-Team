@@ -197,3 +197,10 @@ Se un annullamento non riesce e non ha rimesso niente, la modifica MUST restare 
 #### Scenario: Primo tentativo non riuscito
 - **WHEN** il sito rifiuta l'annullamento di una modifica e poco dopo la persona lo chiede di nuovo
 - **THEN** il secondo tentativo rimette lo stato di prima
+
+### Requirement: Ricerca nell'elenco dei soci
+Lo strumento `soci_elenco` SHALL accettare un testo da cercare in nome e cognome, senza distinguere maiuscole e accenti, applicato prima del taglio a 200 righe.
+
+#### Scenario: Persona oltre la riga 200
+- **WHEN** l'assistente cerca per cognome un socio che nell'elenco intero cadrebbe oltre la riga 200
+- **THEN** la risposta lo contiene

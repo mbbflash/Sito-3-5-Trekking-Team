@@ -4,12 +4,10 @@ import { avvisa } from '../../../componenti/Avvisi';
 import { useState } from 'react';
 import { useConferma } from '../../../componenti/Conferma';
 import type { EsitoInvito } from '../../../../shared/tipi';
-import { api, ErroreApi } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { Icona } from '../../../componenti/Icona';
 import { Messaggio, Modale } from '../../../componenti/Pagina';
 import type { Credenziali } from '../../../tipi';
-
-export const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 export const avvisaErrore = (e: unknown) => avvisa(messaggioDi(e));
 

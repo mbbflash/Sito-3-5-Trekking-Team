@@ -5,7 +5,7 @@ import './area-soci-nuove.css';
 import { useState, type FormEvent } from 'react';
 import { useIo } from './Area';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, ErroreApi, messaggioDi } from '../../api';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../date';
 import { cambiaCopia } from '../../pwa/area-offline';
@@ -61,7 +61,7 @@ function FinestraDiario({ x, chiudi }: { x: MiaIscrizione; chiudi: () => void })
       chiudi();
     } catch (e) {
       if (!(e instanceof ErroreApi && e.offline)) {
-        setErrore(e instanceof ErroreApi ? e.message : 'Errore di rete');
+        setErrore(messaggioDi(e));
         return;
       }
       // senza rete la nota va nella coda e parte da sola al ritorno del segnale (change uscita-senza-rete)

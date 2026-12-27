@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import type { Impostazioni } from '../../tipi';
 import { MAX_VOCE, MAX_VOCI, NOMI_STAGIONE, STAGIONI, type ListeZaino, type Stagione } from '../../../shared/zaino';
@@ -11,7 +11,6 @@ import { MAX_VOCE, MAX_VOCI, NOMI_STAGIONE, STAGIONI, type ListeZaino, type Stag
 type Stato = { liste: ListeZaino; salvate: boolean };
 type Testi = Record<Stagione, string>;
 
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 const inTesti = (l: ListeZaino) => Object.fromEntries(STAGIONI.map((s) => [s, l[s].join('\n')])) as Testi;
 const contaVoci = (t: string) => t.split('\n').filter((r) => r.trim()).length;
 

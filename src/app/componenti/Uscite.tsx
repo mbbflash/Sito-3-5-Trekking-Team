@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { linkifica, migliaia, plurale } from '../../shared/formatta';
-import { api, ErroreApi } from '../api';
+import { api, messaggioDi } from '../api';
 import { amicoSalvato } from '../amico';
 import { MESI, chiuso, dataIt, giorno } from '../date';
 import { NOME_STATO_USCITA, ferma } from '../../shared/uscite';
@@ -300,7 +300,7 @@ export function FormOspite({ e, chiudi, fatto }: { e: EventoPubblico; chiudi: ()
       fatto();
     } catch (err) {
       setGiro((g) => g + 1);
-      setErrore(err instanceof ErroreApi ? err.message : 'Errore di rete');
+      setErrore(messaggioDi(err));
     } finally {
       setInvio(false);
     }

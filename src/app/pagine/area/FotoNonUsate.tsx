@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { se, useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { immagine } from '../../componenti/Blocchi';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt, giornoRoma } from '../../date';
@@ -46,7 +46,7 @@ export function FotoNonUsate() {
         await api(`/api/admin/foto/${nome}`, { method: 'DELETE' });
         fatte++;
       } catch (e) {
-        errore = e instanceof ErroreApi ? e.message : 'Errore di rete';
+        errore = messaggioDi(e);
       }
     }
     await qc.invalidateQueries({ queryKey: ['admin', 'foto-non-usate'] });

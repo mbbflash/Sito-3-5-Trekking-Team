@@ -2,7 +2,7 @@ import { avvisa } from '../../componenti/Avvisi';
 import { useEffect, useState } from 'react';
 import { se, useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio } from '../../componenti/Pagina';
 import { useFunzione } from '../../query';
@@ -35,7 +35,7 @@ function Card() {
     try {
       qc.setQueryData(CHIAVE, await api<Risposta>('/api/calendario-personale', { method }));
     } catch (e) {
-      avvisa(e instanceof Error ? e.message : 'Errore di rete');
+      avvisa(messaggioDi(e));
     } finally {
       setLavoro(false);
     }

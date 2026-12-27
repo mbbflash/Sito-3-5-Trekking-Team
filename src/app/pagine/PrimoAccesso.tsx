@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RispostaPrimoAccesso } from '../../shared/tipi';
 import { annullaUscitaSospesa } from '../pwa/dispositivo';
-import { api, ErroreApi } from '../api';
+import { api, messaggioDi } from '../api';
 import { MESSAGGI_ACCESSO, PulsanteGoogle } from '../componenti/Google';
 import { Messaggio, Principale } from '../componenti/Pagina';
 import { titoloPagina } from '../../shared/titoli';
@@ -12,8 +12,6 @@ import { useTitolo } from '../titolo';
 // Primo accesso dal link dell'email (change email-primo-accesso, spec autenticazione): il socio sceglie
 // Google o una password ed entra subito nell'area soci. Il token del link resta solo in memoria: appena letto
 // sparisce dall'indirizzo, così non finisce nella cronologia o in un link condiviso.
-
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 type Stato =
   | { fase: 'verifica' }

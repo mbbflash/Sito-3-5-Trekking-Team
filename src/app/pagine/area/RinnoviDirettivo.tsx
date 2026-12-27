@@ -2,7 +2,7 @@ import { avvisa } from '../../componenti/Avvisi';
 import { useState, type FormEvent } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt, quandoRoma } from '../../date';
 import { IMPORTI, type RinnovoDirettivo } from '../../../shared/ricevute';
@@ -12,7 +12,6 @@ import { useFunzione } from '../../query';
 // Rinnovi della tessera da controllare e nome paypal.me (change rinnovo-con-ricevuta, spec gestione-direttivo
 // "Rinnovi da controllare" e "Interruttore del pagamento con PayPal"). Gli interruttori stanno tra le funzioni del sito.
 
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const NOME_STATO = { da_controllare: 'da controllare', registrato: 'registrato', scartato: 'scartato' } as const;
 
 export function RinnoviDaControllare() {

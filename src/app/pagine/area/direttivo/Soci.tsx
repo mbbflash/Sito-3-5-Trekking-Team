@@ -16,7 +16,7 @@ import { dataIt as dataItIso, NOME_CANALE, type CanaleSollecito } from '../../..
 import { oggiRoma } from '../../../../shared/testo';
 import { inRegola } from '../../../../shared/tessera';
 import { motivoDisattivato } from '../../../../shared/unione';
-import { api } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { Icona } from '../../../componenti/Icona';
 import { CON_POPOVER, useMenuSopra } from '../../../componenti/menuSopra';
 import { Messaggio } from '../../../componenti/Pagina';
@@ -42,7 +42,7 @@ import {
 } from '../SociDirettivo';
 import { giornoRoma } from '../../../date';
 import type { Credenziali, Socio } from '../../../tipi';
-import { messaggioDi, avvisaErrore, Stato, inviaInvito, CredenzialiCreate } from './comuni';
+import { avvisaErrore, Stato, inviaInvito, CredenzialiCreate } from './comuni';
 import { InvitiPrimoAccesso, PossibiliDoppioni, EmailPersona, UnisciPersone } from './StrumentiSoci';
 import { INTERRUTTORE } from '../../../componenti/interruttore';
 

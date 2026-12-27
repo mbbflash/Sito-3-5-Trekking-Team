@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { periodoCalcolato, type Ricorrenza } from '../../../shared/stagioni';
-import { api } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { LinkScheda, Messaggio } from '../../componenti/Pagina';
 import { MESI_L } from '../../date';
 import { useFunzione } from '../../query';
@@ -97,7 +97,7 @@ export function StagioniSito() {
       await qc.invalidateQueries({ queryKey: ['impostazioni'] });
       setEsito({ testo: 'Calendario salvato: vale per tutti entro un minuto.', ok: true });
     } catch (e) {
-      setEsito({ testo: e instanceof Error ? e.message : 'Errore di rete' });
+      setEsito({ testo: messaggioDi(e) });
     } finally {
       setSalvo(false);
     }

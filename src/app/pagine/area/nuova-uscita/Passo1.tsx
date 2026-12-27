@@ -5,11 +5,11 @@ import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { classifica, dataPrevista, NOMI_DIFFICOLTA, percorsi, type Percorso } from '../../../../shared/assistente';
 import type { Blocco } from '../../../../shared/blocchi';
-import { api } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { Messaggio } from '../../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
-import { VUOTO, testoDi, messaggioDi, daEvento, datiBox, paginaDaRifare, Scelta, Voce } from './comuni';
+import { VUOTO, testoDi, daEvento, datiBox, paginaDaRifare, Scelta, Voce } from './comuni';
 import type { Partenza, Lavoro, DatiAssistente } from './comuni';
 
 export function Passo1({

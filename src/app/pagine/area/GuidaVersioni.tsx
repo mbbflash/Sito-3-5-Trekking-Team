@@ -14,7 +14,7 @@ import {
   type Stagione,
   type VersioneGuida,
 } from '../../../shared/guida';
-import { api } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { rinfresca } from '../../query';
 import { Messaggio } from '../../componenti/Pagina';
 import type { Impostazioni } from '../../tipi';
@@ -26,8 +26,6 @@ import { INTERRUTTORE } from '../../componenti/interruttore';
 
 type StatoGuida = { impostazioni: ImpostazioniGuida; online: VersioneGuida; oggi: string };
 type Periodi = Record<Stagione, { attiva: boolean; dal: string; al: string }>;
-
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 /** Impostazioni come le scrive il direttivo: date "gg/mm". */
 const inModulo = (g: ImpostazioniGuida) => ({

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../api';
+import { api, messaggioDi } from '../api';
 import { useFunzione } from '../query';
 import { useInLinea } from '../pwa/rete';
 import { quandoApre } from '../../shared/apertura';
@@ -38,7 +38,7 @@ export function Apertura({ e, entrato }: { e: { id: number; iscrizioni_dal?: str
       await api(`/api/eventi/${e.id}/avvisami`, { method: si ? 'POST' : 'DELETE' });
       qc.setQueryData<number[]>(['avvisami'], (v = []) => (si ? [...v, e.id] : v.filter((x) => x !== e.id)));
     } catch (err) {
-      setErrore(err instanceof ErroreApi ? err.message : 'Errore di rete');
+      setErrore(messaggioDi(err));
     } finally {
       setInvio(false);
     }

@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useConferma } from '../../../componenti/Conferma';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { Messaggio, Modale } from '../../../componenti/Pagina';
 import {
   CardEvento,
@@ -23,7 +23,7 @@ import type { EventoPubblico, MiaIscrizione } from '../../../tipi';
 import { useIo } from '../Area';
 import { Apertura } from '../../../componenti/Apertura';
 import { nonAncoraAperte } from '../../../../shared/apertura';
-import { messaggioDi, SenzaRete, Stato } from './comuni';
+import { SenzaRete, Stato } from './comuni';
 
 export function UsciteSoci() {
   const qc = useQueryClient();

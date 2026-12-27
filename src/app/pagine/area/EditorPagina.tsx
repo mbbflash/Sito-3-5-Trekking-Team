@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
 import { GUIDA, eGuida } from '../../../shared/guida';
-import { api } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { rinfresca } from '../../query';
 import { VistaPagina } from '../../componenti/BlocchiSito';
 import { img } from '../../img';
@@ -25,7 +25,6 @@ type BozzaPagina = {
   in_modifica: { nome: string; minuti: number } | null;
 };
 const VOCI_MENU = ['Eventi', 'Associazione', 'Convenzioni', 'FAQ', 'Contatti'];
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 /** Barra del sito sopra la pagina, come la vedono i visitatori (solo disegno, i link non portano via). */
 export function TestataSito() {

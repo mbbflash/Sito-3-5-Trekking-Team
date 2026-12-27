@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { useTitolo } from '../../titolo';
 import { titoloPagina } from '../../../shared/titoli';
@@ -19,8 +19,6 @@ interface Descrizione {
 }
 
 type Scelta = 'lettura' | 'modifiche';
-
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete, riprova.');
 
 export function Collega() {
   useTitolo(titoloPagina('Collega un assistente'));
@@ -43,7 +41,7 @@ export function Collega() {
       const r = await api<{ vai: string }>('/api/collega', { method: 'POST', body: { h, scelta: s } });
       window.location.assign(r.vai);
     } catch (e) {
-      setErrore(messaggioDi(e));
+      setErrore(messaggioDi(e, 'Errore di rete, riprova.'));
       setOccupato(false);
     }
   };
@@ -53,7 +51,11 @@ export function Collega() {
       <div className="card collega">
         <h2>Collega un assistente</h2>
         <Messaggio
-          testo={h ? messaggioDi(d.error) : 'Richiesta incompleta: ricomincia il collegamento dall’assistente.'}
+          testo={
+            h
+              ? messaggioDi(d.error, 'Errore di rete, riprova.')
+              : 'Richiesta incompleta: ricomincia il collegamento dall’assistente.'
+          }
         />
         <Link className="btn sec" to="/area">
           Torna all&apos;area soci

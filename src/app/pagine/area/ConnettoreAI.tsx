@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { se, useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
@@ -38,8 +38,6 @@ interface Card {
   /** modifiche fatte dagli assistenti ancora annullabili (10 minuti) */
   annullabili: { id: number; persona: string; strumento: string; titolo: string; scade: number }[];
 }
-
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 /** Data e ora di una riga del registro (UTC dal database) nel fuso italiano. */
 const quando = (creato: string) =>

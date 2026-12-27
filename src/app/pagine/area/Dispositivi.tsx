@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { se, useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { useInLinea } from '../../pwa/rete';
 import { useMe } from '../../componenti/Google';
 import { SceltaGoogle } from './SceltaGoogle';
 import type { SessioneAperta } from '../../../shared/tipi';
-
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 // Dispositivi collegati del Profilo (change sessioni-protette): dove sei entrato, con cosa e quando l'hai usato
 // l'ultima volta; "Esci" chiude la sessione di un dispositivo perso o prestato.

@@ -21,7 +21,7 @@ import {
 import { normalizzaTelefono } from '../../../shared/telefono';
 import { daSollecitare, statoTessera, type EsitoTessera } from '../../../shared/tessera';
 import { oggiRoma } from '../../../shared/testo';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import type { Socio } from '../../tipi';
 import { giornoRoma } from '../../date';
@@ -268,7 +268,7 @@ export function SollecitoGruppo({ soci, fatto }: { soci: Socio[]; fatto: () => P
       void api('/api/admin/solleciti/gruppo', { method: 'POST', body: { ids: conEmail.map((x) => x.id) } })
         .then(() => setMsg(`Registrati ${conEmail.length} solleciti.`))
         .then(fatto)
-        .catch((e: unknown) => setMsg(e instanceof ErroreApi ? e.message : 'Errore di rete'));
+        .catch((e: unknown) => setMsg(messaggioDi(e)));
     }, 900);
   };
   return (
@@ -336,7 +336,7 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
       setMsg({ testo: fatto, ok: true });
       await aggiorna();
     } catch (e) {
-      setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
+      setMsg({ testo: messaggioDi(e) });
     }
   };
   const sollecita = async (canale: Exclude<CanaleSollecito, 'email_gruppo'>) => {
@@ -345,7 +345,7 @@ export function SchedaSocio({ x, tutti, chiudi }: { x: Socio; tutti: Socio[]; ch
       setMsg({ testo: `Sollecito registrato (${NOME_CANALE[canale]}).`, ok: true });
       await aggiorna();
     } catch (e) {
-      setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
+      setMsg({ testo: messaggioDi(e) });
     }
   };
   const tel = normalizzaTelefono(x.telefono);

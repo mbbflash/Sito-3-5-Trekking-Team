@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { quandoRoma } from '../../date';
 
@@ -15,7 +15,6 @@ interface EsitoCopia {
 }
 
 const UN_GIORNO = 864e5;
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 export function CopiaFogli() {
   const qc = useQueryClient();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { useTitolo } from '../../titolo';
 import { titoloPagina } from '../../../shared/titoli';
@@ -25,7 +25,6 @@ interface Decisione {
   continua?: string;
 }
 
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete, riprova.');
 const ora = (ms: number) =>
   new Date(ms).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
 const attendi = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -70,7 +69,7 @@ export function Conferma() {
       setFatto({ messaggio: r.messaggio, annullata: azione === 'annulla' });
       if (r.continua) void svuotaCoda(r.continua, setInCoda).catch(() => setInCoda(null));
     } catch (e) {
-      setErrore(messaggioDi(e));
+      setErrore(messaggioDi(e, 'Errore di rete, riprova.'));
     } finally {
       setOccupato(false);
     }
@@ -86,7 +85,7 @@ export function Conferma() {
     return (
       <div className="card collega">
         <h2>Conferma un’azione</h2>
-        <Messaggio testo={messaggioDi(d.error)} />
+        <Messaggio testo={messaggioDi(d.error, 'Errore di rete, riprova.')} />
         {torna}
       </div>
     );

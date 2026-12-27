@@ -3,12 +3,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { Messaggio } from '../../../componenti/Pagina';
 import { useFunzione } from '../../../query';
 import { useInLinea } from '../../../pwa/rete';
 import { IdeeDeiSoci, LeTueProposte } from '../Idee';
-import { messaggioDi, SenzaRete } from './comuni';
+import { SenzaRete } from './comuni';
 
 export function Proponi() {
   const qc = useQueryClient();

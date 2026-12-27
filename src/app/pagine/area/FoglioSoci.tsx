@@ -2,7 +2,7 @@ import { plurale } from '../../../shared/formatta';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { StatoFoglioSoci } from '../../../shared/tipi';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { CopiaFogli } from './CopiaFogli';
@@ -42,7 +42,7 @@ function LibroSoci() {
       const r = await api<{ errore?: string }>(url, { method: 'POST', ...(body ? { body } : {}) });
       setMsg(r.errore ? { testo: 'Sincronizzazione non riuscita: ' + r.errore } : { testo: fatto, ok: true });
     } catch (e) {
-      setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
+      setMsg({ testo: messaggioDi(e) });
     }
     setOccupato(false);
     await qc.invalidateQueries({ queryKey: ['foglio-soci'] });

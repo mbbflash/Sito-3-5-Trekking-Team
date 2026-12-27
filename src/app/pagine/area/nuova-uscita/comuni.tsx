@@ -5,7 +5,6 @@ import { leggiPercorso, riallineaPagina, type DatiBox } from '../../../../shared
 import { type ReactNode } from 'react';
 import { durataDa, NOMI_DIFFICOLTA, type UscitaNota } from '../../../../shared/assistente';
 import type { Blocco } from '../../../../shared/blocchi';
-import { ErroreApi } from '../../../api';
 import { Icona } from '../../../componenti/Icona';
 import { oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
@@ -103,8 +102,6 @@ export const LIVELLI = [...new Set(Object.values(NOMI_DIFFICOLTA))];
 
 export const testoDi = (v: string | number | null | undefined) =>
   v === null || v === undefined || v === 0 ? '' : String(v);
-
-export const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 /** Due giorni prima dell'uscita: la scadenza proposta. */
 export const dueGiorniPrima = (data: string) => {

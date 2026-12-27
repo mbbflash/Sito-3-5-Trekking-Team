@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import type { AnteprimaStorico, EsitoStorico } from '../../../shared/tipi';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt } from '../../date';
 import type { Socio } from '../../tipi';
@@ -35,7 +35,7 @@ export function StoricoPresenze() {
     try {
       await fn();
     } catch (e) {
-      setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
+      setMsg({ testo: messaggioDi(e) });
     }
     setOccupato(false);
   };

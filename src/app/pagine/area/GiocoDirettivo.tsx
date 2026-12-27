@@ -3,7 +3,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { useConferma } from '../../componenti/Conferma';
 import { Messaggio } from '../../componenti/Pagina';
 import { Scudo } from '../../componenti/Scudo';
@@ -26,7 +26,6 @@ interface DatiGioco {
   mesi: (number | null)[];
 }
 
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const useDatiGioco = (anno: number) =>
   useQuery({ queryKey: ['admin', 'gioco', anno], queryFn: () => api<DatiGioco>(`/api/admin/gioco?anno=${anno}`) });
 

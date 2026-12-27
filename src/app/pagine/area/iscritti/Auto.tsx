@@ -4,12 +4,11 @@ import { plurale } from '../../../../shared/formatta';
 import { useState } from 'react';
 import { formaEquipaggi, testoPerGruppo } from '../../../../shared/auto';
 import { testoDisdetta } from '../../../../shared/uscite';
-import { api } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { Icona } from '../../../componenti/Icona';
 import { Messaggio, Modale } from '../../../componenti/Pagina';
 import type { EventoPubblico, Iscritto } from '../../../tipi';
 import { copia } from '../SociDirettivo';
-import { messaggioDi } from './comuni';
 
 export function mailtoDisdetta(x: Iscritto, e: EventoPubblico): string {
   const d = testoDisdetta(x.nome, e);

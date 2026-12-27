@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi, SERVE_RETE } from '../../api';
+import { api, ErroreApi, SERVE_RETE, messaggioDi } from '../../api';
 import { useConferma } from '../../componenti/Conferma';
 import { Messaggio, Modale } from '../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../date';
@@ -57,8 +57,6 @@ interface Precompilato {
   socio?: number;
   tessera?: Tessera;
 }
-
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : SERVE_RETE);
 
 /** POST che risponde con un PDF; se il server rifiuta, l'errore con il campo da correggere. */
 async function chiediPdf(url: string, body: unknown): Promise<Blob> {
@@ -170,7 +168,7 @@ export function RicevuteDirettivo() {
     try {
       await scaricaPdf(x.id, x.numero);
     } catch (e) {
-      setEsito({ testo: messaggioDi(e) });
+      setEsito({ testo: messaggioDi(e, SERVE_RETE) });
     }
   };
 
@@ -200,7 +198,7 @@ export function RicevuteDirettivo() {
       await inviaJson(`/api/admin/ricevute/${x.id}/annulla`, { motivo });
       setEsito({ testo: `Ricevuta ${x.numero} annullata.`, ok: true });
     } catch (e) {
-      setEsito({ testo: messaggioDi(e) });
+      setEsito({ testo: messaggioDi(e, SERVE_RETE) });
     }
     await aggiorna();
   };
@@ -387,7 +385,7 @@ function ModuloRicevuta({
         numero_tessera: s.numero_tessera ?? '',
       });
     } catch (e) {
-      setErrore({ campo: null, testo: messaggioDi(e) });
+      setErrore({ campo: null, testo: messaggioDi(e, SERVE_RETE) });
     }
     setLavoro(null);
   };
@@ -435,7 +433,7 @@ function ModuloRicevuta({
   /** Errore del server: messaggio sotto il campo, aria-invalid e focus sul campo (guida accessible-error-announcement). */
   const mostra = (e: unknown) => {
     const campo = e instanceof ErroreCampo ? (e.campo ?? null) : null;
-    setErrore({ campo, testo: messaggioDi(e) });
+    setErrore({ campo, testo: messaggioDi(e, SERVE_RETE) });
     if (campo) setTimeout(() => form.current?.querySelector<HTMLElement>(`[name="${campo}"]`)?.focus(), 0);
   };
   const controllaPrima = (): boolean => {
@@ -817,7 +815,7 @@ function FirmaPresidente({ imp, aggiorna }: { imp: Impostazioni; aggiorna: () =>
       setMsg({ testo: 'Salvato. Vale per le ricevute emesse da ora in poi.', ok: true });
       await aggiorna();
     } catch (e) {
-      setMsg({ testo: messaggioDi(e) });
+      setMsg({ testo: messaggioDi(e, SERVE_RETE) });
     }
   };
 
@@ -861,7 +859,7 @@ function FirmaPresidente({ imp, aggiorna }: { imp: Impostazioni; aggiorna: () =>
       setMsg({ testo: 'Firma tolta.', ok: true });
       await aggiorna();
     } catch (e) {
-      setMsg({ testo: messaggioDi(e) });
+      setMsg({ testo: messaggioDi(e, SERVE_RETE) });
     }
   };
 

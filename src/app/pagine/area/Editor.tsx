@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'react';
 import { se, useConferma } from '../../componenti/Conferma';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
-import { api } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { dataIt } from '../../date';
 import type { EventoPubblico } from '../../tipi';
 import { VistaUscita } from '../Uscita';
@@ -23,7 +23,6 @@ type Bozza = {
   versione: string;
   in_modifica?: { nome: string; minuti: number } | null;
 };
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 export function Editor() {
   const { id = '' } = useParams();

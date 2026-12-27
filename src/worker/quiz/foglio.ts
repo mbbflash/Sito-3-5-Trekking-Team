@@ -45,7 +45,7 @@ export function domandeDaRighe(righe: unknown[][]): Domanda[] {
 export const righeDaDomande = (domande: Domanda[]): string[][] =>
   domande.map((d) => {
     const o = [...d.opzioni, '', '', '', ''].slice(0, 4);
-    return [d.categoria, d.testo, ...o, LETTERE[d.corretta] ?? 'A', d.nota];
+    return [d.categoria, d.testo, ...o, LETTERE[d.corretta] ?? '', d.nota];
   });
 
 /** Righe per la scheda Risultativ2: data, evento, posizione, socio, punteggio, corrette, risposte, riconoscimento, meta. */
@@ -94,12 +94,18 @@ export async function leggiDomande(cfg: ConfigFoglioQuiz, f: typeof fetch = fetc
 }
 
 export async function scriviDomande(cfg: ConfigFoglioQuiz, domande: Domanda[], f: typeof fetch = fetch): Promise<void> {
-  await chiamaFoglio(cfg, `/values/${intervallo(SCHEDA_DOMANDE, 'A2:H')}:clear`, { method: 'POST', body: '{}' }, f);
-  if (domande.length === 0) return;
+  const celle = `/values/${intervallo(SCHEDA_DOMANDE, 'A2:H')}`;
+  const r = await chiamaFoglio(cfg, celle, { method: 'GET' }, f);
+  const vecchie = (await r.json<{ values?: unknown[][] }>()).values?.length ?? 0;
+  // una scrittura sola, con righe vuote su quelle in più di prima: svuotando il foglio in un passo a parte, un errore
+  // a metà lo lascerebbe vuoto
+  const values = righeDaDomande(domande);
+  while (values.length < vecchie) values.push(Array<string>(8).fill(''));
+  if (values.length === 0) return;
   await chiamaFoglio(
     cfg,
-    `/values/${intervallo(SCHEDA_DOMANDE, 'A2:H')}?valueInputOption=RAW`,
-    { method: 'PUT', body: JSON.stringify({ majorDimension: 'ROWS', values: righeDaDomande(domande) }) },
+    `${celle}?valueInputOption=RAW`,
+    { method: 'PUT', body: JSON.stringify({ majorDimension: 'ROWS', values }) },
     f,
   );
 }

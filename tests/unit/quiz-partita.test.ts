@@ -254,6 +254,12 @@ describe('gestione della stanza', () => {
     expect(a.fase).toBe('attesa');
     expect(Object.keys(a.giocatori)).toEqual(['g1', 'g2']);
     expect(a.risposte).toEqual({});
+    // anche i cambi di meta ripartono da capo
+    const meta = giro(stanza(), [
+      [{ tipo: 'meta', giocatore: 'g1', testo: 'Alpi Apuane' }, T0 + 3000],
+      [{ tipo: 'azzera' }, T0 + 4000],
+    ]);
+    expect(meta.giocatori.g1).toMatchObject({ meta: '', cambiMeta: 0 });
     const v = giro(stanza(), [[{ tipo: 'svuota' }, T0 + 3000]]);
     expect(v.giocatori).toEqual({});
     expect(applica(v, { ...entra('Camoscio', 7), gettone: '1'.repeat(32) }, T0).errore).toBeUndefined();

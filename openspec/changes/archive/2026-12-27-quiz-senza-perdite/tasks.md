@@ -1,0 +1,4 @@
+- [x] 1.1 Conferme per le modifiche non salvate
+- [x] 1.2 Scritture nel foglio e risultati
+- [x] 1.3 Riprova, meta, Story e memoria del telefono
+- [x] 1.4 Test, revisione di design e di sicurezza

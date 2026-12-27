@@ -219,6 +219,42 @@ test('modalità libera: a tempo finito senza risposta si va avanti lo stesso', a
   for (const c of [ctx, ctxRegia]) await c.close();
 });
 
+// change quiz-senza-perdite
+test('domande non salvate: chiede conferma prima di lasciarle o di aprire la partita', async ({ page }) => {
+  await page.request.post('/api/setup', { data: PROVA });
+  await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
+  const titolo = `Non salvata e2e ${Date.now()}`;
+  const domande = [{ categoria: '', testo: 'Prima versione?', opzioni: ['Sì', 'No'], corretta: 0, nota: '' }];
+  await page.request.post('/api/quiz/admin/partite', { data: { titolo, codice: 'bozza-e2e', secondi: 20 } });
+  // il primo caricamento non riesce: si riprova da lì, senza il modulo di accesso
+  await page.route('**/api/quiz/admin/io', (r) => r.abort());
+  await page.goto('/quiz/admin');
+  await expect(page.getByRole('heading', { name: 'Area non caricata' })).toBeVisible();
+  await page.unroute('**/api/quiz/admin/io');
+  await page.getByRole('button', { name: 'Riprova' }).click();
+  await page.getByRole('button', { name: new RegExp(titolo) }).click();
+
+  const testo = page.getByLabel('Testo della domanda');
+  await page.getByRole('button', { name: 'Aggiungi una domanda' }).click();
+  await testo.fill(domande[0]?.testo ?? '');
+  for (const [i, o] of ['Sì', 'No'].entries()) await page.getByLabel(`Risposta ${i + 1}`, { exact: true }).fill(o);
+  const finestra = finestraConferma(page);
+  await page.getByRole('button', { name: 'Apri ai giocatori' }).click();
+  await expect(finestra).toContainText('Aprire con le domande di prima?');
+  await finestra.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Tutte le partite' }).click();
+  await expect(finestra).toContainText('Lasciare le modifiche non salvate?');
+  await finestra.getByRole('button', { name: 'Annulla' }).click();
+  await expect(testo).toHaveValue('Prima versione?');
+
+  // salvate: si esce senza domande
+  await page.getByRole('button', { name: 'Salva la partita' }).click();
+  await expect(page.getByText('Partita salvata.')).toBeVisible();
+  await page.getByRole('button', { name: 'Tutte le partite' }).click();
+  await page.getByRole('button', { name: new RegExp(`${titolo}.*1 domande`) }).click();
+  await expect(testo).toHaveValue('Prima versione?');
+});
+
 test('domande caricate dal foglio: il modulo mostra quelle nuove', async ({ page }) => {
   await page.request.post('/api/setup', { data: PROVA });
   await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });

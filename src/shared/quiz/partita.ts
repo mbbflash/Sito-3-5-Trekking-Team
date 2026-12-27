@@ -289,7 +289,7 @@ export function applica(stato: StatoPartita, azione: Azione, adesso: number): Es
       const pulita = nuovaPartita(s.partitaId, s.titolo, s.secondi, s.domande);
       pulita.bloccati = s.bloccati;
       for (const g of Object.values(s.giocatori))
-        pulita.giocatori[g.id] = { ...g, meta: '', indiceLibero: 0, apertaLibera: null };
+        pulita.giocatori[g.id] = { ...g, meta: '', cambiMeta: 0, indiceLibero: 0, apertaLibera: null };
       return { stato: pulita };
     }
 

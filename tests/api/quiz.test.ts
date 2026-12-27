@@ -266,24 +266,38 @@ describe('area amministrativa', () => {
     expect((await r.json<{ errore: string }>()).errore).toContain('QUIZ_FOGLIO_ID');
   });
 
+  // change quiz-senza-perdite: il foglio si riscrive in un colpo solo, senza svuotarlo prima
+  it('domande salvate nel foglio: una scrittura sola che copre anche le righe di prima', async () => {
+    const id = await partitaAperta(direttivo);
+    const chiamate: { metodo: string; url: string; corpo: string }[] = [];
+    await conFoglio(
+      (url, init) => {
+        chiamate.push({ metodo: init?.method ?? 'GET', url, corpo: String(init?.body ?? '') });
+        return init?.method === 'PUT'
+          ? Response.json({ error: {} }, { status: 500 })
+          : Response.json({ values: Array.from({ length: 9 }, (_, i) => ['', `Vecchia ${i}?`]) });
+      },
+      async () => {
+        const r = await apri(`${QUIZ}/api/quiz/admin/partite/${id}/foglio/salva`, {
+          method: 'POST',
+          cookie: direttivo,
+        });
+        expect(r.status).toBe(502);
+      },
+    );
+    expect(chiamate.map((c) => c.metodo)).toEqual(['GET', 'PUT']);
+    const { values } = JSON.parse(chiamate[1]?.corpo ?? '{}') as { values: string[][] };
+    expect(values).toHaveLength(9);
+    expect(values[0]?.[1]).toBe(DOMANDE[0]?.testo);
+    expect(values[8]).toEqual(['', '', '', '', '', '', '', '']);
+  });
+
   // change quiz-senza-intoppi
   it('domande caricate dal foglio a partita aperta: la sala gioca quelle nuove', async () => {
     const id = await partitaAperta(direttivo);
-    const coppia = (await crypto.subtle.generateKey(
-      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-      true,
-      ['sign', 'verify'],
-    )) as CryptoKeyPair;
-    const pkcs8 = new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer);
-    segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
-    segreti.GOOGLE_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----`;
-    segreti.QUIZ_FOGLIO_ID = 'foglio-quiz-di-prova';
-    vi.stubGlobal('fetch', async (u: string | URL | Request) =>
-      String(u instanceof Request ? u.url : u).includes('oauth2')
-        ? Response.json({ access_token: 'prova', expires_in: 3600 })
-        : Response.json({ values: [['Prova', 'Domanda arrivata dal foglio?', 'Sì', 'No', '', '', 'A', '']] }),
-    );
-    try {
+    const righe = () =>
+      Response.json({ values: [['Prova', 'Domanda arrivata dal foglio?', 'Sì', 'No', '', '', 'A', '']] });
+    await conFoglio(righe, async () => {
       const carica = () =>
         apri(`${QUIZ}/api/quiz/admin/partite/${id}/foglio/carica`, { method: 'POST', cookie: direttivo });
       const r = await carica();
@@ -295,14 +309,34 @@ describe('area amministrativa', () => {
       expect(vista<VistaRegia>(aperta).domanda?.testo).toBe('Domanda arrivata dal foglio?');
       // a partita iniziata chi conduce sa che le nuove valgono dopo "Azzera"
       expect((await (await carica()).json<{ avviso?: string }>()).avviso).toContain('Azzera');
-    } finally {
-      vi.unstubAllGlobals();
-      delete segreti.GOOGLE_SA_EMAIL;
-      delete segreti.GOOGLE_SA_KEY;
-      delete segreti.QUIZ_FOGLIO_ID;
-    }
+    });
   });
 });
+
+/** Esegue `prova` con il foglio Google finto: `rispondi` riceve le chiamate al foglio. */
+async function conFoglio(rispondi: (url: string, init?: RequestInit) => Response, prova: () => Promise<void>) {
+  const coppia = (await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true,
+    ['sign', 'verify'],
+  )) as CryptoKeyPair;
+  const pkcs8 = new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer);
+  segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
+  segreti.GOOGLE_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----`;
+  segreti.QUIZ_FOGLIO_ID = 'foglio-quiz-di-prova';
+  vi.stubGlobal('fetch', async (u: string | URL | Request, init?: RequestInit) => {
+    const url = String(u instanceof Request ? u.url : u);
+    return url.includes('oauth2') ? Response.json({ access_token: 'prova', expires_in: 3600 }) : rispondi(url, init);
+  });
+  try {
+    await prova();
+  } finally {
+    vi.unstubAllGlobals();
+    delete segreti.GOOGLE_SA_EMAIL;
+    delete segreti.GOOGLE_SA_KEY;
+    delete segreti.QUIZ_FOGLIO_ID;
+  }
+}
 
 describe('partita in diretta', () => {
   it('giocatore, regia e proiettore: risposta nascosta fino alla rivelazione, punti dal server, risultati salvati', async () => {
@@ -368,6 +402,30 @@ describe('partita in diretta', () => {
       .bind(id)
       .first();
     expect(riga).toEqual({ nome: 'Camoscio', posizione: 1, corrette: 1 });
+
+    // nel foglio le righe si aggiungono: copia una volta sola anche con due "Salva" insieme, e dopo un errore si può rifare
+    const salvaRisultati = async () =>
+      (
+        await (
+          await apri(`${QUIZ}/api/quiz/admin/partite/${id}/risultati`, { method: 'POST', cookie: direttivo })
+        ).json<{ foglio: string }>()
+      ).foglio;
+    await conFoglio(
+      () => Response.json({}, { status: 500 }),
+      async () => expect(await salvaRisultati()).toBe('il foglio non ha risposto'),
+    );
+    let copie = 0;
+    await conFoglio(
+      () => {
+        copie++;
+        return Response.json({});
+      },
+      async () => {
+        const esiti = await Promise.all([salvaRisultati(), salvaRisultati()]);
+        expect(esiti.sort()).toEqual([expect.stringMatching(/^già copiati nel foglio il/), 'ok']);
+      },
+    );
+    expect(copie).toBe(1);
 
     for (const x of [regia, schermo, tel, altro]) x.chiudi();
   });

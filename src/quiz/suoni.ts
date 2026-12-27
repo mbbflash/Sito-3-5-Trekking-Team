@@ -1,11 +1,13 @@
 // Suoni del quiz generati al momento con Web Audio (nessun file): passo di scarponi, campanaccio, fanfara.
 // Spenti di default fino al primo tocco; si possono silenziare (preferenza nel telefono).
 
+import { leggi, scrivi } from './memoria';
+
 let contesto: AudioContext | null = null;
 const CHIAVE = 'tq-quiz-muto';
 
-export const muto = (): boolean => localStorage.getItem(CHIAVE) === '1';
-export const impostaMuto = (si: boolean): void => localStorage.setItem(CHIAVE, si ? '1' : '0');
+export const muto = (): boolean => leggi(CHIAVE) === '1';
+export const impostaMuto = (si: boolean): void => scrivi(CHIAVE, si ? '1' : '0');
 
 function nota(freq: number, inizio: number, durata: number, tipo: OscillatorType = 'sine', volume = 0.15) {
   if (!contesto) return;

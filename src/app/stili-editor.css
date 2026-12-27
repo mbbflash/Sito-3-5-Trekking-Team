@@ -19,7 +19,7 @@
   gap: 0.6rem;
   padding: 0.55rem 0.9rem;
   border-bottom: 1px solid var(--bordo);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   flex-wrap: wrap;
 }
 .ed-intesta {
@@ -92,7 +92,7 @@
   cursor: pointer;
 }
 .ed-vista button[aria-pressed='true'] {
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: var(--primario);
   box-shadow: 0 1px 3px rgba(40, 4, 16, 0.12);
 }
@@ -153,7 +153,7 @@
   flex-wrap: wrap;
 }
 .ed-banda.err {
-  background: #fde8e6;
+  background: var(--rosso-bg);
   color: var(--rosso);
 }
 .ed-avviso {
@@ -178,7 +178,7 @@
 .ed-lato {
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   padding: 1rem;
 }
 .ed-sinistra {
@@ -222,7 +222,7 @@
 .ed-voce {
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: inherit;
   font: inherit;
   font-weight: 600;
@@ -321,7 +321,7 @@
 .mini-contatti i {
   height: 22px !important;
   width: 33% !important;
-  background: var(--superficie, #fff) !important;
+  background: var(--superficie) !important;
   border: 1px solid var(--bordo);
 }
 .mini-numeri i {
@@ -492,7 +492,7 @@
   z-index: 4;
   display: none;
   gap: 2px;
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
   box-shadow: 0 4px 12px rgba(40, 4, 16, 0.14);
@@ -688,7 +688,7 @@
 .ed-elemento {
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
 }
 .ed-elemento.aperto {
   border: 2px solid var(--primario);
@@ -1007,7 +1007,7 @@
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
   overflow: hidden;
-  background: linear-gradient(var(--marchio, var(--primario)) 0 55%, var(--superficie, #fff) 55%);
+  background: linear-gradient(var(--marchio, var(--primario)) 0 55%, var(--superficie) 55%);
 }
 .pagina-mini img,
 .pagina-mini i {

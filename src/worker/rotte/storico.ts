@@ -4,7 +4,7 @@ import { corpoGrezzo, idDa, type App } from '../app';
 import { errore, json } from '../lib/risposte';
 import { batchSe } from '../lib/batch';
 import { voceRegistro } from '../registro';
-import { ALTRI, leggiRiga, pubblicataDi } from './pagine';
+import { ALTRI, ferma, leggiRiga, pubblicataDi } from './pagine';
 import { invariata, versioneUscita } from './pagine-uscite';
 import { leggiBlocchi } from './pubbliche';
 
@@ -85,17 +85,17 @@ export function rotteStorico(app: App): void {
       const bozza = visibile && JSON.stringify(visibile) === testoBlocchi ? null : testoBlocchi;
       const versione = (r?.versione ?? 0) + 1;
       const titolo = r?.titolo ?? TITOLI_BASE[slug as keyof typeof TITOLI_BASE] ?? slug;
-      const [fatto] = await c.env.DB.batch([
+      const fatto = await batchSe(c.env.DB, ferma(slug, r), [
         r
           ? c.env.DB.prepare(
-              "UPDATE pagine SET bozza = ?, versione = ?, modificata = datetime('now'), modificata_da = ? WHERE slug = ? AND versione = ?",
-            ).bind(bozza, versione, io, slug, r.versione)
+              "UPDATE pagine SET bozza = ?, versione = ?, modificata = datetime('now'), modificata_da = ? WHERE slug = ?",
+            ).bind(bozza, versione, io, slug)
           : c.env.DB.prepare(
-              "INSERT INTO pagine (slug, titolo, bozza, di_base, nel_menu, versione, modificata, modificata_da) VALUES (?, ?, ?, 1, 1, 1, datetime('now'), ?) ON CONFLICT(slug) DO NOTHING",
+              "INSERT INTO pagine (slug, titolo, bozza, di_base, nel_menu, versione, modificata, modificata_da) VALUES (?, ?, ?, 1, 1, 1, datetime('now'), ?)",
             ).bind(slug, titolo, bozza, io),
         voceRegistro(c.env.DB, io, 'pagina', titolo, 'versione ripristinata'),
       ]);
-      if (!fatto?.meta.changes) return errore(ALTRI, 409);
+      if (!fatto) return errore(ALTRI, 409);
       return json({ ok: true, versione, blocchi, modifiche: bozza !== null });
     }
 

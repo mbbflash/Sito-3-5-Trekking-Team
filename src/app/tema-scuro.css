@@ -42,7 +42,6 @@
 [data-tema='scuro'] .tessera,
 [data-tema='scuro'] .faq details,
 [data-tema='scuro'] .menu-utente,
-[data-tema='scuro'] .ve-menu,
 [data-tema='scuro'] .menu-azioni ul,
 [data-tema='scuro'] .drop,
 [data-tema='scuro'] .cruscotto .contatore {
@@ -170,12 +169,4 @@
 [data-tema='scuro'] .interruttore a.on .numerino {
   background: #fff;
   color: #7d1535;
-}
-/* menu "Altro" dell'editor e menu dei blocchi: le voci erano bianche su fondo bianco (change menu-popover) */
-[data-tema='scuro'] .ve-menu button {
-  background: transparent;
-  color: var(--testo);
-}
-[data-tema='scuro'] .ve-menu button:hover {
-  background: var(--tenue);
 }

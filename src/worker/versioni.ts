@@ -11,8 +11,7 @@ export const TENUTE = 10;
 /** Minuti in cui l'ultimo salvataggio di un altro fa comparire l'avviso "sta modificando". */
 export const MINUTI_IN_MODIFICA = 5;
 
-/** Istruzione che salva una versione. Con `se` la versione si salva solo se la condizione SQL è vera dopo le
- *  istruzioni precedenti della batch (per esempio: la pubblicazione è andata a buon fine). */
+/** Istruzione che salva una versione. */
 export function salvaVersione(
   db: D1Database,
   v: {
@@ -23,14 +22,10 @@ export function salvaVersione(
     nota?: string | null;
     autoreId: number | null;
   },
-  se?: { sql: string; valori: unknown[] },
 ): D1PreparedStatement {
-  const valori = [v.tipo, v.rif, v.titolo.slice(0, 200), JSON.stringify(v.blocchi), v.nota || null, v.autoreId];
   return db
-    .prepare(
-      `INSERT INTO versioni_pagine (tipo, rif, titolo, blocchi, nota, autore_id) SELECT ?, ?, ?, ?, ?, ? WHERE ${se ? se.sql : '1'}`,
-    )
-    .bind(...valori, ...(se?.valori ?? []));
+    .prepare('INSERT INTO versioni_pagine (tipo, rif, titolo, blocchi, nota, autore_id) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(v.tipo, v.rif, v.titolo.slice(0, 200), JSON.stringify(v.blocchi), v.nota || null, v.autoreId);
 }
 
 export const cancellaVersioni = (db: D1Database, tipo: TipoVersione, rif: string): D1PreparedStatement =>

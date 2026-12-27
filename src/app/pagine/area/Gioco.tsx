@@ -120,7 +120,7 @@ function ProfiloLivelli({ indice }: { indice: number }) {
           cx={x}
           cy={y}
           r={i === indice ? 9 : 5}
-          fill="var(--superficie, #fff)"
+          fill="var(--superficie)"
           stroke="var(--primario)"
           strokeWidth={i === indice ? 4 : 2}
         />

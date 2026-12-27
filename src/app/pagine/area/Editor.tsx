@@ -146,7 +146,7 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
         versione.current = n.versione;
         return n.blocchi;
       }}
-      altro={({ sostituisci, avvisa }) => (
+      altro={({ sostituisci, avvisa, online, tolta }) => (
         <>
           <label className="ed-menu-scelta">
             <span>Riusa una pagina già fatta</span>
@@ -192,7 +192,7 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
           >
             Ricomincia dal modello vuoto
           </button>
-          {bozza.pubblicata && (
+          {online && (
             <button
               type="button"
               onClick={async () => {
@@ -203,7 +203,10 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
                 });
                 if (!ok) return;
                 void api(`/api/admin/eventi/${e.id}/pagina/nascondi`, { method: 'POST' })
-                  .then(() => aggiorna())
+                  .then(() => {
+                    tolta();
+                    return aggiorna();
+                  })
                   .then(() => avvisa('Pagina tolta dal sito: la vede solo il direttivo.'))
                   .catch((err: unknown) => avvisa(messaggioDi(err)));
               }}

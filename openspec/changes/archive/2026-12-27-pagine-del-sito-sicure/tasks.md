@@ -1,0 +1,6 @@
+- [x] 1.1 Salvataggi e pubblicazioni ripetuti
+- [x] 1.2 Versione in "Scarta" e "Torna al contenuto originale", anche nel connettore e nell'anteprima
+- [x] 1.3 Stato dell'editor dopo aver tolto o pubblicato la pagina
+- [x] 1.4 Tema scuro dell'editor e dell'evidenziato
+- [x] 1.5 Indirizzi riservati e testi di partenza
+- [x] 1.6 Test, revisione di design

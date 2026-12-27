@@ -4,7 +4,7 @@
   padding: var(--sp-4);
   border: 1px solid var(--bordo);
   border-radius: var(--r-m);
-  background: var(--superficie, var(--sfondo));
+  background: var(--superficie);
 }
 .dove-sono-testa {
   display: flex;
@@ -44,7 +44,7 @@
   opacity: 0.35;
 }
 .dove-sono-capo circle {
-  fill: var(--superficie, var(--sfondo));
+  fill: var(--superficie);
   stroke: var(--testo);
   stroke-width: 2;
 }
@@ -70,7 +70,7 @@
 }
 .dove-sono-io {
   fill: var(--primario);
-  stroke: var(--superficie, var(--sfondo));
+  stroke: var(--superficie);
   stroke-width: 3;
 }
 .dove-sono-onda {
@@ -110,7 +110,7 @@
 }
 .traccia-qui circle {
   fill: var(--primario);
-  stroke: var(--superficie, var(--sfondo));
+  stroke: var(--superficie);
   stroke-width: 3;
 }
 .traccia-qui text {

@@ -8,4 +8,4 @@
 - [x] 2.3 Tre uscite di controllo per giro, formattatori di date creati una volta sola
 - [x] 3.1 Testo della scheda nel pannello, `docs/`, `README.md`
 - [x] 3.2 `npm run check`, revisione di design e di sicurezza
-- [ ] 3.3 Dopo la pubblicazione: confrontare il tempo di calcolo dei due giri con quello di prima e guardare quale passo pesa
+- [x] 3.3 Dopo la pubblicazione: confrontare il tempo di calcolo dei due giri con quello di prima e guardare quale passo pesa

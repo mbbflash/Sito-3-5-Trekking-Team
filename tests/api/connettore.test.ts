@@ -11,6 +11,7 @@ import {
   mcp,
   pkce,
   registra,
+  rinnova,
   strumento,
 } from './connettore-aiuti';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
@@ -246,6 +247,34 @@ describe('Controllo a ogni chiamata e scollegamento', () => {
       .bind(Date.now() - 31 * 86_400_000)
       .run();
     expect((await mcp(token, 'tools/list')).status).toBe(401);
+  });
+
+  // change connettore-scaduto-chiaro: se il rinnovo riuscisse, l'assistente riproverebbe all'infinito
+  it.each([
+    ['oltre 30 giorni', 'UPDATE collegamenti_connettore SET creato = creato - 31 * 86400000', '30 giorni'],
+    ['tolto dalla pulizia o con gli altri accessi', 'DELETE FROM collegamenti_connettore', 'tolto dal sito'],
+    ['di chi esce dal direttivo', "UPDATE utenti SET ruolo = 'socio'", 'riservato al direttivo'],
+  ])('collegamento %s: il rinnovo è rifiutato con il motivo e non torna valido', async (_, sql, motivo) => {
+    const { clientId, rinnovo } = await collega();
+    await env.DB.prepare(sql).run();
+    const r = await rinnova(clientId, rinnovo);
+    expect(r.status).toBe(400);
+    const b = await r.json<{ error: string; error_description: string }>();
+    expect(b.error).toBe('invalid_grant');
+    expect(b.error_description).toContain(motivo);
+    // il token di rinnovo è persona:grant:segreto, il grant non deve esserci più
+    const [persona, grant] = rinnovo.split(':');
+    expect(await env.OAUTH_KV.get(`grant:${persona}:${grant}`)).toBeNull();
+  });
+
+  it('collegamento in ordine: il rinnovo dà un token che funziona', async () => {
+    const { clientId, rinnovo } = await collega();
+    const [persona, grant] = rinnovo.split(':');
+    const r = await rinnova(clientId, rinnovo);
+    expect(r.status).toBe(200);
+    expect(await env.OAUTH_KV.get(`grant:${persona}:${grant}`)).not.toBeNull();
+    const { access_token } = await r.json<{ access_token: string }>();
+    expect((await mcp(access_token, 'tools/list')).status).toBe(200);
   });
 
   it('Scollega da Dispositivi collegati: il token smette di funzionare', async () => {

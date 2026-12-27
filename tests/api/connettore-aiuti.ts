@@ -82,27 +82,37 @@ export async function collega(cookie: string, permesso: 'lettura' | 'modifiche' 
   const vai = new URL((await r.json<{ vai: string }>()).vai);
   expect(vai.origin + vai.pathname).toBe(REDIRECT);
   expect(vai.searchParams.get('state')).toBe('stato-prova');
-  const token = await chiediToken(app.client_id, vai.searchParams.get('code') ?? '', verifier);
-  return { clientId: app.client_id, token };
+  const { access_token: token, refresh_token: rinnovo } = await chiediToken(
+    app.client_id,
+    vai.searchParams.get('code') ?? '',
+    verifier,
+  );
+  return { clientId: app.client_id, token, rinnovo };
 }
 
-export async function chiediToken(clientId: string, code: string, verifier: string): Promise<string> {
-  const r = await exports.default.fetch(
+const postaToken = (campi: Record<string, string>) =>
+  exports.default.fetch(
     new Request(`${BASE}/oauth/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: REDIRECT,
-        client_id: clientId,
-        code_verifier: verifier,
-        resource: `${BASE}/mcp`,
-      }),
+      body: new URLSearchParams({ ...campi, resource: `${BASE}/mcp` }),
     }),
   );
+
+/** L'assistente rinnova l'accesso, come fa da solo quando riceve un 401. */
+export const rinnova = (clientId: string, rinnovo: string) =>
+  postaToken({ grant_type: 'refresh_token', client_id: clientId, refresh_token: rinnovo });
+
+export async function chiediToken(clientId: string, code: string, verifier: string) {
+  const r = await postaToken({
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: REDIRECT,
+    client_id: clientId,
+    code_verifier: verifier,
+  });
   expect(r.status).toBe(200);
-  return (await r.json<{ access_token: string }>()).access_token;
+  return r.json<{ access_token: string; refresh_token: string }>();
 }
 
 let idRpc = 0;

@@ -18,15 +18,13 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
-## Prossima versione
+## 1.22.1 (27 dicembre 2026)
 
 In Avvisi tecnici nomi e spiegazioni delle chiavi stanno tutti nel database.
 
 ### Correzioni e miglioramenti
 
-- In Impostazioni, Avvisi tecnici legge nomi e spiegazioni solo dal database. I testi di oggi ci passano da soli e quello
-  che il direttivo ha già scritto resta; non ci sono più i pulsanti per tornare al testo di partenza e per rimettere le
-  voci tolte ([#351](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/351)) · [mbbflash]
+- Avvisi tecnici: nomi e spiegazioni si leggono solo dal database. I testi di oggi ci passano da soli e quello che il direttivo ha già scritto resta; non ci sono più i pulsanti per tornare al testo di partenza e per rimettere le voci tolte ([#351](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/351)) · [mbbflash]
 
 ## 1.22.0 (27 dicembre 2026)
 

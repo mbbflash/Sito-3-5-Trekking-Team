@@ -87,3 +87,30 @@ test('un evento passato mostra solo Condividi', async ({ page }) => {
   await expect(page.getByText('Aggiungi al calendario')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ritrovo su Maps' })).toHaveCount(0);
 });
+
+// change uscite-senza-sorprese
+test('iscrizioni chiuse: la pagina lo dice e non offre "Iscriviti"', async ({ page }) => {
+  await entra(page);
+  const giorno = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const id = await nuovoEvento(page, { data: giorno(25), scadenza: giorno(-2) });
+  await page.goto(`/eventi/${id}`);
+  await expect(page.locator('main')).toContainText('Le iscrizioni sono chiuse.');
+  await expect(page.getByRole('link', { name: 'Iscriviti', exact: true })).toHaveCount(0);
+  await page.request.delete(`/api/admin/eventi/${id}`);
+});
+
+test('Modifica dati non aggiunge da sola la chiusura delle iscrizioni', async ({ page }) => {
+  await entra(page);
+  const id = await nuovoEvento(page, { data: '2030-07-21' });
+  await page.goto(`/area/direttivo/uscite/${id}/modifica?passo=2`);
+  await page.getByRole('button', { name: /^Avanti/ }).click();
+  await expect(page.getByLabel('Iscrizioni entro')).toHaveValue('');
+  await page.getByRole('button', { name: /^Avanti/ }).click();
+  await page.getByRole('button', { name: 'Salva le modifiche' }).click();
+  await expect(page).toHaveURL(/\/area\/direttivo\/uscite$/);
+  const e = (
+    (await (await page.request.get('/api/admin/eventi')).json()) as { id: number; scadenza: string | null }[]
+  ).find((x) => x.id === id);
+  expect(e?.scadenza).toBeNull();
+  await page.request.delete(`/api/admin/eventi/${id}`);
+});

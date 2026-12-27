@@ -91,6 +91,16 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   // (change testi-da-completare, uscita-dalle-box)
   await expect(anteprima).toContainText('Partenza e arrivo: Isola Santa');
   await expect(page.locator('.nu-completa')).toHaveCount(0);
+  // ritrovo cambiato dopo che la pagina è già scritta: la pagina lo segue (change uscite-senza-sorprese)
+  await page.getByRole('button', { name: 'Cambia: Ritrovo' }).click();
+  await page.getByLabel('Luogo di ritrovo').fill('Bar del paese');
+  await avanti(page);
+  // chiusura delle iscrizioni tolta apposta: non torna da sola
+  await page.getByLabel('Iscrizioni entro').fill('');
+  await avanti(page);
+  await expect(anteprima).toContainText('Ritrovo principale: Bar del paese');
+  await expect(anteprima).not.toContainText('Piazza della stazione');
+  await expect(page.locator('.nu-riepilogo')).toContainText("fino al giorno dell'uscita");
   await expect(anteprima.locator('.da-completare')).toHaveCount(0);
   await senzaProblemi(page);
   await page.getByRole('button', { name: 'Salva come bozza', exact: true }).click();

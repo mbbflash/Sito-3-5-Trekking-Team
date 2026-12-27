@@ -11,8 +11,17 @@ import { dataIt, oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
 import { socioQui } from '../../../pwa/area-offline';
 import { CHIAVE_NUOVA_USCITA, salvaTesto, togliDalDispositivo } from '../../../pwa/dispositivo';
-import { modello } from '../editor-util';
-import { VUOTO, leggiSalvato, NOMI_PASSI, testoDi, messaggioDi, dueGiorniPrima, daEvento, erroriDel } from './comuni';
+import {
+  VUOTO,
+  leggiSalvato,
+  NOMI_PASSI,
+  testoDi,
+  messaggioDi,
+  conPagina,
+  conScadenza,
+  daEvento,
+  erroriDel,
+} from './comuni';
 import type { Lavoro } from './comuni';
 import { Passo1 } from './Passo1';
 import { Passo2 } from './Passo2';
@@ -69,6 +78,10 @@ export function NuovaUscita() {
     if (modifica || !pronto || !lavoro.partenza) return;
     salvaTesto(CHIAVE_NUOVA_USCITA, socioQui(), { ...lavoro, passo });
   }, [lavoro, modifica, pronto, passo]);
+  // all'ultimo passo si arriva anche con Avanti del browser: la pagina è comunque quella delle box di adesso
+  useEffect(() => {
+    if (passo === 4 && !modifica) setLavoro(conPagina);
+  }, [passo, modifica]);
   const cambia = (x: Partial<Lavoro>) => setLavoro((l) => ({ ...l, ...x }));
 
   const errori = erroriDel(passo, lavoro, !modifica);
@@ -79,23 +92,7 @@ export function NuovaUscita() {
     }
     setProvato(false);
     setMsg('');
-    if (n >= 3 && !lavoro.scadenza && lavoro.data) cambia({ scadenza: dueGiorniPrima(lavoro.data) });
-    if (n === 4 && !modifica && !lavoro.pagina)
-      cambia({
-        pagina: modello(lavoro.tipo, {
-          durata: lavoro.durata || undefined,
-          quota_max: lavoro.quota_max || undefined,
-          quota_min: lavoro.quota_min || undefined,
-          // la descrizione del percorso è quella della scheda o, da zero, la descrizione scritta nelle box
-          percorso: lavoro.percorso || lavoro.descrizione || undefined,
-          partenza: lavoro.inizio || undefined,
-          ritrovo: lavoro.ritrovo || undefined,
-          ora: lavoro.ora || undefined,
-          ora_partenza: lavoro.ora_partenza || undefined,
-          rientro: lavoro.rientro || undefined,
-          traccia: lavoro.traccia || undefined,
-        }),
-      });
+    if (!modifica) setLavoro((l) => (n === 4 ? conPagina(conScadenza(l)) : n === 3 ? conScadenza(l) : l));
     setCerca({ passo: String(n) });
     window.scrollTo({ top: 0 });
   };

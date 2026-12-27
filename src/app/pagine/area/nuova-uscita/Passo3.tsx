@@ -30,7 +30,7 @@ export function Passo3({
           id="nu-scad"
           etichetta="Iscrizioni entro"
           errore={erroreDi(errori, 'scadenza')}
-          aiuto="Ultimo giorno per iscriversi: di solito due giorni prima."
+          aiuto="Ultimo giorno per iscriversi: di solito due giorni prima. Vuoto = fino al giorno dell'uscita."
         >
           <input id="nu-scad" type="date" value={l.scadenza} onChange={(x) => cambia({ scadenza: x.target.value })} />
         </Campo>

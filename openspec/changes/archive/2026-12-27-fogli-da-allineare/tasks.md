@@ -13,4 +13,4 @@
 
 - [x] 3.1 Test dei trigger (cosa segna e cosa no), della presa, della modifica del direttivo che tocca una sola uscita, della coda senza configurazione
 - [x] 3.2 `docs/fogli-uscite.md` e `docs/database.md`
-- [ ] 3.3 Dopo la pubblicazione: la migrazione è applicata e i log del giro orario mostrano i fogli aggiornati
+- [x] 3.3 Dopo la pubblicazione: la migrazione è applicata e i log del giro orario mostrano i fogli aggiornati

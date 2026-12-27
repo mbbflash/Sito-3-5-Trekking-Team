@@ -219,10 +219,19 @@ describe('Controllo a ogni chiamata e scollegamento', () => {
     await accendi();
   });
 
-  it('funzione spenta: il token non vale più', async () => {
+  // change connettore-spento-chiaro: un 401 farebbe rinnovare il token e riprovare all'infinito
+  it('funzione spenta: 403 con il motivo, anche con un token scaduto, e riaccesa torna a funzionare', async () => {
     const { token } = await collega();
     await accendi(false);
-    expect((await mcp(token, 'tools/list')).status).toBe(401);
+    for (const t of [token, 'token-scaduto']) {
+      const r = await mcp(t, 'tools/list');
+      expect(r.status).toBe(403);
+      expect(r.headers.get('www-authenticate')).toBeNull();
+      expect(await r.text()).toContain('spento');
+    }
+    await accendi();
+    expect((await mcp(token, 'tools/list')).status).toBe(200);
+    expect((await mcp('token-scaduto', 'tools/list')).status).toBe(401);
   });
 
   it('ruolo Direttivo tolto: il token non vale più', async () => {

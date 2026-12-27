@@ -63,3 +63,11 @@ Quando il filtro per stato è In scadenza, Scadute o Da sollecitare, l'elenco so
 #### Scenario: Conferma dell'invio
 - **WHEN** il direttivo conferma di aver inviato l'email di gruppo
 - **THEN** il sito registra un sollecito con canale email per ciascun socio dell'elenco
+
+### Requirement: Sollecito di gruppo per molti soci
+La registrazione del sollecito di gruppo SHALL funzionare con qualunque numero di soci dell'elenco, fino al massimo
+accettato di 500.
+
+#### Scenario: 150 soci da sollecitare
+- **WHEN** il direttivo conferma l'invio dell'email di gruppo a 150 soci
+- **THEN** il sito registra 150 solleciti

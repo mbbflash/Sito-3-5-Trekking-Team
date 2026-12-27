@@ -269,7 +269,7 @@ const faq: unknown[] = [
       },
       {
         d: 'Come mi iscrivo alle escursioni?',
-        r: "Prima diventi socio dalla pagina Associazione. Nell'email di benvenuto ricevi le credenziali dell'area soci: da lì ti iscrivi alle uscite con un clic e indichi se porti l'auto.",
+        r: "Prima diventi socio dalla pagina Associazione. Quando il direttivo approva la richiesta ricevi un'email per entrare nell'area soci: da lì ti iscrivi alle uscite con un clic e indichi se porti l'auto.",
       },
       {
         d: 'Sarò in grado di partecipare?',
@@ -281,7 +281,7 @@ const faq: unknown[] = [
       },
       {
         d: 'Posso portare un amico che non è socio?',
-        r: 'Le escursioni sono riservate ai soci, perché serve l\'assicurazione. Alcuni eventi, come la cena di fine anno, sono aperti a tutti: nella pagina Eventi sono segnati come "aperta a tutti".',
+        r: 'Le escursioni sono riservate ai soci, perché serve l\'assicurazione. Alcuni eventi, come la cena di fine anno, sono aperti a tutti: nella pagina Eventi li riconosci dalla scritta "aperta a tutti".',
       },
       {
         d: 'Posso installare il sito come app?',

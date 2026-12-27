@@ -20,7 +20,7 @@ import { leggiBlocchi } from './rotte/pubbliche';
 
 export const NOME_ASSOCIAZIONE = 'Tre Quinti Trekking APS';
 const PRESENTAZIONE =
-  'Associazione di promozione sociale di Lucca che organizza escursioni e trekking in compagnia, aperti ai soci e spesso anche a chi vuole provare.';
+  'Associazione di promozione sociale di Lucca che organizza escursioni per i soci e alcuni eventi aperti a tutti.';
 
 /** Nodi del testo semplice: titolo di sezione, paragrafo (con la formattazione dei blocchi), elenco, link. */
 export type Nodo = { h: 2 | 3; t: string } | { p: string } | { ul: string[] } | { a: { testo: string; url: string } };

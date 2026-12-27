@@ -134,8 +134,13 @@ export function Segnaposto({
   );
 }
 
+/** Esito o errore, letto da solo dai lettori di schermo: chi lo usa non aggiunge un'altra zona annunciata intorno. */
 export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
-  return <div className={`msg ${ok ? 'ok' : 'err'}`}>{testo}</div>;
+  return (
+    <div className={`msg ${ok ? 'ok' : 'err'}`} role={ok ? 'status' : 'alert'}>
+      {testo}
+    </div>
+  );
 }
 
 /** Elementi che possono prendere il focus, per portarci dentro chi usa la tastiera. */

@@ -119,6 +119,7 @@ describe('Pubblicazione', () => {
       pubblicata: true,
       pubblicati: [{ tipo: 'separatore' }],
       modifiche: false,
+      versione: expect.any(String),
       in_modifica: null,
     });
     const pagine = await (await chiama('/api/admin/pagine', { cookie: d })).json<{ id: number }[]>();
@@ -201,9 +202,20 @@ describe('Bozza separata dalla pagina pubblicata', () => {
     { tipo: 'titolo', testo: 'Ritrovo' },
     { tipo: 'testo', testo: t },
   ];
-  const salvaBozza = (blocchi: unknown[]) =>
-    chiama(`/api/admin/eventi/${id}/pagina/bozza`, { method: 'PUT', cookie: d, body: { blocchi } });
-  const pubblica = () => chiama(`/api/admin/eventi/${id}/pagina/pubblica`, { method: 'POST', cookie: d });
+  const versione = async () =>
+    (await (await chiama(`/api/admin/eventi/${id}/bozza`, { cookie: d })).json<{ versione: string }>()).versione;
+  const salvaBozza = async (blocchi: unknown[], letta?: string) =>
+    chiama(`/api/admin/eventi/${id}/pagina/bozza`, {
+      method: 'PUT',
+      cookie: d,
+      body: { blocchi, versione: letta ?? (await versione()) },
+    });
+  const pubblica = async (letta?: string) =>
+    chiama(`/api/admin/eventi/${id}/pagina/pubblica`, {
+      method: 'POST',
+      cookie: d,
+      body: { versione: letta ?? (await versione()) },
+    });
   const pubblico = async () => (await chiama(`/api/eventi/${id}/pagina`)).json<{ blocchi: { testo?: string }[] }>();
 
   it('le modifiche restano nella bozza finché non si pubblica', async () => {
@@ -234,11 +246,48 @@ describe('Bozza separata dalla pagina pubblicata', () => {
     await salvaBozza(testo('Prima versione'));
     await pubblica();
     await salvaBozza(testo('Da buttare'));
-    await chiama(`/api/admin/eventi/${id}/pagina/scarta`, { method: 'POST', cookie: d });
+    const scarta = (v: string) =>
+      chiama(`/api/admin/eventi/${id}/pagina/scarta`, { method: 'POST', cookie: d, body: { versione: v } });
+    expect((await scarta('vecchia')).status).toBe(409);
+    expect((await scarta(await versione())).status).toBe(200);
     const b = await (await chiama(`/api/admin/eventi/${id}/bozza`, { cookie: d })).json<{ modifiche: boolean }>();
     expect(b.modifiche).toBe(false);
     await chiama(`/api/admin/eventi/${id}/pagina/nascondi`, { method: 'POST', cookie: d });
     expect((await chiama(`/api/eventi/${id}/pagina`)).status).toBe(404);
+  });
+
+  // change dettagli-revisione
+  it('due editor aperti insieme: il secondo non copre il lavoro del primo', async () => {
+    const letta = await versione();
+    const primo = await salvaBozza(testo('Scritto dal primo'), letta);
+    const dopo = (await primo.json<{ versione: string }>()).versione;
+    expect(dopo).toBe(await versione());
+
+    const secondo = await salvaBozza(testo('Scritto dal secondo'), letta);
+    expect(secondo.status).toBe(409);
+    expect((await secondo.json<{ errore: string }>()).errore).toContain('Qualcun altro');
+    expect((await pubblica(letta)).status).toBe(409);
+    // la risposta si è persa e il primo riprova con la versione vecchia: il contenuto è già il suo
+    expect((await salvaBozza(testo('Scritto dal primo'), letta)).status).toBe(200);
+    // senza versione (una scheda aperta da prima di questa regola) non si scrive
+    const muto = await chiama(`/api/admin/eventi/${id}/pagina/bozza`, {
+      method: 'PUT',
+      cookie: d,
+      body: { blocchi: [] },
+    });
+    expect(muto.status).toBe(409);
+
+    // chi ha la versione giusta continua a salvare e pubblica
+    const r = await salvaBozza(testo('Scritto ancora dal primo'), dopo);
+    const v = (await r.json<{ versione: string }>()).versione;
+    expect((await pubblica(v)).status).toBe(200);
+    expect((await pubblico()).blocchi[1]?.testo).toBe('Scritto ancora dal primo');
+  });
+
+  it('due salvataggi arrivati nello stesso momento: ne passa uno solo', async () => {
+    const letta = await versione();
+    const esiti = await Promise.all([salvaBozza(testo('Uno'), letta), salvaBozza(testo('Due'), letta)]);
+    expect(esiti.map((r) => r.status).sort()).toEqual([200, 409]);
   });
 
   it('un pulsante senza link blocca la pubblicazione', async () => {

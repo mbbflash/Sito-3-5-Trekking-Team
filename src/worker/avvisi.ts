@@ -199,7 +199,7 @@ export async function scadiOspiti(env: Env): Promise<number> {
 
 /** Domani (AAAA-MM-GG) rispetto a oggi in ora italiana. */
 function domaniRoma(adesso: Date): string {
-  const oggi = adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  const oggi = oggiRoma(adesso);
   const d = new Date(`${oggi}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
@@ -212,7 +212,7 @@ function domaniRoma(adesso: Date): string {
  */
 export async function accodaPromemoria(env: Env, adesso = new Date()): Promise<number> {
   const domani = domaniRoma(adesso);
-  const oggi = adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  const oggi = oggiRoma(adesso);
   if (adesso < oraRomaInUtc(oggi, ORA_PROMEMORIA)) return 0;
   if (!(await funzioneAccesa(env.DB, FUNZIONE_PROMEMORIA))) return 0;
   const r = await env.DB.prepare(

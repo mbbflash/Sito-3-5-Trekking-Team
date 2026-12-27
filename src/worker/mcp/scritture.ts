@@ -118,6 +118,10 @@ async function evento(l: Lettore, idEvento: number): Promise<RigaEvento> {
   return e;
 }
 
+/** Versione della pagina di un evento, da rimandare a chi la cambia. */
+const versioneEvento = async (idEvento: number, l: Lettore): Promise<string> =>
+  (await l<{ versione: string }>(`${A}/eventi/${idEvento}/bozza`)).versione;
+
 const nomeEvento = (e: Pick<RigaEvento, 'titolo' | 'data'>) => `"${e.titolo}" del ${dataIt(e.data)}`;
 
 async function iscritto(l: Lettore, idEvento: number, idIscrizione: number): Promise<RigaIscritto> {
@@ -399,9 +403,13 @@ const EVENTI: Strumento[] = [
       if (!e.bozza) return `${nomeEvento(e)} è già pubblicato: non cambia nulla.`;
       return `${nomeEvento(e)} esce dalla bozza e compare nel calendario dei soci. Nessuna email in partenza.`;
     },
-    richiesta: (a) =>
+    richiesta: async (a, l) =>
       a.cosa === 'pagina'
-        ? { metodo: 'POST', percorso: `${A}/eventi/${a.id}/pagina/pubblica`, corpo: { nota: a.nota ?? '' } }
+        ? {
+            metodo: 'POST',
+            percorso: `${A}/eventi/${a.id}/pagina/pubblica`,
+            corpo: { versione: await versioneEvento(a.id, l), nota: a.nota ?? '' },
+          }
         : { metodo: 'POST', percorso: `${A}/eventi/${a.id}/pubblica` },
   }),
   s({
@@ -426,11 +434,19 @@ const EVENTI: Strumento[] = [
       'visibile non cambia finché non la pubblichi con pubblica_evento cosa "pagina".',
     input: z.object({ id: id.describe("id dell'evento"), blocchi }),
     rotte: [put(`/eventi/${ID}/pagina/bozza`)],
-    richiesta: (a) => ({ metodo: 'PUT', percorso: `${A}/eventi/${a.id}/pagina/bozza`, corpo: { blocchi: a.blocchi } }),
+    richiesta: async (a, l) => ({
+      metodo: 'PUT',
+      percorso: `${A}/eventi/${a.id}/pagina/bozza`,
+      corpo: { versione: await versioneEvento(a.id, l), blocchi: a.blocchi },
+    }),
     annulla: {
       leggi: async (a, l) => (await l<{ blocchi: unknown }>(`${A}/eventi/${a.id}/bozza`)).blocchi,
-      inversa: (prima, _dopo, a) => [
-        { metodo: 'PUT', percorso: `${A}/eventi/${a.id}/pagina/bozza`, corpo: { blocchi: prima } },
+      inversa: async (prima, _dopo, a, l) => [
+        {
+          metodo: 'PUT',
+          percorso: `${A}/eventi/${a.id}/pagina/bozza`,
+          corpo: { versione: await versioneEvento(a.id, l), blocchi: prima },
+        },
       ],
     },
   }),
@@ -1080,7 +1096,9 @@ const SITO: Strumento[] = [
     richiesta: async (a, l) => {
       const v = await l<{ tipo?: string; rif?: string }>(`${A}/versioni/${a.id}`);
       const versione =
-        v.tipo === 'pagina' && v.rif ? (await l<{ versione: number }>(`${A}/pagine-sito/${v.rif}/bozza`)).versione : 0;
+        v.tipo === 'pagina'
+          ? (await l<{ versione: number }>(`${A}/pagine-sito/${v.rif}/bozza`)).versione
+          : await versioneEvento(Number(v.rif), l);
       return { metodo: 'POST', percorso: `${A}/versioni/${a.id}/ripristina`, corpo: { versione } };
     },
   }),
@@ -1426,7 +1444,11 @@ const IRREVERSIBILI: Strumento[] = [
     riepilogo: async (a, l) =>
       `Scarta la bozza della pagina di ${nomeEvento(await evento(l, a.id))}: torna la versione pubblicata e le ` +
       'modifiche non pubblicate si perdono.',
-    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/eventi/${a.id}/pagina/scarta` }),
+    richiesta: async (a, l) => ({
+      metodo: 'POST',
+      percorso: `${A}/eventi/${a.id}/pagina/scarta`,
+      corpo: { versione: await versioneEvento(a.id, l) },
+    }),
   }),
   s({
     nome: 'annulla_evento',

@@ -108,10 +108,12 @@ export function Conferma() {
       </div>
       {fatto ? (
         <>
-          <div ref={esito} tabIndex={-1} role="status" className="conferma-esito">
+          <div ref={esito} tabIndex={-1} className="conferma-esito">
             <Messaggio testo={fatto.messaggio} ok={!fatto.annullata} />
             {inCoda !== null && (
-              <p className="meta">{inCoda ? `Email ancora in coda: ${inCoda}.` : 'Tutte le email sono partite.'}</p>
+              <p className="meta" role="status">
+                {inCoda ? `Email ancora in coda: ${inCoda}.` : 'Tutte le email sono partite.'}
+              </p>
             )}
             <p className="meta">Ora torna dall’assistente e diglielo: l’esito lo legge da solo.</p>
           </div>

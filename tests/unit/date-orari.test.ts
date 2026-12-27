@@ -3,13 +3,21 @@ import { romaInUtc } from '../../src/shared/apertura';
 import { intervalloEvento, oraValida } from '../../src/shared/orari-evento';
 import { eventoZ } from '../../src/shared/schemi';
 import { daSollecitare } from '../../src/shared/tessera';
-import { giornoRomaDi } from '../../src/shared/testo';
+import { giornoRomaDi, oggiRoma } from '../../src/shared/testo';
 import type { RigaEvento } from '../../src/shared/tipi';
 import { ics, piega } from '../../src/worker/lib/ics';
 import { oraRomaInUtc } from '../../src/worker/lista-attesa';
 import { uscitaFatta } from '../../src/worker/uscite-fatte';
 
 // Change date-e-orari: ore di Roma vicino al cambio dell'ora, ore scritte a mano, calendario .ics.
+
+describe('oggi a Roma', () => {
+  it('dopo mezzanotte è già il giorno nuovo, anche se in UTC è ancora ieri', () => {
+    expect(oggiRoma(new Date('2027-07-01T22:30:00Z'))).toBe('2027-07-02');
+    expect(oggiRoma(new Date('2027-12-31T22:59:00Z'))).toBe('2027-12-31');
+    expect(oggiRoma(new Date('2027-12-31T23:00:00Z'))).toBe('2028-01-01');
+  });
+});
 
 describe('ora di Roma in UTC', () => {
   it('nelle notti del cambio dell’ora', () => {

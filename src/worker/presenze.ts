@@ -229,7 +229,7 @@ export async function inviaPromemoriaPresenze(
   const adesso = opz.adesso ?? new Date();
   if (oraRoma(adesso) < ORA_PROMEMORIA) return esito;
   if (!emailConfigurata(env) || !(await funzioneAccesa(env.DB, 'promemoria_presenze'))) return esito;
-  const oggi = adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  const oggi = oggiRoma(adesso);
   const { results: uscite } = await env.DB.prepare(
     `SELECT e.id, e.titolo, e.data, ${VALIDI} AS iscritti FROM eventi e
      WHERE ${DA_CONTROLLARE} AND e.promemoria_presenze IS NULL ORDER BY e.data, e.id`,

@@ -169,11 +169,7 @@ export function UsciteSoci() {
                       <br />
                     </>
                   )}
-                  {avviso?.id === e.id && (
-                    <div role="status">
-                      <Messaggio testo={avviso.testo} ok={!!avviso.ok} />
-                    </div>
-                  )}
+                  {avviso?.id === e.id && <Messaggio testo={avviso.testo} ok={!!avviso.ok} />}
                   {i?.conferma_entro && !fermo && (
                     <div className="msg ok">
                       Si è liberato un posto per te: confermalo entro {quandoRoma(i.conferma_entro)}, altrimenti passa

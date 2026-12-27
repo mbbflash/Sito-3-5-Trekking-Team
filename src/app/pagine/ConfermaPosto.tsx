@@ -43,18 +43,16 @@ export function ConfermaPosto() {
             <Link to="/eventi">pagina degli eventi</Link>.
           </p>
         )}
-        <div role="status">
-          {fatto && (
-            <Messaggio
-              ok
-              testo={
-                fatto.in_attesa
-                  ? "Sei in lista d'attesa. Se si libera un posto ti scriviamo."
-                  : 'Il posto è tuo. Ci vediamo lì!'
-              }
-            />
-          )}
-        </div>
+        {fatto && (
+          <Messaggio
+            ok
+            testo={
+              fatto.in_attesa
+                ? "Sei in lista d'attesa. Se si libera un posto ti scriviamo."
+                : 'Il posto è tuo. Ci vediamo lì!'
+            }
+          />
+        )}
         {i && !fatto && <p>Premi il pulsante per confermare che ci sei.</p>}
         {i && <RiquadroUscita i={i} />}
         {i && !fatto && i.passata && <Messaggio testo="L'evento è già passato." />}

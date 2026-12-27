@@ -6,5 +6,5 @@ import './area-soci-nuove.css';
 
 export { Richieste } from './direttivo/Richieste';
 export { Soci } from './direttivo/Soci';
-export { prossimaUscita, GestioneUscite } from './direttivo/Uscite';
+export { GestioneUscite } from './direttivo/Uscite';
 export { Contenuti } from './direttivo/Contenuti';

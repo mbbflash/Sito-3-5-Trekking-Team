@@ -47,6 +47,7 @@ import { esitoUnione } from '../../shared/unione';
 import { avatarNormale } from '../../shared/quiz/avatar';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, RichiestaDati, Socio } from '../tipi';
 import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati';
+import { oggiRoma } from '../../shared/testo';
 import { nomePaypal, type MioRinnovo, type RinnovoDirettivo } from '../../shared/ricevute';
 
 /** Sessioni di esempio per "Dispositivi collegati" (change sessioni-protette). */
@@ -928,6 +929,8 @@ type PaginaFinta = {
   pubblicata_il: string | null;
 };
 const PAGINE = new Map<string, PaginaFinta>();
+/** Come nel Worker la versione segue il contenuto: qui basta il testo intero, senza impronta. */
+const versioneUscita = (e: Ev): string => JSON.stringify(e.pagina_bozza ?? e.pagina ?? []);
 const ALTRI = 'Qualcun altro ha modificato questa pagina. Ricarica per vedere la versione più recente.';
 const visibileDi = (slug: string): Blocco[] | null =>
   PAGINE.get(slug)?.pubblicata ?? (eBase(slug) ? blocchiPredefiniti(slug) : null);
@@ -1059,19 +1062,19 @@ function rispondiVersioni(p: string, m: string, b: Corpo): Response | null {
   }
   const e = trova(S.eventi, v.rif);
   if (!e) return err('Uscita non trovata.', 404);
+  if (b.versione !== versioneUscita(e)) return err(ALTRI, 409);
   const uguale = !!e.pagina && JSON.stringify(e.pagina) === JSON.stringify(blocchi);
   e.pagina_bozza = uguale ? null : blocchi;
-  return ris({ ok: true, blocchi, modifiche: !uguale });
+  return ris({ ok: true, blocchi, versione: versioneUscita(e), modifiche: !uguale });
 }
 
 function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   let x: RegExpMatchArray | null;
   const versioni = rispondiVersioni(p, m, b);
   if (versioni) return versioni;
-  const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
   if (p === `/api/pagine/${GUIDA}`) {
     if (!valoriFunzioni(S.funzioni).guida_prima_uscita) return err('Pagina non trovata.', 404);
-    const versione = versioneDellaGuida(S.guida, oggi());
+    const versione = versioneDellaGuida(S.guida, oggiRoma());
     return ris({ slug: GUIDA, titolo: TITOLO_GUIDA, versione, blocchi: visibileDi(slugGuida(versione)) ?? [] });
   }
   if (p === '/api/admin/zaino') {
@@ -1086,7 +1089,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
       if (typeof g === 'string') return err(g);
       S.guida = g;
     }
-    return ris({ impostazioni: S.guida, online: versioneDellaGuida(S.guida, oggi()), oggi: oggi() });
+    return ris({ impostazioni: S.guida, online: versioneDellaGuida(S.guida, oggiRoma()), oggi: oggiRoma() });
   }
   if ((x = p.match(/^\/api\/pagine\/([a-z0-9-]+)$/))) {
     const slug = x[1] ?? '';
@@ -2179,6 +2182,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       pubblicata: !!e.pagina_pubblicata,
       pubblicati: e.pagina_pubblicata ? structuredClone(e.pagina ?? []) : null,
       modifiche: !!e.pagina_bozza,
+      versione: versioneUscita(e),
       in_modifica: null,
     });
   }
@@ -2190,11 +2194,12 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina\/(bozza|pubblica|scarta|nascondi)$/))) {
     const e = trova(S.eventi, x[1]);
     if (!e) return err('Uscita non trovata.', 404);
+    if (x[2] !== 'nascondi' && b.versione !== versioneUscita(e)) return err(ALTRI, 409);
     if (x[2] === 'bozza') {
       const blocchi = pulisciBlocchi(b.blocchi);
       const uguale = !!e.pagina && JSON.stringify(blocchi) === JSON.stringify(e.pagina);
       e.pagina_bozza = uguale ? null : blocchi;
-      return ris({ ok: true, blocchi, modifiche: !uguale });
+      return ris({ ok: true, blocchi, versione: versioneUscita(e), modifiche: !uguale });
     }
     if (x[2] === 'pubblica') {
       const blocchi = e.pagina_bozza ?? e.pagina ?? [];
@@ -2208,7 +2213,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       if (!e.pagina) return err('Questa pagina non è mai stata pubblicata: non c’è una versione a cui tornare.');
       e.pagina_bozza = null;
     } else e.pagina_pubblicata = 0;
-    return ris({ ok: true });
+    return ris({ ok: true, versione: versioneUscita(e) });
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina$/))) {
     const e = trova(S.eventi, x[1]);

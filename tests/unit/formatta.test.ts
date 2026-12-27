@@ -66,6 +66,29 @@ describe('link automatici', () => {
     expect(html).not.toContain('<mark>');
   });
 
+  it('la punteggiatura della frase resta fuori dal link (change uscite-modificate-bene)', () => {
+    const href = (t: string) => [...formatta(t).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    for (const t of [
+      'Vedi https://a.it/b.',
+      '(https://a.it/b)',
+      '"https://a.it/b", poi',
+      'https://a.it/b!?',
+      "'https://a.it/b'.",
+    ])
+      expect(href(t), t).toEqual(['https://a.it/b']);
+    expect(href('https://it.wikipedia.org/wiki/Pania_(monte)')).toEqual([
+      'https://it.wikipedia.org/wiki/Pania_(monte)',
+    ]);
+    expect(href("https://a.it/L'Aquila?x=1&y=2")).toEqual(['https://a.it/L&#39;Aquila?x=1&amp;y=2']);
+    expect(formatta('**https://a.it/b.**')).toBe(
+      '<p><strong><a href="https://a.it/b" target="_blank" rel="noopener">a.it/b</a>.</strong></p>',
+    );
+    expect(linkifica('(vedi https://a.it/b).')).toContain('>https://a.it/b</a>).');
+    expect(linkifica('https://a.it/b_')).toContain('href="https://a.it/b_"');
+  });
+  it('le parole accorciate non si tagliano a metà di un simbolo', () => {
+    expect(formatta(`https://a.it/${'x'.repeat(33)}&y=1`)).toContain(`>a.it/${'x'.repeat(33)}&amp;y</a>`);
+  });
   it('un link in grassetto resta un link in grassetto', () => {
     expect(formatta('**https://esempio.it**')).toContain('<strong><a href="https://esempio.it"');
   });

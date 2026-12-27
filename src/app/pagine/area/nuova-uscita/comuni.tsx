@@ -110,7 +110,10 @@ export const dueGiorniPrima = (data: string) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** Chiusura delle iscrizioni proposta a un'uscita nuova: segue la data finché il direttivo non la tocca. */
+/**
+ * Chiusura delle iscrizioni proposta: segue la data finché il direttivo non la tocca. Vale per un'uscita nuova e per
+ * quella che cambia data con la chiusura già passata (change uscite-modificate-bene).
+ */
 export function conScadenza(l: Lavoro, oggi = oggiRoma()): Lavoro {
   if (!l.data || l.scadenza !== (l.scadenza_proposta ?? '')) return l;
   const due = dueGiorniPrima(l.data);
@@ -172,6 +175,8 @@ export function daEvento(e: EventoPubblico): Lavoro {
     conferma_subentro: !!e.conferma_subentro,
     prezzo: testoDi(e.prezzo),
     scadenza: testoDi(e.scadenza),
+    // una chiusura già passata non serve più se la data cambia: conta come proposta, quindi si può rifare
+    scadenza_proposta: e.scadenza && e.scadenza < oggiRoma() ? e.scadenza : undefined,
     contatto_giorno: testoDi(e.contatto_giorno),
     iscrizioni_dal: utcInRoma(e.iscrizioni_dal),
     ...(() => {

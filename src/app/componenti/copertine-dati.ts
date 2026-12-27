@@ -1,5 +1,5 @@
 /** Dati e testi delle copertine social, senza DOM: testabili da Node (change copertine-social). */
-import { giorno } from '../date';
+import { giorno, oggiRoma } from '../date';
 
 export type Formato = 'post' | 'storia';
 
@@ -81,7 +81,11 @@ function sposta(s: string, giorni: number): string {
  * percorso, ritrovo (senza orari né descrizione, change copertine-social), scadenza, link alla pagina dell'uscita e, per le uscite solo soci, l'invito a fare la
  * tessera 4 giorni prima per i tempi di attivazione dell'assicurazione.
  */
-export function testoTelegram(e: DatiCopertina & { descrizione?: string | null }, link: string): string {
+export function testoTelegram(
+  e: DatiCopertina & { descrizione?: string | null },
+  link: string,
+  oggi = oggiRoma(),
+): string {
   const quando = dataLunga(e.data);
   const righe: string[] = [`${e.titolo} - ${quando.charAt(0).toUpperCase()}${quando.slice(1)}`];
   const percorso = [
@@ -92,13 +96,16 @@ export function testoTelegram(e: DatiCopertina & { descrizione?: string | null }
   const dati: string[] = [];
   if (percorso.length) dati.push(`Percorso: ${percorso.join(', ')}`);
   if (e.ritrovo?.trim()) dati.push(`Ritrovo: ${e.ritrovo.trim()}`);
-  if (e.scadenza) dati.push(`Iscrizioni entro ${dataLunga(e.scadenza)}`);
+  if (e.scadenza && e.scadenza >= oggi) dati.push(`Iscrizioni entro ${dataLunga(e.scadenza)}`);
   if (dati.length) righe.push('', ...dati);
   righe.push('', `Programma, auto e iscrizioni: ${link}`);
+  const tessera = sposta(e.data, -4);
   if (!e.aperto_non_soci)
     righe.push(
       '',
-      `Solo soci: chi non ha ancora la tessera la faccia entro ${dataLunga(sposta(e.data, -4))}, per i tempi di attivazione dell'assicurazione.`,
+      tessera < oggi
+        ? 'Solo soci.'
+        : `Solo soci: chi non ha ancora la tessera la faccia entro ${dataLunga(tessera)}, per i tempi di attivazione dell'assicurazione.`,
     );
   return righe.join('\n');
 }

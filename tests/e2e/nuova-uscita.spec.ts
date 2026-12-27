@@ -148,3 +148,27 @@ test('nuova uscita da zero: bozza nascosta dal calendario, poi pubblicata', asyn
   await expect(page.locator('body')).toContainText('Rientro previsto: ore 18:15');
   expect(errori).toEqual([]);
 });
+
+test('uscita rimandata: chiusura riproposta, e niente salvataggi sopra quelli di un altro', async ({ page }) => {
+  await entra(page);
+  const titolo = `Rimandata ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const giorno = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  // in bozza: gli altri test guardano il prossimo evento della home
+  const dati = { tipo: 'escursione', titolo, data: giorno(3), scadenza: giorno(-3), posti: 10, bozza: 1 };
+  const { id } = (await (await page.request.post('/api/admin/eventi', { data: dati })).json()) as { id: number };
+
+  await page.goto(`/area/direttivo/uscite/${id}/modifica?passo=2`);
+  await page.getByLabel('Data *').fill(giorno(30));
+  await avanti(page);
+  await expect(page.getByLabel('Iscrizioni entro')).toHaveValue(giorno(28));
+  await avanti(page);
+
+  // intanto un altro cambia i posti: il mio salvataggio si ferma e i suoi dati restano
+  await page.request.post('/api/admin/eventi', { data: { ...dati, id, posti: 25 } });
+  await page.getByRole('button', { name: /Salva/ }).first().click();
+  await expect(page.locator('#corpo')).toContainText('Questa uscita è cambiata dopo che l’hai aperta');
+  const ora = ((await (await page.request.get('/api/admin/eventi')).json()) as { id: number; posti: number }[]).find(
+    (x) => x.id === id,
+  );
+  expect(ora?.posti).toBe(25);
+});

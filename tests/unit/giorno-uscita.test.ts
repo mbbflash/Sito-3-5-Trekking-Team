@@ -33,6 +33,9 @@ describe('Telefono nel contatto del giorno', () => {
   it('trova il numero', () => {
     expect(telefonoIn('Marco 333 000 0000')).toBe('3330000000');
     expect(telefonoIn('Anna +39 347.000.0000')).toBe('+393470000000');
+    expect(telefonoIn('Mario 333 1234567 / 338 7654321')).toBe('3331234567');
+    expect(telefonoIn('+39 333 123 4567 - 338 7654321')).toBe('+393331234567');
+    expect(telefonoIn('0583/123456')).toBe('0583123456');
     expect(telefonoIn('Chiedi a Marco in chat')).toBeNull();
     expect(telefonoIn('Ritrovo 8:30')).toBeNull();
   });

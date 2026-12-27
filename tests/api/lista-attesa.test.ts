@@ -60,6 +60,17 @@ describe("Lista d'attesa per uscita", () => {
     expect(ev).toMatchObject({ iscritti: 1, in_attesa: 2, lista_attesa: 'soci' });
   });
 
+  // change dati-soci-coerenti: succede dal connettore per assistenti AI
+  it('chi è in coda e risulta disdetto non occupa più una posizione', async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 1, lista_attesa: 'soci' });
+    for (const k of [0, 1, 2]) await iscrivi(k, id);
+    await env.DB.prepare("UPDATE iscrizioni SET disdetto = datetime('now') WHERE evento_id = ? AND utente_id = ?")
+      .bind(id, socio(1).id)
+      .run();
+    expect(await (await iscrivi(2, id)).json()).toMatchObject({ in_attesa: true, posizione: 1 });
+    expect((await (await chiama('/api/eventi')).json<{ in_attesa: number }[]>())[0]?.in_attesa).toBe(1);
+  });
+
   it('con posti liberi la richiesta di attesa vale come iscrizione normale', async () => {
     const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 3, lista_attesa: 'tutti' });
     expect(await (await iscrivi(0, id)).json()).toEqual({ ok: true });

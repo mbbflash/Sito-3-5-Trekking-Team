@@ -100,7 +100,7 @@ export const ELENCO_ADMIN = `SELECT e.id, e.titolo, e.tipo, e.data, e.ora, e.rit
         e.contatto_giorno,
         e.iscrizioni_dal, e.percorso_dati,
         (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
-        (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa,
+        (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1 AND i.disdetto IS NULL) AS in_attesa,
         -- foglio Google degli iscritti (change fogli-iscritti-uscite)
         f.file_id AS foglio_id, f.errore AS foglio_errore
  FROM eventi e LEFT JOIN fogli_uscite f ON f.evento_id = e.id`;
@@ -120,14 +120,20 @@ export function rotteDirettivo(app: App): void {
   app.post(`/api/admin/richieste/${ID}/:azione{approva|rifiuta}`, async (c) => {
     const r = await c.env.DB.prepare('SELECT * FROM richieste WHERE id = ?').bind(idDa(c)).first<RigaRichiesta>();
     if (!r) return errore('Richiesta non trovata.', 404);
+    // un altro membro del direttivo può averla decisa con la pagina già aperta (change dati-soci-coerenti)
+    const decisa = () => errore('Questa richiesta è già stata decisa: ricarica la pagina.', 409);
+    if (r.stato !== 'nuova') return decisa();
     if (c.req.param('azione') === 'rifiuta') {
-      await c.env.DB.prepare("UPDATE richieste SET stato = 'rifiutata', deciso = datetime('now') WHERE id = ?")
+      const no = await c.env.DB.prepare(
+        "UPDATE richieste SET stato = 'rifiutata', deciso = datetime('now') WHERE id = ? AND stato = 'nuova'",
+      )
         .bind(r.id)
         .run();
-      return json({ ok: true });
+      return no.meta.changes ? json({ ok: true }) : decisa();
     }
     if (!(await emailLibera(c.env.DB, r.email))) return errore('Esiste già un socio con questa email.');
     const anno = annoRoma();
+    const ancoraNuova = { sql: "EXISTS (SELECT 1 FROM richieste WHERE id = ? AND stato = 'nuova')", valori: [r.id] };
     if (r.google_sub) {
       // richiesta avviata con Google: account già collegato, nessuna password temporanea (change accesso-google)
       const usato = await c.env.DB.prepare(
@@ -138,7 +144,7 @@ export function rotteDirettivo(app: App): void {
       if (usato) return errore("L'account Google di questa richiesta è già collegato a un altro socio.");
       // hash di una password casuale mai comunicata: hash resta obbligatorio, ha_password = 0 blocca il login con password
       const { hash, salt } = await hashPassword(b64(casuale(32)));
-      await c.env.DB.batch([
+      const fatto = await batchSe(c.env.DB, ancoraNuova, [
         c.env.DB.prepare(
           `INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera, cambio_password, ha_password)
            VALUES (?,?,?,?,?,?,?,?,0,0)`,
@@ -149,22 +155,24 @@ export function rotteDirettivo(app: App): void {
         ).bind(r.google_sub, r.google_email ?? r.email, r.email),
         dimenticaTolta(c.env.DB, r.email),
         c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
+        ...accodaNuovoSocio(c.env, r.email, r.id),
       ]);
-      await accodaNuovoSocio(c.env, r.email, r.id);
+      if (!fatto) return decisa();
       scriviSubito(c);
       return json({ ok: true, email: r.email, nome: r.nome, google: true } satisfies CredenzialiGoogle);
     }
     const { password, hash, salt } = await credenzialiNuove();
-    await c.env.DB.batch([
+    // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci):
+    // numero di tessera e riga nel Libro Soci li scrive subito il sito, in sottofondo (change libro-soci-dal-sito)
+    const fatto = await batchSe(c.env.DB, ancoraNuova, [
       c.env.DB.prepare(
         'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno, tessera) VALUES (?,?,?,?,?,?,?,?)',
       ).bind(r.email, r.nome, r.cognome, r.telefono, hash, salt, anno, r.tessera || 'partecipante'),
       dimenticaTolta(c.env.DB, r.email),
       c.env.DB.prepare("UPDATE richieste SET stato = 'approvata', deciso = datetime('now') WHERE id = ?").bind(r.id),
+      ...accodaNuovoSocio(c.env, r.email, r.id),
     ]);
-    // l'approvazione dell'adesione vale anche per la riga nuova nel foglio soci (change sincronizzazione-soci):
-    // numero di tessera e riga nel Libro Soci li scrive subito il sito, in sottofondo (change libro-soci-dal-sito)
-    await accodaNuovoSocio(c.env, r.email, r.id);
+    if (!fatto) return decisa();
     scriviSubito(c);
     const nuovo = await c.env.DB.prepare('SELECT id FROM utenti WHERE email = ?').bind(r.email).first<{ id: number }>();
     return json({ ok: true, email: r.email, nome: r.nome, password, id: nuovo?.id } satisfies Credenziali);
@@ -297,14 +305,14 @@ export function rotteDirettivo(app: App): void {
     if (!emailValida(b.email) || !b.nome || !b.cognome) return errore('Servono nome, cognome ed email.');
     if (!(await emailLibera(c.env.DB, b.email))) return errore('Esiste già un socio con questa email.');
     const { password, hash, salt } = await credenzialiNuove();
-    const nuovo = await c.env.DB.prepare(
-      'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno) VALUES (?,?,?,?,?,?,?) RETURNING id',
-    )
-      .bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, annoRoma())
-      .first<{ id: number }>();
-    await dimenticaTolta(c.env.DB, b.email).run();
-    await accodaNuovoSocio(c.env, b.email);
-    return json({ ok: true, email: b.email, nome: b.nome, password, id: nuovo?.id } satisfies Credenziali);
+    const [nuovo] = await c.env.DB.batch<{ id: number }>([
+      c.env.DB.prepare(
+        'INSERT INTO utenti (email, nome, cognome, telefono, hash, salt, quota_anno) VALUES (?,?,?,?,?,?,?) RETURNING id',
+      ).bind(b.email, b.nome, b.cognome, b.telefono, hash, salt, annoRoma()),
+      dimenticaTolta(c.env.DB, b.email),
+      ...accodaNuovoSocio(c.env, b.email),
+    ]);
+    return json({ ok: true, email: b.email, nome: b.nome, password, id: nuovo?.results[0]?.id } satisfies Credenziali);
   });
 
   app.post(`/api/admin/soci/${ID}/reset`, async (c) => {
@@ -537,16 +545,11 @@ export function rotteDirettivo(app: App): void {
 
   // ----- possibili doppioni segnati come "non doppioni" (change doppioni-scartati) -----
   app.get('/api/admin/doppioni-scartati', async (c) => {
-    try {
-      const { results } = await c.env.DB.prepare('SELECT a, b FROM doppioni_scartati ORDER BY a, b').all<{
-        a: number;
-        b: number;
-      }>();
-      return json(results);
-    } catch {
-      // tabella non ancora creata (anteprima di una PR prima del merge): niente di scartato
-      return json([]);
-    }
+    const { results } = await c.env.DB.prepare('SELECT a, b FROM doppioni_scartati ORDER BY a, b').all<{
+      a: number;
+      b: number;
+    }>();
+    return json(results);
   });
 
   app.post('/api/admin/doppioni-scartati', async (c) => {

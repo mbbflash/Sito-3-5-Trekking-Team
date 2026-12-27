@@ -79,7 +79,7 @@ export function rottePubbliche(app: App): void {
               e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina_pubblicata AS ha_pagina, e.stato,
               e.iscrizioni_dal,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1 AND i.disdetto IS NULL) AS in_attesa
        FROM eventi_pubblicati e WHERE e.data >= ? ORDER BY e.data, e.ora`,
     )
       // "oggi" in ora italiana: con date('now') (UTC) dopo mezzanotte restava in elenco l'uscita di ieri
@@ -315,7 +315,7 @@ export function rottePubbliche(app: App): void {
               e.aperto_non_soci, e.lista_attesa, e.conferma_subentro, e.prezzo, e.scadenza, e.pagina, e.pagina_pubblicata,
               e.pagina_pubblicata AS ha_pagina, e.stato, e.bozza, e.iscrizioni_dal,
               (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL) AS iscritti,
-              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1) AS in_attesa
+              (SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 1 AND i.disdetto IS NULL) AS in_attesa
        FROM eventi e WHERE e.id = ?`, // anche le uscite in bozza, ma solo per il direttivo (controllo sotto)
     )
       .bind(idDa(c))

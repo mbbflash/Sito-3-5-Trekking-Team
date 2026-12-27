@@ -29,23 +29,19 @@ const VUOTO: DatiProfilo = {
 };
 
 /**
- * Dati del Profilo del socio. Si leggono a parte, fuori dalla sessione: login e sessioni restano come sono e, se
- * le colonne non ci sono ancora (anteprima di una PR prima della migrazione), si risponde con i valori vuoti.
+ * Dati del Profilo del socio. Si leggono a parte, fuori dalla sessione. Un errore del database si vede: con i valori
+ * vuoti il socio crederebbe di averli persi (change dati-soci-coerenti).
  */
 export async function datiProfilo(db: D1Database, id: number): Promise<DatiProfilo> {
-  try {
-    const r = await db
-      .prepare(
-        `SELECT avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono,
-                email_promemoria, email_novita
-         FROM utenti WHERE id = ?`,
-      )
-      .bind(id)
-      .first<DatiProfilo>();
-    return r ?? { ...VUOTO };
-  } catch {
-    return { ...VUOTO };
-  }
+  const r = await db
+    .prepare(
+      `SELECT avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono,
+              email_promemoria, email_novita
+       FROM utenti WHERE id = ?`,
+    )
+    .bind(id)
+    .first<DatiProfilo>();
+  return r ?? { ...VUOTO };
 }
 
 /** Salva l'avatar normalizzato, o null per tornare alle iniziali; restituisce il valore salvato. */

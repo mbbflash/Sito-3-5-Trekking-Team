@@ -51,6 +51,20 @@ async function andataRitorno(nome: string, args: Record<string, unknown>) {
 }
 
 describe("Ogni modifica annullabile torna com'era", () => {
+  // change dati-soci-coerenti: un errore farebbe ripetere la modifica all'assistente
+  it("se l'annulla non si salva la risposta dice comunque che la modifica è fatta", async () => {
+    await env.DB.prepare(
+      "CREATE TRIGGER guasto BEFORE INSERT ON modifiche_connettore BEGIN SELECT RAISE(ABORT, 'guasto'); END",
+    ).run();
+    try {
+      const r = await strumento(token, 'nuova_pagina_sito', { titolo: 'Una prova', slug: 'una-prova' });
+      expect(r.errore, r.testo).toBe(false);
+      expect(r.testo).toContain('non si può annullare dal connettore');
+    } finally {
+      await env.DB.prepare('DROP TRIGGER guasto').run();
+    }
+  });
+
   it('ogni scrittura con Annulla ha la sua prova di andata e ritorno', () => {
     const annullabili = STRUMENTI.filter((s) => s.livello === 'scrittura' && s.annulla && !('no' in s.annulla))
       .map((s) => s.nome)

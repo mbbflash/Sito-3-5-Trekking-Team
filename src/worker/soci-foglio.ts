@@ -930,8 +930,11 @@ export async function sincronizzaSoci(
         u.socio !== 1;
       if (cambia) {
         istr.push(
+          // telefono approvato e non ancora scritto nel foglio: lì c'è il numero vecchio, vale quello del sito. Il
+          // controllo sta nell'istruzione perché l'approvazione può arrivare durante la lettura (change dati-soci-coerenti)
           env.DB.prepare(
-            'UPDATE utenti SET nome = ?, cognome = ?, telefono = ?, tessera = ?, quota_anno = ?, scadenza = ?, numero_tessera = ?, socio = 1 WHERE id = ?',
+            `UPDATE utenti SET nome = ?, cognome = ?, telefono = CASE WHEN EXISTS (SELECT 1 FROM modifiche_foglio m
+               WHERE m.utente_id = utenti.id AND m.campo = 'telefono' AND m.stato = 'approvata') THEN telefono ELSE ? END, tessera = ?, quota_anno = ?, scadenza = ?, numero_tessera = ?, socio = 1 WHERE id = ?`,
           ).bind(
             nuovo.nome,
             nuovo.cognome,
@@ -1037,11 +1040,9 @@ async function allineaVolontari(env: Env, fo: Foglio, rie: Riepilogo, f: typeof 
   const lista = [...ids];
   // si tolgono solo i volontari segnati dal foglio; quelli spuntati dal sito restano (change persone-email-ruoli)
   await env.DB.batch([
-    lista.length
-      ? env.DB.prepare(
-          `DELETE FROM volontari WHERE origine = 'foglio' AND utente_id NOT IN (${lista.map(() => '?').join(',')})`,
-        ).bind(...lista)
-      : env.DB.prepare("DELETE FROM volontari WHERE origine = 'foglio'"),
+    env.DB.prepare(
+      "DELETE FROM volontari WHERE origine = 'foglio' AND utente_id NOT IN (SELECT value FROM json_each(?))",
+    ).bind(JSON.stringify(lista)),
     ...lista.map((id) =>
       env.DB.prepare(
         "INSERT INTO volontari (utente_id, origine) VALUES (?, 'foglio') ON CONFLICT(utente_id) DO UPDATE SET origine = 'foglio'",
@@ -1054,15 +1055,16 @@ async function allineaVolontari(env: Env, fo: Foglio, rie: Riepilogo, f: typeof 
 /**
  * Riga nuova da scrivere nel foglio per un socio creato sul sito (approvazione già data). Con `richiesta` (id della
  * richiesta di adesione) il sito può assegnargli il numero di tessera nel Libro Soci a formule (change
- * libro-soci-dal-sito); senza, è un socio aggiunto a mano.
+ * libro-soci-dal-sito); senza, è un socio aggiunto a mano. Va nello stesso batch che crea l'account: senza questa riga
+ * la sincronizzazione lo disattiverebbe perché manca nel foglio (change dati-soci-coerenti).
  */
-export async function accodaNuovoSocio(env: Env, email: string, richiesta?: number): Promise<void> {
-  if (!configSoci(env)) return;
-  await env.DB.prepare(
-    "INSERT INTO modifiche_foglio (utente_id, campo, valore, stato, deciso) SELECT id, 'nuovo', ?, 'approvata', datetime('now') FROM utenti WHERE email = ?",
-  )
-    .bind(richiesta === undefined ? null : `richiesta:${richiesta}`, email)
-    .run();
+export function accodaNuovoSocio(env: Env, email: string, richiesta?: number): D1PreparedStatement[] {
+  if (!configSoci(env)) return [];
+  return [
+    env.DB.prepare(
+      "INSERT INTO modifiche_foglio (utente_id, campo, valore, stato, deciso) SELECT id, 'nuovo', ?, 'approvata', datetime('now') FROM utenti WHERE email = ?",
+    ).bind(richiesta === undefined ? null : `richiesta:${richiesta}`, email),
+  ];
 }
 
 /** Nome della scheda del foglio soci con le impostazioni del sito (change beta-avviso-costruzione). */

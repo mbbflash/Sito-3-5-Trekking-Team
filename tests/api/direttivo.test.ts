@@ -89,6 +89,22 @@ describe('Richieste di adesione', () => {
     expect(x).toEqual({ stato: 'rifiutata' });
     expect((await chiama('/api/admin/richieste/999/rifiuta', { method: 'POST', cookie: d })).status).toBe(404);
   });
+
+  // change dati-soci-coerenti: due membri del direttivo con la stessa pagina aperta
+  it('una richiesta già decisa non si decide di nuovo', async () => {
+    const decidi = (id: number, azione: string) =>
+      chiama(`/api/admin/richieste/${id}/${azione}`, { method: 'POST', cookie: d });
+    const stato = (id: number) => env.DB.prepare('SELECT stato FROM richieste WHERE id = ?').bind(id).first('stato');
+    const si = await richiesta();
+    await decidi(si, 'approva');
+    expect((await decidi(si, 'rifiuta')).status).toBe(409);
+    expect(await stato(si)).toBe('approvata');
+    const no = await richiesta('altro@esempio.it');
+    const esiti = await Promise.all([decidi(no, 'rifiuta'), decidi(no, 'approva')]);
+    expect(esiti.map((r) => r.status).sort()).toEqual([200, 409]);
+    const socio = await env.DB.prepare("SELECT 1 FROM utenti WHERE email = 'altro@esempio.it'").first();
+    expect(await stato(no)).toBe(socio ? 'approvata' : 'rifiutata');
+  });
 });
 
 describe('Gestione soci', () => {

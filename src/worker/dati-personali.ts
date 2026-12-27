@@ -17,20 +17,13 @@ export interface RichiestaAperta {
   creato: string;
 }
 
-/**
- * Richieste del socio ancora da gestire, per il Profilo. Se la tabella non c'è ancora (anteprima di una PR prima
- * della migrazione) si risponde con l'elenco vuoto, come per gli altri dati del Profilo.
- */
+/** Richieste del socio ancora da gestire, per il Profilo. */
 export async function richiesteAperte(db: D1Database, id: number): Promise<RichiestaAperta[]> {
-  try {
-    const { results } = await db
-      .prepare("SELECT id, tipo, creato FROM richieste_dati WHERE utente_id = ? AND stato = 'aperta' ORDER BY creato")
-      .bind(id)
-      .all<RichiestaAperta>();
-    return results;
-  } catch {
-    return [];
-  }
+  const { results } = await db
+    .prepare("SELECT id, tipo, creato FROM richieste_dati WHERE utente_id = ? AND stato = 'aperta' ORDER BY creato")
+    .bind(id)
+    .all<RichiestaAperta>();
+  return results;
 }
 
 /**
@@ -66,15 +59,13 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
        FROM utenti WHERE id = ?`,
     )
     .bind(id)
-    .first<Riga>()
-    .catch(() => null);
+    .first<Riga>();
   const tutte = (sql: string, ...valori: unknown[]) =>
     db
       .prepare(sql)
       .bind(...valori)
       .all<Riga>()
-      .then((r) => r.results)
-      .catch(() => [] as Riga[]);
+      .then((r) => r.results);
   const [
     email,
     esterni,
@@ -143,8 +134,7 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
        FROM utenti WHERE id = ?1`,
     )
     .bind(id)
-    .first<Riga>()
-    .catch(() => null);
+    .first<Riga>();
   // richieste di adesione fatte con una delle email della persona e con il suo nome: un'altra persona può aver scritto
   // la stessa email (change limiti-moduli-pubblici); la ricevuta resta su R2, qui solo sì/no
   const indirizzi = [String(u?.email ?? '').toLowerCase(), ...email.map((e) => String(e.email))].filter(Boolean);
@@ -190,13 +180,9 @@ export async function datiPersonali(db: D1Database, id: number): Promise<Record<
 
 /** Pulizia giornaliera: richieste gestite da più di 24 mesi, come il registro (spec privacy). */
 export async function pulisciRichiesteDati(db: D1Database): Promise<{ richieste_dati: number }> {
-  try {
-    const r = await db
-      .prepare("DELETE FROM richieste_dati WHERE stato = 'gestita' AND gestita < datetime('now', ?)")
-      .bind(`-${MESI_REGISTRO} months`)
-      .run();
-    return { richieste_dati: r.meta.changes ?? 0 };
-  } catch {
-    return { richieste_dati: 0 };
-  }
+  const r = await db
+    .prepare("DELETE FROM richieste_dati WHERE stato = 'gestita' AND gestita < datetime('now', ?)")
+    .bind(`-${MESI_REGISTRO} months`)
+    .run();
+  return { richieste_dati: r.meta.changes ?? 0 };
 }

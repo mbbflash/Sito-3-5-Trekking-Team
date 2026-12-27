@@ -223,3 +223,10 @@ azioni senza rete.
 #### Scenario: Nota in vetta
 - **WHEN** un socio senza segnale scrive "Vista fino al mare" nel diario dell'uscita di oggi
 - **THEN** la nota compare sotto l'uscita con "Si salva quando torna la rete" e parte al ritorno del segnale
+
+### Requirement: Errore visibile al posto di dati vuoti
+Se il database non risponde, il Profilo e lo scarico dei propri dati SHALL dare un errore, mai dati vuoti o incompleti presentati come veri.
+
+#### Scenario: Scarico durante un guasto
+- **WHEN** il socio scarica i propri dati e una lettura non riesce
+- **THEN** riceve un errore e non un file incompleto

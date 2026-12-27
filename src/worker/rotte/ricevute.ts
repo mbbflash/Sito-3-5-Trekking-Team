@@ -174,19 +174,15 @@ export async function elencoRicevute(db: D1Database, anno: number): Promise<Rice
 
 /** Ricevute del socio per "Scarica i miei dati": quelle intestate a lui. */
 export async function ricevuteDelSocio(db: D1Database, utenteId: number): Promise<Record<string, unknown>[]> {
-  try {
-    const { results } = await db
-      .prepare(
-        `SELECT tipo, anno, numero, emessa, versamento, importo_cent, mezzo, nome, cognome, codice_fiscale, indirizzo,
-                numero_tessera, tessera, anno_sociale, annullata
-         FROM ricevute WHERE utente_id = ? ORDER BY emessa, id`,
-      )
-      .bind(utenteId)
-      .all<Record<string, unknown> & { tipo: TipoRicevuta; anno: number; numero: number }>();
-    return results.map(({ anno, numero, ...r }) => ({ ...r, numero: numeroRicevuta(numero, anno, r.tipo) }));
-  } catch {
-    return [];
-  }
+  const { results } = await db
+    .prepare(
+      `SELECT tipo, anno, numero, emessa, versamento, importo_cent, mezzo, nome, cognome, codice_fiscale, indirizzo,
+              numero_tessera, tessera, anno_sociale, annullata
+       FROM ricevute WHERE utente_id = ? ORDER BY emessa, id`,
+    )
+    .bind(utenteId)
+    .all<Record<string, unknown> & { tipo: TipoRicevuta; anno: number; numero: number }>();
+  return results.map(({ anno, numero, ...r }) => ({ ...r, numero: numeroRicevuta(numero, anno, r.tipo) }));
 }
 
 /** Pulizia giornaliera: ricevute oltre i 10 anni e immagini di firma che nessuna ricevuta usa e non sono l'attuale. */

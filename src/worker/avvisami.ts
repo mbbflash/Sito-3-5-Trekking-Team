@@ -70,8 +70,7 @@ export async function aperturaCambiata(db: D1Database, evento: number, apertura:
 export async function avvisamiUltime24h(db: D1Database): Promise<number> {
   const r = await db
     .prepare("SELECT COUNT(*) AS n FROM avvisami WHERE inviato IS NOT NULL AND inviato > datetime('now', '-1 day')")
-    .first<{ n: number }>()
-    .catch(() => null);
+    .first<{ n: number }>();
   return r?.n ?? 0;
 }
 

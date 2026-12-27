@@ -1518,9 +1518,6 @@
 .avvisi-tecnici {
   max-width: 44rem;
 }
-.avvisi-tecnici + .avvisi-tecnici {
-  margin-top: var(--sp-6);
-}
 .avvisi-tecnici h3 {
   margin-top: var(--sp-6);
 }
@@ -1537,17 +1534,37 @@
   align-items: end;
   gap: var(--sp-2) var(--sp-3);
   min-width: 0;
-  margin: 0 0 var(--sp-5);
-  padding: 0 0 var(--sp-5);
+  margin: 0 0 var(--sp-4);
+  padding: 0 0 var(--sp-3);
   border: 0;
   border-bottom: 1px solid var(--bordo);
 }
-.avvisi-chiave > :is(div:first-of-type, dl, .chiave-nota) {
+.avvisi-chiave > :is(div:first-of-type, dl, .chiave-testi, .chiave-comandi) {
   grid-column: 1 / -1;
 }
-/* i nomi veri arrivano a 30 lettere maiuscole: con il carattere stretto si leggono interi anche a 360 px */
-.avvisi-chiave > div:first-of-type input {
+/* i nomi veri arrivano a 30 lettere maiuscole, e più nomi insieme vanno a capo: si leggono interi anche a 360 px */
+.avvisi-chiave textarea {
+  display: block;
+  field-sizing: content;
+  min-height: 2.9rem;
+}
+@supports (field-sizing: content) {
+  .avvisi-chiave textarea {
+    resize: none;
+  }
+}
+.avvisi-chiave > div:first-of-type textarea {
   font-family: 'Barlow Semi Condensed', 'Barlow Semi Condensed riserva', sans-serif;
+}
+/* senza data il nome e "Togli" stanno sulla stessa riga anche da telefono */
+.avvisi-chiave.senza-data > div:first-of-type {
+  grid-column: auto;
+}
+.funzioni-gruppo .avvisi-chiave {
+  margin-top: var(--sp-4);
+}
+.funzioni-gruppo > .chiave-comandi {
+  margin-bottom: var(--sp-4);
 }
 .avvisi-chiave .tag {
   grid-column: 1 / -1;
@@ -1560,17 +1577,51 @@
   .avvisi-chiave {
     grid-template-columns: minmax(0, 1fr) 11rem auto;
   }
+  .avvisi-chiave.senza-data {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .avvisi-chiave > div:first-of-type {
     grid-column: auto;
   }
 }
-.chiave-nota .meta {
+.chiave-testi {
+  display: grid;
+  gap: var(--sp-3);
+}
+.chiave-testi .meta {
   margin: var(--sp-1) 0 0;
+}
+.chiave-comandi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+}
+.chiave-comandi .link {
+  min-height: 44px;
+  font-size: var(--fs-s);
+}
+/* con modifiche da salvare il pulsante resta in vista, sopra la barra in basso del telefono */
+.avvisi-salva.in-vista {
+  position: sticky;
+  bottom: var(--barra-sotto);
+  z-index: 4;
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--bordo);
+  background: var(--superficie);
+}
+/* il campo raggiunto con Tab non finisce sotto la barra di salvataggio */
+.avvisi-tecnici :is(input, textarea, button, a, summary) {
+  scroll-margin-bottom: 9rem;
+}
+.avvisi-salva.in-vista .guida-salva {
+  margin-top: 0;
 }
 /* A cosa serve ogni chiave, dove sta e come si rinnova (change spiegazione-chiavi) */
 .chiave-spiegata {
   display: grid;
-  gap: 0 var(--sp-3);
+  gap: var(--sp-2);
   margin: 0;
   font-size: var(--fs-s);
 }
@@ -1578,35 +1629,17 @@
   color: var(--grigio);
 }
 .chiave-spiegata dd {
-  margin: 0 0 var(--sp-2);
-}
-.chiave-fissa h4,
-.impostazioni-segrete dt {
-  overflow-wrap: anywhere;
-}
-.chiave-fissa h4 {
-  margin: var(--sp-4) 0 var(--sp-2);
-}
-.chiave-fissa:last-child {
-  margin-bottom: var(--sp-4);
-}
-.impostazioni-segrete {
-  display: grid;
-  gap: var(--sp-3);
-  font-size: var(--fs-s);
-}
-.impostazioni-segrete dt {
-  font-weight: 600;
-}
-.impostazioni-segrete dd {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 @media (min-width: 700px) {
   .chiave-spiegata {
-    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--sp-1);
   }
-  .chiave-spiegata dd {
-    margin-bottom: var(--sp-1);
+  .chiave-spiegata > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 0 var(--sp-3);
   }
 }
 
@@ -1697,7 +1730,7 @@
   margin: 0 0 var(--sp-1);
 }
 .modulo-ricevuta input:user-invalid,
-.avvisi-tecnici input:user-invalid {
+.avvisi-tecnici :is(input, textarea):user-invalid {
   border-color: var(--rosso);
   box-shadow: 0 0 0 2px var(--rosso-bg);
 }

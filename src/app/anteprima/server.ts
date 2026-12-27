@@ -306,7 +306,11 @@ const S = {
   avvisiTecnici: {
     chiavi: [
       { nome: 'GH_BILLING_TOKEN', scade: giorno(-1) },
-      { nome: 'CHIAVE_DELLE_MAPPE', scade: giorno(12), nota: 'Mappe delle uscite, di esempio' },
+      {
+        nome: 'CHIAVE_DELLE_MAPPE',
+        scade: giorno(12),
+        testi: { serve: 'Mappe delle uscite, di esempio', dove: '', senza: '', rinnovo: '' },
+      },
       { nome: 'CLOUDFLARE_API_TOKEN_ANTEPRIMA', scade: giorno(290) },
     ],
     destinatari: ['tecnico@esempio.it'],

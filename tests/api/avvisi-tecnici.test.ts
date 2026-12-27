@@ -2,7 +2,16 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { avvisaScadenze } from '../../src/worker/avvisi-tecnici';
 import { RISPONDI_A_PREDEFINITO, svuotaCacheToken } from '../../src/worker/lib/email';
-import { giorniA, inScadenza, quandoScade, type StatoAvvisiTecnici } from '../../src/shared/avvisi-tecnici';
+import { CHE_SCADONO, IMPOSTAZIONI, SENZA_SCADENZA, testiDiPartenza } from '../../src/app/chiavi-sito';
+import {
+  giorniA,
+  inScadenza,
+  MAX_NOME_CHIAVE,
+  MAX_TESTO_CHIAVE,
+  quandoScade,
+  sembraValore,
+  type StatoAvvisiTecnici,
+} from '../../src/shared/avvisi-tecnici';
 import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
@@ -26,8 +35,8 @@ const gmailFinto = (rispondi?: (e: EmailLetta) => Response | undefined) =>
     if (!r) inviate.push(e);
     return r;
   });
-const salva = (chiavi: unknown, destinatari: unknown = ['uno@esempio.it']) =>
-  chiama('/api/admin/avvisi-tecnici', { method: 'PUT', cookie, body: { chiavi, destinatari } });
+const salva = (chiavi: unknown, destinatari: unknown = ['uno@esempio.it'], altri: object = {}) =>
+  chiama('/api/admin/avvisi-tecnici', { method: 'PUT', cookie, body: { chiavi, destinatari, ...altri } });
 const leggi = async () => (await chiama('/api/admin/avvisi-tecnici', { cookie })).json<StatoAvvisiTecnici>();
 /** Le 8:00 in Italia (ora solare) del giorno dato. */
 const alle8 = (giorno: string) => new Date(`${giorno}T07:00:00Z`);
@@ -50,17 +59,57 @@ describe('elenco delle chiavi e dei destinatari', () => {
     expect((await leggi()).chiavi.map((k) => k.nome)).toEqual(['CHIAVE_B', 'CHIAVE_A']);
   });
 
-  it('Chiave aggiunta a mano: la nota resta, tagliata a 200 caratteri; vuota non si salva', async () => {
+  const testi = { serve: 'Mappe', dove: '', senza: '', rinnovo: 'https://esempio.it/passi' };
+
+  it('Spiegazione cambiata: resta scritta, tagliata a 300 caratteri; chi non l ha cambiata non ne salva una', async () => {
     await salva([
-      { nome: 'CHIAVE_A', scade: '2031-01-10', nota: ' Chiave delle mappe ' },
-      { nome: 'CHIAVE_B', scade: '2031-01-11', nota: '' },
-      { nome: 'CHIAVE_C', scade: '2031-01-12', nota: 'x'.repeat(300) },
-    ]);
-    expect((await leggi()).chiavi).toEqual([
-      { nome: 'CHIAVE_A', scade: '2031-01-10', nota: 'Chiave delle mappe' },
+      { nome: 'CHIAVE_A', scade: '2031-01-10', testi: { serve: ' Mappe ', rinnovo: testi.rinnovo, altro: 'no' } },
       { nome: 'CHIAVE_B', scade: '2031-01-11' },
-      { nome: 'CHIAVE_C', scade: '2031-01-12', nota: 'x'.repeat(200) },
+      { nome: 'CHIAVE_C', scade: '2031-01-12', testi: { ...testi, dove: 'x '.repeat(300) } },
     ]);
+    const { chiavi } = await leggi();
+    expect(chiavi.slice(0, 2)).toEqual([
+      { nome: 'CHIAVE_A', scade: '2031-01-10', testi },
+      { nome: 'CHIAVE_B', scade: '2031-01-11' },
+    ]);
+    expect(chiavi[2]?.testi?.dove).toHaveLength(299);
+  });
+
+  it('Altri secret: voce nuova e voce di partenza tolta restano; una riga di prima vale senza i due elenchi', async () => {
+    await salva([]);
+    expect(await leggi()).not.toHaveProperty('fisse');
+    const fisse = { voci: [{ nome: 'ALTRA_CHIAVE', testi }], tolte: ['SETUP_CODE'] };
+    const impostazioni = { voci: [{ nome: 'FOGLIO_A, FOGLIO_B' }], tolte: [] };
+    const r = await salva([], [], { fisse, impostazioni });
+    expect(r.status).toBe(200);
+    expect(await leggi()).toMatchObject({ fisse, impostazioni });
+  });
+
+  // valori inventati: solo la forma è quella delle chiavi vere, spezzata per non far scattare i controlli dei segreti
+  const TOKEN = 'ghp_' + 'finto'.repeat(3);
+  it.each([
+    ['nella spiegazione', { nome: 'ALTRA', testi: { ...testi, serve: `Vale ${TOKEN}` } }, 'ALTRA'],
+    ['nel nome', { nome: 'aB3'.repeat(9) }, 'Un nome'],
+  ])('Token incollato per sbaglio %s: non salva e non lo ripete', async (_, voce, detto) => {
+    const r = await salva([], [], { fisse: { voci: [voce], tolte: [] } });
+    expect(r.status).toBe(400);
+    const { errore } = await r.json<{ errore: string }>();
+    expect(errore).toContain(detto);
+    expect(errore).not.toMatch(/finto|aB3/);
+    expect(await leggi()).not.toHaveProperty('fisse');
+  });
+
+  it.each([
+    [{ voci: 'no', tolte: [] }, 'non validi'],
+    [{ voci: [] }, 'non validi'],
+    [null, 'non validi'],
+    [{ voci: [{ nome: '' }], tolte: [] }, 'nome'],
+    [{ voci: [{ nome: 'A' }, { nome: 'a' }], tolte: [] }, 'due volte'],
+    [{ voci: Array.from({ length: 31 }, (_, i) => ({ nome: `K${i}` })), tolte: [] }, '30'],
+  ])('elenco senza date %j rifiutato', async (fisse, detto) => {
+    const r = await salva([], [], { fisse });
+    expect(r.status).toBe(400);
+    expect((await r.json<{ errore: string }>()).errore).toContain(detto);
   });
 
   it.each([
@@ -227,4 +276,22 @@ it('giorni alla scadenza, anche a cavallo del cambio dell ora, e come si dicono'
   ]);
   const chiavi = ['2031-01-31', '2031-01-30', '2030-12-30'].map((scade) => ({ nome: scade, scade }));
   expect(inScadenza({ chiavi, oggi: '2030-12-31' })).toBe(2);
+});
+
+it('freno sui valori: riconosce le forme delle chiavi, lascia passare tutti i testi di partenza', () => {
+  for (const valore of [
+    'GOCSPX-' + 'finto',
+    'AIza' + 'finto',
+    '-----BEGIN PRIVATE KEY-----',
+    '0123456789abcdef'.repeat(2),
+    `https://esempio.it/d/${'aB3-'.repeat(8)}/edit`,
+  ])
+    expect(sembraValore(valore), valore).toBe(true);
+  for (const { nome } of [...CHE_SCADONO, ...SENZA_SCADENZA, ...IMPOSTAZIONI]) {
+    expect(nome.length).toBeLessThanOrEqual(MAX_NOME_CHIAVE);
+    for (const t of [nome, ...Object.values(testiDiPartenza(nome) ?? { manca: 'x'.repeat(999) })]) {
+      expect(sembraValore(t), t).toBe(false);
+      expect(t.length).toBeLessThanOrEqual(MAX_TESTO_CHIAVE);
+    }
+  }
 });

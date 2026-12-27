@@ -1,4 +1,4 @@
-// Le tabelle dei secret nella guida e le spiegazioni del pannello devono dire le stesse cose (change spiegazione-chiavi).
+// Le tabelle dei secret nella guida e i testi di partenza del pannello devono dire le stesse cose (change spiegazione-chiavi).
 // Sta in `npm run lint` e non tra i test perché gira anche nelle PR che cambiano solo documenti.
 import { readFileSync } from 'node:fs';
 import { CHE_SCADONO, IMPOSTAZIONI, SENZA_SCADENZA } from '../src/app/chiavi-sito.ts';
@@ -30,13 +30,13 @@ function tabella(titolo: string): string[] {
 }
 
 const spiegate = (voci: typeof CHE_SCADONO) =>
-  voci.map((k) => [k.nomi.join(', '), k.serve, k.dove, k.senza, k.rinnovo].join(' | '));
+  voci.map((k) => [k.nome, k.serve, k.dove, k.senza, k.rinnovo].join(' | '));
 
 const diversi: string[] = [];
 for (const [titolo, pannello] of [
   ['Chiavi che scadono', spiegate(CHE_SCADONO)],
   ['Chiavi senza scadenza', spiegate(SENZA_SCADENZA)],
-  ['Impostazioni salvate come secret', IMPOSTAZIONI.map((k) => `${k.nomi.join(', ')} | ${k.contiene}`)],
+  ['Impostazioni salvate come secret', IMPOSTAZIONI.map((k) => `${k.nome} | ${k.serve}`)],
 ] as const) {
   const scritte = tabella(titolo);
   for (const r of scritte) if (!pannello.includes(r)) diversi.push(`Solo nella guida, "${titolo}":\n  ${r}`);

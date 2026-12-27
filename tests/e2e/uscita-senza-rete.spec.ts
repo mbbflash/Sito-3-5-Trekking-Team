@@ -230,7 +230,7 @@ test('con la rete che non risponde le mie uscite arrivano dalla copia', async ({
     await page.route('**/api/mie', () => undefined);
     await page.reload();
     await expect(page.locator('main')).toContainText(titolo, { timeout: 9000 });
-    await expect(page.locator('.avviso-app.offline')).toContainText('La rete non risponde.');
+    await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline o la rete non risponde.');
   } finally {
     await page.unrouteAll();
     await page.request.delete(`/api/admin/eventi/${id}`);

@@ -5,7 +5,7 @@ nella stessa transazione di IndexedDB.
 
 **Rete lenta.** Stesso limite di 4 secondi che valeva già per le pagine. Il service worker lo applica ai dati pubblici,
 `area-offline.ts` a quelli del socio, sempre e solo se c'è una copia. Chi chiede il valore vero (`no-store`, `reload`) aspetta.
-`navigator.onLine` resta vero con un segnale debole, quindi l'avviso dice "La rete non risponde." e sparisce cambiando pagina.
+Il telefono non distingue bene tra rete assente e debole, quindi l'avviso dice "Sei offline o la rete non risponde." e sparisce cambiando pagina.
 
 **Due passaggi.** Si raccolgono tutti i punti della traccia entro 40 m dal più vicino, separati lungo il percorso. Si sceglie
 quello più coerente con l'ultimo km, pesando di più i passi indietro. Alla prima lettura vale l'andata e un pulsante permette

@@ -266,6 +266,5 @@ function testoOffline(quando: string | null): string {
     d && !isNaN(d.getTime())
       ? ` del ${d.getDate()} ${MESI[d.getMonth()]} alle ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
       : '';
-  // con il segnale debole il telefono non risulta offline (change senza-rete-affidabile)
-  return `${navigator.onLine ? 'La rete non risponde.' : 'Sei offline.'} Stai vedendo i dati salvati${q}, potrebbero non essere aggiornati.`;
+  return `Sei offline o la rete non risponde. Stai vedendo i dati salvati${q}, potrebbero non essere aggiornati.`;
 }

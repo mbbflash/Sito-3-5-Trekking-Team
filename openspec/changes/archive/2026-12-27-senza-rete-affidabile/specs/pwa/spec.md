@@ -10,7 +10,7 @@ appena la prima ha avuto risposta, qualunque sia l'esito.
 
 ### Requirement: Copia con la rete lenta
 Se la rete non risponde entro 4 secondi e sul dispositivo c'è una copia dei dati pubblici o del socio collegato, il sito SHALL
-mostrare la copia con l'avviso "La rete non risponde." e la data del salvataggio. La risposta arrivata in ritardo SHALL
+mostrare la copia con l'avviso "Sei offline o la rete non risponde." e la data del salvataggio. La risposta arrivata in ritardo SHALL
 aggiornare la copia. Senza una copia il sito SHALL aspettare la rete. Le richieste che chiedono il valore vero MUST NOT usare
 la copia.
 

@@ -9,7 +9,7 @@ import {
   NOME_STATO_USCITA,
   type StatoUscita,
 } from '../../../../shared/uscite';
-import { api, ErroreApi } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { useConferma } from '../../../componenti/Conferma';
 import { Messaggio } from '../../../componenti/Pagina';
 import { quandoRoma } from '../../../date';
@@ -290,7 +290,7 @@ function InviaDalSito({
           : `Comunicazione inviata: ${r.destinatari} email in partenza.`,
       );
     } catch (err) {
-      avvisa(err instanceof ErroreApi ? err.message : 'Errore di rete', false);
+      avvisa(messaggioDi(err), false);
     } finally {
       setOccupato(false);
       void qc.invalidateQueries({ queryKey: chiaveComunicazioni(e.id) });

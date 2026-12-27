@@ -490,3 +490,10 @@ gli errori subito, gli esiti alla prima pausa.
 #### Scenario: Modulo rifiutato
 - **WHEN** chi usa un lettore di schermo invia un modulo e il server risponde con un errore
 - **THEN** il motivo viene letto senza doverlo cercare nella pagina
+
+### Requirement: Errori sempre in italiano
+Quando un'operazione non riesce il sito SHALL mostrare il messaggio del server o uno scritto dal sito, e MUST NOT mostrare il testo tecnico del browser.
+
+#### Scenario: Richiesta interrotta
+- **WHEN** il browser interrompe una richiesta con un suo errore, come "Failed to fetch"
+- **THEN** la persona legge un messaggio in italiano

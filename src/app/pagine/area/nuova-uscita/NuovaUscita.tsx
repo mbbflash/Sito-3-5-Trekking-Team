@@ -5,23 +5,13 @@ import { useConferma } from '../../../componenti/Conferma';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ore as oreDa } from '../../../../shared/assistente';
-import { api } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { Messaggio } from '../../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
 import { socioQui } from '../../../pwa/area-offline';
 import { CHIAVE_NUOVA_USCITA, salvaTesto, togliDalDispositivo } from '../../../pwa/dispositivo';
-import {
-  VUOTO,
-  leggiSalvato,
-  NOMI_PASSI,
-  testoDi,
-  messaggioDi,
-  conPagina,
-  conScadenza,
-  daEvento,
-  erroriDel,
-} from './comuni';
+import { VUOTO, leggiSalvato, NOMI_PASSI, testoDi, conPagina, conScadenza, daEvento, erroriDel } from './comuni';
 import type { Lavoro } from './comuni';
 import { Passo1 } from './Passo1';
 import { Passo2 } from './Passo2';

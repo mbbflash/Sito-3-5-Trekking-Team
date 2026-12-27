@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useConferma } from '../../componenti/Conferma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
-import { api } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { rinfresca } from '../../query';
 import { immagine } from '../../componenti/Blocchi';
 import { Icona } from '../../componenti/Icona';
@@ -35,7 +35,6 @@ const FISSE: [string, string][] = [
   ['info', 'FAQ'],
   ['posta', 'Contatti'],
 ];
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 /** Data del database (UTC, "AAAA-MM-GG HH:MM:SS") detta come "il 10 dic alle 18:40" nel fuso di Roma. */
 export function quando(s: string | null): string {

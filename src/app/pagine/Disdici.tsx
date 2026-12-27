@@ -1,14 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { titoloPagina } from '../../shared/titoli';
-import { api } from '../api';
-import {
-  AttesaLink,
-  RiquadroUscita,
-  messaggioDi,
-  useIscrizioneDelLink,
-  type IscrizioneOspite,
-} from '../componenti/LinkOspite';
+import { api, messaggioDi } from '../api';
+import { AttesaLink, RiquadroUscita, useIscrizioneDelLink, type IscrizioneOspite } from '../componenti/LinkOspite';
 import { Messaggio, Principale } from '../componenti/Pagina';
 import { useTitolo } from '../titolo';
 

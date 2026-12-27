@@ -30,7 +30,6 @@ scelto dal menu utente o dal dispositivo, descritto più sotto.
 | `--rosso` / `--rosso-bg` | #b3261e / #fbe9e7 | Errori ed eliminazioni, etichette "rimandata", "annullata", "non riuscita"; nel tema scuro #ff8a80 / #3d1c1a |
 | `--marchio` | #730b2d | Fondi pieni bordeaux con testo bianco (fasce, pulsanti, scelte attive); nel tema scuro #7d1535 |
 | `--segnavia` | #730b2d | Segni del marchio: segnavia, scudi dei badge, grafiche dei blocchi; nel tema scuro #b3415f |
-| `--interruttore-spento` | #8f8186 | Binario dell'interruttore sì/no spento (acceso: `--marchio`); nel tema scuro #857278 |
 
 Regole: il bordeaux è l'unico colore forte. Niente sfumature decorative: l'unica velatura è sopra le foto, per leggere il testo.
 I colori stanno solo nelle variabili di `src/app/stili.css` (e nelle sostituzioni di `tema-scuro.css`): niente
@@ -66,8 +65,8 @@ Versioni del logo in public/img: `logo-completo.png` (su chiaro), `logo-completo
   l'italiano di sistema scrive "3050".
 - Testi dentro i disegni SVG che si rimpiccioliscono (profilo dei livelli) mai sotto 12 px da telefono.
 
-## Spaziatura (variabili `--sp-1`…`--sp-8`)
-- Base 4 px: 4, 8, 12, 16, 24, 32, 48, 64, 96.
+## Spaziatura (variabili `--sp-1`…`--sp-6`)
+- Base 4 px: 4, 8, 12, 16, 24, 32 nelle variabili; 48, 64 e 96 scritti a mano dove servono.
 - Sezioni: 64 px da telefono, 96 px da computer. Larghezza contenuto 1080 px, margini laterali 16 px (telefono) / 24 px.
 
 ## Forme e profondità

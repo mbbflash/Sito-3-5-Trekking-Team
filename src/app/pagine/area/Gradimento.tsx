@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt } from '../../date';
 import { useInLinea } from '../../pwa/rete';
@@ -82,7 +82,7 @@ function DomandaUscita({ d, nonOra }: { d: Domanda; nonOra: () => void }) {
       await api(`/api/eventi/${d.id}/gradimento`, { method: 'POST', body: { voto, nota } });
       setFatto(true);
     } catch (e) {
-      setErrore(e instanceof ErroreApi ? e.message : 'Errore di rete');
+      setErrore(messaggioDi(e));
     } finally {
       setInvio(false);
     }

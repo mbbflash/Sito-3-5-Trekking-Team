@@ -4,7 +4,7 @@
 import './area-soci-nuove.css';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Icona } from '../../componenti/Icona';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt, giornoRoma } from '../../date';
@@ -87,7 +87,7 @@ export function IdeeDeiSoci() {
           : d,
       );
     } catch (e) {
-      setMsg(e instanceof ErroreApi ? e.message : 'Errore di rete');
+      setMsg(messaggioDi(e));
     }
   };
   return (

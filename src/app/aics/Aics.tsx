@@ -4,7 +4,7 @@ import { avvisa } from '../componenti/Avvisi';
 import { useEffect, useRef, useState } from 'react';
 import { useConferma } from '../componenti/Conferma';
 import { datiAics, testoAppuntiAics } from '../../shared/aics';
-import { api, ErroreApi } from '../api';
+import { api, ErroreApi, messaggioDi } from '../api';
 import { giorno, giornoRoma } from '../date';
 import type { Richiesta } from '../tipi';
 
@@ -13,7 +13,6 @@ export const vaSuAics = (x: Richiesta): boolean =>
   x.stato === 'approvata' && (x.tessera || 'partecipante') === 'partecipante' && !!(x.codice_fiscale || x.aics);
 
 const dataCorta = (utc: string) => giorno(giornoRoma(utc)).toLocaleDateString('it-IT');
-const messaggio = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promise<unknown> }) {
   const [nota, setNota] = useState('');
@@ -38,7 +37,7 @@ export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promi
       setNota('');
       await aggiorna();
     } catch (e) {
-      avvisa(messaggio(e));
+      avvisa(messaggioDi(e));
     }
     setOccupato(false);
   };

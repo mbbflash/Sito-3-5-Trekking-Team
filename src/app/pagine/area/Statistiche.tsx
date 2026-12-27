@@ -18,14 +18,13 @@ import {
 import { riepilogo, type FoglioStatistiche, type UscitaStatistica } from '../../../shared/statistiche';
 import { oggiRoma } from '../../../shared/testo';
 import type { DifferenzaWrapped, DifferenzeWrapped } from '../../../shared/tipi';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { dataIt } from '../../date';
 import type { Socio } from '../../tipi';
 import { copia } from './SociDirettivo';
 import { INTERRUTTORE } from '../../componenti/interruttore';
 
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString('it-IT', { useGrouping: 'always' });
 
 // ---------- Gradimento delle uscite (change gradimento-uscite, spec statistiche-uscite) ----------
@@ -355,7 +354,7 @@ function DifferenzeWrapped() {
         staleTime: 0,
       });
     } catch (e) {
-      setMsg({ testo: e instanceof Error ? e.message : 'Errore di rete' });
+      setMsg({ testo: messaggioDi(e) });
     }
   };
   if (q.data.messaggio)

@@ -14,6 +14,8 @@ export class ErroreApi extends Error {
   }
 }
 
+export { messaggioDi } from './messaggio-errore';
+
 type Ascoltatore = (salvato: string | null) => void;
 const ascoltatoriOffline = new Set<Ascoltatore>();
 /** Avvisa quando una risposta arriva dalla copia salvata dal service worker. */

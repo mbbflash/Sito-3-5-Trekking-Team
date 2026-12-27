@@ -21,11 +21,8 @@
   --sp-4: 16px;
   --sp-5: 24px;
   --sp-6: 32px;
-  --sp-7: 48px;
-  --sp-8: 64px;
   --fs-xs: 0.75rem;
   --fs-s: 0.875rem;
-  --fs-m: 1rem;
   --fs-l: 1.125rem;
   --fs-xl: 1.375rem;
   --fs-2xl: 1.75rem;
@@ -51,8 +48,6 @@
      --primario, nel tema scuro resta bordeaux mentre --primario diventa il rosa dei testi (change rifiniture-tema-scuro) */
   --marchio: #730b2d;
   --segnavia: #730b2d;
-  /* interruttore sì/no spento: binario visibile (3:1) ma più leggero dell'acceso */
-  --interruttore-spento: #8f8186;
   color-scheme: light;
 
   /* radio, caselle e barre native nel colore del sito invece del blu di sistema (change rifiniture-tema-scuro) */
@@ -185,18 +180,14 @@ header {
     border-color 0.25s;
 }
 .barra {
-  max-width: 1160px;
   margin: auto;
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.6rem 1rem;
   flex-wrap: wrap;
 }
 .logo {
   font-family: 'Barlow Semi Condensed', 'Barlow Semi Condensed riserva', 'Arial Narrow', sans-serif;
-  font-weight: 800;
-  font-size: 1.25rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -241,15 +232,10 @@ nav button:hover {
   max-width: 1240px;
 }
 .hero h1 {
-  font-size: clamp(2.2rem, 5.5vw, 3.8rem);
-  letter-spacing: -0.005em;
   font-weight: 700;
-  max-width: 16ch;
 }
 .hero p {
-  max-width: 34rem;
   color: #f3dde4;
-  font-size: 1.08rem;
 }
 .hero svg.monti {
   position: absolute;
@@ -269,9 +255,6 @@ main {
 }
 .card {
   background: #fff;
-  border: 1px solid var(--bordo);
-  border-radius: var(--r-m);
-  padding: 1.2rem;
   margin-bottom: 1rem;
 }
 .griglia {
@@ -286,17 +269,13 @@ main {
 }
 .data {
   flex: none;
-  width: 62px;
   text-align: center;
   background: var(--tenue);
-  border-radius: var(--r-s);
-  padding: 0.4rem 0;
   color: var(--primario);
 }
 .data b {
   display: block;
   font-family: 'Barlow Semi Condensed', 'Barlow Semi Condensed riserva', 'Arial Narrow', sans-serif;
-  font-size: 1.6rem;
   line-height: 1;
 }
 .data span {
@@ -444,7 +423,6 @@ textarea {
   border: 1px solid var(--bordo);
   background: #fff;
   border-radius: var(--r-pill);
-  padding: 0.4rem 0.9rem;
   font: inherit;
   cursor: pointer;
 }
@@ -655,9 +633,7 @@ th {
 .cartello {
   background: #fff;
   color: var(--testo);
-  border-radius: var(--r-s);
   overflow: hidden;
-  box-shadow: 0 18px 40px rgba(40, 4, 16, 0.35);
   max-width: 380px;
   width: 100%;
 }
@@ -730,7 +706,6 @@ th {
 }
 .punti {
   display: grid;
-  gap: var(--sp-5);
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 .punto {
@@ -738,10 +713,7 @@ th {
   gap: var(--sp-3);
 }
 .punto .ico {
-  width: 28px;
-  height: 28px;
   color: var(--primario);
-  margin-top: 2px;
 }
 .punto h3 {
   font-size: var(--fs-l);
@@ -952,7 +924,6 @@ th {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: grab;
 }
 [contenteditable] {
   outline: none;
@@ -1237,8 +1208,6 @@ figure {
 }
 .tessera {
   border: 2px solid var(--primario2);
-  border-radius: var(--r-m);
-  padding: 1.2rem;
   background: #fff;
 }
 .tessera .prezzo {
@@ -1529,7 +1498,6 @@ nav.barra-sotto {
   margin: 0;
 }
 footer .dati {
-  max-width: 1000px;
   margin: auto;
   display: flex;
   justify-content: space-between;

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { titoloPagina } from '../../shared/titoli';
-import { api } from '../api';
-import { AttesaLink, RiquadroUscita, messaggioDi, useIscrizioneDelLink } from '../componenti/LinkOspite';
+import { api, messaggioDi } from '../api';
+import { AttesaLink, RiquadroUscita, useIscrizioneDelLink } from '../componenti/LinkOspite';
 import { Messaggio, Principale } from '../componenti/Pagina';
 import { useTitolo } from '../titolo';
 
@@ -24,7 +24,7 @@ export function ConfermaPosto() {
     try {
       setEsito(await api<{ in_attesa: boolean }>('/api/ospite/conferma', { method: 'POST', body: { t: token } }));
     } catch (e) {
-      setErrore(messaggioDi(e));
+      setErrore(messaggioDi(e, 'Errore di rete, riprova tra poco.'));
     }
     setInvio(false);
   };

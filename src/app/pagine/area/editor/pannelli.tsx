@@ -1,3 +1,4 @@
+import { messaggioDi } from '../../../api';
 import { migliaia } from '../../../../shared/formatta';
 import { useState, type ReactNode } from 'react';
 import { AUTOMATICI_OK, ICONE_OK, ICONE_SITO, type Blocco } from '../../../../shared/blocchi';
@@ -12,7 +13,6 @@ import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 type Campi = Record<string, unknown>;
 type Cambia = (campi: Campi, unisci?: boolean) => void;
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 /** Miniatura disegnata del blocco, come nella proposta grafica (nessuna immagine da scaricare). */
 function Miniatura({ chiave }: { chiave: string }) {

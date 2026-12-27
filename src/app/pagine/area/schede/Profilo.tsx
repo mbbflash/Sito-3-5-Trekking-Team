@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } f
 import { useConferma } from '../../../componenti/Conferma';
 import { useLocation } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi, SERVE_RETE } from '../../../api';
+import { api, ErroreApi, SERVE_RETE, messaggioDi } from '../../../api';
 import { AvatarSocio } from '../../../componenti/AvatarSocio';
 import { LogoGoogle, PulsanteGoogle, useMe } from '../../../componenti/Google';
 import { Messaggio, Modale } from '../../../componenti/Pagina';
@@ -18,7 +18,7 @@ import { DispositiviCollegati } from '../Dispositivi';
 import { useCompagni } from '../Storico';
 import { QuotaERinnovo } from '../Rinnovo';
 import { EmailSocio } from '../EmailSocio';
-import { messaggioDi, SenzaRete, Stato } from './comuni';
+import { SenzaRete, Stato } from './comuni';
 import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 const EditorAvatar = lazy(() => import('../../../componenti/EditorAvatar'));

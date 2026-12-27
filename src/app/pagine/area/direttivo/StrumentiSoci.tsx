@@ -6,12 +6,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EsitoEmailProva, RiepilogoInviti } from '../../../../shared/tipi';
 import { chiaveCoppia, possibiliDoppioni } from '../../../../shared/persone';
 import { esitoUnione, motivoDisattivato } from '../../../../shared/unione';
-import { api } from '../../../api';
+import { api, messaggioDi } from '../../../api';
 import { useMe } from '../../../componenti/Google';
 import { Icona } from '../../../componenti/Icona';
 import { Messaggio, Modale } from '../../../componenti/Pagina';
 import type { Credenziali, Socio } from '../../../tipi';
-import { CredenzialiCreate, messaggioDi, avvisaErrore } from './comuni';
+import { CredenzialiCreate, avvisaErrore } from './comuni';
 
 const PASSO_EMAIL = {
   chiave: "Il sito non riesce a leggere la chiave dell'account di servizio.",

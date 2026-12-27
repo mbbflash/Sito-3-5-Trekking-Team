@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletCon
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MESSAGGI_ACCESSO, paginaDopoAccesso, PulsanteGoogle, useEsitoAccesso, useMe } from '../../componenti/Google';
 import type { Utente } from '../../../shared/tipi';
-import { api, ErroreApi } from '../../api';
+import { api, ErroreApi, messaggioDi } from '../../api';
 import { AvatarSocio } from '../../componenti/AvatarSocio';
 import { annullaUscitaSospesa } from '../../pwa/dispositivo';
 import { BolloQuota } from '../../componenti/BolloQuota';
@@ -26,7 +26,6 @@ import '../../stili-editor.css';
 export const useIo = () => useOutletContext<Utente>();
 
 const valori = (f: HTMLFormElement) => Object.fromEntries(new FormData(f)) as Record<string, string>;
-const messaggioDi = (e: unknown) => (e instanceof ErroreApi ? e.message : 'Errore di rete');
 
 function Riquadro({ children, largo = 420 }: { children: ReactNode; largo?: number }) {
   return (

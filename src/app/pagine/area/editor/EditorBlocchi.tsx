@@ -23,7 +23,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { type Blocco } from '../../../../shared/blocchi';
 import { confronta, riassunto } from '../../../../shared/confronto-blocchi';
 import { controllaPagina, nonSalvati } from '../../../../shared/controlli-pagina';
-import { ErroreApi } from '../../../api';
+import { ErroreApi, messaggioDi } from '../../../api';
 import { Blocchi } from '../../../componenti/Blocchi';
 import { BloccoSito, usciteInCima } from '../../../componenti/BlocchiSito';
 import { Modale } from '../../../componenti/Pagina';
@@ -49,7 +49,6 @@ const SUL_POSTO = ['titolo', 'testo', 'riquadro', 'grafica', 'foto', 'galleria',
 /** Blocchi a tutta larghezza nella pagina del sito. */
 const LARGHI = ['intestazione', 'fascia'];
 const RITARDO_SALVATAGGIO = 3000;
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 const oraDi = (d = new Date()) => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
 export type StatoPagina = 'pubblicata' | 'modifiche' | 'bozza';

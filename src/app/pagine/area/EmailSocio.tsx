@@ -4,7 +4,7 @@
 import './area-soci-nuove.css';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ErroreApi } from '../../api';
+import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { apiSocio } from '../../pwa/area-offline';
 import { useFunzione } from '../../query';
@@ -30,7 +30,7 @@ export function EmailSocio() {
       );
       setMsg({ testo: 'Salvato.', ok: true });
     } catch (e) {
-      setMsg({ testo: e instanceof ErroreApi ? e.message : 'Errore di rete' });
+      setMsg({ testo: messaggioDi(e) });
     }
   };
   if (!promemoriaSito && !novitaSito) return null;

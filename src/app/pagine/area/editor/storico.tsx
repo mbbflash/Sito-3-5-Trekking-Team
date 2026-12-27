@@ -1,3 +1,4 @@
+import { messaggioDi } from '../../../api';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useConferma } from '../../../componenti/Conferma';
 import { FinestraNativa } from '../../../componenti/finestra';
@@ -17,8 +18,6 @@ export type FunzioniStorico = {
   /** copia la versione nella bozza e restituisce i blocchi della bozza */
   ripristina: (id: number) => Promise<Blocco[]>;
 };
-
-const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
 
 /** Testo semplice di un campo che può contenere la formattazione (grassetto, link). */
 function piano(t: string): string {

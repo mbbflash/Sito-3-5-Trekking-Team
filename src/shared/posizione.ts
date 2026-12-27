@@ -32,19 +32,23 @@ export interface SullaTraccia {
   quota: number | null;
 }
 
+/** Quanto può essere più lontano un altro passaggio della traccia per valere lo stesso (il GPS sbaglia di qualche metro). */
+const STESSO_POSTO_M = 40;
+/** Due punti della traccia più vicini di così lungo il percorso sono lo stesso passaggio. */
+const STESSO_PASSAGGIO_KM = 0.3;
+
 /**
- * Punto della traccia più vicino alla posizione: si cerca su ogni tratto tra due punti, non solo sui punti, così con
- * un GPX a punti radi il km non salta. Il calcolo è in metri su un piano locale attorno alla posizione: per le
- * distanze di un'escursione l'errore è trascurabile.
+ * Passaggi della traccia vicino alla posizione, in ordine di km: di solito uno, due dove andata e ritorno coincidono o alla
+ * partenza di un anello (change senza-rete-affidabile). Si cerca su ogni tratto tra due punti, non solo sui punti, così con
+ * un GPX a punti radi il km non salta. Il calcolo è in metri su un piano locale attorno alla posizione: per le distanze di
+ * un'escursione l'errore è trascurabile.
  */
-export function sullaTraccia(punti: PuntoTraccia[], km: number[], pos: Coordinate): SullaTraccia | null {
-  if (punti.length < 2 || km.length !== punti.length) return null;
+export function passaggi(punti: PuntoTraccia[], km: number[], pos: Coordinate): SullaTraccia[] {
+  if (punti.length < 2 || km.length !== punti.length) return [];
   const kx = M_LON * Math.cos((pos.lat * Math.PI) / 180);
   const xy = (p: Coordinate): [number, number] => [(p.lon - pos.lon) * kx, (p.lat - pos.lat) * M_LAT];
-  let migliore: SullaTraccia | null = null;
-  for (let i = 0; i < punti.length - 1; i++) {
+  const tratti = punti.slice(1).map((b, i): SullaTraccia => {
     const a = punti[i] as PuntoTraccia;
-    const b = punti[i + 1] as PuntoTraccia;
     const [ax, ay] = xy(a);
     const [bx, by] = xy(b);
     const dx = bx - ax;
@@ -52,14 +56,35 @@ export function sullaTraccia(punti: PuntoTraccia[], km: number[], pos: Coordinat
     const l2 = dx * dx + dy * dy;
     // la posizione è l'origine del piano: t è la proiezione di (0,0) sul tratto, tenuta dentro il tratto
     const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
-    const distanza = Math.hypot(ax + t * dx, ay + t * dy);
-    if (migliore && distanza >= migliore.distanza) continue;
     const ka = km[i] as number;
     const kb = km[i + 1] as number;
-    const quota = a.ele !== null && b.ele !== null ? a.ele + t * (b.ele - a.ele) : (a.ele ?? b.ele);
-    migliore = { km: ka + t * (kb - ka), distanza, quota };
+    return {
+      km: ka + t * (kb - ka),
+      distanza: Math.hypot(ax + t * dx, ay + t * dy),
+      quota: a.ele !== null && b.ele !== null ? a.ele + t * (b.ele - a.ele) : (a.ele ?? b.ele),
+    };
+  });
+  const minima = tratti.reduce((m, x) => Math.min(m, x.distanza), Infinity);
+  const fuori: SullaTraccia[] = [];
+  let ultimoKm = -Infinity;
+  for (const x of tratti) {
+    if (x.distanza > minima + STESSO_POSTO_M) continue;
+    const prima = fuori.at(-1);
+    if (!prima || x.km - ultimoKm > STESSO_PASSAGGIO_KM) fuori.push(x);
+    else if (x.distanza < prima.distanza) fuori[fuori.length - 1] = x;
+    ultimoKm = x.km;
   }
-  return migliore;
+  return fuori;
+}
+
+/**
+ * Il passaggio in cui si è: dove la traccia passa due volte, quello più coerente con l'ultimo km letto. Si cammina in avanti,
+ * quindi tornare indietro sulla traccia pesa di più. Senza un km precedente è il primo.
+ */
+export function scegliPassaggio(lista: SullaTraccia[], ultimoKm: number | null): SullaTraccia | null {
+  if (ultimoKm === null) return lista[0] ?? null;
+  const costo = (x: SullaTraccia) => (x.km >= ultimoKm ? x.km - ultimoKm : (ultimoKm - x.km) * 3);
+  return lista.toSorted((a, b) => costo(a) - costo(b))[0] ?? null;
 }
 
 export interface Mancano {

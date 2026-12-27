@@ -72,6 +72,23 @@ export async function togli(chiave: string): Promise<void> {
   annuncia({ tipo: 'cambiata' });
 }
 
+/**
+ * Chiude un'azione dopo la risposta del server: la toglie, o la tiene con il motivo del rifiuto. Solo se in coda c'è ancora
+ * proprio quella: una versione più nuova, messa mentre questa era in viaggio, resta e parte al giro dopo (change
+ * senza-rete-affidabile). Lettura e scrittura stanno nella stessa transazione.
+ */
+async function concludi(a: Azione, errore?: string): Promise<void> {
+  await operazioneSu(CODA, 'readwrite', (s) => {
+    const r = s.get(a.chiave);
+    r.addEventListener('success', () => {
+      if ((r.result as Azione | undefined)?.creata !== a.creata) return;
+      if (errore) s.put({ ...a, errore });
+      else s.delete(a.chiave);
+    });
+    return r;
+  });
+}
+
 /** Socio collegato secondo la copia di /api/me (null se nessuno). */
 async function socioCollegato(): Promise<number | null> {
   return (await leggiCopia<unknown>(COPIA_ME))?.utente ?? null;
@@ -108,14 +125,14 @@ async function giro(): Promise<Giro> {
       break;
     }
     if (e === 'inviata') {
-      await operazioneSu(CODA, 'readwrite', (s) => s.delete(a.chiave));
+      await concludi(a);
       g.inviate.push(a.descrizione);
       if (a.senzaRete || Date.now() - Date.parse(a.creata) > ATTESA_AVVISO_MS) g.attese.push(a.descrizione);
       continue;
     }
     const corpo = (await r.json().catch(() => ({}))) as { errore?: unknown };
     const errore = typeof corpo.errore === 'string' && corpo.errore ? corpo.errore : `Errore ${r.status}`;
-    await operazioneSu(CODA, 'readwrite', (s) => s.put({ ...a, errore }));
+    await concludi(a, errore);
     g.rifiutate.push({ descrizione: a.descrizione, errore });
   }
   g.restano = g.sessione ? 0 : (await azioni()).filter((a) => !a.errore).length;

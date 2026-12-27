@@ -10,9 +10,10 @@ import {
   diradare,
   kmCumulati,
   mancano,
+  passaggi,
   proiezione,
   scala,
-  sullaTraccia,
+  scegliPassaggio,
   type Coordinate,
 } from '../../shared/posizione';
 import type { PuntoTraccia } from '../../shared/traccia';
@@ -40,6 +41,9 @@ const ERRORI: Record<number, string> = {
   2: 'Il GPS non trova la posizione. Spostati all’aperto: a volte ci vuole qualche minuto.',
   3: 'Il GPS ci mette troppo. Spostati all’aperto e riprova.',
 };
+
+/** Ultimo km letto di ogni traccia: chiudendo e riaprendo "Dove sono?" si riparte da lì. Resta solo in memoria. */
+const ultimiKm = new Map<string, number>();
 
 export default function DoveSono({
   file,
@@ -98,13 +102,23 @@ export default function DoveSono({
   }, []);
 
   const km = useMemo(() => (punti ? kmCumulati(punti) : null), [punti]);
-  const qui = useMemo(
-    () => (punti && km && gps.stato === 'ok' ? sullaTraccia(punti, km, gps.pos) : null),
+  const vicini = useMemo(
+    () => (punti && km && gps.stato === 'ok' ? passaggi(punti, km, gps.pos) : []),
     [punti, km, gps],
   );
+  // dove la traccia passa due volte (andata e ritorno, arrivo di un anello) il km si sceglie da quello di prima, e chi
+  // cammina può correggerlo
+  const [kmScelto, setKmScelto] = useState<number | null>(() => ultimiKm.get(file) ?? null);
+  const qui = useMemo(() => scegliPassaggio(vicini, kmScelto), [vicini, kmScelto]);
+  const altro = qui && vicini.find((x) => x.km !== qui.km);
   const vicino = !!qui && qui.distanza <= LONTANO_M;
 
   useEffect(() => suKm(vicino && qui ? qui.km : null), [vicino, qui, suKm]);
+  useEffect(() => {
+    if (!vicino || !qui) return;
+    ultimiKm.set(file, qui.km);
+    setKmScelto(qui.km);
+  }, [vicino, qui, file]);
   useEffect(() => () => suKm(null), [suKm]);
 
   const kmFine = km?.[km.length - 1] ?? 0;
@@ -161,6 +175,14 @@ export default function DoveSono({
                 </div>
               )}
             </dl>
+            {altro && (
+              <p className="dove-sono-avviso" data-testid="due-passaggi">
+                Qui la traccia passa due volte.{' '}
+                <button type="button" className="btn sec pic" onClick={() => setKmScelto(altro.km)}>
+                  Sono al km {numIt(altro.km, 1)}
+                </button>
+              </p>
+            )}
           </>
         )}
         {gps.stato === 'ok' && gps.precisione > IMPRECISO_M && (

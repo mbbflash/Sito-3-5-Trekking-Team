@@ -5,9 +5,10 @@ import {
   kmCumulati,
   linkSms,
   mancano,
+  passaggi,
   proiezione,
   scala,
-  sullaTraccia,
+  scegliPassaggio,
   testoPosizione,
 } from '../../src/shared/posizione';
 import type { PuntoTraccia } from '../../src/shared/traccia';
@@ -17,6 +18,10 @@ import type { PuntoTraccia } from '../../src/shared/traccia';
 /** Traccia verso nord: ogni passo di 0,001° di latitudine è circa 111 m. */
 const traccia = (quote: (number | null)[]): PuntoTraccia[] =>
   quote.map((ele, i) => ({ lat: 44 + i * 0.001, lon: 10.5, ele }));
+
+/** Passaggio senza un km precedente. */
+const sullaTraccia = (p: PuntoTraccia[], km: number[], pos: { lat: number; lon: number }) =>
+  scegliPassaggio(passaggi(p, km, pos), null);
 
 describe('dove sono sul percorso', () => {
   const punti = traccia([500, 550, 600, 650, 700, 650]);
@@ -41,6 +46,33 @@ describe('dove sono sul percorso', () => {
     expect(s?.km).toBe(0);
     expect(s?.distanza).toBeGreaterThan(330);
     expect(s?.distanza).toBeLessThan(360);
+  });
+
+  it('andata e ritorno sullo stesso sentiero: il km segue il cammino (change senza-rete-affidabile)', () => {
+    const andata = traccia(Array.from({ length: 41 }, () => null));
+    const ar = [...andata, ...andata.slice(0, -1).toReversed()];
+    const kmAr = kmCumulati(ar);
+    const totale = kmAr.at(-1) ?? 0;
+    const a = (i: number) => ({ lat: 44 + i * 0.001, lon: 10.50005 });
+    expect(passaggi(ar, kmAr, a(10)).map((x) => x.km.toFixed(2))).toEqual(['1.11', (totale - 1.112).toFixed(2)]);
+    // si sale fino in cima e si torna: ogni lettura parte dalla precedente
+    let ultimo: number | null = null;
+    const letti = [5, 15, 25, 35, 39, 40, 38, 30, 20, 10, 0].map((i) => {
+      ultimo = scegliPassaggio(passaggi(ar, kmAr, a(i)), ultimo)?.km ?? null;
+      return ultimo ?? 0;
+    });
+    expect(letti).toEqual(letti.toSorted((x, y) => x - y));
+    expect(letti.at(-1)).toBeCloseTo(totale, 1);
+  });
+
+  it('un passo indietro non fa saltare al ritorno', () => {
+    const vicini = [
+      { km: 1, distanza: 3, quota: null },
+      { km: 9, distanza: 3, quota: null },
+    ];
+    expect(scegliPassaggio(vicini, 1.2)?.km).toBe(1);
+    expect(scegliPassaggio(vicini, 7)?.km).toBe(9);
+    expect(scegliPassaggio([], 1)).toBeNull();
   });
 
   it('calcola km e salita che mancano dal punto in cui si è, senza il rumore', () => {

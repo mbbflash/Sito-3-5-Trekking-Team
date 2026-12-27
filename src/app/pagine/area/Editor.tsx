@@ -29,7 +29,7 @@ export function Editor() {
   const eventi = useQuery({
     // chiave diversa da ['admin', 'eventi', true] (altro endpoint), ma sotto lo stesso prefisso per le invalidazioni
     queryKey: ['admin', 'eventi', 'tutti'],
-    queryFn: () => api<EventoPubblico[]>('/api/admin/eventi-tutti'),
+    queryFn: () => api<EventoPubblico[]>('/api/admin/eventi?passate=1'),
   });
   const bozza = useQuery({
     // numero, come in NuovaUscita: con una stringa l'invalidazione dell'altra pagina non arrivava

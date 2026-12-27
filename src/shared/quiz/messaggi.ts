@@ -37,9 +37,6 @@ export const daRegiaZ = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('svuota') }),
 ]);
 
-export type DaGiocatore = z.infer<typeof daGiocatoreZ>;
-export type DaRegia = z.infer<typeof daRegiaZ>;
-
 export type DalServer =
   | { tipo: 'stato'; vista: Vista }
   | { tipo: 'benvenuto'; giocatore: string; gettone: string }

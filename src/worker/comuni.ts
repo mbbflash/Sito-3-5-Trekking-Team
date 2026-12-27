@@ -1,7 +1,6 @@
 // Funzioni comuni alle rotte portate in Hono (stesse regole del Worker storico src/index.js).
 import type { Context } from 'hono';
 import type { AppEnv } from './index';
-import { utenteCorrente } from './lib/sessione';
 
 export { emailValida, testo } from '../shared/testo';
 
@@ -22,10 +21,4 @@ export function stessaOrigine(c: Context<AppEnv>): boolean {
   if (origine) return origine === new URL(c.req.url).origin;
   const sito = c.req.header('sec-fetch-site');
   return !sito || sito === 'same-origin' || sito === 'none';
-}
-
-/** Utente collegato con ruolo direttivo, oppure null: stesse regole di sessione dell'area (change sessioni-protette). */
-export async function direttivo(c: Context<AppEnv>): Promise<{ id: number } | null> {
-  const u = await utenteCorrente(c.req.raw, c.env);
-  return u && u.ruolo === 'direttivo' && !u.cambio_password ? { id: u.id } : null;
 }

@@ -1,6 +1,8 @@
 // Passaggio dell'archivio dei file (R2) al bucket con giurisdizione europea (change archivio-in-ue).
 // FOTO è il bucket nuovo, FOTO_PRECEDENTE quello di prima, collegato solo in produzione e solo finché serve.
 
+import { salvaImpostazione } from './lib/impostazioni';
+
 /** File copiati al massimo a ogni giro orario: ognuno costa tre chiamate a R2. */
 export const FILE_PER_GIRO = 60;
 const CHIAVE_FATTO = 'archivio_spostato';
@@ -74,13 +76,6 @@ export async function spostaArchivio(
     copiati++;
   }
   const mancanti = Math.max(0, daCopiare.length - max);
-  if (!mancanti)
-    await db
-      .prepare(
-        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-      )
-      .bind(CHIAVE_FATTO, new Date().toISOString())
-      .run();
+  if (!mancanti) await salvaImpostazione(db, CHIAVE_FATTO, new Date().toISOString()).run();
   return { copiati, mancanti };
 }

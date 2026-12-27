@@ -2,7 +2,7 @@ import { LETTURE } from './letture';
 import { SCRITTURE } from './scritture';
 import { del, get, ID, post, put, type Esclusa, type Strumento } from './tipi';
 
-export type { Annulla, Area, Chiamata, Esclusa, Lettore, Livello, Metodo, Rotta, Strumento } from './tipi';
+export type { Annulla, Area, Chiamata, Esclusa, Lettore, Livello, Strumento } from './tipi';
 
 // Catalogo unico del connettore per assistenti AI (change connettore-mcp-direttivo, design decisione 2).
 // Ogni rotta del pannello del direttivo (/api/admin/*) sta qui: o dentro uno strumento, con il suo livello, o tra le

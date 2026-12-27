@@ -75,12 +75,6 @@ export function quandoApre(utc: string): string {
   return `${GIORNI[r.gs] ?? ''} ${r.g} ${MESI[r.m - 1] ?? ''} alle ${due(r.h)}:${due(r.min)}`;
 }
 
-/** Solo l'ora, "20:00", in ora italiana. */
-export function oraApertura(utc: string): string {
-  const r = partiRoma(new Date(utc.replace(' ', 'T') + 'Z'));
-  return `${due(r.h)}:${due(r.min)}`;
-}
-
 /** Vero se l'uscita ha un'apertura ancora da venire. */
 export function nonAncoraAperte(e: { iscrizioni_dal?: string | null }, adesso: Date = new Date()): boolean {
   if (!e.iscrizioni_dal || !UTC.test(e.iscrizioni_dal)) return false;

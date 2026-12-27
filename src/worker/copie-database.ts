@@ -5,6 +5,7 @@
 // (sottocartella "Copie database" della cartella Backup) passando i byte così come sono. Il sito non serve mai questo
 // prefisso (la rotta /foto/ legge solo foto/).
 
+import { salvaImpostazione } from './lib/impostazioni';
 import type { CopiaR2, EsitoDrive, StatoCopie } from '../shared/tipi';
 import { dettaglioGoogle, tokenGoogle } from './foglio';
 
@@ -139,13 +140,7 @@ const nelCestino = (f: typeof fetch, token: string, id: string) =>
   });
 
 async function salvaEsito(db: D1Database, e: EsitoDrive): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-    .bind(CHIAVE_ESITO, JSON.stringify(e))
-    .run();
+  await salvaImpostazione(db, CHIAVE_ESITO, JSON.stringify(e)).run();
 }
 
 export async function leggiEsitoDrive(db: D1Database): Promise<EsitoDrive | null> {

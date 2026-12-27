@@ -282,8 +282,6 @@ export const documentoZ = z.object({ titolo: testoZ(200), url: testoZ(500), cate
 export const avvisoZ = z.object({ titolo: testoZ(200), testo: testoZ(4000) });
 export const paginaZ = z.object({ blocchi: z.unknown().optional(), pubblicata: siNoZ });
 
-export type Evento = z.infer<typeof eventoZ>;
-
 // ----- strumenti del direttivo (change strumenti-direttivo) -----
 /** Campo facoltativo: `undefined` = non inviato, quindi invariato. */
 const forse = <T>(f: (v: unknown) => T) =>

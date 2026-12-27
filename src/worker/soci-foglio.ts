@@ -3,6 +3,7 @@
 // Le modifiche nate sul sito arrivano al foglio solo dopo l'approvazione del direttivo (tabella modifiche_foglio).
 // Nei log e nel riepilogo finiscono solo conteggi e numeri di riga, mai dati dei soci.
 
+import { salvaImpostazione } from './lib/impostazioni';
 import { chiudiAccessi } from './lib/accessi';
 import { backupFoglioSoci } from './backup-foglio-soci';
 import { registraErrore } from './errori';
@@ -826,12 +827,7 @@ export async function sincronizzaSoci(
     if (mancano.length) throw new Error(`nel foglio mancano le colonne: ${mancano.join(', ')}`);
     // colonne che non bloccano la sincronizzazione ma servono al direttivo: l'elenco soci lo segnala
     const consigliate = COLONNE_CONSIGLIATE.filter(([c]) => col[c] === undefined).map(([, t]) => t);
-    await env.DB.prepare(
-      `INSERT INTO impostazioni (chiave, valore) VALUES (?, ?)
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = datetime('now')`,
-    )
-      .bind(CHIAVE_AVVISI_FOGLIO, JSON.stringify({ colonneMancanti: consigliate }))
-      .run();
+    await salvaImpostazione(env.DB, CHIAVE_AVVISI_FOGLIO, JSON.stringify({ colonneMancanti: consigliate })).run();
     rie.scritti = await scriviApprovate(env, fo, valori, f, opz);
     const { soci, scartate } = leggiRighe(valori);
     rie.letti = soci.length;
@@ -1100,13 +1096,7 @@ async function allineaSchedaSito(env: Env, fo: Foglio, f: typeof fetch): Promise
   if (!r.ok) throw new Error(`scheda ${SCHEDA_SITO} non raggiungibile (${r.status})`);
   const imp = leggiImpostazioniSito((await r.json<{ values?: string[][] }>()).values ?? []);
   const istr: D1PreparedStatement[] = [env.DB.prepare("DELETE FROM impostazioni WHERE chiave = 'beta_parola'")];
-  if (imp.protezione !== undefined)
-    istr.push(
-      env.DB.prepare(
-        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES ('beta_protezione', ?, datetime('now'))
-         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-      ).bind(imp.protezione ? '1' : '0'),
-    );
+  if (imp.protezione !== undefined) istr.push(salvaImpostazione(env.DB, 'beta_protezione', imp.protezione ? '1' : '0'));
   await env.DB.batch(istr);
   azzeraCacheBeta();
 }

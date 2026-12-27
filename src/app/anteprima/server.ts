@@ -2070,51 +2070,6 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     if (m === 'POST') S.copiaFogli = adesso;
     return ris({ configurato: true, ultima: S.copiaFogli ?? adesso, tentativo: S.copiaFogli ?? adesso });
   }
-  if (p === '/api/admin/vecchia-app/anteprima')
-    return ris({
-      righe: [
-        {
-          tipo: 'tessera',
-          tessera: '12',
-          socio: 'ROSSI MARIO',
-          valore: 'preparata e consegnata',
-          nome_sito: 'Mario Rossi',
-          esito: 'importa',
-        },
-        {
-          tipo: 'nota',
-          tessera: '15',
-          socio: 'BIANCHI ANNA',
-          valore: 'Preferisce essere chiamata',
-          nome_sito: 'Anna Bianchi',
-          esito: 'gia_presente',
-        },
-        {
-          tipo: 'sollecito',
-          tessera: '',
-          socio: 'NERI PAOLO',
-          valore: 'whatsapp del 02/11/2026',
-          nome_sito: null,
-          esito: 'senza_socio',
-        },
-        {
-          tipo: 'registro',
-          tessera: '',
-          socio: 'presidente@esempio.it',
-          valore: '04/11/2026, 18:20:00 · Mario Rossi · Tessere: preparata=SI consegnata=SI',
-          nome_sito: 'Demo Direttivo',
-          esito: 'importa',
-        },
-        {
-          tipo: 'registro',
-          tessera: '',
-          socio: 'presidente@esempio.it',
-          valore: '03/03/2023 10.00.00 · k8 · nota',
-          nome_sito: 'Demo Direttivo',
-          esito: 'troppo_vecchia',
-        },
-      ],
-    });
   // storico delle presenze (change storico-presenze): anteprima e importazione simulate, dati inventati
   if (p === '/api/admin/storico-presenze/anteprima')
     return ris({
@@ -2160,8 +2115,6 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     });
   if (p === '/api/admin/storico-presenze/importa')
     return ris({ salvate: 8, giaPresenti: 0, nuoviEventi: 1, saltati: 1, daControllare: 1 });
-  if (p === '/api/admin/vecchia-app/importa')
-    return ris({ tessere: 1, note: 0, solleciti: 0, registro: 1, saltate: 3 });
   if (p === '/api/admin/foglio-soci')
     return ris({
       configurato: true,
@@ -2196,15 +2149,13 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     );
   // il pannello vede anche il contatto del giorno (change giorno-uscita-zaino)
   const conContatto = (e: Ev) => ({ ...pub(e), contatto_giorno: e.contatto_giorno ?? null });
-  if (p === '/api/admin/eventi-tutti')
-    return ris(S.eventi.toSorted((a, c) => c.data.localeCompare(a.data)).map(conContatto));
   // elenco del pannello con le bozze (change uscite-guidate)
   if (p === '/api/admin/eventi' && m === 'GET')
     return ris(
-      S.eventi
-        .filter((e) => e.data >= oggiS())
-        .sort((a, c) => a.data.localeCompare(c.data))
-        .map(conContatto),
+      (b.passate
+        ? S.eventi.toSorted((a, c) => c.data.localeCompare(a.data))
+        : S.eventi.filter((e) => e.data >= oggiS()).sort((a, c) => a.data.localeCompare(c.data))
+      ).map(conContatto),
     );
   // crea o riprova il foglio degli iscritti (change fogli-iscritti-uscite): nell'anteprima riesce sempre, tranne le bozze
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/foglio$/)) && m === 'POST') {

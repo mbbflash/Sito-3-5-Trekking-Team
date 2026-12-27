@@ -117,7 +117,7 @@ describe('conferma, nota e disdetta degli iscritti', () => {
     expect(l.map((x) => x.id)).toEqual([ib, ia]);
     expect(l.find((x) => x.id === ia)?.disdetto).toBeTruthy();
     const tutti = await (
-      await chiama('/api/admin/eventi-tutti', { cookie: d })
+      await chiama('/api/admin/eventi?passate=1', { cookie: d })
     ).json<{ id: number; iscritti: number }[]>();
     expect(tutti.find((x) => x.id === ev)?.iscritti).toBe(1);
     await direttivo(d, ia, { disdetto: false });

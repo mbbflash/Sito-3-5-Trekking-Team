@@ -5,7 +5,6 @@ import { eventoZ } from '../../src/shared/schemi';
 import { daSollecitare } from '../../src/shared/tessera';
 import { giornoRomaDi } from '../../src/shared/testo';
 import type { RigaEvento } from '../../src/shared/tipi';
-import { giornataRomaUtc } from '../../src/worker/copia-fogli';
 import { ics, piega } from '../../src/worker/lib/ics';
 import { oraRomaInUtc } from '../../src/worker/lista-attesa';
 import { uscitaFatta } from '../../src/worker/uscite-fatte';
@@ -28,8 +27,6 @@ describe('ora di Roma in UTC', () => {
     expect(giornoRomaDi('2026-12-15 23:30:00')).toBe('2026-12-16');
     expect(giornoRomaDi('2026-12-15 12:00:00')).toBe('2026-12-15');
     expect(giornoRomaDi('2026-12-15')).toBe('2026-12-15');
-    expect(giornataRomaUtc('2026-12-16')).toEqual(['2026-12-15 23:00:00', '2026-12-16 23:00:00']);
-    expect(giornataRomaUtc('2027-07-31')).toEqual(['2027-07-30 22:00:00', '2027-07-31 22:00:00']);
   });
 
   it('sollecito contato dal giorno di Roma', () => {

@@ -7,7 +7,7 @@ import { testo } from './testo';
 
 import { type Decorazione } from './decorazioni';
 
-export { DECORAZIONI, eDecorazione, type Decorazione } from './decorazioni';
+export { type Decorazione } from './decorazioni';
 
 export interface Ricorrenza {
   chiave: string;

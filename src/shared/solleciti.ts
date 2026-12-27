@@ -10,7 +10,6 @@ export const OGGETTO_SOLLECITO = 'Rinnovo tessera Tre Quinti Trekking APS';
 export const LIMITE_CCN = 1500;
 
 export type CanaleSollecito = 'whatsapp' | 'telegram' | 'email' | 'voce' | 'email_gruppo';
-export const CANALI_SOLLECITO: CanaleSollecito[] = ['whatsapp', 'telegram', 'email', 'voce', 'email_gruppo'];
 export const NOME_CANALE: Record<CanaleSollecito, string> = {
   whatsapp: 'WhatsApp',
   telegram: 'Telegram',

@@ -2,4 +2,3 @@
 // Una parte per file in iscritti/ (change componenti-divisi); questo file le raccoglie.
 
 export { ElencoIscritti } from './iscritti/ElencoIscritti';
-export { tempiInvio } from './iscritti/Comunicazioni';

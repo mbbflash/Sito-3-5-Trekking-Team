@@ -82,11 +82,4 @@ describe('rotte del direttivo senza test', () => {
     expect((await sbagliato.json<{ errore: string }>()).errore).toContain('foglio Google');
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM iscrizioni').first('n')).toBe(0);
   });
-
-  it('anteprima della vecchia app: solo direttivo, errore chiaro senza secret', async () => {
-    expect((await post('/api/admin/vecchia-app/anteprima', socio)).status).toBe(403);
-    const r = await post('/api/admin/vecchia-app/anteprima', direttivo);
-    expect(r.status).toBe(400);
-    expect((await r.json<{ errore: string }>()).errore).toBe('Manca il secret FOGLIO_DIRETTIVO_ID.');
-  });
 });

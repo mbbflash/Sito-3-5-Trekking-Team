@@ -92,7 +92,6 @@ export const configFogliUscite = (env: Env) =>
     : null;
 
 export const chiaveIscritto = (id: number) => `sito:${id}`;
-export const urlFoglio = (fileId: string) => `https://docs.google.com/spreadsheets/d/${fileId}/edit`;
 
 const STATI_NOME: Record<string, string> = { annullata: ' (ANNULLATA)', rimandata: ' (RIMANDATA)' };
 /** Come i vecchi fogli delle risposte: "Iscrizioni 2026.11.21 - Il Monte Fiocca (Risposte)". */

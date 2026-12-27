@@ -1,4 +1,4 @@
-import { aggiornaBlocchiPercorso, leggiPercorso } from '../../shared/percorso';
+import { leggiPercorso, riallineaPagina, type DatiBox } from '../../shared/percorso';
 import { pulisciBlocchi, pulisciPagina, type Blocco } from '../../shared/blocchi';
 import { controllaPagina } from '../../shared/controlli-pagina';
 import { applicaTocco, nomeBreve, statoVuoto, type StatoDiretta } from '../../shared/diretta';
@@ -2300,19 +2300,22 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     // box del percorso (change uscita-dalle-box): salvate e riportate nella pagina
     const percorso =
       b.percorso_dati && typeof b.percorso_dati === 'object' ? leggiPercorso(b.percorso_dati) : undefined;
+    const box = (x: Ev, percorso: DatiBox['percorso']): DatiBox => ({
+      descrizione: x.descrizione ?? '',
+      ritrovo: x.ritrovo ?? '',
+      ora: x.ora ?? '',
+      durata: '',
+      percorso,
+    });
     const vecchio = S.eventi.find((x) => x.id === e.id);
+    if (b.id && !vecchio) return err('Uscita non trovata.', 404);
     if (vecchio) {
       if (bozza && nIsc(vecchio.id)) return err("L'uscita ha già degli iscritti: non può tornare bozza.");
       Object.assign(vecchio, {
         ...e,
         pagina:
           percorso && vecchio.pagina
-            ? aggiornaBlocchiPercorso(vecchio.pagina, {
-                descrizione: e.descrizione ?? '',
-                ritrovo: e.ritrovo ?? '',
-                ora: e.ora ?? '',
-                percorso,
-              })
+            ? riallineaPagina(vecchio.pagina, box(vecchio, leggiPercorso(vecchio.percorso_dati)), box(e, percorso))
             : vecchio.pagina,
         percorso_dati: percorso ? JSON.stringify(percorso) : vecchio.percorso_dati,
         pagina_pubblicata: vecchio.pagina_pubblicata,

@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { PERCORSO_VUOTO, testoRitrovo } from '../../src/shared/percorso';
 import { chiama } from './helpers';
-import { creaDirettivo, svuota, traGiorni } from './utenti';
+import { creaDirettivo, nuovoEvento, svuota, traGiorni } from './utenti';
 
 // Change uscita-dalle-box: le box del percorso si salvano e la pagina si riallinea da sola.
 let direttivo: string;
@@ -24,7 +25,14 @@ const PAGINA = [
 describe('Box del percorso', () => {
   it('modificando le box la pagina si aggiorna, il resto resta com’era', async () => {
     const base = { titolo: 'Pania', data: traGiorni(5), ora: '08:00', ritrovo: 'Stazione di Diecimo' };
-    const r = await salva({ ...base, descrizione: 'Su per la cresta.', pagina: PAGINA });
+    const scritta = PAGINA.map((b) =>
+      b.nome === 'Descrizione del percorso'
+        ? { ...b, testo: 'Su per la cresta.' }
+        : b.nome === 'Auto e punti di ritrovo'
+          ? { ...b, testo: testoRitrovo(base.ritrovo, base.ora, PERCORSO_VUOTO) }
+          : b,
+    );
+    const r = await salva({ ...base, descrizione: 'Su per la cresta.', pagina: scritta });
     const { id } = await r.json<{ id: number }>();
     const percorso_dati = {
       partenza: 'Piglionico',
@@ -46,6 +54,61 @@ describe('Box del percorso', () => {
     expect(di('Auto e punti di ritrovo')?.testo).not.toContain('…');
     expect(di('Pulsante traccia (facoltativo)')?.url).toBe('https://example.com/t');
     expect(di('Necessario')?.testo).toBe('scarponi');
+  });
+
+  // change uscite-modificate-bene
+  it('cambiando altri dati i testi scritti a mano restano, anche nella bozza', async () => {
+    const box = { titolo: 'Pania', data: traGiorni(5), ora: '08:00', ritrovo: 'Lucca', descrizione: 'Breve.' };
+    const percorso_dati = { partenza: 'Bosco', ora_partenza: '', rientro: '', traccia: '' };
+    const pagina = JSON.stringify([
+      { tipo: 'testo', nome: 'Descrizione del percorso', testo: 'Partenza e arrivo: Bosco\n\nRacconto lungo.' },
+      {
+        tipo: 'testo',
+        nome: 'Auto e punti di ritrovo',
+        testo: '- Ritrovo principale: Lucca\n- Secondo ritrovo: casello',
+      },
+    ]);
+    const id = await nuovoEvento({
+      ...box,
+      posti: 10,
+      percorso_dati: JSON.stringify(percorso_dati),
+      pagina,
+      pagina_bozza: pagina.replace('Racconto lungo', 'Racconto nuovo'),
+      pagina_pubblicata: 1,
+    });
+    const leggi = () =>
+      env.DB.prepare('SELECT pagina, pagina_bozza, posti FROM eventi WHERE id = ?')
+        .bind(id)
+        .first<{ pagina: string; pagina_bozza: string; posti: number }>();
+    const versioni = () => env.DB.prepare('SELECT COUNT(*) AS n FROM versioni_pagine').first<number>('n');
+    await salva({ ...box, id, posti: 12, percorso_dati });
+    expect(await leggi()).toEqual({
+      pagina,
+      pagina_bozza: pagina.replace('Racconto lungo', 'Racconto nuovo'),
+      posti: 12,
+    });
+    expect(await versioni()).toBe(0);
+    // cambia il ritrovo: solo la sua riga, e la pagina online entra nello storico
+    await salva({ ...box, id, ritrovo: 'Viareggio', posti: 12, percorso_dati });
+    const e = await leggi();
+    expect(e?.pagina).toContain('Viareggio');
+    expect(e?.pagina).toContain('Secondo ritrovo: casello');
+    expect(e?.pagina).toContain('Racconto lungo.');
+    expect(e?.pagina_bozza).toContain('Racconto nuovo.');
+    expect(await versioni()).toBe(1);
+  });
+
+  it('uscita eliminata o cambiata da un altro: non si copre il suo lavoro', async () => {
+    const id = await nuovoEvento({ titolo: 'Pania', data: traGiorni(5), posti: 10 });
+    const elenco = await (await chiama('/api/admin/eventi', { cookie: direttivo })).json<Record<string, unknown>[]>();
+    const letta = elenco.find((e) => e.id === id);
+    const base = { id, titolo: 'Pania', data: traGiorni(5) };
+    expect((await salva({ ...base, posti: 12, letta })).status).toBe(200);
+    const r = await salva({ ...base, posti: 15, letta });
+    expect(r.status).toBe(409);
+    expect(await env.DB.prepare('SELECT posti FROM eventi WHERE id = ?').bind(id).first<number>('posti')).toBe(12);
+    await chiama(`/api/admin/eventi/${id}`, { method: 'DELETE', cookie: direttivo });
+    expect((await salva({ ...base, posti: 15 })).status).toBe(404);
   });
 
   it('un link della traccia non http viene scartato', async () => {

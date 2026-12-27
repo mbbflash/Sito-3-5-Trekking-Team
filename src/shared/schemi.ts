@@ -276,6 +276,11 @@ export const eventoZ = z.object({
     .unknown()
     .optional()
     .transform((v) => (v === undefined ? undefined : romaInUtc(v))),
+  /** l'uscita com'era quando il modulo l'ha aperta (change uscite-modificate-bene): assente = nessun controllo */
+  letta: z
+    .unknown()
+    .optional()
+    .transform((v) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : undefined)),
 });
 
 export const documentoZ = z.object({ titolo: testoZ(200), url: testoZ(500), categoria: testoZ(60) });

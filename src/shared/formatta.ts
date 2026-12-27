@@ -25,11 +25,30 @@ export const esc = (s: unknown): string =>
 /** Parole mostrate per un indirizzo scritto da solo. */
 export const testoDelLink = (u: string): string => u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40);
 
-const link = (u: string) => `<a href="${u}" target="_blank" rel="noopener">${testoDelLink(u)}</a>`;
+// `u` è già escapato: le parole si accorciano sull'indirizzo vero, altrimenti si taglia a metà un "&amp;"
+const link = (u: string) =>
+  `<a href="${u}" target="_blank" rel="noopener">${esc(testoDelLink(u.replace(/&amp;/g, '&').replace(/&#39;/g, "'")))}</a>`;
+
+/** Indirizzi https dentro un testo già escapato: finiscono a uno spazio o a una virgoletta. */
+const INDIRIZZI = /https:\/\/(?:(?!&(?:quot|lt|gt);)[^\s<\uE000])+/g;
+const PUNTEGGIATURA = /(?:[.,:!?]|(?<!&amp);|&#39;)+$/;
+const PUNTEGGIATURA_E_FORMATO = /(?:[*_=^.,:!?]|(?<!&amp);|&#39;)+$/;
+
+/** L'indirizzo senza i segni della frase che lo contiene: "(vedi https://a.it/b)." porta a https://a.it/b. */
+function senzaCoda(u: string, coda: RegExp): string {
+  for (;;) {
+    let corto = u.replace(coda, '');
+    // una parentesi chiusa in più è della frase; "…/Pania_(monte)" invece resta intero
+    if (corto.endsWith(')') && corto.split(')').length > corto.split('(').length) corto = corto.slice(0, -1);
+    if (corto === u) return u;
+    u = corto;
+  }
+}
 
 // [parole](indirizzo): il testo è già escapato, quindi l'indirizzo non contiene < > " '. Il link diventa un segnaposto
 // (carattere privato U+E000) per non essere toccato dalle altre sostituzioni, link https compresi, e torna alla fine.
-const LINK_NOMINATO = /\[([^\]\n]{1,120})\]\(((?:https:\/\/|mailto:|tel:)[^\s()]+|\/(?!\/)[^\s()]*|#[\w-]+)\)/g;
+const LINK_NOMINATO =
+  /\[([^\]\n]{1,120})\]\(((?:https:\/\/|mailto:|tel:)(?:[^\s()]|\([^\s()]*\))+|\/(?!\/)[^\s()]*|#[\w-]+)\)/g;
 const SEGNAPOSTO = /\uE000(\d+)\uE000/g;
 
 function conLink(s: string, resto: (s: string) => string): string {
@@ -39,10 +58,10 @@ function conLink(s: string, resto: (s: string) => string): string {
     return '\uE000' + (fatti.push(`<a href="${u}"${fuori}>${parole}</a>`) - 1) + '\uE000';
   });
   // anche i link https automatici diventano segnaposti prima di grassetto, sottolineato e simili: un indirizzo con
-  // "__" o "==" dentro resta intero (revisione del 16 dicembre). I segni di formattazione in fondo restano fuori, così
-  // "**https://esempio.it**" è ancora un link in grassetto.
-  const conAutomatici = via.replace(/https:\/\/[^\s<\uE000]+/g, (trovato: string) => {
-    const u = trovato.replace(/[*_=^]+$/, '');
+  // "__" o "==" dentro resta intero (revisione del 16 dicembre). I segni di formattazione e la punteggiatura in fondo
+  // restano fuori, così "**https://esempio.it**" è ancora un link in grassetto.
+  const conAutomatici = via.replace(INDIRIZZI, (trovato: string) => {
+    const u = senzaCoda(trovato, PUNTEGGIATURA_E_FORMATO);
     return '\uE000' + (fatti.push(link(u)) - 1) + '\uE000' + trovato.slice(u.length);
   });
   return resto(conAutomatici).replace(SEGNAPOSTO, (_, n: string) => fatti[Number(n)] ?? '');
@@ -91,7 +110,10 @@ export const formattaRiga = (t: string): string => paragrafo(esc(t));
 
 /** Testo semplice con i link https resi cliccabili (descrizioni delle uscite). */
 export const linkifica = (t: string): string =>
-  esc(t).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  esc(t).replace(INDIRIZZI, (trovato) => {
+    const u = senzaCoda(trovato, PUNTEGGIATURA);
+    return `<a href="${u}" target="_blank" rel="noopener">${u}</a>${trovato.slice(u.length)}`;
+  });
 
 /** Foto ammesse nelle pagine: solo dal sito, più blob: e data: per l'anteprima nell'editor (change privacy-senza-terzi). */
 export const urlFoto = (u: unknown): string =>

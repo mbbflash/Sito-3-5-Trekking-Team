@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { formatta } from '../../src/shared/formatta';
 import {
   leggiPercorso,
+  linkTraccia,
   riallineaPagina,
   testoDescrizione,
   testoRitrovo,
@@ -57,5 +59,37 @@ describe('pagina di una uscita nuova riallineata alle box (change uscite-senza-s
     );
     const n = riallineaPagina(mia, box(), box({ descrizione: 'Altra', percorso: { ...p, partenza: 'Arni' } }));
     expect(testoDi(n, 'Descrizione del percorso')).toBe('Partenza e arrivo: Arni\n\nRacconto lungo.');
+  });
+
+  it('nella sezione del ritrovo cambiata a mano si aggiornano solo le righe delle box (change uscite-modificate-bene)', () => {
+    const mia = [
+      {
+        tipo: 'testo',
+        nome: 'Auto e punti di ritrovo',
+        testo: '- Ritrovo principale: davanti alla chiesa\n- Secondo ritrovo: casello, ore 07:30',
+      },
+    ];
+    const n = riallineaPagina(mia, box(), box({ ritrovo: 'Posto nuovo', percorso: { ...p, rientro: '17:00' } }));
+    const righe = testoDi(n, 'Auto e punti di ritrovo')?.split('\n') ?? [];
+    expect(righe).toHaveLength(3);
+    expect(righe.find((r) => r.startsWith('- Ritrovo principale:'))).toContain('Posto nuovo');
+    expect(righe).toContain('- Secondo ritrovo: casello, ore 07:30');
+    expect(righe).toContain('- Rientro previsto: ore 17:00');
+    expect(riallineaPagina(mia, box(), box())).toEqual(mia);
+  });
+
+  it('un ritrovo con le parentesi resta un link alla mappa', () => {
+    const html = formatta(testoRitrovo('Piazzale Verdi (Lucca)', '08:00', p));
+    expect(html).toContain('query=Piazzale%20Verdi%20%28Lucca%29"');
+    expect(html).toContain('>Piazzale Verdi (Lucca)</a>, ore 08:00');
+    // anche nelle pagine salvate prima, con le parentesi nell'indirizzo
+    expect(formatta('[Verdi](https://a.it/?q=Verdi%20(Lucca)), ore 8')).toContain(
+      'href="https://a.it/?q=Verdi%20(Lucca)"',
+    );
+  });
+
+  it('la traccia http diventa https, come vogliono i pulsanti', () => {
+    expect(linkTraccia('http://it.wikiloc.com/x')).toBe('https://it.wikiloc.com/x');
+    expect(linkTraccia('javascript:alert(1)')).toBe('');
   });
 });

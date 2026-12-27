@@ -1,6 +1,6 @@
-import { cancellaVersioni, inModifica } from '../versioni';
-import { pulisciBlocchi } from '../../shared/blocchi';
-import { aggiornaBlocchiPercorso, type DatiPercorso } from '../../shared/percorso';
+import { cancellaVersioni, inModifica, salvaVersione } from '../versioni';
+import { pulisciBlocchi, type Blocco } from '../../shared/blocchi';
+import { leggiPercorso, riallineaPagina, type DatiBox, type DatiPercorso } from '../../shared/percorso';
 import {
   azioneAicsZ,
   comunicazioneZ,
@@ -67,32 +67,60 @@ function scriviSubito(c: Ctx): void {
   c.executionCtx.waitUntil(sincronizzaSoci(c.env).catch(() => undefined));
 }
 
+type Box = {
+  descrizione: string | null;
+  ritrovo: string | null;
+  ora: string | null;
+  percorso_dati?: string | DatiPercorso | null;
+};
+const datiBox = (e: Box): DatiBox => ({
+  descrizione: e.descrizione ?? '',
+  ritrovo: e.ritrovo ?? '',
+  ora: e.ora ?? '',
+  durata: '',
+  percorso: leggiPercorso(e.percorso_dati),
+});
+
 /**
- * Salva le box del percorso e riscrive nella pagina (pubblicata e bozza) solo le sezioni che ne nascono:
- * Descrizione del percorso, Auto e punti di ritrovo e il link della traccia (change uscita-dalle-box).
+ * Salva le box del percorso e riporta nella pagina (pubblicata e bozza) solo quelle cambiate rispetto a `prima`
+ * (change uscita-dalle-box e uscite-modificate-bene): i testi scritti a mano restano. Una pagina online cambiata così
+ * entra nello storico. Se intanto qualcuno salva la pagina si rilegge e si riprova.
  */
-async function salvaPercorso(
-  db: D1Database,
-  id: number,
-  b: { descrizione: string | null; ritrovo: string | null; ora: string | null; percorso_dati?: DatiPercorso },
-): Promise<void> {
+async function salvaPercorso(db: D1Database, id: number, prima: Box, b: Box, autoreId: number): Promise<void> {
   if (!b.percorso_dati) return;
-  const e = await db
-    .prepare('SELECT pagina, pagina_bozza FROM eventi WHERE id = ?')
-    .bind(id)
-    .first<{ pagina: string | null; pagina_bozza: string | null }>();
-  const dati = {
-    descrizione: b.descrizione ?? '',
-    ritrovo: b.ritrovo ?? '',
-    ora: b.ora ?? '',
-    percorso: b.percorso_dati,
-  };
-  const nuova = (t: string | null) =>
-    t === null ? null : JSON.stringify(aggiornaBlocchiPercorso(leggiBlocchi(t) as { tipo: string }[], dati));
-  await db
-    .prepare('UPDATE eventi SET percorso_dati = ?, pagina = ?, pagina_bozza = ? WHERE id = ?')
-    .bind(JSON.stringify(b.percorso_dati), nuova(e?.pagina ?? null), nuova(e?.pagina_bozza ?? null), id)
-    .run();
+  const [da, a] = [datiBox(prima), datiBox(b)];
+  const uguali = JSON.stringify(da) === JSON.stringify(a);
+  const box = db.prepare('UPDATE eventi SET percorso_dati = ? WHERE id = ?').bind(JSON.stringify(b.percorso_dati), id);
+  for (let giro = 0; giro < 3 && !uguali; giro++) {
+    const e = await db
+      .prepare('SELECT titolo, pagina, pagina_bozza, pagina_pubblicata FROM eventi WHERE id = ?')
+      .bind(id)
+      .first<{ titolo: string; pagina: string | null; pagina_bozza: string | null; pagina_pubblicata: number }>();
+    if (!e) return;
+    const nuova = (t: string | null) => t && JSON.stringify(riallineaPagina(leggiBlocchi(t) as Blocco[], da, a));
+    const [pagina, bozza] = [nuova(e.pagina), nuova(e.pagina_bozza)];
+    const istruzioni = [
+      box,
+      db.prepare('UPDATE eventi SET pagina = ?, pagina_bozza = ? WHERE id = ?').bind(pagina, bozza, id),
+    ];
+    if (pagina && e.pagina_pubblicata && pagina !== e.pagina)
+      istruzioni.push(
+        salvaVersione(db, {
+          tipo: 'uscita',
+          rif: String(id),
+          titolo: e.titolo,
+          blocchi: JSON.parse(pagina) as Blocco[],
+          nota: "Aggiornata dai dati dell'uscita",
+          autoreId,
+        }),
+      );
+    const se = {
+      sql: 'EXISTS (SELECT 1 FROM eventi WHERE id = ? AND pagina IS ? AND pagina_bozza IS ?)',
+      valori: [id, e.pagina, e.pagina_bozza],
+    };
+    if (await batchSe(db, se, istruzioni)) return;
+  }
+  await box.run();
 }
 
 /** Uscite come le vede il pannello del direttivo, bozze comprese (change uscite-guidate). */
@@ -613,9 +641,20 @@ export function rotteDirettivo(app: App): void {
           .first<{ n: number }>();
         if (n?.n) return errore("L'uscita ha già degli iscritti: non può tornare bozza.");
       }
-      const prima = await c.env.DB.prepare('SELECT data, ora, ritrovo, iscrizioni_dal FROM eventi WHERE id = ?')
+      const prima = await c.env.DB.prepare(
+        `SELECT titolo, tipo, data, ora, ritrovo, difficolta, km, dislivello, ore, descrizione, posti, aperto_non_soci, prezzo,
+           scadenza, lista_attesa, conferma_subentro, bozza, contatto_giorno, iscrizioni_dal, percorso_dati FROM eventi WHERE id = ?`,
+      )
         .bind(id)
-        .first<{ data: string; ora: string | null; ritrovo: string | null; iscrizioni_dal: string | null }>();
+        .first<Box & { data: string; iscrizioni_dal: string | null }>();
+      if (!prima) return errore('Uscita non trovata.', 404);
+      // il modulo riscrive tutti i campi: se intanto sono cambiati, coprirebbe il lavoro di un altro
+      const { letta } = b;
+      if (letta && Object.entries(prima).some(([k, v]) => k in letta && letta[k] !== v))
+        return errore(
+          'Questa uscita è cambiata dopo che l’hai aperta: ricarica la pagina per vedere i dati di adesso.',
+          409,
+        );
       await c.env.DB.prepare(
         'UPDATE eventi SET titolo=?, tipo=?, data=?, ora=?, ritrovo=?, difficolta=?, km=?, dislivello=?, ore=?, descrizione=?, posti=?, aperto_non_soci=?, prezzo=?, scadenza=?, lista_attesa=?, conferma_subentro=?, bozza=COALESCE(?, bozza) WHERE id=?',
       )
@@ -625,20 +664,18 @@ export function rotteDirettivo(app: App): void {
       if (b.contatto_giorno !== undefined)
         await c.env.DB.prepare('UPDATE eventi SET contatto_giorno = ? WHERE id = ?').bind(b.contatto_giorno, id).run();
       // box del percorso (change uscita-dalle-box): si salvano e la pagina dell'uscita si riallinea da sola
-      if (b.percorso_dati !== undefined) await salvaPercorso(c.env.DB, id, b);
+      if (b.percorso_dati !== undefined) await salvaPercorso(c.env.DB, id, prima, b, c.var.io.id);
       // apertura delle iscrizioni solo se la richiesta la porta; spostata più avanti, chi aveva chiesto l'avviso lo
       // riceve di nuovo (change avvisami-iscrizioni)
       if (b.iscrizioni_dal !== undefined) {
         await c.env.DB.prepare('UPDATE eventi SET iscrizioni_dal = ? WHERE id = ?').bind(b.iscrizioni_dal, id).run();
-        if (b.iscrizioni_dal !== (prima?.iscrizioni_dal ?? null))
-          await aperturaCambiata(c.env.DB, id, b.iscrizioni_dal);
+        if (b.iscrizioni_dal !== prima.iscrizioni_dal) await aperturaCambiata(c.env.DB, id, b.iscrizioni_dal);
       }
       // più posti (o nessun limite) fanno subentrare chi è in coda
       await promuoviDaCoda(c.env.DB, id);
       // data, ora o ritrovo cambiati: email agli iscritti e alla lista d'attesa (change avvisi-email-iscritti)
       const cambiata =
-        !!prima &&
-        (prima.data !== b.data || (prima.ora ?? '') !== (b.ora ?? '') || (prima.ritrovo ?? '') !== (b.ritrovo ?? ''));
+        prima.data !== b.data || (prima.ora ?? '') !== (b.ora ?? '') || (prima.ritrovo ?? '') !== (b.ritrovo ?? '');
       const avvisati = cambiata ? await accodaUscita(c.env.DB, id, 'cambio') : 0;
       return json({ ok: true, id, avvisati });
     }

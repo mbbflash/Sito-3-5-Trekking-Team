@@ -36,14 +36,16 @@ export function NuovaUscita() {
   const tutte = useQuery({
     queryKey: ['admin', 'eventi', true],
     queryFn: () => api<EventoPubblico[]>('/api/admin/eventi?passate=1'),
+    // si modifica l'uscita di adesso, non quella letta prima nel pannello (change uscite-modificate-bene)
+    refetchOnMount: modifica ? 'always' : true,
   });
-  const esistente = modifica ? tutte.data?.find((e) => e.id === modifica) : undefined;
+  const esistente = modifica && tutte.isFetchedAfterMount ? tutte.data?.find((e) => e.id === modifica) : undefined;
   // il modulo si riempie con i dati del server una volta sola: svuotare il titolo per riscriverlo non deve
   // riportare indietro le altre modifiche
-  const riempito = useRef(false);
+  const letta = useRef<EventoPubblico>(undefined);
   useEffect(() => {
-    if (!esistente || riempito.current) return;
-    riempito.current = true;
+    if (!esistente || letta.current) return;
+    letta.current = esistente;
     setLavoro(daEvento(esistente));
   }, [esistente]);
 
@@ -82,7 +84,11 @@ export function NuovaUscita() {
     }
     setProvato(false);
     setMsg('');
-    if (!modifica) setLavoro((l) => (n === 4 ? conPagina(conScadenza(l)) : n === 3 ? conScadenza(l) : l));
+    setLavoro((l) => {
+      if (n < 3) return l;
+      if (modifica) return l.data !== letta.current?.data && l.scadenza_proposta ? conScadenza(l) : l;
+      return n === 4 ? conPagina(conScadenza(l)) : conScadenza(l);
+    });
     setCerca({ passo: String(n) });
     window.scrollTo({ top: 0 });
   };
@@ -141,6 +147,7 @@ export function NuovaUscita() {
               : undefined,
           bozza,
           pagina: modifica ? undefined : (l.pagina ?? undefined),
+          letta: letta.current,
         },
       });
       if (!modifica) togliDalDispositivo(CHIAVE_NUOVA_USCITA);
@@ -173,7 +180,7 @@ export function NuovaUscita() {
   if (modifica && !esistente)
     return tutte.isError ? (
       <Messaggio testo={tutte.error.message} />
-    ) : tutte.data ? (
+    ) : tutte.isFetchedAfterMount ? (
       <Messaggio testo="Uscita non trovata." />
     ) : (
       <p className="meta">Caricamento…</p>

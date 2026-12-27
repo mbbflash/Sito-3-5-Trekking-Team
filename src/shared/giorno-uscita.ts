@@ -36,7 +36,13 @@ export function conIlPosto(i: { in_attesa?: number; disdetto?: number | string |
 export function telefonoIn(testo: string): string | null {
   const m = /(\+?\d[\d\s./-]{6,}\d)/.exec(testo);
   if (!m?.[1]) return null;
-  const numero = m[1].replace(/[^\d+]/g, '');
+  let numero = m[1].replace(/[^\d+]/g, '');
+  // più cifre di un numero solo ("333 1234567 / 338 7654321"): ci si ferma al primo
+  if (numero.length > 14) {
+    const basta = /^(\+|00)/.test(numero) ? 12 : 9;
+    numero = '';
+    for (const pezzo of m[1].split(/[\s./-]+/)) if (numero.length < basta) numero += pezzo;
+  }
   return numero.replace(/\+/g, '').length >= 8 ? numero : null;
 }
 

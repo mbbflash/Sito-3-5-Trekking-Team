@@ -38,10 +38,18 @@ describe('copertine social', () => {
 });
 
 describe('testo per Telegram', () => {
+  it('senza date già passate (change uscite-modificate-bene)', () => {
+    const t = testoTelegram(uscita, 'https://esempio.it/uscite/7', '2026-12-18');
+    expect(t).not.toContain('Iscrizioni entro');
+    expect(t).toContain('Solo soci.');
+    expect(t).not.toContain('15 dicembre');
+  });
+
   it('uscita solo soci con tutti i dati', () => {
     const t = testoTelegram(
       { ...uscita, descrizione: 'Una passeggiata tra antichi borghi.' },
       'https://esempio.it/uscite/7',
+      '2026-12-01',
     );
     expect(t.split('\n')[0]).toBe('Camaiore Antiqua - Sabato 19 dicembre');
     expect(t).toContain('Percorso: 6 km, 270 m di dislivello, difficoltà medio-facile');
@@ -65,6 +73,7 @@ describe('testo per Telegram', () => {
         scadenza: null,
       },
       'https://esempio.it/uscite/7',
+      '2026-12-01',
     );
     expect(t).not.toContain('Percorso');
     expect(t).not.toContain('tessera');

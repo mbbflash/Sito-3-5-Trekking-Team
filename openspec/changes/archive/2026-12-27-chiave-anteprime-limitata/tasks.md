@@ -12,6 +12,6 @@
 ## 2. Chiavi nuove
 
 - [x] 2.1 (persona) Due chiavi e ambiente `anteprima` creati, `CLOUDFLARE_API_TOKEN_ANTEPRIMA` sostituita
-- [ ] 2.2 Anteprima di questa PR pubblicata con la chiave nuova, indirizzo che risponde
-- [ ] 2.3 Dopo il merge: job `database` e pubblicazione di `main` verdi, anteprima della PR cancellata
-- [ ] 2.4 (persona) Chiave vecchia revocata
+- [x] 2.2 Anteprima di questa PR pubblicata con la chiave nuova, indirizzo che risponde
+- [x] 2.3 Dopo il merge: job `database` e pubblicazione di `main` verdi, anteprima della PR cancellata
+- [x] 2.4 (persona) Chiave vecchia revocata

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Registro delle modifiche
-Ogni modifica fatta dal direttivo a tessera cartacea, note, solleciti, conferme, note e disdette degli iscritti, stato delle uscite, righe scritte nel foglio statistiche e stato delle richieste sui dati personali SHALL essere registrata con chi, quando, azione e oggetto, nella stessa operazione della modifica. Il registro MUST NOT contenere il testo delle note né il testo delle richieste sui dati personali. La scheda Registro SHALL mostrare le modifiche dalla più recente per data della modifica, 100 per pagina.
+Ogni modifica del direttivo a tessera cartacea, note, solleciti, conferme, note e disdette degli iscritti, stato delle uscite, righe scritte nel foglio statistiche e stato delle richieste sui dati personali SHALL essere registrata con chi, quando, azione e oggetto, nella stessa operazione della modifica. Il registro MUST NOT contenere il testo delle note né il testo delle richieste sui dati personali. La scheda Registro SHALL mostrare le modifiche per data dalla più recente, 100 per pagina.
 
 #### Scenario: Nota modificata
 - **WHEN** un membro del direttivo modifica la nota di un socio

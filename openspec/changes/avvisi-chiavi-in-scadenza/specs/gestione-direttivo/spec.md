@@ -21,22 +21,23 @@ modificabile solo dal direttivo, e MUST NOT essere raggiungibile dal connettore 
 - **WHEN** un socio con ruolo `socio` chiede l'elenco
 - **THEN** la risposta è 403 "Riservato al direttivo."
 
-### Requirement: Destinatari degli avvisi di scadenza
-Il direttivo SHALL poter scrivere dal pannello gli indirizzi email che ricevono gli avvisi di scadenza, al massimo 10. Il server MUST
-rifiutare gli indirizzi non validi e salvare una volta sola quelli ripetuti. Senza indirizzi gli avvisi SHALL andare alla casella che
-riceve il riepilogo settimanale, e il pannello SHALL dirlo.
+### Requirement: Destinatari degli avvisi tecnici
+Il direttivo SHALL poter scrivere dal pannello gli indirizzi email che ricevono gli avvisi tecnici (chiavi in scadenza, errori nuovi e
+riepilogo settimanale), al massimo 10. Il server MUST
+rifiutare gli indirizzi non validi e salvare una volta sola quelli ripetuti. Senza indirizzi gli avvisi SHALL andare a quelli del
+secret `EMAIL_RIEPILOGO` o, se manca, alla casella dell'associazione, e il pannello SHALL dire quali sono.
 
 #### Scenario: Destinatario aggiunto
 - **WHEN** il direttivo aggiunge un indirizzo e salva
-- **THEN** l'avviso successivo arriva anche a quell'indirizzo
+- **THEN** scadenze, errori nuovi e riepilogo successivi arrivano anche a quell'indirizzo
 
 #### Scenario: Indirizzo non valido
 - **WHEN** uno degli indirizzi non è un'email valida
 - **THEN** la risposta è un errore che riporta quell'indirizzo e l'elenco salvato non cambia
 
 #### Scenario: Nessun destinatario
-- **WHEN** l'elenco dei destinatari è vuoto
-- **THEN** gli avvisi vanno alla casella del riepilogo settimanale
+- **WHEN** l'elenco dei destinatari è vuoto e `EMAIL_RIEPILOGO` non è impostato
+- **THEN** gli avvisi vanno alla casella dell'associazione e il pannello lo scrive
 
 ### Requirement: Interruttore degli avvisi di scadenza
 La card "Funzioni del sito" SHALL avere l'interruttore "Avvisi per le chiavi in scadenza", acceso finché il direttivo non lo spegne.

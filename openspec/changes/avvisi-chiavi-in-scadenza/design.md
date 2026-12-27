@@ -15,7 +15,7 @@ pubblica: date e indirizzi veri non possono comparire in codice, test, migrazion
 
 **Non-Goals:**
 - Una coda di email nuova o una tabella nuova: le chiavi sono meno di dieci.
-- Unire i destinatari con quelli di errori e riepilogo.
+- Destinatari diversi per ogni tipo di avviso.
 
 ## Decisions
 
@@ -31,9 +31,11 @@ pubblica: date e indirizzi veri non possono comparire in codice, test, migrazion
    seconda soglia.
 4. **Riuscito se arriva ad almeno un destinatario.** Un indirizzo sbagliato non fa ripetere l'email agli altri; il codice dell'errore va
    nei log, senza indirizzo.
-5. **Email con l'invio comune di `errori.ts`**, a cui si passano i destinatari, e con il suo controllo del limite delle 24 ore. Le
-   email partite si scalano da quelle del giro, come già per errori e riepilogo.
-6. **Numero nel menu con la stessa risposta della card** (`GET /api/admin/scadenze`, cache condivisa di TanStack Query), chiesto solo
+5. **Un solo invio per scadenze, errori e riepilogo**, che esce da `errori.ts` e va nel file nuovo con i suoi destinatari e il controllo
+   del limite delle 24 ore. Se la posta è ferma per tutti si ferma alla prima email. Le email partite si scalano da quelle del
+   giro, come già per errori e riepilogo. Il secret `EMAIL_RIEPILOGO` resta come riserva: toglierlo farebbe perdere gli avvisi tra la
+   pubblicazione e il momento in cui gli indirizzi vengono scritti nel pannello.
+6. **Numero nel menu con la stessa risposta della card** (`GET /api/admin/avvisi-tecnici`, cache condivisa di TanStack Query), chiesto solo
    dentro il pannello del direttivo. I giorni li calcola il server in ora italiana.
 7. **Rotte escluse dal connettore**: contengono indirizzi email e chi le cambiasse potrebbe spegnere gli avvisi in silenzio.
 8. **Un solo link alla guida**, la sezione "Chiavi che scadono" di `docs/contributi-e-segreti.md`, che per ogni chiave rimanda ai

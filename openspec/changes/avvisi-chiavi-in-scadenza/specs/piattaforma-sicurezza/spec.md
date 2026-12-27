@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Avvisi prima della scadenza delle chiavi
-Con l'interruttore acceso, il giro orario SHALL mandare ai destinatari degli avvisi un'email quando a una chiave mancano 30 giorni o
+Con l'interruttore acceso, il giro orario SHALL mandare ai destinatari degli avvisi tecnici un'email quando a una chiave mancano 30 giorni o
 meno e un'altra quando ne mancano 7 o meno, contando i giorni in ora italiana e solo dalle 8 in poi. Una data cambiata SHALL far
 ripartire i due avvisi.
 
@@ -44,3 +44,39 @@ destinatario, il giro successivo SHALL riprovare.
 #### Scenario: Posta ferma
 - **WHEN** l'invio non riesce per nessun destinatario
 - **THEN** l'avviso non risulta mandato e il giro successivo riprova
+
+## MODIFIED Requirements
+
+### Requirement: Avviso degli errori nuovi
+Con l'interruttore acceso, il giro orario SHALL mandare un'email ai destinatari degli avvisi tecnici quando nell'ultima ora è comparso un errore il cui messaggio non era nel registro nei 7 giorni precedenti, al massimo un avviso ogni 6 ore per ciascuna origine e con al massimo 10 errori, prima quelli del server.
+
+#### Scenario: Errore mai visto
+- **WHEN** nell'ultima ora compare un errore del Worker mai visto nella settimana e l'ultimo avviso è di ieri
+- **THEN** parte un'email "Errori nuovi sul sito" con il messaggio, l'origine e la pagina
+
+#### Scenario: Errore già noto
+- **WHEN** nell'ultima ora si ripete un errore già registrato tre giorni fa
+- **THEN** non parte nessun avviso
+
+#### Scenario: Errore del server dopo uno del browser
+- **WHEN** un'ora fa è partito un avviso per un errore del browser e ora compare un errore nuovo del Worker
+- **THEN** l'avviso parte lo stesso
+
+### Requirement: Riepilogo settimanale
+Con l'interruttore "Riepilogo settimanale per email" acceso, il lunedì alle 8 ora italiana il Worker SHALL mandare una volta sola un'email ai destinatari degli avvisi tecnici con lo stato tecnico del sito: errori, email non partite, fogli e sincronizzazioni non riusciti, richieste in attesa, copie del database, consumi e change OpenSpec aperte. Il riepilogo MUST NOT contenere nomi o contatti dei soci.
+
+#### Scenario: Lunedì mattina
+- **WHEN** il giro orario gira lunedì alle 8:00 ora italiana
+- **THEN** parte un'email "Riepilogo settimanale del sito" e un secondo giro nella stessa giornata non ne manda un'altra
+
+#### Scenario: Destinatario
+- **WHEN** l'elenco dei destinatari nel pannello è vuoto e il secret `EMAIL_RIEPILOGO` non è impostato
+- **THEN** il riepilogo va alla casella dell'associazione che riceve le risposte dei soci
+
+#### Scenario: Destinatari dal pannello
+- **WHEN** nel pannello ci sono due indirizzi
+- **THEN** il riepilogo e l'avviso degli errori arrivano a quei due e non agli indirizzi del secret
+
+#### Scenario: Errori del browser nelle email
+- **WHEN** il registro ha un errore del browser con un testo qualsiasi
+- **THEN** l'avviso e il riepilogo riportano solo il tipo di errore, la sezione del sito e quante volte

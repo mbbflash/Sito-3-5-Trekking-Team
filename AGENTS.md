@@ -303,18 +303,6 @@ Per cercare falle si usa [Security Audit](https://github.com/cloudflare/security
 - **Script**: `--yes` (che avvia altri agenti o contatta servizi esterni) solo dopo il sì della persona per quella
   esecuzione. La revisione non gira nella CI.
 
-## Testi naturali (Humanizer): consigliata per i testi nuovi
-
-Per i testi nuovi o riscritti che leggono le persone (pagine e messaggi del sito, email, "Cosa cambia" delle PR,
-documenti) è consigliata la skill [Humanizer](https://github.com/blader/humanizer) (MIT), in
-`.claude/skills/humanizer/`, che toglie le abitudini tipiche dei testi scritti dall'AI. Change `skill-humanizer`.
-
-- **Non blocca le PR** e non ha una sezione nel template. Gli assistenti diversi da Claude Code leggono
-  `.claude/skills/humanizer/SKILL.md`; la sezione "Regole di questo progetto" la adatta all'italiano e prevale sul resto.
-- Niente trattino lungo e pochi due punti per spiegare. Mai aggiungere fatti che la persona non ha dato.
-- Statuto, privacy, testi legali e fiscali si segnalano e non si riscrivono. I testi già online si toccano solo se la
-  persona lo chiede, con il percorso normale delle modifiche.
-
 ## Codice essenziale (Ponytail): consigliata quando si scrive codice
 
 Quando si scrive o si modifica codice è consigliata la skill [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT),
@@ -334,7 +322,7 @@ che c'è già. Change `skill-ponytail`.
 
 ## Skill per gli assistenti AI: provenienza e aggiornamento
 
-OpenSpec, Impeccable, Modern Web Guidance, Humanizer, Ponytail, Security Audit e le due skill di Cloudflare sono istruzioni che gli
+OpenSpec, Impeccable, Modern Web Guidance, Ponytail, Security Audit e le due skill di Cloudflare sono istruzioni che gli
 assistenti seguono alla lettera: si aggiornano solo
 con il controllo mensile **Aggiorna le skill** (il primo venerdì del mese, la sera, oppure a mano), che apre una PR per skill con i soli file di testo
 (per Security Audit anche i suoi script).

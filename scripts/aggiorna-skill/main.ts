@@ -1,5 +1,5 @@
 // Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|ponytail|security-audit|
+// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|ponytail|security-audit|
 // workers-best-practices|durable-objects|openspec>
 // Confronta la versione installata con l'ultima ufficiale; se è più nuova aggiorna i file nella cartella di lavoro e
 // li raccoglie in un pacco. Non esegue mai il codice delle skill né gli script dei pacchetti, telemetria spenta; l'unico
@@ -53,7 +53,6 @@ const AMBIENTE = {
 const VERSIONI = '.claude/skills/versioni.json';
 const MWG = '.claude/skills/modern-web-guidance';
 const IMPECCABLE = '.claude/skills/impeccable';
-const HUMANIZER = '.claude/skills/humanizer';
 
 const esegui = (comando: string, argomenti: string[], cwd?: string): string =>
   execFileSync(comando, argomenti, { cwd, env: AMBIENTE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
@@ -268,27 +267,6 @@ function impeccable(): Esito | null {
   };
 }
 
-function humanizer(): Esito | null {
-  const prima = leggiVersioni().humanizer?.versione ?? '0';
-  const scelta = versioneDaTag('humanizer', 'https://github.com/blader/humanizer', 'v', prima);
-  if (!scelta) return null;
-  const { dopo, dove } = scelta;
-  soloFileVeri(dove, ['SKILL.md', 'LICENSE']);
-  const nuovoSkill = innestaRegole(
-    readFileSync(join(dove, 'SKILL.md'), 'utf8'),
-    readFileSync(join(HUMANIZER, 'SKILL.md'), 'utf8'),
-  );
-  writeFileSync(join(HUMANIZER, 'SKILL.md'), nuovoSkill);
-  writeFileSync(join(HUMANIZER, 'LICENSE'), readFileSync(join(dove, 'LICENSE'), 'utf8'));
-  scriviVersione('humanizer', dopo);
-  return {
-    prima,
-    dopo,
-    repo: 'blader/humanizer',
-    esterni: [],
-  };
-}
-
 function ponytail(): Esito | null {
   const prima = leggiVersioni().ponytail?.versione ?? '0';
   const scelta = versioneDaTag('ponytail', 'https://github.com/DietrichGebert/ponytail', 'v', prima);
@@ -397,7 +375,6 @@ function openSpec(): Esito | null {
 const SKILL: Record<string, () => Esito | null> = {
   'modern-web-guidance': modernWebGuidance,
   impeccable,
-  humanizer,
   ponytail,
   'security-audit': securityAudit,
   'workers-best-practices': cloudflare('workers-best-practices'),

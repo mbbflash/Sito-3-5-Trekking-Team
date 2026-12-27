@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change fogli-da-allineare. Update Purpose after archive.
+Come i fogli Google con gli iscritti di ogni uscita restano allineati ai dati del sito, senza chiamate a Google inutili.
 
 ## Requirements
 

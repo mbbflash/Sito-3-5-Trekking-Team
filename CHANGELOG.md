@@ -18,6 +18,14 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
+## 1.20.2 (27 dicembre 2026)
+
+Gli assistenti AI con il collegamento scaduto o tolto chiedono di ricollegarsi.
+
+### Correzioni e miglioramenti
+
+- Un assistente AI con il collegamento scaduto o tolto, o di chi non è più nel direttivo, riceve il motivo e chiede di ricollegarsi, invece di riprovare a vuoto ([#336](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/336)) · [mbbflash]
+
 ## 1.20.1 (27 dicembre 2026)
 
 Risposta chiara agli assistenti AI quando il connettore è spento.

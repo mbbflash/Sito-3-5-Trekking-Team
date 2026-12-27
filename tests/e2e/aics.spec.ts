@@ -2,17 +2,12 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { LINK_SEGNALIBRO } from '../../src/app/aics/segnalibro';
 import { portaleFinto, URL_AICS } from './aics-finto';
 import { accettaConferme } from './conferma';
+import { PROVA } from './direttivo';
 
 // Spec aics (change attivazione-assicurazione-aics): pulsanti nel pannello Richieste e segnalibro sul portale AICS.
 // Il portale è una copia finta servita dal test (aics-finto.ts): nessuna richiesta esce verso AICS. Solo dati inventati;
 // il codice fiscale è l'esempio pubblico "Mario Rossi".
 
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 const I = '#ctl00_ContentPlaceHolder2_Tab1_Tab_Soci_DetSoci_';
 
 test.beforeEach(async ({ request }) => {

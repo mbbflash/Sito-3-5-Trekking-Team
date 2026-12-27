@@ -1,28 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PROVA, entra } from './direttivo';
 
 // Pulsanti della pagina dell'evento: calendario, ritrovo su Maps, condividi (change pagina-evento-strumenti).
 // Il direttivo vede anche le pagine in bozza, così il test non deve pubblicarne una. Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 const unico = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
-
-async function entra(page: Page) {
-  await page.goto('/area');
-  await page.getByLabel('Email').fill(PROVA.email);
-  await page.getByLabel('Password').fill(PROVA.password);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(
-    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
-  ).toBeVisible();
-}
 
 async function nuovoEvento(page: Page, dati: Record<string, unknown>): Promise<number> {
   const titolo = `Evento strumenti ${unico()}`;

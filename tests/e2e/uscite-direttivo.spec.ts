@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { accettaConferme, annullaConferma, conferma, finestraConferma } from './conferma';
+import { PROVA } from './direttivo';
 
 // Uscite e partecipanti per il direttivo (change strumenti-direttivo, gruppo 3): disdetta, auto, stato e, dal giorno
 // dell'uscita, registro presenze (change registro-presenze).
 // Solo dati finti, creati per ogni prova con nomi unici.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test('disdetta, auto e uscita annullata', async ({ page }) => {
   const errori: string[] = [];

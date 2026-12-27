@@ -1,27 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { accettaConferme } from './conferma';
+import { PROVA, entra } from './direttivo';
 
 // Card "Il tuo calendario" in I miei eventi (change calendario-personale). Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
-
-async function entra(page: Page) {
-  await page.goto('/area');
-  await page.getByLabel('Email').fill(PROVA.email);
-  await page.getByLabel('Password').fill(PROVA.password);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(
-    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
-  ).toBeVisible();
-}
 
 test(
   'il socio crea il suo calendario personale e lo aggiunge a Google Calendar',

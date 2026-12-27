@@ -2,6 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DalServer, VistaGiocatore, VistaRegia } from '../../src/shared/quiz';
 import { BASE, creaDirettivo, creaSocio, svuota } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Spec quiz-serata, piattaforma-sicurezza "Dominio del quiz senza basic auth", sito-pubblico "Pulsante Quiz" e
 // gestione-direttivo "Interruttore del pulsante Quiz" (change quiz-annuale). Solo dati inventati.
@@ -315,14 +316,8 @@ describe('area amministrativa', () => {
 
 /** Esegue `prova` con il foglio Google finto: `rispondi` riceve le chiamate al foglio. */
 async function conFoglio(rispondi: (url: string, init?: RequestInit) => Response, prova: () => Promise<void>) {
-  const coppia = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const pkcs8 = new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer);
   segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
-  segreti.GOOGLE_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----`;
+  segreti.GOOGLE_SA_KEY = await chiaveDiProva();
   segreti.QUIZ_FOGLIO_ID = 'foglio-quiz-di-prova';
   vi.stubGlobal('fetch', async (u: string | URL | Request, init?: RequestInit) => {
     const url = String(u instanceof Request ? u.url : u);

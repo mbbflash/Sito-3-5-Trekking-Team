@@ -1,15 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { accettaConferme, finestraConferma } from './conferma';
+import { PROVA } from './direttivo';
 
 // Quiz della serata (change quiz-annuale, spec quiz-serata): una partita completa con un giocatore e la regia,
 // tutto sul dispositivo di ciascuno. Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 const CODICE = 'sentiero-e2e';
 
 // una sola partita aperta alla volta: due prove insieme se la chiuderebbero a vicenda

@@ -3,19 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRON_AVVISI, CRON_FOGLI, giroAvvisi, giroFogli } from '../../src/worker/giri';
 import { tokenGoogle } from '../../src/worker/foglio';
 import { svuota } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Spec piattaforma-sicurezza "Giri orari separati" e "Log e tracce del Worker" (change giro-orario-leggero).
 const segreti = env as unknown as Record<string, string | undefined>;
-
-async function chiaveDiProva(): Promise<string> {
-  const k = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-  return btoa(Array.from(der, (x) => String.fromCharCode(x)).join(''));
-}
 
 /** Google finto: dà il token, il foglio soci risponde errore, il resto va bene. */
 function googleFinto() {

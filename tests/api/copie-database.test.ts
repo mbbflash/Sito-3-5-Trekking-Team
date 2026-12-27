@@ -4,22 +4,11 @@ import { COPIE_DA_TENERE, PREFISSO_COPIE, sistemaCopie, statoCopie } from '../..
 import type { StatoCopie } from '../../src/shared/tipi';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Scenari dalle spec piattaforma-sicurezza "Copia settimanale del database" e gestione-direttivo "Copie del
 // database nella scheda Consumi" (change copie-database). R2 è quello di Miniflare, Google Drive è finto.
 const segreti = env as unknown as Record<string, string | undefined>;
-
-async function chiaveDiProva(): Promise<string> {
-  const k = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-  let s = '';
-  for (const x of der) s += String.fromCharCode(x);
-  return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
-}
 
 const nome = (giorno: string) => `tre-quinti-db-${giorno}.sql.gz`;
 /** Le domeniche di dicembre e novembre 2026, dalla più recente. */

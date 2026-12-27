@@ -1,13 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PROVA } from './direttivo';
 
 // Dati sul dispositivo di chi è entrato (change dispositivo-pulito, spec pwa e interfaccia). Solo dati finti.
-
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });

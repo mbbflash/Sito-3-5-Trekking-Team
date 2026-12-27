@@ -1,14 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { conferma, finestraConferma } from './conferma';
+import { PROVA } from './direttivo';
 
 // Ricevute di donazione e di quota (change ricevute-direttivo, spec ricevute e menu-direttivo).
 // Solo dati finti. L'interruttore è di tutto il sito: questo test lo accende e alla fine lo rimette spento.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 // i due test accendono e spengono lo stesso interruttore: uno dopo l'altro, mai insieme
 test.describe.configure({ mode: 'serial' });
 

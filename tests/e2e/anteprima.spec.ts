@@ -1,14 +1,9 @@
 import type { Server } from 'node:http';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { apriVoceDirettivo } from './menu-direttivo';
 import { accettaConferme } from './conferma';
 import { avviaAnteprima } from './anteprima-server';
-
-/** Il profilo è a sezioni chiuse (change area-soci-compatta): nei test si aprono tutte. */
-async function apriProfilo(page: Page) {
-  await page.locator('details.profilo-sezione').first().waitFor();
-  await page.$$eval('details.profilo-sezione', (ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
-}
+import { apriProfilo } from './direttivo';
 
 // Anteprima statica con dati di esempio (change migrazione-stack, task 3.2; spec anteprima): server comune in
 // anteprima-server.ts (change impaginazione-sorvegliata).

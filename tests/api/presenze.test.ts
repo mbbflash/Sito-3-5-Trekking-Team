@@ -1,16 +1,14 @@
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { svuotaCacheToken } from '../../src/worker/lib/email';
 import { inviaPromemoriaPresenze } from '../../src/worker/presenze';
+import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota } from './utenti';
 
 // Scenari della change registro-presenze (spec gestione-direttivo "Presenze e nota del direttivo sugli iscritti",
 // "Barra del registro presenze", "Promemoria delle presenze al direttivo", "Presenze da segnare"; statistiche-uscite
 // "Aggiunta al foglio con anteprima e conferma"). Solo dati inventati.
-
-const segreti = env as unknown as Record<string, string | undefined>;
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
 const oggi = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 /** Data italiana di oggi più n giorni. */
@@ -22,46 +20,7 @@ function giorno(n: number): string {
 /** Oggi alle ore UTC indicate (10 UTC = 11 o 12 italiane, 5 UTC = 6 o 7 italiane). */
 const alle = (oraUtc: number) => new Date(`${oggi()}T${String(oraUtc).padStart(2, '0')}:00:00Z`);
 
-interface Inviata {
-  a: string;
-  oggetto: string;
-  testo: string;
-}
-let inviate: Inviata[] = [];
-let chiavePrivata = '';
-
-const da64 = (s: string): Uint8Array =>
-  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
-const intestazione = (testa: string, nome: string): string =>
-  (
-    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
-  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
-function leggiEmail(raw: string): Inviata {
-  const [testa = '', ...resto] = raw.split('\r\n\r\n');
-  const confine = /boundary="([^"]+)"/.exec(testa)?.[1] ?? '';
-  const parte = resto
-    .join('\r\n\r\n')
-    .split(`--${confine}`)
-    .find((x) => x.includes('Content-Type: text/plain'));
-  return {
-    a: intestazione(testa, 'To'),
-    oggetto: intestazione(testa, 'Subject'),
-    testo: testo64(parte?.split('\r\n\r\n')[1] ?? '').replace(/\r\n/g, '\n'),
-  };
-}
-
-beforeAll(async () => {
-  const coppia = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  let b = '';
-  for (const x of new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer))
-    b += String.fromCharCode(x);
-  chiavePrivata = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
-});
+let inviate: EmailLetta[] = [];
 
 let direttivo = '';
 let socio = { id: 0, cookie: '' };
@@ -74,27 +33,12 @@ beforeEach(async () => {
   socio = await creaSocio(direttivo);
 });
 afterEach(() => {
-  delete segreti.GMAIL_UTENTE;
-  delete segreti.GMAIL_SA_EMAIL;
-  delete segreti.GMAIL_SA_KEY;
-  vi.unstubAllGlobals();
+  spegniGmail();
 });
 
 /** Accende il Gmail finto e fa il giro del promemoria. */
-function promemoria(adesso: Date) {
-  segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-  segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-  segreti.GMAIL_SA_KEY = chiavePrivata;
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      const u = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
-      if (u === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
-      if (u !== GMAIL_URL) return new Response('non previsto', { status: 500 });
-      inviate.push(leggiEmail(testo64((JSON.parse(String(init?.body)) as { raw: string }).raw)));
-      return Response.json({ id: 'email-finta' });
-    }),
-  );
+async function promemoria(adesso: Date) {
+  await accendiGmail((e) => inviate.push(e));
   return inviaPromemoriaPresenze(env, { adesso, pausaMs: 0 });
 }
 

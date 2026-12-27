@@ -5,23 +5,12 @@ import { accodaNuovoSocio, sincronizzaSoci } from '../../src/worker/soci-foglio'
 import { type CopiaFinta, rispostaDrive } from './drive-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, svuota } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Change libro-soci-dal-sito, spec sincronizzazione-soci ("Numero di tessera ai soci nuovi", "Riga nuova nel Libro Soci
 // a formule", "Scrittura subito dopo l'approvazione") e backup-foglio-soci. Dati inventati; il Libro Soci finto ha la
 // stessa forma di quello vero: numero in A, colonne calcolate con CERCA.VERT sulle risposte, date e caselle scritte a mano.
 const segreti = env as unknown as Record<string, string | undefined>;
-
-async function chiaveDiProva(): Promise<string> {
-  const k = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-  let s = '';
-  for (const x of der) s += String.fromCharCode(x);
-  return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
-}
 
 type Cella = string | boolean;
 const LIBRO_INTEST = [

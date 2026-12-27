@@ -1,14 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { conferma } from './conferma';
+import { PROVA } from './direttivo';
 
 // Email di primo accesso (change email-primo-accesso) sul sito vero in locale, senza l'account Gmail configurato:
 // il pannello spiega che l'invio non è configurato e la pagina del link rifiuta un link inventato.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test.beforeEach(async ({ request }) => {
   // crea il primo account del direttivo se il database locale è vuoto; altrimenti risponde 403 e va bene così

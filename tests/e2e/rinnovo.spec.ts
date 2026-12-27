@@ -1,14 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { accettaConferme } from './conferma';
+import { PROVA } from './direttivo';
 
 // Rinnovo della tessera con la ricevuta (change rinnovo-con-ricevuta, spec area-soci e gestione-direttivo).
 // Solo dati finti: l'account di prova del direttivo è anche socio e non ha una scadenza nel Libro Soci.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });

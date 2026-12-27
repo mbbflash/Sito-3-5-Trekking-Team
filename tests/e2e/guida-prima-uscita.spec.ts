@@ -1,14 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { apriImpostazione } from './menu-direttivo';
+import { PROVA } from './direttivo';
 
 // Guida "La tua prima uscita" (change guida-prima-uscita): versione scelta dal direttivo e interruttore sì/no.
 // Le impostazioni sono di tutto il sito: un solo test le cambia e alla fine rimette quelle di partenza.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 const PARTENZA = {
   modo: 'stagioni',

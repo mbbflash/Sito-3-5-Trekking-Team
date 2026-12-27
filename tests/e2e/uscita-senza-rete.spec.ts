@@ -1,31 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PROVA, entra } from './direttivo';
 
 // Uscita senza rete (change uscita-senza-rete): presenze al ritrovo e diario fatti offline che partono da soli al
 // ritorno della rete, "Dove sono?" con il GPS sulla traccia, "Se serve aiuto" con la posizione. Solo dati finti,
 // coordinate inventate. Sul server di sviluppo non c'è il service worker: la coda parte dalla pagina all'evento
 // "online", come su iPhone.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const unico = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
-
-async function entra(page: Page) {
-  await page.goto('/area');
-  await page.getByLabel('Email').fill(PROVA.email);
-  await page.getByLabel('Password').fill(PROVA.password);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(
-    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
-  ).toBeVisible();
-}
 
 /** Uscita di oggi con l'iscrizione della persona di prova. */
 async function uscitaDiOggi(page: Page, extra: Record<string, unknown> = {}): Promise<{ id: number; titolo: string }> {

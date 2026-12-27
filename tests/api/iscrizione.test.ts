@@ -10,6 +10,7 @@ import {
 } from '../../src/worker/foglio';
 import { BASE, chiama } from './helpers';
 import { hashToken } from '../../src/worker/lib/sessione';
+import { chiaveDiProva } from './google-finto';
 
 // Scenari dalle spec adesione-soci e foglio-iscrizioni (change modulo-iscrizione-integrato).
 // Solo dati inventati: il codice fiscale è l'esempio pubblico "Mario Rossi".
@@ -226,18 +227,6 @@ describe('foglio Google delle iscrizioni', () => {
     expect(riga[14]).toBe('Non autorizzo');
     expect(riga[15]).toBe('Autorizzo');
   });
-
-  async function chiaveDiProva(): Promise<string> {
-    const k = (await crypto.subtle.generateKey(
-      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-      true,
-      ['sign', 'verify'],
-    )) as CryptoKeyPair;
-    const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-    let s = '';
-    for (const x of der) s += String.fromCharCode(x);
-    return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
-  }
 
   function googleFinto(intestazione: string[], gia: string[][] = []) {
     const scritte: unknown[] = [];

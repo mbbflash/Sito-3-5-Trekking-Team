@@ -18,9 +18,6 @@ on:
 permissions:
   # sola lettura: la release, che deve scrivere, ha un job suo (change pubblicazione-protetta)
   contents: read
-  # lettura della PR del commit e del suo "Esito CI", per non rifare controlli già verdi
-  pull-requests: read
-  checks: read
 
 # niente cache in comune con gli altri workflow: qui ci sono i segreti della produzione
 cache-mode: none
@@ -90,39 +87,7 @@ jobs:
       - name: Installa
         run: npm ci
 
-      # Change ci-veloce-pubblica e pubblicazione-protetta: i controlli si saltano solo se il commit da pubblicare
-      # arriva da una PR con "Esito CI" e "Test API" verdi sul suo ultimo commit (una PR di soli documenti salta i
-      # test e quindi non basta) e se quel commit ha esattamente gli stessi file di main. Se main contiene codice di
-      # altre PR mai provato insieme, si esegue npm run check.
-      - name: Controlli già verdi nella PR?
-        id: pr
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          REPO="$GITHUB_REPOSITORY"
-          TESTA=$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].head.sha // empty' || true)
-          ESITO=""
-          TEST=""
-          STESSI=no
-          esito() {
-            gh api "repos/$REPO/commits/$TESTA/check-runs?check_name=$1&per_page=100" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.completed_at) | last | .conclusion // empty' || true
-          }
-          if [ -n "$TESTA" ]; then
-            ESITO=$(esito 'Esito%20CI')
-            TEST=$(esito 'Test%20API')
-            ALBERO_PR=$(gh api "repos/$REPO/git/commits/$TESTA" --jq '.tree.sha' || true)
-            if [ -n "$ALBERO_PR" ] && [ "$ALBERO_PR" = "$(git rev-parse "$GITHUB_SHA^{tree}")" ]; then STESSI=si; fi
-          fi
-          if [ "$ESITO" = success ] && [ "$TEST" = success ] && [ "$STESSI" = si ]; then
-            echo "verde=si" >> "$GITHUB_OUTPUT"
-            echo "Controlli saltati: la PR di ${GITHUB_SHA::7} ha Esito CI verde sul commit ${TESTA::7}." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "verde=no" >> "$GITHUB_OUTPUT"
-            echo "Controlli da rifare per ${GITHUB_SHA::7} (Esito CI: ${ESITO:-nessuno}, Test API: ${TEST:-nessuno}, stessi file della PR: $STESSI): eseguo npm run check." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: Controlli
-        if: steps.pr.outputs.verde != 'si'
         run: npm run check
 
       - name: Costruisci

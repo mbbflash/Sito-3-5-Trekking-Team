@@ -1,14 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { PROVA } from './direttivo';
 
 // Nuova uscita guidata (change uscite-guidate): quattro passi, bozza nascosta al calendario, pubblicazione.
 // Solo dati finti, con titoli unici perché i test girano in parallelo.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 async function entra(page: Page) {
   await page.request.post('/api/setup', { data: PROVA });

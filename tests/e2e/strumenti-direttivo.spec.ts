@@ -1,14 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { accettaConferme } from './conferma';
 import { apriImpostazione, apriVoceDirettivo } from './menu-direttivo';
+import { PROVA } from './direttivo';
 
 // Strumenti del direttivo sull'elenco soci (change strumenti-direttivo, gruppo 2). Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });

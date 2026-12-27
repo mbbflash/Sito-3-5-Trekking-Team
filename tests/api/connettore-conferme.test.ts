@@ -1,11 +1,12 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { avvisaDirettivo, emailAvviso } from '../../src/worker/mcp/conferme';
-import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
+import { svuotaCacheToken } from '../../src/worker/lib/email';
 import { STRUMENTI } from '../../src/worker/mcp/catalogo';
 import { chiama } from './helpers';
 import { accendi, collega, strumento } from './connettore-aiuti';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
+import { accendiGmail } from './google-finto';
 
 // Azioni irreversibili del connettore (change connettore-mcp-direttivo, PR 3): l'assistente prepara, la persona
 // conferma nel sito con la sua sessione; link solo suo, 10 minuti, una volta. Solo dati inventati.
@@ -245,33 +246,9 @@ describe('Avviso al direttivo sulle azioni irreversibili', () => {
 
   it('parte solo agli altri membri attivi del direttivo', async () => {
     const vice = await altroDirettivo();
-    const chiave = (await crypto.subtle.generateKey(
-      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-      true,
-      ['sign', 'verify'],
-    )) as CryptoKeyPair;
-    let b = '';
-    for (const x of new Uint8Array((await crypto.subtle.exportKey('pkcs8', chiave.privateKey)) as ArrayBuffer))
-      b += String.fromCharCode(x);
     svuotaCacheToken();
-    segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-    segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-    segreti.GMAIL_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
     const a: string[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-        const u = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
-        if (u !== GMAIL_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
-        const raw = (JSON.parse(String(init?.body)) as { raw: string }).raw;
-        a.push(
-          atob(raw.replace(/-/g, '+').replace(/_/g, '/'))
-            .split('\r\n')
-            .find((r) => r.startsWith('To:')) ?? '',
-        );
-        return Response.json({ id: 'email-finta' });
-      }),
-    );
+    await accendiGmail((e) => a.push(e.a));
     const io = await env.DB.prepare("SELECT id FROM utenti WHERE email = 'presidente@esempio.it'").first<number>('id');
     const s = STRUMENTI.find((x) => x.nome === 'elimina_evento');
     if (!s || !io) throw new Error('dati di prova mancanti');

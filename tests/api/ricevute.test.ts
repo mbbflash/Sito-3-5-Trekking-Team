@@ -8,6 +8,7 @@ import { oggiRoma } from '../../src/shared/testo';
 import { controllaModulo, pulisciRicevute } from '../../src/worker/rotte/ricevute';
 import { datiFiscaliDaRighe } from '../../src/worker/soci-foglio';
 import { IMMAGINI } from '../../src/worker/pdf/risorse';
+import { chiaveDiProva } from './google-finto';
 
 // Scenari della spec ricevute (change ricevute-direttivo). Solo dati inventati: nessun socio vero.
 
@@ -365,14 +366,8 @@ describe('dati dal Libro Soci', () => {
     let d = await (await chiama(`/api/admin/ricevute/socio/${socio.id}`, { cookie: dir })).json<{ avviso: string }>();
     expect(d.avviso).toContain('non è collegato');
     // foglio collegato
-    const k = (await crypto.subtle.generateKey(
-      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-      true,
-      ['sign', 'verify'],
-    )) as CryptoKeyPair;
-    const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
     segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
-    segreti.GOOGLE_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----\n`;
+    segreti.GOOGLE_SA_KEY = await chiaveDiProva();
     segreti.FOGLIO_SOCI_ID = 'LIBRO';
     segreti.FOGLIO_SOCI_SCHEDA = 'Libro Soci';
     const metodi: string[] = [];

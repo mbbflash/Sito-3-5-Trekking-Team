@@ -1,13 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { PROVA } from './direttivo';
 
 // Pagina Sostienici (change sostienici-donazioni): interruttore "donazioni", link nel piè di pagina, IBAN da copiare.
 // L'interruttore è di tutto il sito: un solo test lo cambia e alla fine lo rimette spento.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test('il direttivo accende le donazioni e chi visita copia l’IBAN', async ({ page, context }) => {
   test.setTimeout(60_000);

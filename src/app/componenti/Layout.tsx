@@ -50,6 +50,10 @@ export function Layout() {
   // dopo un cambio di pagina il focus va al contenuto, così tastiera e lettori di schermo ripartono da lì
   // (change anteprima-link-e-ricerca); non alla prima apertura, né quando l'indirizzo punta a un riquadro (#adesione)
   const paginaPrima = useRef(pathname);
+  // avviso della rete lenta: vale per la pagina che ha usato la copia, sulla prossima si riprova
+  useEffect(() => {
+    if (navigator.onLine) setOffline(undefined);
+  }, [pathname]);
   // in cima a ogni pagina nuova, ma non con Indietro/Avanti (il browser rimette la posizione) né verso un'ancora
   // (#rinnovo). Prima degli effetti delle pagine, così uno scorrimento verso un'uscita non viene annullato.
   useLayoutEffect(() => {
@@ -262,5 +266,5 @@ function testoOffline(quando: string | null): string {
     d && !isNaN(d.getTime())
       ? ` del ${d.getDate()} ${MESI[d.getMonth()]} alle ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
       : '';
-  return `Sei offline. Stai vedendo i dati salvati${q}, potrebbero non essere aggiornati.`;
+  return `Sei offline o la rete non risponde. Stai vedendo i dati salvati${q}, potrebbero non essere aggiornati.`;
 }

@@ -183,3 +183,100 @@ test('"Dove sono?" mostra il punto sulla traccia e "Se serve aiuto" prepara l’
     await page.request.delete(`/api/admin/eventi/${id}`);
   }
 });
+
+// change senza-rete-affidabile
+test('una modifica fatta mentre la precedente è in viaggio parte anche lei', async ({ page }) => {
+  await entra(page);
+  const inviate: unknown[] = [];
+  await page.route('**/api/mie/diario/999999', async (r) => {
+    inviate.push(r.request().postDataJSON());
+    await new Promise((ok) => setTimeout(ok, 800));
+    await r.fulfill({ json: { ok: true } });
+  });
+  const restano = await page.evaluate(async () => {
+    // il modulo lo serve Vite: l'indirizzo è del browser, non del test
+    const modulo = '/src/app/pwa/coda.ts';
+    const { accoda, azioni, invia } = (await import(
+      /* @vite-ignore */ modulo
+    )) as typeof import('../../src/app/pwa/coda');
+    const { utente } = (await (await fetch('/api/me')).json()) as { utente: { id: number } };
+    const nota = (testo: string) =>
+      accoda({
+        chiave: 'diario:999999',
+        utente: utente.id,
+        metodo: 'PUT',
+        url: '/api/mie/diario/999999',
+        corpo: { testo },
+        descrizione: 'Nota di prova',
+      });
+    await nota('prima');
+    const primo = invia();
+    await new Promise((ok) => setTimeout(ok, 300));
+    await nota('seconda');
+    await Promise.all([primo, invia()]);
+    return (await azioni()).length;
+  });
+  expect(inviate).toEqual([{ testo: 'prima' }, { testo: 'seconda' }]);
+  expect(restano).toBe(0);
+});
+
+test('con la rete che non risponde le mie uscite arrivano dalla copia', async ({ page }) => {
+  await entra(page);
+  const { id, titolo } = await uscitaDiOggi(page);
+  try {
+    await page.goto('/area/mie');
+    await expect(page.locator('main')).toContainText(titolo);
+    // la richiesta resta appesa, come con una tacca di segnale
+    await page.route('**/api/mie', () => undefined);
+    await page.reload();
+    await expect(page.locator('main')).toContainText(titolo, { timeout: 9000 });
+    await expect(page.locator('.avviso-app.offline')).toContainText('Sei offline o la rete non risponde.');
+  } finally {
+    await page.unrouteAll();
+    await page.request.delete(`/api/admin/eventi/${id}`);
+  }
+});
+
+test(
+  '"Dove sono?" su andata e ritorno: si sceglie il passaggio giusto',
+  { tag: '@telefono' },
+  async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 44.0045, longitude: 10.5, accuracy: 15 });
+    await entra(page);
+    const { id } = await uscitaDiOggi(page);
+    try {
+      const punti = [...GPX.matchAll(/<trkpt.*?<\/trkpt>/g)].map((m) => m[0]);
+      const gpx = GPX.replace('</trkseg>', punti.slice(0, -1).toReversed().join('') + '</trkseg>');
+      const t = await page.request.post('/api/admin/tracce', {
+        headers: { 'content-type': 'application/gpx+xml' },
+        data: Buffer.from(gpx),
+      });
+      const { url } = (await t.json()) as { url: string };
+      const blocco = {
+        tipo: 'traccia',
+        file: url,
+        nome_file: 'prova.gpx',
+        km: 4,
+        profilo: [
+          [0, 500],
+          [2, 600],
+          [4, 500],
+        ],
+      };
+      await page.request.put(`/api/admin/eventi/${id}/pagina/bozza`, { data: { blocchi: [blocco] } });
+      await page.request.post(`/api/admin/eventi/${id}/pagina/pubblica`, { data: {} });
+      await page.goto(`/eventi/${id}`);
+      await page.getByRole('button', { name: 'Dove sono?' }).click();
+      const dove = page.getByTestId('dove-sono');
+      await expect(dove).toContainText('Mancano3,5 km');
+      await dove.getByRole('button', { name: 'Sono al km 3,5' }).click();
+      await expect(dove).toContainText('Mancano0,5 km');
+      // andando avanti resta sul ritorno
+      await context.setGeolocation({ latitude: 44.0027, longitude: 10.5, accuracy: 15 });
+      await expect(dove).toContainText('Mancano0,3 km');
+    } finally {
+      await page.request.delete(`/api/admin/eventi/${id}`);
+    }
+  },
+);

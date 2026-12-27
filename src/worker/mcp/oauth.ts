@@ -81,6 +81,12 @@ async function crea(origine: string): Promise<Coppia> {
     refreshTokenIdleTTL: 7 * GIORNO,
     // le app registrate e mai collegate spariscono da sole
     clientRegistrationTTL: 30 * GIORNO,
+    // il rinnovo rifà il controllo di ogni chiamata: senza, un collegamento finito riceverebbe token nuovi e altri 401
+    // all'infinito; con invalid_grant la libreria revoca anche il grant e l'assistente chiede di ricollegarsi
+    tokenExchangeCallback: async ({ env, props, clientId }) => {
+      const esito = await controllaCollegamento(env, (props as PropsToken).uid, clientId);
+      if (typeof esito === 'string') throw new OAuthError('invalid_grant', { description: esito });
+    },
   });
   const rs = new OAuthResourceServer<Env, Collegato>({
     resourceMetadata: {
@@ -124,9 +130,9 @@ export async function helpers(env: Env, origine: string): Promise<OAuthHelpers> 
 }
 
 /**
- * Controllo a ogni chiamata (spec connettore-mcp "Controllo a ogni chiamata"), dopo l'interruttore: persona attiva nel
- * direttivo senza password temporanea, collegamento ancora presente e nato da meno di 30 giorni. Restituisce il
- * collegamento oppure il motivo del rifiuto, che l'assistente mostra alla persona.
+ * Controllo a ogni chiamata (spec connettore-mcp "Controllo a ogni chiamata"), dopo l'interruttore, e a ogni rilascio di
+ * token: persona attiva nel direttivo senza password temporanea, collegamento ancora presente e nato da meno di 30
+ * giorni. Restituisce il collegamento oppure il motivo del rifiuto, che l'assistente mostra alla persona.
  */
 export async function controllaCollegamento(env: Env, uid: number, clientId: string): Promise<Collegato | string> {
   const r = await env.DB.prepare(

@@ -55,6 +55,8 @@ gruppo anche i cambi di un evento che mandano email. Il posto si prenota nel reg
 - A funzione spenta un assistente collegato riceve 403 "Il connettore è spento", non 401, che lo farebbe rinnovare
   l'accesso e riprovare di continuo. Il collegamento resta: riaccesa la funzione riprende, se non è scaduto.
 - Un collegamento dura al massimo 30 giorni e si chiude dopo 7 giorni senza usarlo.
+- Con il collegamento scaduto o tolto, o senza più il ruolo, anche il rinnovo dell'accesso è rifiutato (`invalid_grant`,
+  con il motivo): l'assistente smette di riprovare e chiede di ricollegarsi.
 - Le risposte passano da una **lista bianca** (`src/worker/mcp/filtro.ts`): esce solo un campo classificato come
   sicuro, contatto o segreto. Un campo nuovo non classificato non esce, la risposta all'assistente dice quale campo è
   stato omesso e il Worker lo scrive nei log (solo il nome, mai il valore). Un nome con la forma di un contatto o di un

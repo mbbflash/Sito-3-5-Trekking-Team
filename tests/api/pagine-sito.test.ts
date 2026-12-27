@@ -19,8 +19,9 @@ const bozza = async (slug: string, cookie = d) =>
   (await chiama(`/api/admin/pagine-sito/${slug}/bozza`, { cookie })).json<Bozza>();
 const salva = (slug: string, blocchi: unknown[], versione: number, cookie = d) =>
   chiama(`/api/admin/pagine-sito/${slug}/bozza`, { method: 'PUT', cookie, body: { blocchi, versione } });
-const pubblica = (slug: string, versione: number) =>
-  chiama(`/api/admin/pagine-sito/${slug}/pubblica`, { method: 'POST', cookie: d, body: { versione } });
+const azione = (nome: string, slug: string, versione: number, blocchi?: unknown[]) =>
+  chiama(`/api/admin/pagine-sito/${slug}/${nome}`, { method: 'POST', cookie: d, body: { versione, blocchi } });
+const pubblica = (slug: string, versione: number) => azione('pubblica', slug, versione);
 const pubblicaPagina = async (slug: string) =>
   (await chiama(`/api/pagine/${slug}`)).json<{ titolo: string; blocchi: Blocco[] }>();
 
@@ -74,10 +75,32 @@ describe('Bozza e pubblicazione', () => {
     const b = await bozza('faq');
     await salva('faq', [...b.blocchi, { tipo: 'testo', testo: 'Nuova riga' }], b.versione);
     expect((await bozza('faq')).modifiche).toBe(true);
-    await chiama('/api/admin/pagine-sito/faq/scarta', { method: 'POST', cookie: d });
+    expect((await azione('scarta', 'faq', b.versione)).status).toBe(409);
+    expect((await bozza('faq')).modifiche).toBe(true);
+    expect((await azione('scarta', 'faq', b.versione + 1)).status).toBe(200);
     const dopo = await bozza('faq');
     expect(dopo.modifiche).toBe(false);
     expect(dopo.blocchi).toEqual(blocchiPredefiniti('faq'));
+  });
+
+  // change pagine-del-sito-sicure: la risposta si perde per strada e il telefono riprova
+  it('lo stesso salvataggio o la stessa pubblicazione due volte non sono un conflitto', async () => {
+    const b = await bozza('faq');
+    const mia = [...b.blocchi, { tipo: 'testo', testo: 'Nuova riga' }];
+    expect((await salva('faq', mia, b.versione)).status).toBe(200);
+    const ancora = await salva('faq', mia, b.versione);
+    expect(await ancora.json()).toMatchObject({ versione: b.versione + 1, modifiche: true });
+    expect((await salva('faq', b.blocchi, b.versione)).status).toBe(409);
+
+    const v = b.versione + 1;
+    expect((await azione('pubblica', 'faq', v, mia)).status).toBe(200);
+    expect(await (await azione('pubblica', 'faq', v, mia)).json()).toEqual({ ok: true, versione: v + 1 });
+    expect((await azione('pubblica', 'faq', v, b.blocchi)).status).toBe(409);
+    expect((await azione('pubblica', 'faq', v)).status).toBe(409);
+    const conta = (t: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first('n');
+    // contenuto originale e pubblicazione, una volta sola
+    expect(await conta("versioni_pagine WHERE rif = 'faq'")).toBe(2);
+    expect(await conta("registro_direttivo WHERE dettaglio = 'pagina pubblicata'")).toBe(1);
   });
 
   it('una bozza tornata uguale alla pubblicata non ha più modifiche in sospeso', async () => {
@@ -101,7 +124,8 @@ describe('Bozza e pubblicazione', () => {
     const b = await bozza('home');
     await salva('home', b.blocchi.slice(0, 2), b.versione);
     await pubblica('home', b.versione + 1);
-    await chiama('/api/admin/pagine-sito/home/originale', { method: 'POST', cookie: d });
+    expect((await azione('originale', 'home', b.versione + 1)).status).toBe(409);
+    expect((await azione('originale', 'home', b.versione + 2)).status).toBe(200);
     const dopo = await bozza('home');
     expect(dopo.modifiche).toBe(true);
     expect(dopo.blocchi).toEqual(blocchiPredefiniti('home'));
@@ -113,7 +137,7 @@ describe('Pagine nuove', () => {
   const crea = (body: unknown) => chiama('/api/admin/pagine-sito', { method: 'POST', cookie: d, body });
 
   it('rifiuta gli indirizzi riservati e quelli non validi', async () => {
-    for (const slug of ['area', 'uscite', 'faq', 'privacy', 'api', 'home-page', 'archivio-escursioni']) {
+    for (const slug of ['area', 'uscite', 'faq', 'privacy', 'api', 'home-page', 'disdici', 'mcp']) {
       const r = await crea({ titolo: 'Prova', slug });
       expect((await r.json<{ errore: string }>()).errore).toBe('Questo indirizzo è già usato dal sito.');
     }

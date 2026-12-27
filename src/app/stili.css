@@ -31,6 +31,8 @@
   --primario2: #8f1a3f;
   --tenue: #f6e7ec;
   --sfondo: #ffffff;
+  /* schede, menu e campi: bianche in chiaro, un gradino sopra lo sfondo nel tema scuro */
+  --superficie: #ffffff;
   --pietra: #efebe9;
   --lichene: #5e6b4f;
   --accento: #7a4f0c;
@@ -846,7 +848,7 @@ th {
 .ve-f {
   border: 0;
   border-right: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--superficie);
   min-width: 40px;
   height: 36px;
   padding: 0 0.6rem;
@@ -883,7 +885,7 @@ th {
   flex-wrap: wrap;
   gap: 2px;
   align-items: center;
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
   padding: 3px;
@@ -916,7 +918,7 @@ th {
 }
 .ve-maniglia {
   border: 0;
-  background: #fff;
+  background: var(--superficie);
   width: 30px;
   height: 28px;
   border-radius: 4px;
@@ -990,7 +992,7 @@ figure {
   color: var(--primario);
   font-weight: 600;
   cursor: pointer;
-  background: #fff;
+  background: var(--superficie);
 }
 .ve-url {
   display: flex;
@@ -1018,7 +1020,7 @@ figure {
   position: absolute;
   top: 24px;
   z-index: 6;
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
   box-shadow: 0 10px 24px rgba(40, 4, 16, 0.15);
@@ -1031,7 +1033,8 @@ figure {
 }
 .ve-menu button {
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--superficie);
+  color: var(--testo);
   border-radius: 6px;
   padding: 0.4rem 0.7rem;
   font: inherit;
@@ -1122,11 +1125,13 @@ figure {
   display: inline-block;
   text-align: left;
 }
+/* il giallo resta chiaro anche nel tema scuro e nelle fasce bordeaux: il testo sopra è sempre quello scuro */
 .blocchi mark {
+  --primario: #730b2d;
   background: #fbe7a6;
   padding: 0 0.15em;
   border-radius: 3px;
-  color: inherit;
+  color: #33292c;
 }
 .blocchi .rosso {
   color: var(--primario);
@@ -1134,7 +1139,7 @@ figure {
 }
 .ve-ico-btn {
   border: 1px dashed var(--bordo);
-  background: #fff;
+  background: var(--superficie);
   border-radius: 6px;
   width: 34px;
   height: 34px;
@@ -1156,7 +1161,7 @@ figure {
 .ve-picker {
   position: absolute;
   z-index: 9;
-  background: #fff;
+  background: var(--superficie);
   border: 1px solid var(--bordo);
   border-radius: var(--r-s);
   box-shadow: 0 10px 24px rgba(40, 4, 16, 0.15);
@@ -1169,7 +1174,7 @@ figure {
   width: 36px;
   height: 36px;
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--superficie);
   border-radius: 6px;
   cursor: pointer;
   color: var(--primario);
@@ -1192,7 +1197,7 @@ figure {
 }
 .ve-scelte button {
   border: 1px solid var(--bordo);
-  background: #fff;
+  background: var(--superficie);
   border-radius: 6px;
   padding: 0.25rem 0.6rem;
   font: inherit;
@@ -1395,7 +1400,7 @@ nav.barra-sotto {
   overscroll-behavior: contain;
   border: 0;
   border-radius: 22px 22px 0 0;
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: var(--testo);
   padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 -10px 30px rgba(40, 4, 16, 0.25);
@@ -2208,7 +2213,7 @@ html {
   padding: 0.9rem 1rem;
   border-radius: var(--r-m);
   border: 1.5px solid var(--bordo);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   cursor: pointer;
 }
 .nu-scelta b {
@@ -2267,7 +2272,7 @@ html {
   font: inherit;
   padding: 0.7rem 1rem;
   border: 0;
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   cursor: pointer;
 }
 .nu-voce.on {
@@ -2806,7 +2811,7 @@ footer .dati a {
   width: 100%;
   padding: 0.9rem 1.2rem;
   border-radius: var(--r-m);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: var(--testo);
   text-decoration: none;
   box-shadow: 0 18px 40px rgba(40, 4, 16, 0.35);
@@ -3336,7 +3341,7 @@ ul.motivi li.contro::marker {
   height: 38px;
   border-radius: 50%;
   border: 1px solid var(--bordo, #ddd);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: var(--testo);
   display: grid;
   place-items: center;
@@ -3357,7 +3362,7 @@ ul.motivi li.contro::marker {
   right: 0;
   top: calc(100% + 0.4rem);
   width: min(300px, calc(100vw - 2rem));
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: var(--testo);
   border-radius: var(--radius-m);
   box-shadow: 0 10px 30px rgba(40, 4, 16, 0.22);
@@ -4422,7 +4427,7 @@ button.btn.anno-crea .ico {
   bottom: 0;
   margin: 1rem -1.4rem -1.4rem;
   padding: 0.8rem 1.4rem 1.2rem;
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   border-top: 1px solid var(--bordo);
 }
 .editor-avatar-anteprima {
@@ -4757,7 +4762,7 @@ a.tag:hover {
   display: flex;
   flex-direction: column;
   padding: var(--sp-1, 4px);
-  background: var(--superficie, var(--sfondo));
+  background: var(--superficie);
   border: 1px solid var(--bordo);
   border-radius: var(--r-m);
   box-shadow: 0 10px 28px rgba(51, 41, 44, 0.16);
@@ -4957,7 +4962,7 @@ button.btn.conferma-pericolo:hover:not(:disabled) {
 }
 .traccia-sel circle {
   fill: var(--primario);
-  stroke: var(--superficie, var(--sfondo));
+  stroke: var(--superficie);
   stroke-width: 2;
 }
 .traccia-profilo figcaption {
@@ -5686,7 +5691,7 @@ body.area main .card > p {
   align-items: flex-start;
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   color: var(--testo);
   border-left: 4px solid var(--segnavia);
   border-radius: var(--r-s);
@@ -5958,7 +5963,7 @@ table.tabella-soci .campo-cella > span {
   height: 44px;
   border-radius: 50%;
   border: 1px solid var(--primario);
-  background: var(--superficie, #fff);
+  background: var(--superficie);
   cursor: pointer;
   position: relative;
 }

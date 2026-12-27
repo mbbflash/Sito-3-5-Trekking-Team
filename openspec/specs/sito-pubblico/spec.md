@@ -169,6 +169,10 @@ Il sito SHALL offrire un pulsante per scegliere il tema Chiaro, Scuro o Automati
 - **WHEN** il sito è in tema scuro
 - **THEN** il profilo delle montagne in fondo al blocco in alto ha il colore della pagina, senza fasce bianche, e testi ed etichette restano sopra 4,5:1 di contrasto
 
+#### Scenario: Editor e testo evidenziato nel tema scuro
+- **WHEN** il direttivo modifica una pagina con il tema scuro
+- **THEN** i pulsanti dei formati, le scelte e gli avvisi restano sopra 4,5:1 di contrasto, come il testo evidenziato nella pagina
+
 ### Requirement: Scorciatoie da tastiera
 Fuori da un campo di testo il tasto "/" SHALL portare il cursore nella casella di ricerca della pagina o scheda aperta, se ce n'è una, e il tasto Esc SHALL chiudere la finestra aperta.
 

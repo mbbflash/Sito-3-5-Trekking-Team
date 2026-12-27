@@ -119,10 +119,10 @@ function Tela({ d }: { d: BozzaPagina }) {
         void qc.invalidateQueries({ queryKey: ['admin', 'pagine-sito'] });
         return r;
       }}
-      pubblica={async (nota) => {
+      pubblica={async (nota, blocchi) => {
         const r = await api<{ versione: number }>(`/api/admin/pagine-sito/${d.slug}/pubblica`, {
           method: 'POST',
-          body: { versione: versione.current, nota },
+          body: { versione: versione.current, nota, blocchi },
         });
         versione.current = r.versione;
         await aggiorna();
@@ -131,14 +131,20 @@ function Tela({ d }: { d: BozzaPagina }) {
         d.mai_pubblicata
           ? undefined
           : async () => {
-              await api(`/api/admin/pagine-sito/${d.slug}/scarta`, { method: 'POST' });
+              await api(`/api/admin/pagine-sito/${d.slug}/scarta`, {
+                method: 'POST',
+                body: { versione: versione.current },
+              });
               return rileggi();
             }
       }
       originale={
         d.di_base
           ? async () => {
-              await api(`/api/admin/pagine-sito/${d.slug}/originale`, { method: 'POST' });
+              await api(`/api/admin/pagine-sito/${d.slug}/originale`, {
+                method: 'POST',
+                body: { versione: versione.current },
+              });
               return rileggi();
             }
           : undefined

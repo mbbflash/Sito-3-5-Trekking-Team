@@ -326,3 +326,11 @@ Ciò che si scrive nel pannello delle impostazioni SHALL comparire subito anche 
 #### Scenario: Descrizione di una foto
 - **WHEN** il direttivo scrive la descrizione di una foto nel pannello di destra
 - **THEN** la stessa descrizione compare sotto la foto
+
+### Requirement: Stato della pagina nell'editor
+L'editor SHALL mostrare lo stato vero della pagina anche dopo averla pubblicata o tolta dal sito, senza doverlo riaprire, e
+SHALL offrire "Togli la pagina dal sito" solo se la pagina è online.
+
+#### Scenario: Pagina tolta dal sito
+- **WHEN** il direttivo toglie la pagina dal sito dall'editor
+- **THEN** l'etichetta diventa "Bozza" e la voce per toglierla sparisce dal menu

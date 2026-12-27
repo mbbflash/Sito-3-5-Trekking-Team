@@ -1205,6 +1205,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
       in_modifica: null,
     });
   if (azione === 'versioni') return elencoVersioni('pagina', slug);
+  if (Number(b.versione) !== r.versione) return err(ALTRI, 409);
   if (azione === 'originale') {
     r.bozza = r.pubblicata ? blocchiPredefiniti(slug as (typeof PAGINE_BASE)[number]) : null;
     r.versione++;
@@ -1215,7 +1216,6 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
     r.versione++;
     return ris({ ok: true, versione: r.versione });
   }
-  if (Number(b.versione) !== r.versione) return err(ALTRI, 409);
   if (azione === 'bozza') {
     const blocchi = pulisciPagina(slug, b.blocchi);
     const visibile = visibileDi(slug);

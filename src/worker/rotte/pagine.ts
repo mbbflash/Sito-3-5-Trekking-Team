@@ -25,6 +25,7 @@ import {
 import { oggiRoma, testo } from '../../shared/testo';
 import { CHIAVE_ZAINO, listeDa, type ListeZaino } from '../../shared/zaino';
 import { corpoGrezzo, type App, type Ctx } from '../app';
+import { batchSe, type Condizione } from '../lib/batch';
 import { OFFLINE, errore, json } from '../lib/risposte';
 import { voceRegistro } from '../registro';
 import { funzioneAccesa } from '../funzioni';
@@ -64,6 +65,12 @@ export function blocchiDa(json: string | null, slug: string): Blocco[] | null {
 
 export const leggiRiga = (c: Ctx, slug: string) =>
   c.env.DB.prepare('SELECT * FROM pagine WHERE slug = ?').bind(slug).first<RigaPagina>();
+
+/** Vera finché la pagina è quella letta (`r`, null = ancora senza riga): chi scrive nel frattempo non viene coperto. */
+export const ferma = (slug: string, r: RigaPagina | null): Condizione => ({
+  sql: '? IS (SELECT versione FROM pagine WHERE slug = ?)',
+  valori: [r?.versione ?? null, slug],
+});
 
 /** Versione visibile ai visitatori: quella pubblicata, altrimenti il contenuto di partenza delle pagine di base. */
 export function pubblicataDi(slug: string, r: RigaPagina | null): Blocco[] | null {
@@ -221,11 +228,16 @@ export function rottePagineDirettivo(app: App): void {
     const corpo = await corpoGrezzo(c);
     const r = await leggiRiga(c, slug);
     if (!r && !eBase(slug)) return errore('Pagina non trovata.', 404);
-    if (Number(corpo.versione) !== (r?.versione ?? 0)) return errore(ALTRI, 409);
     const blocchi = pulisciPagina(slug, corpo.blocchi);
     const testoBlocchi = JSON.stringify(blocchi);
-    // tornati uguali alla versione visibile: niente più modifiche in sospeso
     const visibile = pubblicataDi(slug, r);
+    if (Number(corpo.versione) !== (r?.versione ?? 0)) {
+      // stesso contenuto già salvato: è un nuovo tentativo dopo una risposta persa per strada, non un conflitto
+      if (r && testoBlocchi === (r.bozza ?? JSON.stringify(visibile)))
+        return json({ ok: true, versione: r.versione, blocchi, modifiche: r.bozza !== null });
+      return errore(ALTRI, 409);
+    }
+    // tornati uguali alla versione visibile: niente più modifiche in sospeso
     const bozza =
       visibile && JSON.stringify(visibile) === testoBlocchi && (r?.pubblicata != null || eBase(slug))
         ? null
@@ -251,53 +263,46 @@ export function rottePagineDirettivo(app: App): void {
     const corpo = await corpoGrezzo(c);
     const r = await leggiRiga(c, slug);
     if (!r && !eBase(slug)) return errore('Pagina non trovata.', 404);
-    if (Number(corpo.versione) !== (r?.versione ?? 0)) return errore(ALTRI, 409);
+    if (Number(corpo.versione) !== (r?.versione ?? 0)) {
+      // già online proprio questi blocchi: la risposta della prima pubblicazione si è persa per strada
+      const chiesti = Array.isArray(corpo.blocchi) && JSON.stringify(pulisciPagina(slug, corpo.blocchi));
+      if (r && r.bozza === null && r.pubblicata === chiesti) return json({ ok: true, versione: r.versione });
+      return errore(ALTRI, 409);
+    }
     const blocchi = blocchiDa(r?.bozza ?? null, slug) ?? pubblicataDi(slug, r) ?? [];
     const { errori } = controllaPagina(blocchi);
     if (errori[0]) return errore(`Prima di pubblicare sistema: ${errori[0].testo}.`);
     const titolo = r?.titolo ?? (eBase(slug) ? TITOLI_BASE[slug] : slug);
     const versione = (r?.versione ?? 0) + 1;
     const nota = testo(corpo.nota, 200);
-    const pubblicataOra = {
-      sql: 'EXISTS (SELECT 1 FROM pagine WHERE slug = ? AND versione = ? AND bozza IS NULL AND pubblicata = ?)',
-      valori: [slug, versione, JSON.stringify(blocchi)],
-    };
     // storico (change storico-pagine): alla prima pubblicazione di una pagina di base si tiene anche il punto di partenza
     const storico = [
       ...(eBase(slug) && r?.pubblicata == null
         ? [
-            salvaVersione(
-              c.env.DB,
-              {
-                tipo: 'pagina',
-                rif: slug,
-                titolo,
-                blocchi: blocchiPredefiniti(slug),
-                nota: 'Contenuto originale del sito',
-                autoreId: null,
-              },
-              pubblicataOra,
-            ),
+            salvaVersione(c.env.DB, {
+              tipo: 'pagina',
+              rif: slug,
+              titolo,
+              blocchi: blocchiPredefiniti(slug),
+              nota: 'Contenuto originale del sito',
+              autoreId: null,
+            }),
           ]
         : []),
-      salvaVersione(
-        c.env.DB,
-        { tipo: 'pagina', rif: slug, titolo, blocchi, nota, autoreId: c.var.io.id },
-        pubblicataOra,
-      ),
+      salvaVersione(c.env.DB, { tipo: 'pagina', rif: slug, titolo, blocchi, nota, autoreId: c.var.io.id }),
     ];
-    const [fatto] = await c.env.DB.batch([
+    const fatto = await batchSe(c.env.DB, ferma(slug, r), [
       r
         ? c.env.DB.prepare(
-            "UPDATE pagine SET pubblicata = ?, bozza = NULL, versione = ?, pubblicata_il = datetime('now'), pubblicata_da = ? WHERE slug = ? AND versione = ?",
-          ).bind(JSON.stringify(blocchi), versione, c.var.io.id, slug, r.versione)
+            "UPDATE pagine SET pubblicata = ?, bozza = NULL, versione = ?, pubblicata_il = datetime('now'), pubblicata_da = ? WHERE slug = ?",
+          ).bind(JSON.stringify(blocchi), versione, c.var.io.id, slug)
         : c.env.DB.prepare(
-            "INSERT INTO pagine (slug, titolo, pubblicata, di_base, nel_menu, versione, pubblicata_il, pubblicata_da) VALUES (?, ?, ?, 1, 1, 1, datetime('now'), ?) ON CONFLICT(slug) DO NOTHING",
+            "INSERT INTO pagine (slug, titolo, pubblicata, di_base, nel_menu, versione, pubblicata_il, pubblicata_da) VALUES (?, ?, ?, 1, 1, 1, datetime('now'), ?)",
           ).bind(slug, titolo, JSON.stringify(blocchi), c.var.io.id),
       voceRegistro(c.env.DB, c.var.io.id, 'pagina', titolo, 'pagina pubblicata'),
       ...storico,
     ]);
-    if (!fatto?.meta.changes) return errore(ALTRI, 409);
+    if (!fatto) return errore(ALTRI, 409);
     return json({ ok: true, versione });
   });
 
@@ -307,7 +312,14 @@ export function rottePagineDirettivo(app: App): void {
     if (!r) return eBase(slug) ? json({ ok: true, versione: 0 }) : errore('Pagina non trovata.', 404);
     if (r.pubblicata == null && !eBase(slug))
       return errore('Questa pagina non è mai stata pubblicata: non c’è una versione a cui tornare.');
-    await c.env.DB.prepare('UPDATE pagine SET bozza = NULL, versione = versione + 1 WHERE slug = ?').bind(slug).run();
+    // la bozza che si butta deve essere quella che si sta guardando, non il lavoro salvato intanto da un altro
+    if (Number((await corpoGrezzo(c)).versione) !== r.versione) return errore(ALTRI, 409);
+    const fatto = await c.env.DB.prepare(
+      'UPDATE pagine SET bozza = NULL, versione = versione + 1 WHERE slug = ? AND versione = ?',
+    )
+      .bind(slug, r.versione)
+      .run();
+    if (!fatto.meta.changes) return errore(ALTRI, 409);
     return json({ ok: true, versione: r.versione + 1 });
   });
 
@@ -316,15 +328,18 @@ export function rottePagineDirettivo(app: App): void {
     const slug = c.req.param('slug');
     if (!eBase(slug)) return errore('Solo le pagine di base hanno un contenuto originale.');
     const r = await leggiRiga(c, slug);
+    if (Number((await corpoGrezzo(c)).versione) !== (r?.versione ?? 0)) return errore(ALTRI, 409);
     const originale = JSON.stringify(blocchiPredefiniti(slug));
     const bozza = r?.pubblicata == null || r.pubblicata === originale ? null : originale;
     const versione = (r?.versione ?? 0) + 1;
-    await c.env.DB.prepare(
+    const fatto = await c.env.DB.prepare(
       `INSERT INTO pagine (slug, titolo, bozza, di_base, nel_menu, versione, modificata, modificata_da) VALUES (?, ?, ?, 1, 1, ?, datetime('now'), ?)
-       ON CONFLICT(slug) DO UPDATE SET bozza = excluded.bozza, versione = excluded.versione, modificata = excluded.modificata, modificata_da = excluded.modificata_da`,
+       ON CONFLICT(slug) DO UPDATE SET bozza = excluded.bozza, versione = excluded.versione, modificata = excluded.modificata, modificata_da = excluded.modificata_da
+       WHERE pagine.versione = excluded.versione - 1`,
     )
       .bind(slug, TITOLI_BASE[slug], bozza, versione, c.var.io.id)
       .run();
+    if (!fatto.meta.changes) return errore(ALTRI, 409);
     return json({ ok: true, versione });
   });
 

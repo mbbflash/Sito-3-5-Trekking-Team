@@ -56,6 +56,11 @@ export const INDIRIZZI_RISERVATI = [
   'statuto',
   'quiz',
   'primo-accesso',
+  'conferma-posto',
+  'disdici',
+  'mcp',
+  'oauth',
+  'tracce',
   'sw',
   'manifest',
   'index',
@@ -268,7 +273,7 @@ const faq: unknown[] = [
       },
       {
         d: 'Sarò in grado di partecipare?',
-        r: 'Le escursioni hanno tre livelli: facile, media e difficile. Quelle facili vanno bene per chi inizia. Per ogni percorso descriviamo le difficoltà tecniche e fisiche, ma ognuno deve valutare la propria preparazione. Nel dubbio, scrivici.',
+        r: 'Le escursioni vanno da Facile a Difficile, con Medio-Facile, Medio e Medio-Difficile in mezzo. Quelle facili vanno bene per chi inizia. Per ogni percorso descriviamo le difficoltà tecniche e fisiche, ma ognuno deve valutare la propria preparazione. Nel dubbio, scrivici.',
       },
       {
         d: 'Come funzionano i punti di ritrovo e le auto?',
@@ -276,7 +281,7 @@ const faq: unknown[] = [
       },
       {
         d: 'Posso portare un amico che non è socio?',
-        r: 'Le escursioni sono riservate ai soci, perché serve l\'assicurazione. Alcuni eventi, come la cena di fine anno, sono aperti a tutti: nella pagina Uscite sono segnati come "aperta a tutti".',
+        r: 'Le escursioni sono riservate ai soci, perché serve l\'assicurazione. Alcuni eventi, come la cena di fine anno, sono aperti a tutti: nella pagina Eventi sono segnati come "aperta a tutti".',
       },
       {
         d: 'Posso installare il sito come app?',
@@ -351,7 +356,7 @@ const guida = (stagione?: Stagione): unknown[] => [
         icona: 'sentiero',
         titolo: 'Scegli un percorso facile',
         testo:
-          "Le uscite hanno tre livelli, facile, media e difficile. La prima volta scegline una facile e leggi bene la pagina dell'evento, dove trovi lunghezza, dislivello e durata.",
+          "Il livello di ogni uscita va da Facile a Difficile. La prima volta scegline una facile e leggi bene la pagina dell'evento, dove trovi lunghezza, dislivello e durata.",
       },
       {
         icona: 'idea',

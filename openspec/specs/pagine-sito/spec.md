@@ -50,8 +50,9 @@ pulsanti senza link e titoli vuoti (errori, bloccano).
 ### Requirement: Pagine nuove
 Il direttivo SHALL poter creare una pagina con titolo e indirizzo, sceglierne la posizione nel menu o tenerla fuori
 dal menu, ed eliminarla. L'indirizzo SHALL essere di 2-40 lettere minuscole, cifre e trattini e MUST NOT essere uno
-degli indirizzi riservati del sito (tra cui `api`, `area`, `uscite`, `foto`, `privacy`, `statuto`, `quiz` e le pagine
-di base). Una pagina nuova SHALL essere visibile su `/<indirizzo>` solo dopo la prima pubblicazione.
+degli indirizzi riservati del sito (tra cui `api`, `area`, `uscite`, `foto`, `privacy`, `statuto`, `quiz`, `disdici`,
+`conferma-posto`, `mcp` e le pagine di base). Una pagina nuova SHALL essere visibile su `/<indirizzo>` solo dopo la prima
+pubblicazione.
 
 #### Scenario: Indirizzo riservato
 - **WHEN** il direttivo crea una pagina con indirizzo `area`
@@ -167,3 +168,15 @@ I pulsanti dei blocchi che puntano a `/foto`, `/api`, `/quiz` o a un file SHALL 
 #### Scenario: Pulsante verso il quiz
 - **WHEN** un visitatore tocca un pulsante di un blocco che porta a `/quiz`
 - **THEN** si apre il quiz e non "Pagina non trovata"
+
+### Requirement: Bozza di un altro al sicuro
+Salvare, pubblicare, scartare e tornare al contenuto originale MUST NOT coprire una bozza salvata intanto da un'altra persona.
+Lo stesso salvataggio o la stessa pubblicazione ripetuti SHALL andare a buon fine senza doppioni nello storico.
+
+#### Scenario: Risposta persa
+- **WHEN** un salvataggio arriva al server ma la risposta si perde, e l'editor riprova
+- **THEN** il secondo tentativo risponde "salvato" e non compare l'avviso di un'altra persona
+
+#### Scenario: Scarta sul lavoro di un altro
+- **WHEN** una persona scarta le modifiche dopo che un'altra ha salvato la bozza
+- **THEN** la bozza resta e compare l'avviso di ricaricare la pagina

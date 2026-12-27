@@ -1727,7 +1727,10 @@ const IRREVERSIBILI: Strumento[] = [
     oggetto: async (a) => `pagina "${a.slug}"`,
     riepilogo: async (a) =>
       `Scarta la bozza della pagina "${a.slug}": torna la versione pubblicata e le modifiche non pubblicate si perdono.`,
-    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/pagine-sito/${a.slug}/scarta` }),
+    richiesta: async (a, l) => {
+      const { versione } = await l<{ versione: number }>(`${A}/pagine-sito/${a.slug}/bozza`);
+      return { metodo: 'POST', percorso: `${A}/pagine-sito/${a.slug}/scarta`, corpo: { versione } };
+    },
   }),
   s({
     nome: 'elimina_pagina_sito',

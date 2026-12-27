@@ -74,7 +74,7 @@ export type PropsEditor = {
   sceltoIniziale?: number;
   salva: (bl: Blocco[]) => Promise<{ modifiche: boolean }>;
   /** nota facoltativa per lo storico delle versioni */
-  pubblica: (nota: string) => Promise<void>;
+  pubblica: (nota: string, blocchi: Blocco[]) => Promise<void>;
   /** versioni pubblicate della pagina, per il pannello Storico */
   storico?: FunzioniStorico;
   /** un altro membro del direttivo ha salvato la bozza da poco */
@@ -82,7 +82,14 @@ export type PropsEditor = {
   scarta?: () => Promise<Blocco[]>;
   originale?: () => Promise<Blocco[]>;
   /** voci in più del menu "Altro" (riuso di un'altra pagina, modello...) */
-  altro?: (az: { sostituisci: (bl: Blocco[]) => void; avvisa: (t: string) => void }) => ReactNode;
+  altro?: (az: {
+    sostituisci: (bl: Blocco[]) => void;
+    avvisa: (t: string) => void;
+    /** la pagina è sul sito adesso */
+    online: boolean;
+    /** la pagina è appena stata tolta dal sito: torna una bozza */
+    tolta: () => void;
+  }) => ReactNode;
   /** la pagina come la vedrà il visitatore */
   anteprima: (bl: Blocco[]) => ReactNode;
   /** parte fissa sopra i blocchi nella tela (menu del sito, intestazione dell'uscita) */
@@ -374,6 +381,10 @@ export function EditorBlocchi(p: PropsEditor) {
     storia.sostituisci(bl);
     setScelto(null);
   };
+  const tolta = () => {
+    setStatoPagina('bozza');
+    setPubblicati(null);
+  };
   const ricarica = () => {
     togliDalDispositivo(chiaveRiserva);
     location.reload();
@@ -472,7 +483,7 @@ export function EditorBlocchi(p: PropsEditor) {
                     Storico delle versioni
                   </button>
                 )}
-                {p.altro?.({ sostituisci, avvisa: setAvviso })}
+                {p.altro?.({ sostituisci, avvisa: setAvviso, online: statoPagina !== 'bozza', tolta })}
                 {p.scarta && statoPagina === 'modifiche' && (
                   <button
                     type="button"
@@ -522,8 +533,12 @@ export function EditorBlocchi(p: PropsEditor) {
                           if (!bl) return;
                           ultimiSalvati.current = JSON.stringify(bl);
                           storia.sostituisci(bl, false);
-                          setStatoPagina('modifiche');
-                          setAvviso('Contenuto originale nella bozza: pubblica per rimetterlo sul sito.');
+                          setStatoPagina(
+                            JSON.stringify(bl) === JSON.stringify(pubblicati) ? 'pubblicata' : 'modifiche',
+                          );
+                          setAvviso(
+                            'Contenuto originale nella bozza: se il sito ne mostra un altro, pubblica per rimetterlo.',
+                          );
                         })
                         .catch((e: unknown) => setAvviso(messaggioDi(e)));
                     }}
@@ -792,7 +807,7 @@ export function EditorBlocchi(p: PropsEditor) {
           }}
           pubblica={async (nota) => {
             if (!(await salvaOra())) throw new Error('La bozza non è salvata: riprova quando torna la connessione.');
-            await p.pubblica(nota);
+            await p.pubblica(nota, blocchi);
             setStatoPagina('pubblicata');
             setPubblicati(blocchi);
             setApri(null);

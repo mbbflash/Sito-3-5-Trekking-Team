@@ -112,6 +112,7 @@ export function PagineSito() {
   };
   const azione = useMutation({
     mutationFn: (f: () => Promise<unknown>) => f(),
+    onMutate: () => setErrore(''),
     onSuccess: () => aggiorna(),
     onError: (e) => setErrore(messaggioDi(e)),
   });

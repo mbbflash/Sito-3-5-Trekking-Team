@@ -22,8 +22,10 @@ export const esc = (s: unknown): string =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
   );
 
-const link = (u: string) =>
-  `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40)}</a>`;
+/** Parole mostrate per un indirizzo scritto da solo. */
+export const testoDelLink = (u: string): string => u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40);
+
+const link = (u: string) => `<a href="${u}" target="_blank" rel="noopener">${testoDelLink(u)}</a>`;
 
 // [parole](indirizzo): il testo è già escapato, quindi l'indirizzo non contiene < > " '. Il link diventa un segnaposto
 // (carattere privato U+E000) per non essere toccato dalle altre sostituzioni, link https compresi, e torna alla fine.

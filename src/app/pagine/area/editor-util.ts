@@ -1,6 +1,7 @@
 import { linkTraccia, testoDescrizione, testoRitrovo } from '../../../shared/percorso';
 import { pulisciBlocchi, type Blocco } from '../../../shared/blocchi';
 import { gpxPubblico, riassumi } from '../../../shared/traccia';
+import { testoDelLink } from '../../../shared/formatta';
 import { leggiGpx } from '../../gpx';
 
 // Funzioni dell'editor delle pagine, stesse regole di modello(), inMd() e caricaFoto() del sito storico.
@@ -125,6 +126,21 @@ function modelloVuoto(tipo: string): Blocco[] {
   ]);
 }
 
+/** Un link torna nel formato salvato con le sue parole: l'indirizzo da solo se il testo è quello automatico (change
+ *  editor-che-non-perde). */
+function collegate(a: Element, dentro: string): string {
+  // le parentesi chiudono il formato [parole](indirizzo): nell'indirizzo si scrivono codificate
+  const u = (a.getAttribute('href') || '').trim().replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/\s/g, '%20');
+  const parole = a.textContent ?? '';
+  if (!parole.trim() || !/^(https:\/\/|mailto:|tel:|\/(?!\/)|#[\w-]+$)/.test(u)) return dentro;
+  if (parole === u || parole === testoDelLink(u)) return u;
+  const testo = parole.replace(/[\]\n]/g, ' ');
+  // oltre 120 caratteri il formato non lo riconosce: il resto rimane, fuori dal link
+  const link = `[${testo.slice(0, 120)}](${u})${testo.slice(120)}`;
+  // grassetto e simili restano, attorno al link
+  return dentro.includes(parole) ? dentro.replace(parole, () => link) : link;
+}
+
 /** Converte il testo modificato sulla pagina nel formato salvato (**grassetto**, *corsivo*, "- " elenchi). */
 export function inMd(el: Element): string {
   const linea = (n: Node): string =>
@@ -146,8 +162,7 @@ export function inMd(el: Element): string {
         )
           return '^^' + dentro + '^^';
         if (t === 'A') {
-          const u = x.getAttribute('href') || '';
-          return /^https:\/\//.test(u) ? u : dentro;
+          return collegate(x, dentro);
         }
         if (['P', 'DIV', 'UL', 'OL', 'LI'].includes(t)) return '\n\n' + blocchiMd(x) + '\n\n';
         return dentro;

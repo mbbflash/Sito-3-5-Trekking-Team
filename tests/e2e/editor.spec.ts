@@ -311,3 +311,43 @@ test('ogni pubblicazione resta nello storico e una versione vecchia si rimette n
   await page.request.delete(`/api/admin/pagine-sito/${indirizzo}`);
   expect(errori).toEqual([]);
 });
+
+// change editor-che-non-perde
+test('i link con le loro parole restano, i limiti si vedono e il pannello aggiorna la pagina', async ({ page }) => {
+  await entra(page);
+  const { id } = await nuovaUscita(page);
+  const url = `/api/admin/eventi/${id}/pagina/bozza`;
+  const testo =
+    'Leggi il [regolamento](https://example.com/regole), scrivi a [noi](mailto:prova@example.com) o apri https://example.com/a';
+  const blocchi = [
+    { tipo: 'testo', testo },
+    { tipo: 'foto', url: '/foto/prova.webp', didascalia: 'Prima' },
+  ];
+  const { versione } = (await (await page.request.get(`/api/admin/eventi/${id}/bozza`)).json()) as { versione: string };
+  expect((await page.request.put(url, { data: { blocchi, versione } })).ok()).toBe(true);
+  await page.goto(`/area/direttivo/uscite/${id}/pagina`);
+  const riga = page.locator('.ed-b').first().locator('[contenteditable]');
+  await riga.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' ora');
+  await salvato(page);
+  const bozza = async () =>
+    ((await (await page.request.get(`/api/admin/eventi/${id}/bozza`)).json()) as { blocchi: { testo: string }[] })
+      .blocchi;
+  expect((await bozza())[0]?.testo).toContain(
+    'Leggi il [regolamento](https://example.com/regole), scrivi a [noi](mailto:',
+  );
+
+  // la descrizione scritta nel pannello di destra si vede subito sulla pagina
+  const foto = page.locator('.ed-b').nth(1);
+  await foto.locator('figcaption').click();
+  await page.locator('.ed-destra-pannello').getByLabel('Descrizione').fill('Dal pannello');
+  await expect(foto.locator('figcaption')).toHaveText('Dal pannello');
+
+  // oltre il limite l'editor lo dice e non lascia pubblicare
+  await foto.locator('figcaption').fill('a'.repeat(203));
+  await expect(page.locator('.ed-avviso')).toContainText('gli ultimi 3 caratteri non si salvano');
+  await page.locator('.ed-barra').getByRole('button', { name: 'Pubblica' }).click();
+  await expect(page.locator('.msg.err')).toContainText('Testo troppo lungo');
+  await expect(page.getByRole('button', { name: 'Pubblica ora' })).toBeDisabled();
+});

@@ -959,12 +959,12 @@ th {
   border-radius: 4px;
 }
 [contenteditable]:focus {
-  background: #fdf7f9;
+  background: color-mix(in srgb, var(--tenue) 30%, var(--sfondo));
   box-shadow: 0 0 0 2px var(--tenue);
 }
 [contenteditable]:empty::before {
   content: attr(data-vuoto);
-  color: #a99ca1;
+  color: var(--grigio);
 }
 .ve-testo {
   min-height: 1.6em;

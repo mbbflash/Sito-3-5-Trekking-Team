@@ -40,9 +40,22 @@ export function Scrivibile({
   tag?: 'div' | 'span' | 'figcaption';
 }) {
   const [iniziale] = useState(html);
+  const ref = useRef<HTMLElement | null>(null);
+  const mostrato = useRef(html);
   const Tag = tag;
+  // cambiato dal pannello di destra: si aggiorna anche qui; mentre si scrive sul posto no, il cursore salterebbe
+  // (change editor-che-non-perde)
+  useEffect(() => {
+    if (mostrato.current === html) return;
+    mostrato.current = html;
+    const el = ref.current;
+    if (el && !el.contains(document.activeElement)) el.innerHTML = htmlFidato(html) as string;
+  }, [html]);
   return (
     <Tag
+      ref={(el: HTMLElement | null) => {
+        ref.current = el;
+      }}
       className={className}
       contentEditable={md ? true : 'plaintext-only'}
       suppressContentEditableWarning

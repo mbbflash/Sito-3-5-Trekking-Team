@@ -1,4 +1,4 @@
-import type { Blocco } from './blocchi';
+import { MASSIMO_BLOCCHI, pulisciBlocchi, type Blocco } from './blocchi';
 
 // Controlli prima di pubblicare una pagina (change pagine-modificabili, spec pagine-sito "Anteprima prima di
 // pubblicare"). Gli avvisi non bloccano la pubblicazione, gli errori sì. Stesse regole nell'editor e nei test.
@@ -71,6 +71,44 @@ export function controllaPagina(blocchi: Blocco[], pubblicati: Blocco[] | null =
       testo: plurale(senzaFoto, 'foto senza descrizione', 'foto senza descrizione'),
     });
   return { errori, avvisi, riepilogo: pubblicati ? riepilogo(pubblicati, blocchi) : [] };
+}
+
+/** Perché una parte del blocco non arriva nel salvataggio: confronto tra com'è scritto e com'è dopo la pulizia. */
+function perso(scritto: unknown, salvato: unknown, campo = ''): string | null {
+  if (typeof scritto === 'string') {
+    const t = scritto.trim();
+    if (typeof salvato !== 'string' || t.length <= salvato.length) return null;
+    if (campo === 'url') return 'Link non valido, non si salva: serve un indirizzo completo, che inizia con https://';
+    if (!t.startsWith(salvato)) return null;
+    const n = t.length - salvato.length;
+    return `Testo troppo lungo: ${n === 1 ? "l'ultimo carattere non si salva" : `gli ultimi ${n} caratteri non si salvano`}`;
+  }
+  if (Array.isArray(scritto) && Array.isArray(salvato)) {
+    const n = scritto.length - salvato.length;
+    if (n > 0)
+      return `Sono più di ${salvato.length}: ${n === 1 ? "l'ultimo non si salva" : `gli ultimi ${n} non si salvano`}`;
+  }
+  if (!scritto || typeof scritto !== 'object' || !salvato || typeof salvato !== 'object') return null;
+  for (const [k, v] of Object.entries(scritto)) {
+    const p = perso(v, (salvato as Record<string, unknown>)[k], k);
+    if (p) return p;
+  }
+  return null;
+}
+
+/** Parti della pagina oltre i limiti, che il salvataggio taglierebbe in silenzio (change editor-che-non-perde). */
+export function nonSalvati(blocchi: Blocco[], sito: boolean): Problema[] {
+  const problemi = blocchi.slice(0, MASSIMO_BLOCCHI).flatMap((b, indice) => {
+    // la traccia la calcola il sito, non si scrive a mano
+    const testo = b.tipo === 'traccia' ? null : perso(b, pulisciBlocchi([b], sito)[0]);
+    return testo ? [{ indice, testo }] : [];
+  });
+  if (blocchi.length > MASSIMO_BLOCCHI)
+    problemi.push({
+      indice: MASSIMO_BLOCCHI,
+      testo: `La pagina ha più di ${MASSIMO_BLOCCHI} blocchi: da questo in poi non si salvano`,
+    });
+  return problemi;
 }
 
 /** Blocchi aggiunti, modificati e tolti rispetto alla versione pubblicata, in parole. */

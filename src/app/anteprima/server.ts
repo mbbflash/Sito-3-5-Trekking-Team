@@ -39,7 +39,7 @@ import type {
 } from '../../shared/tipi';
 import type { Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
-import { controllaAvvisiTecnici, type AvvisiTecnici } from '../../shared/avvisi-tecnici';
+import { controllaAvvisiTecnici, GUIDA_CHIAVI, type AvvisiTecnici } from '../../shared/avvisi-tecnici';
 import { ZAINO_PREDEFINITO, listeDa, type ListeZaino } from '../../shared/zaino';
 import { messaggioApertura, nonAncoraAperte, romaInUtc } from '../../shared/apertura';
 import { inRegola } from '../../shared/tessera';
@@ -305,7 +305,16 @@ const S = {
   /** chiavi in scadenza e destinatari inventati (change avvisi-chiavi-in-scadenza) */
   avvisiTecnici: {
     chiavi: [
-      { nome: 'GH_BILLING_TOKEN', scade: giorno(-1) },
+      {
+        nome: 'GH_BILLING_TOKEN',
+        scade: giorno(-1),
+        testi: {
+          serve: 'Token di GitHub per leggere minuti e spesa di Actions',
+          dove: 'Cloudflare, Worker di produzione',
+          senza: 'Si ferma la sezione GitHub Actions della scheda Consumi',
+          rinnovo: `${GUIDA_CHIAVI}#rinnovare-un-token-github`,
+        },
+      },
       {
         nome: 'CHIAVE_DELLE_MAPPE',
         scade: giorno(12),
@@ -314,6 +323,27 @@ const S = {
       { nome: 'CLOUDFLARE_API_TOKEN_ANTEPRIMA', scade: giorno(290) },
     ],
     destinatari: ['tecnico@esempio.it'],
+    senzaScadenza: [
+      {
+        nome: 'GMAIL_SA_EMAIL, GMAIL_SA_KEY',
+        testi: {
+          serve: 'Account di servizio che spedisce le email',
+          dove: 'Cloudflare, Worker di produzione',
+          senza: 'Non parte nessuna email, restano in coda',
+          rinnovo: `${GUIDA_CHIAVI}#rinnovare-la-chiave-di-un-account-di-servizio-google`,
+        },
+      },
+    ],
+    impostazioniSegrete: [
+      {
+        nome: 'QUIZ_FOGLIO_ID',
+        testi: { serve: 'Foglio delle domande del quiz', dove: '', senza: '', rinnovo: '' },
+      },
+      {
+        nome: 'FOGLIO_SOCI_ID, FOGLIO_SOCI_SCHEDA, FOGLIO_VOLONTARI_SCHEDA',
+        testi: { serve: 'Foglio soci e nomi delle sue schede', dove: '', senza: '', rinnovo: '' },
+      },
+    ],
   } as AvvisiTecnici,
   /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,

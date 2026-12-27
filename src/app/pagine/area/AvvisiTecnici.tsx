@@ -1,12 +1,12 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, messaggioDi } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
-import { GUIDA_CHIAVI, IMPOSTAZIONI, SENZA_SCADENZA, testiDiPartenza } from '../../chiavi-sito';
 import { useAvvisiTecnici, useFunzione } from '../../query';
 import {
   controllaAvvisiTecnici,
   giorniA,
+  GUIDA_CHIAVI,
   MAX_CHIAVI,
   MAX_DESTINATARI,
   MAX_NOME_CHIAVE,
@@ -14,15 +14,13 @@ import {
   PRIMO_AVVISO,
   quandoScade,
   type AvvisiTecnici as Dati,
-  type ElencoSegreti,
   type TestiChiave,
   type VoceSegreta,
 } from '../../../shared/avvisi-tecnici';
 
 // Card "Avvisi tecnici" in Impostazioni (change avvisi-chiavi-in-scadenza, spec gestione-direttivo): le chiavi del sito
 // con la data in cui scadono e gli indirizzi che ricevono scadenze, errori nuovi e riepilogo del lunedì. In fondo, senza
-// data, gli altri secret. Le spiegazioni di partenza sono nel codice, quelle scritte qui prevalgono (change
-// secret-modificabili).
+// data, gli altri secret. Nomi e spiegazioni arrivano solo dal database (change spiegazioni-nel-database).
 
 interface Riga extends VoceSegreta {
   id: number;
@@ -32,14 +30,13 @@ interface Riga extends VoceSegreta {
 }
 interface Campi {
   chiavi: Riga[];
-  fisse: Riga[];
-  impostazioni: Riga[];
+  senzaScadenza: Riga[];
+  impostazioniSegrete: Riga[];
   destinatari: string;
 }
 type Etichette = Partial<Record<keyof TestiChiave, string>>;
 
 const VUOTI: TestiChiave = { serve: '', dove: '', senza: '', rinnovo: '' };
-const PARTENZA = { fisse: SENZA_SCADENZA, impostazioni: IMPOSTAZIONI };
 const chiave = (senza: string): Etichette => ({
   serve: 'A cosa serve',
   dove: 'Dove è salvata',
@@ -49,29 +46,18 @@ const chiave = (senza: string): Etichette => ({
 
 let ultimoId = 0;
 const riga = (v: VoceSegreta & { scade?: string }): Riga => ({ scade: '', aperta: false, ...v, id: ++ultimoId });
-/** Le voci di partenza che non sono tra quelle date. */
-const mancanti = (quale: keyof typeof PARTENZA, voci: { nome: string }[]) => {
-  const nomi = new Set(voci.map((v) => v.nome.trim().toUpperCase()));
-  return PARTENZA[quale].filter((p) => !nomi.has(p.nome)).map(({ nome }) => ({ nome }));
-};
-const inRighe = (quale: keyof typeof PARTENZA, e: ElencoSegreti = { voci: [], tolte: [] }) =>
-  [...e.voci, ...mancanti(quale, [...e.voci, ...e.tolte.map((nome) => ({ nome }))])].map(riga);
 const inCampi = (d: Dati): Campi => ({
   chiavi: d.chiavi.map(riga),
-  fisse: inRighe('fisse', d.fisse),
-  impostazioni: inRighe('impostazioni', d.impostazioni),
+  senzaScadenza: d.senzaScadenza.map(riga),
+  impostazioniSegrete: d.impostazioniSegrete.map(riga),
   destinatari: d.destinatari.join('\n'),
 });
 const inVoce = ({ nome, testi }: Riga): VoceSegreta => ({ nome, ...(testi && { testi }) });
-const inElenco = (quale: keyof typeof PARTENZA, righe: Riga[]): ElencoSegreti => ({
-  voci: righe.map(inVoce),
-  tolte: mancanti(quale, righe).map((v) => v.nome),
-});
 const inDati = (c: Campi): Dati => ({
   chiavi: c.chiavi.map((r) => ({ ...inVoce(r), scade: r.scade })),
   destinatari: c.destinatari.split(/[\s,;]+/).filter(Boolean),
-  fisse: inElenco('fisse', c.fisse),
-  impostazioni: inElenco('impostazioni', c.impostazioni),
+  senzaScadenza: c.senzaScadenza.map(inVoce),
+  impostazioniSegrete: c.impostazioniSegrete.map(inVoce),
 });
 
 function Scadenza({ scade, oggi }: { scade: string; oggi: string }) {
@@ -125,8 +111,7 @@ function VoceModificabile({
   togli: () => void;
 }) {
   const id = useId();
-  const partenza = testiDiPartenza(r.nome);
-  const testi = r.testi ?? partenza ?? VUOTI;
+  const testi = r.testi ?? VUOTI;
   return (
     <fieldset className={`avvisi-chiave${oggi ? '' : ' senza-data'}`}>
       <legend className="solo-lettori">{titolo}</legend>
@@ -198,11 +183,6 @@ function VoceModificabile({
           {r.aperta ? 'Chiudi la modifica' : 'Modifica la spiegazione'}
           <span className="solo-lettori"> di {r.nome || titolo}</span>
         </button>
-        {r.testi && partenza && (
-          <button type="button" className="link" onClick={() => cambia({ ...r, testi: undefined })}>
-            Torna al testo di partenza<span className="solo-lettori"> di {r.nome}</span>
-          </button>
-        )}
       </div>
     </fieldset>
   );
@@ -213,7 +193,6 @@ function Elenco({
   cambia,
   titolo,
   aggiungi,
-  children,
   ...voce
 }: {
   righe: Riga[];
@@ -223,8 +202,6 @@ function Elenco({
   aggiungi: string;
   etichette: Etichette;
   oggi?: string;
-  /** altri pulsanti accanto ad "Aggiungi" */
-  children?: ReactNode;
 }) {
   const pulsante = useRef<HTMLButtonElement>(null);
   return (
@@ -253,7 +230,6 @@ function Elenco({
         >
           {aggiungi}
         </button>
-        {children}
       </div>
     </>
   );
@@ -305,40 +281,27 @@ export function AvvisiTecnici() {
   };
 
   const sezione = (
-    quale: keyof typeof PARTENZA,
+    quale: 'senzaScadenza' | 'impostazioniSegrete',
     titolo: string,
     aiuto: string,
     etichette: Etichette,
     [voce, aggiungi]: [string, string],
-  ) => {
-    const tolte = mancanti(quale, c[quale]);
-    return (
-      // un campo obbligatorio vuoto in una sezione chiusa non si vedrebbe: la sezione si apre
-      <details className="funzioni-gruppo" onInvalidCapture={(e) => (e.currentTarget.open = true)}>
-        <summary>
-          <span>{titolo}</span>
-          <span className="meta">{aiuto}</span>
-        </summary>
-        <Elenco
-          righe={c[quale]}
-          cambia={(righe) => cambia({ [quale]: righe })}
-          titolo={voce}
-          aggiungi={aggiungi}
-          etichette={etichette}
-        >
-          {tolte.length > 0 && (
-            <button
-              type="button"
-              className="link"
-              onClick={() => cambia({ [quale]: [...c[quale], ...tolte.map(riga)] })}
-            >
-              {tolte.length === 1 ? 'Rimetti la voce tolta' : `Rimetti le ${tolte.length} voci tolte`}
-            </button>
-          )}
-        </Elenco>
-      </details>
-    );
-  };
+  ) => (
+    // un campo obbligatorio vuoto in una sezione chiusa non si vedrebbe: la sezione si apre
+    <details className="funzioni-gruppo" onInvalidCapture={(e) => (e.currentTarget.open = true)}>
+      <summary>
+        <span>{titolo}</span>
+        <span className="meta">{aiuto}</span>
+      </summary>
+      <Elenco
+        righe={c[quale]}
+        cambia={(righe) => cambia({ [quale]: righe })}
+        titolo={voce}
+        aggiungi={aggiungi}
+        etichette={etichette}
+      />
+    </details>
+  );
 
   return (
     <form className="avvisi-tecnici" onSubmit={(e) => void salva(e)} aria-label="Avvisi tecnici">
@@ -386,14 +349,14 @@ export function AvvisiTecnici() {
       </p>
       <div className="funzioni-gruppi">
         {sezione(
-          'fisse',
+          'senzaScadenza',
           'Chiavi senza scadenza',
           'Google, email, firme, anti-robot e primo avvio',
           chiave('Se manca o è sbagliata'),
           ['Chiave senza scadenza', 'Aggiungi una chiave senza scadenza'],
         )}
         {sezione(
-          'impostazioni',
+          'impostazioniSegrete',
           'Impostazioni salvate come secret',
           'Fogli, cartelle, account e caselle',
           { serve: 'Che cosa contiene' },

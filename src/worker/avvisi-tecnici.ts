@@ -3,6 +3,7 @@
 
 import {
   controllaAvvisiTecnici,
+  GUIDA_CHIAVI,
   giorniA,
   PRIMO_AVVISO,
   quandoScade,
@@ -27,12 +28,12 @@ const SEGNO = 'scadenza_avviso:';
 const segno = (soglia: number, k: { nome: string; scade: string }) => `${SEGNO}${soglia}|${k.scade}|${k.nome}`;
 
 const PANNELLO = `${DOMINIO_PRINCIPALE}/area/direttivo/impostazioni`;
-const GUIDA =
-  'https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/main/docs/contributi-e-segreti.md#chiavi-che-scadono';
+const GUIDA = `${GUIDA_CHIAVI}#chiavi-che-scadono`;
 
 async function leggiAvvisiTecnici(db: D1Database): Promise<AvvisiTecnici> {
   const v = await leggiImpostazione(db, CHIAVE_AVVISI);
-  return v ? (JSON.parse(v) as AvvisiTecnici) : { chiavi: [], destinatari: [] };
+  const vuoti: AvvisiTecnici = { chiavi: [], destinatari: [], senzaScadenza: [], impostazioniSegrete: [] };
+  return { ...vuoti, ...(v ? (JSON.parse(v) as Partial<AvvisiTecnici>) : {}) };
 }
 
 /** Finché il pannello non ha indirizzi: EMAIL_RIEPILOGO (separati da virgola) o la casella che riceve le risposte. */

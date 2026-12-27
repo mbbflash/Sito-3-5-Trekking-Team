@@ -1130,21 +1130,22 @@ Spento, le email MUST NOT partire; l'elenco e il numero nel menu SHALL restare.
 - **THEN** non parte nessuna email e la chiave resta evidenziata nel pannello
 
 ### Requirement: Spiegazione delle chiavi del sito
-Per ogni chiave conosciuta dell'elenco il pannello SHALL scrivere a cosa serve, dove è salvata e cosa succede se scade, con un link ai
-passi per rinnovarla. Il pannello MUST NOT mostrare valori di chiavi o di secret.
+Per ogni chiave dell'elenco il pannello SHALL mostrare la spiegazione salvata nel database: a cosa serve, dove è salvata, cosa succede se
+scade e come si rinnova. Una voce senza spiegazione SHALL mostrare solo nome e data. Il pannello MUST NOT mostrare valori di chiavi o di
+secret.
 
 #### Scenario: Chiave conosciuta
-- **WHEN** nell'elenco c'è `GH_BILLING_TOKEN`
+- **WHEN** nell'elenco c'è `GH_BILLING_TOKEN` con la spiegazione copiata dalla migrazione
 - **THEN** sotto si legge che serve a leggere minuti e spesa di Actions, dove è salvata, che se scade si ferma la sezione GitHub Actions
   della scheda Consumi, e c'è il link per rinnovarla
 
 ### Requirement: Gli altri secret del sito
-Il pannello SHALL mostrare, in due sezioni chiuse, le chiavi che non scadono e le impostazioni salvate come secret, con lo stesso aspetto
-delle chiavi che scadono ma senza data: il direttivo SHALL poter cambiare il nome, togliere una voce e aggiungerne altre, al massimo 30 per
-elenco. Le voci di partenza tolte si SHALL poter rimettere. Il link alla guida completa SHALL essere visibile senza aprire le sezioni.
+Il pannello SHALL mostrare, in due sezioni chiuse, le chiavi che non scadono e le impostazioni salvate come secret presenti nel database, con
+lo stesso aspetto delle chiavi che scadono ma senza data: il direttivo SHALL poter cambiare il nome, togliere una voce e aggiungerne altre, al
+massimo 30 per elenco. Il link alla guida completa SHALL essere visibile senza aprire le sezioni.
 
 #### Scenario: Chiavi di Google
-- **WHEN** il direttivo apre "Chiavi senza scadenza" e non ha mai cambiato niente
+- **WHEN** il direttivo apre "Chiavi senza scadenza" dopo la migrazione e non ha mai cambiato niente
 - **THEN** trova gli account di servizio Google dei fogli e delle email e l'accesso con Google, ognuno con la sua spiegazione
 
 #### Scenario: Fogli e cartelle
@@ -1157,33 +1158,7 @@ elenco. Le voci di partenza tolte si SHALL poter rimettere. Il link alla guida c
 
 #### Scenario: Voce di partenza tolta
 - **WHEN** il direttivo toglie `BETA_PAROLA, BETA_PASSWORD` e salva
-- **THEN** la voce non torna da sola, e un pulsante permette di rimetterla
-
-### Requirement: Guida e pannello con gli stessi testi
-I testi di partenza del pannello e le tabelle dei secret nella guida del progetto MUST coincidere: `npm run lint`, che gira su ogni PR
-anche di soli documenti, SHALL fallire se una riga manca da una delle due parti o se un testo è diverso, e dire quale. I testi scritti dal
-direttivo nel pannello non entrano nel confronto.
-
-#### Scenario: Cambia solo la guida
-- **WHEN** una PR cambia nella guida dove è salvata una chiave e non il testo del pannello
-- **THEN** il controllo è rosso e nomina quella chiave
-
-### Requirement: Spiegazioni modificabili
-In ogni voce dei tre elenchi il direttivo SHALL poter cambiare la spiegazione, al massimo 300 caratteri per testo. Il testo scritto dal
-direttivo SHALL prevalere su quello di partenza, e le voci con un testo di partenza SHALL avere un pulsante per tornarci. Una voce non
-cambiata SHALL seguire il testo di partenza anche quando il sito lo aggiorna. Un rinnovo che inizia con `https://` SHALL essere un link.
-
-#### Scenario: Spiegazione cambiata
-- **WHEN** il direttivo cambia dove è salvata `GH_BILLING_TOKEN` e salva
-- **THEN** il pannello mostra il testo nuovo a tutto il direttivo
-
-#### Scenario: Ritorno al testo di partenza
-- **WHEN** il direttivo tocca "Torna al testo di partenza" su quella voce e salva
-- **THEN** si legge di nuovo la spiegazione del sito
-
-#### Scenario: Riga salvata prima di questa modifica
-- **WHEN** nel database ci sono solo nomi, date e destinatari
-- **THEN** il pannello mostra le stesse chiavi con le spiegazioni di partenza e i due elenchi di partenza
+- **THEN** la voce non c'è più per nessuno e non torna con una pubblicazione
 
 ### Requirement: Freno sui valori dei secret
 Il pannello MUST dire di non scrivere mai i valori. Se un nome o un testo contiene qualcosa che somiglia al valore di una chiave, il
@@ -1192,3 +1167,24 @@ salvataggio MUST fermarsi senza salvare nulla, nel browser e nel server, con un 
 #### Scenario: Token incollato per sbaglio
 - **WHEN** il direttivo incolla un token nella spiegazione di una chiave e salva
 - **THEN** il salvataggio si ferma, il messaggio nomina la chiave e il token non parte dal browser
+
+### Requirement: Spiegazioni e nomi solo nel database
+In ogni voce dei tre elenchi il direttivo SHALL poter cambiare la spiegazione, al massimo 300 caratteri per testo. Nomi e spiegazioni SHALL
+stare solo nel database: il codice MUST NOT contenerne altri da mostrare al loro posto. Un rinnovo che inizia con `https://` SHALL essere
+un link.
+
+#### Scenario: Spiegazione cambiata
+- **WHEN** il direttivo cambia dove è salvata `GH_BILLING_TOKEN` e salva
+- **THEN** il pannello mostra il testo nuovo a tutto il direttivo
+
+#### Scenario: Riga salvata prima di questa modifica
+- **WHEN** nel database ci sono solo nomi, date e destinatari e arriva la migrazione
+- **THEN** date e destinatari restano uguali, le chiavi conosciute hanno la loro spiegazione e i due elenchi senza data sono pieni
+
+#### Scenario: Modifiche già fatte dal pannello
+- **WHEN** prima della migrazione il direttivo ha cambiato una spiegazione, aggiunto una voce e tolto un'altra
+- **THEN** dopo la migrazione il testo cambiato e la voce aggiunta restano, e la voce tolta non torna
+
+#### Scenario: Pagina rimasta aperta da prima
+- **WHEN** una pagina aperta con la versione precedente salva dopo la pubblicazione
+- **THEN** il server rifiuta il salvataggio e nel database non cambia niente

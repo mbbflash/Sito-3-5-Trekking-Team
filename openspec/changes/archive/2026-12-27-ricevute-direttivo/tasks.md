@@ -42,4 +42,5 @@
 ## Workflow follow-up
 
 - Dopo "pubblica": il direttivo imposta presidente e firma, accende l'interruttore e prova una ricevuta.
-- Archiviare la change dopo la prova.
+- Archiviata il 27 dicembre 2026 prima di questi passi, su richiesta di chi cura la repo; restano da fare e sono spiegati in
+  `docs/ricevute.md`.

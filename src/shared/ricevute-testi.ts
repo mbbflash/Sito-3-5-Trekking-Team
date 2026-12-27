@@ -63,7 +63,7 @@ const NOME_TESSERA = { partecipante: 'socio partecipante', sostenitore: 'socio s
 function donazione(
   d: DatiRicevuta,
 ): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'persona' | 'riquadro' | 'paragrafi' | 'fisco' | 'firma'> {
-  const chi = `${d.nome} ${d.cognome}`;
+  const chi = `${d.nome} ${d.cognome}`.trim();
   const importo = `${euro(d.importo_cent)} (${importoInLettere(d.importo_cent)})`;
   const fisco: ModelloRicevuta['fisco'] = tracciabile(d.mezzo)
     ? {
@@ -154,7 +154,7 @@ function donazione(
 function quota(
   d: DatiRicevuta,
 ): Pick<ModelloRicevuta, 'titolo' | 'chi' | 'persona' | 'riquadro' | 'paragrafi' | 'fisco' | 'firma'> {
-  const chi = `${d.nome} ${d.cognome}`;
+  const chi = `${d.nome} ${d.cognome}`.trim();
   const importo = `${euro(d.importo_cent)} (${importoInLettere(d.importo_cent)})`;
   const tessera = d.tessera ? NOME_TESSERA[d.tessera] : null;
   const anno = d.anno_sociale ?? '';

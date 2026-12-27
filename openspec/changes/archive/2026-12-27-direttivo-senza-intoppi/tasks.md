@@ -1,0 +1,4 @@
+- [x] 1.1 Unione di due righe
+- [x] 1.2 Messaggi, celle non salvate, conferma di "Disattiva", passaggio abituale
+- [x] 1.3 Richieste con la stessa email, registro, cestino di Drive, foglio Wrapped
+- [x] 1.4 Test, revisione di design e di sicurezza

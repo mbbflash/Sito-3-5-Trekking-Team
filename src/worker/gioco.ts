@@ -2,6 +2,7 @@
 // Il calcolo personale lo fa il browser (src/shared/gioco.ts); qui solo quello che il browser non può sapere:
 // i totali del gruppo (mai dati per persona), i badge speciali e i punti dati dal direttivo, gli obiettivi.
 
+import { batchSe } from './lib/batch';
 import { salvaImpostazione } from './lib/impostazioni';
 import { ICONE_BADGE, type AnnoGruppo, type Gruppo, type Riconoscimento } from '../shared/gioco';
 import { badgeSpecialeZ, obiettiviZ, riconoscimentoZ } from '../shared/schemi';
@@ -182,7 +183,8 @@ export function rotteGiocoDirettivo(app: App): void {
     const b = await leggi(c, badgeSpecialeZ);
     const no = controllaBadge(b);
     if (no) return errore(no);
-    const [r] = await c.env.DB.batch([
+    const esiste = { sql: 'EXISTS (SELECT 1 FROM badge_speciali WHERE id = ?)', valori: [idDa(c)] };
+    const fatto = await batchSe(c.env.DB, esiste, [
       c.env.DB.prepare('UPDATE badge_speciali SET nome = ?, descrizione = ?, icona = ? WHERE id = ?').bind(
         b.nome,
         b.descrizione,
@@ -191,7 +193,7 @@ export function rotteGiocoDirettivo(app: App): void {
       ),
       voceRegistro(c.env.DB, c.var.io.id, 'badge', b.nome, 'modificato'),
     ]);
-    if (!r?.meta.changes) return errore('Badge non trovato.', 404);
+    if (!fatto) return errore('Badge non trovato.', 404);
     return json({ ok: true });
   });
 

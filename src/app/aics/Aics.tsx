@@ -62,12 +62,13 @@ export function CellaAics({ x, aggiorna }: { x: Richiesta; aggiorna: () => Promi
       )
         return;
       await navigator.clipboard.writeText(testoAppuntiAics(esito.dati));
-      await api(`/api/admin/richieste/${x.id}/aics`, { method: 'POST', body: { azione: 'copiato' } });
       const altri = esito.avvisi.filter((a) => a !== data);
       setNota(
         'Dati copiati. Sul portale AICS apri Soci > Nuovo socio e premi il segnalibro "Compila AICS".' +
           (altri.length ? ' ' + altri.join(' ') : ''),
       );
+      // solo per il registro: se non riesce i dati sono comunque negli appunti
+      await api(`/api/admin/richieste/${x.id}/aics`, { method: 'POST', body: { azione: 'copiato' } });
     } catch (e) {
       avvisa(e instanceof ErroreApi ? e.message : 'Non riesco a copiare negli appunti: riprova da un computer.');
     } finally {

@@ -162,7 +162,11 @@ export function rotteDirettivo(app: App): void {
     }
     if (!(await emailLibera(c.env.DB, r.email))) return errore('Esiste già un socio con questa email.');
     const anno = annoRoma();
-    const ancoraNuova = { sql: "EXISTS (SELECT 1 FROM richieste WHERE id = ? AND stato = 'nuova')", valori: [r.id] };
+    // ancora da decidere, e nessun'altra richiesta con la stessa email approvata nello stesso momento
+    const ancoraNuova = {
+      sql: "EXISTS (SELECT 1 FROM richieste WHERE id = ? AND stato = 'nuova') AND NOT EXISTS (SELECT 1 FROM utenti WHERE email = ?)",
+      valori: [r.id, r.email],
+    };
     if (r.google_sub) {
       // richiesta avviata con Google: account già collegato, nessuna password temporanea (change accesso-google)
       const usato = await c.env.DB.prepare(

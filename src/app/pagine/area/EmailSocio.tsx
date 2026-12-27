@@ -23,14 +23,16 @@ export function EmailSocio() {
   const novita = q.data?.email_novita === 1;
   const salva = async (scelte: { promemoria: boolean; novita: boolean }) => {
     setMsg(null);
+    // subito, prima della risposta: toccando di seguito il secondo interruttore parte anche la scelta del primo
+    qc.setQueryData<DatiProfilo>(['profilo'], (d) =>
+      d ? { ...d, email_promemoria: scelte.promemoria ? 1 : 0, email_novita: scelte.novita ? 1 : 0 } : d,
+    );
     try {
       await api('/api/profilo/email', { method: 'POST', body: scelte });
-      qc.setQueryData<DatiProfilo>(['profilo'], (d) =>
-        d ? { ...d, email_promemoria: scelte.promemoria ? 1 : 0, email_novita: scelte.novita ? 1 : 0 } : d,
-      );
       setMsg({ testo: 'Salvato.', ok: true });
     } catch (e) {
       setMsg({ testo: messaggioDi(e) });
+      await qc.invalidateQueries({ queryKey: ['profilo'] });
     }
   };
   if (!promemoriaSito && !novitaSito) return null;

@@ -40,6 +40,7 @@ interface FileFinto {
   bloccate: number;
   bande?: boolean;
   filtro?: boolean;
+  cestino?: boolean;
 }
 
 const colonna = (l: string) => l.charCodeAt(0) - 65;
@@ -87,6 +88,10 @@ function googleFinto(opz: { rotto?: boolean; vietato?: boolean } = {}) {
       return Response.json({ id });
     }
     const drive = /^\/drive\/v3\/files\/([^/]+)$/.exec(url.pathname);
+    if (drive && metodo === 'GET') {
+      const x = file.get(drive[1] ?? '');
+      return x ? Response.json({ trashed: !!x.cestino }) : new Response('', { status: 404 });
+    }
     if (drive && metodo === 'PATCH') {
       const x = file.get(drive[1] ?? '');
       if (!x) return new Response('', { status: 404 });
@@ -460,6 +465,21 @@ describe('foglio di ogni uscita', () => {
     await allineaTutte(env, g.f, 2);
     expect(g.file.size).toBe(5);
   });
+});
+
+it('il giro di controllo rifà il foglio finito nel cestino', async () => {
+  const ev = await uscita();
+  const g = googleFinto();
+  await allineaTutte(env, g.f);
+  unico(g).cestino = true;
+  await allineaTutte(env, g.f);
+  expect([...g.file.values()].map((x) => !!x.cestino)).toEqual([true, false]);
+  expect(await env.DB.prepare('SELECT file_id, errore FROM fogli_uscite WHERE evento_id = ?').bind(ev).first()).toEqual(
+    {
+      file_id: 'FILE2',
+      errore: null,
+    },
+  );
 });
 
 describe('quando parte', () => {

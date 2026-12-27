@@ -58,55 +58,9 @@ interface Precompilato {
   tessera?: Tessera;
 }
 
-/** POST che risponde con un PDF; se il server rifiuta, l'errore con il campo da correggere. */
-async function chiediPdf(url: string, body: unknown): Promise<Blob> {
-  let r: Response;
-  try {
-    r = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      credentials: 'same-origin',
-    });
-  } catch {
-    throw new ErroreCampo(SERVE_RETE, 0);
-  }
-  if (r.ok) return r.blob();
-  const d = (await r.json().catch(() => ({}))) as { errore?: string; campo?: string };
-  throw new ErroreCampo(d.errore ?? 'Errore di rete', r.status, d.campo);
-}
-
-/** POST JSON con il campo dell'errore, come lo manda il Worker. */
-async function inviaJson<T>(url: string, body: unknown, method = 'POST'): Promise<T> {
-  let r: Response;
-  try {
-    r = await fetch(url, {
-      method,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      credentials: 'same-origin',
-    });
-  } catch {
-    throw new ErroreCampo(SERVE_RETE, 0);
-  }
-  const d = (await r.json().catch(() => ({}))) as T & { errore?: string; campo?: string };
-  if (!r.ok) throw new ErroreCampo(d.errore ?? 'Errore di rete', r.status, d.campo);
-  return d;
-}
-
 /** Scarica il PDF di una ricevuta con un link temporaneo: funziona anche nell'anteprima con dati finti. */
 async function scaricaPdf(id: number, numero: string): Promise<void> {
-  let r: Response;
-  try {
-    r = await fetch(`/api/admin/ricevute/${id}/pdf`, { credentials: 'same-origin' });
-  } catch {
-    throw new ErroreCampo(SERVE_RETE, 0);
-  }
-  if (!r.ok) {
-    const d = (await r.json().catch(() => ({}))) as { errore?: string };
-    throw new ErroreCampo(d.errore ?? 'Ricevuta non trovata.', r.status);
-  }
-  const url = URL.createObjectURL(await r.blob());
+  const url = URL.createObjectURL(await api<Blob>(`/api/admin/ricevute/${id}/pdf`, { file: true }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nomeFileRicevuta(numero);
@@ -114,16 +68,6 @@ async function scaricaPdf(id: number, numero: string): Promise<void> {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
-
-class ErroreCampo extends ErroreApi {
-  constructor(
-    messaggio: string,
-    stato: number,
-    readonly campo?: string,
-  ) {
-    super(messaggio, stato);
-  }
 }
 
 export function RicevuteDirettivo() {
@@ -154,8 +98,8 @@ export function RicevuteDirettivo() {
       <div className="card">
         <h3>Ricevute</h3>
         <p className="meta">
-          La funzione è spenta. Si accende in Sito &gt; Pagine, riquadro &quot;Funzioni del sito&quot;, alla voce
-          &quot;Ricevute di donazione e di quota&quot;.
+          La funzione è spenta. Si accende in Gestione &gt; Impostazioni, riquadro &quot;Funzioni del sito&quot;, alla
+          voce &quot;Ricevute di donazione e di quota&quot;.
         </p>
       </div>
     );
@@ -195,7 +139,7 @@ export function RicevuteDirettivo() {
     });
     if (!ok) return;
     try {
-      await inviaJson(`/api/admin/ricevute/${x.id}/annulla`, { motivo });
+      await api(`/api/admin/ricevute/${x.id}/annulla`, { method: 'POST', body: { motivo } });
       setEsito({ testo: `Ricevuta ${x.numero} annullata.`, ok: true });
     } catch (e) {
       setEsito({ testo: messaggioDi(e, SERVE_RETE) });
@@ -432,14 +376,14 @@ function ModuloRicevuta({
 
   /** Errore del server: messaggio sotto il campo, aria-invalid e focus sul campo (guida accessible-error-announcement). */
   const mostra = (e: unknown) => {
-    const campo = e instanceof ErroreCampo ? (e.campo ?? null) : null;
+    const campo = e instanceof ErroreApi ? (e.campo ?? null) : null;
     setErrore({ campo, testo: messaggioDi(e, SERVE_RETE) });
     if (campo) setTimeout(() => form.current?.querySelector<HTMLElement>(`[name="${campo}"]`)?.focus(), 0);
   };
   const controllaPrima = (): boolean => {
     if (!form.current?.reportValidity()) return false;
     if (centesimi(importo) === null) {
-      mostra(new ErroreCampo('Scrivi l’importo in euro, per esempio 50 oppure 12,50.', 400, 'importo'));
+      mostra(new ErroreApi('Scrivi l’importo in euro, per esempio 50 oppure 12,50.', 400, false, 'importo'));
       return false;
     }
     return true;
@@ -450,7 +394,7 @@ function ModuloRicevuta({
     setLavoro('anteprima');
     setErrore(null);
     try {
-      const pdf = await chiediPdf('/api/admin/ricevute/anteprima', corpo());
+      const pdf = await api<Blob>('/api/admin/ricevute/anteprima', { method: 'POST', body: corpo(), file: true });
       setLinkAnteprima(URL.createObjectURL(pdf));
     } catch (e) {
       mostra(e);
@@ -473,7 +417,7 @@ function ModuloRicevuta({
     setLavoro('emetti');
     setErrore(null);
     try {
-      const r = await inviaJson<{ ricevuta: RicevutaElenco }>('/api/admin/ricevute', b);
+      const r = await api<{ ricevuta: RicevutaElenco }>('/api/admin/ricevute', { method: 'POST', body: b });
       emessa(r.ricevuta);
     } catch (e) {
       mostra(e);
@@ -788,10 +732,7 @@ function FirmaPresidente({ imp, aggiorna }: { imp: Impostazioni; aggiorna: () =>
   // l'immagine arriva con fetch e non con un indirizzo diretto: è privata e così si vede anche nell'anteprima
   const immagine = useQuery({
     queryKey: ['admin', 'ricevute', 'firma', versione, imp.firma],
-    queryFn: async () => {
-      const r = await fetch('/api/admin/ricevute/firma', { credentials: 'same-origin' });
-      return r.ok ? r.blob() : null;
-    },
+    queryFn: () => api<Blob>('/api/admin/ricevute/firma', { file: true }).catch(() => null),
     enabled: imp.firma,
   });
   // l'indirizzo blob nasce e muore con il componente: nella cache resta il file, che sopravvive al cambio di pagina
@@ -807,11 +748,10 @@ function FirmaPresidente({ imp, aggiorna }: { imp: Impostazioni; aggiorna: () =>
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
     try {
-      await inviaJson(
-        '/api/admin/ricevute/impostazioni',
-        { presidente: f.get('presidente'), delibera: f.get('delibera') },
-        'PUT',
-      );
+      await api('/api/admin/ricevute/impostazioni', {
+        method: 'PUT',
+        body: { presidente: f.get('presidente'), delibera: f.get('delibera') },
+      });
       setMsg({ testo: 'Salvato. Vale per le ricevute emesse da ora in poi.', ok: true });
       await aggiorna();
     } catch (e) {

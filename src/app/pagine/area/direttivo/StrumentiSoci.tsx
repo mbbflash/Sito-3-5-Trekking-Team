@@ -151,8 +151,8 @@ export function PossibiliDoppioni({ lista, unisci }: { lista: Socio[]; unisci: (
     queryFn: () => api<{ a: number; b: number }[]>('/api/admin/doppioni-scartati'),
   });
   const scartati = new Set((q.data ?? []).map((x) => chiaveCoppia(x.a, x.b)));
-  // finché le coppie scartate non sono arrivate l'avviso aspetta, così i gruppi già scartati non lampeggiano
-  const doppioni = q.isPending ? [] : possibiliDoppioni(lista, scartati);
+  // senza l'elenco delle coppie scartate (in arrivo o non riuscito) l'avviso aspetta: riproporrebbe quelle già scartate
+  const doppioni = q.data ? possibiliDoppioni(lista, scartati) : [];
   const aggiorna = () => qc.invalidateQueries({ queryKey: ['admin', 'doppioni-scartati'] });
   const scarta = async (ids: number[]) => {
     try {

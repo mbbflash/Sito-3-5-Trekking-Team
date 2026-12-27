@@ -186,6 +186,38 @@ describe('Pulizia e unione', () => {
     ]);
   });
 
+  it('unendo due righe restano le scelte sulle email, il ritrovo, il passaggio e la tessera', async () => {
+    const doppia = await creaSocio(direttivo, 'doppia@esempio.it');
+    const autista = await creaSocio(direttivo, 'autista@esempio.it');
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE utenti SET email_promemoria = 0, email_novita = 1, ritrovo_abituale = 'Lucca stadio',
+           passaggio_abituale = ?, scadenza = '2027-05-01', numero_tessera = '77' WHERE id = ?`,
+      ).bind(autista.id, doppia.id),
+      // una riga viaggiava con l'altra: dopo l'unione non resta un passaggio con se stessa
+      env.DB.prepare("UPDATE utenti SET passaggio_abituale = ?, scadenza = '2026-05-01' WHERE id = ?").bind(
+        doppia.id,
+        socio.id,
+      ),
+    ]);
+    expect(await unisci(env.DB, socio.id, doppia.id)).toBe(true);
+    expect(
+      await env.DB.prepare(
+        `SELECT email_promemoria, email_novita, ritrovo_abituale, passaggio_abituale, scadenza, numero_tessera
+         FROM utenti WHERE id = ?`,
+      )
+        .bind(socio.id)
+        .first(),
+    ).toEqual({
+      email_promemoria: 0,
+      email_novita: 1,
+      ritrovo_abituale: 'Lucca stadio',
+      passaggio_abituale: autista.id,
+      scadenza: '2027-05-01',
+      numero_tessera: '77',
+    });
+  });
+
   it('unendo due righe restano preferenze e contatto della principale o, se mancano, dell’altra', async () => {
     const doppia = await creaSocio(direttivo, 'doppia@esempio.it');
     await preferenze({ auto: true, posti: 2, zona: 'Altopascio' }, doppia.cookie);

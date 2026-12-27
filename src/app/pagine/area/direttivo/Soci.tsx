@@ -89,14 +89,14 @@ export function Soci() {
   };
   // L'anno della quota si salva quando si esce dal campo (o con Invio), non a ogni cifra: quattro invii con 2, 20,
   // 202 e 2026 potevano arrivare in disordine e lasciare salvato un anno sbagliato.
-  const salvaAnno = (id: number, prima: number | null, valore: string) => {
-    const v = valore.trim();
+  const salvaAnno = async (id: number, prima: number | null, campo: HTMLInputElement) => {
+    const v = campo.value.trim();
     if (v !== '' && !/^\d{4}$/.test(v)) {
       avvisaErrore(new Error('Scrivi l’anno della quota con quattro cifre, per esempio 2026.'));
       return;
     }
     if (v === String(prima ?? '')) return;
-    void cambia(id, { quota_anno: v }, true);
+    if (!(await cambia(id, { quota_anno: v }, true))) campo.value = String(prima ?? '');
   };
   const reset = async (id: number) => {
     const ok = await chiedi({
@@ -133,6 +133,17 @@ export function Soci() {
       avvisaErrore(e);
     }
   };
+  const cambiaAttivo = async (x: Socio) => {
+    const ok =
+      !x.attivo ||
+      (await chiedi({
+        titolo: `Disattivare ${x.nome} ${x.cognome}?`,
+        testo:
+          'Esce subito da tutti i dispositivi e non può più entrare. Dopo 30 giorni si cancella il suo contatto di emergenza; il resto rimane e puoi riattivarlo da questo menu.',
+        conferma: 'Disattiva',
+      }));
+    if (ok) await cambia(x.id, { attivo: x.attivo ? 0 : 1 }, true);
+  };
   const invita = async (x: Socio) => {
     const ok = await chiedi(
       x.invito_stato
@@ -148,7 +159,7 @@ export function Soci() {
           },
     );
     if (!ok) return;
-    avvisa(await inviaInvito(x.id));
+    avvisa((await inviaInvito(x.id)).testo);
     await qc.invalidateQueries({ queryKey: ['admin', 'inviti'] });
     await aggiorna();
   };
@@ -365,7 +376,13 @@ export function Soci() {
                         <select
                           aria-label="Tessera"
                           defaultValue={x.tessera}
-                          onChange={(e) => void cambia(x.id, { tessera: e.target.value })}
+                          onChange={(e) => {
+                            const campo = e.currentTarget;
+                            // non salvata: nella cella torna quella di prima
+                            void cambia(x.id, { tessera: campo.value }, true).then((ok) => {
+                              if (!ok) campo.value = x.tessera;
+                            });
+                          }}
                         >
                           <option value="partecipante">Partecipante</option>
                           <option value="sostenitore">Sostenitore</option>
@@ -377,7 +394,7 @@ export function Soci() {
                           type="number"
                           aria-label="Quota (anno)"
                           defaultValue={x.quota_anno ?? ''}
-                          onBlur={(e) => salvaAnno(x.id, x.quota_anno, e.currentTarget.value)}
+                          onBlur={(e) => void salvaAnno(x.id, x.quota_anno, e.currentTarget)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') e.currentTarget.blur();
                           }}
@@ -472,7 +489,7 @@ export function Soci() {
                           ...(x.google ? [{ testo: 'Rimuovi Google', fai: () => void rimuoviGoogle(x.id) }] : []),
                           {
                             testo: x.attivo ? 'Disattiva' : 'Riattiva',
-                            fai: () => void cambia(x.id, { attivo: x.attivo ? 0 : 1 }, true),
+                            fai: () => void cambiaAttivo(x),
                           },
                         ]}
                       />

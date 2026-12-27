@@ -153,7 +153,7 @@ export function NomePaypal() {
       <p className="meta">
         {q.data.attivo
           ? 'Acceso: modulo di adesione e rinnovo mostrano "Paga con PayPal".'
-          : 'Spento: lo accendi tra le funzioni del sito, in "Pagine del sito".'}{' '}
+          : 'Spento: lo accendi in Gestione > Impostazioni, riquadro "Funzioni del sito".'}{' '}
         Chi paga sceglie &quot;Amici e familiari&quot;. Le condizioni di PayPal riservano questa modalità ai pagamenti
         tra persone: valutate voi se usarla per le quote.
       </p>

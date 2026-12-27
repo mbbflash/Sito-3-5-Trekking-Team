@@ -82,6 +82,25 @@ describe('Richieste di adesione', () => {
     expect(await r.json()).toEqual({ errore: 'Esiste già un socio con questa email.' });
   });
 
+  it('due richieste con la stessa email approvate insieme: un socio solo e nessun errore 500', async () => {
+    const prima = await richiesta();
+    const { id: seconda } = (await env.DB.prepare(
+      `INSERT INTO richieste (nome, cognome, email, telefono, tessera, privacy)
+       SELECT nome, cognome, email, telefono, tessera, privacy FROM richieste WHERE id = ? RETURNING id`,
+    )
+      .bind(prima)
+      .first<{ id: number }>()) ?? { id: 0 };
+    const esiti = await Promise.all(
+      [prima, seconda].map((id) => chiama(`/api/admin/richieste/${id}/approva`, { method: 'POST', cookie: d })),
+    );
+    const stati = esiti.map((r) => r.status).sort();
+    expect(stati[0]).toBe(200);
+    expect([400, 409]).toContain(stati[1]);
+    expect(await env.DB.prepare("SELECT COUNT(*) FROM utenti WHERE email = 'nuovo@esempio.it'").first('COUNT(*)')).toBe(
+      1,
+    );
+  });
+
   it('rifiuta una richiesta', async () => {
     const id = await richiesta();
     await chiama(`/api/admin/richieste/${id}/rifiuta`, { method: 'POST', cookie: d });

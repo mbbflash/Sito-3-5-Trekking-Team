@@ -142,7 +142,9 @@ export function PresenzeDiretta({
 
   const inCoda = new Map<number, Arrivo>();
   let partiamoInCoda = false;
+  let partiamoRifiutato = false;
   for (const a of azioni) {
+    if (a.chiave === `partiamo:${uscita.id}`) partiamoRifiutato = !!a.errore;
     if (a.errore) continue;
     if (a.chiave.startsWith('arrivo:')) {
       const c = a.corpo as { iscrizione: number; arrivato: boolean; quando: number };
@@ -154,7 +156,7 @@ export function PresenzeDiretta({
   const totale = uscita.iscritti.length;
   const quanti = uscita.iscritti.filter((x) => arrivato(x.id)).length;
   const tutti = totale > 0 && quanti === totale;
-  const partiti = server.partiti ?? partitiQui;
+  const partiti = server.partiti ?? (partiamoRifiutato ? null : partitiQui);
   const mancanti = uscita.iscritti.filter((x) => !arrivato(x.id));
   const altri = collegati.filter((n) => n !== mioNome);
 

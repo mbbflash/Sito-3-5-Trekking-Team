@@ -240,7 +240,7 @@ export async function copia(t: string): Promise<boolean> {
 /** Email di gruppo in CCN ai soci mostrati; dopo l'apertura della posta chiede conferma prima di registrare. */
 export function SollecitoGruppo({ soci, fatto }: { soci: Socio[]; fatto: () => Promise<unknown> }) {
   const chiedi = useConferma();
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<{ testo: string; ok?: boolean } | null>(null);
   const conEmail = soci.filter((x) => x.email.includes('@'));
   if (!conEmail.length) return null;
   const invia = async () => {
@@ -253,8 +253,8 @@ export function SollecitoGruppo({ soci, fatto }: { soci: Socio[]; fatto: () => P
       const ok = await copia(p.indirizzi.join(', '));
       setMsg(
         ok
-          ? `${p.indirizzi.length} indirizzi copiati: incollali in CCN.`
-          : 'Gli indirizzi sono troppi per un link: copiali dalla colonna Email.',
+          ? { testo: `${p.indirizzi.length} indirizzi copiati: incollali in CCN.`, ok }
+          : { testo: 'Gli indirizzi sono troppi per un link: copiali dalla colonna Email.' },
       );
     }
     window.location.href = p.href;
@@ -266,9 +266,9 @@ export function SollecitoGruppo({ soci, fatto }: { soci: Socio[]; fatto: () => P
       });
       if (!ok) return;
       void api('/api/admin/solleciti/gruppo', { method: 'POST', body: { ids: conEmail.map((x) => x.id) } })
-        .then(() => setMsg(`Registrati ${conEmail.length} solleciti.`))
+        .then(() => setMsg({ testo: `Registrati ${conEmail.length} solleciti.`, ok: true }))
         .then(fatto)
-        .catch((e: unknown) => setMsg(messaggioDi(e)));
+        .catch((e: unknown) => setMsg({ testo: messaggioDi(e) }));
     }, 900);
   };
   return (
@@ -276,7 +276,7 @@ export function SollecitoGruppo({ soci, fatto }: { soci: Socio[]; fatto: () => P
       <button type="button" className="btn pic" onClick={() => void invia()}>
         Sollecita rinnovo via email ({conEmail.length})
       </button>
-      {msg && <Messaggio testo={msg} ok />}
+      {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
     </>
   );
 }

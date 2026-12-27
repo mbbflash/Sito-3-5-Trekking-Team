@@ -3,6 +3,7 @@
 // Il database tiene i dati stampati, il PDF si rigenera identico a ogni download; la firma del presidente sta nel
 // bucket privato sotto `firme/` e non è mai pubblica. Una ricevuta non si cancella né si modifica: si annulla.
 
+import { batchSe } from '../lib/batch';
 import { salvaImpostazione } from '../lib/impostazioni';
 import { corpoGrezzo, idDa, type App } from '../app';
 import { funzioneAccesa } from '../funzioni';
@@ -343,13 +344,14 @@ export function rotteRicevute(app: App): void {
     if (!r) return errore('Ricevuta non trovata.', 404);
     if (r.annullata) return errore('Questa ricevuta è già annullata.');
     const numero = numeroRicevuta(r.numero, r.anno, r.tipo);
-    const [u] = await c.env.DB.batch([
+    const valida = { sql: 'EXISTS (SELECT 1 FROM ricevute WHERE id = ? AND annullata IS NULL)', valori: [idDa(c)] };
+    const fatto = await batchSe(c.env.DB, valida, [
       c.env.DB.prepare(
-        "UPDATE ricevute SET annullata = datetime('now'), annullata_da = ?, motivo = ? WHERE id = ? AND annullata IS NULL",
+        "UPDATE ricevute SET annullata = datetime('now'), annullata_da = ?, motivo = ? WHERE id = ?",
       ).bind(c.var.io.id, motivo, idDa(c)),
       voceRegistro(c.env.DB, c.var.io.id, 'ricevuta', `Ricevuta ${numero}`, 'annullata'),
     ]);
-    if (!u?.meta.changes) return errore('Questa ricevuta è già annullata.');
+    if (!fatto) return errore('Questa ricevuta è già annullata.');
     return json({ ok: true });
   });
 

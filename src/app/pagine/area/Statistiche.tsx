@@ -527,7 +527,7 @@ export function ProssimaUscita() {
     escludiRecenti: true,
   });
   const [tutte, setTutte] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<{ testo: string; ok: boolean } | null>(null);
   const righe = q.data?.schede.righe;
   const lista = useMemo(() => percorsi(righe ?? []), [righe]);
   const uscite = q.data?.uscite;
@@ -619,7 +619,7 @@ export function ProssimaUscita() {
         <p className="meta" data-testid="riepilogo-assistente">
           {q.data.schede.titolo} · {ris.length} percorsi, {ok.length} compatibili con i filtri
         </p>
-        {msg && <Messaggio testo={msg} ok />}
+        {msg && <Messaggio testo={msg.testo} ok={msg.ok} />}
       </div>
       {mostrate.length ? (
         mostrate.map((r, i) => (
@@ -681,7 +681,10 @@ export function ProssimaUscita() {
               className="btn sec pic"
               onClick={() =>
                 void copia(annuncio(r, f.data)).then((x) =>
-                  setMsg(x ? `Annuncio di ${r.nome} copiato.` : 'Il browser non permette di copiare.'),
+                  setMsg({
+                    testo: x ? `Annuncio di ${r.nome} copiato.` : 'Il browser non permette di copiare.',
+                    ok: x,
+                  }),
                 )
               }
             >

@@ -2,6 +2,7 @@
 // spec area-soci, gestione-direttivo, privacy e piattaforma-sicurezza).
 // La ricevuta sta nel bucket privato (ricevute/rinnovi/...) e la apre solo il direttivo; la scadenza nel Libro Soci
 // la aggiorna il direttivo a mano, il sito non la scrive.
+import { batchSe } from './lib/batch';
 import { salvaImpostazione } from './lib/impostazioni';
 import { CorpoTroppoGrande, leggiModulo } from './lib/corpo';
 import { MESI_CONSERVAZIONE } from './iscrizione';
@@ -192,12 +193,19 @@ export function rotteRinnoviDirettivo(app: App): void {
       .first<{ stato: StatoRinnovo; nome: string; cognome: string }>();
     if (!r) return errore('Rinnovo non trovato.', 404);
     if (r.stato !== 'da_controllare') return errore('Questo rinnovo è già stato deciso.');
-    await c.env.DB.batch([
-      c.env.DB.prepare(
-        "UPDATE rinnovi SET stato = ?, deciso = datetime('now'), deciso_da = ? WHERE id = ? AND stato = 'da_controllare'",
-      ).bind(stato, c.var.io.id, idDa(c)),
+    const aperto = {
+      sql: "EXISTS (SELECT 1 FROM rinnovi WHERE id = ? AND stato = 'da_controllare')",
+      valori: [idDa(c)],
+    };
+    const fatto = await batchSe(c.env.DB, aperto, [
+      c.env.DB.prepare("UPDATE rinnovi SET stato = ?, deciso = datetime('now'), deciso_da = ? WHERE id = ?").bind(
+        stato,
+        c.var.io.id,
+        idDa(c),
+      ),
       voceRegistro(c.env.DB, c.var.io.id, 'rinnovo', `${r.nome} ${r.cognome}`, stato),
     ]);
+    if (!fatto) return errore('Questo rinnovo è già stato deciso.');
     return json({ ok: true });
   });
 

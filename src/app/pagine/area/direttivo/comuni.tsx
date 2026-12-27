@@ -25,12 +25,13 @@ const testoEsitoInvito = (r: EsitoInvito): string =>
       ? 'Email in coda: il limite di oggi è raggiunto, partirà da sola appena possibile.'
       : 'Email non partita: il servizio di invio ha dato un errore. Riprova più tardi.';
 
-/** Invia l'email di primo accesso a un socio; restituisce il messaggio da mostrare. */
-export async function inviaInvito(id: number): Promise<string> {
+/** Invia l'email di primo accesso a un socio; restituisce il messaggio da mostrare (`ok` anche se è in coda). */
+export async function inviaInvito(id: number): Promise<{ testo: string; ok: boolean }> {
   try {
-    return testoEsitoInvito(await api<EsitoInvito>(`/api/admin/soci/${id}/invito`, { method: 'POST' }));
+    const r = await api<EsitoInvito>(`/api/admin/soci/${id}/invito`, { method: 'POST' });
+    return { testo: testoEsitoInvito(r), ok: r.stato === 'inviato' || r.stato === 'in_coda' };
   } catch (e) {
-    return messaggioDi(e);
+    return { testo: messaggioDi(e), ok: false };
   }
 }
 
@@ -38,7 +39,7 @@ export async function inviaInvito(id: number): Promise<string> {
 export function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () => void }) {
   const chiedi = useConferma();
   const [copiato, setCopiato] = useState(false);
-  const [invito, setInvito] = useState('');
+  const [invito, setInvito] = useState<{ testo: string; ok: boolean } | null>(null);
   const oggetto = 'Benvenuto in Tre Quinti Trekking - accesso area soci';
   const testoMail = d.google
     ? `Ciao ${d.nome},\n\nbenvenuto in Tre Quinti Trekking! La tua adesione è stata accettata.\n\nPuoi accedere all'area soci qui: ${location.origin}/area\n\nPremi "Continua con Google" e scegli l'account Google che hai usato per la richiesta: non serve nessuna password. Se vuoi, dal Profilo puoi aggiungere anche una password.\n\nA presto sui sentieri!\nIl direttivo`
@@ -66,7 +67,7 @@ export function CredenzialiCreate({ d, chiudi }: { d: Credenziali; chiudi: () =>
           Google o una password sua.
         </p>
       )}
-      {invito && <Messaggio testo={invito} ok={invito.startsWith('Email di primo accesso inviata')} />}
+      {invito && <Messaggio testo={invito.testo} ok={invito.ok} />}
       <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
         {!!d.id && !d.google && (
           <button

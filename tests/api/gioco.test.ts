@@ -59,6 +59,16 @@ describe('Badge speciali e punti', () => {
     expect(r[0]?.da).toMatch(/\.$/);
   });
 
+  it('modificare un badge che non c’è più non lascia tracce nel registro', async () => {
+    const r = await chiama('/api/admin/badge-speciali/9999', {
+      method: 'PUT',
+      cookie: direttivo,
+      body: { nome: 'Fantasma', descrizione: '', icona: 'segnavia' },
+    });
+    expect(r.status).toBe(404);
+    expect(await registro()).toEqual([]);
+  });
+
   it('senza motivo il sito rifiuta', async () => {
     const r = await assegna({ punti: 10, motivo: '' });
     expect(r.status).toBe(400);

@@ -30,7 +30,7 @@ const UPPER = '=UPPER(INDIRECT("A"&ROW()))';
 
 /** Foglio Wrapped finto: legge e scrive davvero nelle schede in memoria; `guasto` fa rispondere 500 a Google. */
 function wrappedFinto(schede: Record<string, unknown[][]>) {
-  const stato = { guasto: false, chiamate: 0, aggiunte: [] as unknown[][][] };
+  const stato = { guasto: false, soloLettura: false, chiamate: 0, aggiunte: [] as unknown[][][] };
   const f = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = decodeURIComponent(String(input));
     if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'tok' });
@@ -49,6 +49,7 @@ function wrappedFinto(schede: Record<string, unknown[][]>) {
       for (const r of corpo.requests) schede[r.addSheet.properties.title] = [];
       return Response.json({});
     }
+    if (stato.soloLettura) return new Response('guasto', { status: 503 });
     if (init?.method === 'PUT') {
       const corpo = JSON.parse(String(init.body)) as { range: string; values: unknown[][] };
       const [, t = '', da = '1'] = /^'(.+)'!A(\d+):G\d+$/.exec(corpo.range) ?? [];
@@ -401,6 +402,38 @@ describe('controllo del foglio Wrapped', () => {
     expect(schede[scheda(data)]?.[3]?.[0]).toBe('Mario Socio');
     // anche il giro notturno non trova più nulla
     expect(await contaDifferenzeWrapped(env)).toBe(0);
+  });
+
+  it('Google si ferma mentre scrive: quello già salvato resta e si dice cosa rifare', async () => {
+    const data = traGiorni(-10);
+    const { stato } = wrappedFinto({
+      [scheda(data)]: [
+        INTESTAZIONE,
+        ['Anna Prova', '', delFoglio(data), 'Monte Prova', '', '', ''],
+        ['Ospite Sconosciuto', '', delFoglio(data), 'Monte Prova', '', '', ''],
+      ],
+    });
+    const d = await creaDirettivo();
+    await accendi(d);
+    const ev = await nuovoEvento({ titolo: 'Monte Prova', data, presenze_controllate: '2026-01-01 10:00:00' });
+    await iscrivi(ev, await socio(d, 'a@esempio.it', 'Anna', 'Prova'));
+    await iscrivi(ev, await socio(d, 'm@esempio.it', 'Mario', 'Socio'));
+    const dd = await (
+      await chiama('/api/admin/wrapped/differenze?aggiorna=1', { cookie: d })
+    ).json<DifferenzeWrapped>();
+    stato.soloLettura = true;
+    const applica = (scelte: unknown[]) =>
+      chiama('/api/admin/wrapped/differenze', { method: 'POST', cookie: d, body: { scelte } });
+    const daScrivere = { chiave: dd.differenze[1]?.chiave, azione: 'scrivi_nel_foglio' };
+    const r = await applica([{ chiave: dd.differenze[0]?.chiave, azione: 'ignora' }, daScrivere]);
+    expect(await r.json()).toMatchObject({ applicate: 0, ignorate: 1, saltate: 1 });
+    expect(
+      await env.DB.prepare(
+        "SELECT dettaglio FROM registro_direttivo WHERE oggetto = 'Differenze del foglio Wrapped'",
+      ).first('dettaglio'),
+    ).toBe('0 applicate, 1 ignorate');
+    // se non è andato a buon fine niente, resta l'errore
+    expect((await applica([daScrivere])).status).toBeGreaterThanOrEqual(400);
   });
 
   it('scelte non valide per il tipo di differenza vengono saltate', async () => {

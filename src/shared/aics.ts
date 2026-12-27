@@ -78,7 +78,8 @@ export function cellulareAics(t: string | null | undefined): string {
     if (cifre.startsWith('00')) cifre = cifre.slice(2);
     return cifre.startsWith('39') ? cifre.slice(2) : cifre ? '00' + cifre : '';
   }
-  return cifre;
+  // prefisso scritto senza "+": un cellulare italiano ha 10 cifre
+  return /^393\d{9}$/.test(cifre) ? cifre.slice(2) : cifre;
 }
 
 const due = (n: number) => String(n).padStart(2, '0');

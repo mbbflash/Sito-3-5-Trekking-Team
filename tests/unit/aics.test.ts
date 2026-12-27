@@ -46,6 +46,8 @@ describe('cellulareAics', () => {
     expect(cellulareAics('+39 377 123 4567')).toBe('3771234567');
     expect(cellulareAics('0039 377-1234567')).toBe('3771234567');
     expect(cellulareAics('377 123 4567')).toBe('3771234567');
+    expect(cellulareAics('39 377 123 4567')).toBe('3771234567');
+    expect(cellulareAics('391 123 4567')).toBe('3911234567');
   });
   it('un prefisso estero diventa 00', () => {
     expect(cellulareAics('+41 79 123 45 67')).toBe('0041791234567');

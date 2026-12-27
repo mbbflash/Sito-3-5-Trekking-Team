@@ -166,6 +166,13 @@ describe('testi delle ricevute', () => {
     expect(t).toContain('2 soci');
   });
 
+  it('un ente senza cognome non lascia spazi doppi', () => {
+    for (const tipo of ['donazione', 'quota'] as const)
+      expect(testoModello(modelloRicevuta({ ...base, tipo, nome: 'Ditta di Prova', cognome: '' }))).not.toMatch(
+        /Ditta di Prova( {2}| ,)/,
+      );
+  });
+
   it('anteprima e annullata', () => {
     expect(modelloRicevuta({ ...base, numero: null }).timbro).toBe('ANTEPRIMA');
     expect(modelloRicevuta({ ...base, numero: null }).intestazione).toContain('N. --');

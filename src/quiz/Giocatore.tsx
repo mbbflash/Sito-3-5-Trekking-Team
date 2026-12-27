@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AVATAR_BASE, codificaAvatar, type VistaGiocatore } from '../shared/quiz';
+import { TOLLERANZA_MS } from '../shared/quiz/punti';
 import {
   ApertoAltrove,
   Codice,
@@ -230,6 +231,15 @@ function Attesa({ v }: { v: VistaGiocatore }) {
 function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) {
   const d = v.domanda;
   const rimasti = useRimasti(d?.restaMs, d?.indice);
+  // in libera nessuno chiude la domanda agli altri: a tempo finito si chiede la schermata aggiornata, con la risposta e
+  // "Prossima tappa". Rimandare la stessa meta non cambia niente e il server risponde con la vista (change quiz-senza-intoppi)
+  const attesa = v.modalita === 'libera' && !v.io?.risposta ? d?.restaMs : null;
+  const meta = v.io?.meta ?? '';
+  useEffect(() => {
+    if (attesa == null) return;
+    const t = setTimeout(() => manda({ tipo: 'meta', testo: meta }), attesa + TOLLERANZA_MS + 200);
+    return () => clearTimeout(t);
+  }, [attesa, d?.indice]);
   // ultimo punto raggiunto sulla barra: dopo la risposta il tempo può non arrivare più, l'escursionista resta lì
   const ultimo = useRef({ indice: -1, avanti: 0 });
   if (d && rimasti !== null) ultimo.current = { indice: d.indice, avanti: 1 - rimasti / v.secondi };

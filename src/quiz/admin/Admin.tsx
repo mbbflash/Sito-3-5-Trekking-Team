@@ -309,6 +309,8 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
   const chiedi = useConferma();
   const [p, setP] = useState<Dettaglio | null>(null);
   const [avviso, setMessaggio] = useState<Messaggio | null>(null);
+  // sale quando le domande arrivano dal foglio: il modulo riparte da quelle (change quiz-senza-intoppi)
+  const [dalFoglio, setDalFoglio] = useState(0);
   const setAvviso = (testo: string | null, errore = false) => setMessaggio(testo === null ? null : { testo, errore });
   const carica = () =>
     api<Dettaglio>(`/api/quiz/admin/partite/${id}`).then(setP, (e: unknown) => setAvviso(messaggio(e), true));
@@ -321,8 +323,9 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
       const r = await api<Record<string, unknown>>(`/api/quiz/admin/partite/${id}${percorso}`, { method: 'POST' });
       setAvviso(testo ?? 'Fatto.');
       if ('salvati' in r) setAvviso(`Risultati salvati: ${String(r.salvati)}. Foglio: ${String(r.foglio)}.`);
-      if ('domande' in r) setAvviso(`Domande: ${String(r.domande)}.`);
+      if ('domande' in r) setAvviso(`Domande: ${String(r.domande)}.${r.avviso ? ` ${String(r.avviso)}` : ''}`);
       await carica();
+      if (percorso === '/foglio/carica') setDalFoglio((n) => n + 1);
     } catch (e) {
       setAvviso(messaggio(e), true);
     }
@@ -334,7 +337,7 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
         Tutte le partite
       </button>
       <Avviso m={avviso} chiudi={() => setAvviso(null)} />
-      <Impostazioni p={p} salvato={(t) => (setAvviso(t), void carica())} />
+      <Impostazioni key={dalFoglio} p={p} salvato={(t) => (setAvviso(t), void carica())} />
       <Riquadro titolo="Partita">
         <div className="flex flex-wrap gap-2">
           {p.stato !== 'aperta' ? (

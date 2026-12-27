@@ -96,6 +96,12 @@ async function crea(origine: string): Promise<Coppia> {
           : Promise.resolve(new Response('Connettore non pronto', { status: 503 })),
     },
     validateToken: (env) => async (res, token) => {
+      // prima del token e con 403: un 401 direbbe all'assistente di rinnovare l'accesso e riprovare, senza fine
+      if (!(await funzioneAccesa(env.DB, 'connettore_mcp')))
+        throw new OAuthError('access_denied', {
+          description: 'Il connettore è spento nelle Funzioni del sito.',
+          statusCode: 403,
+        });
       const t = await as.validateToken<PropsToken>(res, token, env);
       if (!t) return null;
       const esito = await controllaCollegamento(env, t.props.uid, t.clientId);
@@ -118,12 +124,11 @@ export async function helpers(env: Env, origine: string): Promise<OAuthHelpers> 
 }
 
 /**
- * Controllo a ogni chiamata (spec connettore-mcp "Controllo a ogni chiamata"): funzione accesa, persona attiva nel
+ * Controllo a ogni chiamata (spec connettore-mcp "Controllo a ogni chiamata"), dopo l'interruttore: persona attiva nel
  * direttivo senza password temporanea, collegamento ancora presente e nato da meno di 30 giorni. Restituisce il
  * collegamento oppure il motivo del rifiuto, che l'assistente mostra alla persona.
  */
 export async function controllaCollegamento(env: Env, uid: number, clientId: string): Promise<Collegato | string> {
-  if (!(await funzioneAccesa(env.DB, 'connettore_mcp'))) return 'Il connettore è spento nelle Funzioni del sito.';
   const r = await env.DB.prepare(
     `SELECT u.nome, u.cognome, u.ruolo, u.attivo, u.cambio_password, c.client, c.permesso, c.creato
      FROM collegamenti_connettore c JOIN utenti u ON u.id = c.utente_id

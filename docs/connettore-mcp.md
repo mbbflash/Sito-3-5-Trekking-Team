@@ -52,6 +52,8 @@ gruppo anche i cambi di un evento che mandano email. Il posto si prenota nel reg
 
 - Solo chi ha il ruolo Direttivo, account attivo e nessuna password temporanea da cambiare. Il controllo si rifà a ogni
   chiamata: togliere il ruolo o spegnere la funzione ferma subito l'assistente.
+- A funzione spenta un assistente collegato riceve 403 "Il connettore è spento", non 401, che lo farebbe rinnovare
+  l'accesso e riprovare di continuo. Il collegamento resta: riaccesa la funzione riprende, se non è scaduto.
 - Un collegamento dura al massimo 30 giorni e si chiude dopo 7 giorni senza usarlo.
 - Le risposte passano da una **lista bianca** (`src/worker/mcp/filtro.ts`): esce solo un campo classificato come
   sicuro, contatto o segreto. Un campo nuovo non classificato non esce, la risposta all'assistente dice quale campo è

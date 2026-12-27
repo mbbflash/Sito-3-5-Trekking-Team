@@ -21,17 +21,18 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.21.0 | 27 dicembre 2026 | Il sito avvisa per email prima che scadano le sue chiavi di servizio. | [mbbflash](https://github.com/mbbflash) |
 | 1.20.2 | 27 dicembre 2026 | Gli assistenti AI con il collegamento scaduto o tolto chiedono di ricollegarsi. | [mbbflash](https://github.com/mbbflash) |
 | 1.20.1 | 27 dicembre 2026 | Risposta chiara agli assistenti AI quando il connettore è spento. | [mbbflash](https://github.com/mbbflash) |
 | 1.20.0 | 27 dicembre 2026 | Revisione completa del sito: dati, email ed editor più affidabili. | [mbbflash](https://github.com/mbbflash) |
 | 1.19.0 | 26 dicembre 2026 | Versioni leggibili e changelog con gli autori. | [mbbflash](https://github.com/mbbflash) |
-| 1.18.3 | 26 dicembre 2026 | Calendario sempre aggiornato e componenti alle ultime versioni. | [mbbflash](https://github.com/mbbflash) |
 
 <details>
-<summary>Le 52 versioni precedenti</summary>
+<summary>Le 53 versioni precedenti</summary>
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.18.3 | 26 dicembre 2026 | Calendario sempre aggiornato e componenti alle ultime versioni. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.2 | 24 dicembre 2026 | Sito e quiz più veloci. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.1 | 22 dicembre 2026 | Quiz più robusto. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.0 | 22 dicembre 2026 | Conferma del posto per gli ospiti e accessi più protetti. | [mbbflash](https://github.com/mbbflash) |

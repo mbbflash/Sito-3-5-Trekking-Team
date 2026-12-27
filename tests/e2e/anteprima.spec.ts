@@ -837,6 +837,51 @@ test('chiavi in scadenza: numero nel menu, data nuova e destinatari (change avvi
   await expect(modulo.getByRole('button', { name: 'Aggiungi una chiave' })).toBeFocused();
 });
 
+test('avvisi tecnici: a cosa serve ogni chiave, nota per quelle aggiunte a mano, elenco delle altre (change spiegazione-chiavi)', async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.goto(base + '#/area/direttivo/impostazioni');
+  const riga = page.locator('details.impostazione', { has: page.locator('.avvisi-tecnici') });
+  await riga.locator('> summary').click();
+  const modulo = page.getByRole('form', { name: 'Avvisi tecnici' });
+
+  const conosciuta = modulo.getByRole('group', { name: 'Chiave 1' });
+  await expect(conosciuta).toContainText('minuti e spesa di Actions');
+  await expect(conosciuta).toContainText('Cloudflare, Worker di produzione');
+  await expect(conosciuta.getByRole('link', { name: 'Passi per rinnovarla (GH_BILLING_TOKEN)' })).toHaveAttribute(
+    'href',
+    /contributi-e-segreti\.md#rinnovare-un-token-github$/,
+  );
+  await expect(conosciuta.getByLabel('A cosa serve')).toHaveCount(0);
+  // il nome più lungo si legge intero
+  const nome = modulo.getByRole('group', { name: 'Chiave 3' }).getByLabel('Nome');
+  await expect(nome).toHaveValue('CLOUDFLARE_API_TOKEN_ANTEPRIMA');
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await nome.evaluate((i) => i.scrollWidth <= i.clientWidth)).toBe(true);
+  }
+
+  // aperta la card non c'è niente da salvare; la nota si cambia e resta
+  const salva = modulo.getByRole('button', { name: 'Salva gli avvisi' });
+  await expect(salva).toBeDisabled();
+  const nota = modulo.getByRole('group', { name: 'Chiave 2' }).getByLabel('A cosa serve');
+  await expect(nota).toHaveValue('Mappe delle uscite, di esempio');
+  await nota.fill('Chiave delle mappe');
+  await salva.click();
+  await expect(modulo).toContainText('Salvati.');
+  await expect(nota).toHaveValue('Chiave delle mappe');
+
+  await riga.getByText('Chiavi senza scadenza').click();
+  await expect(riga.getByRole('heading', { name: 'GMAIL_SA_EMAIL, GMAIL_SA_KEY' })).toBeVisible();
+  await riga.getByText('Impostazioni salvate come secret').click();
+  await expect(riga.getByText('Foglio delle domande del quiz')).toBeVisible();
+  await expect(riga.getByRole('link', { name: 'Guida completa a chiavi e secret' })).toBeVisible();
+});
+
 test('calendario del mese: immagini e testo per Telegram (change calendario-social)', async ({ page }) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));

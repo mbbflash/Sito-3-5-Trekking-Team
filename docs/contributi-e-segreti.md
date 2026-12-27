@@ -184,31 +184,33 @@ stanno fuori dalla repo, che è pubblica, nel documento privato di chi cura il s
 ### Chiavi che scadono
 
 Tutte e sei smettono di funzionare da sole alla data scelta quando si creano. Vanno rinnovate una settimana prima.
+Le spiegazioni di questa tabella e delle due che seguono sono anche nel pannello, in `src/app/chiavi-sito.ts`: si cambiano
+insieme, e `npm run lint` si ferma se non coincidono.
 Il sito manda un'email un mese e una settimana prima della data scritta in **Gestione > Impostazioni > Avvisi tecnici**, agli
 indirizzi scritti lì: dopo ogni rinnovo va cambiata la data, altrimenti l'avviso della volta dopo non parte.
 
-| Secret | A cosa serve | Dove è salvato | Cosa si ferma se scade | Rinnovo |
+| Secret | A cosa serve | Dove è salvato | Cosa succede se scade | Rinnovo |
 |---|---|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | pubblicare il sito, migrazioni e copia settimanale del database di produzione | GitHub, ambiente `produzione` | Pubblica in produzione e Copia del database; il sito resta online | [Cloudflare](#rinnovare-un-token-cloudflare) |
-| `CLOUDFLARE_API_TOKEN_ANTEPRIMA` | pubblicare e cancellare le anteprime delle PR | GitHub, repository secret | le anteprime | [Cloudflare](#rinnovare-un-token-cloudflare) |
-| `CLOUDFLARE_API_TOKEN_D1` | migrazioni e dati finti del database di anteprima | GitHub, ambiente `anteprima` | il job `database` su `main` è rosso e l'anteprima di `main` non si aggiorna | [Cloudflare](#rinnovare-un-token-cloudflare) |
-| `CF_ANALYTICS_TOKEN` | leggere i consumi di Cloudflare ([costi-cloudflare.md](costi-cloudflare.md)); può essere senza scadenza | Worker di produzione | la scheda Consumi e il freno automatico su ricevute e foto | [Cloudflare](#rinnovare-un-token-cloudflare) |
-| `GH_SKILL_TOKEN` | aprire le PR mensili delle skill ([skill-agenti.md](skill-agenti.md#il-token-del-workflow)) | GitHub, ambiente `skill` | Aggiorna le skill | [GitHub](#rinnovare-un-token-github) |
-| `GH_BILLING_TOKEN` | leggere minuti e spesa di Actions ([costi-github.md](costi-github.md)) | Worker di produzione | la sezione GitHub Actions della scheda Consumi | [GitHub](#rinnovare-un-token-github) |
+| `CLOUDFLARE_API_TOKEN` | Token di Cloudflare per pubblicare il sito, con le migrazioni e la copia settimanale del database di produzione | GitHub, ambiente `produzione` | Si fermano i workflow Pubblica in produzione e Copia del database; il sito resta online | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `CLOUDFLARE_API_TOKEN_ANTEPRIMA` | Token di Cloudflare per pubblicare e cancellare le anteprime delle PR | GitHub, repository secret | Si fermano le anteprime | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `CLOUDFLARE_API_TOKEN_D1` | Token di Cloudflare per le migrazioni e i dati finti del database di anteprima | GitHub, ambiente `anteprima` | Il job `database` su `main` è rosso e l'anteprima di `main` non si aggiorna | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `CF_ANALYTICS_TOKEN` | Token di Cloudflare per leggere i consumi ([costi-cloudflare.md](costi-cloudflare.md)); può essere senza scadenza | Cloudflare, Worker di produzione | Si fermano la scheda Consumi e il freno automatico su ricevute e foto | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `GH_SKILL_TOKEN` | Token di GitHub per aprire le PR mensili delle skill ([skill-agenti.md](skill-agenti.md#il-token-del-workflow)) | GitHub, ambiente `skill` | Si ferma il workflow Aggiorna le skill | [GitHub](#rinnovare-un-token-github) |
+| `GH_BILLING_TOKEN` | Token di GitHub per leggere minuti e spesa di Actions ([costi-github.md](costi-github.md)) | Cloudflare, Worker di produzione | Si ferma la sezione GitHub Actions della scheda Consumi | [GitHub](#rinnovare-un-token-github) |
 
 ### Chiavi senza scadenza
 
 Durano finché qualcuno non le cambia. Si cambiano se finiscono nel posto sbagliato o se lascia il progetto chi le ha viste.
 
-| Secret | A cosa serve | Dove è salvato | Cosa si ferma se manca o è sbagliato | Rinnovo |
+| Secret | A cosa serve | Dove è salvato | Cosa succede se manca o è sbagliata | Rinnovo |
 |---|---|---|---|---|
-| `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY` | account di servizio che legge e scrive fogli e Drive | Worker di produzione | foglio soci, fogli delle uscite, Wrapped, quiz e copie nel Drive; i dati restano nel sito | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
-| `GMAIL_SA_EMAIL`, `GMAIL_SA_KEY` | account di servizio che spedisce le email ([email.md](email.md)) | Worker di produzione | tutte le email, che restano in coda | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | pulsante "Continua con Google" ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)) | Worker di produzione | l'accesso con Google; restano le password | [client Google](#rinnovare-il-client-secret-di-google) |
-| `SESSION_SECRET` | firma di cookie temporanei e link nelle email; senza si usa `GOOGLE_CLIENT_SECRET` | Worker di produzione | se cambia, scadono i link già spediti nelle email | una frase lunga a caso, generata dal gestore password |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | controllo anti-robot dei moduli pubblici ([anti-robot.md](anti-robot.md)) | Worker di produzione | se ne manca una il controllo si spegne; se la secret è sbagliata i moduli rifiutano tutti | [Turnstile](#rinnovare-la-secret-key-di-turnstile) |
-| `SETUP_CODE_PRODUZIONE` | codice del primo avvio, copiato nel `SETUP_CODE` del Worker a ogni pubblicazione | GitHub, ambiente `produzione` | niente, con il direttivo già creato; la pubblicazione lascia un avviso | una frase lunga a caso, poi una pubblicazione |
-| `SETUP_CODE` | lo stesso codice, letto dal sito | Worker di produzione e, facoltativo, di anteprima | come sopra | in produzione lo scrive la pubblicazione |
+| `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY` | Account di servizio che legge e scrive fogli e Drive | Cloudflare, Worker di produzione | Si fermano foglio soci, fogli delle uscite, Wrapped, quiz e copie nel Drive; i dati restano nel sito | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
+| `GMAIL_SA_EMAIL`, `GMAIL_SA_KEY` | Account di servizio che spedisce le email ([email.md](email.md)) | Cloudflare, Worker di produzione | Non parte nessuna email, restano in coda | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Pulsante "Continua con Google" ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)) | Cloudflare, Worker di produzione | Si ferma l'accesso con Google; restano le password | [client Google](#rinnovare-il-client-secret-di-google) |
+| `SESSION_SECRET` | Firma di cookie temporanei e link nelle email; senza si usa `GOOGLE_CLIENT_SECRET` | Cloudflare, Worker di produzione | Se cambia, scadono i link già spediti nelle email | Una frase lunga a caso, generata dal gestore password |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Controllo anti-robot dei moduli pubblici ([anti-robot.md](anti-robot.md)) | Cloudflare, Worker di produzione | Se ne manca una il controllo si spegne; se la secret è sbagliata i moduli rifiutano tutti | [Turnstile](#rinnovare-la-secret-key-di-turnstile) |
+| `SETUP_CODE_PRODUZIONE` | Codice del primo avvio, copiato nel `SETUP_CODE` del Worker a ogni pubblicazione | GitHub, ambiente `produzione` | Non succede niente, con il direttivo già creato; la pubblicazione lascia un avviso | Una frase lunga a caso, poi una pubblicazione |
+| `SETUP_CODE` | Codice del primo avvio, letto dal sito | Cloudflare, Worker di produzione e, facoltativo, di anteprima | Non succede niente, con il direttivo già creato | In produzione lo scrive la pubblicazione |
 
 ### Impostazioni salvate come secret
 
@@ -218,19 +220,19 @@ Worker di produzione, tranne `CLOUDFLARE_ACCOUNT_ID` che sta su GitHub.
 | Secret | Cosa contiene |
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | ID dell'account Cloudflare; sta sia nell'ambiente `produzione` sia tra i repository secrets, per le anteprime |
-| `CF_ACCOUNT_ID` | lo stesso ID, per la scheda Consumi |
-| `GH_BILLING_UTENTE` | account GitHub proprietario della repo, per la scheda Consumi |
-| `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA`, `FOGLIO_VOLONTARI_SCHEDA` | foglio soci e nomi delle sue schede ([foglio-soci.md](foglio-soci.md)) |
-| `FOGLIO_ISCRIZIONI_ID`, `FOGLIO_ISCRIZIONI_GID` | foglio delle domande di adesione e la sua scheda ([foglio-iscrizioni.md](foglio-iscrizioni.md)) |
-| `FOGLIO_STATISTICHE_ID` | foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio |
-| `FOGLIO_SCHEDE_ID` | foglio delle schede tecniche, condiviso in sola lettura |
-| `FOGLIO_DIRETTIVO_ID` | foglio della vecchia app del direttivo, condiviso in modifica: copia nelle schede `Sito_*` e importazione una tantum |
-| `QUIZ_FOGLIO_ID` | foglio delle domande del quiz ([quiz/LEGGIMI.md](quiz/LEGGIMI.md)) |
-| `FOGLI_USCITE_CARTELLA` | cartella del Drive condiviso con un foglio degli iscritti per uscita ([fogli-uscite.md](fogli-uscite.md)) |
-| `BACKUP_CARTELLA` | cartella "Backup" del Drive condiviso, per le copie del [database](database.md#copie-settimanali-del-database) e del [foglio soci](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci |
-| `GMAIL_UTENTE` | casella da cui partono le email; senza, non ne parte nessuna |
-| `EMAIL_MITTENTE`, `EMAIL_RISPONDI_A`, `EMAIL_RIEPILOGO` | facoltativi: mittente, casella delle risposte, destinatari degli avvisi tecnici finché non si scrivono nel pannello |
-| `BETA_PAROLA`, `BETA_PASSWORD` | vecchi: accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare |
+| `CF_ACCOUNT_ID` | ID dell'account Cloudflare, per la scheda Consumi |
+| `GH_BILLING_UTENTE` | Account GitHub proprietario della repo, per la scheda Consumi |
+| `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA`, `FOGLIO_VOLONTARI_SCHEDA` | Foglio soci e nomi delle sue schede ([foglio-soci.md](foglio-soci.md)) |
+| `FOGLIO_ISCRIZIONI_ID`, `FOGLIO_ISCRIZIONI_GID` | Foglio delle domande di adesione e la sua scheda ([foglio-iscrizioni.md](foglio-iscrizioni.md)) |
+| `FOGLIO_STATISTICHE_ID` | Foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio |
+| `FOGLIO_SCHEDE_ID` | Foglio delle schede tecniche, condiviso in sola lettura |
+| `FOGLIO_DIRETTIVO_ID` | Foglio della vecchia app del direttivo, condiviso in modifica: copia nelle schede `Sito_*` e importazione una tantum |
+| `QUIZ_FOGLIO_ID` | Foglio delle domande del quiz ([quiz/LEGGIMI.md](quiz/LEGGIMI.md)) |
+| `FOGLI_USCITE_CARTELLA` | Cartella del Drive condiviso con un foglio degli iscritti per uscita ([fogli-uscite.md](fogli-uscite.md)) |
+| `BACKUP_CARTELLA` | Cartella "Backup" del Drive condiviso, per le copie del [database](database.md#copie-settimanali-del-database) e del [foglio soci](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci |
+| `GMAIL_UTENTE` | Casella da cui partono le email; senza, non ne parte nessuna |
+| `EMAIL_MITTENTE`, `EMAIL_RISPONDI_A`, `EMAIL_RIEPILOGO` | Facoltativi: mittente, casella delle risposte, destinatari degli avvisi tecnici finché non si scrivono nel pannello |
+| `BETA_PAROLA`, `BETA_PASSWORD` | Vecchi: accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare |
 
 La variabile `AMBIENTE` (`produzione` o `anteprima`) sta in `wrangler.jsonc` perché non è un segreto; lega le firme al loro
 ambiente (change `login-robusto`).

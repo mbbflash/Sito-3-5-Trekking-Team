@@ -50,6 +50,19 @@ describe('elenco delle chiavi e dei destinatari', () => {
     expect((await leggi()).chiavi.map((k) => k.nome)).toEqual(['CHIAVE_B', 'CHIAVE_A']);
   });
 
+  it('Chiave aggiunta a mano: la nota resta, tagliata a 200 caratteri; vuota non si salva', async () => {
+    await salva([
+      { nome: 'CHIAVE_A', scade: '2031-01-10', nota: ' Chiave delle mappe ' },
+      { nome: 'CHIAVE_B', scade: '2031-01-11', nota: '' },
+      { nome: 'CHIAVE_C', scade: '2031-01-12', nota: 'x'.repeat(300) },
+    ]);
+    expect((await leggi()).chiavi).toEqual([
+      { nome: 'CHIAVE_A', scade: '2031-01-10', nota: 'Chiave delle mappe' },
+      { nome: 'CHIAVE_B', scade: '2031-01-11' },
+      { nome: 'CHIAVE_C', scade: '2031-01-12', nota: 'x'.repeat(200) },
+    ]);
+  });
+
   it.each([
     [[{ nome: 'CHIAVE_A', scade: '2031-02-30' }], ['uno@esempio.it'], 'CHIAVE_A'],
     [[{ nome: 'CHIAVE_A', scade: '' }], ['uno@esempio.it'], 'CHIAVE_A'],

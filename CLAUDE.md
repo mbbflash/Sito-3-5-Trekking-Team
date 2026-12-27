@@ -26,6 +26,8 @@ In sintesi:
   completo parte solo su richiesta esplicita (AGENTS.md, sezione "Skill di sicurezza");
 - per i testi nuovi che leggono le persone è consigliata la skill Humanizer, in italiano e senza aggiungere fatti
   (AGENTS.md, sezione "Testi naturali");
+- quando si scrive codice è consigliata la skill Ponytail, cioè la modifica più piccola che risolve tutto, senza saltare
+  nessuno dei passaggi qui sopra (AGENTS.md, sezione "Codice essenziale");
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;
 - Node 24 con npm 11, installazione con `npm ci`; `package-lock.json` cambia solo se cambiano le dipendenze;
 - `README.md` sempre allineato alla realtà: se la PR cambia comportamento, architettura, comandi o pubblicazione, aggiorna il README nella stessa PR;

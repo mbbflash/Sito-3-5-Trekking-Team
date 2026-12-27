@@ -315,9 +315,26 @@ documenti) è consigliata la skill [Humanizer](https://github.com/blader/humaniz
 - Statuto, privacy, testi legali e fiscali si segnalano e non si riscrivono. I testi già online si toccano solo se la
   persona lo chiede, con il percorso normale delle modifiche.
 
+## Codice essenziale (Ponytail): consigliata quando si scrive codice
+
+Quando si scrive o si modifica codice è consigliata la skill [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT),
+in `.claude/skills/ponytail/`, che spinge verso la modifica più piccola che risolve tutto il problema, riusando quello
+che c'è già. Change `skill-ponytail`.
+
+- **Non blocca le PR** e non ha una sezione nel template. `/ponytail` la attiva per la sessione, `/ponytail-review` rilegge
+  una modifica, `/ponytail-debt` elenca le scorciatoie segnate nel codice con `shortcut:`, `/ponytail-audit` controlla la
+  qualità di tutta la repo. Gli assistenti diversi da
+  Claude Code leggono `.claude/skills/ponytail/SKILL.md`.
+- **`/ponytail-audit` solo su richiesta esplicita**, con il rapporto solo nella chat: la repo è pubblica. Non sostituisce
+  l'audit di sicurezza, che resta di `security-audit`.
+- **Non toglie nessun passaggio**: change, test, guide, revisioni, README e template restano come scritto qui. La sezione
+  "Regole di questo progetto" di ogni skill prevale sul resto.
+- **Il codice che funziona non si riscrive** solo per accorciarlo: si propone alla persona, come modifica a parte.
+- Hook, script e plugin del progetto originale non sono nella repo e non vanno aggiunti senza una change.
+
 ## Skill per gli assistenti AI: provenienza e aggiornamento
 
-OpenSpec, Impeccable, Modern Web Guidance, Humanizer, Security Audit e le due skill di Cloudflare sono istruzioni che gli
+OpenSpec, Impeccable, Modern Web Guidance, Humanizer, Ponytail, Security Audit e le due skill di Cloudflare sono istruzioni che gli
 assistenti seguono alla lettera: si aggiornano solo
 con il controllo mensile **Aggiorna le skill** (il primo venerdì del mese, la sera, oppure a mano), che apre una PR per skill con i soli file di testo
 (per Security Audit anche i suoi script).

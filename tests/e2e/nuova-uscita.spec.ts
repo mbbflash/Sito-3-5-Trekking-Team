@@ -153,7 +153,8 @@ test('uscita rimandata: chiusura riproposta, e niente salvataggi sopra quelli di
   await entra(page);
   const titolo = `Rimandata ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const giorno = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-  const dati = { tipo: 'escursione', titolo, data: giorno(3), scadenza: giorno(-3), posti: 10 };
+  // in bozza: gli altri test guardano il prossimo evento della home
+  const dati = { tipo: 'escursione', titolo, data: giorno(3), scadenza: giorno(-3), posti: 10, bozza: 1 };
   const { id } = (await (await page.request.post('/api/admin/eventi', { data: dati })).json()) as { id: number };
 
   await page.goto(`/area/direttivo/uscite/${id}/modifica?passo=2`);

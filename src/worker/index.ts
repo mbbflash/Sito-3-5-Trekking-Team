@@ -7,6 +7,7 @@ import { rotteCalendarioPersonale, rotteCalendarioPubblico } from './calendario-
 import { CRON_AVVISI, CRON_FOGLI, giroAvvisi, giroFogli } from './giri';
 import { rotteFunzioni } from './funzioni';
 import { rotteStagioni } from './stagioni';
+import { rotteAvvisiTecnici } from './avvisi-tecnici';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
 import { rotteRinnoviDirettivo, rotteRinnoviSoci } from './rinnovi';
@@ -225,6 +226,7 @@ rotteInviti(app);
 rotteImpostazioniQuiz(app);
 rotteFunzioni(app);
 rotteStagioni(app);
+rotteAvvisiTecnici(app);
 rotteGiocoDirettivo(app);
 rotteIdeeDirettivo(app);
 rotteConnettoreDirettivo(app);

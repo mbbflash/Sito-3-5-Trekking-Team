@@ -129,6 +129,14 @@ export const FUNZIONI = [
     predefinita: true,
   },
   {
+    // change avvisi-chiavi-in-scadenza
+    chiave: 'avvisi_scadenze',
+    nome: 'Avvisi per le chiavi in scadenza',
+    descrizione:
+      'Un’email un mese e una settimana prima che scada una chiave del sito. Chiavi, date e indirizzi si scrivono qui sotto in "Avvisi tecnici". Spento, le email non partono e l’elenco resta.',
+    predefinita: true,
+  },
+  {
     // change comunicazioni-dal-sito
     chiave: 'comunicazioni_sito',
     nome: 'Invio dal sito delle comunicazioni ai partecipanti',
@@ -306,6 +314,7 @@ export const GRUPPO_DI: Record<ChiaveFunzione, GruppoFunzione> = {
   foto_non_usate: 'Strumenti del direttivo',
   errori_sito: 'Strumenti del direttivo',
   riepilogo_settimanale: 'Strumenti del direttivo',
+  avvisi_scadenze: 'Strumenti del direttivo',
   promemoria_presenze: 'Strumenti del direttivo',
   wrapped: 'Strumenti del direttivo',
   presenze_diretta: 'Strumenti del direttivo',

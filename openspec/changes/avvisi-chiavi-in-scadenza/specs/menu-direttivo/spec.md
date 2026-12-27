@@ -14,9 +14,9 @@ Gestione SHALL avere una pagina Impostazioni con Funzioni del sito, Quiz della s
 ## ADDED Requirements
 
 ### Requirement: Chiavi in scadenza nel menu
-Il gruppo Gestione e la voce Impostazioni SHALL mostrare il numero di chiavi del sito scadute o che scadono entro 30 giorni, se
-maggiore di zero.
+Il gruppo Gestione, la voce Impostazioni e la riga "Avvisi tecnici" SHALL mostrare il numero di chiavi del sito scadute o che scadono
+entro 30 giorni, se maggiore di zero.
 
 #### Scenario: Chiavi in scadenza
 - **WHEN** una chiave dell'elenco scade tra 12 giorni e un'altra è scaduta ieri
-- **THEN** il gruppo "Gestione" e la voce "Impostazioni" mostrano 2
+- **THEN** il gruppo "Gestione" e la voce "Impostazioni" mostrano 2, e la riga "Avvisi tecnici" dice "2 chiavi in scadenza"

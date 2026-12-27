@@ -36,13 +36,14 @@ pubblica: date e indirizzi veri non possono comparire in codice, test, migrazion
    giro, come già per errori e riepilogo. Il secret `EMAIL_RIEPILOGO` resta come riserva: toglierlo farebbe perdere gli avvisi tra la
    pubblicazione e il momento in cui gli indirizzi vengono scritti nel pannello.
 6. **Numero nel menu con la stessa risposta della card** (`GET /api/admin/avvisi-tecnici`, cache condivisa di TanStack Query), chiesto solo
-   dentro il pannello del direttivo. I giorni li calcola il server in ora italiana.
+   dentro il pannello del direttivo. Il giorno di oggi, in ora italiana, lo dà il server. Lo stesso numero sta sulla riga "Avvisi
+   tecnici", così chi arriva dal menu vede subito quale aprire.
 7. **Rotte escluse dal connettore**: contengono indirizzi email e chi le cambiasse potrebbe spegnere gli avvisi in silenzio.
 8. **Un solo link alla guida**, la sezione "Chiavi che scadono" di `docs/contributi-e-segreti.md`, che per ogni chiave rimanda ai
    passi di rinnovo. Scartato un link da scrivere per ogni chiave: sarebbe sempre lo stesso.
 
 Guide web moderne da seguire: `forms`, `validate-input-after-interaction` (errori dopo l'interazione, `:user-invalid`), `html`,
-`accessibility`. `calculate-event-differentials` propone Temporal, che non serve: i giorni arrivano dal server.
+`accessibility`. `calculate-event-differentials` propone Temporal, che non serve: basta la differenza tra due date senza ora.
 Skill Cloudflare: `workers-best-practices` (niente stato della richiesta nel modulo, promesse attese, log strutturati).
 
 Piano gratuito: due letture D1 in più a ogni giro, poche email all'anno, nessun cron o servizio nuovo.

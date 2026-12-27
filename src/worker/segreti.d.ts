@@ -47,7 +47,7 @@ declare namespace Cloudflare {
     EMAIL_MITTENTE?: string;
     /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
     EMAIL_RISPONDI_A?: string;
-    /** destinatari del riepilogo settimanale e degli avvisi errori, separati da virgola (change errori-e-riepilogo) */
+    /** destinatari degli avvisi tecnici, separati da virgola, finché il pannello non ne ha (change avvisi-chiavi-in-scadenza) */
     EMAIL_RIEPILOGO?: string;
     /** ID del foglio "Tre Quinti Wrapped" delle presenze, condiviso in modifica con l'account di servizio (change strumenti-direttivo). */
     FOGLIO_STATISTICHE_ID?: string;
@@ -113,7 +113,7 @@ interface Env {
   EMAIL_MITTENTE?: string;
   /** Casella che riceve le risposte dei soci (facoltativo; predefinita la casella dell'associazione). */
   EMAIL_RISPONDI_A?: string;
-  /** Destinatari del riepilogo settimanale e degli avvisi errori, separati da virgola (change errori-e-riepilogo). */
+  /** Destinatari degli avvisi tecnici, separati da virgola, finché il pannello non ne ha (change avvisi-chiavi-in-scadenza). */
   EMAIL_RIEPILOGO?: string;
   /** ID del foglio "Tre Quinti Wrapped" delle presenze, condiviso in modifica con l'account di servizio (change strumenti-direttivo). */
   FOGLIO_STATISTICHE_ID?: string;

@@ -2,18 +2,18 @@ import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   avvisaErroriNuovi,
-  destinatariRiepilogo,
   pulisciErrori,
   registraErrore,
   RIGHE_AL_GIORNO,
   riepilogoSettimanale,
   SEGNALAZIONI_ORA,
 } from '../../src/worker/errori';
-import { svuotaCacheToken } from '../../src/worker/lib/email';
+import { destinatariAvvisi } from '../../src/worker/avvisi-tecnici';
+import { RISPONDI_A_PREDEFINITO, svuotaCacheToken } from '../../src/worker/lib/email';
 import { pulisciMessaggio, pulisciPagina } from '../../src/shared/errori';
 import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
-import { BASE } from './helpers';
-import { svuota } from './utenti';
+import { BASE, chiama } from './helpers';
+import { creaDirettivo, svuota } from './utenti';
 
 // Scenari della change errori-e-riepilogo (spec piattaforma-sicurezza "Registro degli errori del sito",
 // "Segnalazioni degli errori limitate", "Avviso degli errori nuovi", "Riepilogo settimanale"; gestione-direttivo
@@ -242,9 +242,25 @@ describe('riepilogo settimanale', () => {
     expect(await avvisaErroriNuovi(env)).toBe(1);
   });
 
-  it('Destinatario: senza EMAIL_RIEPILOGO va alla casella dell associazione, altrimenti agli indirizzi indicati', () => {
-    expect(destinatariRiepilogo(env)).toEqual(['trequintitrekking@gmail.com']);
+  it('Destinatario: senza EMAIL_RIEPILOGO va alla casella dell associazione, altrimenti agli indirizzi indicati', async () => {
+    expect(await destinatariAvvisi(env)).toEqual([RISPONDI_A_PREDEFINITO]);
     segreti.EMAIL_RIEPILOGO = 'presidente@esempio.it, segreteria@esempio.it';
-    expect(destinatariRiepilogo(env)).toEqual(['presidente@esempio.it', 'segreteria@esempio.it']);
+    expect(await destinatariAvvisi(env)).toEqual(['presidente@esempio.it', 'segreteria@esempio.it']);
+  });
+
+  it('Destinatari dal pannello: errori e riepilogo vanno a quegli indirizzi e non a quelli del secret', async () => {
+    segreti.EMAIL_RIEPILOGO = 'segreto@esempio.it';
+    const cookie = await creaDirettivo();
+    const r = await chiama('/api/admin/avvisi-tecnici', {
+      method: 'PUT',
+      cookie,
+      body: { chiavi: [], destinatari: ['uno@esempio.it', 'due@esempio.it'] },
+    });
+    expect(r.status).toBe(200);
+    await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi');
+    await gmailFinto();
+    expect(await avvisaErroriNuovi(env)).toBe(2);
+    expect(await riepilogoSettimanale(env, lunedi)).toBe(2);
+    expect(inviate.map((e) => e.a)).toEqual(['uno@esempio.it', 'due@esempio.it', 'uno@esempio.it', 'due@esempio.it']);
   });
 });

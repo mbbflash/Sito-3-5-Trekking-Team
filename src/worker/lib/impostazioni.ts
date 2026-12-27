@@ -6,3 +6,11 @@ export const salvaImpostazione = (db: D1Database, chiave: string, valore: string
        ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
     )
     .bind(chiave, valore);
+
+export async function leggiImpostazione(db: D1Database, chiave: string): Promise<string | null> {
+  const r = await db
+    .prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
+    .bind(chiave)
+    .first<{ valore: string }>();
+  return r?.valore ?? null;
+}

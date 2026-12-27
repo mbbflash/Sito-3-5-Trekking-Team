@@ -53,6 +53,9 @@ export const ESCLUSE: readonly Esclusa[] = [
   { ...get('/ricevute/firma'), motivo: 'immagine della firma del presidente: mai dal connettore' },
   { ...put('/ricevute/firma'), motivo: 'immagine della firma del presidente: mai dal connettore' },
   { ...del('/ricevute/firma'), motivo: 'immagine della firma del presidente: mai dal connettore' },
+  // change avvisi-chiavi-in-scadenza
+  { ...get('/avvisi-tecnici'), motivo: 'indirizzi email di chi riceve gli avvisi tecnici: solo dal pannello' },
+  { ...put('/avvisi-tecnici'), motivo: 'chi riceve gli avvisi e quando scadono le chiavi: solo dal pannello' },
 ];
 
 /** Strumenti che il connettore espone oggi: quelli con `richiesta`. */

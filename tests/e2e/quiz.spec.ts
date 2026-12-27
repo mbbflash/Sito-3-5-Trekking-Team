@@ -184,3 +184,74 @@ test('codice cambiato a partita aperta e conduzione persa: la pagina lo dice e s
   await regia.request.post(`/api/quiz/admin/partite/${id}/chiudi`);
   for (const c of [ctx, ctxRegia]) await c.close();
 });
+
+// change quiz-senza-intoppi
+test('modalità libera: a tempo finito senza risposta si va avanti lo stesso', async ({ browser, request }) => {
+  await request.post('/api/setup', { data: PROVA });
+  await request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
+  const domanda = (testo: string) => ({ categoria: '', testo, opzioni: ['Sì', 'No'], corretta: 0, nota: '' });
+  const data = {
+    titolo: `Libera e2e ${Date.now()}`,
+    codice: 'libera-e2e',
+    secondi: 5,
+    domande: [domanda('Prima tappa?'), domanda('Seconda tappa?')],
+  };
+  const { id } = (await (await request.post('/api/quiz/admin/partite', { data })).json()) as { id: number };
+  expect((await request.put(`/api/quiz/admin/partite/${id}`, { data })).ok()).toBe(true);
+  expect((await request.post(`/api/quiz/admin/partite/${id}/apri`)).ok()).toBe(true);
+  const ctx = await browser.newContext();
+  const tel = await ctx.newPage();
+  await tel.goto('/quiz#accesso=libera-e2e');
+  await tel.getByLabel('Nome o soprannome').fill('Tartaruga');
+  await tel.getByRole('button', { name: 'Mettiti in cammino' }).click();
+  await expect(tel.getByRole('heading', { name: 'Ciao Tartaruga!' })).toBeVisible();
+  const ctxRegia = await browser.newContext({ storageState: await request.storageState() });
+  const regia = await ctxRegia.newPage();
+  await accettaConferme(regia);
+  await regia.goto('/quiz/admin');
+  await regia.getByRole('button', { name: new RegExp(data.titolo) }).click();
+  await regia.getByRole('button', { name: 'Passa a modalità libera' }).click();
+  await expect(tel.getByRole('heading', { name: 'Prima tappa?' })).toBeVisible();
+  await expect(tel.getByText('Tempo scaduto!')).toBeVisible({ timeout: 20_000 });
+  await tel.getByRole('button', { name: 'Prossima tappa' }).click();
+  await expect(tel.getByRole('heading', { name: 'Seconda tappa?' })).toBeVisible();
+  await request.post(`/api/quiz/admin/partite/${id}/chiudi`);
+  for (const c of [ctx, ctxRegia]) await c.close();
+});
+
+test('domande caricate dal foglio: il modulo mostra quelle nuove', async ({ page }) => {
+  await page.request.post('/api/setup', { data: PROVA });
+  await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
+  const dati = (testo: string) => ({
+    data: {
+      titolo,
+      codice: 'foglio-e2e',
+      secondi: 20,
+      domande: [{ categoria: '', testo, opzioni: ['Sì', 'No'], corretta: 0, nota: '' }],
+    },
+  });
+  const titolo = `Foglio e2e ${Date.now()}`;
+  const { id } = (await (await page.request.post('/api/quiz/admin/partite', dati('Vecchia?'))).json()) as {
+    id: number;
+  };
+  const url = `/api/quiz/admin/partite/${id}`;
+  expect((await page.request.put(url, dati('Vecchia?'))).ok()).toBe(true);
+  // il foglio Google in locale non c'è: si finge collegato e il caricamento cambia le domande nel database
+  await page.route('**/api/quiz/admin/io', async (r) => {
+    const risposta = await r.fetch();
+    await r.fulfill({ response: risposta, json: { ...((await risposta.json()) as object), foglio: true } });
+  });
+  await page.route('**/foglio/carica', async (r) => {
+    await page.request.put(url, dati('Nuova dal foglio?'));
+    await r.fulfill({ json: { domande: 1 } });
+  });
+  await accettaConferme(page);
+  await page.goto('/quiz/admin');
+  await page.getByRole('button', { name: new RegExp(titolo) }).click();
+  await page.getByRole('button', { name: 'Carica dal foglio' }).click();
+  await expect(page.getByText('Domande: 1.')).toBeVisible();
+  await page.getByRole('button', { name: 'Salva la partita' }).click();
+  await expect(page.getByText('Partita salvata.')).toBeVisible();
+  const salvata = (await (await page.request.get(url)).json()) as { domande: { testo: string }[] };
+  expect(salvata.domande[0]?.testo).toBe('Nuova dal foglio?');
+});

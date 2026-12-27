@@ -16,4 +16,4 @@
 - [x] 3.1 `npm run check` e revisione di sicurezza
 - [x] 3.2 Dopo la pubblicazione: controllare che i file ci siano tutti e che la copia settimanale arrivi
 - [x] 3.3 Con l'ok di chi cura la repo: togliere `FOTO_PRECEDENTE` e il codice del passaggio
-- [ ] 3.4 Dopo la pubblicazione: ricontrollare i file e cancellare il bucket precedente
+- [x] 3.4 Dopo la pubblicazione: ricontrollare i file e cancellare il bucket precedente

@@ -154,3 +154,10 @@ Le scelte sulle differenze del foglio Wrapped che cambiano il sito SHALL valere 
 #### Scenario: Salvataggio che non riesce
 - **WHEN** il database rifiuta una delle scelte
 - **THEN** il direttivo vede un errore, sul sito non cambia niente e può ripetere le stesse scelte
+
+### Requirement: Scelte da rifare conservate
+Quando alcune scelte sulle differenze del foglio Wrapped non si possono applicare, il pannello SHALL tenerle selezionate, così "Applica" si può premere di nuovo.
+
+#### Scenario: Una applicata e una saltata
+- **WHEN** di due scelte una si applica e l'altra no
+- **THEN** resta in elenco solo la seconda, con la sua scelta

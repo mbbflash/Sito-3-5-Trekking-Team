@@ -28,13 +28,21 @@ const DA_UNICODE = new Map<number, number>(
   WIN_ANSI_128.flatMap((u, i) => (u ? [[u, 128 + i] as [number, number]] : [])),
 );
 
-/** Codici WinAnsi di un testo; i caratteri che la codifica non ha diventano "?". */
+/** Lettere che non sono una base più un segno: l'alternativa più vicina. */
+const SIMILI: Record<string, string> = { ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ħ: 'h', Ħ: 'H', ı: 'i', ŧ: 't', Ŧ: 'T' };
+/** La lettera senza il segno che WinAnsi non ha ("ș" diventa "s"), così un nome straniero resta leggibile. */
+const lettera = (ch: string): number => {
+  const u = (SIMILI[ch] ?? ch.normalize('NFD')).charCodeAt(0);
+  return u > 32 && u < 127 ? u : 63;
+};
+
+/** Codici WinAnsi di un testo; una lettera che la codifica non ha perde il segno, il resto diventa "?". */
 export function winAnsi(s: string): number[] {
   const codici: number[] = [];
   for (const ch of s.normalize('NFC')) {
     const u = ch.codePointAt(0) ?? 63;
     if ((u >= 32 && u < 127) || (u >= 160 && u <= 255)) codici.push(u);
-    else codici.push(DA_UNICODE.get(u) ?? 63);
+    else codici.push(DA_UNICODE.get(u) ?? lettera(ch));
   }
   return codici;
 }

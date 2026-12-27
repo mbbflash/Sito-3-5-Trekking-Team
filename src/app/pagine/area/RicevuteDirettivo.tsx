@@ -72,11 +72,11 @@ async function chiediPdf(url: string, body: unknown): Promise<Blob> {
       credentials: 'same-origin',
     });
   } catch {
-    throw new ErroreCampo(SERVE_RETE);
+    throw new ErroreCampo(SERVE_RETE, 0);
   }
   if (r.ok) return r.blob();
   const d = (await r.json().catch(() => ({}))) as { errore?: string; campo?: string };
-  throw new ErroreCampo(d.errore ?? 'Errore di rete', d.campo);
+  throw new ErroreCampo(d.errore ?? 'Errore di rete', r.status, d.campo);
 }
 
 /** POST JSON con il campo dell'errore, come lo manda il Worker. */
@@ -90,10 +90,10 @@ async function inviaJson<T>(url: string, body: unknown, method = 'POST'): Promis
       credentials: 'same-origin',
     });
   } catch {
-    throw new ErroreCampo(SERVE_RETE);
+    throw new ErroreCampo(SERVE_RETE, 0);
   }
   const d = (await r.json().catch(() => ({}))) as T & { errore?: string; campo?: string };
-  if (!r.ok) throw new ErroreCampo(d.errore ?? 'Errore di rete', d.campo);
+  if (!r.ok) throw new ErroreCampo(d.errore ?? 'Errore di rete', r.status, d.campo);
   return d;
 }
 
@@ -103,11 +103,11 @@ async function scaricaPdf(id: number, numero: string): Promise<void> {
   try {
     r = await fetch(`/api/admin/ricevute/${id}/pdf`, { credentials: 'same-origin' });
   } catch {
-    throw new ErroreCampo(SERVE_RETE);
+    throw new ErroreCampo(SERVE_RETE, 0);
   }
   if (!r.ok) {
     const d = (await r.json().catch(() => ({}))) as { errore?: string };
-    throw new ErroreCampo(d.errore ?? 'Ricevuta non trovata.');
+    throw new ErroreCampo(d.errore ?? 'Ricevuta non trovata.', r.status);
   }
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement('a');
@@ -119,12 +119,13 @@ async function scaricaPdf(id: number, numero: string): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-class ErroreCampo extends Error {
+class ErroreCampo extends ErroreApi {
   constructor(
     messaggio: string,
+    stato: number,
     readonly campo?: string,
   ) {
-    super(messaggio);
+    super(messaggio, stato);
   }
 }
 
@@ -441,7 +442,7 @@ function ModuloRicevuta({
   const controllaPrima = (): boolean => {
     if (!form.current?.reportValidity()) return false;
     if (centesimi(importo) === null) {
-      mostra(new ErroreCampo('Scrivi l’importo in euro, per esempio 50 oppure 12,50.', 'importo'));
+      mostra(new ErroreCampo('Scrivi l’importo in euro, per esempio 50 oppure 12,50.', 400, 'importo'));
       return false;
     }
     return true;

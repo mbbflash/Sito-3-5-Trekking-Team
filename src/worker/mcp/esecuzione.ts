@@ -523,6 +523,8 @@ export async function annullaModifica(
       prenotazione = await prenota(env, g.chi, voce, parametri);
       if (prenotazione === null) return no(OLTRE, 429, m.id);
     }
+    // letture prima di segnarla: se una non riesce si può riprovare
+    const chiamate = await s.annulla.inversa(prima, JSON.parse(m.dopo), argomenti, l);
     // segnata prima di toccare i dati: due "Annulla" insieme non rimettono le cose due volte
     const presa = await env.DB.prepare(
       'UPDATE modifiche_connettore SET annullata = 1 WHERE id = ? AND annullata = 0 RETURNING id',
@@ -533,12 +535,17 @@ export async function annullaModifica(
       if (prenotazione !== null) await chiudi(env, prenotazione, 'rifiutata', 409);
       return { ok: false, messaggio: 'Questa modifica è già stata annullata.', stato: 409 };
     }
-    for (const c of await s.annulla.inversa(prima, JSON.parse(m.dopo), argomenti, l)) {
+    let rimesse = 0;
+    for (const c of chiamate) {
       const r = await chiama(g, c);
       if (r.stato >= 400) {
+        // niente è stato rimesso: si può riprovare (change errori-chiari)
+        if (!rimesse)
+          await env.DB.prepare('UPDATE modifiche_connettore SET annullata = 0 WHERE id = ?').bind(m.id).run();
         await segna('errore', r.stato);
         return { ok: false, messaggio: `Annullamento non riuscito: ${messaggio(r.dati, r.stato)}`, stato: r.stato };
       }
+      rimesse++;
     }
     await segna('ok', 200);
     return { ok: true, messaggio: `Annullata: "${s.titolo}" è tornato com'era prima.`, stato: 200 };

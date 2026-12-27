@@ -411,7 +411,9 @@ function DifferenzeWrapped() {
         },
       );
       qc.setQueryData(['admin', 'wrapped', 'differenze'], { attivo: r.attivo, differenze: r.differenze });
-      setScelte({});
+      // quelle saltate restano da rifare: la loro scelta non si perde
+      const restano = new Set(r.differenze.map((d) => d.chiave));
+      setScelte((m) => Object.fromEntries(Object.entries(m).filter(([k]) => restano.has(k))));
       setMsg({
         testo:
           `${r.applicate} ${r.applicate === 1 ? 'applicata' : 'applicate'}, ${r.ignorate} ${r.ignorate === 1 ? 'ignorata' : 'ignorate'}.` +

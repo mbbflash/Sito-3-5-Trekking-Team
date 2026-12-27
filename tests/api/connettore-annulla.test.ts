@@ -65,6 +65,25 @@ describe("Ogni modifica annullabile torna com'era", () => {
     }
   });
 
+  // change errori-chiari: prima il secondo tentativo rispondeva "già annullata" con il dato ancora cambiato
+  it('se la rotta non riesce, annulla_modifica si può ripetere', async () => {
+    const pagina = { titolo: 'Una prova', slug: 'una-prova' };
+    expect((await strumento(token, 'nuova_pagina_sito', pagina)).errore).toBe(false);
+    await env.DB.prepare(
+      "CREATE TRIGGER guasto BEFORE DELETE ON pagine BEGIN SELECT RAISE(ABORT, 'guasto'); END",
+    ).run();
+    try {
+      const r = await strumento(token, 'annulla_modifica');
+      expect(r.errore, r.testo).toBe(true);
+      expect(r.testo).toContain('non riuscito');
+    } finally {
+      await env.DB.prepare('DROP TRIGGER guasto').run();
+    }
+    const r = await strumento(token, 'annulla_modifica');
+    expect(r.errore, r.testo).toBe(false);
+    expect(await env.DB.prepare("SELECT 1 FROM pagine WHERE slug = 'una-prova'").first()).toBeNull();
+  });
+
   it('ogni scrittura con Annulla ha la sua prova di andata e ritorno', () => {
     const annullabili = STRUMENTI.filter((s) => s.livello === 'scrittura' && s.annulla && !('no' in s.annulla))
       .map((s) => s.nome)

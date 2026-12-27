@@ -117,6 +117,11 @@ test(
       ['telefono', '3331234567'],
     ] as const)
       await page.locator(`[name=${nome}]`).fill(valore);
+    // carattere di controllo sbagliato: si dice subito, non dopo il pagamento (change errori-chiari)
+    await page.locator('[name=codice_fiscale]').fill('RSSMRA85T10A562X');
+    await modulo.getByRole('button', { name: 'Avanti' }).click();
+    await expect(modulo.getByRole('alert')).toContainText('codice fiscale non è valido');
+    await page.locator('[name=codice_fiscale]').fill('RSSMRA85T10A562S');
     await modulo.getByRole('button', { name: 'Avanti' }).click();
 
     await page.locator('[name=accetta_condizioni]').check();

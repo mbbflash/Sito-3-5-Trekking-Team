@@ -22,7 +22,7 @@ export const FASCE_DISLIVELLO = [
   ['1000+', 'oltre 1000 m'],
 ] as const;
 
-const ORDINE_DIFFICOLTA = ['facile', 'medio-facile', 'media', 'medio-difficile', 'difficile'];
+const ORDINE_DIFFICOLTA = ['facile', 'medio-facile', 'media', 'medio', 'medio+', 'medio-difficile', 'difficile'];
 
 /** Parametri dell'indirizzo che appartengono ai filtri (gli altri, come `vista`, restano). */
 export const PARAMETRI_FILTRI = ['q', 'tipo', 'diff', 'dsl', 'posti', 'nuove'] as const;

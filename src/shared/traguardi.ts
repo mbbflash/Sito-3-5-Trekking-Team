@@ -75,6 +75,10 @@ export function stagioneDi(data: string): Stagione {
   return 'autunno';
 }
 
+/** Escursione che vale per "Prima EE": le uscite del sito dicono "Difficile", l'archivio anche "EE" (scelta del direttivo). */
+export const eEE = (x: Pick<UscitaStorico, 'difficolta'>): boolean =>
+  ['ee', 'difficile'].includes((x.difficolta ?? '').trim().toLowerCase());
+
 const ancora = (n: number, unita = '') => `ancora ${migliaia(n)}${unita}`;
 
 const NOME_STAGIONE: Record<Stagione, string> = {
@@ -138,8 +142,8 @@ export function calcolaStorico(iscrizioni: UscitaStorico[]): Storico {
     {
       id: 'ee',
       nome: 'Prima EE',
-      regola: "Un'escursione per escursionisti esperti (EE)",
-      raggiunto: escursioni.some((x) => (x.difficolta ?? '').trim().toUpperCase() === 'EE'),
+      regola: "Un'escursione difficile, per escursionisti esperti (EE)",
+      raggiunto: escursioni.some(eEE),
       manca: null,
     },
     {

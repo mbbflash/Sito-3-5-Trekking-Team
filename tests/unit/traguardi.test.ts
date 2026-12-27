@@ -87,6 +87,9 @@ describe('traguardi', () => {
   it('Prima EE con una escursione EE fatta', () => {
     expect(traguardo([fatta('2025-01-01', { difficolta: 'E' })], 'ee')?.raggiunto).toBe(false);
     expect(traguardo([fatta('2025-01-01', { difficolta: 'ee' })], 'ee')?.raggiunto).toBe(true);
+    // le uscite del sito dicono "Difficile" (change uscite-senza-sorprese)
+    expect(traguardo([fatta('2025-01-01', { difficolta: 'Difficile' })], 'ee')?.raggiunto).toBe(true);
+    expect(traguardo([fatta('2025-01-01', { difficolta: 'Medio-Difficile' })], 'ee')?.raggiunto).toBe(false);
     expect(traguardo([{ data: '2025-01-01', difficolta: 'EE', fatta: 0 }], 'ee')?.raggiunto).toBe(false);
   });
 

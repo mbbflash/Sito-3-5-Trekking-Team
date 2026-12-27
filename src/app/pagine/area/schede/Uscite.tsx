@@ -237,7 +237,9 @@ export function UsciteSoci() {
           fatto={async (email) => {
             await aggiorna();
             setAvviso(
-              email ? { id: aperta.e.id, testo: "Iscrizione salvata. Ti abbiamo mandato un'email di conferma." } : null,
+              email
+                ? { id: aperta.e.id, testo: "Iscrizione salvata. Ti abbiamo mandato un'email di conferma.", ok: true }
+                : null,
             );
           }}
         />

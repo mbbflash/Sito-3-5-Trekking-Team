@@ -2,7 +2,7 @@
 // browser dalla risposta di /api/mie, dai riconoscimenti del direttivo e dai totali del gruppo, anche dalla copia
 // offline. Niente classifiche né confronti tra soci: ogni numero è del socio o di tutto il gruppo.
 
-import { stagioneDi, migliaia, STAGIONI, EVEREST_M, type UscitaStorico, type Stagione } from './traguardi';
+import { eEE, stagioneDi, migliaia, STAGIONI, EVEREST_M, type UscitaStorico, type Stagione } from './traguardi';
 import { MESI_ANNO } from './anno';
 
 /** Quanto serve di un'iscrizione di /api/mie. */
@@ -173,7 +173,6 @@ export interface DatiGioco {
 }
 
 const eEscursione = (x: UscitaStorico) => (x.tipo ?? 'escursione') === 'escursione';
-const eEE = (x: UscitaStorico) => (x.difficolta ?? '').trim().toUpperCase() === 'EE';
 const conAuto = (x: UscitaStorico) => !!x.auto && (x.posti_auto ?? 0) > 0;
 const salitaDi = (x: UscitaStorico) => (eEscursione(x) && x.dislivello && x.dislivello > 0 ? x.dislivello : 0);
 const kmDi = (x: UscitaStorico) => (eEscursione(x) && x.km && x.km > 0 ? x.km : 0);
@@ -483,7 +482,7 @@ export function badgeUscite(fatte: UscitaGioco[], compagniDiversi: number | null
       icona: 'segnavia',
       soglie: [1, 5, 10],
       nome: (g) => (g <= 1 ? 'Prima EE' : `${[1, 5, 10][g - 1]} EE`),
-      regola: 'Escursioni per escursionisti esperti (EE): 1, 5 e 10',
+      regola: 'Escursioni difficili, per escursionisti esperti (EE): 1, 5 e 10',
       valore: ee,
       data: (s) => dataSoglia(escursioni, (x) => (eEE(x) ? 1 : 0), s),
     },

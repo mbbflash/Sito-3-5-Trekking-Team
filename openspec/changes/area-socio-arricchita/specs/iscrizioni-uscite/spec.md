@@ -29,7 +29,7 @@ Un'uscita SHALL contare come fatta per il socio con la stessa regola delle "usci
 - **THEN** il socio in "Le mie uscite" vede 12 uscite fatte
 
 ### Requirement: Traguardi personali
-"Le mie uscite" SHALL mostrare otto traguardi calcolati dalle uscite fatte: "Primo evento" (1 evento), "10 eventi", "25 eventi", "100 km" in totale, "1.000 m in un giorno" (un'escursione con almeno 1.000 m di dislivello), "Prima EE" (un'escursione EE), "Quattro stagioni" e "5 volte con l'auto" (5 eventi fatti con la propria auto). I raggiunti SHALL essere evidenziati, gli altri in grigio con quanto manca. Il sistema MUST NOT mostrare classifiche né confronti tra soci.
+"Le mie uscite" SHALL mostrare otto traguardi calcolati dalle uscite fatte: "Primo evento" (1 evento), "10 eventi", "25 eventi", "100 km" in totale, "1.000 m in un giorno" (un'escursione con almeno 1.000 m di dislivello), "Prima EE" (un'escursione Difficile o EE), "Quattro stagioni" e "5 volte con l'auto" (5 eventi fatti con la propria auto). I raggiunti SHALL essere evidenziati, gli altri in grigio con quanto manca. Il sistema MUST NOT mostrare classifiche né confronti tra soci.
 
 #### Scenario: Traguardo raggiunto
 - **WHEN** il socio ha fatto la sua decima uscita

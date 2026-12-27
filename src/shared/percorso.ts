@@ -84,3 +84,33 @@ export function aggiornaBlocchiPercorso<T extends BloccoMinimo>(
     return b;
   });
 }
+
+/** Dati delle box da cui nascono i testi della pagina di un'uscita nuova. */
+export interface DatiBox {
+  descrizione: string;
+  ritrovo: string;
+  ora: string;
+  durata: string;
+  percorso: DatiPercorso;
+}
+
+/**
+ * Uscita nuova con la pagina già scritta: riporta nella pagina solo le box cambiate da `prima` a `dopo` (change
+ * uscite-senza-sorprese). Una descrizione riscritta a mano, o copiata dall'uscita rifatta, resta e cambia solo la partenza.
+ */
+export function riallineaPagina<T extends BloccoMinimo>(blocchi: T[], prima: DatiBox, dopo: DatiBox): T[] {
+  const vecchi = aggiornaBlocchiPercorso(blocchi, prima);
+  const nuovi = aggiornaBlocchiPercorso(blocchi, dopo);
+  return blocchi.map((b, i) => {
+    if (b.tipo === 'dati') return prima.durata === dopo.durata ? b : { ...b, durata: dopo.durata };
+    const v = vecchi[i] ?? b;
+    const n = nuovi[i] ?? b;
+    if (v.testo === n.testo && v.url === n.url) return b;
+    if (b.nome === 'Descrizione del percorso' && b.testo !== v.testo) {
+      const riga = (d: DatiBox) => testoDescrizione('', d.percorso);
+      const da = riga(prima);
+      return da && b.testo?.startsWith(da) ? { ...b, testo: (riga(dopo) + b.testo.slice(da.length)).trim() } : b;
+    }
+    return n;
+  });
+}

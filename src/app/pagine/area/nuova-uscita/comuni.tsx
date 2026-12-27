@@ -1,7 +1,7 @@
 // Nuova uscita: dati del percorso, controlli dei passi e campi comuni.
 // Diviso da NuovaUscita.tsx senza cambiare nulla (change componenti-divisi).
 import { utcInRoma } from '../../../../shared/apertura';
-import { leggiPercorso } from '../../../../shared/percorso';
+import { leggiPercorso, riallineaPagina, type DatiBox } from '../../../../shared/percorso';
 import { type ReactNode } from 'react';
 import { durataDa, NOMI_DIFFICOLTA, type UscitaNota } from '../../../../shared/assistente';
 import type { Blocco } from '../../../../shared/blocchi';
@@ -11,6 +11,7 @@ import { oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
 import { socioQui } from '../../../pwa/area-offline';
 import { CHIAVE_NUOVA_USCITA, leggiTesto } from '../../../pwa/dispositivo';
+import { modello } from '../editor-util';
 
 export type Partenza = 'scheda' | 'rifai' | 'zero';
 
@@ -52,6 +53,10 @@ export interface Lavoro {
   rientro: string;
   traccia: string;
   pagina: Blocco[] | null;
+  /** dati delle box con cui è scritta `pagina`: se cambiano la pagina si riallinea (change uscite-senza-sorprese) */
+  pagina_da?: DatiBox;
+  /** ultima chiusura delle iscrizioni proposta dal sito: se il direttivo la cambia o la toglie non si ripropone */
+  scadenza_proposta?: string;
   /** passo a cui si era arrivati, per riprendere da lì */
   passo?: number;
 }
@@ -107,6 +112,46 @@ export const dueGiorniPrima = (data: string) => {
   d.setUTCDate(d.getUTCDate() - 2);
   return d.toISOString().slice(0, 10);
 };
+
+/** Chiusura delle iscrizioni proposta a un'uscita nuova: segue la data finché il direttivo non la tocca. */
+export function conScadenza(l: Lavoro, oggi = oggiRoma()): Lavoro {
+  if (!l.data || l.scadenza !== (l.scadenza_proposta ?? '')) return l;
+  const due = dueGiorniPrima(l.data);
+  // un'uscita di domani nascerebbe già chiusa: meglio nessuna proposta
+  const proposta = due < oggi ? '' : due;
+  return l.scadenza_proposta === proposta ? l : { ...l, scadenza: proposta, scadenza_proposta: proposta };
+}
+
+export const datiBox = (l: Lavoro): DatiBox => ({
+  // la descrizione del percorso è quella della scheda o, da zero, la descrizione scritta nelle box
+  descrizione: l.percorso || l.descrizione,
+  ritrovo: l.ritrovo,
+  ora: l.ora,
+  durata: l.durata,
+  percorso: { partenza: l.inizio, ora_partenza: l.ora_partenza, rientro: l.rientro, traccia: l.traccia },
+});
+
+/** Pagina di un'uscita nuova: scritta la prima volta, poi riallineata se nel frattempo sono cambiate le box. */
+export function conPagina(l: Lavoro): Lavoro {
+  const box = datiBox(l);
+  if (l.pagina) {
+    if (!l.pagina_da || JSON.stringify(l.pagina_da) === JSON.stringify(box)) return l;
+    return { ...l, pagina: riallineaPagina(l.pagina, l.pagina_da, box), pagina_da: box };
+  }
+  const pagina = modello(l.tipo, {
+    durata: l.durata || undefined,
+    quota_max: l.quota_max || undefined,
+    quota_min: l.quota_min || undefined,
+    percorso: box.descrizione || undefined,
+    partenza: l.inizio || undefined,
+    ritrovo: l.ritrovo || undefined,
+    ora: l.ora || undefined,
+    ora_partenza: l.ora_partenza || undefined,
+    rientro: l.rientro || undefined,
+    traccia: l.traccia || undefined,
+  });
+  return { ...l, pagina, pagina_da: box };
+}
 
 /** Dati di un'uscita esistente, come li modifica il percorso. */
 export function daEvento(e: EventoPubblico): Lavoro {

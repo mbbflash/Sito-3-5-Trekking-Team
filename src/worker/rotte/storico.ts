@@ -2,8 +2,10 @@ import { pulisciBlocchi, pulisciPagina } from '../../shared/blocchi';
 import { TITOLI_BASE, eBase } from '../../shared/pagine-predefinite';
 import { corpoGrezzo, idDa, type App } from '../app';
 import { errore, json } from '../lib/risposte';
+import { batchSe } from '../lib/batch';
 import { voceRegistro } from '../registro';
 import { ALTRI, leggiRiga, pubblicataDi } from './pagine';
+import { invariata, versioneUscita } from './pagine-uscite';
 import { leggiBlocchi } from './pubbliche';
 
 // Storico delle versioni pubblicate (change storico-pagine, spec pagine-sito "Storico delle versioni" e "Confronto
@@ -97,19 +99,23 @@ export function rotteStorico(app: App): void {
       return json({ ok: true, versione, blocchi, modifiche: bozza !== null });
     }
 
-    const e = await c.env.DB.prepare('SELECT titolo, pagina FROM eventi WHERE id = ?')
+    const e = await c.env.DB.prepare('SELECT titolo, pagina, pagina_bozza FROM eventi WHERE id = ?')
       .bind(Number(v.rif))
-      .first<{ titolo: string; pagina: string | null }>();
+      .first<{ titolo: string; pagina: string | null; pagina_bozza: string | null }>();
     if (!e) return errore('Uscita non trovata.', 404);
+    if ((await corpoGrezzo(c)).versione !== (await versioneUscita(e))) return errore(ALTRI, 409);
     const blocchi = pulisciBlocchi(leggiBlocchi(v.blocchi));
     const testoBlocchi = JSON.stringify(blocchi);
     const uguale = e.pagina !== null && JSON.stringify(leggiBlocchi(e.pagina)) === testoBlocchi;
-    await c.env.DB.batch([
+    const pagina_bozza = uguale ? null : testoBlocchi;
+    const fatto = await batchSe(c.env.DB, invariata(Number(v.rif), e), [
       c.env.DB.prepare(
         "UPDATE eventi SET pagina_bozza = ?, in_modifica_da = ?, in_modifica_dal = datetime('now') WHERE id = ?",
-      ).bind(uguale ? null : testoBlocchi, io, Number(v.rif)),
+      ).bind(pagina_bozza, io, Number(v.rif)),
       voceRegistro(c.env.DB, io, 'pagina', e.titolo, 'versione ripristinata'),
     ]);
-    return json({ ok: true, blocchi, modifiche: !uguale });
+    if (!fatto) return errore(ALTRI, 409);
+    const versione = await versioneUscita({ pagina: e.pagina, pagina_bozza });
+    return json({ ok: true, versione, blocchi, modifiche: !uguale });
   });
 }

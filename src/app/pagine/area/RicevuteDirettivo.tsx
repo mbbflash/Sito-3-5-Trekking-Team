@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ErroreApi, SERVE_RETE } from '../../api';
 import { useConferma } from '../../componenti/Conferma';
 import { Messaggio, Modale } from '../../componenti/Pagina';
-import { dataIt } from '../../date';
+import { dataIt, oggiRoma } from '../../date';
 import { useFunzione } from '../../query';
 import { IMPORTI } from '../../../shared/ricevute';
 import {
@@ -16,7 +16,6 @@ import {
   centesimi,
   euro,
   nomeFileRicevuta,
-  oggiRoma,
   type MezzoPagamento,
   type RicevutaElenco,
   type TipoRicevuta,
@@ -750,8 +749,8 @@ function ModuloRicevuta({
           )}
         </fieldset>
 
+        {errore && !errore.campo && <Messaggio testo={errore.testo} />}
         <div role="status">
-          {errore && !errore.campo && <Messaggio testo={errore.testo} />}
           {errore?.campo && <p className="solo-lettori">{errore.testo}</p>}
           {lavoro === 'anteprima' && <p className="meta">Preparo l’anteprima…</p>}
           {lavoro === 'emetti' && <p className="meta">Emetto la ricevuta…</p>}
@@ -927,10 +926,8 @@ function FirmaPresidente({ imp, aggiorna }: { imp: Impostazioni; aggiorna: () =>
           fondo bianco.
         </p>
       </div>
-      <div role="status">
-        {lavoro && <p className="meta">Preparo la firma…</p>}
-        {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
-      </div>
+      <div role="status">{lavoro && <p className="meta">Preparo la firma…</p>}</div>
+      {msg && <Messaggio testo={msg.testo} ok={!!msg.ok} />}
     </div>
   );
 }

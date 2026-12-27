@@ -231,10 +231,6 @@ export function dataValida(s: string): boolean {
   return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s && s >= '2000-01-01';
 }
 
-/** Oggi a Roma, AAAA-MM-GG. */
-export const oggiRoma = (adesso = new Date()): string =>
-  adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-
 /** Anno sociale proposto per un pagamento: la tessera vale dodici mesi, quindi "2026/27" per tutto il 2026. */
 export function annoSociale(data: string): string {
   const a = Number(data.slice(0, 4));

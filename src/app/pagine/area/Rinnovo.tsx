@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { Messaggio } from '../../componenti/Pagina';
 import { CaricaRicevuta, Copia, erroreRicevuta, PagaConPaypal } from '../../componenti/Ricevuta';
-import { dataIt, oggiRoma } from '../../date';
+import { dataIt, giornoRoma, oggiRoma } from '../../date';
 import { useFunzione, useImpostazioni } from '../../query';
 import { useInLinea } from '../../pwa/rete';
 import { causale, IMPORTI, type MioRinnovo } from '../../../shared/ricevute';
@@ -18,8 +18,7 @@ import { useIo } from './Area';
 
 export const EMAIL_RICEVUTE = 'trequintitrekking@gmail.com';
 
-const giornoDi = (utc: string) =>
-  dataIt(new Date(utc.replace(' ', 'T') + 'Z').toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }));
+const giornoDi = (utc: string) => dataIt(giornoRoma(utc));
 
 export const useMioRinnovo = () =>
   useQuery({
@@ -168,7 +167,7 @@ export function QuotaERinnovo() {
         <p className="etichetta">Ricevuta del pagamento</p>
         <CaricaRicevuta id="rn-ric" avvisa={setMsg} />
       </div>
-      <div role="alert">{msg && <Messaggio testo={msg} />}</div>
+      {msg && <Messaggio testo={msg} />}
       {!inLinea && <p className="meta senza-rete">Serve la connessione a internet per inviare la ricevuta.</p>}
       <button className="btn" disabled={invio || !inLinea}>
         {invio ? 'Invio in corso…' : 'Invia la ricevuta'}

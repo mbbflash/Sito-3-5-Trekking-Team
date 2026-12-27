@@ -18,14 +18,13 @@ import {
   dataValida,
   nomeFileRicevuta,
   numeroRicevuta,
-  oggiRoma,
   type AltroSocio,
   type DatiRicevuta,
   type MezzoPagamento,
   type RicevutaElenco,
   type TipoRicevuta,
 } from '../../shared/ricevute-doc';
-import { testo } from '../../shared/testo';
+import { oggiRoma, testo } from '../../shared/testo';
 import type { Tessera } from '../../shared/tipi';
 
 const ID = ':id{[0-9]+}';

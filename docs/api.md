@@ -150,13 +150,13 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
 | POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa; con `ospite: true` conferma anche l'ospite che non ha usato il link dell'email |
-| GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche, in_modifica }` |
-| PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi }` senza toccare la versione pubblicata |
-| POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza `{ nota }` e la salva nello storico; 400 se un controllo bloccante non passa |
+| GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche, versione, in_modifica }` |
+| PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi, versione }` senza toccare la versione pubblicata; 409 se nel frattempo un altro l'ha modificata |
+| POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza `{ versione, nota }` e la salva nello storico; 409 come sopra, 400 se un controllo bloccante non passa |
 | GET | `/api/admin/eventi/:id/versioni` | Storico delle pubblicazioni della pagina dell'uscita, come per le pagine del sito |
 | GET | `/api/admin/versioni/:id` | Una versione con i blocchi, per anteprima e confronto |
-| POST | `/api/admin/versioni/:id/ripristina` | Copia i blocchi della versione nella bozza senza pubblicarli (`{ versione }` per le pagine del sito, 409 se nel frattempo un altro l'ha modificata); voce "versione ripristinata" nel registro |
-| POST | `/api/admin/eventi/:id/pagina/scarta` | Bozza di nuovo uguale alla versione pubblicata |
+| POST | `/api/admin/versioni/:id/ripristina` | Copia i blocchi della versione nella bozza senza pubblicarli (`{ versione }`, 409 se nel frattempo un altro l'ha modificata); voce "versione ripristinata" nel registro |
+| POST | `/api/admin/eventi/:id/pagina/scarta` | Bozza `{ versione }` di nuovo uguale alla versione pubblicata; 409 come sopra |
 | POST | `/api/admin/eventi/:id/pagina/nascondi` | Toglie la pagina dal sito senza perderla |
 | POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione in un colpo (rotta precedente, la bozza si azzera) |
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |

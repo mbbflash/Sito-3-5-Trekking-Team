@@ -109,7 +109,7 @@ export async function inviaAvvisami(
        AND e.stato = '' AND u.attivo = 1
      ORDER BY a.tentativi, e.iscrizioni_dal, a.creato LIMIT ?`,
   )
-    .bind(entro, adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), margine)
+    .bind(entro, oggiRoma(adesso), margine)
     .all<Riga>();
   const esito = await spedisciCoda(results, {
     pausaMs: opz.pausaMs,

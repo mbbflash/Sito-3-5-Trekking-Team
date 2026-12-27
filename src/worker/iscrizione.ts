@@ -20,7 +20,7 @@ import { ERRORE_RICEVUTA } from '../shared/ricevute';
 import { collegaRichiesta } from './amici';
 import { codiceFiscaleValido } from '../shared/codice-fiscale';
 import { corpoZ } from '../shared/schemi';
-import { casella, nomeValido } from '../shared/testo';
+import { casella, nomeValido, oggiRoma } from '../shared/testo';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -35,8 +35,6 @@ export const MESI_CONSERVAZIONE = 12;
 export const INVII_ADESIONE_ORA = 10;
 
 export { codiceFiscaleValido } from '../shared/codice-fiscale';
-
-const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
 /** Età compiuta alla data di oggi (ora italiana), da una data AAAA-MM-GG. */
 export function eta(nascita: string, oggi = oggiRoma()): number {

@@ -37,8 +37,9 @@ export const urlSicuro = (u: unknown): u is string =>
 export const fotoDelSito = (u: unknown): u is string =>
   typeof u === 'string' && /^\/foto\/[a-z0-9-]+\.(jpg|png|webp)$/.test(u);
 
-/** Data di oggi (AAAA-MM-GG) nel fuso di Roma. */
-export const oggiRoma = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+/** Data di oggi, o dell'istante dato (AAAA-MM-GG), nel fuso di Roma. */
+export const oggiRoma = (adesso = new Date()): string =>
+  adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
 /** L'anno di oggi in ora italiana: tra mezzanotte e l'una del 1° gennaio in UTC è ancora l'anno prima. */
 export const annoRoma = (): number => Number(oggiRoma().slice(0, 4));
@@ -52,5 +53,5 @@ export const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 export function giornoRomaDi(utc: string): string {
   if (DATA_ISO.test(utc)) return utc;
   const t = new Date(utc.replace(' ', 'T') + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(utc) ? '' : 'Z'));
-  return Number.isNaN(t.getTime()) ? utc.slice(0, 10) : t.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  return Number.isNaN(t.getTime()) ? utc.slice(0, 10) : oggiRoma(t);
 }

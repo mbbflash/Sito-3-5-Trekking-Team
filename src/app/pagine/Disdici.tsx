@@ -41,16 +41,14 @@ export function Disdici() {
         {fatto ? (
           <>
             <h2>Iscrizione cancellata</h2>
-            <div role="status">
-              <Messaggio
-                ok
-                testo={
-                  fatto.email
-                    ? `L'iscrizione a ${fatto.i.titolo} è cancellata. Ti abbiamo mandato un'email di conferma.`
-                    : `L'iscrizione a ${fatto.i.titolo} è cancellata.`
-                }
-              />
-            </div>
+            <Messaggio
+              ok
+              testo={
+                fatto.email
+                  ? `L'iscrizione a ${fatto.i.titolo} è cancellata. Ti abbiamo mandato un'email di conferma.`
+                  : `L'iscrizione a ${fatto.i.titolo} è cancellata.`
+              }
+            />
             <p>Se è stato un errore puoi iscriverti di nuovo dalla pagina dell&apos;evento, finché ci sono posti.</p>
             <Link className="btn" to="/eventi">
               Guarda i prossimi eventi

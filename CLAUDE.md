@@ -24,8 +24,6 @@ In sintesi:
 - **ogni PR che tocca login, sessioni, permessi, database, dati dei soci o intestazioni di sicurezza passa dalla revisione
   di sicurezza** con la skill `security-audit`; i risultati stanno sempre fuori dalla repo, che è pubblica, e l'audit
   completo parte solo su richiesta esplicita (AGENTS.md, sezione "Skill di sicurezza");
-- per i testi nuovi che leggono le persone è consigliata la skill Humanizer, in italiano e senza aggiungere fatti
-  (AGENTS.md, sezione "Testi naturali");
 - quando si scrive codice è consigliata la skill Ponytail, cioè la modifica più piccola che risolve tutto, senza saltare
   nessuno dei passaggi qui sopra (AGENTS.md, sezione "Codice essenziale");
 - schema del database, login e permessi, segreti, workflow e configurazione Cloudflare si toccano solo se la change lo dice;

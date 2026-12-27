@@ -13,10 +13,6 @@ const NOTE: Record<string, string[]> = {
     'Copiati solo `SKILL.md` (con la nostra sezione "Regole di questo progetto") e `reference/`.',
     'Se nel diff di `SKILL.md` compaiono nuovi comandi o istruzioni che rimandano agli script, controllare che la nostra sezione li copra ancora.',
   ],
-  humanizer: [
-    'Copiati solo `SKILL.md` (con la nostra sezione "Regole di questo progetto") e `LICENSE`.',
-    'Se cambia la numerazione degli schemi (§1, §2...), correggere i rimandi nella nostra sezione.',
-  ],
   ponytail: [
     'Copiati solo i `SKILL.md` di `ponytail`, `ponytail-review`, `ponytail-audit` e `ponytail-debt` (ognuno con la nostra sezione "Regole di questo progetto") e `LICENSE`, senza hook, script e altre skill.',
     'Controllare che la nostra sezione valga ancora, soprattutto se compaiono inviti a saltare test o passaggi, comandi da eseguire o un formato diverso per i commenti `shortcut:`.',
@@ -41,7 +37,6 @@ const NOTE: Record<string, string[]> = {
 /** Skill copiate da una repo git: le date di tag e commit le scrive l'autore, quindi non bastano per la quarantena. */
 const DATE_NON_SICURE = new Set([
   'impeccable',
-  'humanizer',
   'ponytail',
   'security-audit',
   'workers-best-practices',

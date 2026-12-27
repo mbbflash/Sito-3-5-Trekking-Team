@@ -18,6 +18,19 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
+## 1.21.0 (27 dicembre 2026)
+
+Il sito avvisa per email prima che scadano le sue chiavi di servizio.
+
+### Novità
+
+- Avvisi tecnici: il direttivo riceve un'email circa un mese e una settimana prima che scada una chiave del sito, e sceglie dalle Impostazioni a chi arrivano questi avvisi, quelli sugli errori e il riepilogo del lunedì ([#344](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/344)) · [mbbflash]
+
+### Dietro le quinte
+
+- Le anteprime delle modifiche usano una chiave propria, con meno permessi ([#339](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/339)) · [mbbflash]
+- Aggiornate le istruzioni per gli assistenti AI che lavorano al codice, OpenSpec e Impeccable ([#342](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/342), [#343](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/343)) · [mbbflash]
+
 ## 1.20.2 (27 dicembre 2026)
 
 Gli assistenti AI con il collegamento scaduto o tolto chiedono di ricollegarsi.

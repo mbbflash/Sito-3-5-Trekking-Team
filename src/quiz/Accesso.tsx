@@ -18,6 +18,7 @@ export function usePartita() {
   const [partita, setPartita] = useState<PartitaAperta | null | undefined>(undefined);
   const [errore, setErrore] = useState<string | null>(null);
   const carica = async () => {
+    setErrore(null);
     try {
       setPartita(await api<PartitaAperta>('/api/quiz/partita'));
     } catch (e) {
@@ -46,6 +47,19 @@ export function Schermata({ children, sole, scena }: { children: ReactNode; sole
       <div className="grid gap-4 px-5 py-5">{children}</div>
       <PiedeLegale />
     </main>
+  );
+}
+
+/** Primo caricamento non riuscito: si riprova da qui, senza ricaricare la pagina. */
+export function NonCaricato({ errore, riprova }: { errore: string; riprova: () => void }) {
+  return (
+    <Schermata>
+      <h1 className="font-display text-3xl font-bold">Il quiz non si è caricato</h1>
+      <p role="alert">{errore}</p>
+      <button onClick={riprova} className="min-h-12 rounded-2xl bg-bosco font-display text-xl font-bold text-white">
+        Riprova
+      </button>
+    </Schermata>
   );
 }
 

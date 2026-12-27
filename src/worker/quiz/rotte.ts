@@ -446,21 +446,25 @@ export function rotteQuiz(app: App): void {
     // nel foglio le righe si aggiungono: una partita si copia una volta sola, un secondo "Salva" aggiorna solo il
     // database (in D1 le righe si sostituiscono)
     const segno = `quiz_foglio_copiato:${p.id}`;
-    const copiata = await c.env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
-      .bind(segno)
-      .first<{ valore: string }>();
-    if (cfg && copiata) foglio = `già copiati nel foglio il ${copiata.valore}`;
-    else if (cfg) {
+    if (cfg) {
       const data = new Date().toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
+      // il segno si mette prima di copiare: con due "Salva" insieme copia solo il primo
+      const preso = await c.env.DB.prepare(
+        "INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now')) ON CONFLICT(chiave) DO NOTHING",
+      )
+        .bind(segno, data)
+        .run();
+      if (!preso.meta.changes) {
+        const prima = await c.env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
+          .bind(segno)
+          .first<{ valore: string }>();
+        return json({ salvati: r.classifica.length, foglio: `già copiati nel foglio il ${prima?.valore ?? data}` });
+      }
       try {
         await aggiungiRisultati(cfg, righeRisultati(data, p.titolo, r.classifica, r.riconoscimenti, r.mete));
         foglio = 'ok';
-        await c.env.DB.prepare(
-          "INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now')) ON CONFLICT(chiave) DO NOTHING",
-        )
-          .bind(segno, data)
-          .run();
       } catch (e) {
+        await c.env.DB.prepare('DELETE FROM impostazioni WHERE chiave = ?').bind(segno).run();
         foglio = e instanceof Error ? e.message : 'errore';
       }
     }

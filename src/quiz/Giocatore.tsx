@@ -6,6 +6,7 @@ import {
   Codice,
   CodiceCambiato,
   NessunQuiz,
+  NonCaricato,
   Schermata,
   usePartita,
   type PartitaAperta,
@@ -14,6 +15,7 @@ import { Escursionista } from './Escursionista';
 import { FINE, useConnessione, useRimasti } from './connessione';
 import { EditorAvatar } from './EditorAvatar';
 import { Foglie, Paesaggio, Pillola, Podio, Salita, Segnavia } from './Mondo';
+import { leggi, scrivi } from './memoria';
 import { condividiStory, creaStory } from './story';
 import { impostaMuto, muto, suona, sveglia } from './suoni';
 
@@ -24,7 +26,7 @@ const LETTERE = ['A', 'B', 'C', 'D'];
 
 export function Giocatore() {
   const { partita, errore, ricarica, ricontrolla } = usePartita();
-  if (errore) return <Schermata>{errore}</Schermata>;
+  if (errore) return <NonCaricato errore={errore} riprova={() => void ricarica()} />;
   if (partita === undefined) return <Schermata>Carico il sentiero…</Schermata>;
   if (partita === null) return <NessunQuiz riprova={() => void ricarica()} />;
   if (!partita.accesso) return <Codice partita={partita} entrato={() => void ricarica()} />;
@@ -33,7 +35,7 @@ export function Giocatore() {
 
 function Partita({ partita, ricontrolla }: { partita: PartitaAperta; ricontrolla: () => void }) {
   const chiave = `tq-quiz-${partita.id}`;
-  const gettone = useRef(localStorage.getItem(chiave));
+  const gettone = useRef(leggi(chiave));
   const c = useConnessione<VistaGiocatore>(
     `/api/quiz/partite/${partita.id}/ws`,
     () => {
@@ -46,7 +48,7 @@ function Partita({ partita, ricontrolla }: { partita: PartitaAperta; ricontrolla
   useEffect(() => {
     if (c.benvenuto) {
       gettone.current = c.benvenuto.gettone;
-      localStorage.setItem(chiave, c.benvenuto.gettone);
+      scrivi(chiave, c.benvenuto.gettone);
     }
   }, [c.benvenuto, chiave]);
 
@@ -54,7 +56,7 @@ function Partita({ partita, ricontrolla }: { partita: PartitaAperta; ricontrolla
   useEffect(() => {
     // gettone non più valido (stanza svuotata): si rientra da capo, senza mostrare l'errore del rientro automatico
     if (errore === 'Scrivi il tuo nome o un soprannome.' && !vista?.io && gettone.current) {
-      localStorage.removeItem(chiave);
+      scrivi(chiave, null);
       gettone.current = null;
       pulisciErrore();
     }
@@ -127,7 +129,7 @@ function Stato({ collegato }: { collegato: boolean }) {
 
 function Ingresso({ manda, titolo }: { manda: (m: unknown) => void; titolo: string }) {
   const [nome, setNome] = useState('');
-  const [avatar, setAvatar] = useState(() => localStorage.getItem('tq-quiz-avatar') ?? codificaAvatar(AVATAR_BASE));
+  const [avatar, setAvatar] = useState(() => leggi('tq-quiz-avatar') ?? codificaAvatar(AVATAR_BASE));
   return (
     <form
       className="grid gap-4 px-5 pb-8 pt-16"
@@ -135,7 +137,7 @@ function Ingresso({ manda, titolo }: { manda: (m: unknown) => void; titolo: stri
         e.preventDefault();
         sveglia();
         suona('passo');
-        localStorage.setItem('tq-quiz-avatar', avatar);
+        scrivi('tq-quiz-avatar', avatar);
         manda({ tipo: 'entra', nome, avatar });
       }}
     >
@@ -367,10 +369,12 @@ function Tappa({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void })
 function Fine({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) {
   const io = v.io;
   const [meta, setMeta] = useState(io?.meta ?? '');
-  const [salvata, setSalvata] = useState(false);
+  const [storyFallita, setStoryFallita] = useState(false);
   const [story, setStory] = useState<string | null>(null);
   const avatar = useRef<HTMLDivElement>(null);
   if (!io) return null;
+  // lo dice il server: a connessione chiusa la meta non è ancora salvata
+  const salvata = io.meta !== '' && io.meta === meta.trim();
   const mio = v.riconoscimenti?.find((r) => r.giocatore === io.id);
   return (
     <div className="relative grid gap-4 px-5 pb-8 pt-16">
@@ -389,7 +393,6 @@ function Fine({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) 
         onSubmit={(e) => {
           e.preventDefault();
           manda({ tipo: 'meta', testo: meta });
-          setSalvata(true);
         }}
       >
         <label htmlFor="meta" className="font-semibold">
@@ -399,10 +402,7 @@ function Fine({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) 
           id="meta"
           value={meta}
           maxLength={300}
-          onChange={(e) => {
-            setMeta(e.currentTarget.value);
-            setSalvata(false);
-          }}
+          onChange={(e) => setMeta(e.currentTarget.value)}
           className="min-h-20 rounded-2xl border-2 border-stone-300 p-3 focus:border-bordeaux focus:outline-none"
         />
         <button className="min-h-12 rounded-2xl bg-bosco font-display text-xl font-bold text-white">
@@ -411,6 +411,7 @@ function Fine({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) 
       </form>
       <button
         onClick={() => {
+          setStoryFallita(false);
           void (async () => {
             const b = await creaStory({
               titolo: v.titolo,
@@ -422,12 +423,17 @@ function Fine({ v, manda }: { v: VistaGiocatore; manda: (m: unknown) => void }) 
             });
             setStory(URL.createObjectURL(b));
             await condividiStory(b);
-          })();
+          })().catch(() => setStoryFallita(true));
         }}
         className="min-h-12 rounded-2xl bg-bordeaux font-display text-xl font-bold text-white"
       >
         Scarica la tua Story
       </button>
+      {storyFallita && (
+        <p role="alert" className="font-semibold text-red-800">
+          Non sono riuscito a creare la Story. Riprova, oppure fai uno screenshot di questa pagina.
+        </p>
+      )}
       {story && <img src={story} alt="La tua Story del quiz" className="mx-auto w-40 rounded-xl shadow" />}
     </div>
   );

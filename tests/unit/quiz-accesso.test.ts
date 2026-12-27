@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { codiceDalFrammento, codiceNormale, domandaNonValida } from '../../src/shared/quiz';
-import { domandeDaRighe } from '../../src/worker/quiz/foglio';
+import { domandeDaRighe, righeDaDomande } from '../../src/worker/quiz/foglio';
 
 // Spec quiz-serata, "Codice della serata" (change quiz-annuale).
 describe('codice nel link del QR', () => {
@@ -28,5 +28,7 @@ describe('domande dal foglio', () => {
     expect(d.corretta).toBe(-1);
     expect(domandaNonValida(d, 3)).toBe('Domanda 3: la lettera della risposta giusta non è valida (A, B, C o D).');
     expect(domandeDaRighe([['', 'Ok?', 'Sì', 'No', '', '', 'b', '']])[0]?.corretta).toBe(1);
+    // e tornando nel foglio la cella resta vuota
+    expect(righeDaDomande([d])[0]?.[6]).toBe('');
   });
 });

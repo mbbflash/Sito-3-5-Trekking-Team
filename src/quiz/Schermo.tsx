@@ -6,6 +6,7 @@ import {
   CodiceCambiato,
   NessunQuiz,
   Schermata,
+  NonCaricato,
   usePartita,
   type PartitaAperta,
 } from './Accesso';
@@ -20,7 +21,7 @@ const LETTERE = ['A', 'B', 'C', 'D'];
 
 export function Schermo() {
   const { partita, errore, ricarica, ricontrolla } = usePartita();
-  if (errore) return <Schermata>{errore}</Schermata>;
+  if (errore) return <NonCaricato errore={errore} riprova={() => void ricarica()} />;
   if (partita === undefined) return <Schermata>Carico…</Schermata>;
   if (partita === null) return <NessunQuiz riprova={() => void ricarica()} />;
   if (!partita.accesso) return <Codice partita={partita} entrato={() => void ricarica()} />;

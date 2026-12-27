@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { renderSVG } from 'uqr';
 import { CODICE_MIN, type Domanda, type VistaRegia } from '../../shared/quiz';
 import { api, BASE, ErroreApi } from '../api';
@@ -56,6 +56,14 @@ function Riquadro({ titolo, children }: { titolo: string; children: ReactNode })
   );
 }
 
+/** Domande cambiate e non ancora salvate (change quiz-senza-perdite): lo chiede chi sta per lasciare la partita. */
+type DaSalvare = RefObject<boolean>;
+const LASCIA = {
+  titolo: 'Lasciare le modifiche non salvate?',
+  testo: 'Hai cambiato la partita senza premere "Salva la partita". Se esci, quelle modifiche si perdono.',
+  conferma: 'Esci senza salvare',
+};
+
 const messaggio = (e: unknown) => (e instanceof Error ? e.message : 'Errore');
 
 export default function Admin() {
@@ -70,9 +78,15 @@ function AreaAdmin() {
   const [io, setIo] = useState<Io | null | undefined>(undefined);
   const [vietato, setVietato] = useState<string | null>(null);
   const [sospesa, setSospesa] = useState(false);
+  const [guasto, setGuasto] = useState<string | null>(null);
+  const daSalvare = useRef(false);
+  const chiedi = useConferma();
   const uscita = useUscita();
   const esci = async () => {
-    if ((await uscita()) !== 'no') location.reload();
+    if (daSalvare.current && !(await chiedi(LASCIA))) return;
+    if ((await uscita()) === 'no') return;
+    daSalvare.current = false;
+    location.reload();
   };
   const carica = async () => {
     // "Esci" non ancora arrivato al sito: prima si chiude quell'accesso (change dispositivo-pulito)
@@ -82,10 +96,13 @@ function AreaAdmin() {
     try {
       setIo(await api<Io>('/api/quiz/admin/io'));
       setVietato(null);
+      setGuasto(null);
     } catch (e) {
       if (e instanceof ErroreApi && e.stato === 401 && (await sessioneFinita()))
         await pulisciDispositivo({ bozze: false });
       if (e instanceof ErroreApi && e.stato === 403) setVietato(e.message);
+      // senza risposta del sito non si sa chi è: riproporre l'accesso farebbe credere di essere usciti
+      setGuasto(e instanceof ErroreApi && e.stato < 500 ? null : messaggio(e));
       setIo(null);
     }
   };
@@ -111,6 +128,13 @@ function AreaAdmin() {
               Riprova
             </button>
           </Riquadro>
+        ) : guasto ? (
+          <Riquadro titolo="Area non caricata">
+            <p role="alert">{guasto}</p>
+            <button className={`${secondario} justify-self-start`} onClick={() => void carica()}>
+              Riprova
+            </button>
+          </Riquadro>
         ) : io === undefined ? (
           <p>Carico…</p>
         ) : vietato ? (
@@ -123,7 +147,7 @@ function AreaAdmin() {
         ) : io === null ? (
           <Login fatto={() => void carica()} />
         ) : (
-          <Pannello io={io} />
+          <Pannello io={io} daSalvare={daSalvare} />
         )}
       </div>
     </main>
@@ -181,10 +205,10 @@ function Login({ fatto }: { fatto: () => void }) {
   );
 }
 
-function Pannello({ io }: { io: Io }) {
+function Pannello({ io, daSalvare }: { io: Io; daSalvare: DaSalvare }) {
   const [scheda, setScheda] = useState<'partite' | 'organizzatori'>('partite');
   const [aperta, setAperta] = useState<number | null>(null);
-  if (aperta !== null) return <Partita id={aperta} io={io} indietro={() => setAperta(null)} />;
+  if (aperta !== null) return <Partita id={aperta} io={io} daSalvare={daSalvare} indietro={() => setAperta(null)} />;
   return (
     <>
       {io.direttivo && (
@@ -305,7 +329,7 @@ function Avviso({ m, chiudi }: { m: Messaggio | null; chiudi: () => void }) {
   );
 }
 
-function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => void }) {
+function Partita({ id, io, daSalvare, indietro }: { id: number; io: Io; daSalvare: DaSalvare; indietro: () => void }) {
   const chiedi = useConferma();
   const [p, setP] = useState<Dettaglio | null>(null);
   const [avviso, setMessaggio] = useState<Messaggio | null>(null);
@@ -330,21 +354,41 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
       setAvviso(messaggio(e), true);
     }
   };
-  if (!p) return <p>{avviso?.testo ?? 'Carico…'}</p>;
+  const torna = async () => {
+    if (!daSalvare.current || (await chiedi(LASCIA))) indietro();
+  };
+  const apri = async () => {
+    if (
+      daSalvare.current &&
+      !(await chiedi({
+        titolo: 'Aprire con le domande di prima?',
+        testo: 'Hai cambiato la partita senza salvarla: i giocatori troverebbero la versione salvata per ultima.',
+        conferma: 'Apri senza salvare',
+      }))
+    )
+      return;
+    await azione('/apri', 'Partita aperta: i giocatori possono entrare.');
+  };
+  if (!p)
+    return (
+      <>
+        <button onClick={indietro} className="justify-self-start underline">
+          Tutte le partite
+        </button>
+        <p>{avviso?.testo ?? 'Carico…'}</p>
+      </>
+    );
   return (
     <>
-      <button onClick={indietro} className="justify-self-start underline">
+      <button onClick={() => void torna()} className="justify-self-start underline">
         Tutte le partite
       </button>
       <Avviso m={avviso} chiudi={() => setAvviso(null)} />
-      <Impostazioni key={dalFoglio} p={p} salvato={(t) => (setAvviso(t), void carica())} />
+      <Impostazioni key={dalFoglio} p={p} daSalvare={daSalvare} salvato={(t) => (setAvviso(t), void carica())} />
       <Riquadro titolo="Partita">
         <div className="flex flex-wrap gap-2">
           {p.stato !== 'aperta' ? (
-            <button
-              className={primario}
-              onClick={() => void azione('/apri', 'Partita aperta: i giocatori possono entrare.')}
-            >
+            <button className={primario} onClick={() => void apri()}>
               Apri ai giocatori
             </button>
           ) : (
@@ -370,7 +414,7 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
             onClick={() =>
               void chiedi({
                 titolo: 'Sostituire le domande con quelle del foglio?',
-                testo: 'Le domande di questa partita vengono sostituite da quelle del foglio.',
+                testo: `Le domande di questa partita vengono sostituite da quelle del foglio.${daSalvare.current ? ' Si perdono anche le modifiche non ancora salvate.' : ''}`,
                 conferma: 'Sostituisci',
               }).then(se(() => azione('/foglio/carica')))
             }
@@ -383,7 +427,7 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
             onClick={() =>
               void chiedi({
                 titolo: 'Riscrivere la scheda Domandev2 del foglio?',
-                testo: 'Il contenuto attuale della scheda viene sostituito dalle domande di questa partita.',
+                testo: `Il contenuto attuale della scheda viene sostituito dalle domande di questa partita.${daSalvare.current ? ' Le modifiche non ancora salvate restano fuori.' : ''}`,
                 conferma: 'Riscrivi il foglio',
               }).then(se(() => azione('/foglio/salva')))
             }
@@ -403,13 +447,29 @@ function Partita({ id, io, indietro }: { id: number; io: Io; indietro: () => voi
   );
 }
 
-function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => void }) {
+function Impostazioni({ p, daSalvare, salvato }: { p: Dettaglio; daSalvare: DaSalvare; salvato: (t: string) => void }) {
   const chiedi = useConferma();
   const [titolo, setTitolo] = useState(p.titolo);
   const [codice, setCodice] = useState(p.codice);
   const [secondi, setSecondi] = useState(p.secondi);
   const [domande, setDomande] = useState<Domanda[]>(p.domande);
   const [errore, setErrore] = useState<string | null>(null);
+  const adesso = JSON.stringify({ titolo, codice, secondi, domande });
+  const [ultima, setUltima] = useState(adesso);
+  const cambiata = adesso !== ultima;
+  useEffect(() => {
+    daSalvare.current = cambiata;
+    if (!cambiata) return;
+    // chiudendo o ricaricando la pagina avvisa il browser; dopo "Esci" la domanda è già stata fatta
+    const avvisa = (e: BeforeUnloadEvent) => {
+      if (daSalvare.current) e.preventDefault();
+    };
+    addEventListener('beforeunload', avvisa);
+    return () => {
+      removeEventListener('beforeunload', avvisa);
+      daSalvare.current = false;
+    };
+  }, [cambiata, daSalvare]);
   const cambia = (i: number, d: Partial<Domanda>) => setDomande((x) => x.map((y, k) => (k === i ? { ...y, ...d } : y)));
   const salva = async (e: FormEvent) => {
     e.preventDefault();
@@ -419,6 +479,7 @@ function Impostazioni({ p, salvato }: { p: Dettaglio; salvato: (t: string) => vo
         method: 'PUT',
         body: { titolo, codice, secondi, domande },
       });
+      setUltima(adesso);
       // a partita già iniziata le domande nuove valgono dopo "Azzera" (change quiz-sicuro)
       salvato(r.avviso ?? 'Partita salvata.');
     } catch (x) {

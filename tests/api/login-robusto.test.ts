@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NOME_NUOVO_DAL, NOME_VECCHIO_FINO, hashToken, tokenSessione } from '../../src/worker/lib/sessione';
 import { COLONNE_FIRMATE, unisci } from '../../src/worker/persone';
 import { chiama } from './helpers';
@@ -39,6 +39,14 @@ describe('Limiti del login', () => {
 });
 
 describe('Nome del cookie di sessione', () => {
+  // il giorno dopo il passaggio: con l'orologio vero, 30 giorni dopo, le sessioni di prova risultano scadute
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOME_NUOVO_DAL + 864e5 });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const utente = async (cookie: string) =>
     (await (await chiama('/api/me', { cookie })).json<{ utente: { email: string } | null }>()).utente?.email ?? null;
   const nata = (quando: number | null) => env.DB.prepare('UPDATE sessioni SET creata = ?').bind(quando).run();

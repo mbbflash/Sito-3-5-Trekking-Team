@@ -46,7 +46,7 @@ export const MASSIMO_PROVE = 10;
 /** Suggerimento in italiano sulla causa probabile di un invio di prova non riuscito. */
 export function suggerimentoEmail(codice: string, dettaglio: string): string {
   if (codice === 'chiave')
-    return "Il sito non riesce a leggere la chiave dell'account di servizio (GMAIL_SA_KEY, o GOOGLE_SA_KEY se non c'è): ricrea il secret su Cloudflare con il valore di private_key del file JSON, da -----BEGIN PRIVATE KEY----- a -----END PRIVATE KEY-----, oppure con l'intero file JSON.";
+    return "Il sito non riesce a leggere la chiave dell'account di servizio (GMAIL_SA_KEY): ricrea il secret su Cloudflare con il valore di private_key del file JSON, da -----BEGIN PRIVATE KEY----- a -----END PRIVATE KEY-----, oppure con l'intero file JSON.";
   if (codice.startsWith('token-')) {
     if (/unauthorized_client/.test(dettaglio))
       return "Google non concede il token: controlla nell'admin Workspace (Sicurezza > Controllo API > Delega a livello di dominio) che l'ID client dell'account di servizio sia autorizzato con lo scope https://www.googleapis.com/auth/gmail.send. Le modifiche possono richiedere qualche minuto.";
@@ -54,9 +54,10 @@ export function suggerimentoEmail(codice: string, dettaglio: string): string {
       return "Google rifiuta l'utente o la chiave: controlla che GMAIL_UTENTE sia un utente esistente del Workspace e che la chiave dell'account di servizio non sia stata revocata.";
     return "Google non concede il token: controlla email e chiave dell'account di servizio nei secret di Cloudflare e la delega a livello di dominio.";
   }
+  if (codice === 'http-429' || (codice === 'http-403' && /limit|quota/i.test(dettaglio)))
+    return 'Gmail ha ricevuto troppe richieste: riprova più tardi.';
   if (codice === 'http-400' || codice === 'http-403')
     return "Il token è valido ma Gmail rifiuta l'invio: controlla che l'API Gmail sia attiva nel progetto Google Cloud, che l'utente abbia Gmail attivo e che EMAIL_MITTENTE, se impostato, sia l'utente o un suo alias.";
-  if (codice === 'http-429') return 'Gmail ha ricevuto troppe richieste: riprova tra qualche minuto.';
   if (codice === 'rete') return 'Google non ha risposto: riprova tra poco.';
   return 'Gmail ha risposto con un errore: riprova tra poco; se continua, controlla la configurazione in docs/email.md.';
 }

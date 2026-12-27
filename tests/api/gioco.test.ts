@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { annoGruppo, totaliGruppo } from '../../src/worker/gioco';
 import type { Riconoscimento } from '../../src/shared/gioco';
+import { annoRoma } from '../../src/shared/testo';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
 
@@ -145,7 +146,7 @@ describe('Badge speciali e punti', () => {
 
 describe('Obiettivo di gruppo', () => {
   it('solo totali, senza nomi, e obiettivi del direttivo', async () => {
-    const anno = new Date().getUTCFullYear();
+    const anno = annoRoma();
     const ev = await nuovoEvento({ titolo: 'Pania', data: `${anno}-01-10`, tipo: 'escursione', dislivello: 900 });
     await env.DB.prepare('INSERT INTO iscrizioni (evento_id, utente_id) VALUES (?, ?)').bind(ev, socio.id).run();
     await env.DB.prepare("INSERT INTO iscrizioni (evento_id, nome_ospite) VALUES (?, 'Ospite Prova')").bind(ev).run();
@@ -213,7 +214,7 @@ describe('Totali del gruppo di un anno', () => {
   });
 
   it('anno non valido: 400', async () => {
-    for (const a of ['', '2019', '26', String(new Date().getUTCFullYear() + 2), 'abcd'])
+    for (const a of ['', '2019', '26', String(annoRoma() + 2), 'abcd'])
       expect((await chiama(`/api/mie/anno-gruppo?anno=${a}`, { cookie: socio.cookie })).status).toBe(400);
   });
 

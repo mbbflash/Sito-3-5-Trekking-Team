@@ -54,7 +54,8 @@ test('il sito è installabile e si apre senza rete con l avviso offline', async 
 // change telefono-pieno: la copia non salvata non deve nascondere la risposta appena arrivata dalla rete
 test('con la memoria del telefono piena le uscite arrivano lo stesso dalla rete', async ({ page, context }) => {
   await conServiceWorker(page, '/');
-  await context.serviceWorkers()[0]!.evaluate(() => {
+  expect(context.serviceWorkers()).toHaveLength(1);
+  await context.serviceWorkers()[0]?.evaluate(() => {
     Cache.prototype.put = () => Promise.reject(new DOMException('Spazio finito', 'QuotaExceededError'));
   });
   const r = await page.evaluate(async () => {

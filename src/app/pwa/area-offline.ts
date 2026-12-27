@@ -32,6 +32,20 @@ function apriCanale(): BroadcastChannel | null {
 
 const annuncia = (): void => apriCanale()?.postMessage({ utente: socio });
 
+/** Con un segnale debole, dopo questo tempo si usa la copia salvata (come il service worker). */
+const ATTESA_RETE_MS = 4000;
+
+/**
+ * Risposta della rete; se tarda e sul telefono c'è una copia vale come "senza rete" (change senza-rete-affidabile). La
+ * richiesta continua e quando arriva aggiorna la copia.
+ */
+async function entroPoco<T>(daRete: Promise<T>, copia: Promise<unknown>): Promise<T> {
+  daRete.catch(() => undefined);
+  if (!(await copia)) return daRete;
+  const lenta = new Promise<never>((_, ko) => setTimeout(() => ko(new ErroreApi(SERVE_RETE, 0, true)), ATTESA_RETE_MS));
+  return Promise.race([daRete, lenta]);
+}
+
 const senzaRete = (e: unknown) => e instanceof ErroreApi && e.offline;
 
 /** Chi è collegato. Con la rete aggiorna la copia (o la cancella se la sessione non c'è più), senza usa la copia. */
@@ -42,7 +56,7 @@ export async function apiMe<R extends { utente: Utente | null } = { utente: Uten
       ? new ErroreApi('Non riusciamo ancora a chiudere l’accesso di prima. Controlla la connessione e riprova.', 503)
       : new ErroreApi(SERVE_RETE, 0, true);
   try {
-    const r = await api<R>(ME);
+    const r = await entroPoco(api<R>(ME), leggiCopia(ME));
     if (r.utente) {
       // un altro socio su questo dispositivo: via copie e coda di quello di prima, prima di salvare le nuove
       const prima = await leggiCopia<R>(ME);
@@ -77,10 +91,14 @@ export async function apiMe<R extends { utente: Utente | null } = { utente: Uten
 
 /** Dati del socio collegato (mai del direttivo): salvati a ogni risposta, letti dalla copia senza rete. */
 export async function apiSocio<T>(url: string): Promise<T> {
+  // chi l'ha chiesta: una risposta in ritardo non diventa la copia di chi è entrato nel frattempo
+  const io = socio;
   try {
-    const d = await api<T>(url);
-    if (socio !== null) await salvaCopia(url, socio, d);
-    return d;
+    const daRete = api<T>(url).then(async (d) => {
+      if (socio !== null && (io === null || io === socio)) await salvaCopia(url, socio, d);
+      return d;
+    });
+    return await entroPoco(daRete, socio === null ? Promise.resolve(null) : leggiCopia(url, socio));
   } catch (e) {
     if (!senzaRete(e) || socio === null) throw e;
     const c = await leggiCopia<T>(url, socio);
@@ -109,12 +127,17 @@ interface DelGiorno<T> {
  * nello stesso giorno, poi si cancella. Come le altre copie sparisce al logout e su 401.
  */
 export async function apiDelGiorno<T>(url: string): Promise<T> {
+  const io = socio;
   try {
-    const d = await api<T>(url);
-    // niente da conservare (nessuna uscita oggi): nessuna copia sul dispositivo
-    if (Array.isArray(d) && !d.length) await togliCopia(url);
-    else await aggiornaCopiaDelGiorno(url, d);
-    return d;
+    const daRete = api<T>(url).then(async (d) => {
+      if (io !== null && io !== socio) return d;
+      // niente da conservare (nessuna uscita oggi): nessuna copia sul dispositivo
+      if (Array.isArray(d) && !d.length) await togliCopia(url);
+      else await aggiornaCopiaDelGiorno(url, d);
+      return d;
+    });
+    const diOggi = leggiCopia<DelGiorno<T>>(url).then((c) => c?.dati.giorno === oggiRoma());
+    return await entroPoco(daRete, diOggi);
   } catch (e) {
     if (!senzaRete(e) || socio === null) throw e;
     const c = await leggiCopia<DelGiorno<T>>(url, socio);

@@ -36,7 +36,7 @@ registerRoute(({ request, url }) => request.mode === 'navigate' && paginaDelSito
 registerRoute(
   ({ request, url }) =>
     stessoSito(url) && url.pathname.startsWith('/api/') && request.method === 'GET' && request.mode !== 'navigate',
-  ({ request }) => apiConCopia(request),
+  ({ request, event }) => apiConCopia(request, event),
 );
 
 precacheAndRoute(self.__WB_MANIFEST);
@@ -158,25 +158,40 @@ function senzaRete(): Response {
 }
 
 // API: si salva solo ciò che il server marca con X-Offline: si (mai dati personali o bozze).
-async function apiConCopia(req: Request): Promise<Response> {
+async function daReteESalva(req: Request, cache: Cache): Promise<Response> {
+  const r = await fetch(req);
+  if (r.ok && r.headers.get('x-offline') === 'si') {
+    const h = new Headers(r.headers);
+    h.set('x-tq-salvato', new Date().toISOString());
+    await cache.put(req, new Response(await r.clone().blob(), { status: r.status, headers: h }));
+  } else if (r.ok || r.status === 404) {
+    await cache.delete(req); // per esempio una pagina tornata bozza o tolta; un 5xx passeggero non tocca la copia
+  }
+  return r;
+}
+
+function dallaCopia(copia: Response): Response {
+  const h = new Headers(copia.headers);
+  h.set('x-da-cache', 'si');
+  return new Response(copia.body, { status: copia.status, headers: h });
+}
+
+async function apiConCopia(req: Request, ev: ExtendableEvent): Promise<Response> {
   const cache = await caches.open(DATI);
+  const daRete = daReteESalva(req, cache);
+  // con un segnale debole la risposta può arrivare tardi: la copia si aggiorna lo stesso (change senza-rete-affidabile)
+  ev.waitUntil(daRete.catch(() => undefined));
   try {
-    const r = await fetch(req);
-    if (r.ok && r.headers.get('x-offline') === 'si') {
-      const h = new Headers(r.headers);
-      h.set('x-tq-salvato', new Date().toISOString());
-      await cache.put(req, new Response(await r.clone().blob(), { status: r.status, headers: h }));
-    } else if (r.ok || r.status === 404) {
-      await cache.delete(req); // per esempio una pagina tornata bozza o tolta; un 5xx passeggero non tocca la copia
+    // chi chiede il valore vero ('no-store', 'reload') aspetta la rete; senza copia si aspetta comunque
+    if (req.cache === 'default') {
+      const lenta = new Promise<null>((ok) => setTimeout(ok, ATTESA_RETE_MS, null));
+      const copia = (await Promise.race([daRete, lenta])) ?? (await cache.match(req).then((c) => c && dallaCopia(c)));
+      if (copia) return copia;
     }
-    return r;
+    return await daRete;
   } catch {
     const copia = await cache.match(req);
-    if (copia) {
-      const h = new Headers(copia.headers);
-      h.set('x-da-cache', 'si');
-      return new Response(copia.body, { status: copia.status, headers: h });
-    }
+    if (copia) return dallaCopia(copia);
     return new Response(JSON.stringify({ errore: SERVE_RETE, offline: true }), {
       status: 503,
       headers: { 'content-type': 'application/json; charset=utf-8', 'x-offline-sw': 'si' },

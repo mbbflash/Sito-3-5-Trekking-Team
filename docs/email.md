@@ -223,9 +223,8 @@ Facoltativi:
 | `EMAIL_RISPONDI_A` | `trequintitrekking@gmail.com` | casella che riceve le risposte dei soci |
 | `EMAIL_RIEPILOGO` | la casella di `EMAIL_RISPONDI_A` | chi riceve l'avviso degli errori e il riepilogo settimanale, indirizzi separati da virgola |
 
-Senza `GMAIL_UTENTE` il pannello dice "Invio email non ancora configurato" e non parte nessuna email; il resto del
-sito funziona come prima. `GMAIL_SA_EMAIL` e `GMAIL_SA_KEY` mancanti fanno usare l'account dei fogli
-(`GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`).
+Se manca uno dei tre secret il pannello dice "Invio email non ancora configurato" e non parte nessuna email; il resto del
+sito funziona come prima. L'account dei fogli (`GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY`) non viene mai usato per la posta.
 
 ### 6. Prova
 

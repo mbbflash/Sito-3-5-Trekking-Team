@@ -301,7 +301,7 @@ and the association's texts are not licensed and remain all rights reserved.*
 - [docs/architettura.md](docs/architettura.md): come è fatto e come gira
 - [docs/api.md](docs/api.md): elenco completo delle API
 - [docs/database.md](docs/database.md): tabelle e campi
-- [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro e segreti
+- [docs/contributi-e-segreti.md](docs/contributi-e-segreti.md): impostazioni GitHub, anteprime delle PR, registro, elenco dei segreti con uso, scadenze e rinnovo
 - [docs/foglio-iscrizioni.md](docs/foglio-iscrizioni.md): collegare il modulo d'iscrizione al foglio Google (account di servizio e segreti)
 - [docs/fogli-uscite.md](docs/fogli-uscite.md): un foglio Google degli iscritti per ogni uscita, nel Drive condiviso del Workspace
 - [docs/foglio-soci.md](docs/foglio-soci.md): foglio soci collegato al sito, sincronizzato ogni ora (comanda il foglio)

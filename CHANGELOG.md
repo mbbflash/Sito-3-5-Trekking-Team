@@ -18,6 +18,14 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
+## 1.20.1 (27 dicembre 2026)
+
+Risposta chiara agli assistenti AI quando il connettore è spento.
+
+### Correzioni e miglioramenti
+
+- Connettore per assistenti AI: da spento lo dice chiaramente e gli assistenti già collegati non riprovano più di continuo ([#331](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/331)) · [mbbflash]
+
 ## 1.20.0 (27 dicembre 2026)
 
 Revisione completa del sito: dati, email ed editor più affidabili.

@@ -18,6 +18,14 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
+## 1.22.0 (27 dicembre 2026)
+
+In Avvisi tecnici il direttivo legge e modifica a cosa serve ogni chiave del sito.
+
+### Novità
+
+- Avvisi tecnici: per ogni chiave e impostazione riservata del sito si legge a cosa serve, dove è salvata e come si rinnova; il direttivo può cambiare le spiegazioni e aggiungere o togliere voci, senza mai scrivere i valori ([#348](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/348), [#349](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/349)) · [mbbflash]
+
 ## 1.21.0 (27 dicembre 2026)
 
 Il sito avvisa per email prima che scadano le sue chiavi di servizio.

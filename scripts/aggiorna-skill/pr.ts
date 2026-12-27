@@ -17,6 +17,10 @@ const NOTE: Record<string, string[]> = {
     'Copiati solo `SKILL.md` (con la nostra sezione "Regole di questo progetto") e `LICENSE`.',
     'Se cambia la numerazione degli schemi (§1, §2...), correggere i rimandi nella nostra sezione.',
   ],
+  ponytail: [
+    'Copiati solo i `SKILL.md` di `ponytail`, `ponytail-review`, `ponytail-audit` e `ponytail-debt` (ognuno con la nostra sezione "Regole di questo progetto") e `LICENSE`, senza hook, script e altre skill.',
+    'Controllare che la nostra sezione valga ancora, soprattutto se compaiono inviti a saltare test o passaggi, comandi da eseguire o un formato diverso per i commenti `shortcut:`.',
+  ],
   'security-audit': [
     'Controllare che la nostra sezione "Regole di questo progetto" valga ancora, soprattutto dove si salvano i risultati e quando serve `--yes`.',
   ],
@@ -38,6 +42,7 @@ const NOTE: Record<string, string[]> = {
 const DATE_NON_SICURE = new Set([
   'impeccable',
   'humanizer',
+  'ponytail',
   'security-audit',
   'workers-best-practices',
   'durable-objects',

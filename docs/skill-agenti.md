@@ -1,6 +1,6 @@
 # Skill per gli assistenti AI: provenienza e aggiornamento
 
-Le regole del progetto chiedono a chi lavora con un assistente AI di usare sette skill (AGENTS.md). Sono istruzioni che
+Le regole del progetto chiedono a chi lavora con un assistente AI di usare otto skill (AGENTS.md). Sono istruzioni che
 l'assistente segue alla lettera, quindi si aggiornano con lo stesso metodo prudente: un controllo mensile prepara
 la PR, una persona o un assistente la legge e fa il merge. Change `skill-aggiornate`.
 
@@ -10,6 +10,7 @@ la PR, una persona o un assistente la legge e fa il merge. Change `skill-aggiorn
 | Impeccable | revisione e rifinitura della grafica | copia di `SKILL.md` e `reference/` in `.claude/skills/impeccable/`, senza gli script | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | tag `skill-v*` di [pbakaus/impeccable](https://github.com/pbakaus/impeccable) |
 | Modern Web Guidance | come si scrive oggi il codice del browser | copia delle guide in `.claude/skills/modern-web-guidance/guides/` con `INDICE.md`, senza il comando `npx` | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | [npm](https://www.npmjs.com/package/modern-web-guidance), [GitHub](https://github.com/GoogleChrome/modern-web-guidance) |
 | Humanizer | testi in italiano che sembrano scritti da una persona (consigliata, non obbligatoria) | copia di `SKILL.md` in `.claude/skills/humanizer/`, con le nostre regole per l'italiano | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | tag `v*` di [blader/humanizer](https://github.com/blader/humanizer) |
+| Ponytail | la modifica più piccola che risolve tutto il problema (consigliata, non obbligatoria) | copia dei `SKILL.md` di `ponytail`, `ponytail-review`, `ponytail-audit` e `ponytail-debt` in `.claude/skills/`, con le nostre regole; senza hook, script e altre skill | [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | tag `v*` di [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) |
 | Security Audit | revisione di sicurezza delle PR sensibili, audit completo solo su richiesta | copia di guide, 18 script Node e due schemi in `.claude/skills/security-audit/`, con le nostre regole; senza test, esempi e pipeline | data del commit e commit in [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | `main` di [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (non ha tag) |
 | Workers Best Practices | codice del backend su Cloudflare Workers (obbligatoria per `src/worker/` e `wrangler.jsonc`) | copia di `SKILL.md` e `references/` in `.claude/skills/workers-best-practices/`, con le nostre regole | data del commit e commit in [`.claude/skills/versioni.json`](../.claude/skills/versioni.json) | `main` di [cloudflare/skills](https://github.com/cloudflare/skills) (non ha tag) |
 | Durable Objects | codice di quiz e presenze in diretta (obbligatoria solo lì) | copia di `SKILL.md` e `references/` in `.claude/skills/durable-objects/`, con le nostre regole | come sopra | come sopra |
@@ -19,10 +20,15 @@ impostazioni del progetto [non lo installa](https://code.claude.com/docs/en/plug
 e solo con Claude Code. Il plugin porta anche molte altre skill e un collegamento all'account Cloudflare che qui non servono.
 
 L'installazione è diversa perché OpenSpec è un programma che usiamo davvero, mentre di Impeccable, Modern Web
-Guidance, Humanizer e delle due skill di Cloudflare servono solo i testi. I programmi di Impeccable e Modern Web Guidance scaricano altro codice e mandano dati d'uso (telemetria), mentre
+Guidance, Humanizer, Ponytail e delle due skill di Cloudflare servono solo i testi. I programmi di Impeccable e Modern Web Guidance scaricano altro codice e mandano dati d'uso (telemetria), mentre
 Humanizer è già solo testo. Security Audit ha bisogno dei suoi script per dividere i file e controllare i risultati; sono
 stati letti prima di copiarli e non scaricano né eseguono programmi da internet. Uno solo contatta servizi esterni e uno
-avvia altri agenti, entrambi solo con `--yes`. Provenienza e licenze sono nella `PROVENIENZA.md` di ogni cartella.
+avvia altri agenti, entrambi solo con `--yes`. Provenienza e licenze sono nella `PROVENIENZA.md` di ogni cartella (per le quattro di Ponytail, in `ponytail/`).
+
+Ponytail esiste anche come plugin, con programmi che la attivano da soli a ogni sessione. Nella repo ci sono solo i testi,
+quindi la skill parte quando l'assistente la apre per un lavoro sul codice o quando si scrive `/ponytail`. Chi vuole
+l'attivazione automatica può installare il plugin sul proprio computer: è una scelta personale, le regole di `AGENTS.md`
+restano sopra.
 
 ## Il controllo mensile
 
@@ -40,7 +46,7 @@ Il lavoro è diviso in due passaggi su macchine diverse (change `skill-aggiornat
    Se qualcosa non torna si ferma e la PR non si apre.
 
 - Per ogni skill guarda l'ultima versione **uscita da almeno 3 giorni** (quarantena: le versioni sbagliate o malevole
-  di solito vengono ritirate nei primi giorni) e più nuova di quella installata. Per Impeccable, Humanizer, Security
+  di solito vengono ritirate nei primi giorni) e più nuova di quella installata. Per Impeccable, Humanizer, Ponytail, Security
   Audit e le skill di Cloudflare la data la scrive l'autore, che potrebbe falsificarla: la PR dice quindi **"Non unire prima del..."**, tre giorni
   dopo che il nostro controllo ha visto la versione.
 - Se c'è, aggiorna solo i file previsti e apre una PR sul ramo `skill/<nome>`. **Una sola PR per skill**: se esce
@@ -50,6 +56,9 @@ Il lavoro è diviso in due passaggi su macchine diverse (change `skill-aggiornat
   - Impeccable: sostituisce `reference/` e `SKILL.md`, rimettendo la nostra sezione "Regole di questo progetto" (tra le
     marcature `<!-- regole del progetto: ... -->`). `scripts/` non si copia mai.
   - Humanizer: sostituisce `SKILL.md` e `LICENSE`, rimettendo la nostra sezione come per Impeccable.
+  - Ponytail: sostituisce i quattro `SKILL.md` e `LICENSE`, rimettendo la nostra sezione in ognuno. Una versione e una PR sola
+    per tutte e quattro. La PR elenca le altre skill del progetto, che non si copiano, e il controllo si ferma se in una delle
+    quattro cartelle compare un file in più.
   - Security Audit: guarda i commit di `main` che toccano la skill e copia solo guide, script `.cjs` e i due schemi,
     rimettendo la nostra sezione. La PR elenca gli script cambiati. Si ferma se il commit installato sparisce dalla
     storia del progetto originale.

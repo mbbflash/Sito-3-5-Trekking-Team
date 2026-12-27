@@ -1,6 +1,7 @@
 // Secondo passaggio dell'aggiornamento delle skill (change skill-aggiornate-isolate): cosa si accetta e cosa si mostra.
 import { describe, expect, it } from 'vitest';
 import {
+  CARTELLE_PONYTAIL,
   comandiDaSoli,
   controllaPacco,
   fileDaStato,
@@ -38,6 +39,8 @@ describe('percorsi previsti', () => {
     expect(percorsoPrevisto('openspec', '.agents/skills/openspec/references/cli.md')).toBe(true);
     expect(percorsoPrevisto('durable-objects', '.claude/skills/durable-objects/references/rules.md')).toBe(true);
     expect(percorsoPrevisto('workers-best-practices', '.claude/skills/workers-best-practices/LICENSE')).toBe(true);
+    expect(percorsoPrevisto('ponytail', '.claude/skills/ponytail-review/SKILL.md')).toBe(true);
+    expect(percorsoPrevisto('ponytail', '.claude/skills/ponytail/LICENSE')).toBe(true);
     for (const [skill, p] of [
       ['impeccable', '.claude/skills/humanizer/SKILL.md'],
       ['impeccable', '.claude/skills/impeccable/scripts/live.mjs'],
@@ -46,6 +49,9 @@ describe('percorsi previsti', () => {
       ['durable-objects', '.claude/skills/workers-best-practices/SKILL.md'],
       ['durable-objects', '.claude/skills/durable-objects/scripts/x.cjs'],
       ['workers-best-practices', '.claude/skills/workers-best-practices/references/skill-feedback.md'],
+      ['ponytail', '.claude/skills/ponytail-task-to-pr/SKILL.md'],
+      ['ponytail', '.claude/skills/ponytail/hooks/ponytail-activate.js'],
+      ['ponytail', '.claude/skills/ponytail/PROVENIENZA.md'],
       ['openspec', '.github/workflows/ci.yml'],
       ['openspec', 'AGENTS.md'],
       ['openspec', '.claude/skills/openspec/SKILL.md'],
@@ -64,6 +70,11 @@ describe('intestazione dei SKILL.md', () => {
     expect(intestazioneInattesa('---\nname: x\nhooks:\n  PreToolUse: []\n---\n')).toEqual(['hooks:']);
     expect(intestazioneInattesa('---\nname: x\n"hooks": {}\n---\n')).toHaveLength(1);
     expect(intestazioneInattesa('# niente')).toHaveLength(1);
+  });
+
+  it('le skill di Ponytail ci sono, con le nostre regole', () => {
+    for (const nome of CARTELLE_PONYTAIL)
+      expect(installate[`../../.claude/skills/${nome}/SKILL.md`], nome).toContain('Regole di questo progetto');
   });
 
   it('le skill obbligatorie ci sono, con le nostre regole', () => {

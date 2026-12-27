@@ -12,11 +12,15 @@ export const NOMI: Record<string, string> = {
   'modern-web-guidance': 'Modern Web Guidance',
   impeccable: 'Impeccable',
   humanizer: 'Humanizer',
+  ponytail: 'Ponytail',
   'security-audit': 'Security Audit',
   'workers-best-practices': 'Workers Best Practices',
   'durable-objects': 'Durable Objects',
   openspec: 'OpenSpec',
 };
+
+/** Le skill di Ponytail che copiamo, con una versione sola: le altre del progetto restano fuori (change skill-ponytail). */
+export const CARTELLE_PONYTAIL = ['ponytail', 'ponytail-review', 'ponytail-audit', 'ponytail-debt'];
 
 /** Un testo scritto da altri (note di rilascio, differenze, nomi di file), da mostrare nella PR come dato. */
 export interface TestoEsterno {
@@ -55,6 +59,11 @@ export function percorsoPrevisto(skill: string, percorso: string): boolean {
       /^\.agents\/skills\/openspec[a-z-]*\/.+\.md$/.test(percorso)
     );
   if (percorso === VERSIONI) return true;
+  if (skill === 'ponytail')
+    return (
+      percorso === '.claude/skills/ponytail/LICENSE' ||
+      CARTELLE_PONYTAIL.some((c) => percorso === `.claude/skills/${c}/SKILL.md`)
+    );
   const base = `.claude/skills/${skill}/`;
   if (!Object.hasOwn(NOMI, skill) || !percorso.startsWith(base)) return false;
   const f = percorso.slice(base.length);

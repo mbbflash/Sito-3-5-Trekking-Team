@@ -1,6 +1,6 @@
 // Aggiornamento mensile delle skill per gli assistenti AI (change skill-aggiornate, docs/skill-agenti.md).
-// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|security-audit|workers-best-practices|
-// durable-objects|openspec>
+// Uso: node scripts/aggiorna-skill/main.ts <modern-web-guidance|impeccable|humanizer|ponytail|security-audit|
+// workers-best-practices|durable-objects|openspec>
 // Confronta la versione installata con l'ultima ufficiale; se è più nuova aggiorna i file nella cartella di lavoro e
 // li raccoglie in un pacco. Non esegue mai il codice delle skill né gli script dei pacchetti, telemetria spenta; l'unico
 // programma esterno è `openspec update`.
@@ -21,7 +21,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { type FileCambiato, type Pacco, type TestoEsterno, fileDaStato } from './controlli.ts';
+import { CARTELLE_PONYTAIL, type FileCambiato, type Pacco, type TestoEsterno, fileDaStato } from './controlli.ts';
 import {
   type Guida,
   collegamentiNei,
@@ -289,6 +289,32 @@ function humanizer(): Esito | null {
   };
 }
 
+function ponytail(): Esito | null {
+  const prima = leggiVersioni().ponytail?.versione ?? '0';
+  const scelta = versioneDaTag('ponytail', 'https://github.com/DietrichGebert/ponytail', 'v', prima);
+  if (!scelta) return null;
+  const { dopo, dove } = scelta;
+  soloFileVeri(dove, ['LICENSE', ...CARTELLE_PONYTAIL.map((c) => `skills/${c}/SKILL.md`)]);
+  for (const c of CARTELLE_PONYTAIL) {
+    const altri = fileSotto(join(dove, 'skills', c)).filter((f) => f !== 'SKILL.md');
+    if (altri.length) throw new Error(`File non previsti in ${c}: ${altri.join(', ')}`);
+    const nostro = `.claude/skills/${c}/SKILL.md`;
+    writeFileSync(
+      nostro,
+      innestaRegole(readFileSync(join(dove, 'skills', c, 'SKILL.md'), 'utf8'), readFileSync(nostro, 'utf8')),
+    );
+  }
+  writeFileSync('.claude/skills/ponytail/LICENSE', readFileSync(join(dove, 'LICENSE')));
+  scriviVersione('ponytail', dopo);
+  const escluse = readdirSync(join(dove, 'skills')).filter((c) => !CARTELLE_PONYTAIL.includes(c));
+  return {
+    prima,
+    dopo,
+    repo: 'DietrichGebert/ponytail',
+    esterni: [{ titolo: 'Skill del progetto originale lasciate fuori', testo: escluse.join('\n') || 'Nessuna.' }],
+  };
+}
+
 /**
  * Per le skill copiate da una repo GitHub senza tag: la versione è la data dell'ultimo commit che tocca la cartella.
  * `smista` divide i file tra quelli da copiare, quelli lasciati fuori e quelli imprevisti, che fermano tutto.
@@ -372,6 +398,7 @@ const SKILL: Record<string, () => Esito | null> = {
   'modern-web-guidance': modernWebGuidance,
   impeccable,
   humanizer,
+  ponytail,
   'security-audit': securityAudit,
   'workers-best-practices': cloudflare('workers-best-practices'),
   'durable-objects': cloudflare('durable-objects'),

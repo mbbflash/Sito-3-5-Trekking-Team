@@ -22,6 +22,7 @@ la unisci da solo. Le regole complete per l'AI sono in [AGENTS.md](AGENTS.md) e 
 | **Impeccable** | La guida di design dell'AI: prima della PR controlla che le schermate toccate siano belle, leggibili e accessibili, seguendo [DESIGN.md](DESIGN.md) |
 | **Skill Cloudflare** | Le guide di Cloudflare per la parte del sito che gira sul server (iscrizioni, email, dati) e per quiz e presenze in diretta. L'AI le legge prima di scrivere quel codice; sono già nella repo, non devi installare niente |
 | **Humanizer** | La guida di scrittura dell'AI, consigliata per i testi nuovi: toglie le frasi che sembrano scritte da un programma |
+| **Ponytail** | La guida dell'AI per scrivere meno codice, consigliata: prima riusa quello che c'è già, poi aggiunge il minimo che serve |
 | **Security Audit** | La guida di sicurezza dell'AI: prima del merge controlla le modifiche che toccano accessi, permessi, database o dati dei soci. Quello che trova lo dice solo a te, mai nella PR, perché la repo è pubblica |
 | **Merge** | Il momento in cui la tua PR entra in `main` |
 

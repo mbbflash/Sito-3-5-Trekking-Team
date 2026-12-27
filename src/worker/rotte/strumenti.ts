@@ -2,6 +2,7 @@
 // nota interna, solleciti di rinnovo e curriculum. Tutte sotto /api/admin/, quindi solo per il direttivo.
 // Ogni modifica scrive una voce nel registro nella stessa batch; il testo delle note non va mai nel registro.
 
+import { batchSe } from '../lib/batch';
 import {
   iscrittoDirettivoZ,
   schedaSocioZ,
@@ -360,14 +361,17 @@ export function rotteStrumenti(app: App): void {
       .bind(idDa(c))
       .first<{ tipo: TipoRichiesta; socio: string }>();
     if (!r) return errore('Richiesta non trovata o già gestita.', 404);
-    await db.batch([
+    const aperta = {
+      sql: "EXISTS (SELECT 1 FROM richieste_dati WHERE id = ? AND stato = 'aperta')",
+      valori: [idDa(c)],
+    };
+    const fatto = await batchSe(db, aperta, [
       db
-        .prepare(
-          "UPDATE richieste_dati SET stato = 'gestita', gestita = datetime('now'), gestita_da = ? WHERE id = ? AND stato = 'aperta'",
-        )
+        .prepare("UPDATE richieste_dati SET stato = 'gestita', gestita = datetime('now'), gestita_da = ? WHERE id = ?")
         .bind(c.var.io.id, idDa(c)),
       voceRegistro(db, c.var.io.id, 'richiesta_dati', r.socio, NOME_TIPO[r.tipo]),
     ]);
+    if (!fatto) return errore('Richiesta non trovata o già gestita.', 404);
     return json({ ok: true });
   });
 

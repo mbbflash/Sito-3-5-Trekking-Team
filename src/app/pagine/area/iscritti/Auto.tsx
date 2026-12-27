@@ -29,7 +29,8 @@ export function Auto({ e, attivi, apri }: { e: EventoPubblico; attivi: Iscritto[
   );
   const posti = eq.auto.reduce((s, a) => s + a.posti, 0);
   const passeggeri = attivi.length - eq.partenza.length - eq.auto.length;
-  const Persona = ({ x }: { x: Iscritto }) => (
+  // funzione e non componente: definito qui dentro sarebbe ricreato a ogni disegno e il pulsante perderebbe il focus
+  const persona = (x: Iscritto) => (
     <button type="button" className="link-socio" title="Cambia passaggio o ritrovo" onClick={() => apri(x)}>
       {x.nome}
       {x.ritrovo_abituale ? ` (${x.ritrovo_abituale})` : ''}
@@ -48,14 +49,11 @@ export function Auto({ e, attivi, apri }: { e: EventoPubblico; attivi: Iscritto[
       <ul className="equipaggi">
         {eq.auto.map((a) => (
           <li key={a.autista.id}>
-            <strong>
-              <Persona x={a.autista} />
-            </strong>{' '}
-            ({a.passeggeri.length}/{a.posti}):{' '}
+            <strong>{persona(a.autista)}</strong> ({a.passeggeri.length}/{a.posti}):{' '}
             {a.passeggeri.map((p, n) => (
               <span key={p.id}>
                 {n ? ', ' : ''}
-                <Persona x={p} />
+                {persona(p)}
               </span>
             ))}
           </li>
@@ -66,7 +64,7 @@ export function Auto({ e, attivi, apri }: { e: EventoPubblico; attivi: Iscritto[
             {eq.partenza.map((p, n) => (
               <span key={p.id}>
                 {n ? ', ' : ''}
-                <Persona x={p} />
+                {persona(p)}
               </span>
             ))}
           </li>
@@ -77,7 +75,7 @@ export function Auto({ e, attivi, apri }: { e: EventoPubblico; attivi: Iscritto[
             {eq.senza.map((p, n) => (
               <span key={p.id}>
                 {n ? ', ' : ''}
-                <Persona x={p} />
+                {persona(p)}
               </span>
             ))}
           </li>
@@ -118,10 +116,12 @@ export function PassaggioIscritto({
   const [partenza, setPartenza] = useState(!!x.partenza);
   const [ritrovo, setRitrovo] = useState(x.ritrovo_abituale ?? '');
   const [msg, setMsg] = useState('');
+  const scelto = autisti.find((a) => a.id === autista);
+  // il passaggio abituale è tra due soci: con un ospite alla guida vale solo per questa uscita
+  const conOspite = !!scelto && !scelto.utente_id;
   const conferma = async () => {
     try {
-      const scelto = autisti.find((a) => a.id === autista);
-      if (sempre && x.utente_id) {
+      if (sempre && !conOspite && x.utente_id) {
         await api(`/api/admin/soci/${x.utente_id}/scheda`, {
           method: 'POST',
           body: { passaggio_abituale: scelto?.utente_id ?? null, ritrovo_abituale: ritrovo },
@@ -164,12 +164,18 @@ export function PassaggioIscritto({
           {!!x.utente_id && (
             <fieldset className="scelta">
               <label className="check">
-                <input type="radio" name="p-quando" checked={!sempre} onChange={() => setSempre(false)} /> Solo per
-                questa uscita
+                <input type="radio" name="p-quando" checked={!sempre || conOspite} onChange={() => setSempre(false)} />{' '}
+                Solo per questa uscita
               </label>
               <label className="check">
-                <input type="radio" name="p-quando" checked={sempre} onChange={() => setSempre(true)} /> Sempre
-                (passaggio abituale)
+                <input
+                  type="radio"
+                  name="p-quando"
+                  checked={sempre && !conOspite}
+                  disabled={conOspite}
+                  onChange={() => setSempre(true)}
+                />{' '}
+                Sempre ({conOspite ? 'solo con un socio' : 'passaggio abituale'})
               </label>
             </fieldset>
           )}

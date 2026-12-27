@@ -90,6 +90,12 @@ interface RigaUnione {
   zona_partenza: string | null;
   emergenza_nome: string | null;
   emergenza_telefono: string | null;
+  scadenza: string | null;
+  numero_tessera: string | null;
+  ritrovo_abituale: string | null;
+  passaggio_abituale: number | null;
+  email_promemoria: number;
+  email_novita: number;
 }
 
 /** Quanto vale la password di una riga: 2 scelta dalla persona, 1 temporanea, 0 nessuna. */
@@ -154,7 +160,7 @@ export async function unisci(
   extra: D1PreparedStatement[] = [],
 ): Promise<boolean> {
   const sel =
-    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, disattivato_da, hash, salt, ha_password, cambio_password, google_auto, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono FROM utenti WHERE id = ?';
+    'SELECT id, email, telefono, ruolo, socio, quota_anno, tessera, attivo, disattivato_da, hash, salt, ha_password, cambio_password, google_auto, ultimo_accesso, ultimo_metodo, creato, nascondi_compagni, avatar, auto_abituale, posti_abituali, zona_partenza, emergenza_nome, emergenza_telefono, scadenza, numero_tessera, ritrovo_abituale, passaggio_abituale, email_promemoria, email_novita FROM utenti WHERE id = ?';
   const p = await db.prepare(sel).bind(id).first<RigaUnione>();
   const a = await db.prepare(sel).bind(altro).first<RigaUnione>();
   if (!p || !a) return false;
@@ -175,6 +181,9 @@ export async function unisci(
   const recente = (a.ultimo_accesso ?? '') > (p.ultimo_accesso ?? '') ? a : p;
   const auto = p.auto_abituale || p.posti_abituali !== null ? p : a;
   const emergenza = p.emergenza_telefono ? p : a;
+  // la tessera vale fino alla data più avanti, con il suo numero
+  const tessera = (a.scadenza ?? '') > (p.scadenza ?? '') ? a : p;
+  const passaggio = [p, a].map((u) => u.passaggio_abituale).find((n) => n && n !== id && n !== altro) ?? null;
   const esito = esitoUnione(p, a);
   const istr = [
     // 1. email: la principale e le secondarie dell'altra riga diventano secondarie di questa
@@ -222,9 +231,6 @@ export async function unisci(
     ...firme.map(([tabella, colonna]) =>
       db.prepare(`UPDATE ${tabella} SET ${colonna} = ? WHERE ${colonna} = ?`).bind(id, altro),
     ),
-    db
-      .prepare('UPDATE utenti SET passaggio_abituale = NULL WHERE id = ?1 AND passaggio_abituale IN (?1, ?2)')
-      .bind(id, altro),
     // 5. volontari (il foglio vince sul sito) e organizzatori del quiz
     db
       .prepare(
@@ -255,7 +261,8 @@ export async function unisci(
         `UPDATE utenti SET ruolo = ?, socio = ?, quota_anno = ?, tessera = ?, telefono = ?, attivo = ?, disattivato_da = ?,
            hash = ?, salt = ?, ha_password = ?, cambio_password = ?, google_auto = ?, ultimo_accesso = ?, ultimo_metodo = ?, creato = ?,
            nascondi_compagni = ?, avatar = ?, auto_abituale = ?, posti_abituali = ?, zona_partenza = ?,
-           emergenza_nome = ?, emergenza_telefono = ?
+           emergenza_nome = ?, emergenza_telefono = ?, scadenza = ?, numero_tessera = ?, ritrovo_abituale = ?,
+           passaggio_abituale = ?, email_promemoria = ?, email_novita = ?
          WHERE id = ?`,
       )
       .bind(
@@ -285,6 +292,13 @@ export async function unisci(
         p.zona_partenza ?? a.zona_partenza,
         emergenza.emergenza_nome,
         emergenza.emergenza_telefono,
+        tessera.scadenza,
+        tessera.numero_tessera ?? p.numero_tessera ?? a.numero_tessera,
+        p.ritrovo_abituale ?? a.ritrovo_abituale,
+        passaggio,
+        // promemoria: basta un "no" in una delle due righe; riepilogo: basta che l'abbia chiesto in una
+        p.email_promemoria && a.email_promemoria ? 1 : 0,
+        p.email_novita || a.email_novita ? 1 : 0,
         id,
       ),
     // la persona unita resta attiva se lo era una delle due: niente data di disattivazione (change soglia-foglio-soci)

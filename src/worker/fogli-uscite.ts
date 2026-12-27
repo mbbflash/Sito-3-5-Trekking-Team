@@ -193,7 +193,7 @@ async function chiama(f: typeof fetch, token: string, url: string, metodo = 'GET
 }
 
 /**
- * Uscite allineate in un giro: ognuna costa da 2 a 5 chiamate a Google, e nello stesso giro (50 sottorichieste nel
+ * Uscite allineate in un giro: ognuna costa da 2 a 5 chiamate a Google (una in più per quelle di controllo), e nello stesso giro (50 sottorichieste nel
  * piano gratuito) devono restare chiamate per foglio soci, copia sui Fogli e Wrapped (change coda-email-ordinata).
  */
 export const USCITE_PER_GIRO = 6;
@@ -276,8 +276,15 @@ async function primaScheda(f: typeof fetch, token: string, fileId: string): Prom
 
 const intervallo = (titolo: string, da: string) => `'${titolo.replace(/'/g, "''")}'!${da}`;
 
-/** Un giro su un'uscita: crea il file se manca, lo rinomina se serve, allinea le righe. */
-async function giro(env: Env, cfg: Config, f: typeof fetch, token: string, id: number): Promise<void> {
+/** Un giro su un'uscita: crea il file se manca, lo rinomina se serve, allinea le righe. Con `controlla` guarda anche il cestino. */
+async function giro(
+  env: Env,
+  cfg: Config,
+  f: typeof fetch,
+  token: string,
+  id: number,
+  controlla = false,
+): Promise<void> {
   const db = env.DB;
   const u = await db.prepare('SELECT id, titolo, data, stato FROM eventi WHERE id = ?').bind(id).first<UscitaFoglio>();
   if (!u) return;
@@ -295,6 +302,14 @@ async function giro(env: Env, cfg: Config, f: typeof fetch, token: string, id: n
   }
   let scheda: { id: number; titolo: string };
   try {
+    // Google Fogli apre anche un file nel cestino: lo dice solo Drive
+    const file =
+      nuovo || !controlla
+        ? {}
+        : ((await chiama(f, token, `${DRIVE}/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=trashed`)) as {
+            trashed?: boolean;
+          });
+    if (file.trashed) throw new ErroreGoogle(404, 'Google Drive: file nel cestino');
     scheda = await primaScheda(f, token, fileId);
   } catch (e) {
     // file cestinato a mano: se ne crea uno nuovo
@@ -397,7 +412,7 @@ async function giro(env: Env, cfg: Config, f: typeof fetch, token: string, id: n
 export async function allineaUscita(
   env: Env,
   id: number,
-  opz: { f?: typeof fetch; token?: string } = {},
+  opz: { f?: typeof fetch; token?: string; controlla?: boolean } = {},
 ): Promise<{ ok: boolean; errore?: string }> {
   const cfg = configFogliUscite(env);
   if (!cfg) return { ok: false, errore: 'Fogli delle uscite non configurati' };
@@ -407,7 +422,7 @@ export async function allineaUscita(
   for (let volta = 0; volta < 2; volta++) {
     try {
       const token = opz.token ?? (await tokenGoogle(cfg, f, { scope: AMBITI }));
-      await giro(env, cfg, f, token, id);
+      await giro(env, cfg, f, token, id, opz.controlla);
       esito = { ok: true };
       await env.DB.prepare('UPDATE fogli_uscite SET errore = NULL, aggiornato = ? WHERE evento_id = ?')
         .bind(ora(), id)
@@ -449,7 +464,8 @@ export async function allineaTutte(env: Env, f: typeof fetch = fetch, max = USCI
     }
     return;
   }
-  for (const id of await usciteDaAllineare(env.DB, oggiRoma(), max)) await allineaUscita(env, id, { f, token });
+  for (const id of await usciteDaAllineare(env.DB, oggiRoma(), max))
+    await allineaUscita(env, id, { f, token, controlla: true });
 }
 
 /**

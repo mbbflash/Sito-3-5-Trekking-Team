@@ -77,17 +77,26 @@ export function ElencoIscritti({
     }
     setRiprovo(false);
   };
-  const ricarica = () =>
+  // una presenza non cambia posti né email: si rileggono solo elenco e registro presenze
+  const ricaricaPresenze = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ['admin', 'iscritti', e.id] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'avvisi', e.id] }),
-      qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] }),
       qc.invalidateQueries({ queryKey: ['admin', 'presenze', e.id] }),
       qc.invalidateQueries({ queryKey: ['admin', 'presenze-da-segnare'] }),
+    ]);
+  const ricarica = () =>
+    Promise.all([
+      ricaricaPresenze(),
+      qc.invalidateQueries({ queryKey: ['admin', 'avvisi', e.id] }),
+      qc.invalidateQueries({ queryKey: ['admin', 'avvisi-email', e.id] }),
       cambiato(),
     ]);
   // restituisce l'esito, così la finestra del passaggio resta aperta se il salvataggio non è riuscito
-  const salva = async (id: number, body: Record<string, unknown>): Promise<boolean> => {
+  const salva = async (
+    id: number,
+    body: Record<string, unknown>,
+    rileggi: () => Promise<unknown> = ricarica,
+  ): Promise<boolean> => {
     let ok = true;
     try {
       await api(`/api/admin/iscrizioni/${id}/direttivo`, { method: 'POST', body });
@@ -96,7 +105,7 @@ export function ElencoIscritti({
       setMsg({ testo: messaggioDi(err) });
       ok = false;
     }
-    await ricarica();
+    await rileggi();
     return ok;
   };
   // l'interruttore cambia subito (stato locale), poi si salva e si ricarica l'elenco
@@ -104,7 +113,7 @@ export function ElencoIscritti({
   const assente = (x: Iscritto) => (x.id in inCorso ? !inCorso[x.id] : !!x.assente);
   const segnaPresenza = async (x: Iscritto, presente: boolean) => {
     setInCorso((m) => ({ ...m, [x.id]: presente }));
-    await salva(x.id, { presente });
+    await salva(x.id, { presente }, ricaricaPresenze);
     setInCorso(({ [x.id]: _, ...resto }) => resto);
   };
   const presenze = async (body: { tutti_presenti?: boolean; a_posto?: boolean; ore?: number }) => {

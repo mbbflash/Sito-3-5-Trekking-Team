@@ -9,6 +9,8 @@ export class ErroreApi extends Error {
     messaggio: string,
     readonly stato: number,
     readonly offline = false,
+    /** nome del campo da correggere, quando il server lo dice */
+    readonly campo?: string,
   ) {
     super(messaggio);
   }
@@ -29,7 +31,12 @@ export const segnalaDatiSalvati = (salvato: string | null): void => ascoltatoriO
 
 export async function api<T>(
   url: string,
-  opz: { method?: string; body?: unknown; cache?: RequestCache } = {},
+  opz: {
+    method?: string;
+    body?: unknown;
+    cache?: RequestCache;
+    /** la risposta è un file: T è Blob */ file?: true;
+  } = {},
 ): Promise<T> {
   let r: Response;
   try {
@@ -46,6 +53,7 @@ export async function api<T>(
   if (r.headers.get('x-da-cache') === 'si') segnalaDatiSalvati(r.headers.get('x-tq-salvato'));
   // sessione non più valida, se lo conferma anche /api/me: via i dati della persona dal dispositivo (spec pwa)
   if (r.status === 401 && (await sessioneFinita())) await pulisciDispositivo({ bozze: false });
+  if (opz.file && r.ok) return (await r.blob()) as T;
   let d: unknown = {};
   try {
     d = await r.json();
@@ -53,8 +61,8 @@ export async function api<T>(
     // risposta senza JSON
   }
   if (!r.ok) {
-    const corpo = (d ?? {}) as { errore?: string; offline?: boolean };
-    throw new ErroreApi(corpo.errore || 'Errore di rete', r.status, !!corpo.offline);
+    const corpo = (d ?? {}) as { errore?: string; offline?: boolean; campo?: string };
+    throw new ErroreApi(corpo.errore || 'Errore di rete', r.status, !!corpo.offline, corpo.campo);
   }
   return d as T;
 }

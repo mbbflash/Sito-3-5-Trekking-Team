@@ -582,8 +582,13 @@ export async function applicaDifferenze(
       saltate += utenti.length;
       continue;
     }
-    const r = await scriviPresenzeWrapped(env, evento, { autoreId, soloUtenti: utenti, f });
-    applicate += r.scritte;
+    try {
+      applicate += (await scriviPresenzeWrapped(env, evento, { autoreId, soloUtenti: utenti, f })).scritte;
+    } catch (e) {
+      // Google non risponde: quello già salvato sul sito resta e va detto; questa e le prossime sono da rifare
+      if (!applicate && !ignorate.size) throw e;
+      saltate += utenti.length;
+    }
   }
   if (applicate || ignorate.size)
     await voceRegistro(

@@ -14,7 +14,7 @@ Ogni modifica fatta dal direttivo a tessera cartacea, note, solleciti, conferme,
 - **THEN** il registro mostra chi, quando e "nota modificata" con il nome del socio, senza il testo della nota
 
 #### Scenario: Voce importata più vecchia
-- **WHEN** dopo una modifica fatta oggi si importa dalla vecchia app una voce di un mese fa
+- **WHEN** il registro ha una modifica di oggi e una voce di un mese fa importata a suo tempo dalla vecchia app
 - **THEN** la modifica di oggi resta in cima e la voce importata compare dopo, alla sua data
 
 ### Requirement: Notifiche con la campanella

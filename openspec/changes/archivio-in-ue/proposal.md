@@ -13,9 +13,8 @@ la stessa regola scritta nella configurazione.
   da lì, i file nuovi vanno solo nel bucket europeo e una cancellazione vale per entrambi.
 - Il giro orario copia i file mancanti, con il controllo dell'impronta, e si ferma quando ci sono tutti.
 - Il workflow **Copia del database** e lo script di import scrivono nel bucket europeo.
-
-Resta fuori la cancellazione del bucket precedente. La decide chi cura la repo dopo aver controllato la copia, e una modifica
-successiva toglierà `FOTO_PRECEDENTE`.
+- Finita e controllata la copia, con l'ok di chi cura la repo, si tolgono `FOTO_PRECEDENTE` e il codice del passaggio. Il bucket
+  precedente si cancella dopo la pubblicazione.
 
 ## Capabilities
 

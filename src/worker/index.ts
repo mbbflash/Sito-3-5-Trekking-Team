@@ -53,7 +53,6 @@ import { sistemaCopie } from './copie-database';
 import { conMeta, metaPerIndirizzo, senzaTesto } from './meta-pagine';
 import { mappaDelSito } from './sitemap';
 import { contenutoPerIndirizzo, htmlContenuto, llmsFullTxt, llmsTxt, pagineDelSito } from './contenuti-pubblici';
-import { conArchivio, spostaArchivio } from './archivio';
 import { impostaApp } from './mcp/sito';
 import { impostaGestoreMcp } from './mcp/oauth';
 import { rotteCollegamento, rotteConnettoreDirettivo, rotteConnettorePubbliche } from './mcp/rotte';
@@ -374,27 +373,13 @@ async function puliziaGiornaliera(env: Env): Promise<void> {
   console.log({ messaggio: 'Pulizia dati scaduti', giro: 'pulizia', passi: riepilogo });
 }
 
-/** Copia dei file nel bucket europeo, finché ne mancano (change archivio-in-ue). */
-async function spostaFile(env: Env): Promise<void> {
-  if (!env.FOTO_PRECEDENTE) return;
-  const r = await spostaArchivio(env.DB, env.FOTO, env.FOTO_PRECEDENTE);
-  if (r.copiati) console.log({ messaggio: 'Archivio dei file', ...r });
-}
-
 export default {
-  // le rotte vedono un archivio solo anche durante il passaggio al bucket europeo (change archivio-in-ue)
-  fetch: (richiesta, env, ctx) => app.fetch(richiesta, conArchivio(env), ctx),
+  fetch: (richiesta, env, ctx) => app.fetch(richiesta, env, ctx),
   // triggers.crons in wrangler.jsonc: ogni ora scadenze ed email, venti minuti dopo i fogli Google (change
   // giro-orario-leggero), ogni notte la pulizia dei dati scaduti (change privacy-e-statuto)
   scheduled(controllo, env, ctx) {
-    if (controllo.cron === CRON_AVVISI) {
-      ctx.waitUntil(giroAvvisi(conArchivio(env)));
-      ctx.waitUntil(
-        spostaFile(env).catch((e: unknown) =>
-          console.error('Archivio dei file non copiato', e instanceof Error ? e.message : 'errore sconosciuto'),
-        ),
-      );
-    } else if (controllo.cron === CRON_FOGLI) ctx.waitUntil(giroFogli(conArchivio(env)));
-    else ctx.waitUntil(puliziaGiornaliera(conArchivio(env)));
+    if (controllo.cron === CRON_AVVISI) ctx.waitUntil(giroAvvisi(env));
+    else if (controllo.cron === CRON_FOGLI) ctx.waitUntil(giroFogli(env));
+    else ctx.waitUntil(puliziaGiornaliera(env));
   },
 } satisfies ExportedHandler<Env>;

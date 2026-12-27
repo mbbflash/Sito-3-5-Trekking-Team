@@ -184,8 +184,9 @@ stanno fuori dalla repo, che è pubblica, nel documento privato di chi cura il s
 ### Chiavi che scadono
 
 Tutte e sei smettono di funzionare da sole alla data scelta quando si creano. Vanno rinnovate una settimana prima.
-Le spiegazioni di questa tabella e delle due che seguono sono anche nel pannello, in `src/app/chiavi-sito.ts`: si cambiano
-insieme, e `npm run lint` si ferma se non coincidono.
+Le spiegazioni di questa tabella e delle due che seguono sono anche i testi di partenza del pannello, in
+`src/app/chiavi-sito.ts`: si cambiano insieme, e `npm run lint` si ferma se non coincidono. Il direttivo può cambiarli o
+aggiungere altre voci dal pannello; quelle modifiche restano nel sito e non arrivano qui.
 Il sito manda un'email un mese e una settimana prima della data scritta in **Gestione > Impostazioni > Avvisi tecnici**, agli
 indirizzi scritti lì: dopo ogni rinnovo va cambiata la data, altrimenti l'avviso della volta dopo non parte.
 

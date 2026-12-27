@@ -837,7 +837,7 @@ test('chiavi in scadenza: numero nel menu, data nuova e destinatari (change avvi
   await expect(modulo.getByRole('button', { name: 'Aggiungi una chiave' })).toBeFocused();
 });
 
-test('avvisi tecnici: a cosa serve ogni chiave, nota per quelle aggiunte a mano, elenco delle altre (change spiegazione-chiavi)', async ({
+test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change spiegazione-chiavi e secret-modificabili)', async ({
   page,
 }) => {
   await page.goto(base + '#/area');
@@ -860,26 +860,63 @@ test('avvisi tecnici: a cosa serve ogni chiave, nota per quelle aggiunte a mano,
   // il nome più lungo si legge intero
   const nome = modulo.getByRole('group', { name: 'Chiave 3' }).getByLabel('Nome');
   await expect(nome).toHaveValue('CLOUDFLARE_API_TOKEN_ANTEPRIMA');
+  const intero = (i: HTMLElement) => i.scrollWidth <= i.clientWidth && i.scrollHeight <= i.clientHeight;
   for (const width of [360, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await nome.evaluate((i) => i.scrollWidth <= i.clientWidth)).toBe(true);
+    expect(await nome.evaluate(intero)).toBe(true);
   }
 
-  // aperta la card non c'è niente da salvare; la nota si cambia e resta
+  // aperta la card non c'è niente da salvare; la spiegazione si cambia e si può tornare a quella di partenza
   const salva = modulo.getByRole('button', { name: 'Salva gli avvisi' });
   await expect(salva).toBeDisabled();
-  const nota = modulo.getByRole('group', { name: 'Chiave 2' }).getByLabel('A cosa serve');
-  await expect(nota).toHaveValue('Mappe delle uscite, di esempio');
-  await nota.fill('Chiave delle mappe');
+  await conosciuta.getByRole('button', { name: 'Modifica la spiegazione' }).click();
+  await expect(conosciuta.getByLabel('A cosa serve')).toBeFocused();
+  await conosciuta.getByLabel('Dove è salvata').fill('ghp_' + 'finto'.repeat(4));
+  await salva.click();
+  await expect(modulo.getByRole('alert')).toContainText('"GH_BILLING_TOKEN" contiene qualcosa che somiglia');
+  await conosciuta.getByLabel('Dove è salvata').fill('Nel cassetto');
   await salva.click();
   await expect(modulo).toContainText('Salvati.');
-  await expect(nota).toHaveValue('Chiave delle mappe');
+  await expect(modulo.getByRole('alert')).toHaveCount(0);
+  await expect(conosciuta).toContainText('Nel cassetto');
+  await conosciuta.getByRole('button', { name: 'Torna al testo di partenza' }).click();
+  await expect(conosciuta).toContainText('Cloudflare, Worker di produzione');
+  await salva.click();
+  await expect(modulo).toContainText('Salvati.');
+  await expect(conosciuta.getByRole('button', { name: 'Torna al testo di partenza' })).toHaveCount(0);
 
-  await riga.getByText('Chiavi senza scadenza').click();
-  await expect(riga.getByRole('heading', { name: 'GMAIL_SA_EMAIL, GMAIL_SA_KEY' })).toBeVisible();
-  await riga.getByText('Impostazioni salvate come secret').click();
-  await expect(riga.getByText('Foglio delle domande del quiz')).toBeVisible();
-  await expect(riga.getByRole('link', { name: 'Guida completa a chiavi e secret' })).toBeVisible();
+  await expect(modulo.getByRole('link', { name: 'Guida completa a chiavi e secret' })).toBeVisible();
+  const fisse = modulo.locator('details', { hasText: 'Chiavi senza scadenza' });
+  await fisse.locator('summary').click();
+  await expect(fisse.getByRole('group', { name: 'Chiave senza scadenza 2' }).getByLabel('Nome')).toHaveValue(
+    'GMAIL_SA_EMAIL, GMAIL_SA_KEY',
+  );
+  await expect(fisse.getByLabel('Scade il')).toHaveCount(0);
+
+  // impostazione nuova senza nome: chiusa la sezione, Salva la riapre sul campo da scrivere
+  const impostazioni = modulo.locator('details', { hasText: 'Impostazioni salvate come secret' });
+  await impostazioni.locator('summary').click();
+  await expect(impostazioni).toContainText('Foglio delle domande del quiz');
+  await impostazioni.getByRole('button', { name: 'Togli BETA_PAROLA, BETA_PASSWORD' }).click();
+  await impostazioni.getByRole('button', { name: "Aggiungi un'impostazione" }).click();
+  const nuova = impostazioni.getByRole('group').last();
+  await expect(nuova.getByLabel('Nome')).toBeFocused();
+  await impostazioni.locator('summary').click();
+  await expect(nuova).toBeHidden();
+  await salva.click();
+  await expect(nuova.getByLabel('Nome')).toBeFocused();
+  await page.keyboard.type('CARTELLA_FOTO');
+  await nuova.getByLabel('Che cosa contiene').fill('Cartella delle foto');
+  await salva.click();
+  await expect(modulo).toContainText('Salvati.');
+  await expect(nuova).toContainText('Cartella delle foto');
+  await expect(impostazioni.getByRole('button', { name: 'Togli BETA_PAROLA' })).toHaveCount(0);
+  await impostazioni.getByRole('button', { name: 'Rimetti la voce tolta' }).click();
+  await expect(impostazioni.getByRole('button', { name: 'Togli BETA_PAROLA' })).toBeVisible();
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const campo of await modulo.getByLabel('Nome').all()) expect(await campo.evaluate(intero)).toBe(true);
+  }
 });
 
 test('calendario del mese: immagini e testo per Telegram (change calendario-social)', async ({ page }) => {

@@ -31,8 +31,9 @@ const link = (u: string) =>
 
 /** Indirizzi https dentro un testo già escapato: finiscono a uno spazio o a una virgoletta. */
 const INDIRIZZI = /https:\/\/(?:(?!&(?:quot|lt|gt);)[^\s<\uE000])+/g;
-const PUNTEGGIATURA = /(?:[.,:!?]|(?<!&amp);|&#39;)+$/;
-const PUNTEGGIATURA_E_FORMATO = /(?:[*_=^.,:!?]|(?<!&amp);|&#39;)+$/;
+// il lookbehind iniziale fa provare una volta sola una fila lunga di segni
+const PUNTEGGIATURA = /(?<![.,:!?])(?:[.,:!?]|(?<!&amp);|&#39;)+$/;
+const PUNTEGGIATURA_E_FORMATO = /(?<![*_=^.,:!?])(?:[*_=^.,:!?]|(?<!&amp);|&#39;)+$/;
 
 /** L'indirizzo senza i segni della frase che lo contiene: "(vedi https://a.it/b)." porta a https://a.it/b. */
 function senzaCoda(u: string, coda: RegExp): string {

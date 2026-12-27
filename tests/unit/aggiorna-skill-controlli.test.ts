@@ -240,4 +240,14 @@ describe('workflow con le chiavi', () => {
     expect(dopo).toContain('secrets.GH_SKILL_TOKEN');
     expect(dopo).not.toMatch(/npm (ci|install)|npx/);
   });
+
+  it('le PR non arrivano alla chiave del database di anteprima', () => {
+    const testo = workflow['../../.github/workflows/anteprima.yml'] ?? '';
+    const job = testo.split(/^ {2}(?=\w+:$)/m).filter((t) => t.includes('secrets.CLOUDFLARE_API_TOKEN_D1'));
+    expect(job).toHaveLength(1);
+    expect(job[0]).toMatch(/^database:$/m);
+    expect(job[0]).toMatch(/^ {4}if: github\.event_name != 'pull_request' &&/m);
+    expect(job[0]).toMatch(/^ {4}environment: anteprima$/m);
+    expect(testo.replace(job[0] ?? '', '')).not.toMatch(/wrangler d1/);
+  });
 });

@@ -2,12 +2,12 @@
 
 ## 1. Workflow
 
-- [ ] 1.1 In `anteprima.yml` job `database` (solo fuori dalle PR, ambiente `anteprima`, chiave `CLOUDFLARE_API_TOKEN_D1`) e
+- [x] 1.1 In `anteprima.yml` job `database` (solo fuori dalle PR, ambiente `anteprima`, chiave `CLOUDFLARE_API_TOKEN_D1`) e
       job `anteprima` che lo aspetta; niente cache. Verifica: test unitario che nessun job delle PR legge la chiave D1 e
       `aggiorna-skill-controlli.test.ts` verde
-- [ ] 1.2 `docs/contributi-e-segreti.md` con permessi, ordine dei passi, ambiente nuovo e chiavi da cambiare quando qualcuno
+- [x] 1.2 `docs/contributi-e-segreti.md` con permessi, ordine dei passi, ambiente nuovo e chiavi da cambiare quando qualcuno
       lascia; README riletto. Verifica: nessun riferimento rimasto a una chiave delle anteprime con permesso D1
-- [ ] 1.3 `npm run check` verde
+- [x] 1.3 `npm run check` verde
 
 ## 2. Chiavi nuove
 

@@ -294,16 +294,19 @@ describe('Email di primo accesso al singolo socio', () => {
     expect((await chiama('/api/admin/inviti/tutti', { method: 'POST', cookie: s.cookie })).status).toBe(403);
   });
 
-  it('delega non attiva: Google rifiuta il token, riprova fino a 3 volte, poi errore', async () => {
+  // change code-email-affidabili: con Google fermo o la delega mancante l'invito aspetta, non si perde
+  it("delega non attiva: l'invito resta in coda e parte da solo quando Google accetta", async () => {
     const d = await creaDirettivo();
     const id = await socioMaiEntrato(d);
     rispostaToken = () => Response.json({ error: 'unauthorized_client' }, { status: 401 });
     expect(await (await invita(d, id)).json()).toEqual({ ok: true, stato: 'in_coda' });
-    await inviaCoda(env, { pausaMs: 0 });
-    await inviaCoda(env, { pausaMs: 0 });
+    for (let i = 0; i < 4; i++) await inviaCoda(env, { pausaMs: 0 });
     const riga = await env.DB.prepare('SELECT stato, tentativi, errore FROM inviti').first<Record<string, unknown>>();
-    expect(riga).toEqual({ stato: 'errore', tentativi: 3, errore: 'token-401' });
+    expect(riga).toEqual({ stato: 'in_coda', tentativi: 5, errore: 'token-401' });
     expect(inviate).toHaveLength(0);
+    rispostaToken = null;
+    expect(await inviaCoda(env, { pausaMs: 0 })).toEqual({ inviati: 1, errori: 0 });
+    expect(inviate).toHaveLength(1);
   });
 
   it('Gmail risponde con un errore: riprova fino a 3 volte, poi errore', async () => {

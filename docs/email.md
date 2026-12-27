@@ -147,8 +147,9 @@ un'azione del direttivo o di un socio), con una breve pausa tra una e l'altra; l
 partono da sole con il cron orario, nelle ore e nei giorni seguenti. Il cron delle email parte ogni ora in punto e resta
 dentro le 50 chiamate esterne del piano gratuito; i fogli Google (soci, uscite, vecchia app, Wrapped) hanno un cron loro
 venti minuti dopo, quindi non tolgono più posto alle email (change `giro-orario-leggero`). Nello stesso invio partono prima le conferme, poi gli
-avvisi agli iscritti e per ultimo il riepilogo "Nuovi eventi" del lunedì. Un invio fallito si ritenta fino a 3 volte,
-poi compare come "non partita". L'API Gmail è gratuita.
+avvisi agli iscritti e per ultimo il riepilogo "Nuovi eventi" del lunedì. Un'email rifiutata si ritenta fino a 3
+volte, poi compare come "non partita"; se invece è Gmail a non rispondere, o la configurazione è sbagliata, le email restano
+in coda e partono da sole quando l'invio torna a funzionare (change `code-email-affidabili`). L'API Gmail è gratuita.
 
 Delle 400, al massimo **150** possono essere avviate da chi non ha un account (domande di adesione, iscrizioni e disdette
 degli ospiti): le altre aspettano in coda e il posto per inviti e avvisi resta libero. Un socio riceve al massimo 20 conferme

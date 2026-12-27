@@ -135,6 +135,62 @@ describe('ordine della coda', () => {
   });
 });
 
+// change code-email-affidabili (spec iscrizioni-uscite "Email in coda con Gmail fermo")
+describe('Gmail fermo', () => {
+  /** Gmail che risponde `stato` agli indirizzi scelti. */
+  function gmail(stato: (a: string) => number) {
+    segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
+    segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
+    segreti.GMAIL_SA_KEY = chiavePrivata;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
+        const m = leggi(testo64((JSON.parse(String(init?.body)) as { raw: string }).raw));
+        if (stato(m.a) !== 200) return new Response('{}', { status: stato(m.a) });
+        inviate.push(m);
+        return Response.json({ id: 'finta' });
+      }),
+    );
+  }
+  const accoda = async () => {
+    for (const a of ['uno@esempio.it', 'due@esempio.it'])
+      await env.DB.prepare("INSERT INTO email_conferme (tipo, destinatario, dati) VALUES ('novita', ?, ?)")
+        .bind(a, JSON.stringify({ nome: 'Anna', eventi: [{ data: traGiorni(9), titolo: 'Pania', difficolta: 'E' }] }))
+        .run();
+  };
+  const giro = () => inviaEmailInCoda(env, { pausaMs: 0 });
+
+  it('dopo più di 3 giri a vuoto le email restano in coda con il destinatario e poi partono', async () => {
+    await accoda();
+    gmail(() => 503);
+    for (let i = 0; i < 8; i++) await giro();
+    expect((await env.DB.prepare('SELECT DISTINCT stato, errore FROM email_conferme').all()).results).toEqual([
+      { stato: 'in_coda', errore: 'http-503' },
+    ]);
+    gmail(() => 200);
+    await giro();
+    expect(inviate.map((x) => x.a).sort()).toEqual(['due@esempio.it', 'uno@esempio.it']);
+  });
+
+  it("un'email che Gmail non riesce mai a prendere non ferma le altre", async () => {
+    await accoda();
+    gmail((a) => (a === 'uno@esempio.it' ? 500 : 200));
+    await giro();
+    await giro();
+    expect(inviate.map((x) => x.a)).toEqual(['due@esempio.it']);
+  });
+
+  it("un'email rifiutata va in errore dopo 3 tentativi, senza più indirizzo e testo", async () => {
+    await accoda();
+    gmail((a) => (a === 'uno@esempio.it' ? 400 : 200));
+    for (let i = 0; i < 3; i++) await giro();
+    expect(
+      await env.DB.prepare('SELECT stato, tentativi, destinatario, dati FROM email_conferme ORDER BY id').first(),
+    ).toEqual({ stato: 'errore', tentativi: 3, destinatario: null, dati: null });
+  });
+});
+
 // change limiti-moduli-pubblici (spec iscrizioni-uscite "Email di chi non ha un account entro un tetto")
 describe('limiti delle email', () => {
   const contaEstranei = (n: number) =>

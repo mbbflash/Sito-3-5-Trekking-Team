@@ -6,7 +6,8 @@
 import { segnalaInvio, inviaAvvisi } from './avvisi';
 import { funzioneAccesa } from './funzioni';
 import { PAGAMENTO } from './iscrizione';
-import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h, margineEstranei } from './inviti';
+import { LIMITE_24H, inviatiUltime24h, margineEstranei } from './inviti';
+import { spedisciCoda } from './lib/coda-email';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import {
   emailAdesione,
@@ -23,7 +24,6 @@ import { chiaveFirma, chiaviVerificaLunghe, firma, verifica } from './lib/firma'
 
 /** Email per ogni invio subito dopo una richiesta, conferme e avvisi insieme (vedi PER_INVIO in avvisi.ts). */
 export const PER_INVIO = 15;
-const PAUSA_MS = 600;
 const GIORNI_CONSERVAZIONE = 30;
 
 /** Interruttori del direttivo (registro comune delle funzioni del sito). */
@@ -58,8 +58,6 @@ function testoConferma(tipo: string, dati: string | null): Omit<Messaggio, 'a'> 
   return null;
 }
 
-const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-
 /** Conferma avviata da chi non ha un account: domanda di adesione o disdetta di un ospite. */
 const ESTRANEA_SQL = `(tipo = 'adesione' OR (tipo = 'disdetta' AND json_valid(dati) AND COALESCE(json_extract(dati, '$.ospite'), 0) = 1))`;
 
@@ -81,8 +79,8 @@ async function saltaSpente(env: Env, novita: boolean): Promise<void> {
 export async function inviaConferme(
   env: Env,
   opz: { max?: number; pausaMs?: number; novita?: boolean } = {},
-): Promise<{ inviati: number; errori: number; riprova: boolean }> {
-  const esito = { inviati: 0, errori: 0, riprova: false };
+): Promise<{ inviati: number; errori: number }> {
+  const esito = { inviati: 0, errori: 0 };
   if (!emailConfigurata(env)) return esito;
   await saltaSpente(env, !!opz.novita);
   const margine = Math.min(opz.max ?? PER_INVIO, LIMITE_24H - (await inviatiUltime24h(env)));
@@ -93,8 +91,8 @@ export async function inviaConferme(
     `SELECT id, tipo, destinatario, dati, tentativi, ${ESTRANEA_SQL} AS estranea FROM email_conferme
      WHERE stato = 'in_coda' AND (tipo = 'novita') = ?1
        AND (NOT ${ESTRANEA_SQL} OR id IN (SELECT id FROM email_conferme WHERE stato = 'in_coda' AND ${ESTRANEA_SQL}
-                                          ORDER BY id LIMIT ?3))
-     ORDER BY id LIMIT ?2`,
+                                          ORDER BY tentativi, id LIMIT ?3))
+     ORDER BY tentativi, id LIMIT ?2`,
   )
     .bind(opz.novita ? 1 : 0, margine, await margineEstranei(env))
     .all<{
@@ -105,47 +103,42 @@ export async function inviaConferme(
       tentativi: number;
       estranea: number;
     }>();
-  let primo = true;
-  for (const r of results) {
-    const m = testoConferma(r.tipo, r.dati);
-    if (!m || !r.destinatario) {
-      await env.DB.prepare(
-        "UPDATE email_conferme SET stato = 'errore', errore = 'dati', destinatario = NULL, dati = NULL WHERE id = ?",
+  const invii = await spedisciCoda(results, {
+    pausaMs: opz.pausaMs,
+    async prendi(r) {
+      const m = testoConferma(r.tipo, r.dati);
+      if (!m || !r.destinatario) {
+        await env.DB.prepare(
+          "UPDATE email_conferme SET stato = 'errore', errore = 'dati', destinatario = NULL, dati = NULL WHERE id = ?",
+        )
+          .bind(r.id)
+          .run();
+        esito.errori++;
+        return null;
+      }
+      const preso = await env.DB.prepare(
+        "UPDATE email_conferme SET stato = 'inviato', inviato = datetime('now'), errore = NULL WHERE id = ? AND stato = 'in_coda'",
       )
         .bind(r.id)
         .run();
-      esito.errori++;
-      continue;
-    }
-    const preso = await env.DB.prepare(
-      "UPDATE email_conferme SET stato = 'inviato', inviato = datetime('now'), errore = NULL WHERE id = ? AND stato = 'in_coda'",
-    )
-      .bind(r.id)
-      .run();
-    if ((preso.meta.changes ?? 0) !== 1) continue;
-    if (!primo) await pausa(opz.pausaMs ?? PAUSA_MS);
-    primo = false;
-    const invio = await inviaEmail(env, { a: r.destinatario, daEstraneo: !!r.estranea, ...m });
-    if (invio.ok) {
-      // partita: indirizzo e testo non servono più
-      await env.DB.prepare('UPDATE email_conferme SET destinatario = NULL, dati = NULL WHERE id = ?').bind(r.id).run();
-      esito.inviati++;
-      continue;
-    }
-    esito.errori++;
-    const finito = r.tentativi + 1 >= MAX_TENTATIVI;
-    await env.DB.prepare(
-      `UPDATE email_conferme SET stato = ?, inviato = NULL, tentativi = tentativi + 1, errore = ?,
-         destinatario = CASE WHEN ? THEN NULL ELSE destinatario END, dati = CASE WHEN ? THEN NULL ELSE dati END
-       WHERE id = ?`,
-    )
-      .bind(finito ? 'errore' : 'in_coda', invio.codice, finito ? 1 : 0, finito ? 1 : 0, r.id)
-      .run();
-    if (invio.riprova) {
-      esito.riprova = true;
-      break;
-    }
-  }
+      return preso.meta.changes === 1 ? { a: r.destinatario, daEstraneo: !!r.estranea, ...m } : null;
+    },
+    invia: (_, m) => inviaEmail(env, m),
+    // partita: indirizzo e testo non servono più
+    riuscita: (r) =>
+      env.DB.prepare('UPDATE email_conferme SET destinatario = NULL, dati = NULL WHERE id = ?').bind(r.id).run(),
+    fallita: (r, stato, codice) =>
+      env.DB.prepare(
+        `UPDATE email_conferme SET stato = ?1, inviato = NULL, tentativi = tentativi + 1, errore = ?2,
+           destinatario = CASE WHEN ?1 = 'errore' THEN NULL ELSE destinatario END,
+           dati = CASE WHEN ?1 = 'errore' THEN NULL ELSE dati END
+         WHERE id = ?3`,
+      )
+        .bind(stato, codice, r.id)
+        .run(),
+  });
+  esito.inviati = invii.inviati;
+  esito.errori += invii.errori;
   if (esito.inviati || esito.errori) console.log('Conferme email', JSON.stringify(esito));
   return esito;
 }
@@ -159,7 +152,6 @@ export async function inviaEmailInCoda(env: Env, opz: { max?: number; pausaMs?: 
   const max = opz.max ?? PER_INVIO;
   if (max <= 0) return;
   const c = await inviaConferme(env, { ...opz, max });
-  if (c.riprova) return;
   let resto = max - c.inviati - c.errori;
   if (resto <= 0) return;
   const a = await inviaAvvisi(env, { ...opz, max: resto });

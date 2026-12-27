@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOME_NUOVO_DAL, NOME_VECCHIO_FINO, hashToken, tokenSessione } from '../../src/worker/lib/sessione';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { hashToken, tokenSessione } from '../../src/worker/lib/sessione';
 import { COLONNE_FIRMATE, unisci } from '../../src/worker/persone';
 import { chiama } from './helpers';
 import { PW_DIRETTIVO, creaDirettivo, creaSocio, svuota } from './utenti';
@@ -39,54 +39,29 @@ describe('Limiti del login', () => {
 });
 
 describe('Nome del cookie di sessione', () => {
-  // il giorno dopo il passaggio: con l'orologio vero, 30 giorni dopo, le sessioni di prova risultano scadute
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'], now: NOME_NUOVO_DAL + 864e5 });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  const utente = async (cookie: string) =>
-    (await (await chiama('/api/me', { cookie })).json<{ utente: { email: string } | null }>()).utente?.email ?? null;
-  const nata = (quando: number | null) => env.DB.prepare('UPDATE sessioni SET creata = ?').bind(quando).run();
-
-  it('una sessione di prima resta valida e passa al nome nuovo', async () => {
-    const vecchio = (await creaDirettivo()).replace('__Host-', '');
-    await nata(NOME_NUOVO_DAL - 1);
-    const r = await chiama('/api/me', { cookie: vecchio });
-    expect((await r.json<{ utente: { email: string } }>()).utente.email).toBe(EMAIL);
-    const cookie = r.headers.getSetCookie();
-    expect(cookie[0]).toMatch(/^__Host-tq_sessione=[A-Za-z0-9]+; Path=\/; HttpOnly; Secure;/);
-    expect(cookie[1]).toMatch(/^tq_sessione=; .*Max-Age=0$/);
-    await nata(null);
-    expect(await utente(vecchio)).toBe(EMAIL);
-  });
-
-  it('con il nome di prima non vale una sessione nata dopo il passaggio', async () => {
-    const vecchio = (await creaDirettivo()).replace('__Host-', '');
-    await nata(NOME_NUOVO_DAL);
-    expect(await utente(vecchio)).toBeNull();
-  });
-
-  it('se ci sono entrambi vale quello nuovo', async () => {
+  it('sul sito vale solo il nome con il prefisso, anche se arriva pure quello di prima', async () => {
     const d = await creaDirettivo();
     const s = await creaSocio(d);
-    await nata(NOME_NUOVO_DAL - 1);
-    expect(await utente(`${s.cookie.replace('__Host-', '')}; ${d}`)).toBe(EMAIL);
+    const senzaPrefisso = s.cookie.replace('__Host-', '');
+    const me = async (cookie: string) => {
+      const r = await chiama('/api/me', { cookie });
+      const { utente } = await r.json<{ utente: { email: string } | null }>();
+      return { email: utente?.email ?? null, cookie: r.headers.getSetCookie().map((x) => x.split('=')[0]) };
+    };
+    expect(await me(senzaPrefisso)).toEqual({ email: null, cookie: [] });
+    expect(await me(`${senzaPrefisso}; ${d}`)).toEqual({ email: EMAIL, cookie: ['__Host-tq_sessione'] });
   });
 
-  it('in locale resta il nome semplice e dopo la data di passaggio il vecchio non si legge più', () => {
+  it('in locale resta il nome semplice', () => {
     const req = (url: string, cookie: string) => new Request(url, { headers: { cookie } });
     expect(tokenSessione(req('http://localhost:5173/', 'tq_sessione=a'))).toBe('a');
-    expect(tokenSessione(req('https://sito.test/', '__Host-tq_sessione=b; tq_sessione=a'))).toBe('b');
-    expect(NOME_VECCHIO_FINO).toBeGreaterThan(NOME_NUOVO_DAL + 30 * 864e5);
+    expect(tokenSessione(req('https://sito.test/', 'tq_sessione=a'))).toBeNull();
   });
 
-  it("l'uscita chiude la sessione e toglie i due nomi", async () => {
+  it("l'uscita chiude la sessione e toglie il cookie", async () => {
     const d = await creaDirettivo();
     const r = await chiama('/api/logout', { method: 'POST', cookie: d });
-    expect(r.headers.getSetCookie().map((x) => x.split('=')[0])).toEqual(['__Host-tq_sessione', 'tq_sessione']);
+    expect(r.headers.getSetCookie()).toEqual([expect.stringMatching(/^__Host-tq_sessione=; .*Max-Age=0$/)]);
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM sessioni WHERE token = ?')
       .bind(await hashToken(d.split('=')[1] ?? ''))
       .first('n');

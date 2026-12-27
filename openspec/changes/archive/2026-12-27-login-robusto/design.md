@@ -10,8 +10,12 @@ solo sé stesso dal secondo; azzerarlo del tutto regalerebbe tentativi a chi ha 
 
 `__Host-tq_sessione` è accettato dal browser solo da https, senza dominio e con percorso `/`. Fino al 31 gennaio 2027 si
 legge anche `tq_sessione`, ma solo per le sessioni nate prima del 26 dicembre 2026; all'apertura del sito `/api/me` dà il
-nome nuovo e toglie il vecchio. Poi la lettura del vecchio nome si toglie dal codice. Su localhost, senza https, resta il
-nome semplice.
+nome nuovo e toglie il vecchio. Su localhost, senza https, resta il nome semplice.
+
+Aggiornamento del 27 dicembre 2026: la lettura del vecchio nome si toglie subito, senza aspettare la data. Il nome nuovo è
+online dal 22 dicembre, quindi deve rientrare solo chi da allora non ha più aperto il sito. Le firme senza ambiente
+restano fino alla data, perché servono ai link di cancellazione già spediti e non agli accessi; il codice smette di
+accettarle da solo e la pulizia sta nella change `firme-con-chiave-propria`, punto 4.2.
 
 ## Firme per ambiente
 

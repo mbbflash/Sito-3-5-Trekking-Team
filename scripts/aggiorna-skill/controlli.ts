@@ -11,7 +11,6 @@ export const testoDaBase64 = (b: string) =>
 export const NOMI: Record<string, string> = {
   'modern-web-guidance': 'Modern Web Guidance',
   impeccable: 'Impeccable',
-  humanizer: 'Humanizer',
   ponytail: 'Ponytail',
   'security-audit': 'Security Audit',
   'workers-best-practices': 'Workers Best Practices',
@@ -70,7 +69,6 @@ export function percorsoPrevisto(skill: string, percorso: string): boolean {
   if (f === 'PROVENIENZA.md') return false;
   if (skill === 'modern-web-guidance') return f === 'INDICE.md' || /^guides\/.+\.md$/.test(f);
   if (skill === 'impeccable') return f === 'SKILL.md' || /^reference\/.+\.md$/.test(f);
-  if (skill === 'humanizer') return f === 'SKILL.md' || f === 'LICENSE';
   const smista = skill === 'security-audit' ? smistaFileAudit : smistaFileCloudflare;
   return f === 'LICENSE' || smista([f]).copia.length === 1;
 }

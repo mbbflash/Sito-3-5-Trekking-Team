@@ -223,7 +223,7 @@ export const INIZIO_REGOLE = '<!-- regole del progetto: inizio -->';
 export const FINE_REGOLE = '<!-- regole del progetto: fine -->';
 
 /**
- * Nuovo SKILL.md di Impeccable, Humanizer o Ponytail: quello originale con la nostra sezione "Regole di questo progetto" (presa tra le
+ * Nuovo SKILL.md di Impeccable o Ponytail: quello originale con la nostra sezione "Regole di questo progetto" (presa tra le
  * marcature del SKILL.md attuale) rimessa subito dopo l'intestazione YAML.
  */
 export function innestaRegole(originale: string, attuale: string): string {

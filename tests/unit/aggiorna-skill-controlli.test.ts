@@ -42,7 +42,7 @@ describe('percorsi previsti', () => {
     expect(percorsoPrevisto('ponytail', '.claude/skills/ponytail-review/SKILL.md')).toBe(true);
     expect(percorsoPrevisto('ponytail', '.claude/skills/ponytail/LICENSE')).toBe(true);
     for (const [skill, p] of [
-      ['impeccable', '.claude/skills/humanizer/SKILL.md'],
+      ['impeccable', '.claude/skills/ponytail/SKILL.md'],
       ['impeccable', '.claude/skills/impeccable/scripts/live.mjs'],
       ['impeccable', '.claude/skills/impeccable/reference/../../../settings.md'],
       ['impeccable', '.claude/skills/impeccable/PROVENIENZA.md'],
@@ -55,7 +55,7 @@ describe('percorsi previsti', () => {
       ['openspec', '.github/workflows/ci.yml'],
       ['openspec', 'AGENTS.md'],
       ['openspec', '.claude/skills/openspec/SKILL.md'],
-      ['humanizer', '.claude/skills/humanizer/nota con spazi.md'],
+      ['modern-web-guidance', '.claude/skills/modern-web-guidance/guides/nota con spazi.md'],
       ['inventata', '.claude/skills/inventata/SKILL.md'],
     ] as const)
       expect(percorsoPrevisto(skill, p), p).toBe(false);
@@ -128,9 +128,9 @@ describe('pacchetti e versioni', () => {
 
   it('in versioni.json cambia solo la versione della skill', () => {
     const v = (x: object) =>
-      JSON.stringify({ impeccable: { versione: '1.0.0', salta: [] }, humanizer: { versione: '5.0.0' }, ...x });
+      JSON.stringify({ impeccable: { versione: '1.0.0', salta: [] }, ponytail: { versione: '5.0.0' }, ...x });
     expect(versioniInattese(v({}), v({ impeccable: { versione: '1.1.0', salta: [] } }), 'impeccable')).toEqual([]);
-    expect(versioniInattese(v({}), v({ humanizer: { versione: '6.0.0' } }), 'impeccable')).toHaveLength(1);
+    expect(versioniInattese(v({}), v({ ponytail: { versione: '6.0.0' } }), 'impeccable')).toHaveLength(1);
     expect(versioniInattese(v({}), v({ impeccable: { versione: '1.1.0' } }), 'impeccable')).toHaveLength(1);
   });
 });
@@ -161,7 +161,7 @@ describe('pacco completo', () => {
     const file = [{ percorso: '.github/workflows/ci.yml', contenuto: base64('x') }];
     expect(controllaPacco('impeccable', pacco({ file }), leggi)).toHaveLength(1);
     expect(controllaPacco('impeccable', pacco({ dopo: '1.1.0\ntitolo=x' }), leggi)).toHaveLength(1);
-    expect(controllaPacco('humanizer', pacco(), leggi).length).toBeGreaterThan(0);
+    expect(controllaPacco('ponytail', pacco(), leggi).length).toBeGreaterThan(0);
     expect(
       controllaPacco('impeccable', pacco({ file: [{ percorso: VERSIONI, contenuto: null }] }), leggi),
     ).toHaveLength(1);

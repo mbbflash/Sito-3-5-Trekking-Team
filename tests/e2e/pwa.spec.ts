@@ -51,6 +51,26 @@ test('il sito è installabile e si apre senza rete con l avviso offline', async 
   await context.setOffline(false);
 });
 
+// change telefono-pieno: la copia non salvata non deve nascondere la risposta appena arrivata dalla rete
+test('con la memoria del telefono piena le uscite arrivano lo stesso dalla rete', async ({ page, context }) => {
+  await conServiceWorker(page, '/');
+  await context.serviceWorkers()[0]!.evaluate(() => {
+    Cache.prototype.put = () => Promise.reject(new DOMException('Spazio finito', 'QuotaExceededError'));
+  });
+  const r = await page.evaluate(async () => {
+    const x = await fetch('/api/eventi');
+    return { stato: x.status, copia: x.headers.get('x-da-cache') };
+  });
+  expect(r).toEqual({ stato: 200, copia: null });
+});
+
+test('senza rete il quiz non mostra le pagine del sito', async ({ page, context }) => {
+  await conServiceWorker(page, '/');
+  await context.setOffline(true);
+  await expect(page.goto('/quiz')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED/);
+  await context.setOffline(false);
+});
+
 // change link-server-dalle-pagine: le navigazioni verso /api/ vanno in rete e il rimando del server arriva al browser.
 // Qui Google non è configurato, quindi il server rimanda al modulo di adesione con l'esito "non-disponibile".
 test("con il service worker l'avvio dell'accesso con Google segue il rimando del server", async ({ page }) => {

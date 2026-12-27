@@ -13,4 +13,4 @@
 
 - [x] 3.1 Test della soglia, della forzatura, della riattivazione e della pulizia dopo 30 giorni
 - [x] 3.2 `docs/foglio-soci.md`, `docs/database.md`, `docs/api.md`
-- [ ] 3.3 Dopo la pubblicazione, controllare che la sincronizzazione oraria vada come prima, poi archiviare la change
+- [x] 3.3 Dopo la pubblicazione, controllare che la sincronizzazione oraria vada come prima, poi archiviare la change

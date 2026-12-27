@@ -25,11 +25,15 @@ I gruppi SHALL contenere: Uscite (Uscite), Soci (Richieste, Soci), Sito (Pagine,
 - **THEN** il gruppo "Soci" e la voce "Richieste" mostrano 3
 
 ### Requirement: Prossima uscita in evidenza
-In cima alla pagina Uscite SHALL comparire la prossima uscita pubblicata non ancora passata, con titolo, data, iscritti e posti, giorni alla chiusura delle iscrizioni e i pulsanti Iscritti, Pagina e Copertina social. Senza uscite future il riquadro MUST NOT comparire.
+In cima alla pagina Uscite SHALL comparire la prossima uscita pubblicata non ancora passata, né annullata né rimandata, con titolo, data, iscritti e posti, giorni alla chiusura delle iscrizioni e i pulsanti Iscritti, Pagina e Copertina social. Senza uscite future valide il riquadro MUST NOT comparire.
 
 #### Scenario: Uscita in arrivo
 - **WHEN** la prossima uscita è sabato con 12 iscritti su 20 e iscrizioni che chiudono tra 2 giorni
 - **THEN** il riquadro mostra titolo, data, "12 iscritti su 20" e "iscrizioni chiuse tra 2 giorni"
+
+#### Scenario: Prossima uscita annullata
+- **WHEN** l'uscita di sabato è annullata e quella del sabato dopo è in programma
+- **THEN** il riquadro mostra l'uscita del sabato dopo
 
 ### Requirement: Elenco uscite compatto
 Ogni uscita dell'elenco SHALL mostrare in vista solo i pulsanti Iscritti e Pagina (e Pubblica per le bozze); Modifica dati, Copertina social ed Elimina SHALL stare in un menu "Altro". L'assistente del percorso SHALL aprirsi dal pulsante "Proponi il percorso".

@@ -19,4 +19,4 @@
 
 - [x] 4.1 `npm run check`, e2e del quiz e revisione Impeccable
 - [x] 4.2 Via libera della persona su numero di partenza e piè di pagina, prima del merge
-- [ ] 4.3 Dopo la pubblicazione, controllare il piè di pagina del quiz e la release (poi archiviare la change)
+- [x] 4.3 Dopo la pubblicazione, controllare il piè di pagina del quiz e la release (poi archiviare la change)

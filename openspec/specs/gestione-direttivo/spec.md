@@ -525,8 +525,8 @@ La sezione Comunicazioni SHALL spiegare la differenza tra "Apri in posta" (parte
 - **THEN** la conferma dice che 10 email partono adesso e le altre 15 appena il limite lo permette
 
 #### Scenario: Annullamento già automatico
-- **WHEN** il direttivo sceglie il modello Annullamento
-- **THEN** la sezione ricorda che segnando l'uscita come Annullata il sito manda già l'email di annullamento
+- **WHEN** il direttivo sceglie il modello Annullamento su un'uscita già segnata come Annullata o Rimandata
+- **THEN** la sezione ricorda che il sito ha già avvisato gli iscritti e che questo testo serve solo per aggiungere qualcosa
 
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne "Invio dal sito delle comunicazioni ai partecipanti"
@@ -1046,3 +1046,38 @@ quante sono da rifare.
 #### Scenario: Metà applicate
 - **WHEN** Google smette di rispondere dopo che una parte delle scelte è stata salvata
 - **THEN** la pagina mostra quante sono applicate e quante da rifare
+
+### Requirement: Annullamento o rinvio inviato dal sito
+Con l'uscita in programma e un testo che parla di annullamento o rinvio, la sezione SHALL offrire la casella "segna
+anche l'uscita come Annullata" (o Rimandata), spuntata solo col modello "Annullamento". Con la spunta, alla conferma
+di "Invia dal sito" il sito SHALL cambiare lo stato, con voce nel registro, e mandare il testo agli iscritti con il
+posto; l'email automatica MUST NOT partire per loro e SHALL partire per la lista d'attesa.
+
+#### Scenario: Annullamento dal sito
+- **WHEN** il giorno prima di un'uscita in programma con 11 iscritti e 2 in lista d'attesa il direttivo sceglie
+  "Annullamento", preme "Annulla l'uscita e invia", mette la spunta e conferma
+- **THEN** l'uscita risulta Annullata, gli 11 ricevono solo il testo scritto, i 2 in coda ricevono l'email automatica
+  di annullamento e alle 17 non parte nessun promemoria
+
+#### Scenario: Rinvio scritto a mano
+- **WHEN** il direttivo sceglie "Informazioni utili" e scrive nell'oggetto "Uscita rimandata per neve"
+- **THEN** la sezione avvisa che l'uscita è ancora in programma e offre la casella "Rimandata", non spuntata
+
+#### Scenario: Uscita già annullata
+- **WHEN** il direttivo ha già segnato l'uscita come Annullata e poi manda il modello "Annullamento" dal sito
+- **THEN** non c'è nessuna casella, parte solo la comunicazione e nel registro non c'è un secondo cambio di stato
+
+### Requirement: Promemoria del cambio di stato
+Se l'uscita è in programma e il testo parla di annullamento o di rinvio, la sezione SHALL ricordare che senza
+cambiare lo stato la sera prima parte comunque il promemoria, e SHALL offrire il pulsante per segnare l'uscita come
+Annullata o Rimandata dal menu dello stato, utile per chi scrive con posta, copia o Telegram. Se la casella resta
+vuota, la conferma di "Invia dal sito" SHALL ricordarlo ancora. Frasi come "annullare l'iscrizione" MUST NOT
+attivare l'avviso.
+
+#### Scenario: Annullamento scritto senza cambiare lo stato
+- **WHEN** il direttivo scrive "l'uscita di domani è annullata", lascia la casella vuota e preme "Invia dal sito"
+- **THEN** la conferma dice che l'uscita resta in programma e che il promemoria partirà lo stesso
+
+#### Scenario: Frase normale
+- **WHEN** il testo dice "chi non può venire può annullare l'iscrizione dal sito"
+- **THEN** la sezione non mostra nessun avviso

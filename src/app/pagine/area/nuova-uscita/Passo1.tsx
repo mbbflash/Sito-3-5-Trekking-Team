@@ -9,7 +9,7 @@ import { api } from '../../../api';
 import { Messaggio } from '../../../componenti/Pagina';
 import { dataIt, oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
-import { VUOTO, testoDi, messaggioDi, daEvento, paginaDaRifare, Scelta, Voce } from './comuni';
+import { VUOTO, testoDi, messaggioDi, daEvento, datiBox, paginaDaRifare, Scelta, Voce } from './comuni';
 import type { Partenza, Lavoro, DatiAssistente } from './comuni';
 
 export function Passo1({
@@ -82,7 +82,8 @@ export function Passo1({
       const { blocchi } = await api<{ blocchi: Blocco[] }>(`/api/admin/eventi/${e.id}/bozza`);
       if (mio !== ultimaScelta.current) return;
       const dati = blocchi.find((b) => b.tipo === 'dati');
-      cambia({
+      const nuovo: Lavoro = {
+        ...VUOTO,
         ...daEvento(e),
         partenza: 'rifai',
         scelta: String(e.id),
@@ -94,7 +95,8 @@ export function Passo1({
         quota_max: dati?.tipo === 'dati' ? dati.quota_max : '',
         quota_min: dati?.tipo === 'dati' ? dati.quota_min : '',
         pagina: blocchi.length ? paginaDaRifare(blocchi) : null,
-      });
+      };
+      cambia({ ...nuovo, pagina_da: datiBox(nuovo), scadenza_proposta: undefined });
     } catch (err) {
       if (mio === ultimaScelta.current) setErrore(messaggioDi(err));
     }

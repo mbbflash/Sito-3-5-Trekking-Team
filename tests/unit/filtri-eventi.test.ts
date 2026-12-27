@@ -92,5 +92,8 @@ describe('filtri della pagina Eventi', () => {
         { difficolta: 'Facile' },
       ]),
     ).toEqual(['Facile', 'Media', 'Difficile', 'EE']);
+    // i nomi usati da "Nuova uscita" (change uscite-senza-sorprese)
+    const delSito = ['Facile', 'Medio-Facile', 'Medio', 'Medio+', 'Medio-Difficile', 'Difficile'];
+    expect(opzioniDifficolta(delSito.toReversed().map((difficolta) => ({ difficolta })))).toEqual(delSito);
   });
 });

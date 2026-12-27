@@ -49,7 +49,7 @@ export function Passo4({
     ['calendario', 'Quando', dataIt(l.data) + (l.ora ? `, ore ${l.ora}` : ''), 2],
     ['luogo', 'Ritrovo', l.ritrovo || 'non indicato', 2],
     ['persone', 'Iscrizioni', `${posti}, ${chi}${coda}`, 3],
-    ['orologio', 'Entro', l.scadenza ? dataIt(l.scadenza) : 'fino al giorno prima', 3],
+    ['orologio', 'Entro', l.scadenza ? dataIt(l.scadenza) : "fino al giorno dell'uscita", 3],
   ];
   // apertura delle iscrizioni (change avvisami-iscrizioni)
   const apre = romaInUtc(l.iscrizioni_dal);

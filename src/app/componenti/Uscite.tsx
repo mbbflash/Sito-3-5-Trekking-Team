@@ -162,6 +162,9 @@ export function Cartello({ e }: { e: EventoPubblico }) {
   // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
   const prima = !fermo && !mia && nonAncoraAperte(e);
   if (prima && e.iscrizioni_dal) righe.push(['Iscrizioni', 'da ' + quandoApre(e.iscrizioni_dal)]);
+  // chiusura passata: niente "Iscriviti", che porterebbe a un modulo che non si apre (change uscite-senza-sorprese)
+  const chiuse = !fermo && chiuso(e);
+  if (chiuse) righe.push(['Iscrizioni', 'chiuse']);
   if (mia && fermo) righe.push(['Tu', <b key="tu">{testoIscrizioneFerma(fermo, !!mia.in_attesa)}</b>]);
   else if (mia)
     righe.push([
@@ -191,6 +194,10 @@ export function Cartello({ e }: { e: EventoPubblico }) {
         ) : prima ? (
           <Link className="btn" to={e.ha_pagina ? `/eventi/${e.id}` : entrato ? '/area/uscite' : '/eventi'}>
             {entrato ? 'Scopri e fatti avvisare' : 'Scopri l’evento'}
+          </Link>
+        ) : chiuse ? (
+          <Link className="btn" to={mia ? linkIscrizione(e.id) : e.ha_pagina ? `/eventi/${e.id}` : '/eventi'}>
+            {mia ? 'La tua iscrizione' : 'Scopri l’evento'}
           </Link>
         ) : (
           <Link className="btn" to={entrato ? linkIscrizione(e.id) : '/eventi'}>

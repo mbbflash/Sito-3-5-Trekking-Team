@@ -6,7 +6,7 @@ import { StrumentiEvento } from '../componenti/StrumentiEvento';
 import { linkIscrizione, maiuscola, statoFermo, testoIscrizioneFerma } from '../componenti/Uscite';
 import { NOME_STATO_USCITA } from '../../shared/uscite';
 import { ErroreApi } from '../api';
-import { dataIt, oggiRoma } from '../date';
+import { chiuso, dataIt, oggiRoma } from '../date';
 import { useFunzione, useMie, usePagina } from '../query';
 import { notaEvento } from '../../shared/nota-evento';
 import type { PaginaUscita } from '../tipi';
@@ -66,7 +66,9 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
   // nota del gioco (change livelli-badge-sfide): se questa uscita, fatta, fa prendere un badge di presenze
   const gioco = useFunzione('gioco');
   const nota = gioco && futura && mia && !mia.in_attesa && mie ? notaEvento(mie) : null;
-  const etichetta = mia ? 'Modifica iscrizione' : 'Iscriviti';
+  // iscrizioni chiuse: resta solo il pulsante di chi è già iscritto (change uscite-senza-sorprese)
+  const chiuse = futura && chiuso(e);
+  const etichetta = mia ? (chiuse ? 'La tua iscrizione' : 'Modifica iscrizione') : 'Iscriviti';
   // iscrizioni che aprono più avanti (change avvisami-iscrizioni)
   const prima = futura && !mia && nonAncoraAperte(e);
   const ospite = !!e.aperto_non_soci && !entrato;
@@ -95,7 +97,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
           )
         }
       >
-        {futura && !prima && (
+        {futura && !prima && (!chiuse || mia) && (
           <div className="pulsanti">
             <Link className="btn" to={dove}>
               {etichetta}
@@ -144,7 +146,7 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
                 )}
               </>
             )}
-            {e.scadenza && (
+            {e.scadenza && !chiuse && (
               <>
                 {' '}
                 Iscrizioni entro <b>{dataIt(e.scadenza)}</b>.
@@ -155,6 +157,9 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
               ? mia.in_attesa
                 ? `Sei in lista d'attesa${mia.posizione ? `, posizione ${mia.posizione}` : ''}.`
                 : 'Sei già iscritto.'
+              : null}
+            {chiuse
+              ? `${mia ? ' ' : ''}Le iscrizioni sono chiuse.`
               : prima && e.iscrizioni_dal
                 ? `Le iscrizioni aprono ${quandoApre(e.iscrizioni_dal)}.`
                 : null}
@@ -177,14 +182,16 @@ export function VistaUscita({ e, blocchi }: { e: PaginaUscita['evento']; blocchi
               <Apertura e={e} entrato={entrato} />
             </div>
           )}
-          {futura && !prima && (
+          {futura && !prima && (!chiuse || mia) && (
             <div className="card" style={{ marginTop: 'var(--sp-6)' }}>
               <h2 style={{ marginTop: 0 }}>{mia ? 'La tua iscrizione' : 'Iscriviti'}</h2>
               <p>
                 {mia
                   ? mia.in_attesa
                     ? `Sei in lista d'attesa, posizione ${mia.posizione ?? '—'}: se si libera un posto subentri in automatico.`
-                    : 'Sei iscritto: puoi cambiare auto, ritrovo e note fino alla chiusura delle iscrizioni.'
+                    : chiuse
+                      ? "Sei iscritto. Le iscrizioni sono chiuse; se non puoi più venire annulla la tua dall'area soci."
+                      : 'Sei iscritto: puoi cambiare auto, ritrovo e note fino alla chiusura delle iscrizioni.'
                   : ospite
                     ? 'Compila il modulo dalla pagina degli eventi.'
                     : entrato

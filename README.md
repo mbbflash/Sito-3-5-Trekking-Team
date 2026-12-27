@@ -21,17 +21,18 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.20.0 | 27 dicembre 2026 | Revisione completa del sito: dati, email ed editor più affidabili. | [mbbflash](https://github.com/mbbflash) |
 | 1.19.0 | 26 dicembre 2026 | Versioni leggibili e changelog con gli autori. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.3 | 26 dicembre 2026 | Calendario sempre aggiornato e componenti alle ultime versioni. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.2 | 24 dicembre 2026 | Sito e quiz più veloci. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.1 | 22 dicembre 2026 | Quiz più robusto. | [mbbflash](https://github.com/mbbflash) |
-| 1.18.0 | 22 dicembre 2026 | Conferma del posto per gli ospiti e accessi più protetti. | [mbbflash](https://github.com/mbbflash) |
 
 <details>
-<summary>Le 49 versioni precedenti</summary>
+<summary>Le 50 versioni precedenti</summary>
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.18.0 | 22 dicembre 2026 | Conferma del posto per gli ospiti e accessi più protetti. | [mbbflash](https://github.com/mbbflash) |
 | 1.17.1 | 21 dicembre 2026 | Causale delle donazioni corretta. | [mbbflash](https://github.com/mbbflash) |
 | 1.17.0 | 21 dicembre 2026 | Ricevute dal pannello del direttivo. | [mbbflash](https://github.com/mbbflash) |
 | 1.16.0 | 20 dicembre 2026 | Pagina Sostienici e sito leggibile dagli assistenti AI. | [mbbflash](https://github.com/mbbflash) |
@@ -84,13 +85,14 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 </details>
 
-Il quiz della serata ha un numero suo, che sale solo quando cambia il quiz. Ora è alla 0.1.8.
+Il quiz della serata ha un numero suo, che sale solo quando cambia il quiz. Ora è alla 0.2.0.
 
 <details>
 <summary>Le versioni del quiz</summary>
 
 | Quiz | Data | Uscito con il sito | Cosa è cambiato | Di |
 |---|---|---|---|---|
+| 0.2.0 | 27 dicembre 2026 | 1.20.0 | Numero di versione suo in fondo alle pagine del quiz; le domande caricate dal foglio compaiono subito, anche nella partita già aperta; avviso prima di lasciare domande non salvate, e foglio delle domande che non resta mai vuoto | [mbbflash](https://github.com/mbbflash) |
 | 0.1.8 | 24 dicembre 2026 | 1.18.2 | Più leggero con la sala piena | [mbbflash](https://github.com/mbbflash) |
 | 0.1.7 | 22 dicembre 2026 | 1.18.1 | Regge meglio errori, rientri e cambi di codice | [mbbflash](https://github.com/mbbflash) |
 | 0.1.6 | 22 dicembre 2026 | 1.18.0 | "Esci" toglie i dati dal dispositivo anche a chi conduce | [mbbflash](https://github.com/mbbflash) |

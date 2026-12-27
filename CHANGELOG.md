@@ -18,6 +18,36 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
+## 1.20.0 (27 dicembre 2026)
+
+Revisione completa del sito: dati, email ed editor più affidabili.
+
+Con il quiz 0.2.0.
+
+### Novità
+
+- Quiz: numero di versione suo in fondo alle pagine del quiz ([#304](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/304)) · [mbbflash]
+
+### Correzioni e miglioramenti
+
+- Email in attesa conservate se Gmail è fermo o ha superato il limite di invii; ripartono da sole ([#307](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/307), [#321](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/321)) · [mbbflash]
+- Dati dei soci coerenti anche quando un salvataggio si ferma a metà ([#308](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/308)) · [mbbflash]
+- Unendo due righe della stessa persona restano le sue scelte; nel pannello del direttivo gli errori si vedono come errori ([#324](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/324)) · [mbbflash]
+- Pagina dell'uscita sempre aggiornata su ritrovo e orario, e senza il pulsante Iscriviti a iscrizioni chiuse ([#309](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/309)) · [mbbflash]
+- Chi modifica un'uscita non cancella più il lavoro salvato intanto da un'altra persona ([#314](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/314), [#320](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/320)) · [mbbflash]
+- Editor delle pagine: bozze degli altri conservate, link che tengono le loro parole, tema scuro leggibile ([#315](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/315), [#322](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/322)) · [mbbflash]
+- Con poco segnale o con la memoria del telefono piena il sito continua a mostrare eventi e pagine ([#311](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/311), [#323](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/323)) · [mbbflash]
+- Messaggi di errore più chiari in ricevute, modulo di adesione, post social e calendario del mese ([#313](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/313), [#316](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/316), [#326](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/326)) · [mbbflash]
+- Quiz: le domande caricate dal foglio compaiono subito, anche nella partita già aperta ([#312](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/312), [#327](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/327)) · [mbbflash]
+- Quiz: avviso prima di lasciare domande non salvate, e foglio delle domande che non resta mai vuoto ([#325](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/325)) · [mbbflash]
+- Il vecchio cookie di accesso non vale più; chi non apre il sito dal 22 dicembre deve rifare il login ([#328](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/328)) · [mbbflash]
+- Testi allineati su chi può partecipare e sull'email che arriva dopo l'adesione ([#329](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/329)) · [mbbflash]
+
+### Dietro le quinte
+
+- Via le importazioni ormai finite e il collegamento all'archivio dei file precedente ([#310](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/310), [#319](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/319)) · [mbbflash]
+- Guida Ponytail per gli assistenti AI, e tolta quella chiamata Humanizer ([#305](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/305), [#306](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/306)) · [mbbflash]
+
 ## 1.19.0 (26 dicembre 2026)
 
 Versioni leggibili e changelog con gli autori.

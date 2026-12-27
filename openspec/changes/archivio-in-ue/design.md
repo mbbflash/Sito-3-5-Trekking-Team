@@ -20,6 +20,10 @@ si copia, la copia appena scritta si toglie.
 **Fine del passaggio.** Quando non manca più niente si scrive `archivio_spostato` in `impostazioni` e il giro orario non fa
 altro. Se il bucket precedente non è collegato (anteprima, locale) non succede nulla.
 
+**Dopo il passaggio.** Il 27 dicembre 2026 i file erano tutti nel bucket europeo, identici, e la copia settimanale ci è arrivata.
+Si tolgono `FOTO_PRECEDENTE`, `src/worker/archivio.ts` e i suoi test; le rotte usano `env.FOTO` come prima. Il bucket precedente si
+cancella solo dopo la pubblicazione, perché la versione online lo tiene ancora collegato.
+
 ## Alternative scartate
 
 - **Sippy o Super Slurper**: spostano da altri fornitori o richiedono passaggi e token dalla dashboard.

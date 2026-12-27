@@ -15,7 +15,7 @@
     "versione": "node scripts/versione/main.ts",
     "preview": "vite preview",
     "typecheck": "npm run cf-typegen && tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.sw.json",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && node scripts/chiavi-guida.ts",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",

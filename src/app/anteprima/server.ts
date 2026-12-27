@@ -305,9 +305,9 @@ const S = {
   /** chiavi in scadenza e destinatari inventati (change avvisi-chiavi-in-scadenza) */
   avvisiTecnici: {
     chiavi: [
-      { nome: 'CHIAVE_DEL_FOGLIO', scade: giorno(-1) },
-      { nome: 'CHIAVE_DELLE_COPIE', scade: giorno(12) },
-      { nome: 'CHIAVE_DELLE_ANTEPRIME', scade: giorno(290) },
+      { nome: 'GH_BILLING_TOKEN', scade: giorno(-1) },
+      { nome: 'CHIAVE_DELLE_MAPPE', scade: giorno(12), nota: 'Mappe delle uscite, di esempio' },
+      { nome: 'CLOUDFLARE_API_TOKEN_ANTEPRIMA', scade: giorno(290) },
     ],
     destinatari: ['tecnico@esempio.it'],
   } as AvvisiTecnici,

@@ -1,10 +1,11 @@
 import { DATA_ISO, emailValida, testo } from './testo';
 
 // Chiavi del sito che scadono e indirizzi che ricevono gli avvisi tecnici (change avvisi-chiavi-in-scadenza), in comune
-// tra Worker, pannello e anteprima. Solo nome e data di ogni chiave: il valore non si scrive mai.
+// tra Worker, pannello e anteprima. Solo nome, data e nota di ogni chiave: il valore non si scrive mai.
 
 export const MAX_CHIAVI = 30;
 export const MAX_NOME_CHIAVE = 60;
+export const MAX_NOTA_CHIAVE = 200;
 export const MAX_DESTINATARI = 10;
 /** Giorni prima della scadenza in cui parte un'email. Il primo è anche il limite per dire "in scadenza" nel pannello. */
 export const PRIMO_AVVISO = 30;
@@ -14,6 +15,8 @@ export interface ChiaveConScadenza {
   nome: string;
   /** AAAA-MM-GG */
   scade: string;
+  /** a cosa serve, per le chiavi che il sito non conosce (change spiegazione-chiavi) */
+  nota?: string;
 }
 export interface AvvisiTecnici {
   chiavi: ChiaveConScadenza[];
@@ -57,14 +60,15 @@ export function controllaAvvisiTecnici(v: {
   if (v.chiavi.length > MAX_CHIAVI) return { errore: `Al massimo ${MAX_CHIAVI} chiavi.` };
   const chiavi: ChiaveConScadenza[] = [];
   const nomi = new Set<string>();
-  for (const k of v.chiavi as ({ nome?: unknown; scade?: unknown } | null)[]) {
+  for (const k of v.chiavi as ({ nome?: unknown; scade?: unknown; nota?: unknown } | null)[]) {
     const nome = testo(k?.nome, MAX_NOME_CHIAVE).replace(/\s+/g, ' ');
     if (!nome) return { errore: 'Scrivi il nome di ogni chiave.' };
     if (nomi.has(nome.toLowerCase())) return { errore: `La chiave "${nome}" è scritta due volte.` };
     nomi.add(nome.toLowerCase());
     const scade = testo(k?.scade, 10);
     if (!dataVera(scade)) return { errore: `La data di scadenza di "${nome}" non esiste.` };
-    chiavi.push({ nome, scade });
+    const nota = testo(k?.nota, MAX_NOTA_CHIAVE);
+    chiavi.push({ nome, scade, ...(nota && { nota }) });
   }
   chiavi.sort((a, b) => a.scade.localeCompare(b.scade) || a.nome.localeCompare(b.nome));
   const destinatari = new Set<string>();

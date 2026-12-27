@@ -1518,6 +1518,9 @@
 .avvisi-tecnici {
   max-width: 44rem;
 }
+.avvisi-tecnici + .avvisi-tecnici {
+  margin-top: var(--sp-6);
+}
 .avvisi-tecnici h3 {
   margin-top: var(--sp-6);
 }
@@ -1532,36 +1535,78 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 0 var(--sp-3);
+  gap: var(--sp-2) var(--sp-3);
   min-width: 0;
-  margin: 0 0 var(--sp-4);
-  padding: 0;
+  margin: 0 0 var(--sp-5);
+  padding: 0 0 var(--sp-5);
   border: 0;
+  border-bottom: 1px solid var(--bordo);
 }
-.avvisi-chiave > div:first-of-type {
+.avvisi-chiave > :is(div:first-of-type, dl, .chiave-nota) {
   grid-column: 1 / -1;
 }
+/* i nomi veri arrivano a 30 lettere maiuscole: con il carattere stretto si leggono interi anche a 360 px */
+.avvisi-chiave > div:first-of-type input {
+  font-family: 'Barlow Semi Condensed', 'Barlow Semi Condensed riserva', sans-serif;
+}
 .avvisi-chiave .tag {
-  grid-row: 3;
+  grid-column: 1 / -1;
   justify-self: start;
-  margin-top: var(--sp-2);
 }
 .avvisi-chiave :is(input, .btn) {
   height: 2.9rem;
 }
 @media (min-width: 700px) {
   .avvisi-chiave {
-    grid-template-columns: minmax(0, 1fr) 11rem 9.5rem auto;
+    grid-template-columns: minmax(0, 1fr) 11rem auto;
   }
   .avvisi-chiave > div:first-of-type {
     grid-column: auto;
   }
-  .avvisi-chiave .tag {
-    grid-row: auto;
-    margin-bottom: 0.8rem;
+}
+.chiave-nota .meta {
+  margin: var(--sp-1) 0 0;
+}
+/* A cosa serve ogni chiave, dove sta e come si rinnova (change spiegazione-chiavi) */
+.chiave-spiegata {
+  display: grid;
+  gap: 0 var(--sp-3);
+  margin: 0;
+  font-size: var(--fs-s);
+}
+.chiave-spiegata dt {
+  color: var(--grigio);
+}
+.chiave-spiegata dd {
+  margin: 0 0 var(--sp-2);
+}
+.chiave-fissa h4,
+.impostazioni-segrete dt {
+  overflow-wrap: anywhere;
+}
+.chiave-fissa h4 {
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+.chiave-fissa:last-child {
+  margin-bottom: var(--sp-4);
+}
+.impostazioni-segrete {
+  display: grid;
+  gap: var(--sp-3);
+  font-size: var(--fs-s);
+}
+.impostazioni-segrete dt {
+  font-weight: 600;
+}
+.impostazioni-segrete dd {
+  margin: 0;
+}
+@media (min-width: 700px) {
+  .chiave-spiegata {
+    grid-template-columns: 11rem minmax(0, 1fr);
   }
-  .avvisi-chiave .btn {
-    grid-column: 4;
+  .chiave-spiegata dd {
+    margin-bottom: var(--sp-1);
   }
 }
 

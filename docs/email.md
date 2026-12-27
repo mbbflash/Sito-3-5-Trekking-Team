@@ -239,7 +239,7 @@ partono, mostrano solo il codice:
 | `token-401` o `token-403` | delega del passo 3 mancante o non ancora attiva, ID client sbagliato, `GMAIL_UTENTE` inesistente |
 | `chiave` | il sito non riesce a leggere la chiave (tagliata, testo in più): ricrea il secret con `private_key` o con il file JSON intero |
 | `token-400` | chiave dell'account di servizio incollata male |
-| `http-403` | API Gmail non abilitata nel progetto (passo 2.1) |
+| `http-403` | API Gmail non abilitata nel progetto (passo 2.1), oppure limite di invii superato: la coda aspetta e riparte da sola |
 | `http-429` | troppe email per oggi dalla casella: la coda riparte da sola |
 
 ### Alias invece di un utente

@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emailNelGiro, inviaCoda, LIMITE_24H, PER_GIRO, pulisciInviti } from '../../src/worker/inviti';
 import { GMAIL_URL, SCOPE_GMAIL, svuotaCacheToken } from '../../src/worker/lib/email';
+import { annoRoma } from '../../src/shared/testo';
 import { chiama } from './helpers';
 import { cookieDa, creaDirettivo, creaSocio, entra, svuota, traGiorni } from './utenti';
 
@@ -132,11 +133,7 @@ afterEach(() => {
 });
 
 /** Socio "Mai entrato": password temporanea mai cambiata, come quelli creati dal foglio soci. */
-async function socioMaiEntrato(
-  direttivo: string,
-  email = 'nuovo@esempio.it',
-  quota: number | null = new Date().getFullYear(),
-) {
+async function socioMaiEntrato(direttivo: string, email = 'nuovo@esempio.it', quota: number | null = annoRoma()) {
   const s = await creaSocio(direttivo, email, { cambia: false });
   await env.DB.prepare('UPDATE utenti SET quota_anno = ? WHERE id = ?').bind(quota, s.id).run();
   return s.id;
@@ -309,6 +306,19 @@ describe('Email di primo accesso al singolo socio', () => {
     expect(inviate).toHaveLength(1);
   });
 
+  it("limite di invii superato: Gmail risponde 403 e l'invito resta in coda", async () => {
+    const d = await creaDirettivo();
+    const id = await socioMaiEntrato(d);
+    rispostaGmail = () =>
+      Response.json({ error: { code: 403, message: 'User-rate limit exceeded.' } }, { status: 403 });
+    await invita(d, id);
+    for (let i = 0; i < 4; i++) await inviaCoda(env, { pausaMs: 0 });
+    expect(await env.DB.prepare('SELECT stato, errore FROM inviti').first()).toEqual({
+      stato: 'in_coda',
+      errore: 'http-403',
+    });
+  });
+
   it('Gmail risponde con un errore: riprova fino a 3 volte, poi errore', async () => {
     const d = await creaDirettivo();
     const id = await socioMaiEntrato(d);
@@ -327,7 +337,7 @@ describe('Email di primo accesso al singolo socio', () => {
 describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
   it('conta, chiede conferma e invia solo ai soci giusti', async () => {
     const d = await creaDirettivo();
-    const anno = new Date().getFullYear();
+    const anno = annoRoma();
     await socioMaiEntrato(d, 'a@esempio.it');
     await socioMaiEntrato(d, 'b@esempio.it');
     await socioMaiEntrato(d, 'scaduto@esempio.it', anno - 1);
@@ -580,6 +590,14 @@ describe('Email di prova', () => {
     expect(r.suggerimento).toContain('Delega a livello di dominio');
     expect(r.suggerimento).toContain('gmail.send');
     expect(inviate).toHaveLength(0);
+  });
+
+  it('limite di invii superato (403): il suggerimento dice di aspettare', async () => {
+    const d = await creaDirettivo();
+    rispostaGmail = () =>
+      Response.json({ error: { code: 403, message: 'User-rate limit exceeded.' } }, { status: 403 });
+    const r = await (await prova(d, 'presidente@esempio.it')).json<Record<string, string>>();
+    expect(r.suggerimento).toContain('troppe richieste');
   });
 
   it('Gmail rifiuta l’invio: mostra codice HTTP e messaggio di Gmail', async () => {

@@ -181,7 +181,8 @@ async function spedisciEmail(env: Env, m: Messaggio): Promise<EsitoInvio> {
   return {
     ok: false,
     codice: `http-${r.status}`,
-    riprova: r.status === 401 || r.status === 429 || r.status >= 500,
+    // 403 = limite di invii superato, API spenta o utente senza Gmail: riguarda la casella, mai la singola email
+    riprova: [401, 403, 429].includes(r.status) || r.status >= 500,
     dettaglio: await dettaglioGmail(r),
   };
 }

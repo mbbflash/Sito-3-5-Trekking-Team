@@ -24,7 +24,8 @@ import {
 import { chiaveFirma } from './lib/firma';
 import { ics } from './lib/ics';
 import { contaInvio } from './lib/sessione';
-import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h, margineEstranei } from './inviti';
+import { LIMITE_24H, inviatiUltime24h, margineEstranei } from './inviti';
+import { spedisciCoda } from './lib/coda-email';
 import { POSIZIONE_SQL, oraRomaInUtc, promuoviDaCoda, sqlUtc } from './lista-attesa';
 
 export type { TipoAvviso };
@@ -34,8 +35,6 @@ export type { TipoAvviso };
  * orario non usa questo numero: manda quante email permettono le sottorichieste rimaste (emailNelGiro).
  */
 export const PER_INVIO = 15;
-/** Pausa tra due email: l'API Gmail accetta circa 2 invii al secondo per utente. */
-const PAUSA_MS = 600;
 const GIORNI_CONSERVAZIONE = 30;
 const TIPI_STATO = ['annullata', 'rimandata', 'in_programma'] as const;
 /** Ora italiana da cui parte il promemoria del giorno prima (change email-conferme-iscrizioni). */
@@ -366,8 +365,6 @@ async function inviaAvviso(env: Env, r: RigaInvio & { tipo: TipoAvviso }, conCal
   });
 }
 
-const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-
 /** Email di un'iscrizione fatta senza account: conta nel tetto degli estranei (change limiti-moduli-pubblici). */
 const ESTRANEO_SQL = "(i.utente_id IS NULL AND a.tipo = 'iscrizione')";
 
@@ -389,8 +386,7 @@ async function saltaSpenti(env: Env): Promise<number> {
 
 /**
  * Spedisce gli avvisi in coda, i più vecchi prima, entro `max` e il margine delle 24 ore (condiviso con le email di
- * primo accesso). Come per gli inviti, la riga passa a 'inviato' prima della chiamata a Gmail; se fallisce torna in
- * coda, o in errore dopo MAX_TENTATIVI.
+ * primo accesso). Per gli invii falliti vedi spedisciCoda.
  */
 export async function inviaAvvisi(
   env: Env,
@@ -414,8 +410,8 @@ export async function inviaAvvisi(
      LEFT JOIN utenti u ON u.id = i.utente_id LEFT JOIN comunicazioni c ON c.id = a.comunicazione_id
      WHERE a.stato = 'in_coda'
        AND (NOT ${ESTRANEO_SQL} OR a.id IN (SELECT a.id FROM avvisi_email a JOIN iscrizioni i ON i.id = a.iscrizione_id
-                                            WHERE a.stato = 'in_coda' AND ${ESTRANEO_SQL} ORDER BY a.id LIMIT ?2))
-     ORDER BY a.id LIMIT ?1`,
+                                            WHERE a.stato = 'in_coda' AND ${ESTRANEO_SQL} ORDER BY a.tentativi, a.id LIMIT ?2))
+     ORDER BY a.tentativi, a.id LIMIT ?1`,
   )
     .bind(margine, await margineEstranei(env))
     .all<RigaInvio>();
@@ -423,42 +419,36 @@ export async function inviaAvvisi(
   const conCalendario = results.some((r) => r.tipo === 'iscrizione' || r.tipo === 'subentro')
     ? await funzioneAccesa(env.DB, FUNZIONE_CALENDARIO)
     : false;
-  let primo = true;
-  for (const r of results) {
-    if (!ancoraValido(r, oggi)) {
-      await env.DB.prepare("UPDATE avvisi_email SET stato = 'saltato' WHERE id = ? AND stato = 'in_coda'")
+  const invii = await spedisciCoda(results, {
+    pausaMs: opz.pausaMs,
+    async prendi(r) {
+      if (!ancoraValido(r, oggi)) {
+        await env.DB.prepare("UPDATE avvisi_email SET stato = 'saltato' WHERE id = ? AND stato = 'in_coda'")
+          .bind(r.id)
+          .run();
+        esito.saltati++;
+        return null;
+      }
+      const preso = await env.DB.prepare(
+        "UPDATE avvisi_email SET stato = 'inviato', inviato = datetime('now'), errore = NULL WHERE id = ? AND stato = 'in_coda'",
+      )
         .bind(r.id)
         .run();
-      esito.saltati++;
-      continue;
-    }
-    const preso = await env.DB.prepare(
-      "UPDATE avvisi_email SET stato = 'inviato', inviato = datetime('now'), errore = NULL WHERE id = ? AND stato = 'in_coda'",
-    )
-      .bind(r.id)
-      .run();
-    if ((preso.meta.changes ?? 0) !== 1) continue;
-    if (!primo) await pausa(opz.pausaMs ?? PAUSA_MS);
-    primo = false;
+      return preso.meta.changes === 1 ? true : null;
+    },
     // il file per il calendario va a chi ha il posto: conferma d'iscrizione e subentro
-    const invio =
+    invia: (r) =>
       r.tipo === 'comunicazione'
-        ? await inviaEmail(env, { a: r.email ?? '', ...emailComunicazione(r.com_oggetto ?? '', r.com_testo ?? '') })
-        : await inviaAvviso(env, { ...r, tipo: r.tipo }, conCalendario);
-    if (invio.ok) {
-      esito.inviati++;
-      continue;
-    }
-    esito.errori++;
-    const finito = r.tentativi + 1 >= MAX_TENTATIVI;
-    await env.DB.prepare(
-      'UPDATE avvisi_email SET stato = ?, inviato = NULL, tentativi = tentativi + 1, errore = ? WHERE id = ?',
-    )
-      .bind(finito ? 'errore' : 'in_coda', invio.codice, r.id)
-      .run();
-    // limite di frequenza o servizio giù: il resto aspetta il prossimo giro
-    if (invio.riprova) break;
-  }
+        ? inviaEmail(env, { a: r.email ?? '', ...emailComunicazione(r.com_oggetto ?? '', r.com_testo ?? '') })
+        : inviaAvviso(env, { ...r, tipo: r.tipo }, conCalendario),
+    fallita: (r, stato, codice) =>
+      env.DB.prepare(
+        'UPDATE avvisi_email SET stato = ?, inviato = NULL, tentativi = tentativi + 1, errore = ? WHERE id = ?',
+      )
+        .bind(stato, codice, r.id)
+        .run(),
+  });
+  Object.assign(esito, invii);
   if (esito.inviati || esito.errori) console.log('Avvisi email', JSON.stringify(esito));
   return esito;
 }

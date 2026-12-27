@@ -11,6 +11,7 @@ import type { PresenzeOggi, StatoPresenze } from '../shared/tipi';
 import { idDa, leggi, type App } from './app';
 import { funzioneAccesa } from './funzioni';
 import { LIMITE_24H, PER_GIRO, inviatiUltime24h } from './inviti';
+import { PAUSA_MS, pausa } from './lib/coda-email';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailConfigurata, inviaEmail } from './lib/email';
 import { giornoUscita, impagina } from './lib/email-layout';
@@ -27,7 +28,6 @@ export const GIORNI_DA_SEGNARE = 14;
 export const ORA_PROMEMORIA = 9;
 /** Uscite fino a tre giorni fa: se il giro di una mattina salta, il promemoria parte comunque. */
 const GIORNI_PROMEMORIA = 3;
-const PAUSA_MS = 600;
 
 /** Iscritti validi: non in coda e non disdetti. */
 const VALIDI = `(SELECT COUNT(*) FROM iscrizioni i WHERE i.evento_id = e.id AND i.in_attesa = 0 AND i.disdetto IS NULL)`;
@@ -215,8 +215,6 @@ export function emailPromemoriaPresenze(
   });
   return { oggetto, ...corpo };
 }
-
-const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 /**
  * Giro orario: dalle 9 italiane manda a ogni membro attivo del direttivo una sola email con le uscite di ieri (o dei

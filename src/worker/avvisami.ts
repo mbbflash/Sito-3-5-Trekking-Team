@@ -7,12 +7,12 @@ import { oggiRoma } from '../shared/testo';
 import { funzioneAccesa } from './funzioni';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailAvvisami, emailConfigurata, inviaEmail } from './lib/email';
-import { LIMITE_24H, MAX_TENTATIVI, inviatiUltime24h } from './inviti';
+import { LIMITE_24H, inviatiUltime24h } from './inviti';
+import { spedisciCoda } from './lib/coda-email';
 
 export const FUNZIONE_AVVISAMI = 'avvisami';
 /** Minuti prima dell'apertura da cui l'email può partire: il giro è orario. */
 export const ANTICIPO_MINUTI = 60;
-const PAUSA_MS = 600;
 
 type Esito = { ok: true } | { ok: false; errore: string; stato: number };
 
@@ -88,22 +88,19 @@ interface Riga {
   iscrizioni_dal: string;
 }
 
-const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-
 /**
  * Giro orario: email per le richieste in coda delle uscite che aprono entro ANTICIPO_MINUTI (o hanno già aperto),
- * entro `max` e il margine delle 24 ore. La riga passa a 'inviato' prima della chiamata a Gmail e torna in coda se
- * fallisce, in errore dopo MAX_TENTATIVI.
+ * entro `max` e il margine delle 24 ore. Per gli invii falliti vedi spedisciCoda.
  */
 export async function inviaAvvisami(
   env: Env,
   opz: { max: number; adesso?: Date; pausaMs?: number },
 ): Promise<{ inviati: number; errori: number }> {
-  const esito = { inviati: 0, errori: 0 };
-  if (opz.max <= 0 || !emailConfigurata(env)) return esito;
-  if (!(await funzioneAccesa(env.DB, FUNZIONE_AVVISAMI))) return esito;
+  const nulla = { inviati: 0, errori: 0 };
+  if (opz.max <= 0 || !emailConfigurata(env)) return nulla;
+  if (!(await funzioneAccesa(env.DB, FUNZIONE_AVVISAMI))) return nulla;
   const margine = Math.min(opz.max, LIMITE_24H - (await inviatiUltime24h(env)));
-  if (margine <= 0) return esito;
+  if (margine <= 0) return nulla;
   const adesso = opz.adesso ?? new Date();
   const entro = new Date(adesso.getTime() + ANTICIPO_MINUTI * 60_000).toISOString().slice(0, 19).replace('T', ' ');
   const { results } = await env.DB.prepare(
@@ -111,47 +108,42 @@ export async function inviaAvvisami(
      FROM avvisami a JOIN eventi_pubblicati e ON e.id = a.evento_id JOIN utenti u ON u.id = a.utente_id
      WHERE a.stato = 'in_coda' AND e.iscrizioni_dal IS NOT NULL AND e.iscrizioni_dal <= ? AND e.data >= ?
        AND e.stato = '' AND u.attivo = 1
-     ORDER BY e.iscrizioni_dal, a.creato LIMIT ?`,
+     ORDER BY a.tentativi, e.iscrizioni_dal, a.creato LIMIT ?`,
   )
     .bind(entro, adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), margine)
     .all<Riga>();
-  let primo = true;
-  for (const r of results) {
-    const preso = await env.DB.prepare(
-      "UPDATE avvisami SET stato = 'inviato', inviato = datetime('now'), errore = NULL WHERE evento_id = ? AND utente_id = ? AND stato = 'in_coda'",
-    )
-      .bind(r.evento_id, r.utente_id)
-      .run();
-    if ((preso.meta.changes ?? 0) !== 1) continue;
-    if (!primo) await pausa(opz.pausaMs ?? PAUSA_MS);
-    primo = false;
-    const invio = await inviaEmail(env, {
-      a: r.email,
-      ...emailAvvisami({
-        nome: r.nome,
-        titolo: r.titolo,
-        data: r.data,
-        ora: r.ora,
-        ritrovo: r.ritrovo,
-        apertura: r.iscrizioni_dal,
-        aperte: !nonAncoraAperte(r, adesso),
-        link: `${DOMINIO_PRINCIPALE}/area/uscite?iscrivi=${r.evento_id}`,
-        sito: DOMINIO_PRINCIPALE,
+  const esito = await spedisciCoda(results, {
+    pausaMs: opz.pausaMs,
+    async prendi(r) {
+      const preso = await env.DB.prepare(
+        "UPDATE avvisami SET stato = 'inviato', inviato = datetime('now'), errore = NULL WHERE evento_id = ? AND utente_id = ? AND stato = 'in_coda'",
+      )
+        .bind(r.evento_id, r.utente_id)
+        .run();
+      return preso.meta.changes === 1 ? true : null;
+    },
+    invia: (r) =>
+      inviaEmail(env, {
+        a: r.email,
+        ...emailAvvisami({
+          nome: r.nome,
+          titolo: r.titolo,
+          data: r.data,
+          ora: r.ora,
+          ritrovo: r.ritrovo,
+          apertura: r.iscrizioni_dal,
+          aperte: !nonAncoraAperte(r, adesso),
+          link: `${DOMINIO_PRINCIPALE}/area/uscite?iscrivi=${r.evento_id}`,
+          sito: DOMINIO_PRINCIPALE,
+        }),
       }),
-    });
-    if (invio.ok) {
-      esito.inviati++;
-      continue;
-    }
-    esito.errori++;
-    const finito = r.tentativi + 1 >= MAX_TENTATIVI;
-    await env.DB.prepare(
-      'UPDATE avvisami SET stato = ?, inviato = NULL, tentativi = tentativi + 1, errore = ? WHERE evento_id = ? AND utente_id = ?',
-    )
-      .bind(finito ? 'errore' : 'in_coda', invio.codice, r.evento_id, r.utente_id)
-      .run();
-    if (invio.riprova) break;
-  }
+    fallita: (r, stato, codice) =>
+      env.DB.prepare(
+        'UPDATE avvisami SET stato = ?, inviato = NULL, tentativi = tentativi + 1, errore = ? WHERE evento_id = ? AND utente_id = ?',
+      )
+        .bind(stato, codice, r.evento_id, r.utente_id)
+        .run(),
+  });
   if (esito.inviati || esito.errori) console.log('Avvisi di apertura', JSON.stringify(esito));
   return esito;
 }

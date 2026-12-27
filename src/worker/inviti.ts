@@ -5,6 +5,7 @@
 
 import { confermeUltime24h } from './conferme';
 import type { Condizione } from './lib/batch';
+import { spedisciCoda } from './lib/coda-email';
 import { b64url } from './lib/firma';
 import { emailConfigurata, emailContate24h, emailEstranei24h, emailPrimoAccesso, inviaEmail } from './lib/email';
 import { casuale } from './lib/password';
@@ -27,9 +28,6 @@ export const SOTTORICHIESTE = 50;
 /** Riserva per il token di Gmail e un piccolo margine. */
 const RISERVA = 3;
 export const GIORNI_VALIDITA = 7;
-export const MAX_TENTATIVI = 3;
-/** Pausa tra due email: l'API Gmail accetta circa 2 invii al secondo per utente. */
-const PAUSA_MS = 600;
 export const PERCORSO_PRIMO_ACCESSO = '/primo-accesso';
 /** Cookie firmato con l'id dell'invito, lasciato dalla pagina /primo-accesso per il flusso Google (15 minuti). */
 export const COOKIE_INVITO = 'tq_invito';
@@ -133,68 +131,58 @@ export async function riepilogoInviti(env: Env): Promise<RiepilogoInviti> {
   };
 }
 
-const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-
 /**
  * Spedisce gli inviti in coda, i più vecchi prima, finché restano margine nelle 24 ore e nel giro.
- * Ogni riga passa a 'inviato' con il token prima della chiamata a Gmail (così due esecuzioni insieme non
- * spediscono la stessa email); se la chiamata fallisce torna in coda, o in errore dopo MAX_TENTATIVI.
+ * Ogni riga passa a 'inviato' con il token prima della chiamata a Gmail (vedi spedisciCoda).
  */
 export async function inviaCoda(
   env: Env,
   opz: { pausaMs?: number; max?: number } = {},
 ): Promise<{ inviati: number; errori: number }> {
-  const esito = { inviati: 0, errori: 0 };
-  if (!emailConfigurata(env)) return esito;
+  const nulla = { inviati: 0, errori: 0 };
+  if (!emailConfigurata(env)) return nulla;
   const max = opz.max ?? PER_GIRO;
-  if (max <= 0) return esito;
+  if (max <= 0) return nulla;
   const margine = Math.min(max, LIMITE_24H - (await inviatiUltime24h(env)));
-  if (margine <= 0) return esito;
+  if (margine <= 0) return nulla;
   const { results } = await env.DB.prepare(
     `SELECT i.id, i.utente_id, i.origine, i.tentativi, u.email, u.nome FROM inviti i JOIN utenti u ON u.id = i.utente_id
-     WHERE i.stato = 'in_coda' ORDER BY i.id LIMIT ?`,
+     WHERE i.stato = 'in_coda' ORDER BY i.tentativi, i.id LIMIT ?`,
   )
     .bind(margine)
     .all<{ id: number; utente_id: number; origine: string; tentativi: number; email: string; nome: string }>();
-  let primo = true;
-  for (const inv of results) {
-    // il socio nel frattempo è entrato (per esempio con Google) o è stato disattivato: l'invito non serve più
-    if (!(await senzaAccesso(env, inv.utente_id))) {
-      await env.DB.prepare("UPDATE inviti SET stato = 'annullato' WHERE id = ? AND stato = 'in_coda'")
-        .bind(inv.id)
+  const esito = await spedisciCoda(results, {
+    pausaMs: opz.pausaMs,
+    async prendi(inv) {
+      // il socio nel frattempo è entrato (per esempio con Google) o è stato disattivato: l'invito non serve più
+      if (!(await senzaAccesso(env, inv.utente_id))) {
+        await env.DB.prepare("UPDATE inviti SET stato = 'annullato' WHERE id = ? AND stato = 'in_coda'")
+          .bind(inv.id)
+          .run();
+        return null;
+      }
+      const token = b64url(casuale(32));
+      const preso = await env.DB.prepare(
+        `UPDATE inviti SET stato = 'inviato', token_hash = ?, inviato = datetime('now'),
+         scade = datetime('now', ?), errore = NULL WHERE id = ? AND stato = 'in_coda'`,
+      )
+        .bind(await hashToken(token), `+${GIORNI_VALIDITA} days`, inv.id)
         .run();
-      continue;
-    }
-    const token = b64url(casuale(32));
-    const preso = await env.DB.prepare(
-      `UPDATE inviti SET stato = 'inviato', token_hash = ?, inviato = datetime('now'),
-       scade = datetime('now', ?), errore = NULL WHERE id = ? AND stato = 'in_coda'`,
-    )
-      .bind(await hashToken(token), `+${GIORNI_VALIDITA} days`, inv.id)
-      .run();
-    if ((preso.meta.changes ?? 0) !== 1) continue;
-    if (!primo) await pausa(opz.pausaMs ?? PAUSA_MS);
-    primo = false;
-    const link = `${inv.origine}${PERCORSO_PRIMO_ACCESSO}?t=${token}`;
-    const r = await inviaEmail(env, {
-      a: inv.email,
-      ...emailPrimoAccesso(inv.nome, link, GIORNI_VALIDITA),
-    });
-    if (r.ok) {
-      esito.inviati++;
-      continue;
-    }
-    esito.errori++;
-    const finito = inv.tentativi + 1 >= MAX_TENTATIVI;
-    await env.DB.prepare(
-      `UPDATE inviti SET stato = ?, token_hash = NULL, inviato = NULL, scade = NULL, tentativi = tentativi + 1, errore = ?
-       WHERE id = ?`,
-    )
-      .bind(finito ? 'errore' : 'in_coda', r.codice, inv.id)
-      .run();
-    // limite di frequenza o servizio giù: il resto della coda aspetta il prossimo giro
-    if (r.riprova) break;
-  }
+      return preso.meta.changes === 1 ? token : null;
+    },
+    invia: (inv, token) =>
+      inviaEmail(env, {
+        a: inv.email,
+        ...emailPrimoAccesso(inv.nome, `${inv.origine}${PERCORSO_PRIMO_ACCESSO}?t=${token}`, GIORNI_VALIDITA),
+      }),
+    fallita: (inv, stato, codice) =>
+      env.DB.prepare(
+        `UPDATE inviti SET stato = ?, token_hash = NULL, inviato = NULL, scade = NULL, tentativi = tentativi + 1, errore = ?
+         WHERE id = ?`,
+      )
+        .bind(stato, codice, inv.id)
+        .run(),
+  });
   if (esito.inviati || esito.errori) console.log('Inviti di primo accesso', JSON.stringify(esito));
   return esito;
 }

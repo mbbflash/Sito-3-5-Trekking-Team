@@ -277,11 +277,15 @@ Il direttivo SHALL poter inviare l'email di primo accesso, con un solo pulsante,
 - **THEN** ogni socio riceve una sola email
 
 ### Requirement: Limite giornaliero delle email
-Il sito MUST inviare al massimo 400 email di primo accesso in 24 ore. Le email oltre il limite SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un invio che fallisce SHALL essere ritentato fino a 3 volte, poi segnato come errore.
+Il sito MUST inviare al massimo 400 email di primo accesso in 24 ore. Le email oltre il limite SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un'email rifiutata SHALL essere ritentata fino a 3 volte, poi segnata come errore. Con Gmail fermo o la configurazione sbagliata gli inviti SHALL invece restare in coda e partire da soli quando l'invio torna a funzionare.
 
 #### Scenario: Più soci del limite
 - **WHEN** il direttivo conferma l'invio a 500 soci
 - **THEN** partono 400 email nelle prime 24 ore, le altre 100 nel giorno seguente, e il pannello mostra la coda che scende
+
+#### Scenario: Gmail fermo
+- **WHEN** Gmail non risponde per più di 3 giri di invio
+- **THEN** gli inviti restano in coda e partono quando Gmail torna a rispondere
 
 ### Requirement: Ultimo accesso nell'elenco soci
 L'elenco soci del direttivo SHALL mostrare per ogni socio la data (ora italiana) e il metodo del suo ultimo accesso, oppure un trattino se non è mai entrato da quando il sito lo registra.
@@ -599,7 +603,7 @@ Il sito SHALL spedire le email con l'API Gmail del Google Workspace dell'associa
 
 #### Scenario: Delega non ancora attiva
 - **WHEN** Google rifiuta il token perché la delega nell'amministrazione Workspace manca
-- **THEN** l'invito torna in coda, viene ritentato fino a 3 volte e poi il pannello lo mostra come non partito
+- **THEN** l'invito resta in coda e parte da solo quando la delega è attiva
 
 #### Scenario: Invio non configurato
 - **WHEN** manca l'utente Workspace da cui spedire

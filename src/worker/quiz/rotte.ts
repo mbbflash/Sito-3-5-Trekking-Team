@@ -195,6 +195,23 @@ const sostituisciDomande = (env: Env, id: number, domande: Domanda[]) =>
     ),
   ]);
 
+/**
+ * Partita già aperta: porta nella stanza titolo, tempo, domande e codice salvati. Se è iniziata restano quelli in gioco e
+ * restituisce l'avviso per chi conduce.
+ */
+async function aggiornaStanza(env: Env, p: RigaPartita): Promise<{ avviso?: string }> {
+  if (p.stato !== 'aperta') return {};
+  // codice diverso da prima: giocatori e proiettore escono e rimettono quello nuovo
+  const codice = await improntaCodice(p);
+  const { avviata } = await stub(env, p.id).prepara(p.id, p.titolo, p.secondi, await domandeDi(env, p.id), codice);
+  // a partita iniziata domande e tempo nuovi valgono da "Azzera" (o "Svuota"), che li ricarica
+  return avviata
+    ? {
+        avviso: 'Partita salvata. È già iniziata: le domande e il tempo nuovi valgono dopo "Azzera" nella regia.',
+      }
+    : {};
+}
+
 const controllaDomande = (domande: Domanda[]): string | null =>
   domande.map((d, i) => domandaNonValida(d, i + 1)).find((e) => e !== null) ?? null;
 
@@ -347,23 +364,8 @@ export function rotteQuiz(app: App): void {
     await c.env.DB.prepare('UPDATE quiz_partite SET titolo = ?, codice = ?, secondi = ? WHERE id = ?')
       .bind(b.titolo, b.codice, limitaSecondi(b.secondi), p.id)
       .run();
-    if (p.stato === 'aperta') {
-      const { avviata } = await stub(c.env, p.id).prepara(
-        p.id,
-        b.titolo,
-        limitaSecondi(b.secondi),
-        await domandeDi(c.env, p.id),
-        // codice diverso da prima: giocatori e proiettore escono e rimettono quello nuovo
-        await improntaCodice({ id: p.id, codice: b.codice }),
-      );
-      // a partita iniziata domande e tempo nuovi valgono da "Azzera" (o "Svuota"), che li ricarica
-      if (avviata)
-        return json({
-          ok: true,
-          avviso: 'Partita salvata. È già iniziata: le domande e il tempo nuovi valgono dopo "Azzera" nella regia.',
-        });
-    }
-    return json({ ok: true });
+    const nuova = { ...p, titolo: b.titolo, codice: b.codice, secondi: limitaSecondi(b.secondi) };
+    return json({ ok: true, ...(await aggiornaStanza(c.env, nuova)) });
   });
 
   app.delete(`/api/quiz/admin/partite/${ID}`, async (c) => {
@@ -481,7 +483,8 @@ export function rotteQuiz(app: App): void {
     const e = controllaDomande(domande);
     if (e) return errore(`${e} (scheda ${SCHEDA_DOMANDE} del foglio)`);
     await sostituisciDomande(c.env, p.id, domande);
-    return json({ domande: domande.length });
+    // la stanza già aperta gioca le domande nuove (change quiz-senza-intoppi)
+    return json({ domande: domande.length, ...(await aggiornaStanza(c.env, p)) });
   });
 
   app.post(`/api/quiz/admin/partite/${ID}/foglio/salva`, async (c) => {

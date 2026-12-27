@@ -1,5 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DalServer, VistaGiocatore, VistaRegia } from '../../src/shared/quiz';
 import { BASE, creaDirettivo, creaSocio, svuota } from './utenti';
 
@@ -264,6 +264,43 @@ describe('area amministrativa', () => {
     const r = await apri(`${QUIZ}/api/quiz/admin/partite/${id}/foglio/carica`, { method: 'POST', cookie: direttivo });
     expect(r.status).toBe(503);
     expect((await r.json<{ errore: string }>()).errore).toContain('QUIZ_FOGLIO_ID');
+  });
+
+  // change quiz-senza-intoppi
+  it('domande caricate dal foglio a partita aperta: la sala gioca quelle nuove', async () => {
+    const id = await partitaAperta(direttivo);
+    const coppia = (await crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify'],
+    )) as CryptoKeyPair;
+    const pkcs8 = new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer);
+    segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
+    segreti.GOOGLE_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----`;
+    segreti.QUIZ_FOGLIO_ID = 'foglio-quiz-di-prova';
+    vi.stubGlobal('fetch', async (u: string | URL | Request) =>
+      String(u instanceof Request ? u.url : u).includes('oauth2')
+        ? Response.json({ access_token: 'prova', expires_in: 3600 })
+        : Response.json({ values: [['Prova', 'Domanda arrivata dal foglio?', 'Sì', 'No', '', '', 'A', '']] }),
+    );
+    try {
+      const carica = () =>
+        apri(`${QUIZ}/api/quiz/admin/partite/${id}/foglio/carica`, { method: 'POST', cookie: direttivo });
+      const r = await carica();
+      expect(await r.json()).toEqual({ domande: 1 });
+      const regia = await collega(`${QUIZ}/api/quiz/admin/partite/${id}/ws`, direttivo);
+      const n = regia.quanti();
+      regia.manda({ tipo: 'lancia', indice: 0 });
+      const aperta = await regia.aspetta((m) => m.tipo === 'stato' && vista<VistaRegia>(m).fase === 'domanda', n);
+      expect(vista<VistaRegia>(aperta).domanda?.testo).toBe('Domanda arrivata dal foglio?');
+      // a partita iniziata chi conduce sa che le nuove valgono dopo "Azzera"
+      expect((await (await carica()).json<{ avviso?: string }>()).avviso).toContain('Azzera');
+    } finally {
+      vi.unstubAllGlobals();
+      delete segreti.GOOGLE_SA_EMAIL;
+      delete segreti.GOOGLE_SA_KEY;
+      delete segreti.QUIZ_FOGLIO_ID;
+    }
   });
 });
 

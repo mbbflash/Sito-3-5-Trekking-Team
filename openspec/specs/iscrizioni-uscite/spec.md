@@ -573,3 +573,10 @@ Conferme, avvisi, comunicazioni ed avvisi di apertura che non partono perché Gm
 #### Scenario: Una sola email bloccata
 - **WHEN** Gmail risponde con un errore interno sempre e solo per un'email
 - **THEN** le altre email in coda partono lo stesso
+
+### Requirement: Disdetti fuori dalla lista d'attesa
+Chi è in lista d'attesa e risulta disdetto MUST NOT contare nella lunghezza della coda e nella posizione degli altri.
+
+#### Scenario: Primo in coda disdetto
+- **WHEN** il primo in coda risulta disdetto
+- **THEN** il secondo vede la posizione 1

@@ -155,6 +155,29 @@ describe('invio dal sito delle comunicazioni', () => {
     expect((await stato(id)).inviate).toHaveLength(2);
   });
 
+  // change dati-soci-coerenti
+  it('due invii nello stesso istante: ne parte uno solo', async () => {
+    const id = await uscitaConIscritti();
+    const esiti = await Promise.all([invia(id), invia(id)]);
+    expect(esiti.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await stato(id)).inviate).toHaveLength(1);
+    expect(await spedisci()).toMatchObject({ inviati: 2 });
+  });
+
+  it('se le email non entrano in coda la comunicazione non risulta inviata e si può riprovare', async () => {
+    const id = await uscitaConIscritti();
+    await env.DB.prepare(
+      "CREATE TRIGGER guasto BEFORE INSERT ON avvisi_email BEGIN SELECT RAISE(ABORT, 'guasto'); END",
+    ).run();
+    try {
+      expect((await invia(id)).status).toBe(500);
+    } finally {
+      await env.DB.prepare('DROP TRIGGER guasto').run();
+    }
+    expect((await stato(id)).inviate).toHaveLength(0);
+    expect((await invia(id)).status).toBe(200);
+  });
+
   it('chi disdice dopo la richiesta non riceve nulla', async () => {
     const id = await uscitaConIscritti();
     await invia(id);

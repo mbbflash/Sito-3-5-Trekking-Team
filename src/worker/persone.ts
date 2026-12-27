@@ -9,20 +9,11 @@ import { promuoviDaCoda } from './lista-attesa';
 export async function utentePerEmail(db: D1Database, email: string): Promise<number | null> {
   const e = email.trim().toLowerCase();
   if (!e) return null;
-  try {
-    const r = await db
-      .prepare(
-        'SELECT id FROM utenti WHERE lower(email) = ?1 UNION SELECT utente_id FROM email_utenti WHERE email = ?1',
-      )
-      .bind(e)
-      .first<{ id: number }>();
-    return r?.id ?? null;
-  } catch {
-    // tabella email_utenti non ancora creata (SQL della change non eseguito): vale solo l'email principale,
-    // così il login non si rompe mai per la migrazione
-    const r = await db.prepare('SELECT id FROM utenti WHERE lower(email) = ?').bind(e).first<{ id: number }>();
-    return r?.id ?? null;
-  }
+  const r = await db
+    .prepare('SELECT id FROM utenti WHERE lower(email) = ?1 UNION SELECT utente_id FROM email_utenti WHERE email = ?1')
+    .bind(e)
+    .first<{ id: number }>();
+  return r?.id ?? null;
 }
 
 /** true se nessuna persona usa questa email, né come principale né come secondaria. */
@@ -32,29 +23,21 @@ export async function emailLibera(db: D1Database, email: string): Promise<boolea
 
 /** Email secondarie di una persona, in ordine alfabetico. */
 export async function emailAltre(db: D1Database, id: number): Promise<string[]> {
-  try {
-    const { results } = await db
-      .prepare('SELECT email FROM email_utenti WHERE utente_id = ? ORDER BY email')
-      .bind(id)
-      .all<{ email: string }>();
-    return results.map((r) => r.email);
-  } catch {
-    return [];
-  }
+  const { results } = await db
+    .prepare('SELECT email FROM email_utenti WHERE utente_id = ? ORDER BY email')
+    .bind(id)
+    .all<{ email: string }>();
+  return results.map((r) => r.email);
 }
 
 /** Tutte le email di tutte le persone: email (minuscola) -> id. Per la sincronizzazione con il foglio. */
 export async function mappaEmail(db: D1Database): Promise<Map<string, number>> {
   const { results } = await db.prepare('SELECT id, email FROM utenti').all<{ id: number; email: string }>();
   const m = new Map(results.map((u) => [u.email.toLowerCase(), u.id]));
-  try {
-    const { results: altre } = await db
-      .prepare('SELECT email, utente_id FROM email_utenti')
-      .all<{ email: string; utente_id: number }>();
-    for (const a of altre) if (!m.has(a.email)) m.set(a.email, a.utente_id);
-  } catch {
-    // tabella non ancora creata: valgono solo le email principali
-  }
+  const { results: altre } = await db
+    .prepare('SELECT email, utente_id FROM email_utenti')
+    .all<{ email: string; utente_id: number }>();
+  for (const a of altre) if (!m.has(a.email)) m.set(a.email, a.utente_id);
   return m;
 }
 

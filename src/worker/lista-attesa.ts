@@ -42,8 +42,8 @@ export function limiteConferma(dataUscita: string, adesso = new Date()): string 
 }
 
 /** Posizione in coda (da 1) calcolata in SQL per la riga `i` della tabella iscrizioni. */
-export const POSIZIONE_SQL = `CASE WHEN i.in_attesa = 1 THEN (SELECT COUNT(*) FROM iscrizioni j
-  WHERE j.evento_id = i.evento_id AND j.in_attesa = 1 AND (j.creato < i.creato OR (j.creato = i.creato AND j.id <= i.id)))
+export const POSIZIONE_SQL = `CASE WHEN i.in_attesa = 1 AND i.disdetto IS NULL THEN (SELECT COUNT(*) FROM iscrizioni j
+  WHERE j.evento_id = i.evento_id AND j.in_attesa = 1 AND j.disdetto IS NULL AND (j.creato < i.creato OR (j.creato = i.creato AND j.id <= i.id)))
   END`;
 
 /** Riga in coda che può prendere un posto: non disdetta e, se è un ospite, con l'email confermata. */
@@ -72,7 +72,7 @@ export async function alCompleto(db: D1Database, eventoId: number, posti: number
 /** Numero di persone in coda davanti o uguali a chi è appena entrato (l'ultimo arrivato è l'ultimo della fila). */
 export async function lunghezzaCoda(db: D1Database, eventoId: number): Promise<number> {
   const r = await db
-    .prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 1')
+    .prepare('SELECT COUNT(*) AS n FROM iscrizioni WHERE evento_id = ? AND in_attesa = 1 AND disdetto IS NULL')
     .bind(eventoId)
     .first<{ n: number }>();
   return r?.n ?? 0;

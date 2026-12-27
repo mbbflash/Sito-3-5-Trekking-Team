@@ -364,6 +364,47 @@ describe('modifiche dal sito al foglio', () => {
     ).toMatch(/altro nome/);
   });
 
+  // change dati-soci-coerenti: il foglio ha ancora il numero vecchio
+  it('telefono approvato ma non ancora scritto nel foglio: il sito tiene quello approvato', async () => {
+    const dir = await creaDirettivo('presidente@esempio.it');
+    const valori = [INTESTAZIONE, ['Socio', 'Mario', 'socio@esempio.it', '333', '', 'Partecipante', '2025']];
+    const s = await creaSocio(dir, 'socio@esempio.it');
+    await sincronizzaSoci(env, foglioFinto(valori));
+    await chiama('/api/profilo', { method: 'POST', cookie: s.cookie, body: { telefono: '444' } });
+    const id = await env.DB.prepare("SELECT id FROM modifiche_foglio WHERE stato = 'in_attesa'").first('id');
+    await chiama(`/api/admin/modifiche-foglio/${id}/approva`, { method: 'POST', cookie: dir });
+    delete segreti.BACKUP_CARTELLA; // senza backup il sito non scrive
+    (valori[1] ?? [])[6] = '2026';
+    await sincronizzaSoci(env, foglioFinto(valori));
+    expect(valori[1]?.[3]).toBe('333');
+    expect(await utente('socio@esempio.it')).toMatchObject({ telefono: '444', quota_anno: 2026 });
+    segreti.BACKUP_CARTELLA = 'BACKUP';
+    await sincronizzaSoci(env, foglioFinto(valori));
+    expect(valori[1]?.[3]).toBe('444');
+    expect((await utente('socio@esempio.it'))?.telefono).toBe('444');
+  });
+
+  it('se la riga per il foglio non si salva non nasce nemmeno il socio, e si può riprovare', async () => {
+    const dir = await creaDirettivo('presidente@esempio.it');
+    const aggiungi = () =>
+      chiama('/api/admin/soci', {
+        method: 'POST',
+        cookie: dir,
+        body: { nome: 'Nuovo', cognome: 'Socio', email: 'nuovo@esempio.it' },
+      });
+    await env.DB.prepare(
+      "CREATE TRIGGER guasto BEFORE INSERT ON modifiche_foglio BEGIN SELECT RAISE(ABORT, 'guasto'); END",
+    ).run();
+    try {
+      expect((await aggiungi()).status).toBe(500);
+    } finally {
+      await env.DB.prepare('DROP TRIGGER guasto').run();
+    }
+    expect(await utente('nuovo@esempio.it')).toBeNull();
+    expect((await aggiungi()).status).toBe(200);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM modifiche_foglio WHERE campo = 'nuovo'").first('n')).toBe(1);
+  });
+
   it('il telefono cambiato dal Profilo aspetta il direttivo; approvato va nel foglio, rifiutato no', async () => {
     const dir = await creaDirettivo('presidente@esempio.it');
     const valori = [INTESTAZIONE, ['Socio', 'Mario', 'socio@esempio.it', '333']];
@@ -413,6 +454,21 @@ describe('modifiche dal sito al foglio', () => {
 });
 
 describe('scheda dei volontari', () => {
+  // change dati-soci-coerenti: D1 accetta al massimo 100 parametri per istruzione
+  it('funziona anche con più di 100 volontari', async () => {
+    segreti.FOGLIO_VOLONTARI_SCHEDA = 'Libro Volontari';
+    const righe = Array.from({ length: 120 }, (_, i) => [`Cognome${i}`, `Nome${i}`, `v${i}@esempio.it`]);
+    const soci = foglioFinto([INTESTAZIONE, ...righe]);
+    const f = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      decodeURIComponent(String(input)).includes("'Libro Volontari'!")
+        ? Response.json({ values: [['Cognome', 'Nome', 'Email'], ...righe] })
+        : soci(input, init)) as typeof fetch;
+    const r = await sincronizzaSoci(env, f);
+    delete segreti.FOGLIO_VOLONTARI_SCHEDA;
+    expect(r).toMatchObject({ creati: 120, volontari: 120 });
+    expect(r?.errore).toBeUndefined();
+  });
+
   it('segna volontari i soci presenti nella scheda, toglie gli altri, segnala chi non è socio', async () => {
     segreti.FOGLIO_VOLONTARI_SCHEDA = 'Libro Volontari';
     const soci = [INTESTAZIONE, ['Rossi', 'Mario', 'mario@esempio.it'], ['Verdi', 'Ugo', 'ugo@esempio.it']];

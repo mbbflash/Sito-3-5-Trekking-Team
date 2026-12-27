@@ -304,7 +304,7 @@ export function rotteStrumenti(app: App): void {
     const dal = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(c.req.query('dal') ?? '')
       ? (c.req.query('dal') ?? '').replace('T', ' ')
       : (adesso?.t ?? '');
-    const [isc, ric, pro] = await c.env.DB.batch([
+    const [isc, ric, pro, dati, rin] = await c.env.DB.batch([
       c.env.DB.prepare(
         `SELECT e.titolo, COALESCE(u.nome || ' ' || substr(u.cognome, 1, 1) || '.', i.nome_ospite) AS nome, i.in_attesa,
                 (SELECT COUNT(*) FROM iscrizioni k WHERE k.evento_id = e.id AND k.in_attesa = 0 AND k.disdetto IS NULL) AS totale
@@ -317,28 +317,21 @@ export function rotteStrumenti(app: App): void {
       c.env.DB.prepare(
         "SELECT COUNT(*) AS n FROM proposte WHERE creato > ? AND creato > datetime('now', '-7 days')",
       ).bind(dal),
+      c.env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM richieste_dati WHERE creato > ? AND creato > datetime('now', '-7 days')",
+      ).bind(dal),
+      // rinnovi della tessera arrivati (change rinnovo-con-ricevuta)
+      c.env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM rinnovi WHERE stato = 'da_controllare' AND creato > ? AND creato > datetime('now', '-7 days')",
+      ).bind(dal),
     ]);
-    // a parte: prima della migrazione (anteprima di una PR) la tabella non c'è e le altre novità devono arrivare
-    const dati = await c.env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM richieste_dati WHERE creato > ? AND creato > datetime('now', '-7 days')",
-    )
-      .bind(dal)
-      .first<{ n: number }>()
-      .catch(() => null);
-    // rinnovi della tessera arrivati (change rinnovo-con-ricevuta), a parte per lo stesso motivo
-    const rinnovi = await c.env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM rinnovi WHERE stato = 'da_controllare' AND creato > ? AND creato > datetime('now', '-7 days')",
-    )
-      .bind(dal)
-      .first<{ n: number }>()
-      .catch(() => null);
     return json({
       adesso: adesso?.t,
       iscrizioni: isc?.results ?? [],
       richieste: (ric?.results[0] as { n: number } | undefined)?.n ?? 0,
       proposte: (pro?.results[0] as { n: number } | undefined)?.n ?? 0,
-      dati: dati?.n ?? 0,
-      rinnovi: rinnovi?.n ?? 0,
+      dati: (dati?.results[0] as { n: number } | undefined)?.n ?? 0,
+      rinnovi: (rin?.results[0] as { n: number } | undefined)?.n ?? 0,
     });
   });
 

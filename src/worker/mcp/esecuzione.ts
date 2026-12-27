@@ -318,19 +318,25 @@ export async function esegui(g: Giro & { chi: Collegato }, s: Strumento, argomen
       };
     let nota = '';
     if (annulla) {
-      const dopo = await annulla.leggi(a, l);
-      const n = await env.DB.prepare(
-        'INSERT INTO modifiche_connettore (utente_id, strumento, prima, dopo, scade) VALUES (?,?,?,?,?) RETURNING id',
-      )
-        .bind(
-          chi.uid,
-          s.nome,
-          JSON.stringify({ argomenti: a, stato: prima }),
-          JSON.stringify(dopo ?? null),
-          Date.now() + DURATA,
+      try {
+        const dopo = await annulla.leggi(a, l);
+        const n = await env.DB.prepare(
+          'INSERT INTO modifiche_connettore (utente_id, strumento, prima, dopo, scade) VALUES (?,?,?,?,?) RETURNING id',
         )
-        .first<number>('id');
-      nota = `\nFatto. Si può annullare entro 10 minuti con annulla_modifica (modifica ${n}) oppure dalla card del connettore nel sito.`;
+          .bind(
+            chi.uid,
+            s.nome,
+            JSON.stringify({ argomenti: a, stato: prima }),
+            JSON.stringify(dopo ?? null),
+            Date.now() + DURATA,
+          )
+          .first<number>('id');
+        nota = `\nFatto. Si può annullare entro 10 minuti con annulla_modifica (modifica ${n}) oppure dalla card del connettore nel sito.`;
+      } catch (e) {
+        // la modifica c'è già: rispondere con un errore la farebbe ripetere (change dati-soci-coerenti)
+        console.error('connettore: annulla non salvato', e instanceof Error ? e.message : 'errore sconosciuto');
+        nota = '\nFatto. Questa volta però non si può annullare dal connettore: si corregge dal pannello.';
+      }
     } else if (s.annulla && 'no' in s.annulla) nota = `\nFatto. Non si annulla dal connettore: ${s.annulla.no}.`;
     else nota = '\nFatto.';
     return testo(JSON.stringify(dati ?? null) + notaOmessi(f.omessi) + nota);

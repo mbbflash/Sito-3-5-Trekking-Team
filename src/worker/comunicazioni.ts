@@ -11,6 +11,7 @@ import type { DestinatarioComunicazione, StatoComunicazioni } from '../shared/ti
 import { PER_INVIO, segnalaInvio } from './avvisi';
 import { funzioneAccesa } from './funzioni';
 import { LIMITE_24H, inviatiUltime24h } from './inviti';
+import { batchSe } from './lib/batch';
 import { emailConfigurata } from './lib/email';
 import { voceRegistro } from './registro';
 
@@ -104,39 +105,34 @@ export async function inviaComunicazione(
     .bind(eventoId)
     .first<{ id: number; titolo: string; data: string; stato: string }>();
   if (!ev) return { ok: false, stato: 404, errore: 'Uscita non trovata.' };
-  const doppione = await env.DB.prepare(
-    `SELECT 1 FROM comunicazioni WHERE evento_id = ? AND oggetto = ? AND testo = ?
-       AND creato > datetime('now', ?)`,
-  )
-    .bind(eventoId, oggetto, testo, `-${MINUTI_DOPPIONE} minutes`)
-    .first();
-  if (doppione)
-    return {
-      ok: false,
-      stato: 409,
-      errore: `Questa comunicazione è appena partita: per non mandarla due volte aspetta ${MINUTI_DOPPIONE} minuti o cambia il testo.`,
-    };
   const quanti = (
     await env.DB.prepare(`SELECT COUNT(*) AS n FROM (${DESTINATARI_SQL})`).bind(eventoId).first<{ n: number }>()
   )?.n;
   if (!quanti) return { ok: false, stato: 400, errore: "Nessun partecipante con un'email a cui scrivere." };
-  const com = await env.DB.prepare(
-    'INSERT INTO comunicazioni (evento_id, oggetto, testo, autore_id) VALUES (?, ?, ?, ?) RETURNING id',
-  )
-    .bind(eventoId, oggetto, testo, autoreId)
-    .first<{ id: number }>();
-  if (!com) return { ok: false, stato: 400, errore: 'Comunicazione non salvata.' };
   const db = env.DB;
+  // testo e destinatari insieme, e solo se la stessa comunicazione non è appena partita: due clic nello stesso istante
+  // non la mandano due volte, e un errore a metà non lascia una comunicazione senza email (change dati-soci-coerenti)
+  const nonAppenaPartita = {
+    sql: `NOT EXISTS (SELECT 1 FROM comunicazioni WHERE evento_id = ? AND oggetto = ? AND testo = ?
+            AND creato > datetime('now', ?))`,
+    valori: [eventoId, oggetto, testo, `-${MINUTI_DOPPIONE} minutes`],
+  };
+  const salva = db
+    .prepare('INSERT INTO comunicazioni (evento_id, oggetto, testo, autore_id) VALUES (?, ?, ?, ?)')
+    .bind(eventoId, oggetto, testo, autoreId);
   const accoda = db
     .prepare(
       `INSERT INTO avvisi_email (iscrizione_id, evento_id, tipo, comunicazione_id)
-       SELECT iscrizione_id, ?1, 'comunicazione', ?2 FROM (${DESTINATARI_SQL})`,
+       SELECT iscrizione_id, ?1, 'comunicazione', (SELECT MAX(id) FROM comunicazioni) FROM (${DESTINATARI_SQL})`,
     )
-    .bind(eventoId, com.id);
+    .bind(eventoId);
   const nuovoStato = segna && ev.stato === '' ? segna : null;
-  const esiti = await db.batch(
+  const esiti = await batchSe(
+    db,
+    nonAppenaPartita,
     nuovoStato
       ? [
+          salva,
           accoda,
           db.prepare('UPDATE eventi SET stato = ? WHERE id = ?').bind(nuovoStato, eventoId),
           voceRegistro(db, autoreId, 'stato_uscita', nomeUscita(ev), nuovoStato),
@@ -156,10 +152,21 @@ export async function inviaComunicazione(
             )
             .bind(eventoId, nuovoStato),
         ]
-      : [accoda],
+      : [salva, accoda],
   );
+  if (!esiti)
+    return {
+      ok: false,
+      stato: 409,
+      errore: `Questa comunicazione è appena partita: per non mandarla due volte aspetta ${MINUTI_DOPPIONE} minuti o cambia il testo.`,
+    };
   segnalaInvio();
-  return { ok: true, id: com.id, destinatari: esiti[0]?.meta.changes ?? quanti, stato_uscita: nuovoStato };
+  return {
+    ok: true,
+    id: esiti[0]?.meta.last_row_id ?? 0,
+    destinatari: esiti[1]?.meta.changes ?? quanti,
+    stato_uscita: nuovoStato,
+  };
 }
 
 const nomeUscita = (e: { titolo: string; data: string }) => `${e.titolo} ${e.data.slice(8, 10)}/${e.data.slice(5, 7)}`;

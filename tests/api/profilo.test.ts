@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { unisci } from '../../src/worker/persone';
-import { pulisciProfili } from '../../src/worker/profilo';
+import { datiProfilo, pulisciProfili } from '../../src/worker/profilo';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
 
@@ -80,6 +80,12 @@ describe('Preferenze per le auto', () => {
     await chiama(`/api/eventi/${id}/iscrivi`, { method: 'POST', cookie: socio.cookie, body: { auto: false } });
     expect((await profilo()).auto_abituale).toBe(1);
   });
+});
+
+// change dati-soci-coerenti: con i valori vuoti il socio crederebbe di averli persi, e salvando li perderebbe davvero
+it('se il database non risponde il Profilo dà errore, non dati vuoti', async () => {
+  const rotto = { prepare: () => ({ bind: () => ({ first: () => Promise.reject(new Error('D1 fermo')) }) }) };
+  await expect(datiProfilo(rotto as unknown as D1Database, 1)).rejects.toThrow('D1 fermo');
 });
 
 describe('Contatto di emergenza', () => {

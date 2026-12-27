@@ -60,42 +60,34 @@ export const modoPagamento = (scelta: unknown, imp: ImpostazioniPagamenti): Modo
 
 /**
  * Pulizia giornaliera (spec privacy "Conservazione delle ricevute di rinnovo"): rinnovi decisi da più di 12 mesi e
- * mai decisi inviati da più di 12 mesi, con il file in R2. Prima della migrazione la tabella non c'è: nessun errore.
+ * mai decisi inviati da più di 12 mesi, con il file in R2.
  */
 export async function pulisciRinnovi(env: Env): Promise<{ rinnovi: number }> {
   const limite = `-${MESI_CONSERVAZIONE} months`;
-  try {
-    const { results } = await env.DB.prepare(
-      `SELECT id, ricevuta FROM rinnovi
-       WHERE (deciso IS NOT NULL AND deciso < datetime('now', ?)) OR (deciso IS NULL AND creato < datetime('now', ?))`,
-    )
-      .bind(limite, limite)
-      .all<{ id: number; ricevuta: string | null }>();
-    for (const r of results) {
-      if (r.ricevuta) await env.FOTO.delete(r.ricevuta);
-      await env.DB.prepare('DELETE FROM rinnovi WHERE id = ?').bind(r.id).run();
-    }
-    return { rinnovi: results.length };
-  } catch {
-    return { rinnovi: 0 };
+  const { results } = await env.DB.prepare(
+    `SELECT id, ricevuta FROM rinnovi
+     WHERE (deciso IS NOT NULL AND deciso < datetime('now', ?)) OR (deciso IS NULL AND creato < datetime('now', ?))`,
+  )
+    .bind(limite, limite)
+    .all<{ id: number; ricevuta: string | null }>();
+  for (const r of results) {
+    if (r.ricevuta) await env.FOTO.delete(r.ricevuta);
+    await env.DB.prepare('DELETE FROM rinnovi WHERE id = ?').bind(r.id).run();
   }
+  return { rinnovi: results.length };
 }
 
 /** Rinnovi del socio per "Scarica i miei dati": niente chiave del file, solo sì/no. */
 export async function rinnoviDelSocio(db: D1Database, utenteId: number): Promise<Record<string, unknown>[]> {
-  try {
-    const { results } = await db
-      .prepare(
-        `SELECT creato, tessera, pagamento, stato, deciso,
-                CASE WHEN ricevuta IS NULL THEN 0 ELSE 1 END AS ricevuta_caricata
-         FROM rinnovi WHERE utente_id = ? ORDER BY creato`,
-      )
-      .bind(utenteId)
-      .all<Record<string, unknown>>();
-    return results.map((r) => ({ ...r, ricevuta_caricata: r.ricevuta_caricata === 1 }));
-  } catch {
-    return [];
-  }
+  const { results } = await db
+    .prepare(
+      `SELECT creato, tessera, pagamento, stato, deciso,
+              CASE WHEN ricevuta IS NULL THEN 0 ELSE 1 END AS ricevuta_caricata
+       FROM rinnovi WHERE utente_id = ? ORDER BY creato`,
+    )
+    .bind(utenteId)
+    .all<Record<string, unknown>>();
+  return results.map((r) => ({ ...r, ricevuta_caricata: r.ricevuta_caricata === 1 }));
 }
 
 async function ultimoRinnovo(db: D1Database, utenteId: number): Promise<MioRinnovo | null> {
@@ -119,9 +111,7 @@ async function ultimoRinnovo(db: D1Database, utenteId: number): Promise<MioRinno
 /** Rotte del socio collegato: da registrare dopo il login obbligatorio e prima del blocco del direttivo. */
 export function rotteRinnoviSoci(app: App): void {
   app.get('/api/rinnovo', async (c) => {
-    // prima della migrazione (anteprima di una PR) la tabella non c'è: il Profilo mostra il modulo vuoto
-    const rinnovo = await ultimoRinnovo(c.env.DB, c.var.io.id).catch(() => null);
-    return json({ rinnovo });
+    return json({ rinnovo: await ultimoRinnovo(c.env.DB, c.var.io.id) });
   });
 
   app.post('/api/rinnovo', async (c) => {
@@ -181,8 +171,7 @@ export function rotteRinnoviDirettivo(app: App): void {
        ORDER BY r.stato = 'da_controllare' DESC, r.creato DESC LIMIT 200`,
     )
       .bind(`-${GIORNI_DECISI} days`)
-      .all<Omit<RinnovoDirettivo, 'ricevuta'> & { ricevuta: number }>()
-      .catch(() => ({ results: [] }));
+      .all<Omit<RinnovoDirettivo, 'ricevuta'> & { ricevuta: number }>();
     const lista: RinnovoDirettivo[] = results.map((r) => ({ ...r, ricevuta: r.ricevuta === 1 }));
     return json(lista);
   });

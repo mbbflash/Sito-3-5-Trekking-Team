@@ -228,13 +228,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Riga nuova per il foglio, come quando il direttivo approva un socio. */
+const accoda = (...a: Parameters<typeof accodaNuovoSocio>) => env.DB.batch(accodaNuovoSocio(...a));
+
 describe('socio nuovo nel Libro Soci a formule', () => {
   it('assegna il numero successivo, lo scrive nelle risposte e aggiunge la riga con formule e data, dopo il backup', async () => {
     const { f, stato } = fogliFinti();
     const creato = '2027-01-14 18:00:00';
     stato.risposte.push(rigaRisposte('', dataOraFoglio(creato), 'nuovo@esempio.it', 'Nuovo', 'Socio'));
     const id = await richiestaApprovata('nuovo@esempio.it', creato);
-    await accodaNuovoSocio(env, 'nuovo@esempio.it', id);
+    await accoda(env, 'nuovo@esempio.it', id);
 
     const r = await sincronizzaSoci(env, f, { attesaMs: 0 });
     expect(r?.errore).toBeUndefined();
@@ -278,8 +281,8 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     stato.risposte.push(rigaRisposte('', dataOraFoglio(tardi), 'tardi@esempio.it', 'Nuovo', 'Socio'));
     const idTardi = await richiestaApprovata('tardi@esempio.it', tardi);
     const idPresto = await richiestaApprovata('presto@esempio.it', presto);
-    await accodaNuovoSocio(env, 'tardi@esempio.it', idTardi);
-    await accodaNuovoSocio(env, 'presto@esempio.it', idPresto);
+    await accoda(env, 'tardi@esempio.it', idTardi);
+    await accoda(env, 'presto@esempio.it', idPresto);
 
     const r = await sincronizzaSoci(env, f, { attesaMs: 0 });
     expect(r?.scritti).toBe(2);
@@ -295,8 +298,8 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     stato.risposte.push(rigaRisposte('220', dataOraFoglio(creato), 'scelto@esempio.it', 'Nuovo', 'Socio'));
     const scelto = await richiestaApprovata('scelto@esempio.it', creato);
     const mancante = await richiestaApprovata('mancante@esempio.it', '2027-01-13 08:00:00', 'errore');
-    await accodaNuovoSocio(env, 'scelto@esempio.it', scelto);
-    await accodaNuovoSocio(env, 'mancante@esempio.it', mancante);
+    await accoda(env, 'scelto@esempio.it', scelto);
+    await accoda(env, 'mancante@esempio.it', mancante);
 
     await sincronizzaSoci(env, f, { attesaMs: 0 });
     expect(stato.libro.slice(3).map((x) => x[0])).toEqual(['220', '221']);
@@ -319,7 +322,7 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     )
       .bind(altra)
       .run();
-    await accodaNuovoSocio(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato, 'errore'));
+    await accoda(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato, 'errore'));
     await sincronizzaSoci(env, f, { attesaMs: 0 });
     expect(stato.scritture[0]).toBe('ISCR append');
     expect(stato.risposte[3]?.[0]).toBe('');
@@ -332,11 +335,7 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     stato.risposte.push(rigaRisposte('', '01/01/2027 00.00.00', 'nuovo@esempio.it', 'Altra', 'Persona'));
     stato.risposte.push(rigaRisposte('', '02/01/2027 00.00.00', 'nuovo@esempio.it', 'NUOVO', 'SOCIO'));
     stato.risposte.push(rigaRisposte('', '03/01/2027 00.00.00', 'nuovo@esempio.it', 'Nuovo', 'Socio'));
-    await accodaNuovoSocio(
-      env,
-      'nuovo@esempio.it',
-      await richiestaApprovata('nuovo@esempio.it', '2027-01-14 18:00:00'),
-    );
+    await accoda(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', '2027-01-14 18:00:00'));
     await sincronizzaSoci(env, f, { attesaMs: 0 });
     expect(stato.scritture).toEqual([]);
     expect((await modifiche()).results).toEqual([
@@ -353,7 +352,7 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     stato.righeGriglia = 4;
     const creato = '2027-01-14 18:00:00';
     stato.risposte.push(rigaRisposte('', dataOraFoglio(creato), 'nuovo@esempio.it', 'Nuovo', 'Socio'));
-    await accodaNuovoSocio(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato));
+    await accoda(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato));
 
     await sincronizzaSoci(env, f, { attesaMs: 0 });
     expect(stato.scritture.filter((x) => x.startsWith('LIBRO'))).toEqual([]);
@@ -366,7 +365,7 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     const { f, stato } = fogliFinti();
     const creato = '2027-01-14 18:00:00';
     stato.risposte.push(rigaRisposte('', dataOraFoglio(creato), 'nuovo@esempio.it', 'Nuovo', 'Socio'));
-    await accodaNuovoSocio(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato));
+    await accoda(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato));
     // il direttivo cambia a mano l'email nelle risposte subito dopo il numero: le formule non mostrano più quella giusta
     const originale = f;
     const finto = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -394,7 +393,7 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     await env.DB.prepare(
       "INSERT INTO utenti (email, nome, cognome, hash, salt) VALUES ('mano@esempio.it', 'A', 'B', 'x', 'y')",
     ).run();
-    await accodaNuovoSocio(env, 'mano@esempio.it');
+    await accoda(env, 'mano@esempio.it');
     await sincronizzaSoci(env, f, { attesaMs: 0 });
     expect(stato.scritture).toEqual([]);
     expect(stato.copie).toEqual([]);
@@ -407,7 +406,7 @@ describe('socio nuovo nel Libro Soci a formule', () => {
     const { f, stato } = fogliFinti();
     const creato = '2027-01-14 18:00:00';
     stato.risposte.push(rigaRisposte('', dataOraFoglio(creato), 'nuovo@esempio.it', 'Nuovo', 'Socio'));
-    await accodaNuovoSocio(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato));
+    await accoda(env, 'nuovo@esempio.it', await richiestaApprovata('nuovo@esempio.it', creato));
     await env.DB.prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('libro_soci_blocco', ?)")
       .bind(String(Date.now() + 60_000))
       .run();

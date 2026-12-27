@@ -17,7 +17,7 @@ permissions:
 # niente cache in comune con gli altri workflow: qui ci sono i segreti della produzione
 cache-mode: none
 
-# non insieme a Pubblica in produzione o Importa vecchio sito
+# non insieme a Pubblica in produzione
 concurrency:
   group: produzione
   cancel-in-progress: false

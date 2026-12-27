@@ -47,6 +47,7 @@ import { esitoUnione } from '../../shared/unione';
 import { avatarNormale } from '../../shared/quiz/avatar';
 import type { Avviso, Documento, EventoPubblico, Proposta, Richiesta, RichiestaDati, Socio } from '../tipi';
 import { TIPI_RICHIESTA, type TipoRichiesta } from '../../shared/richieste-dati';
+import { oggiRoma } from '../../shared/testo';
 import { nomePaypal, type MioRinnovo, type RinnovoDirettivo } from '../../shared/ricevute';
 
 /** Sessioni di esempio per "Dispositivi collegati" (change sessioni-protette). */
@@ -928,6 +929,8 @@ type PaginaFinta = {
   pubblicata_il: string | null;
 };
 const PAGINE = new Map<string, PaginaFinta>();
+/** Come nel Worker la versione segue il contenuto: qui basta il testo intero, senza impronta. */
+const versioneUscita = (e: Ev): string => JSON.stringify(e.pagina_bozza ?? e.pagina ?? []);
 const ALTRI = 'Qualcun altro ha modificato questa pagina. Ricarica per vedere la versione più recente.';
 const visibileDi = (slug: string): Blocco[] | null =>
   PAGINE.get(slug)?.pubblicata ?? (eBase(slug) ? blocchiPredefiniti(slug) : null);
@@ -1059,19 +1062,19 @@ function rispondiVersioni(p: string, m: string, b: Corpo): Response | null {
   }
   const e = trova(S.eventi, v.rif);
   if (!e) return err('Uscita non trovata.', 404);
+  if (b.versione !== versioneUscita(e)) return err(ALTRI, 409);
   const uguale = !!e.pagina && JSON.stringify(e.pagina) === JSON.stringify(blocchi);
   e.pagina_bozza = uguale ? null : blocchi;
-  return ris({ ok: true, blocchi, modifiche: !uguale });
+  return ris({ ok: true, blocchi, versione: versioneUscita(e), modifiche: !uguale });
 }
 
 function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
   let x: RegExpMatchArray | null;
   const versioni = rispondiVersioni(p, m, b);
   if (versioni) return versioni;
-  const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
   if (p === `/api/pagine/${GUIDA}`) {
     if (!valoriFunzioni(S.funzioni).guida_prima_uscita) return err('Pagina non trovata.', 404);
-    const versione = versioneDellaGuida(S.guida, oggi());
+    const versione = versioneDellaGuida(S.guida, oggiRoma());
     return ris({ slug: GUIDA, titolo: TITOLO_GUIDA, versione, blocchi: visibileDi(slugGuida(versione)) ?? [] });
   }
   if (p === '/api/admin/zaino') {
@@ -1086,7 +1089,7 @@ function rispondiPagine(p: string, m: string, b: Corpo): Response | null {
       if (typeof g === 'string') return err(g);
       S.guida = g;
     }
-    return ris({ impostazioni: S.guida, online: versioneDellaGuida(S.guida, oggi()), oggi: oggi() });
+    return ris({ impostazioni: S.guida, online: versioneDellaGuida(S.guida, oggiRoma()), oggi: oggiRoma() });
   }
   if ((x = p.match(/^\/api\/pagine\/([a-z0-9-]+)$/))) {
     const slug = x[1] ?? '';
@@ -2070,51 +2073,6 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     if (m === 'POST') S.copiaFogli = adesso;
     return ris({ configurato: true, ultima: S.copiaFogli ?? adesso, tentativo: S.copiaFogli ?? adesso });
   }
-  if (p === '/api/admin/vecchia-app/anteprima')
-    return ris({
-      righe: [
-        {
-          tipo: 'tessera',
-          tessera: '12',
-          socio: 'ROSSI MARIO',
-          valore: 'preparata e consegnata',
-          nome_sito: 'Mario Rossi',
-          esito: 'importa',
-        },
-        {
-          tipo: 'nota',
-          tessera: '15',
-          socio: 'BIANCHI ANNA',
-          valore: 'Preferisce essere chiamata',
-          nome_sito: 'Anna Bianchi',
-          esito: 'gia_presente',
-        },
-        {
-          tipo: 'sollecito',
-          tessera: '',
-          socio: 'NERI PAOLO',
-          valore: 'whatsapp del 02/11/2026',
-          nome_sito: null,
-          esito: 'senza_socio',
-        },
-        {
-          tipo: 'registro',
-          tessera: '',
-          socio: 'presidente@esempio.it',
-          valore: '04/11/2026, 18:20:00 · Mario Rossi · Tessere: preparata=SI consegnata=SI',
-          nome_sito: 'Demo Direttivo',
-          esito: 'importa',
-        },
-        {
-          tipo: 'registro',
-          tessera: '',
-          socio: 'presidente@esempio.it',
-          valore: '03/03/2023 10.00.00 · k8 · nota',
-          nome_sito: 'Demo Direttivo',
-          esito: 'troppo_vecchia',
-        },
-      ],
-    });
   // storico delle presenze (change storico-presenze): anteprima e importazione simulate, dati inventati
   if (p === '/api/admin/storico-presenze/anteprima')
     return ris({
@@ -2160,8 +2118,6 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     });
   if (p === '/api/admin/storico-presenze/importa')
     return ris({ salvate: 8, giaPresenti: 0, nuoviEventi: 1, saltati: 1, daControllare: 1 });
-  if (p === '/api/admin/vecchia-app/importa')
-    return ris({ tessere: 1, note: 0, solleciti: 0, registro: 1, saltate: 3 });
   if (p === '/api/admin/foglio-soci')
     return ris({
       configurato: true,
@@ -2196,15 +2152,13 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     );
   // il pannello vede anche il contatto del giorno (change giorno-uscita-zaino)
   const conContatto = (e: Ev) => ({ ...pub(e), contatto_giorno: e.contatto_giorno ?? null });
-  if (p === '/api/admin/eventi-tutti')
-    return ris(S.eventi.toSorted((a, c) => c.data.localeCompare(a.data)).map(conContatto));
   // elenco del pannello con le bozze (change uscite-guidate)
   if (p === '/api/admin/eventi' && m === 'GET')
     return ris(
-      S.eventi
-        .filter((e) => e.data >= oggiS())
-        .sort((a, c) => a.data.localeCompare(c.data))
-        .map(conContatto),
+      (b.passate
+        ? S.eventi.toSorted((a, c) => c.data.localeCompare(a.data))
+        : S.eventi.filter((e) => e.data >= oggiS()).sort((a, c) => a.data.localeCompare(c.data))
+      ).map(conContatto),
     );
   // crea o riprova il foglio degli iscritti (change fogli-iscritti-uscite): nell'anteprima riesce sempre, tranne le bozze
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/foglio$/)) && m === 'POST') {
@@ -2228,6 +2182,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       pubblicata: !!e.pagina_pubblicata,
       pubblicati: e.pagina_pubblicata ? structuredClone(e.pagina ?? []) : null,
       modifiche: !!e.pagina_bozza,
+      versione: versioneUscita(e),
       in_modifica: null,
     });
   }
@@ -2239,11 +2194,12 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina\/(bozza|pubblica|scarta|nascondi)$/))) {
     const e = trova(S.eventi, x[1]);
     if (!e) return err('Uscita non trovata.', 404);
+    if (x[2] !== 'nascondi' && b.versione !== versioneUscita(e)) return err(ALTRI, 409);
     if (x[2] === 'bozza') {
       const blocchi = pulisciBlocchi(b.blocchi);
       const uguale = !!e.pagina && JSON.stringify(blocchi) === JSON.stringify(e.pagina);
       e.pagina_bozza = uguale ? null : blocchi;
-      return ris({ ok: true, blocchi, modifiche: !uguale });
+      return ris({ ok: true, blocchi, versione: versioneUscita(e), modifiche: !uguale });
     }
     if (x[2] === 'pubblica') {
       const blocchi = e.pagina_bozza ?? e.pagina ?? [];
@@ -2257,7 +2213,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       if (!e.pagina) return err('Questa pagina non è mai stata pubblicata: non c’è una versione a cui tornare.');
       e.pagina_bozza = null;
     } else e.pagina_pubblicata = 0;
-    return ris({ ok: true });
+    return ris({ ok: true, versione: versioneUscita(e) });
   }
   if ((x = p.match(/^\/api\/admin\/eventi\/(\d+)\/pagina$/))) {
     const e = trova(S.eventi, x[1]);

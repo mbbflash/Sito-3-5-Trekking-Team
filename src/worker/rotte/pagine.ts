@@ -1,3 +1,4 @@
+import { salvaImpostazione } from '../lib/impostazioni';
 import { pulisciPagina, type Blocco } from '../../shared/blocchi';
 import { controllaPagina } from '../../shared/controlli-pagina';
 import {
@@ -133,10 +134,7 @@ export function rottePagineDirettivo(app: App): void {
     const g = leggiGuida(await corpoGrezzo(c), true);
     if (typeof g === 'string') return errore(g);
     await c.env.DB.batch([
-      c.env.DB.prepare(
-        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-      ).bind(CHIAVE_GUIDA, JSON.stringify(g)),
+      salvaImpostazione(c.env.DB, CHIAVE_GUIDA, JSON.stringify(g)),
       voceRegistro(c.env.DB, c.var.io.id, 'pagina', TITOLO_GUIDA, 'versioni della guida cambiate'),
     ]);
     return json(statoGuida(g));
@@ -148,10 +146,7 @@ export function rottePagineDirettivo(app: App): void {
   app.put('/api/admin/zaino', async (c) => {
     const liste = listeDa((await corpoGrezzo(c)).liste ?? {});
     await c.env.DB.batch([
-      c.env.DB.prepare(
-        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-      ).bind(CHIAVE_ZAINO, JSON.stringify(liste)),
+      salvaImpostazione(c.env.DB, CHIAVE_ZAINO, JSON.stringify(liste)),
       voceRegistro(c.env.DB, c.var.io.id, 'pagina', 'Lista dello zaino', 'liste per stagione cambiate'),
     ]);
     return json({ liste, salvate: true });

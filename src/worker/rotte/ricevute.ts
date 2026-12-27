@@ -3,7 +3,8 @@
 // Il database tiene i dati stampati, il PDF si rigenera identico a ogni download; la firma del presidente sta nel
 // bucket privato sotto `firme/` e non è mai pubblica. Una ricevuta non si cancella né si modifica: si annulla.
 
-import { idDa, type App, type Ctx } from '../app';
+import { salvaImpostazione } from '../lib/impostazioni';
+import { corpoGrezzo, idDa, type App } from '../app';
 import { funzioneAccesa } from '../funzioni';
 import { errore, json } from '../lib/risposte';
 import { pdfRicevuta, type FirmaPdf } from '../pdf/impagina';
@@ -17,14 +18,13 @@ import {
   dataValida,
   nomeFileRicevuta,
   numeroRicevuta,
-  oggiRoma,
   type AltroSocio,
   type DatiRicevuta,
   type MezzoPagamento,
   type RicevutaElenco,
   type TipoRicevuta,
 } from '../../shared/ricevute-doc';
-import { testo } from '../../shared/testo';
+import { oggiRoma, testo } from '../../shared/testo';
 import type { Tessera } from '../../shared/tipi';
 
 const ID = ':id{[0-9]+}';
@@ -86,14 +86,6 @@ async function impostazioniPubbliche(db: D1Database): Promise<ImpostazioniRicevu
   return { presidente, delibera, firma };
 }
 
-const salvaImpostazione = (db: D1Database, chiave: string, valore: string) =>
-  db
-    .prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-    .bind(chiave, valore);
-
 function altriSoci(v: string | null): AltroSocio[] {
   if (!v) return [];
   try {
@@ -142,15 +134,6 @@ const rispostaPdf = (b: Uint8Array, nome: string, scarica: boolean): Response =>
       'cache-control': 'private, no-store',
     },
   });
-
-async function corpo(c: Ctx): Promise<Record<string, unknown>> {
-  try {
-    const b = await c.req.json<unknown>();
-    return b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
 
 const SELEZIONE_ELENCO = `SELECT r.id, r.tipo, r.anno, r.numero, r.nome, r.cognome, r.importo_cent, r.emessa, r.mezzo, r.annullata,
          r.motivo, CASE WHEN e.id IS NULL THEN NULL ELSE e.nome || ' ' || e.cognome END AS emessa_da_nome,
@@ -212,11 +195,7 @@ export { controllaModulo };
 
 /** Rotte del direttivo: da registrare dopo il controllo del ruolo. */
 export function rotteRicevute(app: App): void {
-  // interruttore: spento, le rotte non esistono
-  app.use('/api/admin/ricevute', async (c, next) => {
-    if (!(await funzioneAccesa(c.env.DB, 'ricevute'))) return errore('Non trovato', 404);
-    await next();
-  });
+  // interruttore: spento, le rotte non esistono (vale anche per l'indirizzo senza niente dopo)
   app.use('/api/admin/ricevute/*', async (c, next) => {
     if (!(await funzioneAccesa(c.env.DB, 'ricevute'))) return errore('Non trovato', 404);
     await next();
@@ -262,7 +241,7 @@ export function rotteRicevute(app: App): void {
 
   app.post('/api/admin/ricevute/anteprima', async (c) => {
     const oggi = oggiRoma();
-    const e = controllaModulo(await corpo(c), oggi);
+    const e = controllaModulo(await corpoGrezzo(c), oggi);
     if ('errore' in e) return json(e, 400);
     const imp = await leggiImpostazioni(c.env.DB);
     if (!imp.presidente) return json({ errore: 'Imposta prima il nome del presidente in "Firma e presidente".' }, 400);
@@ -283,7 +262,7 @@ export function rotteRicevute(app: App): void {
 
   app.post('/api/admin/ricevute', async (c) => {
     const oggi = oggiRoma();
-    const e = controllaModulo(await corpo(c), oggi);
+    const e = controllaModulo(await corpoGrezzo(c), oggi);
     if ('errore' in e) return json(e, 400);
     const imp = await leggiImpostazioni(c.env.DB);
     if (!imp.presidente) return json({ errore: 'Imposta prima il nome del presidente in "Firma e presidente".' }, 400);
@@ -356,7 +335,7 @@ export function rotteRicevute(app: App): void {
   });
 
   app.post(`/api/admin/ricevute/${ID}/annulla`, async (c) => {
-    const motivo = testo((await corpo(c)).motivo, LIMITI_RICEVUTA.motivo);
+    const motivo = testo((await corpoGrezzo(c)).motivo, LIMITI_RICEVUTA.motivo);
     if (!motivo) return json({ errore: 'Scrivi il motivo dell’annullamento.', campo: 'motivo' }, 400);
     const r = await c.env.DB.prepare('SELECT tipo, anno, numero, annullata FROM ricevute WHERE id = ?')
       .bind(idDa(c))
@@ -379,7 +358,7 @@ export function rotteRicevute(app: App): void {
   });
 
   app.put('/api/admin/ricevute/impostazioni', async (c) => {
-    const b = await corpo(c);
+    const b = await corpoGrezzo(c);
     const presidente = testo(b.presidente, LIMITI_RICEVUTA.presidente);
     const delibera = testo(b.delibera, 10);
     if (!presidente) return json({ errore: 'Scrivi il nome del presidente.', campo: 'presidente' }, 400);

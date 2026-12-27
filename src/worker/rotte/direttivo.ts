@@ -27,6 +27,7 @@ import { contenutoCoerente } from '../lib/ricevute';
 import { frenoR2, leggiConsumi } from '../consumi';
 import { leggiConsumiGithub } from '../consumi-github';
 import { statoCopie } from '../copie-database';
+import { versioneUscita } from './pagine-uscite';
 import { leggiBlocchi } from './pubbliche';
 import { POSIZIONE_SQL, promuoviDaCoda, scadiConferme } from '../lista-attesa';
 import { accodaUscita, riepilogoAvvisi, segnalaInvio } from '../avvisi';
@@ -761,11 +762,6 @@ export function rotteDirettivo(app: App): void {
     return json({ ok: true });
   });
 
-  app.get('/api/admin/eventi-tutti', async (c) => {
-    const { results } = await c.env.DB.prepare(`${ELENCO_ADMIN} ORDER BY e.data DESC LIMIT 300`).all();
-    return json(results);
-  });
-
   // ----- pagine delle uscite e foto -----
   app.post(`/api/admin/eventi/${ID}/pagina`, async (c) => {
     const b = await leggi(c, paginaZ);
@@ -796,6 +792,7 @@ export function rotteDirettivo(app: App): void {
       pubblicata: !!e.pagina_pubblicata,
       pubblicati: e.pagina_pubblicata ? leggiBlocchi(e.pagina) : null,
       modifiche: e.pagina_bozza !== null,
+      versione: await versioneUscita(e),
       // un altro membro del direttivo ha salvato da poco (change storico-pagine)
       in_modifica: await inModifica(c.env.DB, e.in_modifica_da, e.in_modifica_dal, c.var.io.id),
     });

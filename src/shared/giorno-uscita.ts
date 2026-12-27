@@ -1,12 +1,14 @@
 // Quando compare la scheda "Il giorno dell'uscita" in Bacheca (change giorno-uscita-zaino, spec area-soci "Il giorno
 // dell'uscita in Bacheca"): dalle 14 del giorno prima a fine giornata, in ora italiana.
 
+import { oggiRoma } from './testo';
+
 /** Ora italiana da cui la scheda compare il giorno prima. */
 export const ORA_GIORNO_PRIMA = 14;
 
 /** Data (AAAA-MM-GG) e ora (0-23) di un istante a Roma. */
 export function oraRoma(adesso: Date): { giorno: string; ora: number } {
-  const giorno = adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+  const giorno = oggiRoma(adesso);
   const ora = Number(adesso.toLocaleString('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hour12: false }));
   return { giorno, ora: ora % 24 };
 }

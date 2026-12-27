@@ -4,6 +4,7 @@
 // riscrivere righe; il controllo del foglio mostra al direttivo quello che qualcuno ha cambiato a mano.
 // Nei log e nel registro solo numeri e titoli delle uscite, mai nomi di soci.
 
+import { salvaImpostazione } from './lib/impostazioni';
 import { statoNelNome, type FoglioStatistiche, type Presenza } from '../shared/statistiche';
 import { oggiRoma } from '../shared/testo';
 import type { DifferenzaWrapped, DifferenzeWrapped } from '../shared/tipi';
@@ -448,13 +449,7 @@ export async function contaDifferenzeWrapped(env: Env): Promise<number | null> {
 
 /** Numero di differenze dell'ultimo controllo, letto dalla card della scheda Uscite senza toccare il foglio. */
 export async function salvaNumeroDifferenze(db: D1Database, n: number): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-    .bind(CHIAVE_DIFFERENZE, String(n))
-    .run();
+  await salvaImpostazione(db, CHIAVE_DIFFERENZE, String(n)).run();
 }
 
 /** Differenze ignorate tenute 24 mesi, come il registro del direttivo. */

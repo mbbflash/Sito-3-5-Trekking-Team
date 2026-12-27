@@ -107,16 +107,10 @@ Il sito si può installare sul telefono (pulsante "Installa l'app" nel menu, su 
 ## Sicurezza inclusa
 Password cifrate (PBKDF2), cookie HttpOnly/Secure, blocco dopo 8 tentativi errati, cambio password obbligatorio, campo anti-spam nei moduli.
 
-## Import del vecchio sito
-Archivio escursioni e foto di trequintitrekking.it (change `import-vecchio-sito`): 70 uscite passate con la loro
-pagina e foto, più tutte le altre immagini delle pagine in R2 come `/foto/vs-pagina-...`. **Importato sulla beta il
-10 dicembre 2026**; le foto originali restano sul branch `claude/foto-vecchio-sito`. I passi servono solo per rifarlo.
-1. GitHub > **Actions > Importa vecchio sito > Run workflow**, scrivi `IMPORTA`. Si può rilanciare: nessun doppione.
-   Un assistente AI lo lancia solo se glielo chiedi.
-2. Prova in locale (chi usa il terminale): prendi le foto con
-   `git fetch origin claude/foto-vecchio-sito && git checkout FETCH_HEAD -- import/vecchio-sito/foto`, poi
-   `node scripts/importa-archivio.ts --local` e `npm run dev`.
-Per togliere tutto: `DELETE FROM eventi WHERE pagina LIKE '%/foto/vs-%'` dalla console D1 e i file `foto/vs-*` da R2.
+## Archivio del vecchio sito
+Le 70 escursioni del vecchio sito con la loro pagina e tutte le sue foto sono nel database e in R2 (`/foto/vs-...`) dal
+10 dicembre 2026. Le foto originali restano sul branch `claude/foto-vecchio-sito`. L'importazione è finita e i suoi
+strumenti non ci sono più (change `via-importazioni-finite`).
 
 ## Backup
 Ogni domenica il workflow **Copia del database** fa da solo una copia completa del database in R2 e la pulizia

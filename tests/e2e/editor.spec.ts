@@ -34,7 +34,10 @@ async function nuovaUscita(page: Page): Promise<{ id: number; titolo: string }> 
   const titolo = `Pagina di prova ${unico()}`;
   const r = await page.request.post('/api/admin/eventi', { data: { titolo, tipo: 'escursione', data: '2030-07-20' } });
   expect(r.ok()).toBe(true);
-  const eventi = (await (await page.request.get('/api/admin/eventi-tutti')).json()) as { id: number; titolo: string }[];
+  const eventi = (await (await page.request.get('/api/admin/eventi?passate=1')).json()) as {
+    id: number;
+    titolo: string;
+  }[];
   const e = eventi.find((x) => x.titolo === titolo);
   if (!e) throw new Error('uscita di prova non trovata');
   return { id: e.id, titolo };

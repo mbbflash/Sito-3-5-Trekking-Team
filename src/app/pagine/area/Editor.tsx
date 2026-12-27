@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { se, useConferma } from '../../componenti/Conferma';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { Blocco } from '../../../shared/blocchi';
@@ -20,6 +20,7 @@ type Bozza = {
   pubblicata: boolean;
   pubblicati: Blocco[] | null;
   modifiche: boolean;
+  versione: string;
   in_modifica?: { nome: string; minuti: number } | null;
 };
 const messaggioDi = (e: unknown) => (e instanceof Error ? e.message : 'Errore di rete');
@@ -29,7 +30,7 @@ export function Editor() {
   const eventi = useQuery({
     // chiave diversa da ['admin', 'eventi', true] (altro endpoint), ma sotto lo stesso prefisso per le invalidazioni
     queryKey: ['admin', 'eventi', 'tutti'],
-    queryFn: () => api<EventoPubblico[]>('/api/admin/eventi-tutti'),
+    queryFn: () => api<EventoPubblico[]>('/api/admin/eventi?passate=1'),
   });
   const bozza = useQuery({
     // numero, come in NuovaUscita: con una stringa l'invalidazione dell'altra pagina non arrivava
@@ -69,6 +70,8 @@ export function Editor() {
 function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivio: PaginaArchivio[] }) {
   const qc = useQueryClient();
   const chiedi = useConferma();
+  // versione letta dal server, per accorgersi delle modifiche di altri (come in EditorPagina)
+  const versione = useRef(bozza.versione);
   const [cerca] = useSearchParams();
   const daModello = !bozza.blocchi.length;
   const iniziali = daModello ? modello(e.tipo) : bozza.blocchi;
@@ -87,9 +90,14 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
     () => ({
       elenco: () => api<VoceStorico[]>(`/api/admin/eventi/${e.id}/versioni`),
       leggi: async (id) => (await api<{ blocchi: Blocco[] }>(`/api/admin/versioni/${id}`)).blocchi,
-      ripristina: async (id) =>
-        (await api<{ blocchi: Blocco[] }>(`/api/admin/versioni/${id}/ripristina`, { method: 'POST', body: {} }))
-          .blocchi,
+      ripristina: async (id) => {
+        const r = await api<{ versione: string; blocchi: Blocco[] }>(`/api/admin/versioni/${id}/ripristina`, {
+          method: 'POST',
+          body: { versione: versione.current },
+        });
+        versione.current = r.versione;
+        return r.blocchi;
+      },
     }),
     [e.id],
   );
@@ -115,19 +123,29 @@ function Tela({ e, bozza, archivio }: { e: EventoPubblico; bozza: Bozza; archivi
             : 'Scegli un blocco per modificarlo. Le modifiche si salvano da sole nella bozza.'
       }
       salva={async (blocchi) => {
-        const r = await api<{ modifiche: boolean }>(`/api/admin/eventi/${e.id}/pagina/bozza`, {
+        const r = await api<{ versione: string; modifiche: boolean }>(`/api/admin/eventi/${e.id}/pagina/bozza`, {
           method: 'PUT',
-          body: { blocchi },
+          body: { blocchi, versione: versione.current },
         });
+        versione.current = r.versione;
         return r;
       }}
       pubblica={async (nota) => {
-        await api(`/api/admin/eventi/${e.id}/pagina/pubblica`, { method: 'POST', body: { nota } });
+        const r = await api<{ versione: string }>(`/api/admin/eventi/${e.id}/pagina/pubblica`, {
+          method: 'POST',
+          body: { versione: versione.current, nota },
+        });
+        versione.current = r.versione;
         await aggiorna();
       }}
       scarta={async () => {
-        await api(`/api/admin/eventi/${e.id}/pagina/scarta`, { method: 'POST' });
-        return (await api<Bozza>(`/api/admin/eventi/${e.id}/bozza`)).blocchi;
+        await api(`/api/admin/eventi/${e.id}/pagina/scarta`, {
+          method: 'POST',
+          body: { versione: versione.current },
+        });
+        const n = await api<Bozza>(`/api/admin/eventi/${e.id}/bozza`);
+        versione.current = n.versione;
+        return n.blocchi;
       }}
       altro={({ sostituisci, avvisa }) => (
         <>

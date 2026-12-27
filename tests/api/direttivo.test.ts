@@ -246,7 +246,7 @@ describe('Gestione uscite', () => {
       method: 'POST',
       body: { nome: 'Ospite Uno', email: 'o@x.it', telefono: '1', privacy: true },
     });
-    const tutte = await (await chiama('/api/admin/eventi-tutti', { cookie: d })).json<{ iscritti: number }[]>();
+    const tutte = await (await chiama('/api/admin/eventi?passate=1', { cookie: d })).json<{ iscritti: number }[]>();
     expect(tutte[0]?.iscritti).toBe(2);
     const iscritti = await (
       await chiama(`/api/admin/eventi/${id}/iscritti`, { cookie: d })

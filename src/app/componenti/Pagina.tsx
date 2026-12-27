@@ -85,28 +85,6 @@ export function Hero({
   );
 }
 
-/** Fascia fotografica a tutta larghezza tra le sezioni (change fasce-fotografiche): foto 800/1600 px, caricata solo
- * quando serve; se il file manca resta la fascia bordeaux. */
-export function Fascia({ nome }: { nome: string }) {
-  const [errore, setErrore] = useState(false);
-  return (
-    <div className="fascia">
-      {!errore && (
-        <img
-          src={img(nome + '.jpg')}
-          srcSet={`${img(nome + '-800.jpg')} 800w, ${img(nome + '.jpg')} 1600w`}
-          sizes="100vw"
-          alt=""
-          style={{ objectPosition: inquadratura(nome + '.jpg') }}
-          loading="lazy"
-          decoding="async"
-          onError={() => setErrore(true)}
-        />
-      )}
-    </div>
-  );
-}
-
 /** Contenuto principale; `classe` va sul body come nel sito storico (area, pag-associazione). */
 export function Principale({ children, classe }: { children: ReactNode; classe?: string }) {
   useEffect(() => {
@@ -156,8 +134,13 @@ export function Segnaposto({
   );
 }
 
+/** Esito o errore, letto da solo dai lettori di schermo: chi lo usa non aggiunge un'altra zona annunciata intorno. */
 export function Messaggio({ testo, ok }: { testo: string; ok?: boolean }) {
-  return <div className={`msg ${ok ? 'ok' : 'err'}`}>{testo}</div>;
+  return (
+    <div className={`msg ${ok ? 'ok' : 'err'}`} role={ok ? 'status' : 'alert'}>
+      {testo}
+    </div>
+  );
 }
 
 /** Elementi che possono prendere il focus, per portarci dentro chi usa la tastiera. */

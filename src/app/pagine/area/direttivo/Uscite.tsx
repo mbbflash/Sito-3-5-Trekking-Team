@@ -11,29 +11,24 @@ import { CopertineSocial } from '../../../componenti/CopertineSocial';
 import { CalendarioSocial } from '../../../componenti/CalendarioSocial';
 import { usePrimeRighe } from '../../../componenti/MostraTutto';
 import { ElencoIscritti } from '../IscrittiDirettivo';
-import { dataIt } from '../../../date';
+import { dataIt, oggiRoma } from '../../../date';
 import type { EventoPubblico } from '../../../tipi';
 import { avvisaErrore, Stato } from './comuni';
 import { INTERRUTTORE } from '../../../componenti/interruttore';
 
 /** La prossima uscita pubblicata da oggi in poi, né annullata né rimandata (le date sono AAAA-MM-GG, si confrontano
  * come testo; change uscite-annullate-chiare). */
-export function prossimaUscita(lista: EventoPubblico[] | undefined, oggi = new Date()): EventoPubblico | null {
-  const o = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}-${String(oggi.getDate()).padStart(2, '0')}`;
+function prossimaUscita(lista: EventoPubblico[] | undefined): EventoPubblico | null {
+  const oggi = oggiRoma();
   return (
     [...(lista ?? [])]
-      .filter((e) => !e.bozza && !e.stato && e.data >= o)
+      .filter((e) => !e.bozza && !e.stato && e.data >= oggi)
       .sort((a, b) => a.data.localeCompare(b.data))[0] ?? null
   );
 }
 
-/** Giorni interi tra oggi e una data AAAA-MM-GG. */
-function giorniA(d: string, oggi = new Date()): number {
-  const [a, m, g] = d.split('-').map(Number);
-  const t = new Date(a ?? 0, (m ?? 1) - 1, g ?? 1).getTime();
-  const o = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate()).getTime();
-  return Math.round((t - o) / 86400000);
-}
+/** Giorni interi tra oggi a Roma e una data AAAA-MM-GG. */
+const giorniA = (d: string): number => (Date.parse(d) - Date.parse(oggiRoma())) / 864e5;
 
 /** Riquadro della prossima uscita in cima a Uscite, per consultarla al volo (change direttivo-snello). */
 function ProssimaInEvidenza({
@@ -109,7 +104,7 @@ export function GestioneUscite() {
   useEffect(() => {
     if (!daAprire) return;
     let fermo = false;
-    void api<EventoPubblico[]>('/api/admin/eventi-tutti')
+    void api<EventoPubblico[]>('/api/admin/eventi?passate=1')
       .then((l) => {
         const e = l.find((x) => x.id === daAprire);
         if (!fermo && e) setIscritti(e);
@@ -141,7 +136,7 @@ export function GestioneUscite() {
     const ok = await chiedi({
       titolo: `Eliminare "${e.titolo}"?`,
       testo: n
-        ? `Si cancellano anche ${n === 1 ? "l'iscrizione" : `le ${n} iscrizioni`} e la pagina dell'uscita. Non si può annullare.`
+        ? `Si cancellano anche ${n === 1 ? "l'iscrizione" : `le ${n} iscrizioni`} e la pagina dell'uscita. Nessuno riceve un'email: se l'uscita salta, prima segnala come Annullata dalla finestra Iscritti, così chi è iscritto viene avvisato. Non si può annullare.`
         : "Si cancella anche la pagina dell'uscita. Non si può annullare.",
       conferma: "Elimina l'uscita",
       pericolo: true,

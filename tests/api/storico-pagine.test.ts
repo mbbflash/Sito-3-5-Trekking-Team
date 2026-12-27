@@ -120,14 +120,27 @@ describe('Confronto e ripristino', () => {
   it('le pagine delle uscite hanno lo stesso storico', async () => {
     const id = await nuovoEvento({ titolo: 'Monte Prova', data: '2030-05-10' });
     const testo = (t: string) => [{ tipo: 'testo', testo: t }];
+    const versione = async () =>
+      (await (await chiama(`/api/admin/eventi/${id}/bozza`, { cookie: d })).json<{ versione: string }>()).versione;
     for (const t of ['Ritrovo in piazza', 'Ritrovo alla chiesa']) {
-      await chiama(`/api/admin/eventi/${id}/pagina/bozza`, { method: 'PUT', cookie: d, body: { blocchi: testo(t) } });
-      await chiama(`/api/admin/eventi/${id}/pagina/pubblica`, { method: 'POST', cookie: d, body: { nota: t } });
+      await chiama(`/api/admin/eventi/${id}/pagina/bozza`, {
+        method: 'PUT',
+        cookie: d,
+        body: { blocchi: testo(t), versione: await versione() },
+      });
+      await chiama(`/api/admin/eventi/${id}/pagina/pubblica`, {
+        method: 'POST',
+        cookie: d,
+        body: { nota: t, versione: await versione() },
+      });
     }
     const elenco = await (await chiama(`/api/admin/eventi/${id}/versioni`, { cookie: d })).json<Versione[]>();
     expect(elenco.map((v) => v.nota)).toEqual(['Ritrovo alla chiesa', 'Ritrovo in piazza']);
     expect(elenco[0]?.titolo).toBe('Monte Prova');
-    await chiama(`/api/admin/versioni/${elenco[1]?.id}/ripristina`, { method: 'POST', cookie: d, body: {} });
+    const ripristina = (v: string) =>
+      chiama(`/api/admin/versioni/${elenco[1]?.id}/ripristina`, { method: 'POST', cookie: d, body: { versione: v } });
+    expect((await ripristina('vecchia')).status).toBe(409);
+    expect((await ripristina(await versione())).status).toBe(200);
     const b = await (await chiama(`/api/admin/eventi/${id}/bozza`, { cookie: d })).json<Bozza>();
     expect(b.blocchi).toMatchObject(testo('Ritrovo in piazza'));
     const pubblica = await (await chiama(`/api/eventi/${id}/pagina`)).json<{ blocchi: Blocco[] }>();

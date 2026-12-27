@@ -19,4 +19,4 @@
 
 ## 4. Prova
 
-- [ ] 4.1 Matteo lancia l'importazione sulla beta dopo la pubblicazione e controlla l'anteprima prima di confermare
+- [x] 4.1 Matteo lancia l'importazione sulla beta dopo la pubblicazione e controlla l'anteprima prima di confermare

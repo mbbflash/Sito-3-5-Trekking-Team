@@ -274,10 +274,6 @@ export interface CredenzialiGoogle {
   google: true;
 }
 
-export interface Errore {
-  errore: string;
-}
-
 /** Una voce della scheda Consumi (change controllo-consumi). */
 export interface VoceConsumo {
   chiave:

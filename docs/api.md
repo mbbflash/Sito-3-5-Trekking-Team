@@ -130,11 +130,8 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/copia-fogli` | Stato della copia sul foglio della vecchia app (`FOGLIO_DIRETTIVO_ID`): `{ configurato, ultima, tentativo, errore, sospesa }`. La copia parte da sola dopo ogni modifica riuscita sotto `/api/admin/` (al massimo una al minuto); ogni ora il cron la ripete solo se i dati sono cambiati, e comunque dopo 23 ore |
 | POST | `/api/admin/copia-fogli` | Copia ora: riscrive per intero le schede `Sito_Tessere`, `Sito_Note`, `Sito_Solleciti`, `Sito_Conferme_Escursioni`, `Sito_Log` e `Sito_Info`, creando quelle che mancano; non tocca le altre schede; 400 senza secret |
 | POST | `/api/admin/eventi/:id/foglio` | Crea (anche per uscite fuori dalla finestra dei 7 giorni) o riprova il foglio Google degli iscritti dell'uscita (`FOGLI_USCITE_CARTELLA`): 200 con `foglio_id` (null se un altro aggiornamento è in corso), 502 con il motivo, 400 senza secret o per una bozza. Il foglio si aggiorna da solo dopo iscrizioni, disiscrizioni e modifiche del direttivo e ogni ora dal cron; `GET /api/admin/eventi` dà `foglio_id` e `foglio_errore` ([fogli-uscite.md](fogli-uscite.md)) |
-| POST | `/api/admin/vecchia-app/anteprima` | Legge `Tessere`, `Note`, `Solleciti` e `Log` della vecchia app e abbina le righe ai soci per numero di tessera o per cognome e nome (per il `Log`, chi ha fatto la modifica per email o nome): `{ righe: [{ tipo, tessera, socio, valore, nome_sito, esito }] }` con tipo `tessera`, `nota`, `sollecito` o `registro` ed esito `importa`, `gia_presente`, `senza_socio`, `non_valida` o `troppo_vecchia` (Log oltre 24 mesi) |
-| POST | `/api/admin/vecchia-app/importa` | Salva solo le righe `importa` (spunte e nota dove il sito non ha nulla, solleciti non già presenti con stessa data e canale, righe del `Log` come voci `vecchia_app` con la loro data, la chiave `tessera_N` tradotta nel nome del socio, chi abbinato per nome (o per email se manca il nome), senza il valore se parla di note o supera 60 caratteri, mai due volte) e lascia una voce `importazione` nel registro: `{ tessere, note, solleciti, registro, saltate }` |
 | POST | `/api/admin/soci/:id/reset` | Nuova password temporanea (anche per chi ha solo Google); chiude dispositivi, Google, inviti, assistenti AI e link del calendario |
 | DELETE | `/api/admin/soci/:id/collegamenti/google` | Rimuove il collegamento Google, chiude dispositivi, inviti e assistenti AI e restituisce una password temporanea nuova |
-| GET | `/api/admin/eventi-tutti` | Tutte le uscite (max 300) |
 | GET | `/api/admin/eventi` | Uscite future con le bozze, iscritti e lista d'attesa; `?passate=1` tutte (max 300) |
 | POST | `/api/admin/eventi` | Crea o modifica un'uscita (con `id` modifica); `bozza` 1/0, `pagina` (blocchi, solo alla creazione); restituisce `id`. Con iscritti non torna bozza |
 | POST | `/api/admin/eventi/:id/pubblica` | Pubblica un'uscita in bozza: compare nel calendario |
@@ -153,13 +150,13 @@ Se l'utente ha `cambio_password = 1`, tutte queste tranne `/api/password` rispon
 | GET | `/api/admin/eventi/:id/avvisi` | Avvisi sugli iscritti attivi: tessera scaduta o che scade prima dell'uscita, cartacea non consegnata, ospite che è socio, senza email |
 | DELETE | `/api/admin/iscrizioni/:id` | Elimina un'iscrizione o una persona in coda; un posto liberato passa al primo in coda |
 | POST | `/api/admin/iscrizioni/:id/conferma` | Conferma il posto di un socio subentrato dalla lista d'attesa; con `ospite: true` conferma anche l'ospite che non ha usato il link dell'email |
-| GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche, in_modifica }` |
-| PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi }` senza toccare la versione pubblicata |
-| POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza `{ nota }` e la salva nello storico; 400 se un controllo bloccante non passa |
+| GET | `/api/admin/eventi/:id/bozza` | Bozza della pagina per l'editor `{ blocchi, pubblicata, pubblicati, modifiche, versione, in_modifica }` |
+| PUT | `/api/admin/eventi/:id/pagina/bozza` | Salva la bozza `{ blocchi, versione }` senza toccare la versione pubblicata; 409 se nel frattempo un altro l'ha modificata |
+| POST | `/api/admin/eventi/:id/pagina/pubblica` | Pubblica la bozza `{ versione, nota }` e la salva nello storico; 409 come sopra, 400 se un controllo bloccante non passa |
 | GET | `/api/admin/eventi/:id/versioni` | Storico delle pubblicazioni della pagina dell'uscita, come per le pagine del sito |
 | GET | `/api/admin/versioni/:id` | Una versione con i blocchi, per anteprima e confronto |
-| POST | `/api/admin/versioni/:id/ripristina` | Copia i blocchi della versione nella bozza senza pubblicarli (`{ versione }` per le pagine del sito, 409 se nel frattempo un altro l'ha modificata); voce "versione ripristinata" nel registro |
-| POST | `/api/admin/eventi/:id/pagina/scarta` | Bozza di nuovo uguale alla versione pubblicata |
+| POST | `/api/admin/versioni/:id/ripristina` | Copia i blocchi della versione nella bozza senza pubblicarli (`{ versione }`, 409 se nel frattempo un altro l'ha modificata); voce "versione ripristinata" nel registro |
+| POST | `/api/admin/eventi/:id/pagina/scarta` | Bozza `{ versione }` di nuovo uguale alla versione pubblicata; 409 come sopra |
 | POST | `/api/admin/eventi/:id/pagina/nascondi` | Toglie la pagina dal sito senza perderla |
 | POST | `/api/admin/eventi/:id/pagina` | Salva blocchi e stato di pubblicazione in un colpo (rotta precedente, la bozza si azzera) |
 | GET | `/api/admin/pagine` | Uscite che hanno una pagina (per il riuso) |

@@ -72,23 +72,19 @@ function EmailDiProva({ configurato }: { configurato: boolean }) {
           </button>
         </div>
       </form>
-      <div role="status">
-        {esito?.ok && (
-          <Messaggio testo={`Email di prova inviata a ${esito.a}. Controlla la posta, anche lo spam.`} ok />
-        )}
-        {esito && !esito.ok && (
-          <div className="msg err">
-            <p>{esito.testo}</p>
-            {esito.dettagli && (
-              <ul>
-                {esito.dettagli.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </div>
+      {esito?.ok && <Messaggio testo={`Email di prova inviata a ${esito.a}. Controlla la posta, anche lo spam.`} ok />}
+      {esito && !esito.ok && (
+        <div className="msg err" role="alert">
+          <p>{esito.testo}</p>
+          {esito.dettagli && (
+            <ul>
+              {esito.dettagli.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

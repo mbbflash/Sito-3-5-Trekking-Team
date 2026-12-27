@@ -150,10 +150,12 @@ test('"Dove sono?" mostra il punto sulla traccia e "Se serve aiuto" prepara l’
       quota_min: 500,
       profilo,
     };
-    expect((await page.request.put(`/api/admin/eventi/${id}/pagina/bozza`, { data: { blocchi: [blocco] } })).ok()).toBe(
-      true,
-    );
-    expect((await page.request.post(`/api/admin/eventi/${id}/pagina/pubblica`, { data: {} })).ok()).toBe(true);
+    // senza bozza di mezzo: qui serve solo la pagina online
+    expect(
+      (
+        await page.request.post(`/api/admin/eventi/${id}/pagina`, { data: { blocchi: [blocco], pubblicata: true } })
+      ).ok(),
+    ).toBe(true);
 
     await page.goto(`/eventi/${id}`);
     await page.getByRole('button', { name: 'Dove sono?' }).click();
@@ -264,8 +266,7 @@ test(
           [4, 500],
         ],
       };
-      await page.request.put(`/api/admin/eventi/${id}/pagina/bozza`, { data: { blocchi: [blocco] } });
-      await page.request.post(`/api/admin/eventi/${id}/pagina/pubblica`, { data: {} });
+      await page.request.post(`/api/admin/eventi/${id}/pagina`, { data: { blocchi: [blocco], pubblicata: true } });
       await page.goto(`/eventi/${id}`);
       await page.getByRole('button', { name: 'Dove sono?' }).click();
       const dove = page.getByTestId('dove-sono');

@@ -5,18 +5,18 @@
 
 import { funzioneAccesa } from './funzioni';
 import { oraRomaInUtc } from './lista-attesa';
+import { oggiRoma } from '../shared/testo';
 
 export const ORA_NOVITA = 9;
 const CHIAVE_ULTIMO = 'novita:ultimo';
 /** Eventi annunciati in un giro al massimo; gli altri restano per il lunedì dopo. */
 const MAX_EVENTI = 40;
 
-const giornoRoma = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const eLunedi = (giorno: string) => new Date(`${giorno}T12:00:00Z`).getUTCDay() === 1;
 
 /** Accoda il riepilogo se è il momento; restituisce quante email ha accodato. */
 export async function accodaNovita(env: Env, adesso = new Date()): Promise<number> {
-  const oggi = giornoRoma(adesso);
+  const oggi = oggiRoma(adesso);
   if (!eLunedi(oggi) || adesso < oraRomaInUtc(oggi, ORA_NOVITA)) return 0;
   if (!(await funzioneAccesa(env.DB, 'email_novita'))) return 0;
   // una volta sola a settimana, anche se due giri orari si sovrappongono: vince chi scrive per primo la data

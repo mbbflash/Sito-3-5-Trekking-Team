@@ -398,10 +398,9 @@ export function rotteSoci(app: App): void {
     return json({ ok: true });
   });
 
-  // oltre questo punto solo le API del direttivo
+  // oltre questo punto solo le API del direttivo (il ruolo lo controlla già index.ts)
   app.use('/api/*', async (c, next) => {
     if (!c.req.path.startsWith('/api/admin/')) return errore('Non trovato', 404);
-    if (c.var.io.ruolo !== 'direttivo') return errore('Riservato al direttivo.', 403);
     await next();
   });
 }

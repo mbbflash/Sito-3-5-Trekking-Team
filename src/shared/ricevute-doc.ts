@@ -9,7 +9,6 @@ import type { Tessera } from './tipi';
 export type TipoRicevuta = 'donazione' | 'quota';
 export type MezzoPagamento = 'bonifico' | 'carta' | 'assegno' | 'contanti';
 
-export const TIPI_RICEVUTA_DOC: readonly TipoRicevuta[] = ['donazione', 'quota'];
 export const MEZZI: readonly MezzoPagamento[] = ['bonifico', 'carta', 'assegno', 'contanti'];
 
 /** Lettera della serie: D le erogazioni liberali, A le quote (come nelle vecchie ricevute). */
@@ -231,10 +230,6 @@ export function dataValida(s: string): boolean {
   const d = new Date(s + 'T12:00:00Z');
   return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s && s >= '2000-01-01';
 }
-
-/** Oggi a Roma, AAAA-MM-GG. */
-export const oggiRoma = (adesso = new Date()): string =>
-  adesso.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
 /** Anno sociale proposto per un pagamento: la tessera vale dodici mesi, quindi "2026/27" per tutto il 2026. */
 export function annoSociale(data: string): string {

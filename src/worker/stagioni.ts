@@ -1,3 +1,4 @@
+import { salvaImpostazione } from './lib/impostazioni';
 import {
   CHIAVE_STAGIONI,
   calendario,
@@ -37,12 +38,7 @@ export function rotteStagioni(app: App): void {
   app.put('/api/admin/impostazioni/stagioni', async (c) => {
     const r = controllaCalendario((await corpoGrezzo(c)).calendario);
     if ('errore' in r) return errore(r.errore);
-    await c.env.DB.prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-      .bind(CHIAVE_STAGIONI, JSON.stringify(r.calendario))
-      .run();
+    await salvaImpostazione(c.env.DB, CHIAVE_STAGIONI, JSON.stringify(r.calendario)).run();
     const oggi = oggiRoma();
     const cal = calendario(r.calendario);
     return json({ calendario: cal, oggi, attiva: ricorrenzaDelGiorno(oggi, cal)?.chiave ?? null });

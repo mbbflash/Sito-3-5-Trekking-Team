@@ -1,3 +1,4 @@
+import { salvaImpostazione } from './lib/impostazioni';
 import { PREFISSO_FUNZIONE, eFunzione, valoriFunzioni, type ChiaveFunzione } from '../shared/funzioni';
 import { corpoGrezzo, type App } from './app';
 import { errore, json } from './lib/risposte';
@@ -25,12 +26,7 @@ export function rotteFunzioni(app: App): void {
   app.put('/api/admin/impostazioni/funzioni', async (c) => {
     const b = await corpoGrezzo(c);
     if (!eFunzione(b.chiave)) return errore('Funzione sconosciuta.');
-    await c.env.DB.prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-      .bind(PREFISSO_FUNZIONE + b.chiave, b.acceso ? '1' : '0')
-      .run();
+    await salvaImpostazione(c.env.DB, PREFISSO_FUNZIONE + b.chiave, b.acceso ? '1' : '0').run();
     return json({ funzioni: await leggiFunzioni(c.env.DB) });
   });
 }

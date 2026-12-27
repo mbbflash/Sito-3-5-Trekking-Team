@@ -2,6 +2,7 @@
 // spec area-soci, gestione-direttivo, privacy e piattaforma-sicurezza).
 // La ricevuta sta nel bucket privato (ricevute/rinnovi/...) e la apre solo il direttivo; la scadenza nel Libro Soci
 // la aggiorna il direttivo a mano, il sito non la scrive.
+import { salvaImpostazione } from './lib/impostazioni';
 import { CorpoTroppoGrande, leggiModulo } from './lib/corpo';
 import { MESI_CONSERVAZIONE } from './iscrizione';
 import { frenoR2 } from './consumi';
@@ -227,10 +228,7 @@ export function rotteRinnoviDirettivo(app: App): void {
     if (nome === null)
       return errore('Il nome paypal.me può avere solo lettere e numeri, fino a 20 (oppure incolla il link).');
     await c.env.DB.batch([
-      c.env.DB.prepare(
-        `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-         ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-      ).bind(CHIAVE_PAYPAL_NOME, nome),
+      salvaImpostazione(c.env.DB, CHIAVE_PAYPAL_NOME, nome),
       voceRegistro(c.env.DB, c.var.io.id, 'paypal', 'Conto PayPal', nome ? `paypal.me/${nome}` : 'tolto'),
     ]);
     return json({ nome: nome || null });

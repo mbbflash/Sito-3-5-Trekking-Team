@@ -226,7 +226,7 @@ describe('testi e nomi di file', () => {
 describe('workflow con le chiavi', () => {
   it('quelli di produzione e delle skill non usano la cache in comune', () => {
     const conChiavi = Object.entries(workflow).filter(([, t]) => /^ {4}environment: /m.test(t));
-    expect(conChiavi.length).toBeGreaterThanOrEqual(4);
+    expect(conChiavi.length).toBeGreaterThanOrEqual(3);
     for (const [nome, testo] of conChiavi) {
       expect(testo, nome).toMatch(/^cache-mode: none$/m);
       expect(testo, nome).not.toMatch(/cache: npm|actions\/cache/);

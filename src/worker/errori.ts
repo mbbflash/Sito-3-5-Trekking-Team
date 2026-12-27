@@ -1,8 +1,10 @@
 // Registro degli errori del sito, avviso degli errori nuovi e riepilogo settimanale per email
 // (change errori-e-riepilogo, spec piattaforma-sicurezza). Solo numeri e testi tecnici, mai nomi o contatti dei soci.
 
+import { salvaImpostazione } from './lib/impostazioni';
 import { daIgnorare, pulisciMessaggio, pulisciPagina, tipoErrore } from '../shared/errori';
 import { esc } from '../shared/formatta';
+import { oggiRoma } from '../shared/testo';
 import type { App } from './app';
 import { corpoGrezzo } from './app';
 import { leggiConsumi } from './consumi';
@@ -28,8 +30,6 @@ export const GIORNI_ERRORI = 90;
 export const PAUSA_AVVISO = 6 * 60 * 60 * 1000;
 const ORA = 60 * 60 * 1000;
 
-const giornoRoma = (d = new Date()): string => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-
 /** Registra un errore, se il registro è acceso. Non lancia mai: un errore del registro non deve farne altri. */
 export async function registraErrore(
   env: Env,
@@ -41,7 +41,7 @@ export async function registraErrore(
     const m = pulisciMessaggio(messaggio);
     if (!m || daIgnorare(m)) return false;
     if (!(await funzioneAccesa(env.DB, 'errori_sito'))) return false;
-    const giorno = giornoRoma();
+    const giorno = oggiRoma();
     const p = pulisciPagina(pagina);
     const ora = Date.now();
     // la riga nuova si crea solo sotto il tetto giornaliero; quella già presente conta sempre
@@ -101,16 +101,6 @@ async function leggiImpostazione(db: D1Database, chiave: string): Promise<string
     .bind(chiave)
     .first<{ valore: string }>();
   return r?.valore ?? null;
-}
-
-async function scriviImpostazione(db: D1Database, chiave: string, valore: string): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES (?, ?, datetime('now'))
-       ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore, aggiornato = excluded.aggiornato`,
-    )
-    .bind(chiave, valore)
-    .run();
 }
 
 /** Manda la stessa email a tutti i destinatari, se c'è margine nelle 24 ore. Restituisce quante sono partite. */
@@ -222,7 +212,7 @@ export async function avvisaErroriNuovi(env: Env, ora = Date.now()): Promise<num
   const inviate = await spedisci(env, oggetto, righe, html);
   if (inviate)
     for (const o of new Set(nuovi.map((e) => e.origine as OrigineErrore)))
-      await scriviImpostazione(env.DB, CHIAVE_AVVISO[o], String(ora));
+      await salvaImpostazione(env.DB, CHIAVE_AVVISO[o], String(ora)).run();
   return inviate;
 }
 
@@ -256,7 +246,7 @@ const numero = async (db: D1Database, sql: string, ...v: unknown[]): Promise<num
 
 export async function datiRiepilogo(env: Env, adesso = new Date()): Promise<DatiRiepilogo> {
   const db = env.DB;
-  const dal = giornoRoma(new Date(adesso.getTime() - 7 * 864e5));
+  const dal = oggiRoma(new Date(adesso.getTime() - 7 * 864e5));
   const [browser, server, principali] = await Promise.all([
     numero(db, "SELECT SUM(volte) AS n FROM errori_sito WHERE origine = 'browser' AND giorno >= ?", dal),
     numero(db, "SELECT SUM(volte) AS n FROM errori_sito WHERE origine = 'server' AND giorno >= ?", dal),
@@ -290,7 +280,7 @@ export async function datiRiepilogo(env: Env, adesso = new Date()): Promise<Dati
     const s = await statoCopie(env, adesso);
     const ultima = s.r2[0];
     copie = ultima
-      ? `ultima copia del ${giornoRoma(new Date(ultima.data))}${s.avviso ? ', più vecchia di 8 giorni: da controllare' : ''}`
+      ? `ultima copia del ${oggiRoma(new Date(ultima.data))}${s.avviso ? ', più vecchia di 8 giorni: da controllare' : ''}`
       : 'nessuna copia trovata: da controllare';
   } catch {
     // R2 non raggiungibile: resta "non disponibili"
@@ -372,7 +362,7 @@ export async function riepilogoSettimanale(env: Env, adesso = new Date()): Promi
   const ora = Number(parti.find((p) => p.type === 'hour')?.value);
   if (giorno !== 'Mon' || ora < 8) return 0;
   if (!(await funzioneAccesa(env.DB, 'riepilogo_settimanale'))) return 0;
-  const oggi = giornoRoma(adesso);
+  const oggi = oggiRoma(adesso);
   // anche se l'email non parte (Gmail non configurato) il giorno resta segnato: niente tentativi ogni ora
   const segnato = await env.DB.prepare(
     `INSERT INTO impostazioni (chiave, valore, aggiornato) VALUES ('riepilogo:ultimo', ?, datetime('now'))

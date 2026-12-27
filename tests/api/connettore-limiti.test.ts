@@ -156,10 +156,13 @@ describe('Anteprima e annullamento con i dati di adesso', () => {
 
     expect((await strumento(token, 'crea_evento', { titolo: 'Nuovo', data: traGiorni(9) })).errore).toBe(false);
     const e = await env.DB.prepare("SELECT id FROM eventi WHERE titolo = 'Nuovo'").first<number>('id');
+    const { versione } = await (
+      await chiama(`/api/admin/eventi/${e}/bozza`, { cookie: direttivo })
+    ).json<{ versione: string }>();
     const p = await chiama(`/api/admin/eventi/${e}/pagina/bozza`, {
       method: 'PUT',
       cookie: direttivo,
-      body: { blocchi: [{ tipo: 'testo', testo: 'Ciao' }] },
+      body: { versione, blocchi: [{ tipo: 'testo', testo: 'Ciao' }] },
     });
     expect(p.status, await p.clone().text()).toBe(200);
     expect((await strumento(token, 'annulla_modifica')).testo).toContain('Nel frattempo');
@@ -188,7 +191,7 @@ describe('Collegamento e importazioni', () => {
 
   it('dall’assistente si leggono solo i fogli già collegati, dal pannello qualsiasi', async () => {
     const link = 'https://docs.google.com/spreadsheets/d/FoglioDiUnAltroQualsiasi123/edit';
-    const r = await strumento(token, 'anteprima_importazioni', { da: 'storico_presenze', link });
+    const r = await strumento(token, 'anteprima_importazioni', { link });
     expect(r.errore).toBe(true);
     expect(r.testo).toContain('già collegati');
     const p = await chiama('/api/admin/storico-presenze/anteprima', {

@@ -113,10 +113,14 @@ interface RigaSocio {
 }
 
 async function evento(l: Lettore, idEvento: number): Promise<RigaEvento> {
-  const e = (await l<RigaEvento[]>(`${A}/eventi-tutti`)).find((x) => x.id === idEvento);
+  const e = (await l<RigaEvento[]>(`${A}/eventi?passate=1`)).find((x) => x.id === idEvento);
   if (!e) throw new ErroreRotta('Evento non trovato: cercalo con eventi_elenco.', 404);
   return e;
 }
+
+/** Versione della pagina di un evento, da rimandare a chi la cambia. */
+const versioneEvento = async (idEvento: number, l: Lettore): Promise<string> =>
+  (await l<{ versione: string }>(`${A}/eventi/${idEvento}/bozza`)).versione;
 
 const nomeEvento = (e: Pick<RigaEvento, 'titolo' | 'data'>) => `"${e.titolo}" del ${dataIt(e.data)}`;
 
@@ -335,7 +339,7 @@ const EVENTI: Strumento[] = [
       async (a: { titolo: string; data: string }, l) =>
         // con la bozza della pagina: se intanto qualcuno l'ha scritta, l'annullamento la cancellerebbe
         Promise.all(
-          (await l<RigaEvento[]>(`${A}/eventi-tutti`))
+          (await l<RigaEvento[]>(`${A}/eventi?passate=1`))
             .filter((e) => e.titolo === a.titolo && e.data === a.data)
             .map(async (e) => ({ ...e, pagina: await l<unknown>(`${A}/eventi/${e.id}/bozza`) })),
         ),
@@ -399,9 +403,13 @@ const EVENTI: Strumento[] = [
       if (!e.bozza) return `${nomeEvento(e)} è già pubblicato: non cambia nulla.`;
       return `${nomeEvento(e)} esce dalla bozza e compare nel calendario dei soci. Nessuna email in partenza.`;
     },
-    richiesta: (a) =>
+    richiesta: async (a, l) =>
       a.cosa === 'pagina'
-        ? { metodo: 'POST', percorso: `${A}/eventi/${a.id}/pagina/pubblica`, corpo: { nota: a.nota ?? '' } }
+        ? {
+            metodo: 'POST',
+            percorso: `${A}/eventi/${a.id}/pagina/pubblica`,
+            corpo: { versione: await versioneEvento(a.id, l), nota: a.nota ?? '' },
+          }
         : { metodo: 'POST', percorso: `${A}/eventi/${a.id}/pubblica` },
   }),
   s({
@@ -426,11 +434,19 @@ const EVENTI: Strumento[] = [
       'visibile non cambia finché non la pubblichi con pubblica_evento cosa "pagina".',
     input: z.object({ id: id.describe("id dell'evento"), blocchi }),
     rotte: [put(`/eventi/${ID}/pagina/bozza`)],
-    richiesta: (a) => ({ metodo: 'PUT', percorso: `${A}/eventi/${a.id}/pagina/bozza`, corpo: { blocchi: a.blocchi } }),
+    richiesta: async (a, l) => ({
+      metodo: 'PUT',
+      percorso: `${A}/eventi/${a.id}/pagina/bozza`,
+      corpo: { versione: await versioneEvento(a.id, l), blocchi: a.blocchi },
+    }),
     annulla: {
       leggi: async (a, l) => (await l<{ blocchi: unknown }>(`${A}/eventi/${a.id}/bozza`)).blocchi,
-      inversa: (prima, _dopo, a) => [
-        { metodo: 'PUT', percorso: `${A}/eventi/${a.id}/pagina/bozza`, corpo: { blocchi: prima } },
+      inversa: async (prima, _dopo, a, l) => [
+        {
+          metodo: 'PUT',
+          percorso: `${A}/eventi/${a.id}/pagina/bozza`,
+          corpo: { versione: await versioneEvento(a.id, l), blocchi: prima },
+        },
       ],
     },
   }),
@@ -1080,7 +1096,9 @@ const SITO: Strumento[] = [
     richiesta: async (a, l) => {
       const v = await l<{ tipo?: string; rif?: string }>(`${A}/versioni/${a.id}`);
       const versione =
-        v.tipo === 'pagina' && v.rif ? (await l<{ versione: number }>(`${A}/pagine-sito/${v.rif}/bozza`)).versione : 0;
+        v.tipo === 'pagina'
+          ? (await l<{ versione: number }>(`${A}/pagine-sito/${v.rif}/bozza`)).versione
+          : await versioneEvento(Number(v.rif), l);
       return { metodo: 'POST', percorso: `${A}/versioni/${a.id}/ripristina`, corpo: { versione } };
     },
   }),
@@ -1378,30 +1396,24 @@ const STRUMENTI_DIRETTIVO: Strumento[] = [
     nome: 'importa',
     area: 'strumenti',
     livello: 'importante',
-    titolo: 'Importa lo storico delle presenze o il registro della vecchia app',
+    titolo: 'Importa lo storico delle presenze',
     descrizione:
-      'Prima guarda cosa entra con anteprima_importazioni. Per lo storico servono il link del foglio, che deve essere ' +
+      'Prima guarda cosa entra con anteprima_importazioni. Servono il link del foglio, che deve essere ' +
       'uno di quelli già collegati al sito, e, per i nomi ' +
       'con più soci possibili, le scelte (nome -> id del socio, null per saltarlo).',
     input: z.object({
-      da: z.enum(['storico_presenze', 'vecchia_app']),
-      link: z.string().url().max(500).optional(),
+      link: z.string().url().max(500),
       scelte: z.record(z.string().max(120), id.nullable()).optional(),
     }),
-    rotte: [post('/storico-presenze/importa'), post('/vecchia-app/importa')],
+    rotte: [post('/storico-presenze/importa')],
     corpo: storicoPresenzeZ,
     riepilogo: async (a) =>
-      a.da === 'storico_presenze'
-        ? `Le presenze del foglio ${a.link ?? '(manca il link)'} entrano nello storico del sito${a.scelte ? `, con ${Object.keys(a.scelte).length} scelte sui nomi` : ''}.`
-        : 'Il registro della vecchia app entra nel registro del sito.',
-    richiesta: (a) =>
-      a.da === 'storico_presenze'
-        ? {
-            metodo: 'POST',
-            percorso: `${A}/storico-presenze/importa`,
-            corpo: { link: a.link ?? '', scelte: a.scelte ?? {} },
-          }
-        : { metodo: 'POST', percorso: `${A}/vecchia-app/importa`, corpo: {} },
+      `Le presenze del foglio ${a.link} entrano nello storico del sito${a.scelte ? `, con ${Object.keys(a.scelte).length} scelte sui nomi` : ''}.`,
+    richiesta: (a) => ({
+      metodo: 'POST',
+      percorso: `${A}/storico-presenze/importa`,
+      corpo: { link: a.link, scelte: a.scelte ?? {} },
+    }),
   }),
 ];
 
@@ -1432,7 +1444,11 @@ const IRREVERSIBILI: Strumento[] = [
     riepilogo: async (a, l) =>
       `Scarta la bozza della pagina di ${nomeEvento(await evento(l, a.id))}: torna la versione pubblicata e le ` +
       'modifiche non pubblicate si perdono.',
-    richiesta: (a) => ({ metodo: 'POST', percorso: `${A}/eventi/${a.id}/pagina/scarta` }),
+    richiesta: async (a, l) => ({
+      metodo: 'POST',
+      percorso: `${A}/eventi/${a.id}/pagina/scarta`,
+      corpo: { versione: await versioneEvento(a.id, l) },
+    }),
   }),
   s({
     nome: 'annulla_evento',

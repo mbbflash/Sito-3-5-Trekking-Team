@@ -2,7 +2,7 @@
 // Stesse domande del modulo Google "Modulo Iscrizione Tre Quinti Trekking APS"; la richiesta viene salvata nel
 // database e copiata nel foglio Google delle iscrizioni.
 import { Hono } from 'hono';
-import { direttivo, emailValida, errore, stessaOrigine, testo } from './comuni';
+import { emailValida, errore, testo } from './comuni';
 import { frenoR2 } from './consumi';
 import { FUNZIONE_CONFERME, accodaConferma } from './conferme';
 import { funzioneAccesa } from './funzioni';
@@ -20,7 +20,7 @@ import { ERRORE_RICEVUTA } from '../shared/ricevute';
 import { collegaRichiesta } from './amici';
 import { codiceFiscaleValido } from '../shared/codice-fiscale';
 import { corpoZ } from '../shared/schemi';
-import { casella, nomeValido } from '../shared/testo';
+import { casella, nomeValido, oggiRoma } from '../shared/testo';
 
 export const PAGAMENTO = {
   intestatario: 'Tre Quinti Trekking APS',
@@ -35,8 +35,6 @@ export const MESI_CONSERVAZIONE = 12;
 export const INVII_ADESIONE_ORA = 10;
 
 export { codiceFiscaleValido } from '../shared/codice-fiscale';
-
-const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
 /** Età compiuta alla data di oggi (ora italiana), da una data AAAA-MM-GG. */
 export function eta(nascita: string, oggi = oggiRoma()): number {
@@ -206,7 +204,6 @@ export async function pulisciDatiScaduti(
 export const iscrizione = new Hono<AppEnv>();
 
 iscrizione.post('/api/richiesta', async (c) => {
-  if (!stessaOrigine(c)) return errore(c, 'Origine non valida', 403);
   // al massimo 10 richieste all'ora dalla stessa rete, contate prima di leggere il modulo (change moduli-anti-robot e
   // limiti-moduli-pubblici)
   if (!(await contaInvio(c.env, 'adesione|' + reteDi(c.req.raw), INVII_ADESIONE_ORA)))
@@ -288,7 +285,7 @@ iscrizione.post('/api/richiesta', async (c) => {
   const ins = await c.env.DB.prepare(
     `INSERT INTO richieste (nome, cognome, email, telefono, tessera, privacy, maggiorenne, luogo_nascita, data_nascita,
       indirizzo, cap, comune, provincia, codice_fiscale, accetta_condizioni, foto_riprese, pubblicazione,
-      bonifico_confermato, ricevuta, google_sub, google_email) VALUES (?,?,?,?,?,1,1,?,?,?,?,?,?,?,1,?,?,1,?,?,?)`,
+      bonifico_confermato, ricevuta, google_sub, google_email, pagamento) VALUES (?,?,?,?,?,1,1,?,?,?,?,?,?,?,1,?,?,1,?,?,?,?)`,
   )
     .bind(
       d.nome,
@@ -308,13 +305,9 @@ iscrizione.post('/api/richiesta', async (c) => {
       chiaveRicevuta,
       conGoogle?.sub ?? null,
       conGoogle?.email ?? null,
+      pagamento,
     )
     .run();
-  // la colonna arriva con la migrazione 0014: si scrive solo per PayPal, così il bonifico funziona anche prima
-  if (pagamento === 'paypal')
-    await c.env.DB.prepare('UPDATE richieste SET pagamento = ? WHERE id = ?')
-      .bind(pagamento, ins.meta.last_row_id)
-      .run();
   // domanda arrivata dal link "Porta un amico", o da un ospite portato da un socio (change area-soci-nuove-funzioni)
   await collegaRichiesta(c.env.DB, Number(ins.meta.last_row_id), String(d.email), b.amico);
   // email di ricevuta con i dati del bonifico (change email-conferme-iscrizioni); parte dopo la risposta
@@ -335,8 +328,6 @@ iscrizione.post('/api/richiesta', async (c) => {
 
 // Nuovo tentativo di copia nel foglio, dal pannello del direttivo.
 iscrizione.post('/api/admin/richieste/:id/foglio', async (c) => {
-  if (!stessaOrigine(c)) return errore(c, 'Origine non valida', 403);
-  if (!(await direttivo(c))) return errore(c, 'Riservato al direttivo.', 403);
   const r = await copiaRichiesta(c.env, Number(c.req.param('id')));
   if (!r.ok && r.errore === 'richiesta non trovata') return errore(c, 'Richiesta non trovata.', 404);
   return c.json(r);
@@ -344,7 +335,6 @@ iscrizione.post('/api/admin/richieste/:id/foglio', async (c) => {
 
 // Ricevuta del bonifico: solo per il direttivo, mai con un indirizzo pubblico.
 iscrizione.get('/api/admin/richieste/:id/ricevuta', async (c) => {
-  if (!(await direttivo(c))) return errore(c, 'Riservato al direttivo.', 403);
   const r = await c.env.DB.prepare('SELECT ricevuta FROM richieste WHERE id = ?')
     .bind(Number(c.req.param('id')))
     .first<{ ricevuta: string | null }>();
@@ -354,6 +344,6 @@ iscrizione.get('/api/admin/richieste/:id/ricevuta', async (c) => {
 
 // Elenco richieste (rotta storica): prima toglie i dati scaduti, poi passa al Worker storico.
 iscrizione.get('/api/admin/richieste', async (c, next) => {
-  if (await direttivo(c)) await pulisciDatiScaduti(c.env);
+  await pulisciDatiScaduti(c.env);
   await next();
 });

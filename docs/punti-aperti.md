@@ -11,7 +11,7 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 - Change ancora aperte: `modulo-iscrizione-integrato` (prova sul foglio vero e chiusura del modulo Google, non urgente)
   e `lista-attesa` (colonne già create su entrambi i database; manca la prova su beta, poi si archivia). Le altre sono archiviate in `openspec/changes/archive/`.
 - Archivio del vecchio sito importato sulla beta il 10 dicembre 2026 (70 uscite, 90 foto). Il branch
-  `claude/foto-vecchio-sito` resta come copia delle foto originali e serve al workflow **Importa vecchio sito**.
+  `claude/foto-vecchio-sito` resta come copia delle foto originali.
 - **Parola segreta della beta: causa mai trovata (da indagare se si rimette una parola).** Il 12 dicembre 2026, con
   la change `beta-parola-segreta` online (v2026.12.12-033bac7), la pagina "Vetta in costruzione" non faceva entrare:
   dopo "Incamminati" tornava la pagina pulita, senza "Non è la parola giusta" nemmeno con una parola sbagliata, sia da

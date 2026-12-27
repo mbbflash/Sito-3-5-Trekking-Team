@@ -20,11 +20,8 @@ export function avviaAnteprima() {
         // corpo non JSON
       }
     await new Promise((r) => setTimeout(r, 120));
-    // ?passate=1 del pannello (change uscite-guidate): tutte le uscite, come eventi-tutti
-    const percorso =
-      url.pathname === '/api/admin/eventi' && m === 'GET' && url.searchParams.get('passate')
-        ? '/api/admin/eventi-tutti'
-        : url.pathname;
+    // tutte le uscite del pannello invece che da oggi in poi (change uscite-guidate)
+    if (url.pathname === '/api/admin/eventi' && m === 'GET') b = { passate: url.searchParams.get('passate') ?? '' };
     // il link per cancellare l'iscrizione dell'ospite porta il suo valore nella query (change email-conferme-iscrizioni)
     if (url.pathname === '/api/ospite/iscrizione') b = { t: url.searchParams.get('t') ?? '' };
     // connettore per assistenti AI (change connettore-mcp-direttivo): handle e collegamento da scollegare nella query
@@ -33,7 +30,7 @@ export function avviaAnteprima() {
     // anno scelto nell'elenco delle ricevute (change ricevute-direttivo)
     if (url.pathname === '/api/admin/ricevute' && m === 'GET') b = { anno: url.searchParams.get('anno') ?? '' };
     if (url.pathname === '/api/mie/anno-gruppo') b = { anno: url.searchParams.get('anno') ?? '' };
-    return rispondi(percorso, m, b, init.body);
+    return rispondi(url.pathname, m, b, init.body);
   };
   const avviso = document.createElement('div');
   avviso.className = 'avviso-anteprima';

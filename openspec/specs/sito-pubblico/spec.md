@@ -284,8 +284,9 @@ Il server SHALL rispondere alle richieste `GET` e `HEAD` su `/uscite` e su ogni 
 ### Requirement: Area soci scaricata a parte
 Le pagine pubbliche SHALL NOT scaricare al primo caricamento il codice dell'area soci, del pannello del direttivo,
 della pagina di primo accesso e del modulo "Diventa socio": questi pezzi SHALL essere scaricati solo quando servono.
-Il primo caricamento del frontend SHALL restare sotto i 170 KB gzip (`npm run bundle:check`). Dopo la prima visita
-i pezzi scaricati a parte SHALL restare disponibili senza rete come il resto dell'app.
+Il primo caricamento del frontend SHALL restare sotto i 200 KB gzip (`npm run bundle:check`), con una soglia di
+attenzione a 180 KB. Dopo la prima visita i pezzi scaricati a parte SHALL restare disponibili senza rete come il
+resto dell'app.
 
 #### Scenario: Visitatore sulla home
 - **WHEN** un visitatore apre la home senza essere entrato nell'area soci
@@ -363,7 +364,7 @@ Se la funzione `evento_strumenti` è accesa (change `funzioni-attivabili`), la p
 - **THEN** il link della pagina finisce negli appunti e il pulsante dice "Link copiato"
 
 ### Requirement: Calendario e ritrovo nella pagina dell'evento
-Con la stessa funzione accesa, per un evento futuro non annullato la pagina SHALL offrire "Aggiungi al calendario", con la scelta tra Google Calendar (link precompilato, fuso `Europe/Rome`) e il file `.ics` del solo evento, e, se il ritrovo è scritto, "Ritrovo su Maps", che apre Google Maps sulla ricerca del ritrovo. I link esterni SHALL aprirsi in una scheda nuova.
+Con la stessa funzione accesa, per un evento futuro né annullato né rimandato la pagina SHALL offrire "Aggiungi al calendario", con la scelta tra Google Calendar (link precompilato, fuso `Europe/Rome`) e il file `.ics` del solo evento, e, se il ritrovo è scritto, "Ritrovo su Maps", che apre Google Maps sulla ricerca del ritrovo. I link esterni SHALL aprirsi in una scheda nuova.
 
 #### Scenario: Evento futuro con ritrovo
 - **WHEN** un visitatore apre la pagina di un evento futuro con ritrovo "Piazzale Don Baroni"
@@ -376,6 +377,10 @@ Con la stessa funzione accesa, per un evento futuro non annullato la pagina SHAL
 #### Scenario: Evento passato o annullato
 - **WHEN** l'evento è passato o annullato
 - **THEN** la pagina mostra solo "Condividi"
+
+#### Scenario: Evento rimandato
+- **WHEN** l'evento è rimandato e la nuova data non c'è ancora
+- **THEN** la pagina mostra solo "Condividi", senza la vecchia data da salvare nel calendario
 
 #### Scenario: Funzione spenta
 - **WHEN** il direttivo spegne la funzione `evento_strumenti`
@@ -564,3 +569,47 @@ altre voci in ordine alfabetico.
 #### Scenario: Voci del sito
 - **WHEN** gli eventi hanno difficoltà "Difficile", "Medio" e "Facile"
 - **THEN** il filtro le elenca come Facile, Medio, Difficile
+
+### Requirement: Home con un'uscita annullata o rimandata
+Il cartello della home SHALL mostrare il primo evento in programma, saltando quelli annullati o rimandati. Per ogni
+evento saltato SHALL comparire sopra il cartello una striscia con titolo, data, stato e link ai dettagli; a chi era
+iscritto SHALL dire cosa succede alla sua iscrizione. La fila degli eventi successivi SHALL NOT ripetere gli eventi
+già in cima e SHALL contare come "in programma" solo gli eventi né annullati né rimandati.
+
+#### Scenario: Prossima uscita annullata
+- **WHEN** l'uscita di sabato è annullata e quella del sabato dopo è in programma
+- **THEN** il cartello mostra l'uscita del sabato dopo e sopra c'è la striscia "<uscita> di sab 19 dic è annullata"
+
+#### Scenario: Socio iscritto all'uscita annullata
+- **WHEN** un socio iscritto all'uscita annullata apre la home
+- **THEN** la striscia aggiunge "La tua iscrizione è annullata, non devi fare nulla"
+
+### Requirement: Cartello senza eventi in programma
+Se tutti gli eventi futuri sono annullati o rimandati, il cartello SHALL mostrare il primo con lo stato in evidenza,
+senza posti liberi, apertura delle iscrizioni o pulsante d'iscrizione, e SHALL offrire "Guarda gli altri eventi".
+
+#### Scenario: Unica uscita rimandata
+- **WHEN** l'unico evento futuro è rimandato
+- **THEN** il cartello dice "Rimandata", non mostra i posti e il pulsante è "Guarda gli altri eventi"
+
+### Requirement: Uscite annullate o rimandate riconoscibili
+Nelle card degli eventi un'uscita annullata o rimandata SHALL avere la data in grigio e lo stato sotto il titolo,
+con icona e testo, e SHALL NOT mostrare posti liberi né "iscrizioni entro"; una rimandata SHALL mostrare la data
+barrata e "nuova data da definire". Nella vista Mese il titolo SHALL essere barrato, con lo stato in testo per gli
+screen reader. Il filtro "con posti liberi" SHALL NOT mostrare uscite ferme.
+
+#### Scenario: Card di un'uscita annullata
+- **WHEN** un visitatore apre la pagina Eventi e un'uscita con 9 posti liberi è annullata
+- **THEN** la sua card dice "Annullata" sotto il titolo e non mostra né "9 posti liberi" né "iscrizioni entro"
+
+#### Scenario: Iscritto a un'uscita rimandata
+- **WHEN** un socio iscritto guarda nella pagina Eventi un'uscita rimandata
+- **THEN** la card dice che la sua iscrizione resta valida per la nuova data
+
+### Requirement: Pagina di un'uscita annullata o rimandata
+La pagina di un evento annullato o rimandato SHALL mostrare lo stato nella testata al posto del ritrovo e un avviso
+che dice cosa succede alle iscrizioni, con il link agli altri eventi.
+
+#### Scenario: Pagina di un'uscita annullata
+- **WHEN** un visitatore apre la pagina di un'uscita annullata
+- **THEN** la testata dice "Annullata" e l'avviso "Questa uscita è annullata" porta agli altri eventi

@@ -603,3 +603,50 @@ delle skill (e, per OpenSpec, `package.json` e lockfile). La PR MUST NOT unirsi 
 #### Scenario: Nessuna novità
 - **WHEN** tutte le skill sono all'ultima versione
 - **THEN** il workflow non apre nulla
+
+### Requirement: Peso del sito sorvegliato
+Ogni PR che tocca codice SHALL misurare il primo caricamento del frontend. Sopra 180 KB gzip la CI SHALL lasciare
+nella PR un commento con il peso della PR e quello di `main`, senza bloccare, e chi ha aperto la PR SHALL aprire una
+change di alleggerimento in quella PR o nella successiva. Sopra 200 KB la CI SHALL essere rossa. Il workflow
+"Pubblica in produzione" SHALL fare lo stesso controllo prima di applicare le migrazioni e SHALL fermarsi sopra 200 KB.
+
+#### Scenario: PR sopra la soglia
+- **WHEN** una PR porta il primo caricamento a 185 KB
+- **THEN** la PR riceve il commento "Peso del sito" con 185 KB e il peso di main, e i controlli restano verdi
+
+#### Scenario: PR tornata sotto
+- **WHEN** la stessa PR riceve un commit che riporta il peso a 175 KB
+- **THEN** il commento si aggiorna dicendo che il peso è tornato sotto la soglia
+
+#### Scenario: PR oltre il limite
+- **WHEN** una PR porta il primo caricamento a 205 KB
+- **THEN** il controllo "Tipi, lint, spec e build" fallisce e la PR non si può unire
+
+#### Scenario: Pubblicazione troppo pesante
+- **WHEN** qualcuno lancia "Pubblica in produzione" e main supera 200 KB
+- **THEN** il workflow si ferma prima delle migrazioni e il sito online resta quello di prima
+
+### Requirement: Numero di versione del quiz
+Il quiz SHALL avere un numero `x.y.z` suo, scritto in `CHANGELOG.md` nella versione del sito che lo porta online e ricavato dalle
+sole voci che iniziano con "Quiz:": il secondo sale con almeno una novità del quiz, altrimenti sale il terzo, il primo solo su
+richiesta esplicita. Una versione senza voci del quiz MUST NOT cambiarne il numero.
+
+#### Scenario: Cambia solo il sito
+- **WHEN** il quiz è alla 0.1.8 e la versione nuova del sito non ha voci "Quiz:"
+- **THEN** il quiz resta alla 0.1.8 con la sua data
+
+#### Scenario: Novità nel quiz
+- **WHEN** il quiz è alla 0.1.8 e una voce "Quiz:" è tra le novità
+- **THEN** la versione preparata porta il quiz 0.2.0
+
+#### Scenario: Novità solo del sito
+- **WHEN** la versione ha una novità del sito e una correzione del quiz
+- **THEN** sale il secondo numero del sito e il terzo del quiz
+
+### Requirement: Voci del quiz nel changelog e nel README
+`npm run versione` SHALL mettere il prefisso "Quiz:" alle PR nuove che toccano i file del quiz. Il README SHALL riportare la
+versione attuale del quiz e l'elenco di quelle precedenti, uguale al changelog.
+
+#### Scenario: PR sul quiz
+- **WHEN** una PR nuova cambia un file in `src/quiz/`
+- **THEN** la sua voce nel changelog preparato inizia con "Quiz:"

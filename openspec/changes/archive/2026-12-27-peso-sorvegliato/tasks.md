@@ -8,5 +8,5 @@
 
 - [x] 2.1 Sezione "Peso del sito" in AGENTS.md e riga in CLAUDE.md
 - [x] 2.2 README aggiornato
-- [ ] 2.3 `npm run check`, PR e merge
-- [ ] 2.4 Alla prossima pubblicazione (quando Matteo scrive "pubblica"): il passo del peso compare nella run
+- [x] 2.3 `npm run check`, PR e merge
+- [x] 2.4 Alla prossima pubblicazione (quando Matteo scrive "pubblica"): il passo del peso compare nella run

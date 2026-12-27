@@ -16,4 +16,4 @@
 ## 4. Test e verifica
 
 - [x] 4.1 Test di turno dei fogli, contatore, ordine della coda, avvisi saltati, sollecito con 150 soci
-- [ ] 4.2 Dopo la pubblicazione, controllare nei log del giro orario fogli aggiornati ed email partite, poi archiviare
+- [x] 4.2 Dopo la pubblicazione, controllare nei log del giro orario fogli aggiornati ed email partite, poi archiviare

@@ -106,6 +106,8 @@ export interface Badge {
   preso: string | null;
   /** quanto manca al grado successivo */
   manca: string | null;
+  /** la stessa cosa come frase, con il nome del grado successivo (`nome` è quello del grado già preso) */
+  obiettivo?: string;
   /** 0..1 verso il grado successivo, per scegliere il prossimo obiettivo */
   avanzamento: number;
   anno?: number;
@@ -272,6 +274,8 @@ interface Famiglia {
   data: (soglia: number) => string | null;
   /** quanto manca scritto a mano (stagioni) */
   manca?: string | null;
+  /** cosa serve, quando "quanto manca" non sta in una frase */
+  serve?: string;
 }
 
 function aGradi(f: Famiglia): Badge {
@@ -291,6 +295,7 @@ function aGradi(f: Famiglia): Badge {
     gradi: f.soglie.length,
     preso: grado ? f.data(f.soglie[grado - 1] ?? 0) : null,
     manca,
+    obiettivo: `${f.serve ?? manca} per il badge “${f.nome(grado + 1)}”`,
     avanzamento: prossima === undefined ? 1 : Math.max(0, (f.valore - precedente) / (prossima - precedente)),
   };
 }
@@ -377,6 +382,7 @@ export function badgeUscite(fatte: UscitaGioco[], compagniDiversi: number | null
       valore: maxSalita,
       data: (s) => escursioni.find((x) => salitaDi(x) >= s)?.data ?? null,
       manca: maxSalita > 0 && maxSalita < 1000 ? `la più alta: ${migliaia(maxSalita)} m` : null,
+      serve: 'un’escursione con almeno 1.000 m di salita',
     },
     {
       id: 'everest',
@@ -750,7 +756,7 @@ export function calcolaGioco(d: DatiGioco): Gioco {
   const c = candidati[0];
   const prossimo =
     c && c.avanzamento >= 0.5
-      ? `${c.manca} per ${c.tipo === 'sfida' ? 'la sfida' : 'il badge'} “${c.nome}”`
+      ? (c.obiettivo ?? `${c.manca} per ${c.tipo === 'sfida' ? 'la sfida' : 'il badge'} “${c.nome}”`)
       : livello.prossimo
         ? `${plurale(livello.prossimo.escursioni, 'escursione', 'escursioni')} per ${
             livello.indice + 1 < LIVELLI.length ? `arrivare al livello ${livello.prossimo.nome}` : livello.prossimo.nome

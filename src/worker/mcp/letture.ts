@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { A, ErroreRotta, get, ID, id, nessuno, post, q, s, slug, SLUG, type Strumento } from './tipi';
+import { normalizza } from '../soci-foglio';
+import { A, ErroreRotta, get, ID, id, post, q, s, slug, SLUG, type Strumento } from './tipi';
 
 // Letture del catalogo del connettore (change connettore-mcp-direttivo): rotte GET del pannello e anteprime senza
 // effetti. Livello "lettura": rispondono subito, senza passaggi in più, tranne "contatti" che si conferma nel sito.
@@ -73,10 +74,19 @@ export const LETTURE: Strumento[] = [
     titolo: 'Elenco dei soci',
     descrizione:
       'Tutte le persone con account: nome, ruoli, tessera, quota, accesso. Email e telefoni non ci sono: per quelli ' +
-      'usa lo strumento "contatti".',
-    input: nessuno,
+      'usa lo strumento "contatti". Per trovare una persona usa "cerca".',
+    input: z.object({ cerca: z.string().max(80).optional().describe('nome o cognome, anche solo una parte') }),
     rotte: [get('/soci')],
     richiesta: () => ({ metodo: 'GET', percorso: `${A}/soci` }),
+    dopo: (dati, a) => {
+      const parole = normalizza(a.cerca ?? '').split(' ');
+      return Array.isArray(dati)
+        ? (dati as { nome: string; cognome: string }[]).filter((x) => {
+            const chi = normalizza(`${x.nome} ${x.cognome}`);
+            return parole.every((p) => chi.includes(p));
+          })
+        : dati;
+    },
   }),
   s({
     nome: 'socio_dettaglio',

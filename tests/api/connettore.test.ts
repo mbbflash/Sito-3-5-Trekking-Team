@@ -126,6 +126,14 @@ describe('Letture, contatti e registro', () => {
     await accendi();
   });
 
+  // oltre 200 soci l'elenco si taglia: "cerca" trova la persona (change dettagli-interfaccia)
+  it('elenco dei soci per nome o cognome', async () => {
+    await creaSocio(direttivo, 'socio-cercato@esempio.it');
+    const { token } = await collega();
+    expect((await strumento(token, 'soci_elenco', { cerca: 'MÀRIO' })).testo).toContain('Mario');
+    expect((await strumento(token, 'soci_elenco', { cerca: 'Mario Inesistente' })).testo).not.toContain('Mario');
+  });
+
   it('gli elenchi non hanno contatti, lo strumento contatti sì, e tutto finisce nel registro', async () => {
     const socio = await creaSocio(direttivo, 'socio-contatti@esempio.it');
     const { token } = await collega();

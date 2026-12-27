@@ -1,0 +1,4 @@
+- [x] 1.1 Post social e calendario del mese
+- [x] 1.2 Modulo di adesione e verifica anti-robot
+- [x] 1.3 Prossimo obiettivo, dislivello e ricerca del connettore
+- [x] 1.4 Test, revisione di design e di sicurezza

@@ -209,10 +209,11 @@ export const eventoZ = z.object({
   ritrovo: testoZ(200),
   difficolta: testoZ(20), // "Medio-Difficile" delle schede tecniche (change uscite-guidate)
   km: z.unknown().optional().transform(numeroDecimale),
+  // "1.200" sono milleduecento metri, non uno
   dislivello: z
     .unknown()
     .optional()
-    .transform((v) => (v ? parseInt(String(v), 10) : null)),
+    .transform((v) => (v ? parseInt(String(v).replace(/^(\d{1,2})\.(\d{3})$/, '$1$2'), 10) : null)),
   // ore di cammino per il foglio Wrapped (change wrapped-dal-sito): da 0,5 a 48, altrimenti nessuna
   ore: z
     .unknown()

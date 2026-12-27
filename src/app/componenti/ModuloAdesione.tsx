@@ -225,7 +225,18 @@ export function ModuloAdesione() {
       dati.forEach((x, k) => {
         if (typeof x === 'string') v[k] = x;
       });
-      setFatto({ d: d as Esito, v });
+      // la richiesta è arrivata anche se la risposta non si legge: i dati per pagare sono sempre gli stessi
+      setFatto({
+        d: {
+          causale: `${v.tessera === 'sostenitore' ? 'Sostenitore' : 'Partecipante'} - ${v.nome} ${v.cognome}`,
+          intestatario: 'Tre Quinti Trekking APS',
+          iban: IBAN,
+          emailRicevute: 'trequintitrekking@gmail.com',
+          ricevuta_caricata: false,
+          ...d,
+        },
+        v,
+      });
       radice.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch {
       setMsg('Connessione assente: la richiesta non è partita. Riprova quando sei online.');

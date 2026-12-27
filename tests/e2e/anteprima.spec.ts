@@ -827,6 +827,11 @@ test('post social: testo proposto, carosello e didascalia (change post-social)',
   // firma della guida a scelta (change firma-guida-curiosita)
   await expect(page.getByLabel('Firma', { exact: true })).toHaveValue('A cura di @simonettimattiaguida');
   await expect(page.getByLabel('Didascalia per Instagram e Telegram')).toHaveValue(/@simonettimattiaguida/);
+  // una foto che il browser non sa aprire lo dice (change dettagli-interfaccia)
+  await page
+    .getByLabel('Scegli la foto del post')
+    .setInputFiles({ name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('non è una foto') });
+  await expect(page.getByRole('alert')).toContainText('prova con un JPG o un PNG');
   await page.getByLabel('Inserisci la firma della guida').uncheck();
   await expect(page.getByLabel('Didascalia per Instagram e Telegram')).not.toHaveValue(/simonettimattiaguida/);
   await page.getByRole('tab', { name: 'Annuncio' }).click();

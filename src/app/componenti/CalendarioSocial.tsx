@@ -35,8 +35,11 @@ export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[];
       ),
     [delMese, esclusi, aggiunte, mese],
   );
+  const [manca, setManca] = useState('');
   const aggiungi = () => {
-    if (!nuova.data.startsWith(`${mese}-`) || !nuova.titolo.trim()) return;
+    if (!nuova.titolo.trim()) return setManca('Scrivi il titolo.');
+    if (!nuova.data.startsWith(`${mese}-`)) return setManca(`Scegli un giorno di ${nomeMese(mese).toLowerCase()}.`);
+    setManca('');
     setAggiunte((l) => [
       ...l,
       {
@@ -51,6 +54,7 @@ export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[];
     setNuova({ data: '', titolo: '', luogo: '', difficolta: '' });
   };
   const [immagini, setImmagini] = useState<Immagine[]>([]);
+  const [fallito, setFallito] = useState(false);
   const [testo, setTesto] = useState('');
   const [copiato, setCopiato] = useState(false);
 
@@ -62,6 +66,7 @@ export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[];
       setImmagini([]);
       return;
     }
+    setFallito(false);
     void (async () => {
       const { disegnaCalendario } = await import('./calendario-social');
       for (const formato of ['post', 'storia'] as const) {
@@ -71,7 +76,12 @@ export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[];
       }
       if (vivo) setImmagini(fatte);
       else fatte.forEach((i) => URL.revokeObjectURL(i.url));
-    })();
+    })().catch(() => {
+      fatte.forEach((i) => URL.revokeObjectURL(i.url));
+      if (!vivo) return;
+      setImmagini([]);
+      setFallito(true);
+    });
     return () => {
       vivo = false;
     };
@@ -180,6 +190,11 @@ export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[];
           <button type="button" className="btn sec pic" onClick={aggiungi}>
             Aggiungi al calendario
           </button>
+          {manca && (
+            <p className="msg err" role="alert">
+              {manca}
+            </p>
+          )}
         </details>
       </fieldset>
       {!lista.length ? (
@@ -193,7 +208,11 @@ export function CalendarioSocial({ uscite, chiudi }: { uscite: EventoPubblico[];
             {lista.length > MASSIMO_RIGHE ? `: nelle immagini ci stanno le prime ${MASSIMO_RIGHE}.` : '.'} Le bozze non
             compaiono.
           </p>
-          {!immagini.length ? (
+          {fallito ? (
+            <p className="msg err" role="alert">
+              Non sono riuscito a preparare le immagini. Controlla la connessione, chiudi e riapri il calendario.
+            </p>
+          ) : !immagini.length ? (
             <p aria-live="polite">Preparo il calendario…</p>
           ) : (
             <div className="copertine-social">

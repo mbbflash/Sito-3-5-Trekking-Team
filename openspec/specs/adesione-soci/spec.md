@@ -151,3 +151,10 @@ Il modulo di adesione SHALL verificare formato e carattere di controllo del codi
 #### Scenario: Una lettera sbagliata
 - **WHEN** una persona scrive un codice fiscale con l'ultima lettera sbagliata e preme "Avanti"
 - **THEN** resta sui dati personali e legge che il codice fiscale non è valido
+
+### Requirement: Dati del bonifico sempre presenti
+Dopo una richiesta di adesione accettata la conferma MUST mostrare intestatario, IBAN e causale anche se il contenuto della risposta del server non si legge.
+
+#### Scenario: Risposta rovinata
+- **WHEN** la richiesta è salvata ma la risposta arriva senza dati leggibili
+- **THEN** la conferma mostra IBAN e causale con il nome del richiedente

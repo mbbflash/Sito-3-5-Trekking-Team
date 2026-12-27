@@ -16,7 +16,8 @@ import { StatoCoda } from './SenzaRete';
 import { titoloPagina } from '../../../shared/titoli';
 import { PASSWORD_MINIMA } from '../../../shared/accesso';
 import { useTitolo } from '../../titolo';
-import { useFunzione } from '../../query';
+import { useAvvisiTecnici, useFunzione } from '../../query';
+import { inScadenza, quanteInScadenza } from '../../../shared/avvisi-tecnici';
 // Stili dell'editor e delle schede del direttivo: servono solo nell'area soci (change primo-caricamento-170).
 import '../../stili-editor.css';
 
@@ -95,10 +96,10 @@ function useInAttesa(attivo: boolean): number {
   return (r.data?.filter((x) => x.stato === 'nuova').length ?? 0) + (p.data?.length ?? 0);
 }
 
-function Numerino({ n }: { n: number }) {
+function Numerino({ n, nome = `${n} in attesa` }: { n: number; nome?: string }) {
   if (!n) return null;
   return (
-    <span className="numerino" aria-label={`${n} in attesa`}>
+    <span className="numerino" aria-label={nome}>
       {n}
     </span>
   );
@@ -131,7 +132,12 @@ export function Area() {
     [pathname],
   );
   const menu = menuDirettivo(useFunzione('ricevute'));
-  const inAttesa = useInAttesa(me.data?.utente?.ruolo === 'direttivo' && pathname.startsWith('/area/direttivo'));
+  const nelPannello = me.data?.utente?.ruolo === 'direttivo' && pathname.startsWith('/area/direttivo');
+  const inAttesa = useInAttesa(nelPannello);
+  // chiavi del sito scadute o che scadono entro 30 giorni (change avvisi-chiavi-in-scadenza)
+  const avvisi = useAvvisiTecnici(nelPannello).data;
+  const nChiavi = avvisi ? inScadenza(avvisi) : 0;
+  const numeroChiavi = <Numerino n={nChiavi} nome={quanteInScadenza(nChiavi)} />;
 
   if (me.isPending)
     return (
@@ -244,6 +250,7 @@ export function Area() {
             >
               {g.nome}
               {g.nome === 'Soci' && <Numerino n={inAttesa} />}
+              {g.nome === 'Gestione' && numeroChiavi}
             </Link>
           ))}
         </nav>
@@ -259,6 +266,7 @@ export function Area() {
           <NavLink key={a} to={a} end className={() => (attiva === a ? 'attivo' : '')}>
             {n}
             {inDirettivo && a === '/area/direttivo/richieste' && <Numerino n={inAttesa} />}
+            {a === '/area/direttivo/impostazioni' && numeroChiavi}
           </NavLink>
         ))}
       </div>

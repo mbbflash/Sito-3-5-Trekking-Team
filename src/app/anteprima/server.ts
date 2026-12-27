@@ -39,6 +39,7 @@ import type {
 } from '../../shared/tipi';
 import type { Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
+import { controllaAvvisiTecnici, type AvvisiTecnici } from '../../shared/avvisi-tecnici';
 import { ZAINO_PREDEFINITO, listeDa, type ListeZaino } from '../../shared/zaino';
 import { messaggioApertura, nonAncoraAperte, romaInUtc } from '../../shared/apertura';
 import { inRegola } from '../../shared/tessera';
@@ -301,6 +302,15 @@ const S = {
   calendario: null as string | null,
   /** calendario delle decorazioni di stagione (change tema-stagionale) */
   stagioni: {} as CalendarioSalvato,
+  /** chiavi in scadenza e destinatari inventati (change avvisi-chiavi-in-scadenza) */
+  avvisiTecnici: {
+    chiavi: [
+      { nome: 'CHIAVE_DEL_FOGLIO', scade: giorno(-1) },
+      { nome: 'CHIAVE_DELLE_COPIE', scade: giorno(12) },
+      { nome: 'CHIAVE_DELLE_ANTEPRIME', scade: giorno(290) },
+    ],
+    destinatari: ['tecnico@esempio.it'],
+  } as AvvisiTecnici,
   /** rinnovo con ricevuta e PayPal (change rinnovo-con-ricevuta): PayPal senza nome, come sul sito vero */
   paypalNome: null as string | null,
   rinnovi: [
@@ -1992,6 +2002,14 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     }
     const cal = calendarioStagioni(S.stagioni);
     return ris({ calendario: cal, oggi: oggiS(), attiva: ricorrenzaDelGiorno(oggiS(), cal)?.chiave ?? null });
+  }
+  if (p === '/api/admin/avvisi-tecnici') {
+    if (m !== 'GET') {
+      const c = controllaAvvisiTecnici(b);
+      if ('errore' in c) return err(c.errore);
+      S.avvisiTecnici = c.dati;
+    }
+    return ris({ ...S.avvisiTecnici, oggi: oggiS(), riserva: ['associazione@esempio.it'] });
   }
   if (p === '/api/admin/impostazioni/quiz') {
     S.quizPulsante = Boolean(b.acceso);

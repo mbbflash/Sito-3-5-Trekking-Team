@@ -184,6 +184,8 @@ stanno fuori dalla repo, che è pubblica, nel documento privato di chi cura il s
 ### Chiavi che scadono
 
 Tutte e sei smettono di funzionare da sole alla data scelta quando si creano. Vanno rinnovate una settimana prima.
+Il sito manda un'email un mese e una settimana prima della data scritta in **Gestione > Impostazioni > Avvisi tecnici**, agli
+indirizzi scritti lì: dopo ogni rinnovo va cambiata la data, altrimenti l'avviso della volta dopo non parte.
 
 | Secret | A cosa serve | Dove è salvato | Cosa si ferma se scade | Rinnovo |
 |---|---|---|---|---|
@@ -227,7 +229,7 @@ Worker di produzione, tranne `CLOUDFLARE_ACCOUNT_ID` che sta su GitHub.
 | `FOGLI_USCITE_CARTELLA` | cartella del Drive condiviso con un foglio degli iscritti per uscita ([fogli-uscite.md](fogli-uscite.md)) |
 | `BACKUP_CARTELLA` | cartella "Backup" del Drive condiviso, per le copie del [database](database.md#copie-settimanali-del-database) e del [foglio soci](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci |
 | `GMAIL_UTENTE` | casella da cui partono le email; senza, non ne parte nessuna |
-| `EMAIL_MITTENTE`, `EMAIL_RISPONDI_A`, `EMAIL_RIEPILOGO` | facoltativi: mittente, casella delle risposte, destinatari di avviso errori e riepilogo settimanale |
+| `EMAIL_MITTENTE`, `EMAIL_RISPONDI_A`, `EMAIL_RIEPILOGO` | facoltativi: mittente, casella delle risposte, destinatari degli avvisi tecnici finché non si scrivono nel pannello |
 | `BETA_PAROLA`, `BETA_PASSWORD` | vecchi: accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare |
 
 La variabile `AMBIENTE` (`produzione` o `anteprima`) sta in `wrangler.jsonc` perché non è un segreto; lega le firme al loro
@@ -251,7 +253,8 @@ ambiente (change `login-robusto`).
 3. Copiare il valore, che si vede una volta sola, nel secret (vedi [Dove si cambia un secret](#dove-si-cambia-un-secret)).
 4. Provarlo: per la produzione il workflow Copia del database, per le anteprime una PR, per `CLOUDFLARE_API_TOKEN_D1` il
    workflow Anteprima lanciato su `main`, per `CF_ANALYTICS_TOKEN` la scheda Consumi.
-5. Solo dopo cancellare il token vecchio e segnare la data nuova nel documento privato.
+5. Solo dopo cancellare il token vecchio e scrivere la data nuova in Gestione > Impostazioni > Avvisi tecnici e nel documento
+   privato.
 
 Il pulsante **Roll** cambia il valore e tiene i permessi, ma quello vecchio smette subito di valere
 ([documentazione](https://developers.cloudflare.com/fundamentals/api/how-to/roll-token/)): va bene se un token è finito
@@ -264,7 +267,7 @@ nel posto sbagliato.
    Un token già scaduto non si riattiva.
 3. Aggiornare il secret, poi provarlo: `GH_SKILL_TOKEN` con Actions > Aggiorna le skill > *Run workflow*,
    `GH_BILLING_TOKEN` con la scheda Consumi.
-4. Cancellare il token vecchio e segnare la data nuova nel documento privato.
+4. Cancellare il token vecchio e scrivere la data nuova in Gestione > Impostazioni > Avvisi tecnici e nel documento privato.
 
 ### Rinnovare la chiave di un account di servizio Google
 

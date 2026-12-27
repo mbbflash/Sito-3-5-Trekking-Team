@@ -51,11 +51,15 @@ Ogni uscita dell'elenco SHALL mostrare in vista solo i pulsanti Iscritti e Pagin
 - **THEN** compaiono Modifica dati, Copertina social ed Elimina
 
 ### Requirement: Pagina Impostazioni
-Gestione SHALL avere una pagina Impostazioni con Funzioni del sito, Quiz della serata, Decorazioni di stagione, Guida per la prima uscita e Lista dello zaino, ognuna in una riga chiusa che si apre al tocco. Queste sezioni MUST NOT comparire più in Pagine del sito.
+Gestione SHALL avere una pagina Impostazioni con Funzioni del sito, Quiz della serata, Decorazioni di stagione, Guida per la prima uscita, Lista dello zaino, Connettore per assistenti AI e Avvisi tecnici, ognuna in una riga chiusa che si apre al tocco. Queste sezioni MUST NOT comparire più in Pagine del sito.
 
 #### Scenario: Aprire un'impostazione
 - **WHEN** si tocca "Quiz della serata" in Impostazioni
 - **THEN** si apre l'interruttore del quiz, con lo stesso comportamento di prima
+
+#### Scenario: Aprire Avvisi tecnici
+- **WHEN** si tocca "Avvisi tecnici" in Impostazioni
+- **THEN** si aprono l'elenco delle chiavi con le date e quello degli indirizzi che ricevono gli avvisi
 
 ### Requirement: Strumenti dei soci chiusi
 Nella pagina Soci, Aggiungi socio a mano ed Email di primo accesso SHALL stare in fondo in un riquadro "Strumenti" chiuso.
@@ -77,3 +81,11 @@ Gli elenchi del direttivo con più di 10 righe (uscite, soci, tabelle delle stat
 #### Scenario: Molti soci
 - **WHEN** l'elenco filtrato ha 25 soci
 - **THEN** se ne vedono 10 e il pulsante "Mostra tutto (25 soci)"
+
+### Requirement: Chiavi in scadenza nel menu
+Il gruppo Gestione, la voce Impostazioni e la riga "Avvisi tecnici" SHALL mostrare il numero di chiavi del sito scadute o che scadono
+entro 30 giorni, se maggiore di zero.
+
+#### Scenario: Chiavi in scadenza
+- **WHEN** una chiave dell'elenco scade tra 12 giorni e un'altra è scaduta ieri
+- **THEN** il gruppo "Gestione" e la voce "Impostazioni" mostrano 2, e la riga "Avvisi tecnici" dice "2 chiavi in scadenza"

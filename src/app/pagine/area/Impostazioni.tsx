@@ -1,6 +1,9 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
+import { useAvvisiTecnici } from '../../query';
+import { inScadenza, quanteInScadenza } from '../../../shared/avvisi-tecnici';
+import { AvvisiTecnici } from './AvvisiTecnici';
 import { FunzioniSito } from './FunzioniSito';
 import { InterruttoreQuiz } from './InterruttoreQuiz';
 import { StagioniSito } from './StagioniSito';
@@ -19,7 +22,7 @@ function Riga({
   aperta,
 }: {
   titolo: string;
-  aiuto: string;
+  aiuto: ReactNode;
   children: ReactNode;
   aperta?: (si: boolean) => void;
 }) {
@@ -41,6 +44,8 @@ export function Impostazioni() {
     queryKey: ['admin', 'pagine-sito'],
     queryFn: () => api<VocePagina[]>('/api/admin/pagine-sito'),
   });
+  const avvisi = useAvvisiTecnici(true).data;
+  const nChiavi = avvisi ? inScadenza(avvisi) : 0;
   const statoDi = (slug: string) => {
     const p = q.data?.find((x) => x.slug === slug);
     if (!p || p.stato === 'originale') return <span className="meta guida-stato">Testo di partenza</span>;
@@ -78,6 +83,18 @@ export function Impostazioni() {
             <ConnettoreAI />
           </Suspense>
         )}
+      </Riga>
+      <Riga
+        titolo="Avvisi tecnici"
+        aiuto={
+          nChiavi ? (
+            <span className="tag attenzione">{quanteInScadenza(nChiavi)}</span>
+          ) : (
+            'Chiavi in scadenza e chi riceve le email'
+          )
+        }
+      >
+        <AvvisiTecnici />
       </Riga>
     </div>
   );

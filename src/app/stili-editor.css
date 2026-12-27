@@ -1514,6 +1514,57 @@
   margin: 0;
 }
 
+/* Chiavi in scadenza e indirizzi degli avvisi (change avvisi-chiavi-in-scadenza) */
+.avvisi-tecnici {
+  max-width: 44rem;
+}
+.avvisi-tecnici h3 {
+  margin-top: var(--sp-6);
+}
+.avvisi-tecnici h3:first-child {
+  margin-top: 0;
+}
+.avvisi-tecnici h3 label {
+  margin: 0;
+  font: inherit;
+}
+.avvisi-chiave {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 var(--sp-3);
+  min-width: 0;
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  border: 0;
+}
+.avvisi-chiave > div:first-of-type {
+  grid-column: 1 / -1;
+}
+.avvisi-chiave .tag {
+  grid-row: 3;
+  justify-self: start;
+  margin-top: var(--sp-2);
+}
+.avvisi-chiave :is(input, .btn) {
+  height: 2.9rem;
+}
+@media (min-width: 700px) {
+  .avvisi-chiave {
+    grid-template-columns: minmax(0, 1fr) 11rem 9.5rem auto;
+  }
+  .avvisi-chiave > div:first-of-type {
+    grid-column: auto;
+  }
+  .avvisi-chiave .tag {
+    grid-row: auto;
+    margin-bottom: 0.8rem;
+  }
+  .avvisi-chiave .btn {
+    grid-column: 4;
+  }
+}
+
 /* Ricevute di donazione e di quota (change ricevute-direttivo) */
 .ricevute-testa {
   display: flex;
@@ -1600,7 +1651,8 @@
 .modulo-ricevuta .suggerimento {
   margin: 0 0 var(--sp-1);
 }
-.modulo-ricevuta input:user-invalid {
+.modulo-ricevuta input:user-invalid,
+.avvisi-tecnici input:user-invalid {
   border-color: var(--rosso);
   box-shadow: 0 0 0 2px var(--rosso-bg);
 }

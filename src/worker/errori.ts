@@ -1,19 +1,19 @@
 // Registro degli errori del sito, avviso degli errori nuovi e riepilogo settimanale per email
 // (change errori-e-riepilogo, spec piattaforma-sicurezza). Solo numeri e testi tecnici, mai nomi o contatti dei soci.
 
-import { salvaImpostazione } from './lib/impostazioni';
 import { daIgnorare, pulisciMessaggio, pulisciPagina, tipoErrore } from '../shared/errori';
 import { esc } from '../shared/formatta';
 import { oggiRoma } from '../shared/testo';
 import type { App } from './app';
 import { corpoGrezzo } from './app';
+import { pagina, sezione, spedisci } from './avvisi-tecnici';
 import { leggiConsumi } from './consumi';
 import { leggiConsumiGithub } from './consumi-github';
 import { statoCopie } from './copie-database';
 import { funzioneAccesa } from './funzioni';
-import { inviatiUltime24h, LIMITE_24H } from './inviti';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
-import { emailConfigurata, inviaEmail, NOME_MITTENTE, RISPONDI_A_PREDEFINITO } from './lib/email';
+import { NOME_MITTENTE } from './lib/email';
+import { leggiImpostazione, salvaImpostazione } from './lib/impostazioni';
 import { contaInvio, reteDi } from './lib/sessione';
 
 export type OrigineErrore = 'browser' | 'server';
@@ -82,51 +82,6 @@ export async function pulisciErrori(db: D1Database): Promise<number> {
     .run();
   return r.meta.changes ?? 0;
 }
-
-// --- Destinatari ed email ---
-
-/** EMAIL_RIEPILOGO (indirizzi separati da virgola) oppure la casella che riceve le risposte dei soci. */
-export function destinatariRiepilogo(env: Env): string[] {
-  const elenco = (env.EMAIL_RIEPILOGO ?? '')
-    .split(/[,;\s]+/)
-    .map((x) => x.trim())
-    .filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
-  if (elenco.length) return elenco.slice(0, 5);
-  return [env.EMAIL_RISPONDI_A?.trim() || RISPONDI_A_PREDEFINITO];
-}
-
-async function leggiImpostazione(db: D1Database, chiave: string): Promise<string | null> {
-  const r = await db
-    .prepare('SELECT valore FROM impostazioni WHERE chiave = ?')
-    .bind(chiave)
-    .first<{ valore: string }>();
-  return r?.valore ?? null;
-}
-
-/** Manda la stessa email a tutti i destinatari, se c'è margine nelle 24 ore. Restituisce quante sono partite. */
-async function spedisci(env: Env, oggetto: string, righe: string[], html: string): Promise<number> {
-  if (!emailConfigurata(env)) return 0;
-  const destinatari = destinatariRiepilogo(env);
-  if ((await inviatiUltime24h(env)) + destinatari.length > LIMITE_24H) return 0;
-  let n = 0;
-  for (const a of destinatari) {
-    const r = await inviaEmail(env, { a, oggetto, testo: righe.join('\n'), html });
-    if (r.ok) n++;
-    else console.error('Email del registro errori non partita:', r.codice);
-  }
-  return n;
-}
-
-const pagina = (titolo: string, corpo: string): string =>
-  `<!DOCTYPE html><html lang="it"><body style="margin:0;padding:24px;background:#f6f3ef;font-family:Barlow,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:8px;padding:28px;border-top:6px solid #730B2D">
-<h1 style="font-size:20px;margin:0 0 16px">${esc(titolo)}</h1>
-${corpo}
-</div></body></html>`;
-
-const sezione = (titolo: string, voci: string[]): string =>
-  `<h2 style="font-size:16px;margin:20px 0 8px;color:#730B2D">${esc(titolo)}</h2>
-<ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.5">${voci.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>`;
 
 // --- Avviso degli errori nuovi ---
 

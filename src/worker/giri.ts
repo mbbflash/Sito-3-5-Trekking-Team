@@ -3,6 +3,7 @@
 
 import { inviaAvvisami } from './avvisami';
 import { accodaPromemoria, scadiOspiti } from './avvisi';
+import { avvisaScadenze } from './avvisi-tecnici';
 import { inviaEmailInCoda } from './conferme';
 import { copiaSuiFogli } from './copia-fogli';
 import { avvisaErroriNuovi, riepilogoSettimanale } from './errori';
@@ -70,7 +71,9 @@ export async function giroAvvisi(env: Env): Promise<Passo[]> {
     const r = await riepilogoSettimanale(env);
     return n + (r > 0 ? r + LETTURE_RIEPILOGO : 0);
   });
-  let resto = emailNelGiro(altre ?? LETTURE_RIEPILOGO);
+  // chiavi del sito che scadono tra 30 o 7 giorni (change avvisi-chiavi-in-scadenza)
+  const scadenze = await g.passo('chiavi in scadenza', () => avvisaScadenze(env));
+  let resto = emailNelGiro((altre ?? LETTURE_RIEPILOGO) + (scadenze ?? 0));
   const spedisci = async (nome: string, invia: (max: number) => Promise<{ inviati: number; errori: number }>) => {
     const r = await g.passo(nome, () => invia(resto));
     resto -= r ? r.inviati + r.errori : 0;

@@ -1,3 +1,4 @@
+import type { StatoAvvisiTecnici } from '../shared/avvisi-tecnici';
 import { FUNZIONI, type ChiaveFunzione } from '../shared/funzioni';
 import { useQuery } from '@tanstack/react-query';
 import { api, ErroreApi } from './api';
@@ -42,6 +43,14 @@ export const usePaginaSito = (slug: string, iniziale?: PaginaSito) =>
     queryFn: () => api<PaginaSito>(`/api/pagine/${encodeURIComponent(slug)}`),
     retry: false,
     placeholderData: iniziale,
+  });
+/** Chiavi in scadenza e destinatari degli avvisi tecnici, per la card e per il numero nel menu: solo per il direttivo
+ *  (change avvisi-chiavi-in-scadenza). */
+export const useAvvisiTecnici = (attivo: boolean) =>
+  useQuery({
+    queryKey: ['admin', 'avvisi-tecnici'],
+    queryFn: () => api<StatoAvvisiTecnici>('/api/admin/avvisi-tecnici'),
+    enabled: attivo,
   });
 /** Rilegge dal server risposte che il browser tiene per un minuto (Cache-Control), dopo che il direttivo le ha
  *  cambiate: così chi pubblica vede subito la versione nuova. */

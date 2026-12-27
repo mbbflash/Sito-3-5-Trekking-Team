@@ -790,6 +790,53 @@ test('foto non usate: elenco, eliminazione con conferma e interruttore (change m
   expect(errori).toEqual([]);
 });
 
+test('chiavi in scadenza: numero nel menu, data nuova e destinatari (change avvisi-chiavi-in-scadenza)', async ({
+  page,
+}) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.goto(base + '#/area/direttivo/uscite');
+  const gruppi = page.getByRole('navigation', { name: 'Gruppi del direttivo' });
+  // nell'anteprima una chiave è scaduta ieri, una scade tra 12 giorni e una tra 290
+  await expect(gruppi.getByRole('link', { name: 'Gestione 2 chiavi in scadenza' })).toBeVisible();
+  await apriVoceDirettivo(page, 'Impostazioni');
+  await expect(page.locator('.schede').getByRole('link', { name: 'Impostazioni 2 chiavi in scadenza' })).toBeVisible();
+  const riga = page.locator('details.impostazione summary', { hasText: 'Avvisi tecnici' });
+  await expect(riga).toContainText('2 chiavi in scadenza');
+  await riga.click();
+  const modulo = page.getByRole('form', { name: 'Avvisi tecnici' });
+  await expect(modulo.locator('.tag')).toHaveText([
+    'scaduta da 1 giorno',
+    'scade tra 12 giorni',
+    'scade tra 290 giorni',
+  ]);
+  const salva = modulo.getByRole('button', { name: 'Salva gli avvisi' });
+  await expect(salva).toBeDisabled();
+
+  // rinnovata: la data nuova la toglie da quelle in scadenza
+  await modulo.getByRole('group', { name: 'Chiave 1' }).getByLabel('Scade il').fill('2099-01-10');
+  await modulo.getByLabel('Chi riceve gli avvisi').fill('uno@esempio.it\ndue@');
+  await salva.click();
+  await expect(modulo.getByRole('alert')).toContainText('due@');
+  await modulo.getByLabel('Chi riceve gli avvisi').fill('uno@esempio.it, due@esempio.it');
+  await salva.click();
+  await expect(modulo).toContainText('Salvati.');
+  await expect(modulo.getByRole('alert')).toHaveCount(0);
+  await expect(modulo.getByLabel('Chi riceve gli avvisi')).toHaveValue('uno@esempio.it\ndue@esempio.it');
+  await expect(gruppi.getByRole('link', { name: 'Gestione 1 chiave in scadenza' })).toBeVisible();
+
+  // chiave nuova senza data: il browser si ferma sul campo; tolta la riga il fuoco torna su "Aggiungi"
+  await modulo.getByRole('button', { name: 'Aggiungi una chiave' }).click();
+  await expect(modulo.getByRole('group', { name: 'Chiave 4' }).getByLabel('Nome')).toBeFocused();
+  await page.keyboard.type('CHIAVE_NUOVA');
+  await salva.click();
+  await expect(modulo.getByRole('group', { name: 'Chiave 4' }).getByLabel('Scade il')).toBeFocused();
+  await modulo.getByRole('button', { name: 'Togli CHIAVE_NUOVA' }).click();
+  await expect(modulo.getByRole('button', { name: 'Aggiungi una chiave' })).toBeFocused();
+});
+
 test('calendario del mese: immagini e testo per Telegram (change calendario-social)', async ({ page }) => {
   const errori: string[] = [];
   page.on('pageerror', (e) => errori.push(e.message));

@@ -6,7 +6,7 @@ quando qualcuno del direttivo la emette. Change `ricevute-direttivo`, spec `rice
 
 ## Accendere la funzione
 
-1. Sito > Pagine, riquadro "Funzioni del sito": accendere **Ricevute di donazione e di quota** (di partenza è spenta).
+1. Gestione > Impostazioni, riquadro "Funzioni del sito": accendere **Ricevute di donazione e di quota** (di partenza è spenta).
 2. Soci > Ricevute, riquadro **Firma e presidente**: scrivere il nome del presidente e legale rappresentante e, se
    si vuole, la data della delibera che ha fissato le quote.
 3. Nello stesso riquadro, **Carica la firma**: una foto o una scansione della firma su carta bianca (PNG o JPG, fino

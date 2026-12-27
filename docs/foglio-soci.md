@@ -161,7 +161,7 @@ Dopo l'importazione dello storico, il sito può tenere aggiornato il foglio "Tre
 `wrapped-dal-sito`). L'ordine giusto è:
 
 1. importare lo storico dal foglio Wrapped (riquadro qui sopra);
-2. accendere **Foglio Wrapped collegato al sito** in Pagine del sito > Funzioni del sito (spenta di base);
+2. accendere **Foglio Wrapped collegato al sito** in Gestione > Impostazioni > Funzioni del sito (spenta di base);
 3. da allora, a ogni **Presenze a posto** i soci presenti finiscono nella scheda `DatiEscursioniAAAA` dell'anno (creata
    se manca), con ore, km e dislivello dell'uscita. Gli ospiti non ci vanno. Il sito aggiunge solo righe, non ne
    cancella né riscrive; chi ha già una riga con la stessa data non viene riscritto.

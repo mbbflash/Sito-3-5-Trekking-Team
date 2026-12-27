@@ -1,9 +1,10 @@
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFERME_SOCIO_GIORNO, accodaAvvisi, accodaPromemoria, segnalaInvio } from '../../src/worker/avvisi';
 import { inviaEmailInCoda, pulisciConferme } from '../../src/worker/conferme';
 import { LIMITE_ESTRANEI_24H } from '../../src/worker/inviti';
-import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
+import { svuotaCacheToken } from '../../src/worker/lib/email';
+import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, richiestaValida, svuota, traGiorni } from './utenti';
 
@@ -13,53 +14,8 @@ import { creaDirettivo, creaSocio, nuovoEvento, richiestaValida, svuota, traGior
 // conferma"; privacy "Email di conferma e promemoria"). Solo dati inventati.
 
 const segreti = env as unknown as Record<string, string | undefined>;
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
-interface Inviata {
-  a: string;
-  oggetto: string;
-  testo: string;
-  html: string;
-  calendario: string | null;
-}
-let inviate: Inviata[] = [];
-let chiavePrivata = '';
-
-const da64 = (s: string): Uint8Array =>
-  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
-const intestazione = (testa: string, nome: string): string =>
-  (
-    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
-  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
-const parte = (raw: string, tipo: string): string | null => {
-  const m = new RegExp(
-    `Content-Type: ${tipo}[^\\r]*\\r\\n(?:Content-Disposition[^\\r]*\\r\\n)?Content-Transfer-Encoding: base64\\r\\n\\r\\n([A-Za-z0-9+/=\\r\\n]+?)\\r\\n--`,
-  ).exec(raw);
-  return m?.[1] ? testo64(m[1]).replace(/\r\n/g, '\n') : null;
-};
-function leggi(raw: string): Inviata {
-  const [testa = ''] = raw.split('\r\n\r\n');
-  return {
-    a: intestazione(testa, 'To'),
-    oggetto: intestazione(testa, 'Subject'),
-    testo: parte(raw, 'text\\/plain') ?? '',
-    html: parte(raw, 'text\\/html') ?? '',
-    calendario: parte(raw, 'text\\/calendar'),
-  };
-}
-
-beforeAll(async () => {
-  const coppia = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  let b = '';
-  for (const x of new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer))
-    b += String.fromCharCode(x);
-  chiavePrivata = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
-});
+let inviate: EmailLetta[] = [];
 
 let direttivo = '';
 const soci: { id: number; cookie: string }[] = [];
@@ -79,28 +35,13 @@ beforeEach(async () => {
   for (const n of [1, 2]) soci.push(await creaSocio(direttivo, `socio${n}@esempio.it`));
 });
 afterEach(() => {
-  delete segreti.GMAIL_UTENTE;
-  delete segreti.GMAIL_SA_EMAIL;
-  delete segreti.GMAIL_SA_KEY;
+  spegniGmail();
   delete segreti.SESSION_SECRET;
-  vi.unstubAllGlobals();
 });
 
 /** Accende il Gmail finto e spedisce le due code. */
 async function spedisci(max = 50) {
-  segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-  segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-  segreti.GMAIL_SA_KEY = chiavePrivata;
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      const u = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
-      if (u === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
-      if (u !== GMAIL_URL) return new Response('non previsto', { status: 500 });
-      inviate.push(leggi(testo64((JSON.parse(String(init?.body)) as { raw: string }).raw)));
-      return Response.json({ id: 'email-finta' });
-    }),
-  );
+  await accendiGmail((e) => inviate.push(e));
   await inviaEmailInCoda(env, { pausaMs: 0, max });
   // spento di nuovo: le richieste successive del test lasciano le email in coda invece di spedirle da sole
   delete segreti.GMAIL_UTENTE;
@@ -114,7 +55,7 @@ const ospite = (id: number, nome: string, email: string) =>
   chiama(`/api/eventi/${id}/ospite`, { method: 'POST', body: { nome, email, privacy: true, attesa: true } });
 const spegni = (chiave: string) =>
   env.DB.prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?)').bind(`funzione:${chiave}`, '0').run();
-const linkDi = (m: Inviata | undefined) => /\/disdici\?t=([^\s]+)/.exec(m?.testo ?? '')?.[1] ?? '';
+const linkDi = (m: EmailLetta | undefined) => /\/disdici\?t=([^\s]+)/.exec(m?.testo ?? '')?.[1] ?? '';
 
 describe('ordine della coda', () => {
   // change coda-email-ordinata: il riepilogo "Nuovi eventi" a tutti i soci non fa slittare gli avvisi urgenti
@@ -138,21 +79,11 @@ describe('ordine della coda', () => {
 // change code-email-affidabili (spec iscrizioni-uscite "Email in coda con Gmail fermo")
 describe('Gmail fermo', () => {
   /** Gmail che risponde `stato` agli indirizzi scelti. */
-  function gmail(stato: (a: string) => number) {
-    segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-    segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-    segreti.GMAIL_SA_KEY = chiavePrivata;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
-        const m = leggi(testo64((JSON.parse(String(init?.body)) as { raw: string }).raw));
-        if (stato(m.a) !== 200) return new Response('{}', { status: stato(m.a) });
-        inviate.push(m);
-        return Response.json({ id: 'finta' });
-      }),
-    );
-  }
+  const gmail = (stato: (a: string) => number) =>
+    accendiGmail((e) => {
+      if (stato(e.a) !== 200) return new Response('{}', { status: stato(e.a) });
+      return inviate.push(e);
+    });
   const accoda = async () => {
     for (const a of ['uno@esempio.it', 'due@esempio.it'])
       await env.DB.prepare("INSERT INTO email_conferme (tipo, destinatario, dati) VALUES ('novita', ?, ?)")
@@ -163,19 +94,19 @@ describe('Gmail fermo', () => {
 
   it('dopo più di 3 giri a vuoto le email restano in coda con il destinatario e poi partono', async () => {
     await accoda();
-    gmail(() => 503);
+    await gmail(() => 503);
     for (let i = 0; i < 8; i++) await giro();
     expect((await env.DB.prepare('SELECT DISTINCT stato, errore FROM email_conferme').all()).results).toEqual([
       { stato: 'in_coda', errore: 'http-503' },
     ]);
-    gmail(() => 200);
+    await gmail(() => 200);
     await giro();
     expect(inviate.map((x) => x.a).sort()).toEqual(['due@esempio.it', 'uno@esempio.it']);
   });
 
   it("un'email che Gmail non riesce mai a prendere non ferma le altre", async () => {
     await accoda();
-    gmail((a) => (a === 'uno@esempio.it' ? 500 : 200));
+    await gmail((a) => (a === 'uno@esempio.it' ? 500 : 200));
     await giro();
     await giro();
     expect(inviate.map((x) => x.a)).toEqual(['due@esempio.it']);
@@ -183,7 +114,7 @@ describe('Gmail fermo', () => {
 
   it("un'email rifiutata va in errore dopo 3 tentativi, senza più indirizzo e testo", async () => {
     await accoda();
-    gmail((a) => (a === 'uno@esempio.it' ? 400 : 200));
+    await gmail((a) => (a === 'uno@esempio.it' ? 400 : 200));
     for (let i = 0; i < 3; i++) await giro();
     expect(
       await env.DB.prepare('SELECT stato, tentativi, destinatario, dati FROM email_conferme ORDER BY id').first(),

@@ -1,13 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { apriImpostazione } from './menu-direttivo';
+import { PROVA } from './direttivo';
 
 // Scheda "Il giorno dell'uscita" in Bacheca con la lista dello zaino (change giorno-uscita-zaino). Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
 test.beforeEach(async ({ request }) => {

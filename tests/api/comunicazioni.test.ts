@@ -1,9 +1,10 @@
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { accodaPromemoria, inviaAvvisi } from '../../src/worker/avvisi';
 import { pulisciComunicazioni } from '../../src/worker/comunicazioni';
-import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
+import { svuotaCacheToken } from '../../src/worker/lib/email';
 import type { StatoComunicazioni } from '../../src/shared/tipi';
+import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
 
@@ -12,49 +13,7 @@ import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './uten
 // Come in avvisi-email.test.ts le richieste girano senza GMAIL_UTENTE: le email restano in coda e si spediscono a
 // mano verso un Gmail finto.
 
-const segreti = env as unknown as Record<string, string | undefined>;
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-
-interface Inviata {
-  a: string;
-  oggetto: string;
-  testo: string;
-}
-let inviate: Inviata[] = [];
-let chiavePrivata = '';
-
-const da64 = (s: string): Uint8Array =>
-  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
-const intestazione = (testa: string, nome: string): string =>
-  (
-    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
-  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
-function leggi(raw: string): Inviata {
-  const [testa = ''] = raw.split('\r\n\r\n');
-  // la parte di testo, anche dentro un multipart/mixed con allegati (change email-conferme-iscrizioni)
-  const parte =
-    /Content-Type: text\/plain[^\r]*\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/.exec(
-      raw,
-    )?.[1];
-  return {
-    a: intestazione(testa, 'To'),
-    oggetto: intestazione(testa, 'Subject'),
-    testo: testo64(parte ?? '').replace(/\r\n/g, '\n'),
-  };
-}
-
-beforeAll(async () => {
-  const coppia = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  let b = '';
-  for (const x of new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer))
-    b += String.fromCharCode(x);
-  chiavePrivata = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
-});
+let inviate: EmailLetta[] = [];
 
 let direttivo = '';
 const soci: { id: number; cookie: string }[] = [];
@@ -75,27 +34,12 @@ beforeEach(async () => {
   await env.DB.prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('funzione:email_conferme', '0')").run();
 });
 afterEach(() => {
-  delete segreti.GMAIL_UTENTE;
-  delete segreti.GMAIL_SA_EMAIL;
-  delete segreti.GMAIL_SA_KEY;
-  vi.unstubAllGlobals();
+  spegniGmail();
 });
 
 /** Accende il Gmail finto e spedisce la coda. */
 async function spedisci(opz: { max?: number } = {}) {
-  segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-  segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-  segreti.GMAIL_SA_KEY = chiavePrivata;
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      const u = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
-      if (u === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
-      if (u !== GMAIL_URL) return new Response('non previsto', { status: 500 });
-      inviate.push(leggi(testo64((JSON.parse(String(init?.body)) as { raw: string }).raw)));
-      return Response.json({ id: 'email-finta' });
-    }),
-  );
+  await accendiGmail((e) => inviate.push(e));
   return inviaAvvisi(env, { pausaMs: 0, ...opz });
 }
 

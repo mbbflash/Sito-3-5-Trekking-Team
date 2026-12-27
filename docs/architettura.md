@@ -96,7 +96,7 @@ divisi in 3 parti, con npm e Chromium in cache; il job finale **Esito CI** è ve
 `*.md`, `docs/`, `openspec/` fanno solo lockfile, lint e spec. Sul push di `main` dopo il merge non si rifà nulla,
 perché i file sono gli stessi già provati nella PR. Un push nuovo sulla PR annulla la run vecchia. Anche l'anteprima su
 Cloudflare salta le PR di soli documenti, e il controllo "README allineato" parte solo quando la PR tocca i file che
-controlla. La pubblicazione salta `npm run check` se il commit arriva da una PR con "Esito CI" verde.
+controlla. La pubblicazione esegue sempre `npm run check`.
 
 ## Limiti del piano gratuito (indicativi, da verificare sulla documentazione Cloudflare)
 

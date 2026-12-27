@@ -1,14 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PROVA } from './direttivo';
 
 // PWA (spec pwa, change migrazione-stack fase 3): gira sul build di produzione servito da `vite preview`
 // (progetto "pwa" in playwright.config.ts), perché `vite dev` non genera il service worker. Solo dati finti.
-
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 /** Aspetta che il service worker sia attivo e controlli la pagina. */
 async function conServiceWorker(page: Page, indirizzo: string): Promise<void> {

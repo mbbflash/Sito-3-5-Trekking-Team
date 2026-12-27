@@ -1,20 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { apriVoceDirettivo } from './menu-direttivo';
 import { accettaConferme } from './conferma';
-
-/** Il profilo è a sezioni chiuse (change area-soci-compatta): nei test si aprono tutte. */
-async function apriProfilo(page: Page) {
-  await page.locator('details.profilo-sezione').first().waitFor();
-  await page.$$eval('details.profilo-sezione', (ds) => ds.forEach((d) => ((d as HTMLDetailsElement).open = true)));
-}
+import { PROVA, apriProfilo } from './direttivo';
 
 // Area soci del frontend React su /area (change migrazione-stack). Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test.beforeEach(async ({ request }) => {
   // Crea il primo account del direttivo se il database locale è vuoto; altrimenti risponde 403 e va bene così.

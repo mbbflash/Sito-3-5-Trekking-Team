@@ -11,24 +11,13 @@ import {
 } from '../../src/worker/storico-presenze';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Spec gestione-direttivo "Importazione dello storico delle presenze", "Abbinamento delle escursioni agli eventi",
 // "Abbinamento dei nomi ai soci" (change storico-presenze). Solo dati inventati, Sheets API finta.
 const segreti = env as unknown as Record<string, string | undefined>;
 const LINK = 'https://docs.google.com/spreadsheets/d/FOGLIO-STORICO-DI-PROVA-1234/edit#gid=0';
 const INTEST = ['Socio', '', 'Data', 'NomeEscursione', 'Ore', 'Km', 'Dislivello'];
-
-async function chiaveDiProva(): Promise<string> {
-  const k = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-  let s = '';
-  for (const x of der) s += String.fromCharCode(x);
-  return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
-}
 
 function foglioFinto(schede: Record<string, unknown[][]>) {
   const f = vi.fn(async (input: RequestInfo | URL) => {

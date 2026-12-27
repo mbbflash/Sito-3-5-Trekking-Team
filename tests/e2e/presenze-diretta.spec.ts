@@ -1,30 +1,15 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { PROVA, entra } from './direttivo';
 
 // Presenze in diretta al ritrovo (change presenze-in-diretta): due telefoni del direttivo sulla stessa uscita, la
 // spunta fatta su uno compare da sola sull'altro, "Ci sono tutti" e "Partiamo" che scrive il registro. Solo dati
 // finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const unico = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
-
-async function entra(page: Page) {
-  await page.goto('/area');
-  await page.getByLabel('Email').fill(PROVA.email);
-  await page.getByLabel('Password').fill(PROVA.password);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(
-    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
-  ).toBeVisible();
-}
 
 /** Secondo telefono: un'altra sessione della stessa persona, a misura di telefono. */
 async function secondoTelefono(browser: Browser): Promise<Page> {

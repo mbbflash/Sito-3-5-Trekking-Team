@@ -1,13 +1,8 @@
 import { expect, request as nuovaRichiesta, test } from '@playwright/test';
+import { PROVA } from './direttivo';
 
 // Lista d'attesa nel frontend React (change lista-attesa): ci si mette in coda e si subentra dopo un annullamento.
 // Solo dati finti, creati per ogni prova con nomi unici.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test('un socio entra in lista d’attesa e subentra quando un iscritto rinuncia', async ({ page, request, baseURL }) => {
   await request.post('/api/setup', { data: PROVA });

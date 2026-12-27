@@ -1,0 +1,3 @@
+- [x] 1.1 Workflow senza il passo e senza i due permessi
+- [x] 1.2 Script nel controllo dei tipi
+- [x] 1.3 Documenti allineati

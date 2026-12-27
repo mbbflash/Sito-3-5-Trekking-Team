@@ -337,7 +337,16 @@ function Partita({ id, io, daSalvare, indietro }: { id: number; io: Io; daSalvar
   const [dalFoglio, setDalFoglio] = useState(0);
   const setAvviso = (testo: string | null, errore = false) => setMessaggio(testo === null ? null : { testo, errore });
   const carica = () =>
-    api<Dettaglio>(`/api/quiz/admin/partite/${id}`).then(setP, (e: unknown) => setAvviso(messaggio(e), true));
+    api<Dettaglio>(`/api/quiz/admin/partite/${id}`).then(
+      (d) => {
+        setP(d);
+        return true;
+      },
+      (e: unknown) => {
+        setAvviso(messaggio(e), true);
+        return false;
+      },
+    );
   useEffect(() => {
     void carica();
   }, [id]);
@@ -345,11 +354,13 @@ function Partita({ id, io, daSalvare, indietro }: { id: number; io: Io; daSalvar
     setAvviso(null);
     try {
       const r = await api<Record<string, unknown>>(`/api/quiz/admin/partite/${id}${percorso}`, { method: 'POST' });
+      // l'avviso arriva con la schermata già aggiornata: chi salva appena lo legge non rimette le domande di prima
+      const aggiornata = await carica();
+      if (percorso === '/foglio/carica') setDalFoglio((n) => n + 1);
+      if (!aggiornata) return;
       setAvviso(testo ?? 'Fatto.');
       if ('salvati' in r) setAvviso(`Risultati salvati: ${String(r.salvati)}. Foglio: ${String(r.foglio)}.`);
       if ('domande' in r) setAvviso(`Domande: ${String(r.domande)}.${r.avviso ? ` ${String(r.avviso)}` : ''}`);
-      await carica();
-      if (percorso === '/foglio/carica') setDalFoglio((n) => n + 1);
     } catch (e) {
       setAvviso(messaggio(e), true);
     }

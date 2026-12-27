@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { annullaConferma, finestraConferma } from './conferma';
+import { PROVA } from './direttivo';
 
 // "Invia dal sito" nella finestra degli iscritti (change comunicazioni-dal-sito, spec gestione-direttivo "Invio dal
 // sito delle comunicazioni" e "Storico delle comunicazioni inviate"). In locale Gmail non è configurato: le email
 // restano in coda. Solo dati finti, creati per ogni prova con nomi unici.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 test('invio dal sito con conferma forte, ripensamento e storico', async ({ page }) => {
   const errori: string[] = [];

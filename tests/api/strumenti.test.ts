@@ -65,7 +65,7 @@ describe('scheda del socio', () => {
     expect((await elenco(d)).find((x) => x.id === s.id)?.nota).toBe('Paga sempre in contanti');
     expect(JSON.stringify((await registro()).results)).not.toContain('contanti');
     // il socio non vede la nota da nessuna parte
-    for (const p of ['/api/me', '/api/mie-iscrizioni']) {
+    for (const p of ['/api/me', '/api/mie']) {
       const r = await chiama(p, { cookie: s.cookie });
       expect(await r.text()).not.toContain('contanti');
     }

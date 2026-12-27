@@ -194,28 +194,6 @@ MUST essere il dominio principale fisso, mai un host preso dalla richiesta. Gli 
 - **WHEN** qualcuno apre `https://trequintitrekking.it/` o `https://quiz.trequintitrekking.it/`
 - **THEN** il Worker risponde senza rimando
 
-### Requirement: Controlli prima della pubblicazione
-Prima di toccare database e Worker di produzione, il workflow **Pubblica in produzione** SHALL eseguire
-`npm run check`, salvo quando il commit da pubblicare arriva da una PR unita il cui ultimo commit ha "Esito CI" e
-"Test API" verdi e gli stessi identici file del commit da pubblicare: solo in quel caso SHALL saltarlo e scriverlo nel
-riepilogo della run.
-
-#### Scenario: Commit da una PR verde
-- **WHEN** si pubblica un commit di `main` prodotto da una PR con "Esito CI" e "Test API" verdi e con gli stessi file
-- **THEN** il workflow non rilancia `npm run check` e passa a migrazioni e pubblicazione
-
-#### Scenario: Commit senza PR verde
-- **WHEN** il commit di `main` non arriva da una PR, oppure la sua CI non è verde o non si trova
-- **THEN** il workflow esegue `npm run check` e si ferma se fallisce
-
-#### Scenario: Main con codice di altre PR
-- **WHEN** la PR era verde ma `main` contiene anche file che il suo ultimo commit non aveva
-- **THEN** il workflow esegue `npm run check`
-
-#### Scenario: PR di soli documenti
-- **WHEN** il commit arriva da una PR di soli documenti, con i test saltati
-- **THEN** il workflow esegue `npm run check`
-
 ### Requirement: Migrazioni alla pubblicazione
 Prima del deploy il workflow **Pubblica in produzione** SHALL applicare le migrazioni di `migrations/` non ancora
 applicate, prima al database di anteprima e poi a quello di produzione, e SHALL fermarsi senza pubblicare se una
@@ -492,3 +470,22 @@ dell'avvio del Worker.
 #### Scenario: Visitatore su un'istanza nuova
 - **WHEN** la prima richiesta di un'istanza è una pagina del sito
 - **THEN** gli strumenti del connettore non vengono preparati
+
+### Requirement: Controlli a ogni pubblicazione
+Prima di toccare database e Worker di produzione, il workflow **Pubblica in produzione** SHALL eseguire sempre
+`npm run check` e MUST fermarsi se fallisce.
+
+#### Scenario: Controlli verdi
+- **WHEN** si pubblica un commit di `main` e `npm run check` passa
+- **THEN** il workflow prosegue con build, migrazioni e pubblicazione
+
+#### Scenario: Un controllo fallisce
+- **WHEN** `npm run check` fallisce sul commit da pubblicare
+- **THEN** il workflow si ferma e database e sito restano com'erano
+
+### Requirement: Tipi controllati anche negli script
+`npm run typecheck` SHALL controllare anche i file TypeScript di `scripts/`.
+
+#### Scenario: Errore in uno script
+- **WHEN** uno script di `scripts/` usa un valore del tipo sbagliato
+- **THEN** `npm run check` fallisce

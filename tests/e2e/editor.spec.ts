@@ -1,13 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { accettaConferme } from './conferma';
+import { PROVA, entra, nuovaUscita } from './direttivo';
 
 // Editor delle pagine (change pagine-modificabili, spec editor-pagine, pagine-sito, pagine-uscite). Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 // PNG 1x1 per provare il caricamento delle foto
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -18,30 +13,6 @@ const unico = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 test.beforeEach(async ({ request }) => {
   await request.post('/api/setup', { data: PROVA });
 });
-
-async function entra(page: Page) {
-  await page.goto('/area');
-  await page.getByLabel('Email').fill(PROVA.email);
-  await page.getByLabel('Password').fill(PROVA.password);
-  await page.getByRole('button', { name: 'Entra' }).click();
-  await expect(
-    page.getByRole('navigation', { name: 'Sezione' }).getByRole('link', { name: 'Direttivo' }),
-  ).toBeVisible();
-}
-
-/** Uscita nuova creata dalle API, così il test non dipende dalla finestra "Nuova uscita". */
-async function nuovaUscita(page: Page): Promise<{ id: number; titolo: string }> {
-  const titolo = `Pagina di prova ${unico()}`;
-  const r = await page.request.post('/api/admin/eventi', { data: { titolo, tipo: 'escursione', data: '2030-07-20' } });
-  expect(r.ok()).toBe(true);
-  const eventi = (await (await page.request.get('/api/admin/eventi?passate=1')).json()) as {
-    id: number;
-    titolo: string;
-  }[];
-  const e = eventi.find((x) => x.titolo === titolo);
-  if (!e) throw new Error('uscita di prova non trovata');
-  return { id: e.id, titolo };
-}
 
 const salvato = (page: Page) => expect(page.locator('.ed-salvataggio')).toContainText('Bozza salvata alle');
 

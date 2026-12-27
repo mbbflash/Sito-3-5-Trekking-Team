@@ -1,15 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { conferma, finestraConferma } from './conferma';
+import { PROVA } from './direttivo';
 
 // Finestra di conferma del sito per le azioni irreversibili (change conferme-azioni-irreversibili, spec interfaccia
 // "Conferma delle azioni irreversibili", "Conferma rafforzata per le azioni più pesanti" ed "Esc con finestre una
 // sopra l'altra"). Solo dati finti, creati per ogni prova con nomi unici.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 
 async function uscitaConIscritto(page: Page): Promise<string> {
   await page.request.post('/api/setup', { data: PROVA });

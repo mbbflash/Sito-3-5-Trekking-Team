@@ -1,12 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { PROVA } from './direttivo';
 
 // Iscrizioni che aprono più avanti e pulsante "Avvisami" (change avvisami-iscrizioni). Solo dati finti.
-const PROVA = {
-  nome: 'Prova',
-  cognome: 'Direttivo',
-  email: 'prova.direttivo@example.com',
-  password: 'password-di-prova',
-};
 const traGiorni = (n: number) =>
   new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 

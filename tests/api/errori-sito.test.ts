@@ -1,5 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   avvisaErroriNuovi,
   destinatariRiepilogo,
@@ -9,8 +9,9 @@ import {
   riepilogoSettimanale,
   SEGNALAZIONI_ORA,
 } from '../../src/worker/errori';
-import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
+import { svuotaCacheToken } from '../../src/worker/lib/email';
 import { pulisciMessaggio, pulisciPagina } from '../../src/shared/errori';
+import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
 import { BASE } from './helpers';
 import { svuota } from './utenti';
 
@@ -19,29 +20,7 @@ import { svuota } from './utenti';
 // "Interruttori del registro errori e del riepilogo"). Solo dati inventati.
 
 const segreti = env as unknown as Record<string, string | undefined>;
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-let inviate: { a: string; oggetto: string; testo: string }[] = [];
-let chiavePrivata = '';
-
-const da64 = (s: string): Uint8Array =>
-  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-const testo64 = (s: string): string => new TextDecoder().decode(da64(s));
-const intestazione = (testa: string, nome: string): string =>
-  (
-    new RegExp(`^${nome}: (.*)$`, 'mi').exec(testa.replace(/\r\n[ \t]+/g, ' ').replace(/\?= =\?/g, '?==?'))?.[1] ?? ''
-  ).replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => testo64(b));
-
-beforeAll(async () => {
-  const coppia = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  let b = '';
-  for (const x of new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer))
-    b += String.fromCharCode(x);
-  chiavePrivata = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
-});
+let inviate: EmailLetta[] = [];
 
 beforeEach(async () => {
   await svuota();
@@ -50,33 +29,13 @@ beforeEach(async () => {
   inviate = [];
 });
 afterEach(() => {
-  delete segreti.GMAIL_UTENTE;
-  delete segreti.GMAIL_SA_EMAIL;
-  delete segreti.GMAIL_SA_KEY;
+  spegniGmail();
   delete segreti.EMAIL_RIEPILOGO;
-  vi.unstubAllGlobals();
 });
 
 /** Accende il Gmail finto: le email partite finiscono in `inviate`. */
-function gmailFinto() {
-  segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
-  segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-  segreti.GMAIL_SA_KEY = chiavePrivata;
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      const u = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
-      if (u === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
-      if (u !== GMAIL_URL) return new Response('non previsto', { status: 500 });
-      const raw = testo64((JSON.parse(String(init?.body)) as { raw: string }).raw);
-      const [testa = ''] = raw.split('\r\n\r\n');
-      const testo = [...raw.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/g)]
-        .map((m) => testo64(m[1] ?? ''))
-        .join('\n');
-      inviate.push({ a: intestazione(testa, 'To'), oggetto: intestazione(testa, 'Subject'), testo });
-      return Response.json({ id: 'email-finta' });
-    }),
-  );
+async function gmailFinto() {
+  await accendiGmail((e) => inviate.push({ ...e, testo: `${e.testo}\n${e.html}` }));
 }
 
 const segnala = (body: unknown, ip = '198.51.100.9') =>
@@ -177,7 +136,7 @@ describe('segnalazioni degli errori limitate', () => {
 describe('avviso degli errori nuovi', () => {
   it('Errore mai visto: parte un email "Errori nuovi sul sito", poi non più per 6 ore', async () => {
     await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi');
-    gmailFinto();
+    await gmailFinto();
     expect(await avvisaErroriNuovi(env)).toBe(1);
     expect(inviate).toHaveLength(1);
     expect(inviate[0]?.oggetto).toContain('Errori nuovi sul sito');
@@ -195,7 +154,7 @@ describe('avviso degli errori nuovi', () => {
       .bind(treGiorni, treGiorni)
       .run();
     await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi');
-    gmailFinto();
+    await gmailFinto();
     expect(await avvisaErroriNuovi(env, ora + 1000)).toBe(0);
     expect(inviate).toHaveLength(0);
   });
@@ -206,7 +165,7 @@ describe('avviso degli errori nuovi', () => {
     await registraErrore(env, 'browser', 'TypeError: altro www.esempio.it', '/eventi/13');
     await registraErrore(env, 'browser', 'Vai su www.esempio.it', '/vai-su-esempio');
     await registraErrore(env, 'server', 'Error: chiamata a https://api.esempio.it fallita', '/api/eventi/3');
-    gmailFinto();
+    await gmailFinto();
     expect(await avvisaErroriNuovi(env)).toBe(1);
     const testo = inviate[0]?.testo ?? '';
     expect(testo).toContain('Browser, /eventi: TypeError (2 volte)');
@@ -217,7 +176,7 @@ describe('avviso degli errori nuovi', () => {
   });
 
   it('un avviso per segnalazioni dal browser non ferma quello per un errore del server', async () => {
-    gmailFinto();
+    await gmailFinto();
     await registraErrore(env, 'browser', 'finto', '/');
     expect(await avvisaErroriNuovi(env)).toBe(1);
     await registraErrore(env, 'browser', 'finto due', '/');
@@ -242,7 +201,7 @@ describe('avviso degli errori nuovi', () => {
   it('con il registro spento non parte nessun avviso', async () => {
     await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi');
     await spegni('errori_sito');
-    gmailFinto();
+    await gmailFinto();
     expect(await avvisaErroriNuovi(env)).toBe(0);
   });
 });
@@ -253,7 +212,7 @@ describe('riepilogo settimanale', () => {
 
   it('Lunedì mattina: parte una sola email "Riepilogo settimanale del sito" nella giornata', async () => {
     await registraErrore(env, 'browser', 'x is not a function', '/eventi');
-    gmailFinto();
+    await gmailFinto();
     expect(await riepilogoSettimanale(env, lunedi)).toBe(1);
     expect(inviate[0]?.oggetto).toContain('Riepilogo settimanale del sito');
     expect(await riepilogoSettimanale(env, new Date('2026-12-14T07:50:00Z'))).toBe(0);
@@ -261,14 +220,14 @@ describe('riepilogo settimanale', () => {
   });
 
   it('negli altri giorni e prima delle 8 non parte nulla', async () => {
-    gmailFinto();
+    await gmailFinto();
     expect(await riepilogoSettimanale(env, new Date('2026-12-14T06:10:00Z'))).toBe(0);
     expect(await riepilogoSettimanale(env, new Date('2026-12-15T07:10:00Z'))).toBe(0);
     expect(inviate).toHaveLength(0);
   });
 
   it('se il giro delle 8 salta parte con quello dopo, e due giri insieme mandano una sola email', async () => {
-    gmailFinto();
+    await gmailFinto();
     const dopo = new Date('2026-12-14T09:10:00Z');
     const esiti = await Promise.all([riepilogoSettimanale(env, dopo), riepilogoSettimanale(env, dopo)]);
     expect(esiti.sort()).toEqual([0, 1]);
@@ -278,7 +237,7 @@ describe('riepilogo settimanale', () => {
   it('Riepilogo spento: il lunedì non parte, mentre l avviso degli errori continua', async () => {
     await spegni('riepilogo_settimanale');
     await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi');
-    gmailFinto();
+    await gmailFinto();
     expect(await riepilogoSettimanale(env, lunedi)).toBe(0);
     expect(await avvisaErroriNuovi(env)).toBe(1);
   });

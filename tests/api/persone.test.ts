@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sincronizzaSoci } from '../../src/worker/soci-foglio';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, entra, nuovoEvento, svuota, traGiorni } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Change persone-email-ruoli: scenari delle delta spec gestione-direttivo, autenticazione e sincronizzazione-soci.
 // Solo dati inventati.
@@ -255,16 +256,8 @@ describe('Unione di due persone', () => {
 describe('Foglio soci con più email', () => {
   const segreti = env as unknown as Record<string, string | undefined>;
   beforeEach(async () => {
-    const k = (await crypto.subtle.generateKey(
-      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-      true,
-      ['sign', 'verify'],
-    )) as CryptoKeyPair;
-    const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-    let b = '';
-    for (const x of der) b += String.fromCharCode(x);
     segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
-    segreti.GOOGLE_SA_KEY = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----\n`;
+    segreti.GOOGLE_SA_KEY = await chiaveDiProva();
     segreti.FOGLIO_SOCI_ID = 'FOGLIO';
     segreti.FOGLIO_SOCI_SCHEDA = 'Soci';
   });

@@ -4,22 +4,11 @@ import { copiaSuiFogli, leggiEsito, scriviCopia } from '../../src/worker/copia-f
 import { voceRegistro } from '../../src/worker/registro';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Spec registro-direttivo, "Copia sui Fogli Google" (change strumenti-direttivo,
 // gruppo 6). Dati inventati, Sheets API finta.
 const segreti = env as unknown as Record<string, string | undefined>;
-
-async function chiaveDiProva(): Promise<string> {
-  const k = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-  let s = '';
-  for (const x of der) s += String.fromCharCode(x);
-  return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
-}
 
 /** Foglio della vecchia app finto: schede esistenti, richieste ricevute, valori scritti. */
 function foglioFinto(schede: Record<string, unknown[][]>, opz: { rotto?: boolean; righe?: number } = {}) {
@@ -60,6 +49,8 @@ beforeEach(async () => {
   segreti.GOOGLE_SA_EMAIL = 'sa@example.iam.gserviceaccount.com';
   segreti.GOOGLE_SA_KEY = await chiaveDiProva();
   segreti.FOGLIO_DIRETTIVO_ID = 'VECCHIA';
+  // le modifiche del direttivo avviano la copia dopo la risposta: non deve uscire su internet né contare come riuscita
+  vi.stubGlobal('fetch', foglioFinto(VECCHIE, { rotto: true }).f);
 });
 afterEach(() => {
   delete segreti.FOGLIO_DIRETTIVO_ID;

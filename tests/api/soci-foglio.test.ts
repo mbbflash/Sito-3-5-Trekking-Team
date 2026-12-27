@@ -12,23 +12,12 @@ import {
 import { type CopiaFinta, rispostaDrive } from './drive-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
+import { chiaveDiProva } from './google-finto';
 
 // Spec sincronizzazione-soci (change sincronizzazione-soci). Dati inventati, Sheets API finta.
 const segreti = env as unknown as Record<string, string | undefined>;
 /** Copie di sicurezza fatte dal sito prima di scrivere (change libro-soci-dal-sito). */
 let copie: CopiaFinta[] = [];
-
-async function chiaveDiProva(): Promise<string> {
-  const k = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  const der = new Uint8Array((await crypto.subtle.exportKey('pkcs8', k.privateKey)) as ArrayBuffer);
-  let s = '';
-  for (const x of der) s += String.fromCharCode(x);
-  return `-----BEGIN PRIVATE KEY-----\n${btoa(s)}\n-----END PRIVATE KEY-----\n`;
-}
 
 /** Foglio finto in memoria: lettura dei valori, aggiunta in fondo e scrittura di una cella. */
 function foglioFinto(valori: string[][]) {

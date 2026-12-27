@@ -1,11 +1,12 @@
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { casella, emailValida, nomeValido } from '../../src/shared/testo';
 import { accodaPromemoria, accodaUscita, scadiOspiti } from '../../src/worker/avvisi';
 import { inviaEmailInCoda } from '../../src/worker/conferme';
 import { GMAIL_URL, svuotaCacheToken } from '../../src/worker/lib/email';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
+import { chiaveDiProva, leggiEmail } from './google-finto';
 
 // Scenari della change ospite-conferma-posto (spec iscrizioni-uscite "Conferma del posto dell'ospite",
 // "Posto non confermato in tempo", "Risposta uguale a chi è già iscritto"). Solo dati inventati.
@@ -13,34 +14,9 @@ import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './uten
 const segreti = env as unknown as Record<string, string | undefined>;
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 let inviate: { a: string; testo: string }[] = [];
-let chiavePrivata = '';
 let gmailGiu = true;
 let consegnate = 0;
 let direttivo = '';
-
-const da64 = (s: string): string =>
-  new TextDecoder().decode(
-    Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), (c) => c.charCodeAt(0)),
-  );
-function leggi(raw: string) {
-  const corpo =
-    /Content-Type: text\/plain[^\r]*\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/.exec(
-      raw,
-    );
-  return { a: /^To: (.*)$/m.exec(raw)?.[1]?.trim() ?? '', testo: da64(corpo?.[1] ?? '').replace(/\s+/g, ' ') };
-}
-
-beforeAll(async () => {
-  const coppia = (await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  let b = '';
-  for (const x of new Uint8Array((await crypto.subtle.exportKey('pkcs8', coppia.privateKey)) as ArrayBuffer))
-    b += String.fromCharCode(x);
-  chiavePrivata = `-----BEGIN PRIVATE KEY-----\n${btoa(b)}\n-----END PRIVATE KEY-----`;
-});
 
 beforeEach(async () => {
   await svuota();
@@ -50,7 +26,7 @@ beforeEach(async () => {
   segreti.SESSION_SECRET = 'segreto-di-prova-per-i-link';
   segreti.GMAIL_UTENTE = 'noreply@trequintitrekking.it';
   segreti.GMAIL_SA_EMAIL = 'sito@progetto.iam.gserviceaccount.com';
-  segreti.GMAIL_SA_KEY = chiavePrivata;
+  segreti.GMAIL_SA_KEY = await chiaveDiProva();
   // finché il test non chiama spedisci() il servizio è fermo: le email restano in coda
   gmailGiu = true;
   vi.stubGlobal(
@@ -61,7 +37,8 @@ beforeEach(async () => {
       if (u === TOKEN_URL) return Response.json({ access_token: 'accesso', expires_in: 3600 });
       if (u !== GMAIL_URL) return new Response('non previsto', { status: 500 });
       consegnate++;
-      inviate.push(leggi(da64((JSON.parse(String(init?.body)) as { raw: string }).raw)));
+      const e = leggiEmail(init?.body);
+      inviate.push({ a: e.a, testo: e.testo.replace(/\s+/g, ' ') });
       return Response.json({ id: 'email-finta' });
     }),
   );

@@ -2,17 +2,17 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { avvisaScadenze } from '../../src/worker/avvisi-tecnici';
 import { RISPONDI_A_PREDEFINITO, svuotaCacheToken } from '../../src/worker/lib/email';
-import { CHE_SCADONO, IMPOSTAZIONI, SENZA_SCADENZA, testiDiPartenza } from '../../src/app/chiavi-sito';
 import {
+  controllaAvvisiTecnici,
   giorniA,
+  GUIDA_CHIAVI,
   inScadenza,
-  MAX_NOME_CHIAVE,
-  MAX_TESTO_CHIAVE,
   quandoScade,
   sembraValore,
   type StatoAvvisiTecnici,
 } from '../../src/shared/avvisi-tecnici';
 import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
+import { istruzioniSql } from '../sql';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, svuota } from './utenti';
 
@@ -36,7 +36,11 @@ const gmailFinto = (rispondi?: (e: EmailLetta) => Response | undefined) =>
     return r;
   });
 const salva = (chiavi: unknown, destinatari: unknown = ['uno@esempio.it'], altri: object = {}) =>
-  chiama('/api/admin/avvisi-tecnici', { method: 'PUT', cookie, body: { chiavi, destinatari, ...altri } });
+  chiama('/api/admin/avvisi-tecnici', {
+    method: 'PUT',
+    cookie,
+    body: { chiavi, destinatari, senzaScadenza: [], impostazioniSegrete: [], ...altri },
+  });
 const leggi = async () => (await chiama('/api/admin/avvisi-tecnici', { cookie })).json<StatoAvvisiTecnici>();
 /** Le 8:00 in Italia (ora solare) del giorno dato. */
 const alle8 = (giorno: string) => new Date(`${giorno}T07:00:00Z`);
@@ -61,7 +65,7 @@ describe('elenco delle chiavi e dei destinatari', () => {
 
   const testi = { serve: 'Mappe', dove: '', senza: '', rinnovo: 'https://esempio.it/passi' };
 
-  it('Spiegazione cambiata: resta scritta, tagliata a 300 caratteri; chi non l ha cambiata non ne salva una', async () => {
+  it('Spiegazione cambiata: resta scritta, tagliata a 300 caratteri; chi non ne ha una resta senza', async () => {
     await salva([
       { nome: 'CHIAVE_A', scade: '2031-01-10', testi: { serve: ' Mappe ', rinnovo: testi.rinnovo, altro: 'no' } },
       { nome: 'CHIAVE_B', scade: '2031-01-11' },
@@ -75,14 +79,24 @@ describe('elenco delle chiavi e dei destinatari', () => {
     expect(chiavi[2]?.testi?.dove).toHaveLength(299);
   });
 
-  it('Altri secret: voce nuova e voce di partenza tolta restano; una riga di prima vale senza i due elenchi', async () => {
-    await salva([]);
-    expect(await leggi()).not.toHaveProperty('fisse');
-    const fisse = { voci: [{ nome: 'ALTRA_CHIAVE', testi }], tolte: ['SETUP_CODE'] };
-    const impostazioni = { voci: [{ nome: 'FOGLIO_A, FOGLIO_B' }], tolte: [] };
-    const r = await salva([], [], { fisse, impostazioni });
-    expect(r.status).toBe(200);
-    expect(await leggi()).toMatchObject({ fisse, impostazioni });
+  it('Altri secret: i due elenchi si salvano nell ordine dato; senza riga nel database sono vuoti', async () => {
+    expect(await leggi()).toMatchObject({ chiavi: [], destinatari: [], senzaScadenza: [], impostazioniSegrete: [] });
+    const senzaScadenza = [{ nome: 'ZETA', testi }, { nome: 'ALFA' }];
+    const impostazioniSegrete = [{ nome: 'FOGLIO_A, FOGLIO_B' }];
+    expect((await salva([], [], { senzaScadenza, impostazioniSegrete })).status).toBe(200);
+    expect(await leggi()).toMatchObject({ senzaScadenza, impostazioniSegrete });
+  });
+
+  it('Pagina rimasta aperta da prima: il salvataggio con gli elenchi di una volta è rifiutato', async () => {
+    await salva([], [], { senzaScadenza: [{ nome: 'ALFA', testi }] });
+    const vecchio = { voci: [{ nome: 'ALFA' }], tolte: [] };
+    const r = await chiama('/api/admin/avvisi-tecnici', {
+      method: 'PUT',
+      cookie,
+      body: { chiavi: [], destinatari: [], fisse: vecchio, impostazioni: vecchio },
+    });
+    expect(r.status).toBe(400);
+    expect((await leggi()).senzaScadenza).toEqual([{ nome: 'ALFA', testi }]);
   });
 
   // valori inventati: solo la forma è quella delle chiavi vere, spezzata per non far scattare i controlli dei segreti
@@ -91,23 +105,22 @@ describe('elenco delle chiavi e dei destinatari', () => {
     ['nella spiegazione', { nome: 'ALTRA', testi: { ...testi, serve: `Vale ${TOKEN}` } }, 'ALTRA'],
     ['nel nome', { nome: 'aB3'.repeat(9) }, 'Un nome'],
   ])('Token incollato per sbaglio %s: non salva e non lo ripete', async (_, voce, detto) => {
-    const r = await salva([], [], { fisse: { voci: [voce], tolte: [] } });
+    const r = await salva([], [], { senzaScadenza: [voce] });
     expect(r.status).toBe(400);
     const { errore } = await r.json<{ errore: string }>();
     expect(errore).toContain(detto);
     expect(errore).not.toMatch(/finto|aB3/);
-    expect(await leggi()).not.toHaveProperty('fisse');
+    expect((await leggi()).senzaScadenza).toEqual([]);
   });
 
   it.each([
-    [{ voci: 'no', tolte: [] }, 'non validi'],
-    [{ voci: [] }, 'non validi'],
+    ['no', 'non validi'],
     [null, 'non validi'],
-    [{ voci: [{ nome: '' }], tolte: [] }, 'nome'],
-    [{ voci: [{ nome: 'A' }, { nome: 'a' }], tolte: [] }, 'due volte'],
-    [{ voci: Array.from({ length: 31 }, (_, i) => ({ nome: `K${i}` })), tolte: [] }, '30'],
-  ])('elenco senza date %j rifiutato', async (fisse, detto) => {
-    const r = await salva([], [], { fisse });
+    [[{ nome: '' }], 'nome'],
+    [[{ nome: 'A' }, { nome: 'a' }], 'due volte'],
+    [Array.from({ length: 31 }, (_, i) => ({ nome: `K${i}` })), '30'],
+  ])('elenco senza date %j rifiutato', async (impostazioniSegrete, detto) => {
+    const r = await salva([], [], { impostazioniSegrete });
     expect(r.status).toBe(400);
     expect((await r.json<{ errore: string }>()).errore).toContain(detto);
   });
@@ -278,7 +291,7 @@ it('giorni alla scadenza, anche a cavallo del cambio dell ora, e come si dicono'
   expect(inScadenza({ chiavi, oggi: '2030-12-31' })).toBe(2);
 });
 
-it('freno sui valori: riconosce le forme delle chiavi, lascia passare tutti i testi di partenza', () => {
+it('freno sui valori: riconosce le forme delle chiavi', () => {
   for (const valore of [
     'GOCSPX-' + 'finto',
     'AIza' + 'finto',
@@ -287,11 +300,87 @@ it('freno sui valori: riconosce le forme delle chiavi, lascia passare tutti i te
     `https://esempio.it/d/${'aB3-'.repeat(8)}/edit`,
   ])
     expect(sembraValore(valore), valore).toBe(true);
-  for (const { nome } of [...CHE_SCADONO, ...SENZA_SCADENZA, ...IMPOSTAZIONI]) {
-    expect(nome.length).toBeLessThanOrEqual(MAX_NOME_CHIAVE);
-    for (const t of [nome, ...Object.values(testiDiPartenza(nome) ?? { manca: 'x'.repeat(999) })]) {
-      expect(sembraValore(t), t).toBe(false);
-      expect(t.length).toBeLessThanOrEqual(MAX_TESTO_CHIAVE);
-    }
-  }
+});
+
+describe('migrazione 0041: nomi e spiegazioni nel database (change spiegazioni-nel-database)', () => {
+  const migra = async (prima?: object) => {
+    if (prima)
+      await env.DB.prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('avvisi_tecnici', ?)")
+        .bind(JSON.stringify(prima))
+        .run();
+    const sql = env.TEST_MIGRAZIONI.find((m) => m.nome.startsWith('0041_'))?.sql ?? '';
+    await env.DB.batch(istruzioniSql(sql).map((s) => env.DB.prepare(s)));
+    const riga = await env.DB.prepare("SELECT valore FROM impostazioni WHERE chiave = 'avvisi_tecnici'").first(
+      'valore',
+    );
+    const dati = JSON.parse(String(riga)) as Record<string, unknown>;
+    // quello che scrive la migrazione è già nella forma che salva il pannello, con i limiti e il freno sui valori
+    expect(controllaAvvisiTecnici(dati)).toEqual({ dati });
+    return leggi();
+  };
+  const nomi = (voci: { nome: string }[]) => voci.map((v) => v.nome);
+  const mia = { serve: 'Testo mio', dove: '', senza: '', rinnovo: '' };
+
+  it('Riga salvata prima: date e destinatari uguali, spiegazioni aggiunte, elenchi pieni', async () => {
+    const d = await migra({
+      chiavi: [
+        { nome: 'GH_BILLING_TOKEN', scade: '2031-01-10' },
+        { nome: 'CHIAVE_MIA', scade: '2031-02-10' },
+      ],
+      destinatari: ['uno@esempio.it', 'due@esempio.it'],
+    });
+    expect(d.destinatari).toEqual(['uno@esempio.it', 'due@esempio.it']);
+    expect(d.chiavi).toEqual([
+      {
+        nome: 'GH_BILLING_TOKEN',
+        scade: '2031-01-10',
+        testi: {
+          serve: 'Token di GitHub per leggere minuti e spesa di Actions',
+          dove: 'Cloudflare, Worker di produzione',
+          senza: 'Si ferma la sezione GitHub Actions della scheda Consumi',
+          rinnovo: `${GUIDA_CHIAVI}#rinnovare-un-token-github`,
+        },
+      },
+      { nome: 'CHIAVE_MIA', scade: '2031-02-10' },
+    ]);
+    expect(d.senzaScadenza).toHaveLength(7);
+    expect(d.impostazioniSegrete).toHaveLength(14);
+    expect([...d.senzaScadenza, ...d.impostazioniSegrete].every((v) => v.testi?.serve)).toBe(true);
+    expect(nomi(d.senzaScadenza)[0]).toBe('GOOGLE_SA_EMAIL, GOOGLE_SA_KEY');
+  });
+
+  it('Modifiche già fatte dal pannello: testo cambiato e voce aggiunta restano, la voce tolta non torna', async () => {
+    const d = await migra({
+      chiavi: [{ nome: 'GH_SKILL_TOKEN', scade: '2031-01-10', testi: mia }],
+      destinatari: [],
+      fisse: {
+        voci: [{ nome: 'CHIAVE_MIA', testi: mia }, { nome: 'session_secret', testi: mia }, { nome: 'SETUP_CODE' }],
+        tolte: ['GMAIL_SA_EMAIL, GMAIL_SA_KEY'],
+      },
+      impostazioni: { voci: [], tolte: ['BETA_PAROLA, BETA_PASSWORD'] },
+    });
+    expect(d.chiavi).toEqual([{ nome: 'GH_SKILL_TOKEN', scade: '2031-01-10', testi: mia }]);
+    expect(d.senzaScadenza.slice(0, 2)).toEqual([
+      { nome: 'CHIAVE_MIA', testi: mia },
+      { nome: 'session_secret', testi: mia },
+    ]);
+    expect(nomi(d.senzaScadenza)).toEqual([
+      'CHIAVE_MIA',
+      'session_secret',
+      'SETUP_CODE',
+      'GOOGLE_SA_EMAIL, GOOGLE_SA_KEY',
+      'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET',
+      'TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY',
+      'SETUP_CODE_PRODUZIONE',
+    ]);
+    expect(d.senzaScadenza[2]?.testi?.serve).toBe('Codice del primo avvio, letto dal sito');
+    expect(nomi(d.impostazioniSegrete)).not.toContain('BETA_PAROLA, BETA_PASSWORD');
+    expect(d.impostazioniSegrete).toHaveLength(13);
+  });
+
+  it('senza riga: nessuna chiave con la data, i due elenchi pieni', async () => {
+    const d = await migra();
+    expect(d).toMatchObject({ chiavi: [], destinatari: [] });
+    expect([d.senzaScadenza.length, d.impostazioniSegrete.length]).toEqual([7, 14]);
+  });
 });

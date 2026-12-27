@@ -254,7 +254,12 @@ describe('riepilogo settimanale', () => {
     const r = await chiama('/api/admin/avvisi-tecnici', {
       method: 'PUT',
       cookie,
-      body: { chiavi: [], destinatari: ['uno@esempio.it', 'due@esempio.it'] },
+      body: {
+        chiavi: [],
+        destinatari: ['uno@esempio.it', 'due@esempio.it'],
+        senzaScadenza: [],
+        impostazioniSegrete: [],
+      },
     });
     expect(r.status).toBe(200);
     await registraErrore(env, 'server', 'TypeError: boom', '/api/eventi');

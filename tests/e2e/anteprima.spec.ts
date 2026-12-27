@@ -837,7 +837,7 @@ test('chiavi in scadenza: numero nel menu, data nuova e destinatari (change avvi
   await expect(modulo.getByRole('button', { name: 'Aggiungi una chiave' })).toBeFocused();
 });
 
-test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change spiegazione-chiavi e secret-modificabili)', async ({
+test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change spiegazione-chiavi e spiegazioni-nel-database)', async ({
   page,
 }) => {
   await page.goto(base + '#/area');
@@ -866,7 +866,8 @@ test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change
     expect(await nome.evaluate(intero)).toBe(true);
   }
 
-  // aperta la card non c'è niente da salvare; la spiegazione si cambia e si può tornare a quella di partenza
+  // aperta la card non c'è niente da salvare; una chiave senza spiegazione mostra solo nome e data
+  await expect(modulo.getByRole('group', { name: 'Chiave 3' }).locator('dl')).toHaveCount(0);
   const salva = modulo.getByRole('button', { name: 'Salva gli avvisi' });
   await expect(salva).toBeDisabled();
   await conosciuta.getByRole('button', { name: 'Modifica la spiegazione' }).click();
@@ -879,16 +880,11 @@ test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change
   await expect(modulo).toContainText('Salvati.');
   await expect(modulo.getByRole('alert')).toHaveCount(0);
   await expect(conosciuta).toContainText('Nel cassetto');
-  await conosciuta.getByRole('button', { name: 'Torna al testo di partenza' }).click();
-  await expect(conosciuta).toContainText('Cloudflare, Worker di produzione');
-  await salva.click();
-  await expect(modulo).toContainText('Salvati.');
-  await expect(conosciuta.getByRole('button', { name: 'Torna al testo di partenza' })).toHaveCount(0);
 
   await expect(modulo.getByRole('link', { name: 'Guida completa a chiavi e secret' })).toBeVisible();
   const fisse = modulo.locator('details', { hasText: 'Chiavi senza scadenza' });
   await fisse.locator('summary').click();
-  await expect(fisse.getByRole('group', { name: 'Chiave senza scadenza 2' }).getByLabel('Nome')).toHaveValue(
+  await expect(fisse.getByRole('group', { name: 'Chiave senza scadenza 1' }).getByLabel('Nome')).toHaveValue(
     'GMAIL_SA_EMAIL, GMAIL_SA_KEY',
   );
   await expect(fisse.getByLabel('Scade il')).toHaveCount(0);
@@ -897,7 +893,7 @@ test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change
   const impostazioni = modulo.locator('details', { hasText: 'Impostazioni salvate come secret' });
   await impostazioni.locator('summary').click();
   await expect(impostazioni).toContainText('Foglio delle domande del quiz');
-  await impostazioni.getByRole('button', { name: 'Togli BETA_PAROLA, BETA_PASSWORD' }).click();
+  await impostazioni.getByRole('button', { name: 'Togli QUIZ_FOGLIO_ID' }).click();
   await impostazioni.getByRole('button', { name: "Aggiungi un'impostazione" }).click();
   const nuova = impostazioni.getByRole('group').last();
   await expect(nuova.getByLabel('Nome')).toBeFocused();
@@ -910,9 +906,14 @@ test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change
   await salva.click();
   await expect(modulo).toContainText('Salvati.');
   await expect(nuova).toContainText('Cartella delle foto');
-  await expect(impostazioni.getByRole('button', { name: 'Togli BETA_PAROLA' })).toHaveCount(0);
-  await impostazioni.getByRole('button', { name: 'Rimetti la voce tolta' }).click();
-  await expect(impostazioni.getByRole('button', { name: 'Togli BETA_PAROLA' })).toBeVisible();
+  // tolta e salvata, la voce non c'è più nemmeno riaprendo la pagina
+  await page.goto(base + '#/area/direttivo/uscite');
+  await expect(riga).toHaveCount(0);
+  await page.goto(base + '#/area/direttivo/impostazioni');
+  await riga.locator('> summary').click();
+  await impostazioni.locator('summary').click();
+  await expect(impostazioni).toContainText('Cartella delle foto');
+  await expect(impostazioni).not.toContainText('Foglio delle domande del quiz');
   for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const campo of await modulo.getByLabel('Nome').all()) expect(await campo.evaluate(intero)).toBe(true);

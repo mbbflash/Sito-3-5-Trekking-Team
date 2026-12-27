@@ -1,7 +1,10 @@
 import { DATA_ISO, emailValida, testo } from './testo';
 
 // Chiavi del sito che scadono e indirizzi che ricevono gli avvisi tecnici (change avvisi-chiavi-in-scadenza), in comune
-// tra Worker, pannello e anteprima. Solo nome, data e spiegazione di ogni voce: il valore non si scrive mai.
+// tra Worker, pannello e anteprima. Nomi e spiegazioni stanno solo nel database (change spiegazioni-nel-database); il valore
+// di una chiave non si scrive mai.
+
+export const GUIDA_CHIAVI = 'https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/main/docs/contributi-e-segreti.md';
 
 /** per ognuno dei tre elenchi */
 export const MAX_CHIAVI = 30;
@@ -22,26 +25,18 @@ export interface TestiChiave {
 }
 export interface VoceSegreta {
   nome: string;
-  /** solo se scritti dal pannello: senza, valgono quelli di partenza di src/app/chiavi-sito.ts */
   testi?: TestiChiave;
 }
 export interface ChiaveConScadenza extends VoceSegreta {
   /** AAAA-MM-GG */
   scade: string;
 }
-/** Elenco senza date (change secret-modificabili). Una voce di partenza che non è né qui né tra le tolte si mostra lo stesso. */
-export interface ElencoSegreti {
-  voci: VoceSegreta[];
-  /** nomi di partenza tolti dal direttivo */
-  tolte: string[];
-}
 export interface AvvisiTecnici {
   chiavi: ChiaveConScadenza[];
   destinatari: string[];
-  /** chiavi senza scadenza; assente finché nessuno salva dal pannello */
-  fisse?: ElencoSegreti;
-  /** impostazioni salvate come secret */
-  impostazioni?: ElencoSegreti;
+  senzaScadenza: VoceSegreta[];
+  /** ID, nomi e caselle salvati come secret */
+  impostazioniSegrete: VoceSegreta[];
 }
 /** Risposta di GET e PUT /api/admin/avvisi-tecnici. */
 export interface StatoAvvisiTecnici extends AvvisiTecnici {
@@ -110,20 +105,12 @@ function controllaVoci(elenco: unknown): { voci: VoceSegreta[] } | { errore: str
   return { voci };
 }
 
-function controllaElenco(v: unknown): ElencoSegreti | { errore: string } {
-  const { voci, tolte } = (v ?? {}) as Record<string, unknown>;
-  const r = controllaVoci(voci);
-  if ('errore' in r) return r;
-  if (!Array.isArray(tolte) || tolte.length > MAX_CHIAVI) return { errore: 'Dati non validi.' };
-  return { voci: r.voci, tolte: tolte.map((t) => testo(t, MAX_NOME_CHIAVE)).filter(Boolean) };
-}
-
 /** Controlla quello che arriva dal pannello; le chiavi tornano dalla scadenza più vicina. */
 export function controllaAvvisiTecnici(v: {
   chiavi?: unknown;
   destinatari?: unknown;
-  fisse?: unknown;
-  impostazioni?: unknown;
+  senzaScadenza?: unknown;
+  impostazioniSegrete?: unknown;
 }): { dati: AvvisiTecnici } | { errore: string } {
   if (!Array.isArray(v.chiavi) || !Array.isArray(v.destinatari)) return { errore: 'Dati non validi.' };
   const r = controllaVoci(v.chiavi);
@@ -132,13 +119,10 @@ export function controllaAvvisiTecnici(v: {
   const chiavi = r.voci.map((voce, i) => ({ ...voce, scade: testo(scadenze[i]?.scade, 10) }));
   const senzaData = chiavi.find((k) => !dataVera(k.scade));
   if (senzaData) return { errore: `La data di scadenza di "${senzaData.nome}" non esiste.` };
-  const elenchi: Pick<AvvisiTecnici, 'fisse' | 'impostazioni'> = {};
-  for (const quale of ['fisse', 'impostazioni'] as const) {
-    if (v[quale] === undefined) continue;
-    const e = controllaElenco(v[quale]);
-    if ('errore' in e) return e;
-    elenchi[quale] = e;
-  }
+  const senzaScadenza = controllaVoci(v.senzaScadenza);
+  if ('errore' in senzaScadenza) return senzaScadenza;
+  const impostazioniSegrete = controllaVoci(v.impostazioniSegrete);
+  if ('errore' in impostazioniSegrete) return impostazioniSegrete;
   chiavi.sort((a, b) => a.scade.localeCompare(b.scade) || a.nome.localeCompare(b.nome));
   const destinatari = new Set<string>();
   for (const d of v.destinatari) {
@@ -148,5 +132,12 @@ export function controllaAvvisiTecnici(v: {
     destinatari.add(email);
   }
   if (destinatari.size > MAX_DESTINATARI) return { errore: `Al massimo ${MAX_DESTINATARI} indirizzi.` };
-  return { dati: { chiavi, destinatari: [...destinatari], ...elenchi } };
+  return {
+    dati: {
+      chiavi,
+      destinatari: [...destinatari],
+      senzaScadenza: senzaScadenza.voci,
+      impostazioniSegrete: impostazioniSegrete.voci,
+    },
+  };
 }

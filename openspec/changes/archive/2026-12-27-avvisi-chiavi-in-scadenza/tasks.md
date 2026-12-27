@@ -18,5 +18,5 @@
 ## 3. Documenti e controlli finali
 
 - [x] 3.1 README e passi di rinnovo in `docs/contributi-e-segreti.md` ("scrivere la data nuova in Impostazioni > Avvisi tecnici"); verifica rileggendoli
-- [ ] 3.2 `npm run check`, `npm run test:e2e` e `npm run bundle:check` verdi
-- [ ] 3.3 Revisione di sicurezza della modifica, con i file fuori dalla repo, e controllo che nel diff non ci siano indirizzi o date veri
+- [x] 3.2 `npm run check`, `npm run test:e2e` e `npm run bundle:check` verdi
+- [x] 3.3 Revisione di sicurezza della modifica, con i file fuori dalla repo, e controllo che nel diff non ci siano indirizzi o date veri

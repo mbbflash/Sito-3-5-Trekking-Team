@@ -9,4 +9,4 @@
 - [x] 3.1 `.gitignore`, `docs/database.md`, `docs/contributi-e-segreti.md`, `docs/skill-agenti.md`
 - [x] 4.1 Avvio a mano di Aggiorna le skill dopo il merge, tutto verde
 - [x] 4.2 Prima copia settimanale dopo il merge riuscita (27 dicembre 2026)
-- [ ] 4.3 (persona) Token nuovo nell'ambiente `skill` limitato a `main`, repository secret cancellato
+- [x] 4.3 (persona) Token nuovo nell'ambiente `skill` limitato a `main`, repository secret cancellato

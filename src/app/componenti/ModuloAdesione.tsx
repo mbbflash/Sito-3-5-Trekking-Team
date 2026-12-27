@@ -9,6 +9,7 @@ import { LinkScheda, Messaggio } from './Pagina';
 import { CaricaRicevuta, Copia, erroreRicevuta, PagaConPaypal } from './Ricevuta';
 import { useImpostazioni } from '../query';
 import { causale as causaleDi } from '../../shared/ricevute';
+import { codiceFiscaleValido, normalizzaCodiceFiscale } from '../../shared/codice-fiscale';
 import type { Tessera } from '../../shared/tipi';
 
 // Modulo d'iscrizione in 3 passaggi (change modulo-iscrizione-integrato), come attivaModuloIscrizione del sito storico.
@@ -35,8 +36,6 @@ const PASSO_DI: Record<string, number> = {
   bonifico_confermato: 3,
   ricevuta: 3,
 };
-const CF =
-  /^[A-Za-z]{6}[0-9LMNPQRSTUVlmnpqrstuv]{2}[A-Za-z][0-9LMNPQRSTUVlmnpqrstuv]{2}[A-Za-z][0-9LMNPQRSTUVlmnpqrstuv]{3}[A-Za-z]$/;
 
 type Errore = [campo: string, testo: string];
 interface Esito {
@@ -72,8 +71,8 @@ function controlla(f: HTMLFormElement, n: number): Errore | null {
     if (!/^\d{5}$/.test(v('cap'))) return ['cap', 'Il CAP deve avere 5 cifre.'];
     if (!/^[A-Za-z]{2}$/.test(v('provincia')))
       return ['provincia', 'Scrivi la sigla della provincia (2 lettere, es. LU).'];
-    if (!CF.test(v('codice_fiscale').replace(/\s/g, '')))
-      return ['codice_fiscale', 'Il codice fiscale deve avere 16 lettere e cifre.'];
+    if (!codiceFiscaleValido(normalizzaCodiceFiscale(v('codice_fiscale'))))
+      return ['codice_fiscale', 'Il codice fiscale non è valido: controlla le 16 lettere e cifre.'];
     if (!/^\+?[\d\s]{6,20}$/.test(v('telefono'))) return ['telefono', 'Scrivi un numero di telefono valido.'];
   }
   if (n === 3) {

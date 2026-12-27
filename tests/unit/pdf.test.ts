@@ -72,6 +72,9 @@ describe('risorse del PDF', () => {
   it('WinAnsi e misure', () => {
     expect(winAnsi('€’àè')).toEqual([0x80, 0x92, 0xe0, 0xe8]);
     expect(winAnsi('✓')).toEqual([63]);
+    // nomi stranieri: la lettera resta, senza il segno che la codifica non ha
+    const testo = (s: string) => String.fromCharCode(...winAnsi(s));
+    expect(testo('Ștefan Łukasz Ćirić Đorđe Žižka')).toBe('Stefan Lukasz Ciric Dorde \x8ei\x9eka');
     expect(misura('AA', 'testo', 10)).toBeCloseTo(2 * misura('A', 'testo', 10));
   });
 

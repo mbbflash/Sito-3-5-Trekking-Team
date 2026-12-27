@@ -42,6 +42,8 @@ test('il direttivo emette, scarica e annulla una ricevuta di donazione', async (
     await modulo.getByLabel('Importo in euro').fill('50');
     await modulo.getByRole('button', { name: 'Anteprima' }).click();
     await expect(modulo.getByLabel(/^Codice fiscale/)).toHaveAttribute('aria-invalid', 'true');
+    // con il motivo vero, non "Serve la connessione" (change errori-chiari)
+    await expect(modulo.locator('[id$="-codice_fiscale-err"]')).toContainText(/codice fiscale/i);
     await modulo.getByLabel(/^Codice fiscale/).fill('RSSMRA80A01H501U');
     await modulo.getByRole('button', { name: 'Anteprima' }).click();
     await expect(modulo.getByRole('link', { name: 'Apri l’anteprima (PDF)' })).toHaveAttribute('href', /^blob:/);

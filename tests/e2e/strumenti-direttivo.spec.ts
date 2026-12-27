@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { accettaConferme } from './conferma';
 import { apriImpostazione, apriVoceDirettivo } from './menu-direttivo';
 
 // Strumenti del direttivo sull'elenco soci (change strumenti-direttivo, gruppo 2). Solo dati finti.
@@ -165,4 +166,41 @@ test('interruttore del pulsante Quiz: spento resta spento', async ({ page }) => 
   await expect(interruttore).not.toBeChecked();
   await interruttore.click();
   await expect(interruttore).toBeChecked();
+});
+
+test('Statistiche: una differenza del foglio Wrapped da rifare tiene la sua scelta (change errori-chiari)', async ({
+  page,
+}) => {
+  await page.request.post('/api/setup', { data: PROVA });
+  await page.request.post('/api/login', { data: { email: PROVA.email, password: PROVA.password } });
+  const diff = (chiave: string, campo: string) => ({
+    chiave,
+    tipo: 'numeri',
+    data: '2026-03-16',
+    titolo: 'Monte di Prova',
+    evento_id: 1,
+    campo,
+    foglio: 7,
+    sito: 5,
+  });
+  const [a, b] = [diff('a', 'ore'), diff('b', 'km')];
+  // il foglio Google in locale non c'è: si finge la risposta, con una scelta applicata e una saltata
+  await page.route('**/api/admin/wrapped/differenze*', (r) =>
+    r.fulfill({
+      json:
+        r.request().method() === 'POST'
+          ? { attivo: true, differenze: [b], applicate: 1, ignorate: 0, saltate: 1 }
+          : { attivo: true, differenze: [a, b] },
+    }),
+  );
+  await accettaConferme(page);
+  await page.goto('/area/direttivo/statistiche');
+  const card = page.getByTestId('differenze-wrapped');
+  await expect(card.getByRole('combobox')).toHaveCount(2);
+  for (const s of await card.getByRole('combobox').all()) await s.selectOption({ label: 'Aggiorna l’evento' });
+  await card.getByRole('button', { name: /^Applica/ }).click();
+  await expect(card).toContainText('1 da rifare');
+  await expect(card.getByRole('combobox')).toHaveCount(1);
+  await expect(card.getByRole('combobox')).toHaveValue('aggiorna_evento');
+  await expect(card.getByRole('button', { name: /^Applica/ })).toBeEnabled();
 });

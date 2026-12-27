@@ -1,0 +1,3 @@
+- [x] 1.1 Errore di scrittura della copia ignorato
+- [x] 1.2 Pagine del quiz fuori dal service worker del sito
+- [x] 1.3 Test sul build di produzione

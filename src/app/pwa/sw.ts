@@ -124,11 +124,11 @@ function stessoSito(url: URL): boolean {
   return url.origin === self.location.origin;
 }
 
-/** Pagine del frontend React: tutto lo stesso sito tranne API, foto e file (calendario.ics, sw.js, ...). */
+/** Pagine del frontend React: tutto lo stesso sito tranne API, foto, file (calendario.ics, sw.js, ...) e il quiz, che è un'altra app. */
 function paginaDelSito(url: URL): boolean {
   if (!stessoSito(url)) return false;
   const p = url.pathname;
-  return !p.startsWith('/api/') && !p.startsWith('/foto/') && !/\.[a-z0-9]+$/i.test(p);
+  return !/^\/(api\/|foto\/|quiz(\/|$))/.test(p) && !/\.[a-z0-9]+$/i.test(p);
 }
 
 /** Prima la rete; se manca o non risponde entro 4 secondi, la copia. */
@@ -163,7 +163,9 @@ async function daReteESalva(req: Request, cache: Cache): Promise<Response> {
   if (r.ok && r.headers.get('x-offline') === 'si') {
     const h = new Headers(r.headers);
     h.set('x-tq-salvato', new Date().toISOString());
-    await cache.put(req, new Response(await r.clone().blob(), { status: r.status, headers: h }));
+    const corpo = await r.clone().blob();
+    // con la memoria del telefono piena la copia non si salva, ma la risposta della rete è buona
+    await cache.put(req, new Response(corpo, { status: r.status, headers: h })).catch(() => undefined);
   } else if (r.ok || r.status === 404) {
     await cache.delete(req); // per esempio una pagina tornata bozza o tolta; un 5xx passeggero non tocca la copia
   }

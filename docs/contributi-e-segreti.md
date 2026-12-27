@@ -273,8 +273,8 @@ nel posto sbagliato.
 2. **Chiavi > Aggiungi chiave > Crea nuova chiave > JSON**.
 3. Copiare `private_key` nel secret `GOOGLE_SA_KEY` o `GMAIL_SA_KEY`. L'email dell'account non cambia, quindi
    condivisioni dei fogli e delega restano valide.
-4. Provarla: per i fogli "Sincronizza ora" del foglio soci, per la posta "Invia email di prova", tutti e due in
-   Direttivo > Soci.
+4. Provarla dall'area del direttivo: per i fogli **Foglio soci** > *Sincronizza ora*, per la posta **Soci** > *Invia
+   email di prova*.
 5. Nella stessa pagina **disattivare** la chiave vecchia, controllare che tutto funzioni ancora, poi eliminarla. Cancellare
    anche il file JSON scaricato.
 

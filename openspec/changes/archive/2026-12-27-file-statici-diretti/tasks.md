@@ -6,4 +6,4 @@
 - [x] 2.2 `scripts/file-offline.mjs` in `npm run bundle:check`
 - [x] 3.1 `docs/architettura.md`, `docs/costi-cloudflare.md`, `README.md`
 - [x] 3.2 `npm run check`, test end-to-end della PWA e revisione di sicurezza
-- [ ] 3.3 Dopo la pubblicazione: controllare che le richieste al Worker non crescano con i telefoni che si aggiornano
+- [x] 3.3 Dopo la pubblicazione: controllare che le richieste al Worker non crescano con i telefoni che si aggiornano

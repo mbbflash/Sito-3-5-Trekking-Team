@@ -123,7 +123,7 @@ quella versione con il commit pubblicato. Se la release non si crea, il job MUST
 Quando l'avviso è acceso il Worker SHALL mostrare, a ogni pagina aperta dal browser senza il cookie `tq_beta`, la
 pagina "Vetta in costruzione" con un pulsante OK e nessun campo da compilare. Il pulsante SHALL lasciare il cookie
 `tq_beta` (HttpOnly, Secure, SameSite=Lax, 30 giorni) e riportare alla pagina chiesta, solo se è un indirizzo del sito.
-API, file e il dominio del quiz MUST rispondere senza avviso. Finché l'avviso è acceso le risposte del sito SHALL
+API, file e il dominio del quiz MUST rispondere senza avviso. Finché l'avviso è acceso le risposte del Worker SHALL
 avere `x-robots-tag: noindex`.
 
 #### Scenario: Avviso spento
@@ -144,7 +144,7 @@ avere `x-robots-tag: noindex`.
 
 #### Scenario: API e file
 - **WHEN** l'avviso è acceso e il browser chiama un'API o chiede un file senza il cookie `tq_beta`
-- **THEN** la risposta è quella di sempre, con `x-robots-tag: noindex`
+- **THEN** la risposta è quella di sempre, con `x-robots-tag: noindex` se la dà il Worker
 
 #### Scenario: Invio da un altro sito
 - **WHEN** la richiesta del pulsante OK arriva con un'intestazione Origin diversa dal sito
@@ -432,3 +432,63 @@ precedente con data e commit, e MUST fermarsi con qualsiasi altro nome.
 #### Scenario: Ultima release con il formato nuovo
 - **WHEN** l'ultima release è `v1.19.0` e il suo commit viene da `main`
 - **THEN** la copia parte con gli strumenti di quella versione
+
+### Requirement: File del frontend serviti senza il Worker
+I file di `/assets/`, `/img/` e `/fonts/` SHALL essere serviti direttamente da Cloudflare, senza eseguire il Worker, e SHALL avere
+`Strict-Transport-Security`, `X-Content-Type-Options` e `Referrer-Policy` uguali a quelle delle risposte del Worker. `/sw.js`,
+le pagine e le API SHALL passare dal Worker. Le risposte di `/assets/` MUST NOT avere una cache che faccia ricordare a lungo un
+file non trovato.
+
+#### Scenario: File JavaScript del sito
+- **WHEN** il browser chiede un file di `/assets/`
+- **THEN** lo riceve con le intestazioni di sicurezza e la richiesta non conta tra quelle del Worker
+
+#### Scenario: File chiesto durante una pubblicazione
+- **WHEN** il browser chiede un file di `/assets/` che non c'è ancora
+- **THEN** riceve 404 e alla richiesta successiva torna a chiederlo al server
+
+### Requirement: Giri orari separati
+Il Worker SHALL fare ogni ora due esecuzioni distinte, una per scadenze ed email e una per i fogli Google. L'errore di un passo MUST NOT fermare i passi successivi. In un'esecuzione l'accesso a Google per gli stessi permessi SHALL essere chiesto una volta sola.
+
+#### Scenario: Foglio soci non raggiungibile
+- **WHEN** nel giro dei fogli la lettura del foglio soci fallisce
+- **THEN** i fogli delle uscite, la copia per la vecchia app e il Wrapped vengono aggiornati lo stesso
+
+#### Scenario: Tanti fogli da aggiornare
+- **WHEN** nella stessa ora ci sono sei uscite da aggiornare e trenta email in coda
+- **THEN** partono tutte e trenta le email
+
+### Requirement: Log e tracce del Worker
+Log e tracce di Cloudflare SHALL essere accesi. Ogni giro programmato SHALL scrivere una riga con i suoi passi, la durata e l'esito di ognuno. I log MUST NOT contenere nomi, contatti o altri dati dei soci.
+
+#### Scenario: Capire cosa rallenta
+- **WHEN** chi cura il sito apre i log del giro dei fogli
+- **THEN** vede quanto è durato ogni passo e quale non è riuscito
+
+### Requirement: Worker vicino al database
+Il Worker SHALL eseguire le richieste nel centro dati più vicino alla regione del database, sia in produzione sia nell'anteprima. I
+file statici SHALL continuare a partire dal punto più vicino a chi li chiede.
+
+#### Scenario: Richiesta dall'Italia
+- **WHEN** un socio apre l'area soci
+- **THEN** le letture del database della stessa risposta non aspettano ognuna un viaggio tra due centri dati lontani
+
+### Requirement: Letture insieme
+`/api/me` e le pagine SHALL chiedere insieme le letture che non dipendono l'una dall'altra. Un errore nel testo o nei metadati MUST NOT
+impedire alla pagina di aprirsi. Un interruttore "Funzioni del sito" cambiato dal direttivo SHALL valere dalla richiesta successiva.
+
+#### Scenario: Database che non risponde
+- **WHEN** qualcuno apre una pagina e le letture del database falliscono
+- **THEN** la pagina si apre con titolo e descrizione di base
+
+#### Scenario: Interruttore spento
+- **WHEN** il direttivo spegne una funzione
+- **THEN** la richiesta successiva la trova spenta
+
+### Requirement: Connettore caricato a richiesta
+Il catalogo e il server del connettore per assistenti AI SHALL caricarsi alla prima richiesta che li usa e MUST NOT far parte
+dell'avvio del Worker.
+
+#### Scenario: Visitatore su un'istanza nuova
+- **WHEN** la prima richiesta di un'istanza è una pagina del sito
+- **THEN** gli strumenti del connettore non vengono preparati

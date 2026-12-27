@@ -8,7 +8,8 @@ collegamento con Google, e il registro del direttivo non dice ancora chi cambia 
 ## What Changes
 
 - Limite anche per rete, con qualunque email; chi è già fermo non consuma il limite degli altri.
-- Il cookie di accesso ha il prefisso `__Host-`, che lo lega al sito. Nessuno deve rientrare.
+- Il cookie di accesso ha il prefisso `__Host-`, che lo lega al sito. Deve rientrare solo chi non apre il
+  sito dal 22 dicembre 2026.
 - I valori firmati valgono solo nell'ambiente in cui nascono (sito o anteprima).
 - Google si collega da solo al primo accesso soltanto per Gmail e Google Workspace. Per le altre caselle si entra una
   volta con la password e si collega dal Profilo. Chi è già collegato non nota niente.

@@ -17,4 +17,5 @@
 ## 4. Dopo la pubblicazione
 
 - [ ] 4.1 Creare `SESSION_SECRET` (valore casuale lungo) sul Worker di produzione e su quello dell'anteprima
-- [ ] 4.2 Dopo il 31 gennaio 2027: togliere il ripiego su `GOOGLE_CLIENT_SECRET` anche dalla firma
+- [ ] 4.2 Dopo il 31 gennaio 2027: togliere il ripiego su `GOOGLE_CLIENT_SECRET` anche dalla firma, e le firme senza ambiente
+      (`chiaviVerificaLunghe`, arrivate con la change `login-robusto`)

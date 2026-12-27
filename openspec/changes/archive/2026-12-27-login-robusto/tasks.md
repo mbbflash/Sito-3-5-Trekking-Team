@@ -8,4 +8,5 @@
 - [x] 2.1 Test e documenti
 - [x] 2.2 Revisione di sicurezza e di design
 - [x] 3.1 Pubblicazione (22 dicembre 2026)
-- [ ] 3.2 Dopo il 31 gennaio 2027: togliere la lettura di `tq_sessione` e delle firme senza ambiente
+- [x] 3.2 Tolta la lettura di `tq_sessione` (27 dicembre 2026, prima della data prevista); le firme senza ambiente passano
+      alla change `firme-con-chiave-propria`, punto 4.2

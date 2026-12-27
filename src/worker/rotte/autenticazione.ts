@@ -13,8 +13,7 @@ import { errore, json } from '../lib/risposte';
 import { utentePerEmail } from '../persone';
 import { COOKIE_RECENTE, metodiAccesso } from './google';
 import {
-  cookieCancellati,
-  COOKIE_SEMPLICE,
+  cookieCancellato,
   cookieSessione,
   creaSessione,
   hashToken,
@@ -134,9 +133,7 @@ export function rotteAccesso(app: App): void {
       await c.env.DB.prepare('DELETE FROM sessioni WHERE token = ?')
         .bind(await improntaSessione(c.req.raw))
         .run();
-    const r = json({ ok: true });
-    for (const x of cookieCancellati(c.req.url)) r.headers.append('set-cookie', x);
-    return r;
+    return json({ ok: true }, 200, { 'set-cookie': cookieCancellato(c.req.url) });
   });
 
   app.all('/api/me', async (c) => {
@@ -157,14 +154,8 @@ export function rotteAccesso(app: App): void {
         : null,
     };
     // il cookie si rimanda a ogni apertura dell'app: la scadenza del browser segue quella del server
-    // Chi ha ancora il cookie con il nome di prima riceve quello nuovo e l'altro si toglie (change login-robusto).
     const token = tokenSessione(c.req.raw);
-    const r = json(risposta);
-    if (sessione && token) {
-      const [, vecchio] = leggiCookie(c.req.raw, COOKIE_SEMPLICE) ? cookieCancellati(c.req.url) : [];
-      for (const x of [cookieSessione(token, c.req.url), vecchio]) if (x) r.headers.append('set-cookie', x);
-    }
-    return r;
+    return json(risposta, 200, sessione && token ? { 'set-cookie': cookieSessione(token, c.req.url) } : {});
   });
 }
 

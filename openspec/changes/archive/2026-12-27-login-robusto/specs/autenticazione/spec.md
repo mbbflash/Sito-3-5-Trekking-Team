@@ -13,12 +13,12 @@ riusciti MUST NOT contare. Un tentativo già fermato per la rete MUST NOT consum
 - **THEN** il titolare entra da un'altra rete
 
 ### Requirement: Cookie di sessione legato al sito
-In https il cookie di sessione SHALL chiamarsi `__Host-tq_sessione`. Fino al 31 gennaio 2027 il sistema SHALL accettare il
-nome `tq_sessione` solo per le sessioni nate prima del 26 dicembre 2026, e SHALL sostituirlo all'apertura del sito.
+In https il cookie di sessione SHALL chiamarsi `__Host-tq_sessione` e il sistema MUST NOT accettare altri nomi. Su
+localhost, senza https, SHALL restare il nome `tq_sessione`.
 
-#### Scenario: Sessione aperta prima del passaggio
-- **WHEN** un socio già collegato apre il sito
-- **THEN** resta collegato e riceve il cookie con il nome nuovo
+#### Scenario: Cookie con il nome di prima
+- **WHEN** sul sito arriva una sessione valida nel cookie `tq_sessione`
+- **THEN** la richiesta è di un visitatore non collegato, che può entrare di nuovo
 
 ### Requirement: Valori firmati per ambiente
 Un valore firmato nell'anteprima MUST NOT valere sul sito, e viceversa.

@@ -2,7 +2,7 @@
 
 Tutte le API rispondono in JSON (`{ errore: "..." }` in caso di errore) con `cache-control: no-store`,
 salvo dove indicato. Le richieste non GET devono arrivare dallo stesso sito (controllo `Origin`, o `Sec-Fetch-Site` quando manca).
-L'autenticazione usa il cookie `__Host-tq_sessione` (`tq_sessione` su localhost; fino al 31 gennaio 2027 anche sul sito, per le sessioni aperte prima, change `login-robusto`).
+L'autenticazione usa il cookie `__Host-tq_sessione` (`tq_sessione` solo su localhost, change `login-robusto`).
 
 Le risposte pubbliche che il service worker può conservare per l'uso offline hanno l'intestazione
 `X-Offline: si`: `/api/eventi`, `/api/archivio`, `/api/numeri`, `/api/pagine/:slug`, `/api/menu` e

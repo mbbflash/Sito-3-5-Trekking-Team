@@ -17,7 +17,7 @@ Quando la tabella `utenti` è vuota, `GET /api/setup` SHALL rispondere `{ serve:
 - **THEN** la risposta è 403 e nessun utente viene creato
 
 ### Requirement: Login
-`POST /api/login` SHALL verificare email (case insensitive) e password di un utente attivo e, in caso di successo, SHALL creare una sessione di 30 giorni restituendo il cookie `tq_sessione` con attributi `HttpOnly; Secure; SameSite=Lax; Path=/`. In caso di errore SHALL rispondere 401 con un messaggio generico che non riveli se l'email esiste.
+`POST /api/login` SHALL verificare email (case insensitive) e password di un utente attivo e, in caso di successo, SHALL creare una sessione di 30 giorni restituendo il cookie `__Host-tq_sessione` con attributi `HttpOnly; Secure; SameSite=Lax; Path=/`. In caso di errore SHALL rispondere 401 con un messaggio generico che non riveli se l'email esiste.
 
 #### Scenario: Credenziali corrette
 - **WHEN** un socio attivo invia email e password corrette
@@ -56,7 +56,7 @@ Un utente con `cambio_password = 1` SHALL poter usare solo `/api/me`, `/api/pass
 - **THEN** la sessione viene cancellata e torna il modulo di login
 
 ### Requirement: Accesso con Google
-Il modulo di login SHALL offrire "Continua con Google" accanto a email e password. Il sistema SHALL usare OpenID Connect con `state`, `nonce` e PKCE, SHALL verificare emittente, destinatario, scadenza e `nonce` dell'identità ricevuta e SHALL creare la stessa sessione del login con password (cookie `tq_sessione`, 30 giorni). Un account Google già collegato a un socio attivo SHALL dare accesso a quel socio; a un socio disattivato SHALL essere negato come per la password.
+Il modulo di login SHALL offrire "Continua con Google" accanto a email e password. Il sistema SHALL usare OpenID Connect con `state`, `nonce` e PKCE, SHALL verificare emittente, destinatario, scadenza e `nonce` dell'identità ricevuta e SHALL creare la stessa sessione del login con password (cookie `__Host-tq_sessione`, 30 giorni). Un account Google già collegato a un socio attivo SHALL dare accesso a quel socio; a un socio disattivato SHALL essere negato come per la password.
 
 #### Scenario: Socio con Google collegato
 - **WHEN** un socio con Google collegato preme "Continua con Google" e conferma su Google
@@ -180,3 +180,39 @@ Il cambio password SHALL accettare al massimo 8 tentativi in 15 minuti con la pa
 #### Scenario: Troppi tentativi
 - **WHEN** da una sessione aperta si sbaglia 8 volte la password attuale
 - **THEN** il nono tentativo viene rifiutato anche con la password giusta
+
+### Requirement: Limite di accessi non riusciti per rete
+Il sistema SHALL fermare il login dopo 60 accessi non riusciti in un'ora dalla stessa rete, con qualunque email. Gli accessi
+riusciti MUST NOT contare. Un tentativo già fermato per la rete MUST NOT consumare il limite dell'email.
+
+#### Scenario: Molte email dalla stessa rete
+- **WHEN** da una rete arrivano 60 accessi non riusciti in un'ora
+- **THEN** il successivo riceve 429, mentre da un'altra rete si entra
+
+#### Scenario: Rete già ferma
+- **WHEN** chi ha superato gli 8 tentativi continua a provare la stessa email
+- **THEN** il titolare entra da un'altra rete
+
+### Requirement: Cookie di sessione legato al sito
+In https il cookie di sessione SHALL chiamarsi `__Host-tq_sessione` e il sistema MUST NOT accettare altri nomi. Su
+localhost, senza https, SHALL restare il nome `tq_sessione`.
+
+#### Scenario: Cookie con il nome di prima
+- **WHEN** sul sito arriva una sessione valida nel cookie `tq_sessione`
+- **THEN** la richiesta è di un visitatore non collegato, che può entrare di nuovo
+
+### Requirement: Valori firmati per ambiente
+Un valore firmato nell'anteprima MUST NOT valere sul sito, e viceversa.
+
+#### Scenario: Cookie dell'anteprima
+- **WHEN** un cookie d'invito nato nell'anteprima arriva al sito
+- **THEN** viene ignorato
+
+### Requirement: Collegamento automatico solo per caselle gestite da Google
+Il collegamento automatico per email verificata SHALL avvenire solo per indirizzi `@gmail.com` e per account Google
+Workspace. Negli altri casi il sistema SHALL spiegare come collegare Google dal Profilo. I collegamenti già fatti SHALL
+restare validi.
+
+#### Scenario: Casella di un altro fornitore
+- **WHEN** un socio registrato con una casella non gestita da Google entra per la prima volta con Google
+- **THEN** non viene collegato nulla e legge di entrare con la password e usare "Collega Google"

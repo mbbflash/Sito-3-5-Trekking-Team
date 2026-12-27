@@ -175,20 +175,130 @@ Il registro elenca ogni PR unita. Per sapere cosa è andato online, in quale ver
 
 ## Segreti
 
-**Regola**: i segreti stanno solo in due posti.
+**Regola**: i segreti stanno solo in due posti, i secret del Worker su Cloudflare e i secret di GitHub Actions. Qui c'è
+l'elenco completo, con uso, posto e rinnovo; chi aggiunge o toglie un secret aggiorna queste tabelle nella stessa PR.
 
-| Dove | Cosa | Come |
-|---|---|---|
-| Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_PAROLA` o la vecchia `BETA_PASSWORD` (ora accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare, solo produzione, dalla dashboard), `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` e `FOGLIO_VOLONTARI_SCHEDA` (foglio soci, docs/foglio-soci.md), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), `GH_BILLING_TOKEN` e `GH_BILLING_UTENTE` della sezione GitHub Actions della scheda Consumi ([costi-github.md](costi-github.md)), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `SESSION_SECRET` (chiave delle firme di cookie temporanei e link nelle email) dell'accesso con Google ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)), `GMAIL_UTENTE` e `GMAIL_SA_EMAIL` e `GMAIL_SA_KEY` (account di servizio dedicato con delega a livello di dominio, obbligatorio per le email: niente ripiego sull'account dei fogli), `EMAIL_MITTENTE` ed `EMAIL_RISPONDI_A` delle email di primo accesso con Gmail e il facoltativo `EMAIL_RIEPILOGO` (destinatari dell'avviso degli errori e del riepilogo settimanale) ([email.md](email.md)), i facoltativi `FOGLIO_STATISTICHE_ID` (foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio) e `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso in sola lettura) delle schede Statistiche e Prossima uscita, il facoltativo `FOGLIO_DIRETTIVO_ID` (foglio "NON TOCCARE - DATABASE APP DI GESTIONE" della vecchia app direttivo, condiviso in modifica con l'account di servizio: copia nelle schede `Sito_*` e importazione una tantum), il facoltativo `FOGLI_USCITE_CARTELLA` (Drive condiviso in cui il sito crea un foglio degli iscritti per ogni uscita, [fogli-uscite.md](fogli-uscite.md)), il facoltativo `BACKUP_CARTELLA` (cartella "Backup" del Drive condiviso in cui il sito crea le sottocartelle delle sue copie, per esempio "Copie database" con le copie settimanali del database, [database.md](database.md#copie-settimanali-del-database), e "Foglio soci" con le copie del foglio soci prima di ogni scrittura, [foglio-soci.md](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci), i facoltativi `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` del controllo anti-robot dei moduli pubblici ([anti-robot.md](anti-robot.md)) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
-| GitHub Actions | Ambiente `produzione`: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione). Repository secrets: `CLOUDFLARE_API_TOKEN_ANTEPRIMA` e `CLOUDFLARE_ACCOUNT_ID` per le anteprime. Ambiente `anteprima`: `CLOUDFLARE_API_TOKEN_D1` per il loro database ([chiavi delle anteprime](#chiavi-delle-anteprime-change-chiave-anteprime-limitata)). Ambiente `skill`: `GH_SKILL_TOKEN` per le PR mensili delle skill ([skill-agenti.md](skill-agenti.md#il-token-del-workflow)) | Settings > Environments e Settings > Secrets and variables > Actions |
+I valori non sono scritti da nessuna parte. Anche le **date di scadenza** e gli **ID** di account, fogli e cartelle
+stanno fuori dalla repo, che è pubblica, nel documento privato di chi cura il sito.
+
+### Chiavi che scadono
+
+Tutte e sei smettono di funzionare da sole alla data scelta quando si creano. Vanno rinnovate una settimana prima.
+
+| Secret | A cosa serve | Dove è salvato | Cosa si ferma se scade | Rinnovo |
+|---|---|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | pubblicare il sito, migrazioni e copia settimanale del database di produzione | GitHub, ambiente `produzione` | Pubblica in produzione e Copia del database; il sito resta online | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `CLOUDFLARE_API_TOKEN_ANTEPRIMA` | pubblicare e cancellare le anteprime delle PR | GitHub, repository secret | le anteprime | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `CLOUDFLARE_API_TOKEN_D1` | migrazioni e dati finti del database di anteprima | GitHub, ambiente `anteprima` | il job `database` su `main` è rosso e l'anteprima di `main` non si aggiorna | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `CF_ANALYTICS_TOKEN` | leggere i consumi di Cloudflare ([costi-cloudflare.md](costi-cloudflare.md)); può essere senza scadenza | Worker di produzione | la scheda Consumi e il freno automatico su ricevute e foto | [Cloudflare](#rinnovare-un-token-cloudflare) |
+| `GH_SKILL_TOKEN` | aprire le PR mensili delle skill ([skill-agenti.md](skill-agenti.md#il-token-del-workflow)) | GitHub, ambiente `skill` | Aggiorna le skill | [GitHub](#rinnovare-un-token-github) |
+| `GH_BILLING_TOKEN` | leggere minuti e spesa di Actions ([costi-github.md](costi-github.md)) | Worker di produzione | la sezione GitHub Actions della scheda Consumi | [GitHub](#rinnovare-un-token-github) |
+
+### Chiavi senza scadenza
+
+Durano finché qualcuno non le cambia. Si cambiano se finiscono nel posto sbagliato o se lascia il progetto chi le ha viste.
+
+| Secret | A cosa serve | Dove è salvato | Cosa si ferma se manca o è sbagliato | Rinnovo |
+|---|---|---|---|---|
+| `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY` | account di servizio che legge e scrive fogli e Drive | Worker di produzione | foglio soci, fogli delle uscite, Wrapped, quiz e copie nel Drive; i dati restano nel sito | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
+| `GMAIL_SA_EMAIL`, `GMAIL_SA_KEY` | account di servizio che spedisce le email ([email.md](email.md)) | Worker di produzione | tutte le email, che restano in coda | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | pulsante "Continua con Google" ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)) | Worker di produzione | l'accesso con Google; restano le password | [client Google](#rinnovare-il-client-secret-di-google) |
+| `SESSION_SECRET` | firma di cookie temporanei e link nelle email; senza si usa `GOOGLE_CLIENT_SECRET` | Worker di produzione | se cambia, scadono i link già spediti nelle email | una frase lunga a caso, generata dal gestore password |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | controllo anti-robot dei moduli pubblici ([anti-robot.md](anti-robot.md)) | Worker di produzione | se ne manca una il controllo si spegne; se la secret è sbagliata i moduli rifiutano tutti | [Turnstile](#rinnovare-la-secret-key-di-turnstile) |
+| `SETUP_CODE_PRODUZIONE` | codice del primo avvio, copiato nel `SETUP_CODE` del Worker a ogni pubblicazione | GitHub, ambiente `produzione` | niente, con il direttivo già creato; la pubblicazione lascia un avviso | una frase lunga a caso, poi una pubblicazione |
+| `SETUP_CODE` | lo stesso codice, letto dal sito | Worker di produzione e, facoltativo, di anteprima | come sopra | in produzione lo scrive la pubblicazione |
+
+### Impostazioni salvate come secret
+
+Non sono chiavi e non si rinnovano. Si cambiano solo se cambia il foglio, la cartella o la casella. Stanno tutte nel
+Worker di produzione, tranne `CLOUDFLARE_ACCOUNT_ID` che sta su GitHub.
+
+| Secret | Cosa contiene |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | ID dell'account Cloudflare; sta sia nell'ambiente `produzione` sia tra i repository secrets, per le anteprime |
+| `CF_ACCOUNT_ID` | lo stesso ID, per la scheda Consumi |
+| `GH_BILLING_UTENTE` | account GitHub proprietario della repo, per la scheda Consumi |
+| `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA`, `FOGLIO_VOLONTARI_SCHEDA` | foglio soci e nomi delle sue schede ([foglio-soci.md](foglio-soci.md)) |
+| `FOGLIO_ISCRIZIONI_ID`, `FOGLIO_ISCRIZIONI_GID` | foglio delle domande di adesione e la sua scheda ([foglio-iscrizioni.md](foglio-iscrizioni.md)) |
+| `FOGLIO_STATISTICHE_ID` | foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio |
+| `FOGLIO_SCHEDE_ID` | foglio delle schede tecniche, condiviso in sola lettura |
+| `FOGLIO_DIRETTIVO_ID` | foglio della vecchia app del direttivo, condiviso in modifica: copia nelle schede `Sito_*` e importazione una tantum |
+| `QUIZ_FOGLIO_ID` | foglio delle domande del quiz ([quiz/LEGGIMI.md](quiz/LEGGIMI.md)) |
+| `FOGLI_USCITE_CARTELLA` | cartella del Drive condiviso con un foglio degli iscritti per uscita ([fogli-uscite.md](fogli-uscite.md)) |
+| `BACKUP_CARTELLA` | cartella "Backup" del Drive condiviso, per le copie del [database](database.md#copie-settimanali-del-database) e del [foglio soci](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci |
+| `GMAIL_UTENTE` | casella da cui partono le email; senza, non ne parte nessuna |
+| `EMAIL_MITTENTE`, `EMAIL_RISPONDI_A`, `EMAIL_RIEPILOGO` | facoltativi: mittente, casella delle risposte, destinatari di avviso errori e riepilogo settimanale |
+| `BETA_PAROLA`, `BETA_PASSWORD` | vecchi: accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare |
 
 La variabile `AMBIENTE` (`produzione` o `anteprima`) sta in `wrangler.jsonc` perché non è un segreto; lega le firme al loro
 ambiente (change `login-robusto`).
 
+### Dove si cambia un secret
+
+- **Worker di produzione**: [impostazioni del Worker](https://dash.cloudflare.com/?to=/:account/workers/services/view/tre-quinti-trekking/production/settings)
+  > Variables and Secrets > matita accanto al nome > valore nuovo > **Deploy**. Vale subito, senza pubblicare il sito.
+  Da terminale `npx wrangler secret put NOME` (con `--env anteprima` per l'anteprima).
+- **Ambienti di GitHub**: [Settings > Environments](https://github.com/mbbflash/Sito-3-5-Trekking-Team/settings/environments)
+  > nome dell'ambiente > Environment secrets.
+- **Repository secrets di GitHub**: [Settings > Secrets and variables > Actions](https://github.com/mbbflash/Sito-3-5-Trekking-Team/settings/secrets/actions).
+
+### Rinnovare un token Cloudflare
+
+1. Aprire [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens); se il token non è lì è tra i
+   [token personali](https://dash.cloudflare.com/profile/api-tokens) di chi l'ha creato.
+2. Creare un token nuovo con gli stessi permessi di quello vecchio e una scadenza di 12 mesi. I permessi sono in
+   [Permessi minimi](#permessi-minimi).
+3. Copiare il valore, che si vede una volta sola, nel secret (vedi [Dove si cambia un secret](#dove-si-cambia-un-secret)).
+4. Provarlo: per la produzione il workflow Copia del database, per le anteprime una PR, per `CLOUDFLARE_API_TOKEN_D1` il
+   workflow Anteprima lanciato su `main`, per `CF_ANALYTICS_TOKEN` la scheda Consumi.
+5. Solo dopo cancellare il token vecchio e segnare la data nuova nel documento privato.
+
+Il pulsante **Roll** cambia il valore e tiene i permessi, ma quello vecchio smette subito di valere
+([documentazione](https://developers.cloudflare.com/fundamentals/api/how-to/roll-token/)): va bene se un token è finito
+nel posto sbagliato.
+
+### Rinnovare un token GitHub
+
+1. Dall'account che possiede la repo aprire [Fine-grained tokens](https://github.com/settings/personal-access-tokens).
+2. Creare un token nuovo con gli stessi permessi (vedi [Permessi minimi](#permessi-minimi)) e una scadenza di un anno.
+   Un token già scaduto non si riattiva.
+3. Aggiornare il secret, poi provarlo: `GH_SKILL_TOKEN` con Actions > Aggiorna le skill > *Run workflow*,
+   `GH_BILLING_TOKEN` con la scheda Consumi.
+4. Cancellare il token vecchio e segnare la data nuova nel documento privato.
+
+### Rinnovare la chiave di un account di servizio Google
+
+1. Aprire [Account di servizio](https://console.cloud.google.com/iam-admin/serviceaccounts) nel progetto
+   `sito-tre-quinti` e scegliere l'account dei fogli o quello delle email.
+2. **Chiavi > Aggiungi chiave > Crea nuova chiave > JSON**.
+3. Copiare `private_key` nel secret `GOOGLE_SA_KEY` o `GMAIL_SA_KEY`. L'email dell'account non cambia, quindi
+   condivisioni dei fogli e delega restano valide.
+4. Provarla dall'area del direttivo: per i fogli **Foglio soci** > *Sincronizza ora*, per la posta **Soci** > *Invia
+   email di prova*.
+5. Nella stessa pagina **disattivare** la chiave vecchia, controllare che tutto funzioni ancora, poi eliminarla. Cancellare
+   anche il file JSON scaricato.
+
+### Rinnovare il client secret di Google
+
+1. Controllare che sul Worker ci sia `SESSION_SECRET`: senza, cambiare il client secret fa scadere i link già spediti.
+2. Aprire [Google Auth Platform > Client](https://console.cloud.google.com/auth/clients), scegliere il client del sito e
+   premere **Add secret**. Se ne possono avere al massimo due, e il valore si vede solo alla creazione
+   ([documentazione](https://support.google.com/cloud/answer/15549257)).
+3. Aggiornare `GOOGLE_CLIENT_SECRET` sul Worker e provare "Continua con Google" in una finestra anonima.
+4. Disattivare il secret vecchio, riprovare, poi eliminarlo.
+
+### Rinnovare la secret key di Turnstile
+
+1. Aprire [Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) > `Moduli sito` > Settings > **Rotate Secret Key**.
+2. Aggiornare `TURNSTILE_SECRET_KEY` sul Worker entro due ore, finché valgono sia la chiave vecchia sia la nuova
+   ([documentazione](https://developers.cloudflare.com/turnstile/troubleshooting/rotate-secret-key/)).
+3. Provare un'iscrizione da ospite. La Site Key non cambia.
+
 In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in codice, `wrangler.jsonc`,
 devcontainer, commit, issue, PR o chat con l'AI.
 
-**Permessi minimi**
+### Permessi minimi
+
 - Token Cloudflare delle anteprime come in [chiavi delle anteprime](#chiavi-delle-anteprime-change-chiave-anteprime-limitata).
 - Token Cloudflare della produzione solo con i permessi Workers e D1 sull'account dell'associazione, più Workers Routes e DNS sulla sola
   zona `trequintitrekking.it` (servono ai custom domain del sito: radice, `www`, `beta`, `quiz`), con scadenza.
@@ -199,13 +309,16 @@ devcontainer, commit, issue, PR o chat con l'AI.
 - Chi contribuisce non ha bisogno di un account Cloudflare: lavora con l'anteprima. L'accesso a Cloudflare
   (con ruolo minimo, per esempio *Workers Admin* solo se deve pubblicare) va solo a chi fa i deploy.
 
-**Se un segreto finisce nel posto sbagliato**
+### Se un segreto finisce nel posto sbagliato
+
 1. Considerarlo compromesso (la repo è pubblica): revocarlo e crearne uno nuovo (Cloudflare > API Tokens >
    Roll, oppure `wrangler secret put` con un valore nuovo).
 2. Aggiornare il secret su GitHub o Cloudflare.
 3. Chiudere la PR o togliere il valore con un nuovo commit; la storia di git lo conserva comunque, per questo il punto 1 è obbligatorio.
 
-**Quando qualcuno lascia il progetto**: prima togliergli gli accessi (repo, Cloudflare, Google Cloud, Drive condiviso e
+### Quando qualcuno lascia il progetto
+
+Prima togliergli gli accessi (repo, Cloudflare, Google Cloud, Drive condiviso e
 ruolo Direttivo sul sito), poi cambiare tutte le chiavi che ha potuto vedere, non solo quelle di Cloudflare.
 
 | Cosa aveva | Cosa cambiare |

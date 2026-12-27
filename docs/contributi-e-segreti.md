@@ -85,8 +85,8 @@ Il workflow `.github/workflows/anteprima.yml` pubblica ogni PR come Worker Previ
   piano gratuito ne ammette 100 per account; Cloudflare non
   cancella da solo le Preview vecchie (arrivati a 100 l'anteprima fallisce con l'errore 10067). Per questo il workflow
   cancella l'anteprima di una PR quando la PR si chiude, e prima di ogni anteprima toglie quelle delle PR già chiuse
-  (`scripts/pulisci-anteprime.mjs`, change `anteprime-pulite`). Il token dell'anteprima deve poter modificare i Worker
-  (permesso "Workers Scripts: Edit"), come già serve per pubblicarli.
+  (`scripts/pulisci-anteprime.mjs`, change `anteprime-pulite`). Per cancellarle il token delle anteprime
+  deve avere il ruolo Admin sul Worker di anteprima.
 - Le Preview non hanno i secret del Worker di anteprima (`SETUP_CODE`, Google): sull'anteprima di una PR si entra con
   email e password degli account di prova.
 - Su `main` (e con *Run workflow* manuale): aggiorna la versione principale dell'anteprima, che fa anche da sito di prova di `main`.
@@ -109,14 +109,14 @@ allora l'anteprima della PR gira sullo schema vecchio.
    Fatto il 9 dicembre 2026.
 3. Schema e dati finti: non serve fare niente a mano. A ogni push su `main` il workflow Anteprima applica
    le migrazioni nuove di `migrations/` e, se il database è vuoto, carica `seed.sql`.
-4. Token Cloudflare: dashboard > My Profile > API Tokens > **Create Token** > modello **Edit Cloudflare Workers**.
-   Aggiungere il permesso **Account > D1 > Edit** (serve per le migrazioni di anteprima e produzione e per i dati finti).
+4. Token Cloudflare della produzione: dashboard > My Profile > API Tokens > **Create Token** > modello **Edit Cloudflare Workers**.
+   Aggiungere il permesso **Account > D1 > Edit** (serve per le migrazioni).
    In *Account Resources* scegliere solo l'account dell'associazione, in *Zone Resources* nessuna zona
    (oppure "All zones from an account" se il modello lo richiede), e impostare una scadenza (per esempio 12 mesi).
-5. Segreti GitHub: Settings > Secrets and variables > Actions > **New repository secret**:
-   - `CLOUDFLARE_API_TOKEN`: il token del punto 4;
-   - `CLOUDFLARE_ACCOUNT_ID`: l'id dell'account (dashboard > Workers & Pages, colonna a destra).
-6. Lanciare una volta il workflow **Anteprima** da Actions > Anteprima > *Run workflow* su `main`: crea il Worker.
+5. Segreti GitHub: `CLOUDFLARE_ACCOUNT_ID`, l'id dell'account (dashboard > Workers & Pages, colonna a destra), in
+   Settings > Secrets and variables > Actions > **New repository secret**; i token come nelle due sezioni qui sotto.
+6. Lanciare una volta il workflow **Anteprima** da Actions > Anteprima > *Run workflow* su `main`: crea il Worker (la
+   prima volta serve una chiave che possa crearlo, vedi [chiavi delle anteprime](#chiavi-delle-anteprime-change-chiave-anteprime-limitata)).
 7. Codice del primo avvio per l'anteprima, diverso da quello di produzione:
    ```bash
    npx wrangler secret put SETUP_CODE --env anteprima
@@ -134,17 +134,29 @@ pubblica la produzione. I workflow sono già pronti; restano due passi da fare u
    environment* con quel nome). In *Deployment branches and tags* scegliere *Selected branches and tags* e aggiungere
    `main`. In *Environment secrets* aggiungere `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` e
    `SETUP_CODE_PRODUZIONE`. Li usano Pubblica in produzione e Copia del database.
-2. Creare un secondo token Cloudflare come al punto 4, da usare solo per le anteprime, e salvarlo come repository
-   secret `CLOUDFLARE_API_TOKEN_ANTEPRIMA`. Poi cancellare il repository secret `CLOUDFLARE_API_TOKEN` (resta solo
-   nell'ambiente). Finché `CLOUDFLARE_API_TOKEN_ANTEPRIMA` non c'è, le anteprime usano ancora il token di sempre.
+2. Cancellare il repository secret `CLOUDFLARE_API_TOKEN` (resta solo nell'ambiente) e creare le due chiavi delle
+   anteprime come qui sotto.
 
-Un limite da sapere: anche il token delle anteprime può arrivare al database di produzione, se qualcuno lo usa apposta.
-Dal settembre 2026 Cloudflare permette di limitare un token a un solo Worker, ma chi può pubblicare un Worker può
-agganciargli qualunque database dello stesso account
-([documentazione](https://developers.cloudflare.com/workers/authorization/workers/)). Separare i token serve a poterlo
-revocare da solo e a non dare mai il token della produzione alle PR; l'isolamento completo si ottiene solo spostando
-le anteprime su un secondo account Cloudflare (gratuito). In più il test `tests/unit/anteprima-separata.test.ts`
-ferma in CI una PR che, anche per sbaglio, fa puntare l'anteprima al database o al bucket di produzione.
+### Chiavi delle anteprime (change chiave-anteprime-limitata)
+
+Le anteprime usano due chiavi, tutte e due da creare in
+[Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) con una scadenza (per esempio 12 mesi).
+
+| Secret | Dove | Ambito e permesso | Chi la usa |
+|---|---|---|---|
+| `CLOUDFLARE_API_TOKEN_ANTEPRIMA` | repository secret | *Specified Workers*, solo `tre-quinti-trekking-anteprima`, ruolo **Admin** | anteprime delle PR, loro cancellazione, versione principale dell'anteprima |
+| `CLOUDFLARE_API_TOKEN_D1` | ambiente GitHub `anteprima` | *Entire Account*, solo **D1 Edit** (Cloudflare non permette di scegliere un database) | job `database`, solo su `main` |
+
+L'ambiente `anteprima` si crea in Settings > Environments, con *Selected branches and tags* e solo `main`. Senza
+`CLOUDFLARE_API_TOKEN_D1` il job `database` è rosso e l'anteprima di `main` non si aggiorna.
+
+- **Sostituire una chiave**: crearne una nuova, aggiornare il secret, controllare che riesca un'anteprima di una PR (o un
+  giro su `main` per la chiave del database), poi revocare quella vecchia.
+- **Se il Worker di anteprima va ricreato**: una chiave legata a un Worker non può crearlo. Serve per una volta una chiave
+  con il ruolo Workers **Admin** su tutto l'account; poi se ne crea una nuova legata al Worker appena nato.
+
+Il test `tests/unit/anteprima-separata.test.ts` ferma in CI una PR che, anche per sbaglio, fa puntare l'anteprima al
+database o al bucket di produzione.
 
 ## Registro dei cambiamenti
 
@@ -168,7 +180,7 @@ Il registro elenca ogni PR unita. Per sapere cosa è andato online, in quale ver
 | Dove | Cosa | Come |
 |---|---|---|
 | Cloudflare (secret del Worker) | `SETUP_CODE` di produzione e di anteprima, `BETA_PAROLA` o la vecchia `BETA_PASSWORD` (ora accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare, solo produzione, dalla dashboard), `FOGLIO_SOCI_ID`, `FOGLIO_SOCI_SCHEDA` e `FOGLIO_VOLONTARI_SCHEDA` (foglio soci, docs/foglio-soci.md), `CF_ACCOUNT_ID` e `CF_ANALYTICS_TOKEN` della scheda Consumi ([costi-cloudflare.md](costi-cloudflare.md)), `GH_BILLING_TOKEN` e `GH_BILLING_UTENTE` della sezione GitHub Actions della scheda Consumi ([costi-github.md](costi-github.md)), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `SESSION_SECRET` (chiave delle firme di cookie temporanei e link nelle email) dell'accesso con Google ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)), `GMAIL_UTENTE` e `GMAIL_SA_EMAIL` e `GMAIL_SA_KEY` (account di servizio dedicato con delega a livello di dominio, obbligatorio per le email: niente ripiego sull'account dei fogli), `EMAIL_MITTENTE` ed `EMAIL_RISPONDI_A` delle email di primo accesso con Gmail e il facoltativo `EMAIL_RIEPILOGO` (destinatari dell'avviso degli errori e del riepilogo settimanale) ([email.md](email.md)), i facoltativi `FOGLIO_STATISTICHE_ID` (foglio "Tre Quinti Wrapped", condiviso in modifica con l'account di servizio) e `FOGLIO_SCHEDE_ID` (schede tecniche, condiviso in sola lettura) delle schede Statistiche e Prossima uscita, il facoltativo `FOGLIO_DIRETTIVO_ID` (foglio "NON TOCCARE - DATABASE APP DI GESTIONE" della vecchia app direttivo, condiviso in modifica con l'account di servizio: copia nelle schede `Sito_*` e importazione una tantum), il facoltativo `FOGLI_USCITE_CARTELLA` (Drive condiviso in cui il sito crea un foglio degli iscritti per ogni uscita, [fogli-uscite.md](fogli-uscite.md)), il facoltativo `BACKUP_CARTELLA` (cartella "Backup" del Drive condiviso in cui il sito crea le sottocartelle delle sue copie, per esempio "Copie database" con le copie settimanali del database, [database.md](database.md#copie-settimanali-del-database), e "Foglio soci" con le copie del foglio soci prima di ogni scrittura, [foglio-soci.md](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci), i facoltativi `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` del controllo anti-robot dei moduli pubblici ([anti-robot.md](anti-robot.md)) | `npx wrangler secret put NOME` (aggiungere `--env anteprima` per l'anteprima) |
-| GitHub Actions | Ambiente `produzione`: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione). Repository secrets: `CLOUDFLARE_API_TOKEN_ANTEPRIMA` e `CLOUDFLARE_ACCOUNT_ID` per le anteprime ([token separati](#token-separati-per-anteprime-e-produzione-change-pubblicazione-protetta)). Ambiente `skill`: `GH_SKILL_TOKEN` per le PR mensili delle skill ([skill-agenti.md](skill-agenti.md#il-token-del-workflow)) | Settings > Environments e Settings > Secrets and variables > Actions |
+| GitHub Actions | Ambiente `produzione`: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SETUP_CODE_PRODUZIONE` (lo usa solo il workflow Pubblica in produzione). Repository secrets: `CLOUDFLARE_API_TOKEN_ANTEPRIMA` e `CLOUDFLARE_ACCOUNT_ID` per le anteprime. Ambiente `anteprima`: `CLOUDFLARE_API_TOKEN_D1` per il loro database ([chiavi delle anteprime](#chiavi-delle-anteprime-change-chiave-anteprime-limitata)). Ambiente `skill`: `GH_SKILL_TOKEN` per le PR mensili delle skill ([skill-agenti.md](skill-agenti.md#il-token-del-workflow)) | Settings > Environments e Settings > Secrets and variables > Actions |
 
 La variabile `AMBIENTE` (`produzione` o `anteprima`) sta in `wrangler.jsonc` perché non è un segreto; lega le firme al loro
 ambiente (change `login-robusto`).
@@ -177,14 +189,13 @@ In locale i valori di prova vanno in `.dev.vars`, che git ignora. Mai segreti in
 devcontainer, commit, issue, PR o chat con l'AI.
 
 **Permessi minimi**
-- Token Cloudflare solo con i permessi Workers e D1 sull'account dell'associazione, più Workers Routes e DNS sulla sola
+- Token Cloudflare delle anteprime come in [chiavi delle anteprime](#chiavi-delle-anteprime-change-chiave-anteprime-limitata).
+- Token Cloudflare della produzione solo con i permessi Workers e D1 sull'account dell'associazione, più Workers Routes e DNS sulla sola
   zona `trequintitrekking.it` (servono ai custom domain del sito: radice, `www`, `beta`, `quiz`), con scadenza.
 - Token della scheda Consumi (`CF_ANALYTICS_TOKEN`) solo con Account Analytics Read sull'account dell'associazione.
 - Token GitHub della scheda Consumi (`GH_BILLING_TOKEN`) fine-grained, con il solo permesso utente Plan: Read e nessuna repository privata.
 - Token GitHub delle skill (`GH_SKILL_TOKEN`) fine-grained, solo su questa repo, con Contents e Pull requests in scrittura e niente Workflows.
-- Chi ha accesso in scrittura alla repo può usare il token delle anteprime, che arriva anche alla produzione (vedi
-  [token separati](#token-separati-per-anteprime-e-produzione-change-pubblicazione-protetta)). Per questo l'accesso
-  Write va solo a persone fidate.
+- L'accesso Write alla repo va solo a persone fidate.
 - Chi contribuisce non ha bisogno di un account Cloudflare: lavora con l'anteprima. L'accesso a Cloudflare
   (con ruolo minimo, per esempio *Workers Admin* solo se deve pubblicare) va solo a chi fa i deploy.
 
@@ -199,7 +210,7 @@ ruolo Direttivo sul sito), poi cambiare tutte le chiavi che ha potuto vedere, no
 
 | Cosa aveva | Cosa cambiare |
 |---|---|
-| Accesso in scrittura alla repo | `CLOUDFLARE_API_TOKEN_ANTEPRIMA` e `GH_SKILL_TOKEN`; se l'ambiente `produzione` non era limitato a `main` anche `CLOUDFLARE_API_TOKEN` e `SETUP_CODE_PRODUZIONE` |
+| Accesso in scrittura alla repo | `CLOUDFLARE_API_TOKEN_ANTEPRIMA` e `GH_SKILL_TOKEN`; `CLOUDFLARE_API_TOKEN_D1`; se l'ambiente `produzione` non era limitato a `main` anche `CLOUDFLARE_API_TOKEN` e `SETUP_CODE_PRODUZIONE` |
 | Accesso a Cloudflare | tutto quello sopra, `CLOUDFLARE_API_TOKEN`, `SETUP_CODE`, `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `CF_ANALYTICS_TOKEN`, `GH_BILLING_TOKEN` e le chiavi degli account di servizio Google (fogli e `GMAIL_SA_KEY`) |
 | Accesso a Google Cloud | `GOOGLE_CLIENT_SECRET` e le chiavi degli account di servizio |
 

@@ -7,7 +7,7 @@ import { oggiRoma } from '../shared/testo';
 import { funzioneAccesa } from './funzioni';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailAvvisami, emailConfigurata, inviaEmail } from './lib/email';
-import { LIMITE_24H, inviatiUltime24h } from './inviti';
+import { margine24h } from './inviti';
 import { spedisciCoda } from './lib/coda-email';
 
 export const FUNZIONE_AVVISAMI = 'avvisami';
@@ -98,7 +98,7 @@ export async function inviaAvvisami(
   const nulla = { inviati: 0, errori: 0 };
   if (opz.max <= 0 || !emailConfigurata(env)) return nulla;
   if (!(await funzioneAccesa(env.DB, FUNZIONE_AVVISAMI))) return nulla;
-  const margine = Math.min(opz.max, LIMITE_24H - (await inviatiUltime24h(env)));
+  const margine = Math.min(opz.max, await margine24h(env));
   if (margine <= 0) return nulla;
   const adesso = opz.adesso ?? new Date();
   const entro = new Date(adesso.getTime() + ANTICIPO_MINUTI * 60_000).toISOString().slice(0, 19).replace('T', ' ');

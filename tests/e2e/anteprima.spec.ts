@@ -837,6 +837,27 @@ test('chiavi in scadenza: numero nel menu, data nuova e destinatari (change avvi
   await expect(modulo.getByRole('button', { name: 'Aggiungi una chiave' })).toBeFocused();
 });
 
+test('limite delle email: si cambia da Impostazioni (change limite-email-regolabile)', async ({ page }) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.goto(base + '#/area/direttivo/impostazioni');
+  await page.locator('details.impostazione > summary', { hasText: 'Limite delle email' }).click();
+  const modulo = page.getByRole('form', { name: 'Limite delle email' });
+  const campo = modulo.getByLabel('Email al massimo in 24 ore');
+  await expect(campo).toHaveValue('1.000');
+  await campo.fill('2500');
+  await modulo.getByRole('button', { name: 'Salva il limite' }).click();
+  await expect(modulo.getByRole('alert')).toContainText('da 200 a 1.800');
+  await expect(campo).toBeFocused();
+  await campo.fill('1200');
+  await modulo.getByRole('button', { name: 'Salva il limite' }).click();
+  await expect(modulo).toContainText('Salvato.');
+  await expect(campo).toHaveValue('1.200');
+  await expect(modulo).toContainText('su 1.200');
+});
+
 test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change spiegazione-chiavi e spiegazioni-nel-database)', async ({
   page,
 }) => {

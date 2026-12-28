@@ -10,7 +10,7 @@ import { oggiRoma } from '../shared/testo';
 import type { PresenzeOggi, StatoPresenze } from '../shared/tipi';
 import { idDa, leggi, type App } from './app';
 import { funzioneAccesa } from './funzioni';
-import { LIMITE_24H, PER_GIRO, inviatiUltime24h } from './inviti';
+import { margine24h, PER_GIRO } from './inviti';
 import { PAUSA_MS, pausa } from './lib/coda-email';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailConfigurata, inviaEmail } from './lib/email';
@@ -240,7 +240,7 @@ export async function inviaPromemoriaPresenze(
   const { results: direttivo } = await env.DB.prepare(
     `SELECT email, nome FROM utenti WHERE ruolo = 'direttivo' AND attivo = 1 AND COALESCE(email, '') <> ''`,
   ).all<{ email: string; nome: string | null }>();
-  const max = Math.min(opz.max ?? PER_GIRO, LIMITE_24H - (await inviatiUltime24h(env)));
+  const max = Math.min(opz.max ?? PER_GIRO, await margine24h(env));
   // si parte solo se c'è posto per tutto il direttivo; se un invio fallisce a metà gli altri restano senza e le uscite
   // restano segnate (si riprova solo quando non è partita nessuna email)
   if (!direttivo.length || direttivo.length > max) return esito;

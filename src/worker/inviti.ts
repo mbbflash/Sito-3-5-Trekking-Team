@@ -1,6 +1,6 @@
 // Email di primo accesso (change email-primo-accesso, spec autenticazione e gestione-direttivo).
 // Il direttivo mette in coda gli inviti; la coda parte subito e poi a ogni cron orario, con al massimo
-// LIMITE_24H email in 24 ore e PER_GIRO per ogni esecuzione (limite di sottorichieste del piano gratuito dei
+// limite24h() email in 24 ore e PER_GIRO per ogni esecuzione (limite di sottorichieste del piano gratuito dei
 // Workers). Invio con Gmail di Google Workspace (change email-con-gmail).
 
 import { confermeUltime24h } from './conferme';
@@ -8,17 +8,21 @@ import type { Condizione } from './lib/batch';
 import { spedisciCoda } from './lib/coda-email';
 import { b64url } from './lib/firma';
 import { emailConfigurata, emailContate24h, emailEstranei24h, emailPrimoAccesso, inviaEmail } from './lib/email';
+import { leggiImpostazione, salvaImpostazione } from './lib/impostazioni';
 import { casuale } from './lib/password';
+import { errore, json } from './lib/risposte';
 import { hashToken } from './lib/sessione';
 import { oggiRoma } from '../shared/testo';
+import { controllaLimiteEmail, LIMITE_EMAIL_PREDEFINITO, type StatoLimiteEmail } from '../shared/limite-email';
 import type { RiepilogoInviti } from '../shared/tipi';
+import { corpoGrezzo, type App } from './app';
 import { avvisiUltime24h } from './avvisi';
 import { avvisamiUltime24h } from './avvisami';
 
-/** Workspace consente 2.000 email al giorno per utente (500 in prova): margine per gli invii a mano dalla stessa casella. */
-export const LIMITE_24H = 400;
+/** Riga di `impostazioni` con il limite scelto dal direttivo (change limite-email-regolabile). */
+const CHIAVE_LIMITE = 'email_limite_24h';
 /**
- * Quante di quelle 400 può avviare chi non ha un account, con l'iscrizione da ospite e la domanda di adesione: il resto è
+ * Quante email in 24 ore può avviare chi non ha un account, con l'iscrizione da ospite e la domanda di adesione: il resto è
  * sempre libero per inviti e avvisi ai soci (change limiti-moduli-pubblici). Le altre restano in coda e partono dopo.
  */
 export const LIMITE_ESTRANEI_24H = 150;
@@ -113,6 +117,42 @@ export async function inviatiUltime24h(env: Env): Promise<number> {
   return Math.max(code, await emailContate24h(env.DB));
 }
 
+/** Email al massimo in 24 ore, tutte insieme. */
+async function limite24h(db: D1Database): Promise<number> {
+  const r = controllaLimiteEmail(await leggiImpostazione(db, CHIAVE_LIMITE));
+  return 'limite' in r ? r.limite : LIMITE_EMAIL_PREDEFINITO;
+}
+
+/** Email che possono ancora partire nelle 24 ore. */
+export async function margine24h(env: Env): Promise<number> {
+  const [limite, inviate] = await Promise.all([limite24h(env.DB), inviatiUltime24h(env)]);
+  return Math.max(0, limite - inviate);
+}
+
+async function statoLimite(env: Env): Promise<StatoLimiteEmail> {
+  const [limite, inviate_24h, coda] = await Promise.all([
+    limite24h(env.DB),
+    inviatiUltime24h(env),
+    env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM inviti WHERE stato = 'in_coda') + (SELECT COUNT(*) FROM avvisi_email WHERE stato = 'in_coda')
+            + (SELECT COUNT(*) FROM email_conferme WHERE stato = 'in_coda') AS n`,
+    ).first<{ n: number }>(),
+  ]);
+  return { limite, inviate_24h, in_coda: coda?.n ?? 0 };
+}
+
+/** Limite delle email nel pannello, dopo il controllo del ruolo direttivo su /api/admin/*. */
+export function rotteLimiteEmail(app: App): void {
+  app.get('/api/admin/impostazioni/email', async (c) => json(await statoLimite(c.env)));
+
+  app.put('/api/admin/impostazioni/email', async (c) => {
+    const r = controllaLimiteEmail((await corpoGrezzo(c)).limite);
+    if ('errore' in r) return errore(r.errore);
+    await salvaImpostazione(c.env.DB, CHIAVE_LIMITE, String(r.limite)).run();
+    return json(await statoLimite(c.env));
+  });
+}
+
 /** Email ancora disponibili nelle 24 ore per chi non ha un account. */
 export const margineEstranei = async (env: Env): Promise<number> =>
   Math.max(0, LIMITE_ESTRANEI_24H - (await emailEstranei24h(env.DB)));
@@ -126,7 +166,7 @@ export async function riepilogoInviti(env: Env): Promise<RiepilogoInviti> {
     in_coda: r?.in_coda ?? 0,
     inviati_24h: await inviatiUltime24h(env),
     errori: r?.errori ?? 0,
-    limite: LIMITE_24H,
+    limite: await limite24h(env.DB),
     da_invitare: await contaDaInvitare(env),
   };
 }
@@ -143,7 +183,7 @@ export async function inviaCoda(
   if (!emailConfigurata(env)) return nulla;
   const max = opz.max ?? PER_GIRO;
   if (max <= 0) return nulla;
-  const margine = Math.min(max, LIMITE_24H - (await inviatiUltime24h(env)));
+  const margine = Math.min(max, await margine24h(env));
   if (margine <= 0) return nulla;
   const { results } = await env.DB.prepare(
     `SELECT i.id, i.utente_id, i.origine, i.tentativi, u.email, u.nome FROM inviti i JOIN utenti u ON u.id = i.utente_id

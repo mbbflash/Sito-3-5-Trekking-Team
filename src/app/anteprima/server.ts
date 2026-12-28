@@ -39,6 +39,7 @@ import type {
 } from '../../shared/tipi';
 import type { Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
+import { controllaLimiteEmail, LIMITE_EMAIL_PREDEFINITO } from '../../shared/limite-email';
 import { controllaAvvisiTecnici, GUIDA_CHIAVI, type AvvisiTecnici } from '../../shared/avvisi-tecnici';
 import { ZAINO_PREDEFINITO, listeDa, type ListeZaino } from '../../shared/zaino';
 import { messaggioApertura, nonAncoraAperte, romaInUtc } from '../../shared/apertura';
@@ -303,6 +304,7 @@ const S = {
   /** calendario delle decorazioni di stagione (change tema-stagionale) */
   stagioni: {} as CalendarioSalvato,
   /** chiavi in scadenza e destinatari inventati (change avvisi-chiavi-in-scadenza) */
+  limiteEmail: LIMITE_EMAIL_PREDEFINITO,
   avvisiTecnici: {
     chiavi: [
       {
@@ -2045,6 +2047,14 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
     }
     return ris({ ...S.avvisiTecnici, oggi: oggiS(), riserva: ['associazione@esempio.it'] });
   }
+  if (p === '/api/admin/impostazioni/email') {
+    if (m !== 'GET') {
+      const c = controllaLimiteEmail(b.limite);
+      if ('errore' in c) return err(c.errore);
+      S.limiteEmail = c.limite;
+    }
+    return ris({ limite: S.limiteEmail, inviate_24h: 38, in_coda: 0 });
+  }
   if (p === '/api/admin/impostazioni/quiz') {
     S.quizPulsante = Boolean(b.acceso);
     return ris({ quizPulsante: S.quizPulsante });
@@ -2890,7 +2900,7 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       inviati_24h: S.utenti.filter((u) => u.invito_stato === 'inviato' && (u.invito_data ?? '') > `${giorno(-1)}`)
         .length,
       errori: 0,
-      limite: 90,
+      limite: S.limiteEmail,
       da_invitare: daInvitare().length,
     });
   if (p === '/api/admin/inviti/tutti') {

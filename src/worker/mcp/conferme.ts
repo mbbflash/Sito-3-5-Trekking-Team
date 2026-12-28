@@ -1,4 +1,4 @@
-import { LIMITE_24H, inviatiUltime24h } from '../inviti';
+import { margine24h } from '../inviti';
 import { DOMINIO_PRINCIPALE } from '../lib/dominio';
 import { emailConfigurata, inviaEmail } from '../lib/email';
 import { impagina } from '../lib/email-layout';
@@ -277,7 +277,7 @@ export async function avvisaDirettivo(env: Env, uid: number, s: Strumento, p: Pa
   )
     .bind(uid)
     .all<{ email: string; nome: string | null }>();
-  if (!altri.length || altri.length > LIMITE_24H - (await inviatiUltime24h(env))) return 0;
+  if (!altri.length || altri.length > (await margine24h(env))) return 0;
   let inviate = 0;
   for (const d of altri) {
     const r = await inviaEmail(env, {

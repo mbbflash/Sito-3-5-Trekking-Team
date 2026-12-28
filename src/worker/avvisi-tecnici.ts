@@ -16,7 +16,7 @@ import { dataIt } from '../shared/solleciti';
 import { oggiRoma } from '../shared/testo';
 import { corpoGrezzo, type App } from './app';
 import { funzioneAccesa } from './funzioni';
-import { inviatiUltime24h, LIMITE_24H } from './inviti';
+import { margine24h } from './inviti';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import { emailConfigurata, inviaEmail, NOME_MITTENTE, RISPONDI_A_PREDEFINITO } from './lib/email';
 import { leggiImpostazione, salvaImpostazione } from './lib/impostazioni';
@@ -84,7 +84,7 @@ export function rotteAvvisiTecnici(app: App): void {
 export async function spedisci(env: Env, oggetto: string, righe: string[], html: string): Promise<number> {
   if (!emailConfigurata(env)) return 0;
   const destinatari = await destinatariAvvisi(env);
-  if ((await inviatiUltime24h(env)) + destinatari.length > LIMITE_24H) return 0;
+  if (destinatari.length > (await margine24h(env))) return 0;
   let n = 0;
   for (const a of destinatari) {
     const r = await inviaEmail(env, { a, oggetto, testo: righe.join('\n'), html });

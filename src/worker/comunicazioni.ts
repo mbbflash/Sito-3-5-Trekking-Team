@@ -10,7 +10,7 @@ import { MAX_OGGETTO_COMUNICAZIONE, MAX_TESTO_COMUNICAZIONE } from '../shared/sc
 import type { DestinatarioComunicazione, StatoComunicazioni } from '../shared/tipi';
 import { PER_INVIO, segnalaInvio } from './avvisi';
 import { funzioneAccesa } from './funzioni';
-import { LIMITE_24H, inviatiUltime24h } from './inviti';
+import { margine24h } from './inviti';
 import { batchSe } from './lib/batch';
 import { emailConfigurata } from './lib/email';
 import { voceRegistro } from './registro';
@@ -42,17 +42,12 @@ export async function destinatari(db: D1Database, eventoId: number): Promise<Des
   return results.map((r) => ({ nome: r.nome, ospite: !!r.ospite }));
 }
 
-/** Email che possono ancora partire nelle 24 ore (condivise con inviti, avvisi e conferme). */
-export async function margineOggi(env: Env): Promise<number> {
-  return Math.max(0, LIMITE_24H - (await inviatiUltime24h(env)));
-}
-
 /** Stato per la sezione Comunicazioni: funzione accesa, invio configurato, destinatari, margine e storico. */
 export async function statoComunicazioni(env: Env, eventoId: number): Promise<StatoComunicazioni> {
   const [attiva, persone, margine, storico] = await Promise.all([
     funzioneAccesa(env.DB, FUNZIONE_COMUNICAZIONI),
     destinatari(env.DB, eventoId),
-    margineOggi(env),
+    margine24h(env),
     env.DB.prepare(
       `SELECT c.id, c.creato, c.oggetto, COALESCE(u.nome || ' ' || u.cognome, '') AS autore,
               COALESCE(SUM(a.stato = 'inviato'), 0) AS inviate, COALESCE(SUM(a.stato = 'in_coda'), 0) AS in_coda,

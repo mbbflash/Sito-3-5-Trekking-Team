@@ -6,7 +6,7 @@
 import { segnalaInvio, inviaAvvisi } from './avvisi';
 import { funzioneAccesa } from './funzioni';
 import { PAGAMENTO } from './iscrizione';
-import { LIMITE_24H, inviatiUltime24h, margineEstranei } from './inviti';
+import { margine24h, margineEstranei } from './inviti';
 import { spedisciCoda } from './lib/coda-email';
 import { DOMINIO_PRINCIPALE } from './lib/dominio';
 import {
@@ -83,7 +83,7 @@ export async function inviaConferme(
   const esito = { inviati: 0, errori: 0 };
   if (!emailConfigurata(env)) return esito;
   await saltaSpente(env, !!opz.novita);
-  const margine = Math.min(opz.max ?? PER_INVIO, LIMITE_24H - (await inviatiUltime24h(env)));
+  const margine = Math.min(opz.max ?? PER_INVIO, await margine24h(env));
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
     // il riepilogo "Nuovi eventi" va per conto suo, dopo le email che servono subito (change coda-email-ordinata)

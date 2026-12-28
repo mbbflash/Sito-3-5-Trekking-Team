@@ -25,7 +25,7 @@ Prima dell'invio a tutti i soci mai entrati, il numero di email che partono oggi
 ## MODIFIED Requirements
 
 ### Requirement: Limite giornaliero delle email
-Il sito MUST inviare in 24 ore al massimo le email del limite impostato dal direttivo, 1.000 di partenza, contando insieme inviti, avvisi e conferme. Le email oltre il limite SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un'email rifiutata SHALL essere ritentata fino a 3 volte, poi segnata come errore. Con Gmail fermo o la configurazione sbagliata gli inviti SHALL invece restare in coda e partire da soli quando l'invio torna a funzionare.
+In 24 ore il sito MUST inviare al massimo le email del limite impostato dal direttivo. Quelle oltre SHALL restare in coda e partire da sole nelle ore e nei giorni seguenti, e il pannello SHALL mostrare quante sono in coda. Un'email rifiutata SHALL essere ritentata fino a 3 volte, poi segnata come errore. Con Gmail fermo o la configurazione sbagliata gli inviti SHALL invece restare in coda e partire da soli quando l'invio torna a funzionare.
 
 #### Scenario: Più soci del limite
 - **WHEN** il direttivo conferma l'invio a 500 soci con il limite a 400

@@ -33,7 +33,7 @@ Ognuno, se si decide di affrontarlo, passa da una change OpenSpec.
 - Sessioni con scadenza per inattività (30 giorni, 7 per il direttivo con massimo 30 dall'accesso), elenco dei dispositivi e password di 14 caratteri per il direttivo (change `sessioni-protette`). Restano possibili: accesso solo con Google per il direttivo (scartato per ora), passkey.
 - La CSP permette `'unsafe-inline'` negli stili (negli script no, tranne in `vite dev`): serve a React per gli attributi `style`.
 - Il controllo CSRF accetta richieste senza intestazione `Origin` solo se il browser non le segna come provenienti da un altro sito (`Sec-Fetch-Site`, change `accessi-robusti`); resta il `SameSite=Lax`.
-- I moduli pubblici hanno campo trappola, limite per rete e Cloudflare Turnstile (change `moduli-anti-robot`, [anti-robot.md](anti-robot.md)); Turnstile si accende solo con i due secret. Il limite per rete non frena invii distribuiti su molte reti; le email che avviano hanno però un tetto loro, 150 delle 400 al giorno (change `limiti-moduli-pubblici`).
+- I moduli pubblici hanno campo trappola, limite per rete e Cloudflare Turnstile (change `moduli-anti-robot`, [anti-robot.md](anti-robot.md)); Turnstile si accende solo con i due secret. Il limite per rete non frena invii distribuiti su molte reti; le email che avviano hanno però un tetto loro, 150 al giorno (change `limiti-moduli-pubblici`).
 - PBKDF2 a 100.000 iterazioni è il massimo consentito dai Workers ma sotto le raccomandazioni OWASP attuali.
 
 ## Dati personali (GDPR)

@@ -96,7 +96,7 @@ chi scrive con posta, copia o Telegram. Con la casella spuntata il pulsante dive
 stessa operazione cambia lo stato, con la voce nel registro, e chi riceve il testo non riceve anche l'email automatica,
 che parte solo per la lista d'attesa. Con la casella vuota la conferma dell'invio lo ricorda ancora.
 
-Le email usano la coda `avvisi_email` (tipo `comunicazione`) e quindi il limite di 400 al giorno: se il margine non
+Le email usano la coda `avvisi_email` (tipo `comunicazione`) e quindi il limite giornaliero (sotto, Limiti): se il margine non
 basta, la conferma dice quante partono adesso e quante dopo. Con la finestra aperta il sito ne manda 15 ogni 5
 secondi; chiusa, finisce il giro orario. La stessa comunicazione per la stessa uscita non riparte entro 10 minuti.
 Sotto la sezione restano le comunicazioni inviate con data, oggetto, autore e conteggi. Oggetto e testo stanno nella
@@ -125,8 +125,8 @@ Tre email tecniche per il direttivo, ognuna con il suo interruttore in Gestione 
 Chiavi, date e indirizzi si scrivono in **Gestione > Impostazioni > Avvisi tecnici** (al massimo 10 indirizzi, che ricevono
 tutte e tre le email). Delle chiavi si scrive solo il nome, mai il valore. Finché l'elenco degli indirizzi è vuoto le email
 vanno a quelli del secret facoltativo `EMAIL_RIEPILOGO` (separati da virgola, al massimo 5); senza, alla
-casella di `EMAIL_RISPONDI_A`, cioè `trequintitrekking@gmail.com` se non è impostato. Rientrano nel limite delle 400
-email in 24 ore.
+casella di `EMAIL_RISPONDI_A`, cioè `trequintitrekking@gmail.com` se non è impostato. Rientrano nel limite
+delle email in 24 ore.
 
 ## Promemoria delle presenze al direttivo
 
@@ -146,9 +146,14 @@ chiave dell'account di servizio, Google gli dà un token valido un'ora per spedi
 
 ## Limiti
 
-Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita). Il sito ne manda al
-massimo **400 in 24 ore**, contando ogni email partita (inviti, avvisi, conferme, promemoria delle presenze, avviso
-degli errori, riepilogo settimanale, chiavi in scadenza ed email di prova, change `coda-email-ordinata`), e **30 per volta** (15 per avvisi e conferme che partono subito dopo
+Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita; la [pagina di
+Google](https://knowledge.workspace.google.com/admin/gmail/gmail-sending-limits-in-google-workspace) lega il passaggio a 2.000
+a 100 dollari di spesa e non nomina il piano no profit). Il sito ne manda al massimo **1.000 in 24 ore**; il numero si cambia
+in **Gestione > Impostazioni > Limite delle email**, da 200 a 1.800, senza pubblicare (change `limite-email-regolabile`). Se
+Gmail blocca gli invii (`http-429`), si abbassa lì.
+
+Il limite conta ogni email partita (inviti, avvisi, conferme, promemoria delle presenze, avviso degli errori, riepilogo
+settimanale, chiavi in scadenza ed email di prova, change `coda-email-ordinata`). Partono **30 per volta** (15 per avvisi e conferme che partono subito dopo
 un'azione del direttivo o di un socio), con una breve pausa tra una e l'altra; le altre restano in coda e
 partono da sole con il cron orario, nelle ore e nei giorni seguenti. Il cron delle email parte ogni ora in punto e resta
 dentro le 50 chiamate esterne del piano gratuito; i fogli Google (soci, uscite, vecchia app, Wrapped) hanno un cron loro
@@ -157,7 +162,7 @@ avvisi agli iscritti e per ultimo il riepilogo "Nuovi eventi" del lunedì. Un'em
 volte, poi compare come "non partita"; se invece è Gmail a non rispondere, o la configurazione è sbagliata, le email restano
 in coda e partono da sole quando l'invio torna a funzionare (change `code-email-affidabili`). L'API Gmail è gratuita.
 
-Delle 400, al massimo **150** possono essere avviate da chi non ha un account (domande di adesione, iscrizioni e disdette
+Di queste, al massimo **150** possono essere avviate da chi non ha un account (domande di adesione, iscrizioni e disdette
 degli ospiti): le altre aspettano in coda e il posto per inviti e avvisi resta libero. Un socio riceve al massimo 20 conferme
 al giorno (change `limiti-moduli-pubblici`).
 

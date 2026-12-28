@@ -1514,6 +1514,14 @@
   margin: 0;
 }
 
+/* Quante email al massimo in 24 ore (change limite-email-regolabile) */
+.limite-email {
+  max-width: 38rem;
+}
+.limite-email input {
+  max-width: 9rem;
+}
+
 /* Chiavi in scadenza e indirizzi degli avvisi (change avvisi-chiavi-in-scadenza) */
 .avvisi-tecnici {
   max-width: 44rem;

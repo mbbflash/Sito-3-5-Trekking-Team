@@ -24,7 +24,7 @@ import {
 import { chiaveFirma } from './lib/firma';
 import { ics } from './lib/ics';
 import { contaInvio } from './lib/sessione';
-import { LIMITE_24H, inviatiUltime24h, margineEstranei } from './inviti';
+import { margine24h, margineEstranei } from './inviti';
 import { spedisciCoda } from './lib/coda-email';
 import { POSIZIONE_SQL, oraRomaInUtc, promuoviDaCoda, sqlUtc } from './lista-attesa';
 
@@ -394,7 +394,7 @@ export async function inviaAvvisi(
   const esito = { inviati: 0, saltati: 0, errori: 0 };
   if (!emailConfigurata(env)) return esito;
   esito.saltati = await saltaSpenti(env);
-  const margine = Math.min(opz.max ?? PER_INVIO, LIMITE_24H - (await inviatiUltime24h(env)));
+  const margine = Math.min(opz.max ?? PER_INVIO, await margine24h(env));
   if (margine <= 0) return esito;
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.tipo, a.tentativi, i.id AS iscrizione_id, COALESCE(u.email, i.email_ospite) AS email,

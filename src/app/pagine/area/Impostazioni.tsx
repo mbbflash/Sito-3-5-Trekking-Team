@@ -8,6 +8,7 @@ import { FunzioniSito } from './FunzioniSito';
 import { InterruttoreQuiz } from './InterruttoreQuiz';
 import { StagioniSito } from './StagioniSito';
 import { GuidaVersioni } from './GuidaVersioni';
+import { LimiteEmail } from './LimiteEmail';
 import { ListaZaino } from './ListaZaino';
 import { ChiQuando, Stato, type VocePagina } from './PagineSito';
 
@@ -83,6 +84,9 @@ export function Impostazioni() {
             <ConnettoreAI />
           </Suspense>
         )}
+      </Riga>
+      <Riga titolo="Limite delle email" aiuto="Quante ne manda il sito al massimo in 24 ore">
+        <LimiteEmail />
       </Riga>
       <Riga
         titolo="Avvisi tecnici"

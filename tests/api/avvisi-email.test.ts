@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { inviaAvvisi, pulisciAvvisi } from '../../src/worker/avvisi';
 import { scadiConferme } from '../../src/worker/lista-attesa';
 import { emailContate24h, svuotaCacheToken } from '../../src/worker/lib/email';
-import { LIMITE_24H } from '../../src/worker/inviti';
+import { LIMITE_EMAIL_PREDEFINITO } from '../../src/shared/limite-email';
 import { accendiGmail, spegniGmail, type EmailLetta } from './google-finto';
 import { chiama } from './helpers';
 import { creaDirettivo, creaSocio, nuovoEvento, svuota, traGiorni } from './utenti';
@@ -222,7 +222,7 @@ describe('limiti e privacy', () => {
     // altre email partite nell'ora (riepiloghi, promemoria al direttivo): il limite giornaliero è raggiunto
     const ora = new Date().toISOString().slice(0, 13);
     await env.DB.prepare('UPDATE impostazioni SET valore = ? WHERE chiave = ?')
-      .bind(String(LIMITE_24H), `email_inviate:${ora}`)
+      .bind(String(LIMITE_EMAIL_PREDEFINITO), `email_inviate:${ora}`)
       .run();
     await iscrivi(2, id);
     await cambiaStato(id, 'annullata');

@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emailNelGiro, inviaCoda, LIMITE_24H, PER_GIRO, pulisciInviti } from '../../src/worker/inviti';
+import { emailNelGiro, inviaCoda, PER_GIRO, pulisciInviti } from '../../src/worker/inviti';
 import { GMAIL_URL, SCOPE_GMAIL, svuotaCacheToken } from '../../src/worker/lib/email';
 import { annoRoma } from '../../src/shared/testo';
 import { chiama } from './helpers';
@@ -377,11 +377,42 @@ describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
     expect(inviate).toHaveLength(1);
   });
 
-  it(`limite: al massimo ${LIMITE_24H} email in 24 ore, le altre restano in coda`, async () => {
+  it('limite: di partenza 1.000, il direttivo lo cambia, i valori fuori misura e i soci no', async () => {
     const d = await creaDirettivo();
+    const url = '/api/admin/impostazioni/email';
+    const salva = (limite: unknown, cookie = d) => chiama(url, { method: 'PUT', cookie, body: { limite } });
+    expect(await (await chiama(url, { cookie: d })).json()).toEqual({ limite: 1000, inviate_24h: 0, in_coda: 0 });
+    for (const no of [199, 1801, 2500, 300.5, -300, '', 'tante', null, '1.00'])
+      expect((await salva(no)).status, String(no)).toBe(400);
+    expect(await (await salva(1801)).json()).toEqual({ errore: 'Scrivi un numero intero da 200 a 1.800.' });
+    const socio = (await creaSocio(d)).cookie;
+    expect((await salva(500, socio)).status).toBe(403);
+    expect((await chiama(url, { cookie: socio })).status).toBe(403);
+    expect(await (await chiama(url, { cookie: d })).json()).toMatchObject({ limite: 1000 });
+    expect(await (await salva('1.200')).json()).toMatchObject({ limite: 1200 });
+    expect(await (await chiama('/api/admin/inviti', { cookie: d })).json()).toMatchObject({ limite: 1200 });
+  });
+
+  it('inviti a tutti: oggi non ne partono più di quante ne manda il giro orario', async () => {
+    const d = await creaDirettivo();
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 900)
+       INSERT INTO utenti (email, hash, salt, nome, cognome, cambio_password, scadenza)
+       SELECT 'socio' || i || '@esempio.it', '', '', 'Socio', 'Prova', 1, '2099-12-31' FROM n`,
+    ).run();
+    expect(await (await chiama('/api/admin/inviti/tutti', { cookie: d })).json()).toMatchObject({
+      quanti: 900,
+      oggi: 24 * PER_GIRO,
+    });
+  });
+
+  it('limite abbassato dal pannello: oltre, le email restano in coda', async () => {
+    const d = await creaDirettivo();
+    const limite = 200;
+    await chiama('/api/admin/impostazioni/email', { method: 'PUT', cookie: d, body: { limite } });
     const id = await socioMaiEntrato(d);
     // simula le email già partite nelle ultime 24 ore
-    const gia = Array.from({ length: LIMITE_24H }, () =>
+    const gia = Array.from({ length: limite }, () =>
       env.DB.prepare(
         "INSERT INTO inviti (utente_id, stato, origine, inviato, scade) VALUES (?, 'annullato', 'https://x', datetime('now', '-1 hour'), datetime('now'))",
       ).bind(id),

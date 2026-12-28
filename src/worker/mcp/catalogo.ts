@@ -56,6 +56,8 @@ export const ESCLUSE: readonly Esclusa[] = [
   // change avvisi-chiavi-in-scadenza
   { ...get('/avvisi-tecnici'), motivo: 'indirizzi email di chi riceve gli avvisi tecnici: solo dal pannello' },
   { ...put('/avvisi-tecnici'), motivo: 'chi riceve gli avvisi e quando scadono le chiavi: solo dal pannello' },
+  { ...get('/impostazioni/email'), motivo: 'limite di invio della casella del sito: solo dal pannello' },
+  { ...put('/impostazioni/email'), motivo: 'limite di invio della casella del sito: solo dal pannello' },
 ];
 
 /** Strumenti che il connettore espone oggi: quelli con `richiesta`. */

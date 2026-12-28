@@ -846,7 +846,7 @@ test('limite delle email: si cambia da Impostazioni (change limite-email-regolab
   await page.locator('details.impostazione > summary', { hasText: 'Limite delle email' }).click();
   const modulo = page.getByRole('form', { name: 'Limite delle email' });
   const campo = modulo.getByLabel('Email al massimo in 24 ore');
-  await expect(campo).toHaveValue('1.000');
+  await expect(campo).toHaveValue('400');
   await campo.fill('2500');
   await modulo.getByRole('button', { name: 'Salva il limite' }).click();
   await expect(modulo.getByRole('alert')).toContainText('da 200 a 1.800');

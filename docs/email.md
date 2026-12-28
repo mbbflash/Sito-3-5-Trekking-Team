@@ -148,7 +148,8 @@ chiave dell'account di servizio, Google gli dà un token valido un'ora per spedi
 
 Google Workspace permette **2.000 email al giorno per utente** (500 durante la prova gratuita; la [pagina di
 Google](https://knowledge.workspace.google.com/admin/gmail/gmail-sending-limits-in-google-workspace) lega il passaggio a 2.000
-a 100 dollari di spesa e non nomina il piano no profit). Il sito ne manda al massimo **1.000 in 24 ore**; il numero si cambia
+a 100 dollari di spesa e non nomina il piano no profit). Il sito ne manda al massimo **400 in 24 ore**, finché Google non
+conferma i 2.000 per il nostro piano; il numero si cambia
 in **Gestione > Impostazioni > Limite delle email**, da 200 a 1.800, senza pubblicare (change `limite-email-regolabile`). Se
 Gmail blocca gli invii (`http-429`), si abbassa lì.
 

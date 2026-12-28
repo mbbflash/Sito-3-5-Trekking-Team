@@ -377,18 +377,18 @@ describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
     expect(inviate).toHaveLength(1);
   });
 
-  it('limite: di partenza 1.000, il direttivo lo cambia, i valori fuori misura e i soci no', async () => {
+  it('limite: di partenza 400, il direttivo lo cambia, i valori fuori misura e i soci no', async () => {
     const d = await creaDirettivo();
     const url = '/api/admin/impostazioni/email';
     const salva = (limite: unknown, cookie = d) => chiama(url, { method: 'PUT', cookie, body: { limite } });
-    expect(await (await chiama(url, { cookie: d })).json()).toEqual({ limite: 1000, inviate_24h: 0, in_coda: 0 });
+    expect(await (await chiama(url, { cookie: d })).json()).toEqual({ limite: 400, inviate_24h: 0, in_coda: 0 });
     for (const no of [199, 1801, 2500, 300.5, -300, '', 'tante', null, '1.00'])
       expect((await salva(no)).status, String(no)).toBe(400);
     expect(await (await salva(1801)).json()).toEqual({ errore: 'Scrivi un numero intero da 200 a 1.800.' });
     const socio = (await creaSocio(d)).cookie;
     expect((await salva(500, socio)).status).toBe(403);
     expect((await chiama(url, { cookie: socio })).status).toBe(403);
-    expect(await (await chiama(url, { cookie: d })).json()).toMatchObject({ limite: 1000 });
+    expect(await (await chiama(url, { cookie: d })).json()).toMatchObject({ limite: 400 });
     expect(await (await salva('1.200')).json()).toMatchObject({ limite: 1200 });
     expect(await (await chiama('/api/admin/inviti', { cookie: d })).json()).toMatchObject({ limite: 1200 });
   });
@@ -400,6 +400,7 @@ describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
        INSERT INTO utenti (email, hash, salt, nome, cognome, cambio_password, scadenza)
        SELECT 'socio' || i || '@esempio.it', '', '', 'Socio', 'Prova', 1, '2099-12-31' FROM n`,
     ).run();
+    await chiama('/api/admin/impostazioni/email', { method: 'PUT', cookie: d, body: { limite: 1000 } });
     expect(await (await chiama('/api/admin/inviti/tutti', { cookie: d })).json()).toMatchObject({
       quanti: 900,
       oggi: 24 * PER_GIRO,

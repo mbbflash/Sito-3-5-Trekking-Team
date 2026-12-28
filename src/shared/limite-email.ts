@@ -2,10 +2,11 @@
 
 import { migliaia } from './formatta';
 
-export const LIMITE_EMAIL_PREDEFINITO = 1000;
+/** 400 finché Google non conferma i 2.000 al giorno per il piano no profit; poi si alza dal pannello. */
+export const LIMITE_EMAIL_PREDEFINITO = 400;
 /** Sopra le 150 di chi non ha un account (LIMITE_ESTRANEI_24H), così resta posto per i soci. */
 export const LIMITE_EMAIL_MINIMO = 200;
-/** Google Workspace ne permette 2.000 al giorno per utente. */
+/** Google Workspace indica 2.000 al giorno per utente. */
 export const LIMITE_EMAIL_MASSIMO = 1800;
 
 /** Risposta di GET e PUT /api/admin/impostazioni/email. */

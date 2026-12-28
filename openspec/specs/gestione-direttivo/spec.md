@@ -1190,7 +1190,7 @@ un link.
 - **THEN** il server rifiuta il salvataggio e nel database non cambia niente
 
 ### Requirement: Limite delle email regolabile dal pannello
-In Gestione, Impostazioni il direttivo SHALL poter leggere e cambiare quante email il sito manda al massimo in 24 ore, vedendo quante ne sono partite nelle ultime 24 ore e quante sono in coda. Il valore MUST essere un numero intero da 200 a 1.800, senza valore salvato SHALL valere 1.000, e una modifica SHALL valere dall'invio seguente senza pubblicare il sito. Un valore non valido SHALL essere rifiutato con un messaggio, lasciando quello di prima.
+In Gestione, Impostazioni il direttivo SHALL poter leggere e cambiare quante email il sito manda al massimo in 24 ore, vedendo quante ne sono partite nelle ultime 24 ore e quante sono in coda. Il valore MUST essere un numero intero da 200 a 1.800, senza valore salvato SHALL valere 400, e una modifica SHALL valere dall'invio seguente senza pubblicare il sito. Un valore non valido SHALL essere rifiutato con un messaggio, lasciando quello di prima.
 
 #### Scenario: Limite abbassato
 - **WHEN** nelle ultime 24 ore sono partite 300 email e il direttivo porta il limite a 250

@@ -382,29 +382,21 @@ describe('Email di primo accesso a tutti i soci in regola mai entrati', () => {
     const url = '/api/admin/impostazioni/email';
     const salva = (limite: unknown, cookie = d) => chiama(url, { method: 'PUT', cookie, body: { limite } });
     expect(await (await chiama(url, { cookie: d })).json()).toEqual({ limite: 400, inviate_24h: 0, in_coda: 0 });
-    for (const no of [199, 1801, 2500, 300.5, -300, '', 'tante', null, '1.00'])
+    for (const no of [199, 451, 2500, 300.5, -300, '', 'tante', null, '1.200'])
       expect((await salva(no)).status, String(no)).toBe(400);
-    expect(await (await salva(1801)).json()).toEqual({ errore: 'Scrivi un numero intero da 200 a 1.800.' });
+    expect(await (await salva(451)).json()).toEqual({ errore: 'Scrivi un numero intero da 200 a 450.' });
     const socio = (await creaSocio(d)).cookie;
-    expect((await salva(500, socio)).status).toBe(403);
+    expect((await salva(300, socio)).status).toBe(403);
     expect((await chiama(url, { cookie: socio })).status).toBe(403);
     expect(await (await chiama(url, { cookie: d })).json()).toMatchObject({ limite: 400 });
-    expect(await (await salva('1.200')).json()).toMatchObject({ limite: 1200 });
-    expect(await (await chiama('/api/admin/inviti', { cookie: d })).json()).toMatchObject({ limite: 1200 });
+    expect(await (await salva('450')).json()).toMatchObject({ limite: 450 });
+    expect(await (await chiama('/api/admin/inviti', { cookie: d })).json()).toMatchObject({ limite: 450 });
   });
 
-  it('inviti a tutti: oggi non ne partono più di quante ne manda il giro orario', async () => {
+  it('limite salvato sopra il massimo: vale quello di partenza', async () => {
     const d = await creaDirettivo();
-    await env.DB.prepare(
-      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 900)
-       INSERT INTO utenti (email, hash, salt, nome, cognome, cambio_password, scadenza)
-       SELECT 'socio' || i || '@esempio.it', '', '', 'Socio', 'Prova', 1, '2099-12-31' FROM n`,
-    ).run();
-    await chiama('/api/admin/impostazioni/email', { method: 'PUT', cookie: d, body: { limite: 1000 } });
-    expect(await (await chiama('/api/admin/inviti/tutti', { cookie: d })).json()).toMatchObject({
-      quanti: 900,
-      oggi: 24 * PER_GIRO,
-    });
+    await env.DB.prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('email_limite_24h', '1200')").run();
+    expect(await (await chiama('/api/admin/impostazioni/email', { cookie: d })).json()).toMatchObject({ limite: 400 });
   });
 
   it('limite abbassato dal pannello: oltre, le email restano in coda', async () => {

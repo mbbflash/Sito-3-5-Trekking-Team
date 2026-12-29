@@ -11,7 +11,6 @@ import {
   inviaCoda,
   invitoValido,
   margine24h,
-  PER_GIRO,
   leggiToken,
   origineLink,
   riepilogoInviti,
@@ -195,8 +194,7 @@ export function rotteInviti(app: App): void {
     const quanti = await contaDaInvitare(c.env);
     return json({
       quanti,
-      // il giro orario ne manda PER_GIRO per volta
-      oggi: Math.min(quanti, await margine24h(c.env), 24 * PER_GIRO),
+      oggi: Math.min(quanti, await margine24h(c.env)),
       configurato: emailConfigurata(c.env),
     });
   });

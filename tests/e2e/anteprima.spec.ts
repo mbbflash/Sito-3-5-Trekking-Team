@@ -849,13 +849,13 @@ test('limite delle email: si cambia da Impostazioni (change limite-email-regolab
   await expect(campo).toHaveValue('400');
   await campo.fill('2500');
   await modulo.getByRole('button', { name: 'Salva il limite' }).click();
-  await expect(modulo.getByRole('alert')).toContainText('da 200 a 1.800');
+  await expect(modulo.getByRole('alert')).toContainText('da 200 a 450');
   await expect(campo).toBeFocused();
-  await campo.fill('1200');
+  await campo.fill('300');
   await modulo.getByRole('button', { name: 'Salva il limite' }).click();
   await expect(modulo).toContainText('Salvato.');
-  await expect(campo).toHaveValue('1.200');
-  await expect(modulo).toContainText('su 1.200');
+  await expect(campo).toHaveValue('300');
+  await expect(modulo).toContainText('su 300');
 });
 
 test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change spiegazione-chiavi e spiegazioni-nel-database)', async ({

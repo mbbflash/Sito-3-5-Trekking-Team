@@ -57,8 +57,7 @@ export function LimiteEmail() {
   return (
     <form className="limite-email" noValidate onSubmit={(e) => void salva(e)} aria-label="Limite delle email">
       <p>
-        Nelle ultime 24 ore ne sono partite {migliaia(inviate_24h)} su {migliaia(limite)}; in coda ce ne sono{' '}
-        {migliaia(in_coda)}.
+        Nelle ultime 24 ore ne sono partite {migliaia(inviate_24h)} su {limite}; in coda ce ne sono {migliaia(in_coda)}.
       </p>
       <label htmlFor={`${id}-n`}>Email al massimo in 24 ore</label>
       <input
@@ -69,7 +68,7 @@ export function LimiteEmail() {
         maxLength={5}
         aria-describedby={errore ? `${id}-errore ${id}-aiuto` : `${id}-aiuto`}
         aria-invalid={!!errore}
-        value={scritto ?? migliaia(limite)}
+        value={scritto ?? limite}
         onChange={(e) => {
           setScritto(e.target.value);
           setErrore('');
@@ -77,8 +76,8 @@ export function LimiteEmail() {
         }}
       />
       <p className="meta" id={`${id}-aiuto`}>
-        Da {migliaia(LIMITE_EMAIL_MINIMO)} a {migliaia(LIMITE_EMAIL_MASSIMO)}; Google ne permette 2.000 al giorno. Oltre
-        il limite le email aspettano in coda e partono da sole più tardi. Se Gmail blocca gli invii, abbassa il numero.
+        Da {LIMITE_EMAIL_MINIMO} a {LIMITE_EMAIL_MASSIMO}; con il nostro piano Google si ferma a 500. Oltre il limite le
+        email aspettano in coda e partono da sole più tardi. Se Gmail blocca gli invii, abbassa il numero.
       </p>
       {errore && (
         <div id={`${id}-errore`}>

@@ -1190,7 +1190,7 @@ un link.
 - **THEN** il server rifiuta il salvataggio e nel database non cambia niente
 
 ### Requirement: Limite delle email regolabile dal pannello
-In Gestione, Impostazioni il direttivo SHALL poter leggere e cambiare quante email il sito manda al massimo in 24 ore, vedendo quante ne sono partite nelle ultime 24 ore e quante sono in coda. Il valore MUST essere un numero intero da 200 a 1.800, senza valore salvato SHALL valere 400, e una modifica SHALL valere dall'invio seguente senza pubblicare il sito. Un valore non valido SHALL essere rifiutato con un messaggio, lasciando quello di prima.
+In Gestione, Impostazioni il direttivo SHALL poter leggere e cambiare quante email il sito manda al massimo in 24 ore, vedendo quante ne sono partite nelle ultime 24 ore e quante sono in coda. Il valore MUST essere un numero intero da 200 a 450; senza un valore salvato valido SHALL valere 400, e una modifica SHALL valere dall'invio seguente senza pubblicare il sito. Un valore non valido SHALL essere rifiutato con un messaggio, lasciando quello di prima.
 
 #### Scenario: Limite abbassato
 - **WHEN** nelle ultime 24 ore sono partite 300 email e il direttivo porta il limite a 250
@@ -1198,15 +1198,12 @@ In Gestione, Impostazioni il direttivo SHALL poter leggere e cambiare quante ema
 
 #### Scenario: Valore troppo alto
 - **WHEN** il direttivo scrive 2.500
-- **THEN** il pannello spiega che il massimo è 1.800 e il limite resta quello di prima
+- **THEN** il pannello spiega che il massimo è 450 e il limite resta quello di prima
 
 #### Scenario: Socio
 - **WHEN** un socio che non è nel direttivo prova a leggere o cambiare il limite
 - **THEN** la richiesta è rifiutata
 
-### Requirement: Stima degli inviti in partenza oggi
-Prima dell'invio a tutti i soci mai entrati, il numero di email che partono oggi SHALL tenere conto sia del limite delle 24 ore sia del ritmo del giro orario, 30 email per volta.
-
-#### Scenario: Più inviti del ritmo orario
-- **WHEN** ci sono 900 soci da invitare e il limite è 1.000
-- **THEN** la conferma dice che oggi ne partono 720 e le altre nei prossimi giorni
+#### Scenario: Valore salvato oltre il massimo
+- **WHEN** nel database c'è un limite salvato di 1.200
+- **THEN** il sito usa 400 finché il direttivo non ne salva uno valido

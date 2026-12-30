@@ -595,7 +595,7 @@ Archiviare una proposta SHALL cancellare anche i suoi voti.
 - **THEN** la proposta non è più votabile e compare tra le idee diventate eventi
 
 ### Requirement: Invio delle email con Gmail
-Il sito SHALL spedire le email con l'API Gmail del Google Workspace dell'associazione, a nome di un utente del dominio indicato nella configurazione, con mittente `3/5 Trekking Team <noreply@trequintitrekking.it>` e risposte alla casella dell'associazione. Il sito SHALL chiedere a Google solo il permesso di invio (`gmail.send`), mai di lettura. Senza l'utente Workspace e l'account di servizio configurati, il sito SHALL NOT tentare invii e il pannello SHALL dire che l'invio non è configurato.
+Il sito SHALL spedire le email con l'API Gmail, a nome di un utente del Google Workspace indicato nella configurazione, con mittente `3/5 Trekking Team <noreply@trequintitrekking.it>` e risposte alla casella dell'associazione. Per la posta SHALL chiedere a Google solo il permesso di invio (`gmail.send`), mai di lettura. Senza l'utente Workspace e l'account di servizio configurati, il sito SHALL NOT tentare invii e il pannello SHALL dire che l'invio non è configurato.
 
 #### Scenario: Email inviata da Gmail
 - **WHEN** il direttivo invia l'email di primo accesso a un socio e la configurazione è completa

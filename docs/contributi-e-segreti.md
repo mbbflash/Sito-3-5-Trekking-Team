@@ -206,7 +206,7 @@ Durano finché qualcuno non le cambia. Si cambiano se finiscono nel posto sbagli
 | Secret | A cosa serve | Dove è salvato | Cosa succede se manca o è sbagliata | Rinnovo |
 |---|---|---|---|---|
 | `GOOGLE_SA_EMAIL`, `GOOGLE_SA_KEY` | Account di servizio che legge e scrive fogli e Drive | Cloudflare, Worker di produzione | Si fermano foglio soci, fogli delle uscite, Wrapped, quiz e copie nel Drive; i dati restano nel sito | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
-| `GMAIL_SA_EMAIL`, `GMAIL_SA_KEY` | Account di servizio che spedisce le email ([email.md](email.md)) | Cloudflare, Worker di produzione | Non parte nessuna email, restano in coda | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
+| `GMAIL_SA_EMAIL`, `GMAIL_SA_KEY` | Account di servizio che spedisce le email ([email.md](email.md)) e scrive il [calendario del direttivo](calendario-direttivo.md) | Cloudflare, Worker di produzione | Non parte nessuna email, restano in coda; il calendario del direttivo non si aggiorna | [Google](#rinnovare-la-chiave-di-un-account-di-servizio-google) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Pulsante "Continua con Google" ([LEGGIMI.md](../LEGGIMI.md#accesso-con-google-change-accesso-google)) | Cloudflare, Worker di produzione | Si ferma l'accesso con Google; restano le password | [client Google](#rinnovare-il-client-secret-di-google) |
 | `SESSION_SECRET` | Firma di cookie temporanei e link nelle email; senza si usa `GOOGLE_CLIENT_SECRET` | Cloudflare, Worker di produzione | Se cambia, scadono i link già spediti nelle email | Una frase lunga a caso, generata dal gestore password |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Controllo anti-robot dei moduli pubblici ([anti-robot.md](anti-robot.md)) | Cloudflare, Worker di produzione | Se ne manca una il controllo si spegne; se la secret è sbagliata i moduli rifiutano tutti | [Turnstile](#rinnovare-la-secret-key-di-turnstile) |
@@ -231,7 +231,7 @@ Worker di produzione, tranne `CLOUDFLARE_ACCOUNT_ID` che sta su GitHub.
 | `QUIZ_FOGLIO_ID` | Foglio delle domande del quiz ([quiz/LEGGIMI.md](quiz/LEGGIMI.md)) |
 | `FOGLI_USCITE_CARTELLA` | Cartella del Drive condiviso con un foglio degli iscritti per uscita ([fogli-uscite.md](fogli-uscite.md)) |
 | `BACKUP_CARTELLA` | Cartella "Backup" del Drive condiviso, per le copie del [database](database.md#copie-settimanali-del-database) e del [foglio soci](foglio-soci.md#copie-di-sicurezza-prima-di-ogni-scrittura); senza, il sito non scrive nel foglio soci |
-| `GMAIL_UTENTE` | Casella da cui partono le email; senza, non ne parte nessuna |
+| `GMAIL_UTENTE` | Casella da cui partono le email e gli inviti in calendario; senza, non ne parte nessuno |
 | `EMAIL_MITTENTE`, `EMAIL_RISPONDI_A`, `EMAIL_RIEPILOGO` | Facoltativi: mittente, casella delle risposte, destinatari degli avvisi tecnici finché non si scrivono nel pannello |
 | `BETA_PAROLA`, `BETA_PASSWORD` | Vecchi: accendono solo l'avviso "sito in costruzione" se la scheda Sito del foglio soci non dice nulla; si possono cancellare |
 

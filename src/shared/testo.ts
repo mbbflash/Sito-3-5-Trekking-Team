@@ -12,6 +12,19 @@ export const emailValida = (e: unknown): e is string =>
   /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]+$/.test(e) &&
   e.length < 200;
 
+/** Elenco di indirizzi scritto nel pannello: minuscoli, senza righe vuote né doppioni. */
+export function controllaIndirizzi(elenco: unknown[], max: number): { indirizzi: string[] } | { errore: string } {
+  const indirizzi = new Set<string>();
+  for (const d of elenco) {
+    const email = testo(d, 200).toLowerCase();
+    if (!email) continue;
+    if (!emailValida(email)) return { errore: `L'indirizzo "${email}" non è valido.` };
+    indirizzi.add(email);
+  }
+  if (indirizzi.size > max) return { errore: `Al massimo ${max} indirizzi.` };
+  return { indirizzi: [...indirizzi] };
+}
+
 /** Nome di persona: lettere di ogni alfabeto, spazi, punti, apostrofi e trattini (change ospite-conferma-posto). */
 export const nomeValido = (n: string): boolean => /^[\p{L}\p{M} .'’-]+$/u.test(n) && /\p{L}/u.test(n);
 

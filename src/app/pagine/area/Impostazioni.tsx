@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { useAvvisiTecnici } from '../../query';
 import { inScadenza, quanteInScadenza } from '../../../shared/avvisi-tecnici';
 import { AvvisiTecnici } from './AvvisiTecnici';
+import { CalendarioDirettivo } from './CalendarioDirettivo';
 import { FunzioniSito } from './FunzioniSito';
 import { InterruttoreQuiz } from './InterruttoreQuiz';
 import { StagioniSito } from './StagioniSito';
@@ -84,6 +85,9 @@ export function Impostazioni() {
             <ConnettoreAI />
           </Suspense>
         )}
+      </Riga>
+      <Riga titolo="Calendario del direttivo" aiuto="Le uscite in Google Calendar e chi è invitato">
+        <CalendarioDirettivo />
       </Riga>
       <Riga titolo="Limite delle email" aiuto="Quante ne manda il sito al massimo in 24 ore">
         <LimiteEmail />

@@ -185,6 +185,8 @@ export interface DatiRiepilogo {
   errori: { browser: number; server: number; principali: RigaErrore[] };
   email: { avvisi: number; conferme: number; inviti: number };
   fogli: { richieste: number; sincronizzazioni: number };
+  /** uscite con un errore nel calendario del direttivo (change calendario-direttivo) */
+  calendario: number;
   richieste_in_attesa: number;
   copie: string;
   consumi: string[];
@@ -213,7 +215,7 @@ export async function datiRiepilogo(env: Env, adesso = new Date()): Promise<Dati
       .bind(dal)
       .all<RigaErrore>(),
   ]);
-  const [avvisi, conferme, inviti, richieste, sincronizzazioni, inAttesa] = await Promise.all([
+  const [avvisi, conferme, inviti, richieste, sincronizzazioni, inAttesa, calendario] = await Promise.all([
     numero(
       db,
       "SELECT COUNT(*) AS n FROM avvisi_email WHERE stato = 'errore' AND creato >= datetime('now', '-7 days')",
@@ -229,6 +231,11 @@ export async function datiRiepilogo(env: Env, adesso = new Date()): Promise<Dati
       "SELECT COUNT(*) AS n FROM sincronizzazioni WHERE errore IS NOT NULL AND quando >= datetime('now', '-7 days')",
     ),
     numero(db, "SELECT COUNT(*) AS n FROM richieste WHERE stato = 'nuova'"),
+    numero(
+      db,
+      'SELECT COUNT(*) AS n FROM calendario_direttivo WHERE errore IS NOT NULL AND data >= ?',
+      oggiRoma(adesso),
+    ),
   ]);
   let copie = 'non disponibili';
   try {
@@ -262,6 +269,7 @@ export async function datiRiepilogo(env: Env, adesso = new Date()): Promise<Dati
     errori: { browser, server, principali: principali.results },
     email: { avvisi, conferme, inviti },
     fogli: { richieste, sincronizzazioni },
+    calendario,
     richieste_in_attesa: inAttesa,
     copie,
     consumi,
@@ -291,7 +299,13 @@ export function emailRiepilogo(d: DatiRiepilogo): { oggetto: string; testo: stri
         `Sincronizzazioni del foglio soci con errore: ${d.fogli.sincronizzazioni}`,
       ],
     ],
-    ['Direttivo', [`Richieste di adesione in attesa: ${d.richieste_in_attesa}`]],
+    [
+      'Direttivo',
+      [
+        `Richieste di adesione in attesa: ${d.richieste_in_attesa}`,
+        `Uscite non aggiornate nel calendario del direttivo: ${d.calendario}`,
+      ],
+    ],
     ['Copie del database', [d.copie]],
     ['Consumi', d.consumi.length ? d.consumi : ['Tutto sotto la metà dei limiti, oppure consumi non configurati']],
     ['Change OpenSpec aperte', d.change.length ? d.change : ['Nessuna']],

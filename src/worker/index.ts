@@ -8,6 +8,7 @@ import { CRON_AVVISI, CRON_FOGLI, giroAvvisi, giroFogli } from './giri';
 import { rotteFunzioni } from './funzioni';
 import { rotteStagioni } from './stagioni';
 import { rotteAvvisiTecnici } from './avvisi-tecnici';
+import { allineaCalendario, pulisciCalendario, rotteCalendarioDirettivo } from './calendario-direttivo';
 import { rotteLimiteEmail } from './inviti';
 import { nuovaApp } from './app';
 import { iscrizione, pulisciDatiScaduti } from './iscrizione';
@@ -163,6 +164,20 @@ app.use('/api/admin/*', async (c, next) => {
     c.executionCtx.waitUntil(copiaSuiFogli(c.env).catch(() => undefined));
 });
 
+// dopo ogni modifica riuscita del direttivo porta le uscite nel suo Google Calendar, senza far aspettare la risposta
+// (change calendario-direttivo); la rotta delle sue impostazioni lo fa da sola per mostrare l'esito
+app.use('/api/admin/*', async (c, next) => {
+  await next();
+  if (
+    c.req.method === 'GET' ||
+    !c.res.ok ||
+    SENZA_COPIA.test(c.req.path) ||
+    c.req.path.endsWith('/calendario-direttivo')
+  )
+    return;
+  c.executionCtx.waitUntil(allineaCalendario(c.env).catch(() => 0));
+});
+
 // dopo ogni richiesta che scrive aggiorna i fogli Google delle uscite segnate dai trigger del database, senza far
 // aspettare la risposta (change fogli-iscritti-uscite e fogli-da-allineare); senza FOGLI_USCITE_CARTELLA non fa nulla
 app.use('/api/*', async (c, next) => {
@@ -228,6 +243,7 @@ rotteImpostazioniQuiz(app);
 rotteFunzioni(app);
 rotteStagioni(app);
 rotteAvvisiTecnici(app);
+rotteCalendarioDirettivo(app);
 rotteLimiteEmail(app);
 rotteGiocoDirettivo(app);
 rotteIdeeDirettivo(app);
@@ -355,6 +371,8 @@ async function puliziaGiornaliera(env: Env): Promise<void> {
     // differenze del foglio Wrapped per la card della scheda Uscite, ignorate tenute 24 mesi (change wrapped-dal-sito)
     wrapped: contaDifferenzeWrapped(env),
     wrappedIgnorate: pulisciIgnorate(env.DB),
+    // uscite del calendario del direttivo passate da 30 giorni: contengono gli indirizzi invitati
+    calendario: pulisciCalendario(env.DB),
     // registro del connettore per assistenti AI 12 mesi, conferme scadute, collegamenti oltre 30 giorni
     // (change connettore-mcp-direttivo)
     connettore: pulisciConnettore(env),

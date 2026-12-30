@@ -22,7 +22,7 @@ interface ConfigGmail {
  * Utente Workspace e account di servizio dedicato alle email. Niente ripiego sull'account dei fogli: quella chiave ha
  * già accesso a Drive e Libro Soci e non deve poter mandare email a nome del dominio (change firme-con-chiave-propria).
  */
-function configGmail(env: Env): ConfigGmail | null {
+export function configGmail(env: Env): ConfigGmail | null {
   const utente = env.GMAIL_UTENTE?.trim();
   const email = env.GMAIL_SA_EMAIL;
   const chiave = env.GMAIL_SA_KEY;

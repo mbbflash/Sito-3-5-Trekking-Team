@@ -48,6 +48,21 @@ export function piega(riga: string): string {
   return parti.join('\r\n ');
 }
 
+/** Numeri del percorso, testo e link: uguale nei file .ics e nel calendario del direttivo. */
+export const descrizioneEvento = (
+  e: Pick<RigaEvento, 'difficolta' | 'km' | 'dislivello' | 'descrizione'>,
+  pagina: string,
+): string =>
+  [
+    e.difficolta && `Difficoltà: ${e.difficolta}`,
+    e.km && `${e.km} km`,
+    e.dislivello && `${e.dislivello} m D+`,
+    e.descrizione,
+    pagina,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
 /** Feed iCalendar delle uscite, o di una sola (spec calendario-ics). */
 export function ics(eventi: RigaEvento[], urlBase: string, nome = 'Tre Quinti Trekking'): string {
   const esc = (s: unknown) =>
@@ -88,16 +103,7 @@ export function ics(eventi: RigaEvento[], urlBase: string, nome = 'Tre Quinti Tr
     // change pagina-evento-strumenti: il calendario mostra barrata l'uscita annullata; la rimandata è provvisoria
     if (e.stato === 'annullata') righe.push('STATUS:CANCELLED');
     else if (e.stato === 'rimandata') righe.push('STATUS:TENTATIVE');
-    const desc = [
-      e.difficolta && `Difficoltà: ${e.difficolta}`,
-      e.km && `${e.km} km`,
-      e.dislivello && `${e.dislivello} m D+`,
-      e.descrizione,
-      pagina,
-    ]
-      .filter(Boolean)
-      .join('\n');
-    righe.push(`DESCRIPTION:${esc(desc)}`, `URL:${pagina}`, 'END:VEVENT');
+    righe.push(`DESCRIPTION:${esc(descrizioneEvento(e, pagina))}`, `URL:${pagina}`, 'END:VEVENT');
   }
   righe.push('END:VCALENDAR');
   return righe.map(piega).join('\r\n');

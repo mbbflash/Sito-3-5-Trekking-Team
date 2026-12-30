@@ -251,6 +251,14 @@ export const FUNZIONI = [
       'Nella card "Presenze al ritrovo" (vale con "Uscita senza rete" accesa) si spunta chi arriva e chi del direttivo ha la card aperta vede ogni spunta comparire da sola, con "Ci sono tutti" e "Partiamo", che segna assenti nel registro i non arrivati. Spento, la card torna con tutti presenti di partenza.',
     predefinita: true,
   },
+  // change calendario-direttivo
+  {
+    chiave: 'calendario_direttivo',
+    nome: 'Inviti in calendario al direttivo',
+    descrizione:
+      'Ogni uscita pubblicata finisce in Google Calendar con l’invito agli indirizzi scritti qui sotto in "Calendario del direttivo", e si aggiorna da sola. Spento, gli eventi già creati restano ma non cambiano più.',
+    predefinita: true,
+  },
   // change connettore-mcp-direttivo
   {
     chiave: 'connettore_mcp',
@@ -318,6 +326,7 @@ export const GRUPPO_DI: Record<ChiaveFunzione, GruppoFunzione> = {
   promemoria_presenze: 'Strumenti del direttivo',
   wrapped: 'Strumenti del direttivo',
   presenze_diretta: 'Strumenti del direttivo',
+  calendario_direttivo: 'Strumenti del direttivo',
   connettore_mcp: 'Strumenti del direttivo',
 };
 

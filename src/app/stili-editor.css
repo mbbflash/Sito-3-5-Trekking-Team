@@ -1515,7 +1515,8 @@
 }
 
 /* Quante email al massimo in 24 ore (change limite-email-regolabile) */
-.limite-email {
+.limite-email,
+.calendario-direttivo {
   max-width: 38rem;
 }
 .limite-email input {

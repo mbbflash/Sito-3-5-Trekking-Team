@@ -1,4 +1,4 @@
-import { DATA_ISO, emailValida, testo } from './testo';
+import { controllaIndirizzi, DATA_ISO, testo } from './testo';
 
 // Chiavi del sito che scadono e indirizzi che ricevono gli avvisi tecnici (change avvisi-chiavi-in-scadenza), in comune
 // tra Worker, pannello e anteprima. Nomi e spiegazioni stanno solo nel database (change spiegazioni-nel-database); il valore
@@ -124,18 +124,12 @@ export function controllaAvvisiTecnici(v: {
   const impostazioniSegrete = controllaVoci(v.impostazioniSegrete);
   if ('errore' in impostazioniSegrete) return impostazioniSegrete;
   chiavi.sort((a, b) => a.scade.localeCompare(b.scade) || a.nome.localeCompare(b.nome));
-  const destinatari = new Set<string>();
-  for (const d of v.destinatari) {
-    const email = testo(d, 200).toLowerCase();
-    if (!email) continue;
-    if (!emailValida(email)) return { errore: `L'indirizzo "${email}" non è valido.` };
-    destinatari.add(email);
-  }
-  if (destinatari.size > MAX_DESTINATARI) return { errore: `Al massimo ${MAX_DESTINATARI} indirizzi.` };
+  const destinatari = controllaIndirizzi(v.destinatari, MAX_DESTINATARI);
+  if ('errore' in destinatari) return destinatari;
   return {
     dati: {
       chiavi,
-      destinatari: [...destinatari],
+      destinatari: destinatari.indirizzi,
       senzaScadenza: senzaScadenza.voci,
       impostazioniSegrete: impostazioniSegrete.voci,
     },

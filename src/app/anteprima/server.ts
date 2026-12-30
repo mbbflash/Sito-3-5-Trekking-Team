@@ -39,6 +39,7 @@ import type {
 } from '../../shared/tipi';
 import type { Presenza } from '../../shared/statistiche';
 import { avvisiUscita } from '../../shared/uscite';
+import { controllaCalendarioDirettivo } from '../../shared/calendario-direttivo';
 import { controllaLimiteEmail, LIMITE_EMAIL_PREDEFINITO } from '../../shared/limite-email';
 import { controllaAvvisiTecnici, GUIDA_CHIAVI, type AvvisiTecnici } from '../../shared/avvisi-tecnici';
 import { ZAINO_PREDEFINITO, listeDa, type ListeZaino } from '../../shared/zaino';
@@ -305,6 +306,7 @@ const S = {
   stagioni: {} as CalendarioSalvato,
   /** chiavi in scadenza e destinatari inventati (change avvisi-chiavi-in-scadenza) */
   limiteEmail: LIMITE_EMAIL_PREDEFINITO,
+  calendarioDirettivo: { calendario: '', invitati: [] as string[] },
   avvisiTecnici: {
     chiavi: [
       {
@@ -2046,6 +2048,21 @@ export async function rispondi(p: string, m: string, b: Corpo, corpo: BodyInit |
       S.avvisiTecnici = c.dati;
     }
     return ris({ ...S.avvisiTecnici, oggi: oggiS(), riserva: ['associazione@esempio.it'] });
+  }
+  if (p === '/api/admin/calendario-direttivo') {
+    if (m !== 'GET') {
+      const c = controllaCalendarioDirettivo(b);
+      if ('errore' in c) return err(c.errore);
+      S.calendarioDirettivo = c.dati;
+    }
+    const uscite = S.eventi.filter((e) => e.data >= oggiS() && !e.bozza && e.stato !== 'annullata').length;
+    return ris({
+      ...S.calendarioDirettivo,
+      configurato: true,
+      uscite,
+      in_calendario: S.calendarioDirettivo.calendario ? uscite : 0,
+      errore: null,
+    });
   }
   if (p === '/api/admin/impostazioni/email') {
     if (m !== 'GET') {

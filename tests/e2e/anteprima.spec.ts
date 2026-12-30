@@ -858,6 +858,26 @@ test('limite delle email: si cambia da Impostazioni (change limite-email-regolab
   await expect(modulo).toContainText('su 300');
 });
 
+test('calendario del direttivo: ID e invitati da Impostazioni (change calendario-direttivo)', async ({ page }) => {
+  await page.goto(base + '#/area');
+  await page.getByLabel('Email').fill('demo@trequinti.it');
+  await page.getByLabel('Password').fill('sentieri');
+  await page.getByRole('button', { name: 'Entra' }).click();
+  await page.goto(base + '#/area/direttivo/impostazioni');
+  await page.locator('details.impostazione > summary', { hasText: 'Calendario del direttivo' }).click();
+  const modulo = page.getByRole('form', { name: 'Calendario del direttivo' });
+  const invitati = modulo.getByLabel('Chi è invitato');
+  await modulo.getByLabel('ID del calendario').fill('prova@group.calendar.google.com');
+  await invitati.fill('uno@esempio.it\nsbagliato');
+  await modulo.getByRole('button', { name: 'Salva il calendario' }).click();
+  await expect(modulo.getByRole('alert')).toContainText('"sbagliato" non è valido');
+  await invitati.fill('Uno@esempio.it, due@esempio.it');
+  await modulo.getByRole('button', { name: 'Salva il calendario' }).click();
+  await expect(modulo).toContainText('Salvato.');
+  await expect(modulo).toContainText('Uscite future in calendario');
+  await expect(invitati).toHaveValue('uno@esempio.it\ndue@esempio.it');
+});
+
 test('avvisi tecnici: spiegazioni, altri secret e modifiche dal pannello (change spiegazione-chiavi e spiegazioni-nel-database)', async ({
   page,
 }) => {

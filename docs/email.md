@@ -142,7 +142,8 @@ senza iscritti. Si spegne con l'interruttore "Promemoria presenze dopo l'uscita"
 Il Worker usa un **account di servizio Google** con la **delega a livello di dominio**: firma una richiesta con la
 chiave dell'account di servizio, Google gli dà un token valido un'ora per spedire a nome dell'utente
 `noreply@trequintitrekking.it`, e il Worker chiama l'API Gmail (`users.messages.send`). Il permesso chiesto è solo
-`gmail.send`: il sito può spedire, non può leggere né cancellare la posta di nessuno.
+`gmail.send`: il sito può spedire, non può leggere né cancellare la posta di nessuno. Lo stesso account, con un permesso chiesto a
+parte, scrive il [calendario del direttivo](calendario-direttivo.md).
 
 ## Limiti
 
@@ -198,7 +199,8 @@ vedi [Alias invece di un utente](#alias-invece-di-un-utente) in fondo.
 **Sicurezza > Accesso e controllo dei dati > Controlli API > Gestisci delega a livello di dominio > Aggiungi nuovo**:
 
 - **ID client**: l'ID univoco del passo 2.3;
-- **Ambiti OAuth**: `https://www.googleapis.com/auth/gmail.send` (solo questo).
+- **Ambiti OAuth**: `https://www.googleapis.com/auth/gmail.send`. Per il calendario del direttivo se ne aggiunge un altro
+  ([calendario-direttivo.md](calendario-direttivo.md#2-permesso-admingooglecom)).
 
 **Autorizza**. Di solito vale dopo pochi minuti, a volte serve fino a qualche ora.
 

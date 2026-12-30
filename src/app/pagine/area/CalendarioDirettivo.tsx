@@ -128,7 +128,7 @@ export function CalendarioDirettivo() {
           {invio ? 'Salvo…' : 'Salva il calendario'}
         </button>
         <span className="meta" aria-live="polite">
-          {salvato ? 'Salvato.' : ''}
+          {salvato && (s.errore ? 'Salvato, ma Google ha risposto con un errore: è scritto qui sopra.' : 'Salvato.')}
         </span>
       </div>
     </form>

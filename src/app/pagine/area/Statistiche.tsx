@@ -68,7 +68,7 @@ function GradimentoUscite() {
             <tbody>
               {q.data.map((g) => (
                 <tr key={g.id}>
-                  <td>{dataIt(g.data)}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{dataIt(g.data)}</td>
                   <td>
                     {g.titolo}
                     {g.note.length > 0 && (

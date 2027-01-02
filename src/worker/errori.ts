@@ -1,7 +1,7 @@
 // Registro degli errori del sito, avviso degli errori nuovi e riepilogo settimanale per email
 // (change errori-e-riepilogo, spec piattaforma-sicurezza). Solo numeri e testi tecnici, mai nomi o contatti dei soci.
 
-import { daIgnorare, pulisciMessaggio, pulisciPagina, tipoErrore } from '../shared/errori';
+import { daIgnorare, pulisciMessaggio, pulisciPagina, spiegaErrore, tipoErrore } from '../shared/errori';
 import { esc } from '../shared/formatta';
 import { oggiRoma } from '../shared/testo';
 import type { App } from './app';
@@ -126,9 +126,10 @@ function paginaPerEmail(p: string): string {
 }
 
 /**
- * Righe per le email. Le segnalazioni dal browser le può scrivere chiunque: solo tipo, pagina e conteggio (change
- * limiti-moduli-pubblici). Gli errori del server li scrive il sito e tengono il testo, senza niente che un programma di
- * posta trasformi in un link. Il messaggio completo resta nella tabella `errori_sito`.
+ * Righe per le email. Le segnalazioni dal browser le può scrivere chiunque: solo tipo, spiegazione da un elenco fisso,
+ * pagina e conteggio (change limiti-moduli-pubblici e avvisi-errori-chiari). Gli errori del server li scrive il sito e
+ * tengono il testo, senza niente che un programma di posta trasformi in un link. Il messaggio completo resta nella
+ * tabella `errori_sito`.
  */
 function vociErrori(righe: RigaErrore[]): string[] {
   const conta = new Map<string, number>();
@@ -136,7 +137,7 @@ function vociErrori(righe: RigaErrore[]): string[] {
     const testo =
       e.origine === 'server'
         ? e.messaggio.replaceAll('://', ' : // ').replace(/\.(?=[^\s.])/g, '. ')
-        : (tipoErrore(e.messaggio) ?? 'errore');
+        : [tipoErrore(e.messaggio), spiegaErrore(e.messaggio)].filter(Boolean).join(', ') || 'errore non riconosciuto';
     const voce = `${e.origine === 'server' ? 'Server' : 'Browser'}, ${paginaPerEmail(e.pagina)}: ${testo}`;
     conta.set(voce, (conta.get(voce) ?? 0) + e.volte);
   }

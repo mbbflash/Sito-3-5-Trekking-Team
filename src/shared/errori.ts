@@ -11,6 +11,8 @@ export const ERRORI_IGNORATI = [
   /^Script error\.?$/i,
   // rete assente o caduta: non è un errore del sito
   /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/i,
+  // il messaggio del sito senza connessione (SERVE_RETE in src/app/api.ts)
+  /^Serve la connessione a internet per questa operazione\.$/,
 ];
 
 function togliDati(s: string): string {
@@ -43,6 +45,27 @@ const TIPI_ERRORE =
 
 /** Tipo dell'errore tra quelli conosciuti, dall'inizio del messaggio; null per qualunque altro testo. */
 export const tipoErrore = (messaggio: string): string | null => TIPI_ERRORE.exec(messaggio)?.[1] ?? null;
+
+/** Errori del browser più comuni (Chrome, Safari, Firefox) spiegati con parole nostre. */
+const SPIEGAZIONI: [RegExp, string][] = [
+  [/dynamically imported module|Importing a module script failed/i, 'una parte del sito non si è scaricata'],
+  [
+    /Cannot (read|set) propert|(null|undefined) is not an object|can't access property|is (null|undefined)$/i,
+    'il codice cercava un dato che non c’era',
+  ],
+  [/is not a function/i, 'il codice ha chiamato una funzione che non esiste'],
+  [/is not defined|Can't find variable/i, 'il codice ha usato un nome che non esiste'],
+  [/Maximum call stack|too much recursion/i, 'il codice si è ripetuto senza fine'],
+  [/Minified React error/i, 'una parte della pagina non si è disegnata'],
+  [/quota/i, 'la memoria del dispositivo è piena'],
+];
+
+/**
+ * Spiegazione di un errore del browser per le email; null se non è tra quelli noti. Il messaggio può averlo scritto
+ * chiunque: serve solo a scegliere la frase e non va mai copiato nel risultato.
+ */
+export const spiegaErrore = (messaggio: string): string | null =>
+  SPIEGAZIONI.find(([forma]) => forma.test(messaggio))?.[1] ?? null;
 
 /** Messaggio con davanti il tipo, se è tra quelli conosciuti: "TypeError: x is undefined". */
 export const conTipo = (nome: string, messaggio: string): string =>

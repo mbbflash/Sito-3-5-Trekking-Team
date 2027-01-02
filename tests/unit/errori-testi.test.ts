@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conTipo, pulisciMessaggio, tipoErrore } from '../../src/shared/errori';
+import { conTipo, daIgnorare, pulisciMessaggio, tipoErrore } from '../../src/shared/errori';
 
 // Revisione del 16 dicembre (B17): telefoni con spazi o +39 e codici fiscali non finiscono nel registro degli errori.
 // Dati inventati.
@@ -25,6 +25,16 @@ describe('testi degli errori ripuliti', () => {
     expect(tipoErrore('Vai su esempio.it')).toBeNull();
     expect(conTipo('RangeError', 'troppo')).toBe('RangeError: troppo');
     expect(conTipo('Vai su esempio.it', 'troppo')).toBe('troppo');
+  });
+
+  // change avvisi-errori-chiari: se cambia il testo in api.ts, qui si vede
+  it('il messaggio del sito senza rete si ignora, un errore che lo contiene no', () => {
+    const [codice = ''] = Object.values(
+      import.meta.glob<string>('../../src/app/api.ts', { query: '?raw', import: 'default', eager: true }),
+    );
+    const SERVE_RETE = /SERVE_RETE = '([^']+)'/.exec(codice)?.[1] ?? '';
+    expect(daIgnorare(SERVE_RETE)).toBe(true);
+    expect(daIgnorare(`TypeError: ${SERVE_RETE}`)).toBe(false);
   });
 
   it('lascia numeri corti, righe e versioni', () => {

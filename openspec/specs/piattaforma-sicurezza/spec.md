@@ -282,7 +282,12 @@ Con l'interruttore "Riepilogo settimanale per email" acceso, il lunedì alle 8 o
 
 #### Scenario: Errori del browser nelle email
 - **WHEN** il registro ha un errore del browser con un testo qualsiasi
-- **THEN** l'avviso e il riepilogo riportano solo il tipo di errore, la sezione del sito e quante volte
+- **THEN** l'avviso e il riepilogo riportano solo il tipo di errore, una spiegazione scelta da un elenco fisso, la sezione
+  del sito e quante volte, mai il testo ricevuto
+
+#### Scenario: Errore del browser non riconosciuto
+- **WHEN** il registro ha un errore del browser senza un tipo conosciuto e fuori dall'elenco delle spiegazioni
+- **THEN** le email lo riportano come "errore non riconosciuto"
 
 ### Requirement: Pubblicazione solo da main
 I workflow che usano i dati di produzione e si lanciano a mano MUST fermarsi prima di ogni altro passo se non partono
@@ -594,3 +599,10 @@ destinatario, il giro successivo SHALL riprovare.
 #### Scenario: Posta ferma
 - **WHEN** l'invio non riesce per nessun destinatario
 - **THEN** l'avviso non risulta mandato e il giro successivo riprova
+
+### Requirement: Connessione assente fuori dal registro
+Il sito SHALL NOT registrare come errore i messaggi che dicono solo che manca la connessione, del browser o del sito.
+
+#### Scenario: Manca la connessione
+- **WHEN** arriva la segnalazione "Serve la connessione a internet per questa operazione."
+- **THEN** la risposta è 204, il registro resta com'era e non parte nessun avviso

@@ -92,6 +92,8 @@ describe('registro degli errori del sito', () => {
     await segnala({ messaggio: 'ResizeObserver loop completed with undelivered notifications.', pagina: '/' });
     await segnala({ messaggio: 'Script error.', pagina: '/' });
     await segnala({ pagina: '/' });
+    // change avvisi-errori-chiari: quando manca solo la rete non è un errore del sito
+    await segnala({ messaggio: 'Serve la connessione a internet per questa operazione.', pagina: '/' });
     expect(await righe()).toEqual([]);
   });
 
@@ -169,10 +171,23 @@ describe('avviso degli errori nuovi', () => {
     expect(await avvisaErroriNuovi(env)).toBe(1);
     const testo = inviate[0]?.testo ?? '';
     expect(testo).toContain('Browser, /eventi: TypeError (2 volte)');
-    expect(testo).toContain('Browser, altra pagina: errore (1 volta)');
+    expect(testo).toContain('Browser, altra pagina: errore non riconosciuto (1 volta)');
     expect(testo).toContain('Server, /api/eventi: Error: chiamata a https : // api. esempio. it fallita (1 volta)');
     expect(testo).not.toContain('www.esempio.it');
     expect(testo).not.toContain('vai-su-esempio');
+  });
+
+  // change avvisi-errori-chiari
+  it('un errore del browser riconosciuto ha la spiegazione, mai il testo ricevuto', async () => {
+    await registraErrore(env, 'browser', "TypeError: Cannot read properties of undefined (reading 'nome')", '/eventi');
+    await registraErrore(env, 'browser', 'Scrivi a www.esempio.it is not a function', '/');
+    await gmailFinto();
+    expect(await avvisaErroriNuovi(env)).toBe(1);
+    const testo = inviate[0]?.testo ?? '';
+    expect(testo).toContain('Browser, /eventi: TypeError, il codice cercava un dato che non c’era (1 volta)');
+    expect(testo).toContain('Browser, home: il codice ha chiamato una funzione che non esiste (1 volta)');
+    expect(testo).not.toContain('esempio.it');
+    expect(testo).not.toContain('Cannot read');
   });
 
   it('un avviso per segnalazioni dal browser non ferma quello per un errore del server', async () => {

@@ -112,7 +112,8 @@ Tre email tecniche per il direttivo, ognuna con il suo interruttore in Gestione 
   messaggio tecnico e percorso, con email e numeri lunghi sostituiti da segnaposto; 90 giorni). Al giro orario, se
   nell'ultima ora è comparso un errore mai visto nella settimana, parte un avviso con al massimo 10 errori; poi niente
   altri avvisi per 6 ore, contate a parte per il browser e per il server. Le segnalazioni del browser le può mandare
-  chiunque: nell'email ci sono solo tipo, sezione del sito e quante volte, il testo si legge nella tabella. Interruttore "Registro e avviso degli errori": spento, non si registra nulla.
+  chiunque: nell'email ci sono solo tipo, una spiegazione scelta da un elenco fisso, sezione del sito e quante
+  volte; il testo si legge nella tabella. I messaggi di connessione assente non si registrano. Interruttore "Registro e avviso degli errori": spento, non si registra nulla.
 - **Riepilogo settimanale del sito**: il lunedì alle 8 (ora italiana) errori della settimana, avvisi, conferme e inviti non
   partiti, richieste non copiate nel foglio, sincronizzazioni con errore, richieste di adesione in attesa, ultima
   copia del database, consumi sopra la metà del gratuito e change OpenSpec aperte. Mai nomi o contatti dei soci.

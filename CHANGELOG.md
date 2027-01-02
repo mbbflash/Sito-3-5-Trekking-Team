@@ -18,6 +18,19 @@ di allora. Le prime, 0.x, sono quelle di prova su beta.trequintitrekking.it. Le 
 Questo file si aggiorna con `npm run versione` quando si prepara una pubblicazione, non nelle altre PR. L'elenco di ogni
 singola PR, con le righe cambiate, è in [REGISTRO.md](https://github.com/mbbflash/Sito-3-5-Trekking-Team/blob/registro/REGISTRO.md).
 
+## 1.23.0 (2 gennaio 2027)
+
+Le uscite pubblicate possono finire nel Google Calendar del direttivo, il limite delle email si cambia dal pannello e gli avvisi di errore si capiscono meglio.
+
+### Novità
+
+- Calendario del direttivo: ogni uscita pubblicata diventa un evento in Google Calendar con l'invito agli indirizzi scritti in Impostazioni, e si aggiorna da sola. Parte solo dopo aver indicato il calendario nel pannello ([#356](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/356)) · [mbbflash]
+- Limite delle email: il direttivo vede quante ne sono partite nelle ultime 24 ore e cambia il limite da Impostazioni, tra 200 e 450; di partenza resta 400 ([#353](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/353), [#354](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/354), [#355](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/355)) · [mbbflash]
+
+### Correzioni e miglioramenti
+
+- Avvisi di errore del sito: non arrivano più quando a un visitatore manca solo la connessione, e gli errori del browser più comuni hanno una breve spiegazione. Nelle Statistiche, da telefono, la data del gradimento resta su una riga ([#360](https://github.com/mbbflash/Sito-3-5-Trekking-Team/pull/360)) · [mbbflash]
+
 ## 1.22.1 (27 dicembre 2026)
 
 In Avvisi tecnici nomi e spiegazioni delle chiavi stanno tutti nel database.

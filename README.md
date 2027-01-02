@@ -21,17 +21,18 @@ Gira su **Cloudflare Workers + D1 + R2**, nel piano gratuito.
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.23.0 | 2 gennaio 2027 | Le uscite pubblicate possono finire nel Google Calendar del direttivo, il limite delle email si cambia dal pannello e gli avvisi di errore si capiscono meglio. | [mbbflash](https://github.com/mbbflash) |
 | 1.22.1 | 27 dicembre 2026 | In Avvisi tecnici nomi e spiegazioni delle chiavi stanno tutti nel database. | [mbbflash](https://github.com/mbbflash) |
 | 1.22.0 | 27 dicembre 2026 | In Avvisi tecnici il direttivo legge e modifica a cosa serve ogni chiave del sito. | [mbbflash](https://github.com/mbbflash) |
 | 1.21.0 | 27 dicembre 2026 | Il sito avvisa per email prima che scadano le sue chiavi di servizio. | [mbbflash](https://github.com/mbbflash) |
 | 1.20.2 | 27 dicembre 2026 | Gli assistenti AI con il collegamento scaduto o tolto chiedono di ricollegarsi. | [mbbflash](https://github.com/mbbflash) |
-| 1.20.1 | 27 dicembre 2026 | Risposta chiara agli assistenti AI quando il connettore è spento. | [mbbflash](https://github.com/mbbflash) |
 
 <details>
-<summary>Le 55 versioni precedenti</summary>
+<summary>Le 56 versioni precedenti</summary>
 
 | Versione | Data | In breve | Di |
 |---|---|---|---|
+| 1.20.1 | 27 dicembre 2026 | Risposta chiara agli assistenti AI quando il connettore è spento. | [mbbflash](https://github.com/mbbflash) |
 | 1.20.0 | 27 dicembre 2026 | Revisione completa del sito: dati, email ed editor più affidabili. | [mbbflash](https://github.com/mbbflash) |
 | 1.19.0 | 26 dicembre 2026 | Versioni leggibili e changelog con gli autori. | [mbbflash](https://github.com/mbbflash) |
 | 1.18.3 | 26 dicembre 2026 | Calendario sempre aggiornato e componenti alle ultime versioni. | [mbbflash](https://github.com/mbbflash) |
